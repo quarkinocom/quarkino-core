@@ -212,6 +212,14 @@ const slotSchema = {
     endTime: { type: "string" },
     capacity: { type: "integer" },
     enabled: { type: "boolean" },
+    weekdays: {
+      type: "array",
+      items: { type: "integer", minimum: 1, maximum: 7 },
+      description:
+        "The days of the week the slot is offered on, ISO 8601: 1 = Monday ... 7 = Sunday. " +
+        "Empty means every day the method delivers. (The window's `closedWeekdays` count " +
+        "0 = Sunday ... 6 = Saturday and apply first.)",
+    },
     sortOrder: { type: "integer" },
     createdAt: { type: "string", format: "date-time" },
     updatedAt: { type: "string", format: "date-time" },
@@ -350,6 +358,15 @@ const slotWriteProps = {
   label: { type: ["string", "null"], maxLength: 80 },
   capacity: { type: "integer", minimum: 1, maximum: 100000 },
   enabled: { type: "boolean" },
+  weekdays: {
+    type: "array",
+    maxItems: 7,
+    uniqueItems: true,
+    items: { type: "integer", minimum: 1, maximum: 7 },
+    description:
+      "The days of the week the slot is offered on, ISO 8601: 1 = Monday ... 7 = Sunday. " +
+      "Empty or absent means every day the method delivers.",
+  },
   sortOrder: { type: "integer" },
 } as const;
 
@@ -458,6 +475,7 @@ export const availabilityResponseSchema = {
                 startTime: { type: "string" },
                 endTime: { type: "string" },
                 enabled: { type: "boolean" },
+                weekdays: { type: "array", items: { type: "integer", minimum: 1, maximum: 7 } },
                 capacity: { type: "integer" },
                 booked: { type: "integer" },
                 remaining: {
@@ -701,10 +719,17 @@ const offerSchema = {
               label: { type: ["string", "null"] },
               startTime: { type: "string" },
               endTime: { type: "string" },
+              weekdays: {
+                type: "array",
+                items: { type: "integer", minimum: 1, maximum: 7 },
+                description:
+                  "ISO weekdays (1 = Monday ... 7 = Sunday) the slot is offered on; empty means every day.",
+              },
             },
           },
         },
-        // date → (slotId → remaining seats) — `DeliveryWindow.remaining`. Two maps
+        // date → (slotId → remaining seats). A slot missing from a date's map is
+        // not offered that day (its `weekdays`). — `DeliveryWindow.remaining`. Two maps
         // whose KEYS are dynamic and whose values are a count, which is a shape:
         // declared as one rather than passed through open (#1096).
         remaining: {

@@ -9,6 +9,7 @@ import { findStoredInstanceForm } from "../organization/instance-references.js";
 import { toPublicFormDTO } from "../form/mappers.js";
 import { validateSubmission, type CleanedValue } from "../form/validation.js";
 import { resolveBookableDates, type DeliveryWindowConfig } from "./windows.js";
+import { slotRunsOn } from "../../utils/weekday.js";
 import { BadRequestError, ValidationError } from "../../utils/app-error.js";
 
 /** A slot as surfaced to the storefront (no internal capacity leaked per booking). */
@@ -17,6 +18,8 @@ export interface DeliverySlotOffer {
   label: string | null;
   startTime: string;
   endTime: string;
+  /** ISO weekdays (1 = Monday ... 7 = Sunday) this slot is offered on; empty means every day. */
+  weekdays: number[];
 }
 
 /** The calendar an offer carries when its method books deliveries (T29.22). */
@@ -25,8 +28,8 @@ export interface DeliveryWindowOffer {
   /** Bookable dates, ISO `yyyy-mm-dd`, ascending. */
   dates: string[];
   slots: DeliverySlotOffer[];
-  /** Remaining seats per `date` → per `slotId`. A slot absent from a date's map
-   * still has its full capacity; a 0 means full and unbookable. */
+  /** Remaining seats per `date` → per `slotId`. A 0 means full and unbookable. A
+   * slot absent from a date's map is not offered that day (its `weekdays`, #145). */
   remaining: Record<string, Record<string, number>>;
 }
 
@@ -59,6 +62,7 @@ export async function resolveMethodWindow(
   for (const date of dates) {
     remaining[date] = {};
     for (const slot of slots) {
+      if (!slotRunsOn(slot, date)) continue;
       const used = counts.get(`${slot.id}|${date}`) ?? 0;
       remaining[date][slot.id] = Math.max(0, slot.capacity - used);
     }
@@ -72,6 +76,7 @@ export async function resolveMethodWindow(
       label: s.label,
       startTime: s.startTime,
       endTime: s.endTime,
+      weekdays: s.weekdays,
     })),
     remaining,
   };
@@ -122,6 +127,10 @@ export async function resolveDeliverySelection(
     const bookable = resolveBookableDates(toWindowConfig(config), now);
     if (!bookable.includes(input.deliveryDate)) {
       throw new BadRequestError({ messageKey: "checkout.delivery_date_unavailable" });
+    }
+    // The band is not offered on that day of the week (#145).
+    if (!slotRunsOn(slot, input.deliveryDate)) {
+      throw new BadRequestError({ messageKey: "checkout.delivery_slot_not_that_day" });
     }
     selection.booking = { slotId: slot.id, slotDate: input.deliveryDate };
   }
