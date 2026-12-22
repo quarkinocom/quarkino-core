@@ -60,3 +60,7 @@ gate answers the **same 404 as S3**: `listReports` publishes only the definition
 cover, and this route is reachable with a GET, which made it the cheapest way to recover the rest.
 The gate is covered against the service, including the unscoped-report case that nothing else would
 refuse, and the byte-identity of the two refusals is asserted there.
+
+## Round 2 of #7
+
+The period is checked (F-570): two real days, `periodEnd` not before `periodStart`, and `periodStart` the first day of a period of the granularity in either report calendar. Each refusal is a **422** `VALIDATION_FAILED` naming `periodStart` or `periodEnd`, with a sentence, and writes nothing.

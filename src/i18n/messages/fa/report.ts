@@ -4,6 +4,10 @@ export const faReport: Readonly<Record<string, string>> = {
   "report.unknown_report": "گزارشی با نام «{key}» وجود ندارد.",
   "report.csv_too_often":
     "در یک ساعت گذشته فایل‌های گزارش زیادی دریافت کرده‌اید. کمی بعد دوباره تلاش کنید.",
+  "report.annotation_period_invalid": "این روز وجود ندارد.",
+  "report.annotation_period_reversed": "پایان بازه نمی‌تواند پیش از آغاز آن باشد.",
+  "report.annotation_period_misaligned":
+    "بازه باید از نخستین روز روز، ماه، فصل یا سالِ انتخاب‌شده آغاز شود.",
   "report.window_date_invalid": "«{param}» روزی نیست که در تقویم {calendar} وجود داشته باشد.",
 
   // --- filters --------------------------------------------------------------

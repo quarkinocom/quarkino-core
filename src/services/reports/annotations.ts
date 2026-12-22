@@ -1,10 +1,11 @@
 import { prisma } from "../../database/prisma.js";
-import { ForbiddenError, NotFoundError } from "../../utils/app-error.js";
+import { ForbiddenError, NotFoundError, ValidationError } from "../../utils/app-error.js";
+import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
 import { resolveAdminActors, type ActorRef } from "../actor/actor.js";
 import { parseMentions, resolveMentions } from "../remarks/mentions.js";
 import { holdsReportPermission } from "./permission.js";
 import { requireReport, resolveScope } from "./report.service.js";
-import type { Granularity } from "./period.js";
+import { REPORT_CALENDARS, civilDate, type Granularity } from "./period.js";
 import type { ReportActor, ReportDefinition } from "./types.js";
 
 /**
@@ -307,6 +308,56 @@ export interface CreateAnnotationInput extends ListAnnotationsInput {
   isPinned?: boolean;
 }
 
+/** The Gregorian day a `YYYY-MM-DD` names, or null when there is no such day. */
+function realDay(value: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return null;
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const at = new Date(Date.UTC(year, month - 1, day, 12));
+  const exact =
+    at.getUTCFullYear() === year && at.getUTCMonth() === month - 1 && at.getUTCDate() === day;
+  return exact ? at : null;
+}
+
+/**
+ * The period a note is written on must be one the report can have: two real
+ * days, the end not before the start, and the start the FIRST day of a period
+ * of the chosen grouping in the report's own calendar (F-570). A note that
+ * fails any of these is stored under a key no window ever reads.
+ */
+function assertPeriod(input: {
+  granularity: Granularity;
+  periodStart: string;
+  periodEnd: string;
+}): void {
+  const start = realDay(input.periodStart);
+  const end = realDay(input.periodEnd);
+  const invalid: Record<string, string> = {};
+  if (!start) invalid.periodStart = "report.annotation_period_invalid";
+  if (!end) invalid.periodEnd = "report.annotation_period_invalid";
+  if (Object.keys(invalid).length > 0) throw new ValidationError(invalid);
+  if (end! < start!) {
+    throw new ValidationError({ periodEnd: "report.annotation_period_reversed" });
+  }
+  // The days are Gregorian labels; what month a day is in follows the calendar
+  // the report is grouped in, and a run may pick either one per request, so a
+  // start that opens a period in ANY of them is a start (a Persian month begins
+  // on a Gregorian 21st). Noon UTC read in UTC is the day the label names.
+  const aligned = REPORT_CALENDARS.some((calendar) => {
+    const { month, day } = civilDate(start!, { timeZone: "UTC", calendar });
+    const firstOfPeriod: Record<Granularity, boolean> = {
+      day: true,
+      month: day === 1,
+      quarter: day === 1 && (month - 1) % 3 === 0,
+      year: day === 1 && month === 1,
+    };
+    return firstOfPeriod[input.granularity];
+  });
+  if (!aligned) {
+    throw new ValidationError({ periodStart: "report.annotation_period_misaligned" });
+  }
+}
+
 export async function createReportAnnotation(
   input: Omit<CreateAnnotationInput, "fromDay" | "toDay">,
   actor: ReportActor,
@@ -318,6 +369,7 @@ export async function createReportAnnotation(
       params: { granularity: input.granularity },
     });
   }
+  assertPeriod(input);
   const targetId = reportPeriodKey({
     reportKey: input.reportKey,
     organizationScope,
@@ -405,5 +457,34 @@ export async function deleteReportAnnotation(id: string, actor: ReportActor): Pr
   if (existing.authorId !== actor.id) {
     throw new ForbiddenError({ messageKey: "remark.not_yours" });
   }
-  await prisma.remark.delete({ where: { id } });
+  // The note and every answer under it, at any depth, in ONE transaction:
+  // `parentId` is a plain column, so deleting the note alone left answers whose
+  // parent was gone (F-572). Walked level by level from the note, within its
+  // own period key, so no other note is reached.
+  const answersDeleted = await prisma.$transaction(async (tx) => {
+    const doomed: string[] = [id];
+    let frontier = [id];
+    while (frontier.length > 0) {
+      const children = await tx.remark.findMany({
+        where: {
+          targetType: REPORT_PERIOD_TARGET,
+          targetId: existing.targetId,
+          parentId: { in: frontier },
+        },
+        select: { id: true },
+      });
+      frontier = children.map((child) => child.id).filter((child) => !doomed.includes(child));
+      doomed.push(...frontier);
+    }
+    await tx.remark.deleteMany({ where: { id: { in: doomed } } });
+    return doomed.length - 1;
+  });
+  await recordAudit({
+    actorId: actor.id,
+    organizationId: actor.organizationId,
+    action: AuditAction.ReportAnnotationDelete,
+    targetType: AuditTargetType.Remark,
+    targetId: id,
+    metadata: { answersDeleted },
+  });
 }

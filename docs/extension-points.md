@@ -507,6 +507,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `organization.membership_removed`          | kernel     |
 | `timeline.node_confirmed`                  | kernel     |
 | `report_schedule.anomaly`                  | kernel     |
+| `report_schedule.recovered`                | kernel     |
 | `broadcasts.service`                       | kernel     |
 | `broadcasts.marketing`                     | kernel     |
 | `broadcasts.finished`                      | kernel     |
@@ -1429,6 +1430,7 @@ No entries yet.
 | `import.apply`                         | kernel |
 | `timeline_node.record`                 | kernel |
 | `subscription.usage`                   | kernel |
+| `report_annotation.delete`             | kernel |
 
 ## `clientScopes`
 

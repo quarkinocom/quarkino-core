@@ -160,6 +160,47 @@ describe("POST /me/security/step-up — re-authenticate for a sensitive action",
   });
 });
 
+describe("POST /me/security/step-up — F-275: the refusal names what the account lacks", () => {
+  const stepUp = (cookie: string, payload: Record<string, unknown>) =>
+    app.inject({
+      method: "POST",
+      url: "/me/security/step-up",
+      payload,
+      headers: { cookie },
+    });
+
+  it("🔴 F-275: an account with no password and no second step is not told its password is wrong", async () => {
+    const user = await asUser(app);
+    const res = await stepUp(user.cookie, { password: "anything-at-all" });
+
+    expect(expectError(res, 400).key).toBe("security.step_up_nothing_to_prove");
+    // Nothing was guessed, so nothing is counted against the account.
+    expect(await prisma.loginAttempt.count({ where: { userId: user.id } })).toBe(0);
+  });
+
+  it("🔴 F-275: a passkey-only account is told to use a recovery code, not that its code is invalid, and a recovery code works", async () => {
+    const user = await asUser(app);
+    await prisma.webAuthnCredential.create({
+      data: {
+        userId: user.id,
+        credentialId: "cred-only",
+        publicKey: Buffer.from([1]).toString("base64"),
+      },
+    });
+    const { plain, hashes } = generateRecoveryCodes();
+    await prisma.recoveryCode.createMany({
+      data: hashes.map((codeHash) => ({ userId: user.id, codeHash })),
+    });
+
+    const refused = await stepUp(user.cookie, { code: "000000" });
+    expect(expectError(refused, 400).key).toBe("security.step_up_passkey_only");
+    const row = await prisma.loginAttempt.findFirstOrThrow({ where: { userId: user.id } });
+    expect(row.failureReason).toBe("twofa_failed");
+
+    expect((await stepUp(user.cookie, { code: plain[0]! })).statusCode).toBe(200);
+  });
+});
+
 describe("GET /me/security/login-history — the caller's own sign-in attempts", () => {
   const history = (cookie?: string, query = "") =>
     app.inject({

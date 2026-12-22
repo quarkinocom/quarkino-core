@@ -28,6 +28,11 @@ would be deleting the account without saying so: 409 `identity.last_identifier`,
 says what to do first (S3). The count and the removal run in one transaction that locks the
 account's row, so two removals of an account's last two identities are decided one after the other.
 
+An email address or a phone number counts only where the door it opens is switched on: by emailed
+or texted code (`auth_methods` has `otp` and `auth_otp_identifiers` names it), or by password for a
+person who has one. A phone number on an instance that signs in by email codes alone is not a way in,
+and an account whose only other thing is that number is still refused (F-271).
+
 This is not the instance's `auth_required_identifiers`. That setting says what an account SHOULD
 have and is reported as `missingIdentifiers`; this rule is what an account cannot be without.
 

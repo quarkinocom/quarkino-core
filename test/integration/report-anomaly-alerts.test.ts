@@ -522,6 +522,37 @@ describe("🔴 a continuing anomaly alerts once, not on every firing (AC 4)", ()
   });
 });
 
+describe("the alert's own promise: a word when the figure is back inside (F-573)", () => {
+  const recoveredCalls = () =>
+    notifySpy.mock.calls.filter((call) => call[0] === "report_schedule.recovered");
+
+  it("🔴 F-573: sends report_schedule.recovered once, on the RECOVERED firing, and not on the ones around it", async () => {
+    const who = await operator();
+    const { current, previous } = await windowsFor(new Date());
+    await setFigure(previous, 100);
+    await setFigure(current, 40);
+
+    const created = await schedule(who);
+    expect((await fire(created.id)).anomalyOutcome).toBe("ALERTED");
+    expect((await fire(created.id, new Date(Date.now() + 1000))).anomalyOutcome).toBe(
+      "STILL_OUTSIDE",
+    );
+    expect(recoveredCalls(), "nothing to say while it is still outside").toHaveLength(0);
+
+    await setFigure(current, 100);
+    expect((await fire(created.id, new Date(Date.now() + 2000))).anomalyOutcome).toBe("RECOVERED");
+    expect(recoveredCalls()).toHaveLength(1);
+    const [, variables] = recoveredCalls()[0]!;
+    expect(variables).toMatchObject({ metric: "figure", current: "100", baseline: "100" });
+
+    // Inside again: the ordinary quiet outcome sends nothing more.
+    expect((await fire(created.id, new Date(Date.now() + 3000))).anomalyOutcome).toBe(
+      "INSIDE_BAND",
+    );
+    expect(recoveredCalls()).toHaveLength(1);
+  });
+});
+
 // --- AC 5: no baseline is not an infinite rise ------------------------------
 
 describe("🔴 an absent baseline is not an anomaly (AC 5)", () => {

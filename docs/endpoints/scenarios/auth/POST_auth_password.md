@@ -65,6 +65,14 @@ no further failure is recorded. Recent failures stay pinned at 3 and the soft lo
 the request — the two rules are separate, and a test that tried to reach the lockout by repeating the
 call would sit forever at three and prove nothing.
 
+## A challenge nobody can answer
+
+Where the sign-in is challenged for risk and the account has no authenticator, a code is emailed. If
+it could not be sent, or the account has no email address to send it to, the person is not told to
+type a code: the attempt is recorded as challenged and the holder is told, and the answer is `503
+auth.otp.channel_unavailable`, the one the code door gives when a code cannot reach an account
+(F-276). A code asked for again too soon or too often is one already sent, and the challenge stands.
+
 ## Three overlapping limits, and which one answers
 
 Worth stating once, because they are easy to read as one thing and they fire in this order:

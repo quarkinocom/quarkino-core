@@ -279,10 +279,11 @@ const ASSIGNS_A_ROLE: readonly string[] = [
   // name, so the comment beside it was free to drift and did. The key carries
   // the name now, which is one fewer thing that can be quietly wrong.
   "src/services/authz/role-admin.service.ts::deleteRoleForAdmin::roleAssignment.createMany#1of1", // the reassignment (#965)
+  "src/services/authz/role-admin.service.ts::deleteRoleForAdmin::membership.updateMany#1of1", // the same reassignment, for the members of organisations (F-302)
   "src/services/authz/role-admin.service.ts::setUserRoles::roleAssignment.createMany#1of1",
   "src/services/authz/role-admin.service.ts::setRoleAssignmentExpiry::roleAssignment.update#1of1",
   "src/services/organization/invitation.service.ts::acceptInvitation::membership.upsert#1of1", // carries the minted roleId
-  "src/services/organization/membership-admin.service.ts::changeMemberRole::membership.update#1of1", // (#978)
+  "src/services/organization/membership-admin.service.ts::updateMember::membership.update#1of1", // (#978)
 ];
 
 /**
@@ -368,6 +369,12 @@ const GUARD_DELEGATED_TO: Readonly<Record<string, string>> = {
  * guard added cancel out in a total.
  */
 const RANK_GUARDS: Readonly<Record<string, readonly string[]>> = {
+  "src/services/authz/role-admin.service.ts::deleteRoleForAdmin::membership.updateMany#1of1": [
+    "the role being DELETED — an operator may not remove a role that outranks them, which is the " +
+      "ordinary rank rule applied to the object of the call.",
+    "the role holders are REASSIGNED ONTO. The members of organisations move with the people " +
+      "holding the role directly (F-302), under the same check as the move above it.",
+  ],
   "src/services/authz/role-admin.service.ts::deleteRoleForAdmin::roleAssignment.createMany#1of1": [
     "the role being DELETED — an operator may not remove a role that outranks them, which is the " +
       "ordinary rank rule applied to the object of the call.",
@@ -391,14 +398,13 @@ const RANK_GUARDS: Readonly<Record<string, readonly string[]>> = {
       "acceptance — the actor at acceptance is the invitee, and asking them to outrank the role " +
       "they are being given is not a question that means anything.",
   ],
-  "src/services/organization/membership-admin.service.ts::changeMemberRole::membership.update#1of1":
-    [
-      "the role being GRANTED to the member — the same escalation `setUserRoles` guards, reached " +
-        "through the organisation's membership surface instead (#978).",
-      "the role being TAKEN AWAY — stripping the organisation's only super-admin leaves the " +
-        "level-40 operator as the most powerful account in the company, which is a takeover " +
-        "wearing the clothes of an ordinary role change (T33.1d).",
-    ],
+  "src/services/organization/membership-admin.service.ts::updateMember::membership.update#1of1": [
+    "the role being GRANTED to the member — the same escalation `setUserRoles` guards, reached " +
+      "through the organisation's membership surface instead (#978).",
+    "the role being TAKEN AWAY — stripping the organisation's only super-admin leaves the " +
+      "level-40 operator as the most powerful account in the company, which is a takeover " +
+      "wearing the clothes of an ordinary role change (T33.1d).",
+  ],
 };
 
 describe("a write that assigns a role is guarded by rank", () => {

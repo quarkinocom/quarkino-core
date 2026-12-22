@@ -155,14 +155,14 @@ export async function listStorefrontKeys(organizationId: string, query: ListQuer
 export async function revokeStorefrontKey(
   organizationId: string,
   keyId: string,
-): Promise<{ storefrontKey: StorefrontKeyView }> {
+): Promise<{ storefrontKey: StorefrontKeyView; revoked: boolean }> {
   const row = await prisma.storefrontKey.findFirst({
     where: { id: keyId, ...whereForOrg("own_org", organizationId) },
     select: SELECT,
   });
   // Another organisation's key is a 404, a question about the address.
   if (!row) throw new NotFoundError({ messageKey: "organization.storefront_key_not_found" });
-  await prisma.storefrontKey.updateMany({
+  const claimed = await prisma.storefrontKey.updateMany({
     where: { id: row.id, revokedAt: null },
     data: { revokedAt: new Date() },
   });
@@ -171,7 +171,8 @@ export async function revokeStorefrontKey(
     where: { id: row.id },
     select: SELECT,
   });
-  return { storefrontKey: toView(current) };
+  // Whether THIS call closed it, so the caller records one act and not two (F-310).
+  return { storefrontKey: toView(current), revoked: claimed.count === 1 };
 }
 
 /**

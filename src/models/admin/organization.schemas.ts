@@ -402,7 +402,12 @@ export const myOrganizationsResponseSchema = {
           name: { type: "string" },
           isRoot: { type: "boolean" },
           roleId: { type: ["string", "null"] },
-          status: { type: "string", enum: [...MEMBERSHIP_STATUSES] },
+          status: {
+            type: "string",
+            enum: [...MEMBERSHIP_STATUSES],
+            description:
+              "The EFFECTIVE status: that of the membership, narrowed by its end date and by the organization's own status.",
+          },
         },
         required: ["id", "key", "name", "isRoot", "roleId", "status"],
       },

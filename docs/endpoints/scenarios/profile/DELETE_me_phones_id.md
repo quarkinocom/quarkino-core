@@ -35,6 +35,11 @@ asserts the address really does name the number, so it cannot pass on a fixture 
 Otherwise a person with three numbers can end up with a list none of which leads, and whatever reads
 the primary gets nothing while the contact clearly exists. Asserted in the criterion block above.
 
+## Two deletes at once
+
+Both find the number; the delete that finds nothing left to delete is a 404 `contact.phone_not_found`,
+the same as the later request, never a 500 (F-269).
+
 ## Gone and never-yours are one answer
 
 A repeated delete is a 404, and so is a stranger's id. The resource is named by an id the caller does

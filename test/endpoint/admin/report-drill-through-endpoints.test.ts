@@ -9,7 +9,10 @@ Object.assign(queues, makeQueueMocks());
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase, seedClaimWorkflowForTest } = await import("../../helpers/db.js");
 const { asAdminWithCapability } = await import("../../helpers/actors.js");
-const { expectError } = await import("../../helpers/contract.js");
+const { expectError, expectFieldValidationError } = await import("../../helpers/contract.js");
+const { defineReport } = await import("../../../src/services/reports/define.js");
+const { addTestReports, removeTestReports } =
+  await import("../../../src/services/reports/registry.js");
 const { invalidateReportDataset } = await import("../../../src/services/reports/report-cache.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../../src/services/organization/constants.js");
 
@@ -403,6 +406,33 @@ describe("POST /admin/reports/{key}/annotations — a note against a period", ()
     expect(await prisma.remark.count()).toBe(0);
   });
 
+  it("🔴 F-570: 422s a reversed, a non-existent and a misaligned period, naming the field and speaking in words", async () => {
+    const reversed = expectFieldValidationError(
+      await annotate(BEST_SELLERS, { ...PERIOD, periodEnd: "2026-02-01", body: "x" }, full),
+      "periodEnd",
+    );
+    // The sentence, not the raw catalogue key.
+    expect(reversed.details?.fields?.periodEnd).toBe(
+      "The end of the period cannot be before its start.",
+    );
+    expectFieldValidationError(
+      await annotate(BEST_SELLERS, { ...PERIOD, periodStart: "2026-02-30", body: "x" }, full),
+      "periodStart",
+    );
+    expectFieldValidationError(
+      await annotate(BEST_SELLERS, { ...PERIOD, periodStart: "2026-03-05", body: "x" }, full),
+      "periodStart",
+    );
+    expect(await prisma.remark.count()).toBe(0);
+    // A Persian month starts on a Gregorian 21st: the same call is accepted.
+    const persian = await annotate(
+      BEST_SELLERS,
+      { ...PERIOD, periodStart: "2026-04-21", periodEnd: "2026-05-21", body: "x" },
+      full,
+    );
+    expect([persian.statusCode, persian.body]).toEqual([201, persian.body]);
+  });
+
   it("404s an unknown report, and writes nothing", async () => {
     expectError(await annotate("no.such_report", { ...PERIOD, body: "x" }, full), 404);
     expect(await prisma.remark.count()).toBe(0);
@@ -505,5 +535,65 @@ describe("DELETE /admin/reports/annotations/{id} — removing your own note", ()
     expectError(await send("DELETE", url), 401);
     expectError(await send("DELETE", url, undefined, GARBAGE), 401);
     expect(await prisma.remark.findUnique({ where: { id } })).not.toBeNull();
+  });
+});
+
+// --- F-569: a cell whose key is null ------------------------------------------
+
+/** One row with a NAMED group and one whose group is null — a real bucket. */
+const withNullGroup = defineReport({
+  key: "commerce.test_null_group",
+  label: "A null bucket",
+  category: "commerce",
+  permission: "orders.report",
+  filterSchema: { type: "object", properties: {}, additionalProperties: false },
+  defaultRangeDays: 30,
+  granularities: ["month"],
+  cachePolicy: { dataset: "orders", openPeriodTtlSeconds: 60 },
+  scope: { kind: "scoped", permission: "orders.report", ownerNote: "nothing is read" },
+  columns: [
+    { key: "group", label: "Group", type: "text" },
+    { key: "n", label: "N", type: "integer" },
+  ],
+  drillThrough: {
+    keys: ["group"],
+    measures: ["n"],
+    recordPermission: "orders.view",
+    columns: [{ key: "name", label: "Name", type: "text" }],
+    run(ctx) {
+      const named = ctx.cell.group !== null;
+      return Promise.resolve({
+        records: [{ name: named ? "in a group" : "in no group" }],
+        total: 1,
+        measure: named ? 2 : 5,
+      });
+    },
+  },
+  run() {
+    return Promise.resolve({
+      rows: [
+        { group: "a", n: 2 },
+        { group: null, n: 5 },
+      ],
+    });
+  },
+});
+
+describe("GET /admin/reports/{key}/drill-through — F-569: the empty key is the null bucket", () => {
+  beforeAll(() => addTestReports([withNullGroup]));
+  afterAll(() => removeTestReports([withNullGroup.key]));
+
+  it("🔴 F-569: `cell.group=` opens the row whose group is null, and `cell.group=a` still opens its own", async () => {
+    const ran = await runReportVia(withNullGroup.key, full);
+    expect([ran.statusCode, ran.body]).toEqual([200, ran.body]);
+    const at = ran.json().cache?.cachedAt;
+
+    const empty = await drillVia(withNullGroup.key, { "cell.group": "", measure: "n", at }, full);
+    expect([empty.statusCode, empty.body]).toEqual([200, empty.body]);
+    expect(empty.json().reconstructed).toBe(true);
+    expect(empty.json().records).toEqual([{ name: "in no group" }]);
+
+    const named = await drillVia(withNullGroup.key, { "cell.group": "a", measure: "n", at }, full);
+    expect(named.json().records).toEqual([{ name: "in a group" }]);
   });
 });

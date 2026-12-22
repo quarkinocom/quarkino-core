@@ -219,6 +219,35 @@ describe("GET /me/organizations — the switcher list", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
+describe("GET /me/organizations — F-590: what `status` says", () => {
+  it("🔴 F-590: the contract says `status` is the effective one, as the route returns it", async () => {
+    const org = await organization({ status: "SUSPENDED" });
+    const member = await memberOf(org.id, ["orders:manage"]);
+    const res = await app.inject({
+      method: "GET",
+      url: "/me/organizations",
+      headers: { cookie: member.cookie },
+    });
+    // The declared status of the membership is ACTIVE; what the route returns
+    // is what it means once the organisation's own status is applied.
+    expect(
+      (res.json() as { organizations: { id: string; status: string }[] }).organizations.find(
+        (o) => o.id === org.id,
+      )?.status,
+    ).toBe("SUSPENDED");
+
+    const spec = app.swagger() as unknown as {
+      paths: Record<string, Record<string, { operationId?: string; description?: string }>>;
+    };
+    const op = Object.values(spec.paths["/me/organizations"] ?? {}).find(
+      (o) => o.operationId === "listMyOrganizations",
+    );
+    expect(op?.description).not.toMatch(/membership's own/);
+    expect(op?.description).toMatch(/effective/i);
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
 describe("POST /me/organizations/invitations/{token}/accept — redeeming one", () => {
   it("S1 200 — the round-trip, and the response carries nothing token-shaped", async () => {
     const org = await organization();
@@ -389,6 +418,51 @@ describe("POST /admin/organizations/{id}/invitations — inviting somebody", () 
     const admin = await platform();
     const res = await invite(admin.cookie, org.id, `x-${unique()}@x.com`, "role_does_not_exist");
     expect(res.statusCode).toBe(404);
+    expect(await prisma.organizationInvitation.count({ where: { organizationId: org.id } })).toBe(
+      0,
+    );
+  });
+
+  it("🔴 F-300: an EXPIRED pending invitation does not block a new one", async () => {
+    const org = await organization();
+    const admin = await platform();
+    const email = `again-${unique()}@x.com`;
+    expect((await invite(admin.cookie, org.id, email)).statusCode).toBe(201);
+    await prisma.organizationInvitation.updateMany({
+      where: { organizationId: org.id },
+      data: { expiresAt: new Date(Date.now() - 60_000) },
+    });
+
+    const res = await invite(admin.cookie, org.id, email);
+    expect(res.statusCode).toBe(201);
+    const rows = await prisma.organizationInvitation.findMany({
+      where: { organizationId: org.id },
+      orderBy: { createdAt: "asc" },
+    });
+    expect(rows).toHaveLength(2);
+    // The lapsed one is closed in the same transaction, so exactly one is live.
+    expect(rows[0]!.revokedAt).not.toBeNull();
+    expect(rows[1]!.revokedAt).toBeNull();
+
+    // A LIVE one still blocks, which is what the index is for.
+    expect((await invite(admin.cookie, org.id, email)).statusCode).toBe(409);
+  });
+
+  it("🔴 F-300: a database error that is not the unique index is not `invitation_already_pending`", async () => {
+    const org = await organization();
+    const { inviteToOrganization } =
+      await import("../../../src/services/organization/invitation.service.js");
+    // An inviter that does not exist is a foreign-key failure — a real
+    // database error that has nothing to do with a pending invitation.
+    const err = await inviteToOrganization({
+      organizationId: org.id,
+      email: `fk-${unique()}@x.com`,
+      invitedByUserId: "user_that_is_not_there",
+    }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(Error);
+    expect((err as { messageKey?: string }).messageKey).not.toBe(
+      "organization.invitation_already_pending",
+    );
     expect(await prisma.organizationInvitation.count({ where: { organizationId: org.id } })).toBe(
       0,
     );
@@ -707,6 +781,36 @@ describe("PATCH /admin/organizations/{id}/members/{userId} — changing one", ()
     });
     expect(res.statusCode).toBe(403);
     expect(await capabilities()).not.toContain("instance:manage");
+  });
+
+  it("🔴 F-299: a refused role leaves the status and the end date unwritten too", async () => {
+    const org = await organization();
+    const orgAdmin = await memberOf(org.id, ORG_ADMIN);
+    // Below the actor, so the status and the date are theirs to set and only
+    // the role is refused.
+    const member = await memberOf(org.id, []);
+    const junior = await role(["orders:manage"], 10);
+    await prisma.membership.update({
+      where: { userId_organizationId: { userId: member.id, organizationId: org.id } },
+      data: { roleId: junior },
+    });
+    member.roleId = junior;
+    const elevated = await role(["memberships:manage", "settings:manage"], 90);
+
+    const res = await app.inject({
+      method: "PATCH",
+      url: `/admin/organizations/${org.id}/members/${member.id}`,
+      headers: headers(orgAdmin.cookie, org.key),
+      payload: { status: "SUSPENDED", expiresAt: "2099-01-01T00:00:00.000Z", roleId: elevated },
+    });
+    expect(res.statusCode).toBe(403);
+    const stored = await prisma.membership.findFirstOrThrow({
+      where: { userId: member.id, organizationId: org.id },
+    });
+    expect(stored.status).toBe("ACTIVE");
+    expect(stored.expiresAt).toBeNull();
+    expect(stored.roleId).toBe(member.roleId);
+    expect(await prisma.auditLog.count({ where: { targetId: org.id } })).toBe(0);
   });
 
   it("S6 200 — a role BELOW the actor is still assignable (#978)", async () => {

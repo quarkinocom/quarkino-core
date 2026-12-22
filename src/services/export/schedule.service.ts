@@ -4,6 +4,7 @@ import { getMediaStorage } from "../../lib/storage/s3-storage.js";
 import type { MediaStorage } from "../../lib/storage/media-storage.js";
 import {
   claimExportRun,
+  releaseExportRun,
   countConsecutiveFailures,
   createExportSchedule,
   deleteExportSchedule,
@@ -288,13 +289,24 @@ export async function createSchedule(
   });
 }
 
+/**
+ * How far this actor's reach goes across organisations, for the list AND the
+ * open — one rule, so a schedule the list shows is one the open answers (F-566).
+ */
+function scheduleOrgScope(actor: ScheduleActor) {
+  return orgScopeFor(actor.grants, "export_destinations.list");
+}
+
 /** One schedule this actor may see, or a 404 — never a 403. */
 export async function requireOwnExportSchedule(
   id: string,
   actor: ScheduleActor,
 ): Promise<ScheduleWithDestination> {
   const schedule = await findExportScheduleById(id);
-  if (!schedule || schedule.organizationId !== actor.organizationId) {
+  if (
+    !schedule ||
+    (schedule.organizationId !== actor.organizationId && scheduleOrgScope(actor) !== "all_orgs")
+  ) {
     throw new NotFoundError({ messageKey: "transfer.schedule.not_found" });
   }
   // A schedule for an exporter this caller may not run is one they may not read
@@ -310,11 +322,24 @@ export async function requireOwnExportSchedule(
   return schedule;
 }
 
+/**
+ * The same open, for a write: the reach of a LIST grant is for reading, so
+ * switching a schedule on or off and deleting it stay inside the actor's own
+ * organisation.
+ */
+async function requireOwnExportScheduleToWrite(
+  id: string,
+  actor: ScheduleActor,
+): Promise<ScheduleWithDestination> {
+  const schedule = await requireOwnExportSchedule(id, actor);
+  if (schedule.organizationId !== actor.organizationId) {
+    throw new NotFoundError({ messageKey: "transfer.schedule.not_found" });
+  }
+  return schedule;
+}
+
 export async function listSchedulesFor(actor: ScheduleActor): Promise<ScheduleWithDestination[]> {
-  const rows = await listExportSchedules(
-    orgScopeFor(actor.grants, "export_destinations.list"),
-    actor.organizationId,
-  );
+  const rows = await listExportSchedules(scheduleOrgScope(actor), actor.organizationId);
   return rows.filter((row) => {
     // A schedule of an exporter this instance does not run is left out, as the
     // catalogue leaves the exporter out, rather than failing the whole list
@@ -336,7 +361,7 @@ export async function setScheduleEnabled(
   actor: ScheduleActor,
   now: Date = new Date(),
 ): Promise<ScheduleWithDestination> {
-  const schedule = await requireOwnExportSchedule(id, actor);
+  const schedule = await requireOwnExportScheduleToWrite(id, actor);
   if (enabled) await assertScheduledExportsOn();
   const period = await resolvedReportPeriodOptions();
   return updateExportSchedule(id, {
@@ -348,7 +373,7 @@ export async function setScheduleEnabled(
 }
 
 export async function deleteSchedule(id: string, actor: ScheduleActor): Promise<void> {
-  await requireOwnExportSchedule(id, actor);
+  await requireOwnExportScheduleToWrite(id, actor);
   await deleteExportSchedule(id);
 }
 
@@ -392,7 +417,18 @@ export async function scanDueExportSchedules(
     await updateExportSchedule(schedule.id, {
       nextRunAt: nextRunAfter(cadenceOf(schedule), schedule.nextRunAt, period),
     });
-    await enqueue(claimed.id);
+    try {
+      await enqueue(claimed.id);
+    } catch (err) {
+      // The claim and the advanced `nextRunAt` are already written, and with no
+      // job behind them the run would sit PENDING for ever and the schedule
+      // would skip this firing. Put both back so the next sweep tries again
+      // (F-565), and go on to the schedules that are still due.
+      await releaseExportRun(claimed.id, schedule.id, schedule.nextRunAt);
+      report.claimed -= 1;
+      logger.error({ err, scheduleId: schedule.id }, "export schedule enqueue failed; released");
+      continue;
+    }
     report.enqueued += 1;
   }
   return report;
