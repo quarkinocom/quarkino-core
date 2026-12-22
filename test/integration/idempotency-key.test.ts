@@ -380,6 +380,7 @@ describe("who may opt in", () => {
       "POST /admin/inventory/units/{id}/movements",
       // #132: the order desk, a hold and a wallet adjustment. Optional, for the
       // same reason: a desk that repeats after a lost answer is answered once.
+      "POST /admin/inventory/transfers",
       "POST /admin/orders/drafts",
       "POST /admin/orders/drafts/{id}/free-lines",
       "POST /admin/orders/drafts/{id}/lines",

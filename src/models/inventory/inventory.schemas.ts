@@ -473,6 +473,47 @@ export const stockAdjustBodySchema = {
   examples: [{ quantity: 5, reasonKey: "delivery", note: "Delivery note 4471." }],
 } as const;
 
+/** `POST /admin/inventory/transfers` (#132). */
+export const stockTransferBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["productUnitId", "fromLocationId", "toLocationId", "quantity"],
+  properties: {
+    productUnitId: { type: "string", minLength: 1 },
+    fromLocationId: { type: "string", minLength: 1 },
+    toLocationId: { type: "string", minLength: 1 },
+    quantity: { type: "integer", minimum: 1, maximum: 1_000_000 },
+    note: { type: ["string", "null"], maxLength: 500 },
+  },
+  examples: [
+    { productUnitId: "cl_unit", fromLocationId: "cl_a", toLocationId: "cl_b", quantity: 4 },
+  ],
+} as const;
+
+export const stockTransferResponseSchema = {
+  type: "object",
+  required: ["transfer"],
+  properties: {
+    transfer: {
+      type: "object",
+      required: ["id", "productUnitId", "fromLocationId", "toLocationId", "quantity", "balances"],
+      properties: {
+        id: { type: "string", description: "The document both movements cite." },
+        productUnitId: { type: "string" },
+        fromLocationId: { type: "string" },
+        toLocationId: { type: "string" },
+        quantity: { type: "integer" },
+        balances: {
+          type: "object",
+          required: ["from", "to"],
+          description: "What each location holds of the unit after the transfer.",
+          properties: { from: { type: "integer" }, to: { type: "integer" } },
+        },
+      },
+    },
+  },
+} as const;
+
 /** `GET /admin/inventory/items/{serial}/warranty` (#8: F-215). */
 export const adminWarrantyResponseSchema = {
   type: "object",

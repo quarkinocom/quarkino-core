@@ -22,11 +22,13 @@ import {
   patchProductUnitThresholds,
   getProductUnitMovements,
   postProductUnitMovement,
+  postStockTransfer,
   postProductUnitRetire,
   postProductVariant,
   getProductOptionImages,
   putProductOptionImages,
 } from "../../controllers/admin/admin-product-unit.controller.js";
+import type { StockTransferBody } from "../../services/inventory/stock-transfer.service.js";
 import type { ThresholdsBody } from "../../services/inventory/unit-admin.service.js";
 import type { StockAdjustBody } from "../../services/inventory/stock-adjust.service.js";
 import type { UnitPatchBody, VariantBody } from "../../services/inventory/variant-admin.service.js";
@@ -47,6 +49,8 @@ import {
   productUnitIdParamsSchema,
   productUnitsParamsSchema,
   unitThresholdsBodySchema,
+  stockTransferBodySchema,
+  stockTransferResponseSchema,
   createVariantBodySchema,
   patchUnitBodySchema,
   retireUnitBodySchema,
@@ -546,5 +550,38 @@ export default function adminInventoryRoutes(fastify: FastifyInstance) {
       },
     },
     postProductUnitMovement,
+  );
+
+  fastify.post<{ Body: StockTransferBody }>(
+    "/transfers",
+    {
+      onRequest: [fastify.authenticateAdmin, config],
+      // A repeat after a lost answer would move the stock twice (#132).
+      config: { idempotency: { required: false } },
+      schema: {
+        tags: [tag],
+        summary: "Move a unit's stock from one location to another",
+        operationId: "transferProductUnitStock",
+        description:
+          "One transaction writes the movement out of `fromLocationId` and the movement into " +
+          "`toLocationId`, under the `transfer` reason and one document id. The unit's total, " +
+          "and so its availability, does not change. 422 when the source location holds less " +
+          "than `quantity` (the same refusal as an adjustment below zero), or when the two " +
+          "locations are the same; 404 for a unit or a location of another organisation. Send " +
+          "an `Idempotency-Key` header and a repeat of this request is answered with the first " +
+          "attempt's status and body, and moves nothing.",
+        security: sec,
+        body: stockTransferBodySchema,
+        response: {
+          201: stockTransferResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+          422: errorRef,
+        },
+      },
+    },
+    postStockTransfer,
   );
 }

@@ -2,6 +2,10 @@ import {
   listUnitMovements,
   type UnitMovementQuery,
 } from "../../services/inventory/unit-movements.service.js";
+import {
+  transferUnitStock,
+  type StockTransferBody,
+} from "../../services/inventory/stock-transfer.service.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { adminAccess } from "../../services/authz/admin-access.js";
 import {
@@ -139,6 +143,20 @@ export async function postProductUnitMovement(
         request.adminUser!.id,
       ),
     );
+}
+
+/** Stock moves between two locations of one unit (#132). */
+export async function postStockTransfer(
+  request: FastifyRequest<{ Body: StockTransferBody }>,
+  reply: FastifyReply,
+) {
+  return reply.code(201).send({
+    transfer: await transferUnitStock(
+      request.body,
+      adminAccess(request.adminUser!, "inventory.config"),
+      request.adminUser!.id,
+    ),
+  });
 }
 
 /** The images of each value of a product's options (#1347). */

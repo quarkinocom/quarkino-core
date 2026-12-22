@@ -3877,6 +3877,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "inventory.location_not_found",
+      "unit": "commerce",
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
+    },
+    {
       "key": "inventory.movement_not_found",
       "unit": "commerce",
       "statuses": [404],
@@ -6747,8 +6753,8 @@
     {
       "key": "security.webauthn_verification_failed",
       "unit": "kernel",
-      "statuses": [401],
-      "codes": ["UNAUTHORIZED"]
+      "statuses": [400, 401],
+      "codes": ["BAD_REQUEST", "UNAUTHORIZED"]
     },
     {
       "key": "security.webauthn_verify_failed",
@@ -8489,6 +8495,12 @@
       "unit": "wallet",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "wallet.idempotency_key_mismatch",
+      "unit": "wallet",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
     },
     {
       "key": "wallet.idempotency_key_required",

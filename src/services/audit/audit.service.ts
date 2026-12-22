@@ -699,6 +699,8 @@ export const AuditAction = {
   GlossaryTermUpdate: "glossary_term.update",
   GlossaryTermDelete: "glossary_term.delete",
   GlossaryTermImport: "glossary_term.import",
+  /** An operator moved a unit's stock from one location to another (#132): both ends and the quantity. */
+  StockTransfer: "stock.transfer",
 } as const;
 
 /**
