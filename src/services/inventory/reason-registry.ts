@@ -91,16 +91,6 @@ export const STOCK_REASONS = [
   // a damaged return is WITHDRAWN from stock under this reason (D40.3), written
   // by code rather than chosen by an operator.
   { key: "damaged", kind: "written_off", name: "Damaged", isSystem: true, since: "M38" },
-  {
-    // F-473: the figure an operator corrects by hand. The system's own
-    // adjustments (a count, a reconciliation) are written by documents and are
-    // refused on a hand-written movement, so the kind needs a reason of its own.
-    key: "correction",
-    kind: "adjustment",
-    name: "Manual correction",
-    isSystem: false,
-    since: "M38",
-  },
   { key: "lost", kind: "written_off", name: "Lost", isSystem: false, since: "M38" },
   { key: "stolen", kind: "written_off", name: "Stolen", isSystem: false, since: "M38" },
   {
@@ -124,6 +114,16 @@ export const STOCK_REASONS = [
     name: "Cost correction",
     isSystem: true,
     since: "M67",
+  },
+  {
+    // F-473: the figure an operator corrects by hand. The system's own
+    // adjustments (a count, a reconciliation) are written by documents and are
+    // refused on a hand-written movement, so the kind needs a reason of its own.
+    key: "correction",
+    kind: "adjustment",
+    name: "Manual correction",
+    isSystem: false,
+    since: "#8",
   },
 ] as const satisfies readonly StockReasonDefinition[];
 
