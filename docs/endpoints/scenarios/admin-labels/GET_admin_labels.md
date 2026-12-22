@@ -7,7 +7,7 @@ dependsOn:
   - POST /admin/auth/login
 settings: []
 i18n: n/a
-notes: "The vocabulary, in the order the team arranged it — and narrowed to the labels this operator may use."
+notes: "The vocabulary, in the order the team arranged it. A label kept for other operators is listed, flagged `canApply: false` (#133)."
 ---
 
 # GET /admin/labels/ — the vocabulary, in the order the team arranged it
@@ -20,11 +20,13 @@ the order somebody arranged it, and alphabetically only where they did not arran
 defaulted to alphabetical would silently discard the arrangement, and nobody would notice until they
 went looking for the label they had put at the top.
 
-**It is narrowed per operator (M56 T56.7, #227).** A label restricted to particular operators is absent
-from everybody else's list. The fragment that narrows it — `usableByOperator` — is the same fragment
-that guards the assignment write, and that identity is the whole feature. The precedent this comes
-from stores the operator list and filters the dropdown without checking it on write, which is a
-filtered dropdown rather than a control.
+**It shows every label, and says which the caller may apply (M56 T56.7, #227; changed by #133).** A
+label restricted to particular operators used to be absent from everybody else's list, so an operator
+who found one on a record could not read its name. It is listed now, with `canApply: false` for an
+operator not on its list, `true` otherwise. What guards the write is unchanged: `assertLabelUsable`
+still refuses applying or removing it with 403 `label.not_yours_to_use`, so the list is information and
+the control stays where it was. A row also carries `displayName` (the name in the request's language)
+and `translations` (locale → name).
 
 ## 🔴 Empty means everybody, and that has to be asserted on an untouched instance
 
@@ -43,10 +45,10 @@ is weaker than asserting it on one nobody has touched, which is what the operato
 | S4  | `?colour=red`, `?page=0`, `?pageSize=101`                     | 400 `REQUEST_VALIDATION` for each: the querystring is closed and the bounds are real | validation         |
 | S5  | a guest, then a signed-in customer                            | 401, then 403                                                                        | unauth · forbidden |
 | S6  | an operator who IS on a restricted label's list               | 200; the label is there                                                              | happy              |
-| S7  | an operator who is NOT on it                                  | 200; the label is absent, and the rest of the vocabulary is not                      | security           |
+| S7  | an operator who is NOT on it                                  | 200; the label is listed with `canApply: false`, the rest with `true` (#133)         | security           |
 | S8  | a label nobody has restricted                                 | 200; visible to everybody, asserted on an untouched instance                         | security           |
 | S9  | a restricted label whose operator list is then emptied        | 200; it comes back for everybody                                                     | security           |
-| S10 | a restricted label, read by an operator not on the list       | 200; `total` narrows with the rows — the count comes from the same predicate         | list               |
+| S10 | a restricted label, read by an operator not on the list       | 200; `total` counts every label, as the rows show them                               | list               |
 
 **Not applicable.** `notfound` — it takes no identifier. `round-trip`, `conflict` — it is a read.
 `ownership` — the vocabulary is instance-wide; what narrows it is the operator grant, which S7 to S10
@@ -56,7 +58,7 @@ carry keys, names, colours and dates, and the operator ids live on the sibling e
 
 ## What the sharp one is sharp about
 
-**S10 is the scenario that catches a narrowed list with an un-narrowed count.** `listLabels` builds one
+**S10 holds the count to the rows.** `listLabels` builds one
 `where` and hands it to both `findMany` and `count` inside a transaction, precisely so the two cannot
 disagree — and the comment above it says why the visibility fragment is combined with `AND` rather than
 spread: the contract's own `where` may already carry an `OR` from a filter, and a spread would replace

@@ -73,16 +73,19 @@ export async function listPendingDocumentsPage(
   organizationId: string,
   page: { skip: number; take: number },
   ids?: readonly string[],
+  status: "pending" | "approved" | "rejected" | "any" = "pending",
 ) {
+  // The queue is worked from the oldest; every other view reads newest first (#129).
+  const direction = status === "pending" ? ("asc" as const) : ("desc" as const);
   const where = {
-    status: "pending",
+    ...(status === "any" ? {} : { status }),
     case: { ...whereForOrg("own_org", organizationId) },
     ...(ids ? { id: { in: [...ids] } } : {}),
   };
   const [rows, total] = await Promise.all([
     prisma.caseDocument.findMany({
       where,
-      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      orderBy: [{ createdAt: direction }, { id: direction }],
       skip: page.skip,
       take: page.take,
       select: {

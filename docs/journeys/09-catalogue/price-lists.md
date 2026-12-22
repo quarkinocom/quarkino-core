@@ -115,6 +115,7 @@ customer group. Price history is 06-editorial's.
 | Operation                                 | Journey | Scenario document                                                                            |
 | ----------------------------------------- | ------- | -------------------------------------------------------------------------------------------- |
 | `GET /admin/commerce/price-lists`         | J1      | [scenario](../../endpoints/scenarios/admin-commerce/GET_admin_commerce_price-lists.md)       |
+| `GET /admin/commerce/price-lists/{id}`    | J1      | [scenario](../../endpoints/scenarios/admin-commerce/GET_admin_commerce_price-lists_id.md)    |
 | `POST /admin/commerce/price-lists`        | J1      | [scenario](../../endpoints/scenarios/admin-commerce/POST_admin_commerce_price-lists.md)      |
 | `PATCH /admin/commerce/price-lists/{id}`  | J2      | [scenario](../../endpoints/scenarios/admin-commerce/PATCH_admin_commerce_price-lists_id.md)  |
 | `DELETE /admin/commerce/price-lists/{id}` | J2      | [scenario](../../endpoints/scenarios/admin-commerce/DELETE_admin_commerce_price-lists_id.md) |

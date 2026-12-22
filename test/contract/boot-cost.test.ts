@@ -135,20 +135,23 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   // B7 of #1467: + `/metrics`.
   "": 5,
   // M81 T81.12: + one account absorbing another (`/admin/users/:id/absorb`).
-  "/admin": 35,
+  // F-277: + removing a lost second step (`/admin/users/:id/second-factor`).
+  "/admin": 36,
   "/admin/assist": 4,
   "/admin/audit-logs": 2,
   "/admin/auth": 6,
   // #14: the model vendors (4) and what their answers cost (1).
   "/admin/automation": 5,
   "/admin/bulk": 2,
-  "/admin/campaigns": 4,
+  // #129: + one campaign by id.
+  "/admin/campaigns": 5,
   // F-246: + the documents waiting for review.
   "/admin/cases": 8,
   // D6 of #1470: + a claim opened at the desk, and the four of its reasons.
   "/admin/claims": 10,
   "/admin/collections": 9,
-  "/admin/commerce": 14,
+  // #129: + one customer group and one price list by id.
+  "/admin/commerce": 16,
   "/admin/content-fields": 6,
   "/admin/content-types": 10,
   "/admin/coupon-rulebooks": 7,
@@ -177,7 +180,8 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/imports": 7,
   // D5 of #1470: + stock across products, and the seven of a stocktake.
   "/admin/inventory": 24,
-  "/admin/labels": 7,
+  // #133: + the labels on one record, and a rename.
+  "/admin/labels": 9,
   "/admin/layout-templates": 6,
   "/admin/links": 20,
   "/admin/media": 13,
@@ -320,7 +324,8 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // F-154: + `POST /me/memberships/{id}/card`; F-151: + an operator recording use.
   // #93: + one zone, method or rate by its id, and a unit's movements.
   // #94: + what a shipping form is built from.
-  commerce: 243,
+  // #129: + one campaign, one customer group, one price list by id.
+  commerce: 246,
   // M76 T76.2: `/me/onboarding`'s two routes, the kernel's until the tour moved
   // into content; and content's and engagement's surfaces, which left the kernel (#1288).
   content: 194,
@@ -338,7 +343,10 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // D9 of #1470: + the three of the background queues.
   // B7 of #1467: + `/metrics`.
   // F-231: + recording a step on a timeline.
-  kernel: 360,
+  // #133: + the labels on one record, and a label's rename.
+  // F-277: + removing a person's second step.
+  // #134, #135: + the purge run now, and the notification providers.
+  kernel: 363,
   // M81 T81.8: + the four from commerce, the receipt's read at the desk, and
   // the eight a payer calls (`/payments`, `/me/payments`).
   payments: 20,

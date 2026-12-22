@@ -2922,6 +2922,16 @@ endpoints:
     dependsOn: []
     settings:
       - campaigns_max_discount_percent
+  - id: GET /admin/campaigns/{id}
+    method: GET
+    path: /admin/campaigns/{id}
+    tier: 4
+    area: admin-commerce
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/campaigns/
+    settings: []
   - id: PATCH /admin/campaigns/{id}
     method: PATCH
     path: /admin/campaigns/{id}
@@ -3315,6 +3325,16 @@ endpoints:
     dependsOn:
       - GET /admin/commerce/groups
     settings: []
+  - id: GET /admin/commerce/groups/{id}
+    method: GET
+    path: /admin/commerce/groups/{id}
+    tier: 4
+    area: admin-commerce
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/commerce/groups
+    settings: []
   - id: PATCH /admin/commerce/groups/{id}
     method: PATCH
     path: /admin/commerce/groups/{id}
@@ -3347,6 +3367,16 @@ endpoints:
   - id: POST /admin/commerce/price-lists
     method: POST
     path: /admin/commerce/price-lists
+    tier: 4
+    area: admin-commerce
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/commerce/price-lists
+    settings: []
+  - id: GET /admin/commerce/price-lists/{id}
+    method: GET
+    path: /admin/commerce/price-lists/{id}
     tier: 4
     area: admin-commerce
     auth: admin
@@ -5480,6 +5510,16 @@ endpoints:
     dependsOn:
       - POST /admin/auth/login
     settings: []
+  - id: PATCH /admin/labels/{id}
+    method: PATCH
+    path: /admin/labels/{id}
+    tier: 4
+    area: admin-labels
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/labels/
+    settings: []
   - id: DELETE /admin/labels/{id}
     method: DELETE
     path: /admin/labels/{id}
@@ -5525,6 +5565,16 @@ endpoints:
   - id: DELETE /admin/labels/{key}/on/{ownerType}/{ownerId}
     method: DELETE
     path: /admin/labels/{key}/on/{ownerType}/{ownerId}
+    tier: 4
+    area: admin-labels
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - PUT /admin/labels/{key}/on/{ownerType}/{ownerId}
+    settings: []
+  - id: GET /admin/labels/records/{ownerType}/{ownerId}
+    method: GET
+    path: /admin/labels/records/{ownerType}/{ownerId}
     tier: 4
     area: admin-labels
     auth: admin
@@ -9081,6 +9131,16 @@ endpoints:
     featureFlag: —
     dependsOn:
       - PUT /admin/users/{id}/roles
+    settings: []
+  - id: DELETE /admin/users/{id}/second-factor
+    method: DELETE
+    path: /admin/users/{id}/second-factor
+    tier: 4
+    area: admin-users
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/users/{id}
     settings: []
   - id: GET /admin/users/{id}/sessions
     method: GET

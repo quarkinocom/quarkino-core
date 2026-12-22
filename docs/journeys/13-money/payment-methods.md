@@ -104,13 +104,13 @@ stateDiagram-v2
 
 **If, and else.**
 
-| What is different                                                   | Answer                                                     | What the person sees               | What next |
-| ------------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------- | --------- |
-| A payer has an open transfer and the method is **disabled**         | Receipt accepted                                           | Nothing changes                    | —         |
-| A payer has an open transfer and the method is **trashed**          | Receipt accepted; the payment still shows the instructions | Nothing changes                    | —         |
-| Filter "offline" in the trash                                       | Ignored                                                    | All trashed methods                | —         |
-| Restore when nothing was trashed                                    | 200, unchanged                                             | —                                  | —         |
-| Restore without `payment_methods.create`, though holding `.destroy` | 403                                                        | Could throw away, cannot take back | Ask       |
+| What is different                                           | Answer                                                     | What the person sees | What next |
+| ----------------------------------------------------------- | ---------------------------------------------------------- | -------------------- | --------- |
+| A payer has an open transfer and the method is **disabled** | Receipt accepted                                           | Nothing changes      | —         |
+| A payer has an open transfer and the method is **trashed**  | Receipt accepted; the payment still shows the instructions | Nothing changes      | —         |
+| Filter "offline" in the trash                               | Ignored                                                    | All trashed methods  | —         |
+| Restore when nothing was trashed                            | 200, unchanged                                             | —                    | —         |
+| Restore without `payment_methods.destroy`                   | 403 (restoring needs what trashing needs, #97)             | No such button       | Ask       |
 
 **What else changes.** Audit rows for trash and restore.
 

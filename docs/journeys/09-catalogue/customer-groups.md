@@ -136,6 +136,7 @@ never change.
 | Operation                                       | Journey | Scenario document                                                                                  |
 | ----------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------- |
 | `GET /admin/commerce/groups`                    | J1      | [scenario](../../endpoints/scenarios/admin-commerce/GET_admin_commerce_groups.md)                  |
+| `GET /admin/commerce/groups/{id}`               | J1      | [scenario](../../endpoints/scenarios/admin-commerce/GET_admin_commerce_groups_id.md)               |
 | `POST /admin/commerce/groups`                   | J1      | [scenario](../../endpoints/scenarios/admin-commerce/POST_admin_commerce_groups.md)                 |
 | `PATCH /admin/commerce/groups/{id}`             | J2      | [scenario](../../endpoints/scenarios/admin-commerce/PATCH_admin_commerce_groups_id.md)             |
 | `DELETE /admin/commerce/groups/{id}`            | J2      | [scenario](../../endpoints/scenarios/admin-commerce/DELETE_admin_commerce_groups_id.md)            |

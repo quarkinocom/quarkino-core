@@ -130,7 +130,7 @@ export default function adminRemarkRoutes(fastify: FastifyInstance) {
     {
       schema: {
         tags: ["admin-remarks"],
-        summary: "Delete one's own remark",
+        summary: "Delete one's own remark, with every answer under it",
         operationId: "deleteRemark",
         security: [{ cookieAuth: [] }],
         params: remarkIdParamsSchema,

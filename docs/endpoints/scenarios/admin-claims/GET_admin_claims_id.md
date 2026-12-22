@@ -45,6 +45,13 @@ half was the one that did not, until #692.
 S4 compares the two refusals **byte for byte** against an id that was never issued. Two responses that
 happen to agree today are not two that must.
 
+## Whose, and in what currency (#130)
+
+The claim carries `currency` (the order's, in which every `…Minor` amount of it is written) and
+`customerUserId` (the customer's account, null for a guest), so the panel links to the person and writes
+an amount with its currency. The queue's rows say the same. The test reads both from a claim whose order
+was changed to another currency.
+
 ## Not applicable
 
 - `round-trip`, `conflict` — a read.

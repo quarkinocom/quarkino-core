@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import {
+  deleteUserSecondFactor,
   deleteUserSession,
   getUserActivity,
   getUserSessions,
@@ -8,11 +9,13 @@ import {
 import { userIdParamsSchema } from "../../models/admin/impersonation.schemas.js";
 import {
   adminActivityResponseSchema,
+  adminRemoveSecondFactorResponseSchema,
   adminRevokeSessionResponseSchema,
   adminSessionsResponseSchema,
 } from "../../models/security/security.schemas.js";
 import { listQuerySchema } from "../../models/list.schemas.js";
 import { errorRef } from "../../models/common.schemas.js";
+import { buildFreshStepUpGuard } from "../../plugins/step-up-guard.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
 
 /**
@@ -114,6 +117,45 @@ export default function adminUserSessionRoutes(fastify: FastifyInstance) {
       },
     },
     postRevokeAllUserSessions,
+  );
+
+  fastify.delete<{ Params: { id: string } }>(
+    "/users/:id/second-factor",
+    {
+      onRequest: [
+        fastify.requirePermission(
+          "users.second_factor.destroy",
+          "DELETE /admin/users/:id/second-factor",
+        ),
+        buildFreshStepUpGuard(fastify),
+      ],
+      schema: {
+        tags: ["admin-users"],
+        summary: "Remove this account's lost second sign-in step",
+        operationId: "removeUserSecondFactor",
+        description:
+          "Takes away the authenticator, every passkey and every recovery code in one step, for a " +
+          "person who lost them and cannot use the owner's own route. Needs " +
+          "`second_factor_reset:manage` (held by the super-admin and the developer, and by " +
+          "nobody else unless an instance grants it) and a FRESH step-up. The person is told by " +
+          "email and the act is audited with what was there, by count. 403 " +
+          "`security.second_factor_not_your_own` for the caller's own account, 403 " +
+          "`security.second_factor_is_the_instances` for an operator acting for one organisation, and 403 " +
+          "`role.cannot_act_on_role_at_or_above_your_level` for an account that holds a role the " +
+          "caller does not outrank. An account with no second step answers 200 `changed: false` " +
+          "and nothing is written.",
+        security: [{ cookieAuth: [] }],
+        params: userIdParamsSchema,
+        response: {
+          200: adminRemoveSecondFactorResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+        },
+      },
+    },
+    deleteUserSecondFactor,
   );
 
   fastify.get<{ Params: { id: string }; Querystring: ListQueryInput }>(

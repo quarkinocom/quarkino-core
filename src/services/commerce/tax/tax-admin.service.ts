@@ -292,7 +292,20 @@ export async function deleteTaxZoneForAdmin(id: string, reach: OrgReach): Promis
   return { key: existing.key };
 }
 
-export async function createTaxZoneForAdmin(body: TaxZoneBody & { key: string; name: string }) {
+/**
+ * Create a zone. A zone is the instance's, not an organisation's (#97): an
+ * operator acting for one organisation is refused, as on delete.
+ */
+export async function createTaxZoneForAdmin(
+  body: TaxZoneBody & { key: string; name: string },
+  reach: OrgReach,
+) {
+  assertSpeaksForTheInstance(reach, "tax.zones_are_the_instances");
+  return createTaxZoneRow(body);
+}
+
+/** The write itself, for the instance's own recipe, which has no organisation to check. */
+export async function createTaxZoneRow(body: TaxZoneBody & { key: string; name: string }) {
   const key = assertKey(body.key, "key");
   if (await findTaxZoneByKey(key)) {
     throw new ConflictError({ messageKey: "tax.zone_exists", params: { key } });
@@ -300,7 +313,8 @@ export async function createTaxZoneForAdmin(body: TaxZoneBody & { key: string; n
   return createTaxZone({ ...body, key, name: body.name });
 }
 
-export async function updateTaxZoneForAdmin(id: string, body: TaxZoneBody) {
+export async function updateTaxZoneForAdmin(id: string, body: TaxZoneBody, reach: OrgReach) {
+  assertSpeaksForTheInstance(reach, "tax.zones_are_the_instances");
   if (!(await findTaxZoneById(id))) {
     throw new NotFoundError({ messageKey: "tax.zone_not_found", params: { key: id } });
   }

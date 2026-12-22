@@ -71,6 +71,8 @@ export const KERNEL_DOMAIN = {
     "impersonation:manage",
     // M81 T81.12: merging two accounts into one, which no other grant reaches.
     "users:merge",
+    // F-277: removing a lost second step for somebody else.
+    "second_factor_reset:manage",
     // M81 T81.13: the callers that are not people, and their keys.
     "service_clients:manage",
     // M81 T81.4: what the live connections are doing, read.

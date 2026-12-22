@@ -29,3 +29,10 @@ retry, so one more run is what it is written for.
 | S4  | a job the queue does not have; a queue that is none       | 404 `system.job_not_found`; 404 `system.queue_not_found`                      | notfound   |
 | S5  | a job id longer than 256 characters                       | 400                                                                           | validation |
 | S6  | a guest; an admin with `settings:manage`; a `super_admin` | 401; 403; 403, and the job still failed                                       | 🔒 authz   |
+
+## Redis does not answer (F-329)
+
+`test/endpoint/admin/system-queues-unavailable.test.ts`. Like the list of queues, this call is bounded
+(3 s): a queue's connection waits for a Redis that is away without end, so a Redis that never answers
+is a **503 `system.queues_unavailable`**, not a request that hangs. The test replaces the queue by one
+whose every call stays pending.

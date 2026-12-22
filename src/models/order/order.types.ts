@@ -117,6 +117,8 @@ export interface AdminOrderDTO extends OrderDTO {
   handedOverTo: string | null;
   /** The operator who handed them over. */
   handedOverByUserId: string | null;
+  /** The customer's account, so the desk can link to it; null for a guest (#130). */
+  customerUserId: string | null;
   /**
    * Whether the gateway that took this payment can give it back (#736).
    *

@@ -55,6 +55,7 @@ const BEFORE: Record<
     fields: [{ field: "name", maxLength: 200 }, { field: "description" }],
     capability: null,
   },
+  label: { fields: [{ field: "name", maxLength: 200 }], capability: null },
   contentField: {
     fields: [
       { field: "label", maxLength: 200 },
@@ -136,6 +137,7 @@ describe("the first-party types, each from the unit that owns its table", () => 
       "kernel:setting",
       "kernel:division",
       "kernel:uploadPolicy",
+      "kernel:label",
       "content:contentField",
       "content:contentType",
       "content:taxonomy",

@@ -97,6 +97,13 @@ const SITES: Record<string, { rule: Rule; why: string }> = {
       "table differ between two runs over identical data. `relatedId` is the tiebreaker in " +
       "both places, and it is unique within an entry by the pair's own unique index",
   },
+  "src/services/remarks/remark.service.ts::listRemarks": {
+    rule: "contract",
+    why:
+      "A page of one record's notes, ordered by the list contract, which appends its own " +
+      "tiebreaker. The file deletes rows only since a remark took its answers with it, and " +
+      "that delete selects by id, not by an order.",
+  },
   "src/services/content/saved-search.service.ts::listSavedSearches": {
     rule: "not-a-selection",
     why:
@@ -124,6 +131,14 @@ const SITES: Record<string, { rule: Rule; why: string }> = {
   "src/repositories/content/entry-reference.repository.ts::listPublishedReferrers": {
     rule: "total",
     why: "already ends on `id`, and a paginated read needs it as much as a prune does — a tie shows one row twice and another never",
+  },
+  "src/repositories/geo/division.repository.ts::listDivisionsPage": {
+    rule: "not-a-selection",
+    why: "F-325 put a translation delete beside it. A page of the place tree for the panel; the order only arranges the page, and the file's delete removes one place by id",
+  },
+  "src/repositories/geo/division.repository.ts::searchDivisionsPage": {
+    rule: "not-a-selection",
+    why: "F-325 put a translation delete beside it. A page of search hits and the count of them; nothing is kept or destroyed by this order",
   },
   "src/repositories/notifications/user-notification.repository.ts::listUserNotificationsPage": {
     rule: "contract",

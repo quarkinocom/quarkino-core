@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1454 keys.
+1461 keys.
 
-## kernel (649)
+## kernel (656)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -152,6 +152,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `client.upgrade_required`                            | 426      | `CLIENT_UPGRADE_REQUIRED`                 |
 | `clients.invalid_versions`                           | 422      | `VALIDATION_FAILED`                       |
 | `common.changed_since_read`                          | 409      | `CONFLICT`                                |
+| `common.temporarily_unavailable`                     | 503      | `SERVICE_UNAVAILABLE`                     |
 | `contact.phone_duplicate`                            | 400      | `BAD_REQUEST`                             |
 | `contact.phone_malformed`                            | 400      | `BAD_REQUEST`                             |
 | `contact.phone_not_found`                            | 404      | `NOT_FOUND`                               |
@@ -235,6 +236,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `geo.has_children`                                   | 400      | `BAD_REQUEST`                             |
 | `geo.level_not_deeper`                               | 400      | `BAD_REQUEST`                             |
 | `geo.named_by_promotion`                             | 400      | `BAD_REQUEST`                             |
+| `geo.named_by_shipping_zone`                         | 409      | `CONFLICT`                                |
 | `geo.not_found`                                      | 404, 422 | `NOT_FOUND`, `VALIDATION_FAILED`          |
 | `geo.parent_not_found`                               | 400      | `BAD_REQUEST`                             |
 | `geo.reorder_siblings`                               | 400      | `BAD_REQUEST`                             |
@@ -442,7 +444,6 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `report.unknown_filter`                              | 400      | `BAD_REQUEST`                             |
 | `report.unknown_report`                              | 404      | `NOT_FOUND`                               |
 | `report.window_date_invalid`                         | 400      | `BAD_REQUEST`                             |
-| `report.window_reversed`                             | 422      | `VALIDATION_FAILED`                       |
 | `report_schedule.anomaly_band_empty`                 | 400      | `BAD_REQUEST`                             |
 | `report_schedule.anomaly_band_invalid`               | 400      | `BAD_REQUEST`                             |
 | `report_schedule.anomaly_not_supported`              | 400      | `BAD_REQUEST`                             |
@@ -456,8 +457,6 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `report_schedule.not_found`                          | 404      | `NOT_FOUND`                               |
 | `report_schedule.recipient_not_permitted`            | 400      | `BAD_REQUEST`                             |
 | `report_schedule.unsupported_granularity`            | 400, 404 | `BAD_REQUEST`, `NOT_FOUND`                |
-| `retention.purge_is_the_instances`                   | 403      | `FORBIDDEN`                               |
-| `retention.purge_running`                            | 409      | `CONFLICT`                                |
 | `role.assignment_not_found`                          | 404      | `NOT_FOUND`                               |
 | `role.cannot_act_on_role_at_or_above_your_level`     | 403      | `FORBIDDEN`                               |
 | `role.cannot_grant_capability_you_lack`              | 403      | `FORBIDDEN`                               |
@@ -469,6 +468,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `role.still_assigned`                                | 409      | `CONFLICT`                                |
 | `role.system_role_cannot_be_deleted`                 | 409      | `CONFLICT`                                |
 | `role.system_role_cannot_be_rekeyed`                 | 409      | `CONFLICT`                                |
+| `role.system_role_edit_would_be_undone`              | 409      | `CONFLICT`                                |
 | `role.unknown_capability`                            | 422      | `VALIDATION_FAILED`                       |
 | `role.unknown_role`                                  | 422      | `VALIDATION_FAILED`                       |
 | `role.would_lock_the_instance_out`                   | 409      | `CONFLICT`                                |
@@ -479,6 +479,8 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `security.code_invalid`                              | 400      | `BAD_REQUEST`                             |
 | `security.invalid_two_factor_challenge`              | 401      | `UNAUTHORIZED`                            |
 | `security.password_incorrect`                        | 400      | `BAD_REQUEST`                             |
+| `security.second_factor_is_the_instances`            | 403      | `FORBIDDEN`                               |
+| `security.second_factor_not_your_own`                | 403      | `FORBIDDEN`                               |
 | `security.session_not_found`                         | 404      | `NOT_FOUND`                               |
 | `security.step_up_nothing_to_prove`                  | 400      | `BAD_REQUEST`                             |
 | `security.step_up_passkey_only`                      | 400      | `BAD_REQUEST`                             |
@@ -500,8 +502,13 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `service_client.scope_unknown`                       | 422      | `VALIDATION_FAILED`                       |
 | `settings.a_setting_with_that_key_already`           | 409      | `CONFLICT`                                |
 | `settings.a_value_is_required`                       | 422      | `VALIDATION_FAILED`                       |
+| `settings.group_cannot_change`                       | 422      | `VALIDATION_FAILED`                       |
 | `settings.image_asset_not_found`                     | 422      | `VALIDATION_FAILED`                       |
 | `settings.key_belongs_to_its_group`                  | 422      | `VALIDATION_FAILED`                       |
+| `settings.locales_empty`                             | 422      | `VALIDATION_FAILED`                       |
+| `settings.locales_missing_default`                   | 422      | `VALIDATION_FAILED`                       |
+| `settings.locales_not_a_list`                        | 422      | `VALIDATION_FAILED`                       |
+| `settings.locales_unknown`                           | 422      | `VALIDATION_FAILED`                       |
 | `settings.only_the_instance_may_define_settings`     | 403      | `FORBIDDEN`                               |
 | `settings.setting_not_found`                         | 404      | `NOT_FOUND`                               |
 | `settings.there_is_no_override_at_the_instance`      | 403      | `FORBIDDEN`                               |

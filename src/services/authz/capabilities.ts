@@ -53,6 +53,14 @@ export const CAPABILITIES = [
   // issue raises beside it: the refusal stops self-dealing and does nothing
   // about how wide the door is.
   "wallet_adjust:manage",
+  // REMOVING A LOST SECOND STEP for somebody else (F-277, #5). Separated from
+  // `users:manage` on the `tax_confirm:manage` reasoning: that grant administers
+  // an account, and this one takes away what stands between a password and the
+  // account, on an operator's word that the caller is who they say they are. It
+  // is the account-recovery power, so it is held by the super-admin and the
+  // developer out of the box and by no operational role; an instance may grant
+  // it to a support role it trusts to verify people.
+  "second_factor_reset:manage",
   // THE PAYMENTS QUEUE, for what is not an order's (M81 T81.8). Confirming or
   // refusing a receipt for a wallet top-up, or for a record a module declared
   // payable, writes money on an operator's word. An order's payment keeps

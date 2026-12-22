@@ -59,3 +59,11 @@ is a failure rather than a partially applied row.
 | S2  | forbidden          | 403 — equal protection today; `features.config` since #952    |
 | S3  | validation         | 400 — a non-boolean value, refused by the body schema         |
 | S4  | unauth             | 401 — nothing written                                         |
+
+## A refused row says why (F-317)
+
+`test/endpoint/admin/features-switch.test.ts`. A row that failed carries `errorKey` (the registered
+key the single switch answers with: `feature.has_active_dependents`, `feature.missing_dependencies`,
+`feature.core_cannot_disable`, `feature.unknown`), `details` (`key`, and `dependents` or
+`dependencies` as lists) and `error` as the message in the caller's language. Before, the row held
+the exception's English default and the reason was lost.

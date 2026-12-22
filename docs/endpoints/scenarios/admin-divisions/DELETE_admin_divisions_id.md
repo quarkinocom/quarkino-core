@@ -43,3 +43,12 @@ suite, which owns the fixture that publishes one.
 
 **Not applicable.** `validation` (one bounded path parameter), `list`, `feature-gate`, `locale`, `pii`,
 `ratelimit`, `ownership`.
+
+## A shipping zone that names the place, and the translations (F-323, F-325)
+
+`test/endpoint/admin/divisions-tree.test.ts`. A shipping zone keeps places as bare ids, so deleting one
+would narrow the zone and quote its customers as if the place had never been in it. The delete is now
+refused with **409 `geo.named_by_shipping_zone`**, naming the zones (of any organisation: places belong
+to the instance), and the zone is left as it was. The checkout's tolerance of an id that resolves to
+nothing is unchanged: it is for ids that were removed by any other writer. Deleting a place also deletes
+its `Translation` rows in the same transaction.

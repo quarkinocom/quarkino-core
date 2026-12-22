@@ -20,6 +20,15 @@ import { labelListContract } from "../../models/labels/label.schemas.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
 import { listDateContext } from "../settings/report-settings.js";
+import { loadEntityTranslations, removeAllEntityTranslations } from "../i18n/translation-store.js";
+import { validateTranslationValue, writeTranslation } from "../i18n/translate.service.js";
+import { translatableField } from "../i18n/translatable-registry.js";
+import { assertEnabledLocale, getDefaultLocale } from "../i18n/locale-settings.js";
+import { resolveField } from "../../i18n/translatable.js";
+import type { Label } from "../../generated/prisma/client.js";
+
+/** The translation store's key for a label's name (#133). */
+const LABEL_ENTITY = "label";
 
 /**
  * Cross-entity labels (M37 T37.4a).
@@ -150,20 +159,73 @@ function assertMayListLabels(capabilities: CapabilitySet): void {
   if (!holdsADesk) assertResourceAllowed("entries", capabilities);
 }
 
-export async function listLabels(actor: LabelActor, query: ListQueryInput = {}) {
+/**
+ * A label as the panel reads it (#133): the stored name, the name in the
+ * caller's language, every translation of it, and whether THIS operator may put
+ * it on a record.
+ */
+export interface LabelView extends Label {
+  displayName: string;
+  translations: Record<string, string>;
+  canApply: boolean;
+}
+
+/**
+ * Which of these labels the operator may apply: one that nobody is restricted to
+ * is everybody's, one with a list is for the operators on it (#227). The same
+ * rule `assertLabelUsable` enforces on the write, read for a page in one query.
+ */
+async function applicableAmong(operatorId: string, labelIds: string[]): Promise<Set<string>> {
+  if (labelIds.length === 0) return new Set();
+  const grants = await prisma.labelOperator.findMany({
+    where: { labelId: { in: labelIds } },
+    select: { labelId: true, userId: true },
+  });
+  const restricted = new Set(grants.map((grant) => grant.labelId));
+  const mine = new Set(grants.filter((grant) => grant.userId === operatorId).map((g) => g.labelId));
+  return new Set(labelIds.filter((id) => !restricted.has(id) || mine.has(id)));
+}
+
+async function toLabelViews(
+  rows: Label[],
+  operatorId: string,
+  locale: string,
+): Promise<LabelView[]> {
+  const ids = rows.map((row) => row.id);
+  const [bundle, defaultLocale, usable] = await Promise.all([
+    loadEntityTranslations(LABEL_ENTITY, ids),
+    getDefaultLocale(),
+    applicableAmong(operatorId, ids),
+  ]);
+  return rows.map((row) => {
+    const translations = bundle.get(row.id) ?? {};
+    return {
+      ...row,
+      displayName: resolveField(row.name, translations, "name", locale, defaultLocale),
+      translations: translations["name"] ?? {},
+      canApply: usable.has(row.id),
+    };
+  });
+}
+
+/**
+ * Every label, to anyone who may list them (#133). A label kept for other
+ * operators is shown with `canApply: false` rather than hidden: an operator who
+ * opens a record carrying a label they may not apply needs to be able to read
+ * its name. Hiding it from the list did not protect anything: applying and
+ * removing are still refused by `assertLabelUsable`.
+ */
+export async function listLabels(actor: LabelActor, query: ListQueryInput = {}, locale = "en") {
   assertMayListLabels(actor.capabilities);
   // One `where` for the rows and the count, from the contract — a total
   // computed from a different predicate than the rows is #531's leak.
   const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
   const { where, orderBy, page } = labelListContract.resolve(query, dateContext);
-  // `AND`, not a spread: the contract's `where` may already carry an `OR` of
-  // its own from a filter, and spreading a second one would silently replace it.
-  const visible = { AND: [where, usableByOperator(actor.id)] };
   const [rows, total] = await prisma.$transaction([
-    prisma.label.findMany({ where: visible, orderBy, skip: page.skip, take: page.take }),
-    prisma.label.count({ where: visible }),
+    prisma.label.findMany({ where, orderBy, skip: page.skip, take: page.take }),
+    prisma.label.count({ where }),
   ]);
-  return { labels: rows, ...pageMeta(total, page) };
+  return { labels: await toLabelViews(rows, actor.id, locale), ...pageMeta(total, page) };
 }
 
 /**
@@ -294,6 +356,64 @@ export async function createLabel(actor: LabelActor, input: LabelInput) {
   }
 }
 
+export interface LabelUpdate {
+  name?: string;
+  /** Locale → the label's name in it. */
+  translations?: Record<string, { name: string }>;
+}
+
+/**
+ * Rename a label, and name it in other languages (#133). The key never changes
+ * (saved filters point at it), and nothing else about the label is editable
+ * here: where it may go and who may use it have their own writes. Audited with
+ * the name before and after and the locales written.
+ */
+export async function updateLabel(
+  actor: LabelActor,
+  id: string,
+  input: LabelUpdate,
+  locale = "en",
+): Promise<LabelView> {
+  assertResourceAllowed("entries", actor.capabilities);
+  const existing = await prisma.label.findUnique({ where: { id } });
+  if (!existing) throw new NotFoundError({ messageKey: "label.not_found" });
+
+  // Every locale is validated (enabled, length) before anything is written, so
+  // a refused translation leaves the name as it was.
+  const entries = Object.entries(input.translations ?? {});
+  for (const [translationLocale, copy] of entries) {
+    await assertEnabledLocale(translationLocale, `translations.${translationLocale}`);
+    validateTranslationValue(translatableField(LABEL_ENTITY, "name")!, copy.name);
+  }
+  const updated =
+    input.name === undefined || input.name === existing.name
+      ? existing
+      : await prisma.label.update({ where: { id }, data: { name: input.name } });
+  for (const [translationLocale, copy] of entries) {
+    await writeTranslation({
+      entityType: LABEL_ENTITY,
+      entityId: id,
+      field: "name",
+      locale: translationLocale,
+      value: copy.name,
+    });
+  }
+  await recordAudit({
+    actorId: actor.id,
+    action: AuditAction.LabelWrite,
+    targetType: AuditTargetType.Label,
+    targetId: id,
+    metadata: {
+      key: existing.key,
+      operation: "update",
+      before: { name: existing.name },
+      after: { name: updated.name },
+      translatedLocales: entries.map(([translationLocale]) => translationLocale),
+    },
+  });
+  return (await toLabelViews([updated], actor.id, locale))[0]!;
+}
+
 export async function deleteLabel(actor: LabelActor, id: string): Promise<void> {
   assertResourceAllowed("entries", actor.capabilities);
   const label = await prisma.label.findUnique({
@@ -322,6 +442,8 @@ export async function deleteLabel(actor: LabelActor, id: string): Promise<void> 
     where: { labelId: { in: tree } },
   });
   await prisma.label.delete({ where: { id } });
+  // The names in other languages go with the label: the store has no foreign key.
+  await Promise.all(tree.map((labelId) => removeAllEntityTranslations(LABEL_ENTITY, labelId)));
   await recordAudit({
     actorId: actor.id,
     action: AuditAction.LabelWrite,
@@ -424,13 +546,54 @@ export async function labelsFor(ownerType: string, ownerId: string) {
   const rows = await prisma.labelAssignment.findMany({
     where: { ownerType, ownerId },
     include: { label: true },
-    orderBy: { label: { sortOrder: "asc" } },
+    orderBy: [{ label: { sortOrder: "asc" } }, { label: { key: "asc" } }],
   });
   return rows.map((row) => ({
     key: row.label.key,
     name: row.label.name,
     colour: row.label.colour,
     assignedAt: row.createdAt.toISOString(),
+  }));
+}
+
+/**
+ * The labels on one record as the panel reads them (#133): every label on it,
+ * with its name in the caller's language and whether the caller may take it off
+ * or put it on. Gated as the writes are: the desk's own capability for the
+ * owner type, and the record must be one the caller's organisation reaches.
+ * A label kept for other operators is shown, flagged `canApply: false`.
+ */
+export async function labelsOnRecord(
+  actor: LabelActor,
+  ownerType: string,
+  ownerId: string,
+  locale = "en",
+) {
+  if (!isAdminResource(ownerType)) {
+    throw new BadRequestError({
+      messageKey: "admin.unknown_resource",
+      params: { resource: ownerType },
+    });
+  }
+  assertResourceAllowed(ownerType, actor.capabilities);
+  await assertOwnerReachable(ownerType, ownerId, actor.reach);
+  const rows = await prisma.labelAssignment.findMany({
+    where: { ownerType, ownerId },
+    include: { label: true },
+    orderBy: [{ label: { sortOrder: "asc" } }, { label: { key: "asc" } }],
+  });
+  const views = await toLabelViews(
+    rows.map((row) => row.label),
+    actor.id,
+    locale,
+  );
+  return views.map((view, index) => ({
+    key: view.key,
+    name: view.name,
+    displayName: view.displayName,
+    colour: view.colour,
+    assignedAt: rows[index]!.createdAt.toISOString(),
+    canApply: view.canApply,
   }));
 }
 

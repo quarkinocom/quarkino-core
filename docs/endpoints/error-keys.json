@@ -1591,6 +1591,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "common.temporarily_unavailable",
+      "unit": "kernel",
+      "statuses": [503],
+      "codes": ["SERVICE_UNAVAILABLE"]
+    },
+    {
       "key": "config.auto_short_link_not_boolean",
       "unit": "content",
       "statuses": [422],
@@ -3605,6 +3611,12 @@
       "unit": "kernel",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "geo.named_by_shipping_zone",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "geo.not_found",
@@ -6601,6 +6613,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "role.system_role_edit_would_be_undone",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "role.unknown_capability",
       "unit": "kernel",
       "statuses": [422],
@@ -6701,6 +6719,18 @@
       "unit": "kernel",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "security.second_factor_is_the_instances",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
+      "key": "security.second_factor_not_your_own",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
     },
     {
       "key": "security.session_not_found",
@@ -6829,6 +6859,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "settings.group_cannot_change",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "settings.image_asset_not_found",
       "unit": "kernel",
       "statuses": [422],
@@ -6836,6 +6872,30 @@
     },
     {
       "key": "settings.key_belongs_to_its_group",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "settings.locales_empty",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "settings.locales_missing_default",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "settings.locales_not_a_list",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "settings.locales_unknown",
       "unit": "kernel",
       "statuses": [422],
       "codes": ["VALIDATION_FAILED"]

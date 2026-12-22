@@ -113,7 +113,8 @@ export const dashboardQuerySchema = {
       type: "integer",
       enum: [7, 30, 90],
       default: 30,
-      description: "Day window for time-based widgets (UTC). Out-of-range clamps to 30.",
+      description:
+        "Day window for time-based widgets: 7, 30 or 90 days, counted in the shop's time zone (`reports_timezone`). Any other value is refused with 400.",
     },
     refresh: {
       type: "string",

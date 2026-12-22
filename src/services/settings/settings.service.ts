@@ -42,7 +42,12 @@ import { validateSettingValue } from "./setting-value.js";
 import { CLIENT_VERSIONS_KEY, parseClientVersions } from "../clients/client-versions.js";
 import { canAccessGroup, deniedGroups } from "./setting-groups.js";
 import { settingSpecs } from "./setting-specs.js";
-import { getDefaultLocale } from "../i18n/locale-settings.js";
+import {
+  getDefaultLocale,
+  I18N_ACTIVE_LOCALES_KEY,
+  I18N_DEFAULT_LOCALE_KEY,
+} from "../i18n/locale-settings.js";
+import { isKnownLocale } from "../../i18n/locales.js";
 import { loadEntityTranslations, type EntityTranslations } from "../i18n/translation-store.js";
 import { resolveField, resolveOptionLabels } from "../../i18n/translatable.js";
 import {
@@ -152,6 +157,37 @@ async function assertSessionLifetimeRule(key: string, value: SettingValue): Prom
       { messageKey: "settings.value_out_of_bounds", params: { problem } },
     );
   }
+}
+
+/**
+ * The instance's languages are a JSON list of known codes that holds the default
+ * (F-332). The reader is tolerant and falls back to English alone, so a value it
+ * cannot read was stored and silently made a Persian shop English: one comma
+ * missing was a 200. Refused where it is written instead. The default is read
+ * from its ROW, not the cache, as the session lifetimes read each other.
+ */
+async function assertLocalesRule(key: string, value: SettingValue): Promise<void> {
+  if (key !== I18N_ACTIVE_LOCALES_KEY || value === null) return;
+  const refuse = (messageKey: string, params?: Record<string, string>): never => {
+    throw new ValidationError({ value: messageKey }, { messageKey, ...(params ? { params } : {}) });
+  };
+  let parsed: unknown;
+  try {
+    parsed = typeof value === "string" ? JSON.parse(value) : value;
+  } catch {
+    return refuse("settings.locales_not_a_list");
+  }
+  if (!Array.isArray(parsed) || parsed.some((code) => typeof code !== "string")) {
+    return refuse("settings.locales_not_a_list");
+  }
+  const codes = parsed as string[];
+  if (codes.length === 0) return refuse("settings.locales_empty");
+  const unknown = codes.filter((code) => !isKnownLocale(code));
+  if (unknown.length > 0) return refuse("settings.locales_unknown", { codes: unknown.join(", ") });
+  const stored = (await findSetting(I18N_DEFAULT_LOCALE_KEY))?.value;
+  const fallback = typeof stored === "string" && stored !== "" ? stored : codes[0]!;
+  if (!codes.includes(fallback))
+    return refuse("settings.locales_missing_default", { locale: fallback });
 }
 
 /**
@@ -390,6 +426,7 @@ export async function createSettingForAdmin(
     assertKeyRule(body.key, validated);
     await assertSessionLifetimeRule(body.key, validated);
     await assertPasswordLengthRule(body.key, validated);
+    await assertLocalesRule(body.key, validated);
   }
   const value = validated === null ? null : (storedSettingValue(body.key, validated) ?? null);
   try {
@@ -587,6 +624,15 @@ export async function updateSettingForAdmin(
     throw new ForbiddenError({ messageKey: "settings.you_do_not_have_permission_to" });
   }
   if (body.group !== undefined) assertKeepsDeclaredGroup(key, body.group);
+  if (body.group !== undefined && body.group !== existing.group && operation === "UPDATE") {
+    // The group decides who may write the key and whether a company may
+    // override it, so moving one is a change of owner and not an edit (F-330).
+    // A RESTORE puts back what the row held, which may be another group.
+    throw new ValidationError(
+      { group: "settings.group_cannot_change" },
+      { messageKey: "settings.group_cannot_change" },
+    );
+  }
 
   assertMayBePublished(key, body.isPublic);
 
@@ -596,6 +642,22 @@ export async function updateSettingForAdmin(
   // explicit `config: null` has to clear it here too (#819) — otherwise a value
   // is accepted against a config that will not exist a line later.
   const effectiveConfig = patchedValue(body.config, existing.config as SettingConfig | null);
+  // A new type is held to what creation holds a type to (F-331).
+  if (body.type !== undefined && body.type !== existing.type) {
+    assertSurfaceAllows("setting", body.type);
+  }
+  // A new type or config leaves the stored value behind it: it is checked
+  // against the pair this write leaves, so a text value cannot sit under a
+  // NUMBER or an option the config no longer lists (F-331). A secret's stored
+  // value is an envelope and is not a value of its type.
+  if (
+    body.value === undefined &&
+    (body.type !== undefined || body.config !== undefined) &&
+    existing.value !== null &&
+    !isEncryptedAtRest(key)
+  ) {
+    await validateValue(effectiveType, existing.value, effectiveConfig, ROOT_ORGANIZATION_ID);
+  }
   let value: SettingValue | undefined;
   if (body.value !== undefined) {
     const validated = await validateValue(
@@ -607,6 +669,7 @@ export async function updateSettingForAdmin(
     assertKeyRule(key, validated);
     await assertSessionLifetimeRule(key, validated);
     await assertPasswordLengthRule(key, validated);
+    await assertLocalesRule(key, validated);
     value = storedSettingValue(key, validated, existing.value);
   }
 

@@ -197,7 +197,14 @@ export async function getAdminCaseDocumentDownload(
 
 /** The case documents waiting for review in the acting organisation (F-246). */
 export async function getPendingCaseDocuments(
-  request: FastifyRequest<{ Querystring: { page?: number; pageSize?: number; label?: string } }>,
+  request: FastifyRequest<{
+    Querystring: {
+      page?: number;
+      pageSize?: number;
+      label?: string;
+      status?: "pending" | "approved" | "rejected" | "any";
+    };
+  }>,
   reply: FastifyReply,
 ) {
   const page = resolvePage(request.query);
@@ -210,6 +217,7 @@ export async function getPendingCaseDocuments(
     request.adminUser!.organization.id,
     page,
     labelledIds,
+    request.query.status,
   );
   return reply
     .header("cache-control", "private, no-store")

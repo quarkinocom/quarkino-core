@@ -16,6 +16,9 @@ import {
   revokeSessionForAdmin,
 } from "../../services/security/session.service.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
+import { orgScopeFor } from "../../services/authz/scope.js";
+import { ROOT_ORGANIZATION_ID } from "../../services/organization/constants.js";
+import { removeSecondFactorForAdmin } from "../../services/security/two-factor.service.js";
 import { listSecurityActivityForAdmin } from "../../services/security/activity-feed.service.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import { setAccessCookie, setAuthCookies } from "../../utils/cookies.js";
@@ -261,6 +264,25 @@ export async function postRevokeAllUserSessions(
     request.log,
   );
   return reply.code(200).send(result);
+}
+
+/**
+ * `DELETE /admin/users/:id/second-factor` — an operator removes a lost second
+ * step (F-277). The audit row is written by the service, with what was there.
+ */
+export async function deleteUserSecondFactor(
+  request: FastifyRequest<{ Params: { id: string } }>,
+  reply: FastifyReply,
+) {
+  const { user, removed, changed } = await removeSecondFactorForAdmin(
+    request.params.id,
+    request.adminUser!.id,
+    {
+      organizationId: request.adminUser!.organization?.id ?? ROOT_ORGANIZATION_ID,
+      orgScope: orgScopeFor(request.adminUser!.grants, "users.second_factor.destroy"),
+    },
+  );
+  return reply.code(200).send({ user, removed, changed });
 }
 
 /**

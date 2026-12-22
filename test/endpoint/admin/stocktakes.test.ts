@@ -257,6 +257,18 @@ describe("the reads of a stocktake", () => {
   });
 });
 
+describe("GET /admin/inventory/stocktakes/{id} — #97 (3): the supervisor reads what they close", () => {
+  it("🔴 #97 (3): holding stocktake_review:manage alone reads a count and closes it", async () => {
+    const a = await aUnit(4);
+    const id = await opened();
+    await count(id, [[a.id, 4]]);
+    const reviewer = (await asAdminWithCapability(app, ["stocktake_review:manage"])).cookie!;
+    const one = await ask("GET", `${BASE}/${id}`, reviewer);
+    expect(one.statusCode, "closing a count without being able to look at it").toBe(200);
+    expect((await complete(id, reviewer)).statusCode).toBe(200);
+  });
+});
+
 describe("PUT /admin/inventory/stocktakes/{id}/counts", () => {
   it("S1 records what was found, and a recount replaces it", async () => {
     const a = await aUnit(4);

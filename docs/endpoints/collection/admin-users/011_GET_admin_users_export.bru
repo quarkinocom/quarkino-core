@@ -1,0 +1,20 @@
+meta {
+  name: Export the filtered user set as CSV
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/admin/users/export
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/users/export
+  Tier: metered · Auth: admin
+}

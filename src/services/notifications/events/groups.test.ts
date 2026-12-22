@@ -73,6 +73,10 @@ const MANDATORY_EVENT_KEYS: readonly string[] = [
   // switch it off would learn what happened only by no longer being able to
   // sign in.
   "account.email_changed_by_support",
+  // F-277 — SECURITY, on the email change's reasoning: it is the only message
+  // that reaches the real owner when somebody else asked support to take the
+  // second step away.
+  "account.second_factor_removed_by_support",
   // F-068 — the same, for the number: a way in wherever sign-in by phone is on.
   "account.phone_changed_by_support",
   // #805 — SECURITY, and the one this group was written for: the comment on

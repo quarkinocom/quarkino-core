@@ -121,6 +121,28 @@ export const accountEvents: NotificationEventDefinition[] = [
     },
   }),
   defineNotificationEvent({
+    key: "account.second_factor_removed_by_support",
+    label: "Your second sign-in step was removed by support",
+    description:
+      "An operator removed the authenticator, the passkeys and the recovery codes of this account " +
+      "(F-277), usually because the person lost them. Mandatory, on the reasoning of the password " +
+      "notices: it is the only thing that reaches the real owner when somebody else asked support " +
+      "for it, and somebody who could silence it would learn only by finding the account used.",
+    audience: { user: true },
+    group: "account_security",
+    transactional: true,
+    channels: ["EMAIL_SMTP"],
+    variables: ["firstName", "at"],
+    defaults: {
+      subject: "The second sign-in step on your {{siteName}} account was removed",
+      body:
+        "<p>Dear {{firstName}},</p><p>A member of our team removed the second sign-in step " +
+        "(authenticator app, passkeys and recovery codes) from your {{siteName}} account at " +
+        "{{at}}. Signing in now asks for your password only until you set a new one up.</p>" +
+        "<p>If you did not ask for this, change your password and contact us immediately.</p>",
+    },
+  }),
+  defineNotificationEvent({
     key: "account.phone_changed_by_support",
     label: "Your phone number was changed by support",
     description:
