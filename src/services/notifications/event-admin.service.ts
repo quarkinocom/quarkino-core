@@ -15,7 +15,13 @@ import {
   setEventSmsForm,
   updateEventChannelRow,
 } from "../../repositories/notifications/notification.repository.js";
-import { BadRequestError, NotFoundError } from "../../utils/app-error.js";
+import {
+  BadRequestError,
+  ConflictError,
+  NotFoundError,
+  ValidationError,
+} from "../../utils/app-error.js";
+import { isUniqueViolation } from "../../database/unique-violation.js";
 import {
   allNotificationEvents,
   eventKeysNotComposed,
@@ -28,7 +34,7 @@ import {
 } from "./events/groups.js";
 import { findProvider, kindForType, resolveProvider, typesOfKind } from "./providers/registry.js";
 import { isChannelKind, type ChannelKind } from "./channels/kinds.js";
-import { renderForContract } from "./render/for-contract.js";
+import { renderForContract, RenderContractError } from "./render/for-contract.js";
 import { getEmailBrand } from "./email-brand.js";
 import { providerFailure, testRecipientFor, type TestResult } from "./channel-admin.service.js";
 import { KIND_STOP_MESSAGE, kindStoppedBecause } from "./limits.js";
@@ -212,8 +218,25 @@ export async function getEventForAdmin(key: string): Promise<EventDTO> {
   return toDTO(await loadOr404(key));
 }
 
+/**
+ * An event of a mandatory group is not switched off (F-552).
+ *
+ * A mandatory event (a sign-in code, a security notice) that is off is the same
+ * silent drop that deactivating the last reachable channel is, and that one is
+ * refused with a 409. Switching it back on is always allowed.
+ */
+function assertMandatoryEventStaysOn(key: string, isEnabled: boolean | undefined): void {
+  if (isEnabled !== false) return;
+  if (!NOTIFICATION_GROUPS[groupOf(key)].mandatory) return;
+  throw new ConflictError({
+    messageKey: "notification.event_mandatory_cannot_switch_off",
+    params: { event: key },
+  });
+}
+
 export async function setEventEnabledForAdmin(key: string, isEnabled: boolean): Promise<EventDTO> {
   await loadOr404(key);
+  assertMandatoryEventStaysOn(key, isEnabled);
   await setEventEnabled(key, isEnabled);
   return toDTO(await loadOr404(key));
 }
@@ -224,6 +247,7 @@ export async function updateEventForAdmin(
   input: { isEnabled?: boolean; smsForm?: SmsForm },
 ): Promise<EventDTO> {
   await loadOr404(key);
+  assertMandatoryEventStaysOn(key, input.isEnabled);
   if (input.isEnabled !== undefined) await setEventEnabled(key, input.isEnabled);
   if (input.smsForm !== undefined) await setEventSmsForm(key, input.smsForm);
   return toDTO(await loadOr404(key));
@@ -292,6 +316,18 @@ export async function setEventChannelForAdmin(
     }
   }
 
+  // F-552: the last enabled route of a mandatory event is not switched off.
+  if (input.isEnabled === false && row.isEnabled && NOTIFICATION_GROUPS[groupOf(key)].mandatory) {
+    const event = await loadOr404(key);
+    const others = event.channels.filter((c) => c.id !== row.id && c.isEnabled);
+    if (event.isEnabled && others.length === 0) {
+      throw new ConflictError({
+        messageKey: "notification.event_last_route_cannot_switch_off",
+        params: { event: key },
+      });
+    }
+  }
+
   const data: { isEnabled?: boolean; channelId?: string | null } = {};
   if (input.isEnabled !== undefined) data.isEnabled = input.isEnabled;
   if (input.channelId !== undefined) data.channelId = input.channelId;
@@ -322,13 +358,22 @@ export async function addRouteStepForAdmin(
   if (steps.some((s) => s.channelId === channelId)) {
     throw new BadRequestError({ messageKey: "notification.route_step_already_present" });
   }
-  await createEventChannelRow({
-    eventKey: key,
-    channelKind: channelKind,
-    audience,
-    position: (steps.at(-1)?.position ?? -1) + 1,
-    channelId,
-  });
+  try {
+    await createEventChannelRow({
+      eventKey: key,
+      channelKind: channelKind,
+      audience,
+      position: (steps.at(-1)?.position ?? -1) + 1,
+      channelId,
+    });
+  } catch (error) {
+    // Two appends at once read the same last position; the unique index
+    // (event, kind, audience, position) lets one through and refuses the other.
+    if (isUniqueViolation(error)) {
+      throw new ConflictError({ messageKey: "notification.route_changed_concurrently" });
+    }
+    throw error;
+  }
   return toDTO(await loadOr404(key));
 }
 
@@ -363,6 +408,12 @@ export async function reorderRouteForAdmin(
   requireEventKind(key, channelKind);
   const steps = await listRouteSteps(key, channelKind as ChannelKind, audience);
   const known = new Set(steps.map((s) => s.id));
+  if (new Set(stepIds).size !== stepIds.length) {
+    throw new ValidationError(
+      { stepIds: "notification.route_order_duplicate_step" },
+      { messageKey: "notification.route_order_duplicate_step" },
+    );
+  }
   if (stepIds.length !== steps.length || stepIds.some((id) => !known.has(id))) {
     throw new BadRequestError({ messageKey: "notification.route_order_must_list_every_step" });
   }
@@ -400,7 +451,7 @@ export async function testEventForAdmin(
   // rather than a boolean.
 
   if (!event.isEnabled) {
-    return { ok: false, blockedBy: "event_disabled", error: "this event is switched off" };
+    return { ok: false, blockedBy: "event_disabled", error: "notification.test_event_disabled" };
   }
   // The feature it belongs to, which `notify()` reads next (M72 T72.9).
   if (await eventFeatureOff(def, {})) {
@@ -459,16 +510,18 @@ export async function testEventForAdmin(
 
   // Sample context: fill each declared variable with a visible placeholder.
   const context = Object.fromEntries(def.variables.map((v) => [v, `[${v}]`]));
-  const message = renderForContract(template, context, {
-    contract: provider.renderContract,
-    to,
-    brand: await getEmailBrand(),
-  });
-
   try {
+    const message = renderForContract(template, context, {
+      contract: provider.renderContract,
+      to,
+      brand: await getEmailBrand(),
+    });
     await resolveProvider(channel.type).send(channel.config, message);
     return { ok: true, blockedBy: null };
   } catch (err) {
+    // F-551: a template the contract refuses with the sample values is the
+    // operator's to fix, and says what is wrong: 422, not a 500.
+    if (err instanceof RenderContractError) throw templateRefusal(err);
     // 🔒 The third copy of #917, and it was written out INLINE rather than
     // sharing `safeError` — so a repair applied to `channel-admin.service.ts`
     // alone would have left this endpoint echoing the provider's own words.
@@ -483,4 +536,12 @@ export async function testEventForAdmin(
       surface: "event-test",
     });
   }
+}
+
+/** The 422 of a template the channel's contract refuses with the sample values (F-551). */
+function templateRefusal(err: RenderContractError): ValidationError {
+  return new ValidationError(
+    { template: "notification.test_template_refused" },
+    { messageKey: "notification.test_template_refused", params: { reason: err.message } },
+  );
 }

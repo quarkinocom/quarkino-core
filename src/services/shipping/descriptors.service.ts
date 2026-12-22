@@ -1,4 +1,6 @@
 import { resolveMessage } from "../../i18n/message-catalog.js";
+import { describeConfigField } from "../notifications/providers/describe.js";
+import { LINE_KIND_OPTIONS } from "../catalog/product-kind.js";
 import { listShippingProviders } from "./carriers/registry.js";
 import type { ShippingCredentialField } from "./carriers/types.js";
 import { ruleTypeLabelKey } from "./rules/fields.js";
@@ -22,6 +24,9 @@ const describeField = (t: Translate, field: ShippingRuleField): unknown => ({
   type: field.type,
   required: field.required,
   unit: field.unit ?? null,
+  // An amount is in the ORDER's currency, the one the cart is priced in (#145).
+  currency: field.unit === "minor" || field.unit === "minor_per_kg" ? "order" : null,
+  list: field.list ?? null,
   options: field.options ?? null,
   minimum: field.minimum ?? null,
   maximum: field.maximum ?? null,
@@ -35,9 +40,31 @@ const describeCredential = (t: Translate, field: ShippingCredentialField) => ({
   required: field.required,
 });
 
+/**
+ * The time zones a window's `timezone` may name: the IANA names the runtime
+ * knows (`Intl.supportedValuesOf`), with `UTC`, which a window defaults to and
+ * the runtime does not list. Read once.
+ */
+let timeZones: readonly string[] | undefined;
+export function listTimeZones(): readonly string[] {
+  timeZones ??= (() => {
+    const names = Intl.supportedValuesOf("timeZone");
+    return names.includes("UTC") ? names : ["UTC", ...names];
+  })();
+  return timeZones;
+}
+
 export function describeShipping(locale: string) {
   const t: Translate = (key) => resolveMessage(key, locale, { fallback: key });
   return {
+    // The lists the rules and the window refer to (#145).
+    lists: {
+      productKinds: LINE_KIND_OPTIONS.options().map((option) => ({
+        value: option.value,
+        label: option.label,
+      })),
+      timeZones: [...listTimeZones()],
+    },
     ruleTypes: listShippingRuleHandlers().map((rule) => ({
       type: rule.type,
       kind: rule.kind,
@@ -55,6 +82,9 @@ export function describeShipping(locale: string) {
         credentialFields: provider.credentialFields
           ? provider.credentialFields.map((field) => describeCredential(t, field))
           : null,
+        // The settings a carrier of this provider takes, in the shape of a
+        // notification provider's `configFields` (#145); null where none is declared.
+        configFields: provider.configFields ? provider.configFields.map(describeConfigField) : null,
       };
     }),
   };

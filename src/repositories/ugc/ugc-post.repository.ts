@@ -203,9 +203,37 @@ export function countApprovedReviews(entryId: string): Promise<number> {
   return prisma.ugcPost.count({ where: { entryId, kind: "REVIEW", ...APPROVED_PUBLIC } });
 }
 
-/** Total approved, non-private comments on an entry — the page aggregate. */
-export function countApprovedComments(entryId: string): Promise<number> {
-  return prisma.ugcPost.count({ where: { entryId, kind: "COMMENT", ...APPROVED_PUBLIC } });
+/**
+ * Approved, non-private comments on an entry that the thread SHOWS — the page
+ * aggregate (F-442).
+ *
+ * A comment counts when it is public and every ancestor above it is too, to the
+ * depth the type renders: answers under a withdrawn root or a withdrawn reply
+ * vanish from the thread, and they must leave the count with them. A plain count
+ * of approved rows kept them.
+ */
+export async function countApprovedComments(entryId: string, maxDepth: number): Promise<number> {
+  // Level by level, one query per level of the thread (the type renders at most a
+  // few), following only the ids that are themselves shown.
+  let level = await prisma.ugcPost.findMany({
+    where: { entryId, kind: "COMMENT", parentId: null, ...APPROVED_PUBLIC },
+    select: { id: true },
+  });
+  let total = 0;
+  for (let depth = 1; level.length > 0; depth += 1) {
+    total += level.length;
+    if (depth + 1 > maxDepth) break;
+    level = await prisma.ugcPost.findMany({
+      where: {
+        entryId,
+        kind: "COMMENT",
+        parentId: { in: level.map((p) => p.id) },
+        ...APPROVED_PUBLIC,
+      },
+      select: { id: true },
+    });
+  }
+  return total;
 }
 
 /** Per-star counts (1..5-ish) over APPROVED, non-private reviews — the aggregate breakdown. */
@@ -492,21 +520,46 @@ export function setUgcPostStatus(
   });
 }
 
-/** Edit an author's own post body (marks `editedAt`). */
-export function updateUgcPostBody(
+/**
+ * Edit an author's own post body (marks `editedAt`) — only if the post is STILL
+ * in the state the edit was decided on (F-441).
+ *
+ * The service reads the post, checks it is editable and then writes; without the
+ * condition repeated in the write, an edit lands on a post a moderator approved
+ * in between. `null` is a lost race. The condition is the status read, an
+ * undeleted row, and the edit window.
+ */
+export async function updateUgcPostBody(
   id: string,
-  data: { bodySource: string; bodyHtml: string; bodyFormat?: string; title?: string | null },
+  data: {
+    bodySource: string;
+    bodyHtml: string;
+    bodyFormat?: string;
+    title?: string | null;
+    /** Set when the edit is itself caught as spam (F-440). */
+    status?: "SPAM";
+  },
+  guard: { status: UgcStatus; windowStart: Date; organizationId: string },
 ) {
-  return prisma.ugcPost.update({
-    where: { id },
+  const claimed = await prisma.ugcPost.updateMany({
+    where: {
+      id,
+      status: guard.status,
+      deletedAt: null,
+      createdAt: { gte: guard.windowStart },
+      ...whereForOrg("own_org", guard.organizationId),
+    },
     data: {
       bodySource: data.bodySource,
       bodyHtml: data.bodyHtml,
       ...(data.bodyFormat ? { bodyFormat: data.bodyFormat } : {}),
       ...(data.title !== undefined ? { title: data.title } : {}),
+      ...(data.status ? { status: data.status } : {}),
       editedAt: new Date(),
     },
   });
+  if (claimed.count !== 1) return null;
+  return prisma.ugcPost.findUnique({ where: { id } });
 }
 
 /** Soft-delete a post (keeps the row for thread integrity + audit). */

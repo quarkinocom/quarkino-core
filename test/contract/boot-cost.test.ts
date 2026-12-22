@@ -156,7 +156,8 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/content-fields": 6,
   "/admin/content-types": 10,
   "/admin/coupon-rulebooks": 7,
-  "/admin/coupons": 5,
+  // #144: + `/rule-types`, what a rule is made of.
+  "/admin/coupons": 6,
   "/admin/currencies": 6,
   "/admin/dashboard": 4,
   "/admin/divisions": 9,
@@ -167,7 +168,8 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/export-schedules": 6,
   "/admin/exports": 8,
   "/admin/features": 3,
-  "/admin/field-metadata": 5,
+  // #146: + `/option-sources`, the registered option sources.
+  "/admin/field-metadata": 6,
   "/admin/field-sets": 5,
   "/admin/fiscal-documents": 4,
   "/admin/form-fields": 6,
@@ -326,7 +328,7 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #93: + one zone, method or rate by its id, and a unit's movements.
   // #94: + what a shipping form is built from.
   // #129: + one campaign, one customer group, one price list by id.
-  commerce: 248,
+  commerce: 249,
   // M76 T76.2: `/me/onboarding`'s two routes, the kernel's until the tour moved
   // into content; and content's and engagement's surfaces, which left the kernel (#1288).
   content: 194,
@@ -347,7 +349,7 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #133: + the labels on one record, and a label's rename.
   // F-277: + removing a person's second step.
   // #134, #135: + the purge run now, and the notification providers.
-  kernel: 364,
+  kernel: 365,
   // M81 T81.8: + the four from commerce, the receipt's read at the desk, and
   // the eight a payer calls (`/payments`, `/me/payments`).
   payments: 22,

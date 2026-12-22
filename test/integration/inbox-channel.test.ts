@@ -55,7 +55,13 @@ describe("the inbox is a channel like any other", () => {
 
     await notify(
       "case.status_changed",
-      { caseLabel: "visa case", trackingCode: "CASE-9", status: "approved", caseId: "case_9" },
+      {
+        caseLabel: "visa case",
+        trackingCode: "CASE-9",
+        status: "approved",
+        caseId: "case_9",
+        note: "",
+      },
       { user: user.email!, dedupeKey: "case-9-approved" },
     );
     expect(await drain()).toBe(1);
@@ -153,7 +159,13 @@ describe("the inbox is a channel like any other", () => {
     const fire = () =>
       notify(
         "case.status_changed",
-        { caseLabel: "case", trackingCode: "CASE-11", status: "approved", caseId: "case_11" },
+        {
+          caseLabel: "case",
+          trackingCode: "CASE-11",
+          status: "approved",
+          caseId: "case_11",
+          note: "",
+        },
         { user: user.email!, dedupeKey: "case-11-approved" },
       );
 

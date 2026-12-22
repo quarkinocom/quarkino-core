@@ -8,6 +8,11 @@ import {
 } from "../../services/content/saved-search.service.js";
 import { listPublishedEntries } from "../../services/content/content-read.service.js";
 import { getStorefrontUrl } from "../../services/settings/storefront-url.js";
+import {
+  storefrontReadScope,
+  storefrontSettingsContext,
+} from "../../services/organization/storefront-key.service.js";
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
 
 /** The signed-in visitor. Every route here is behind `fastify.authenticate`. */
 const viewer = (request: FastifyRequest): string => request.user.userId;
@@ -45,6 +50,10 @@ export async function runSavedSearchById(
   const userId = viewer(request);
   const { saved, filters } = await resolveSavedSearch(request.params.id, userId);
   const { PUBLIC_APP_URL } = request.server.config;
+  // The language the person is reading in (F-446): the run answers in it alone,
+  // as the listing it was kept from does on that screen, and not every language
+  // of the type at once.
+  const locale = await resolveRequestLocale(request);
 
   return listPublishedEntries(
     saved.typeKey,
@@ -65,14 +74,20 @@ export async function runSavedSearchById(
         ? {}
         : { filter: filters.fields as string | Record<string, unknown> }),
       viewerId: userId,
+      locale,
+      onlyLocale: locale,
       // Never `admin: true`. A saved search is a visitor's, and running it as
       // anything else would let a stored question reach filters its author was
       // never offered.
       admin: false,
     },
     PUBLIC_APP_URL,
-    await getStorefrontUrl(),
+    // The storefront's own address (F-445), and its organisation below: a run on one
+    // organisation's site answered every organisation's entries, with links of the
+    // instance's address, where the listing it was kept from is narrowed.
+    await getStorefrontUrl(storefrontSettingsContext(request)),
     userId,
+    storefrontReadScope(request),
   );
 }
 

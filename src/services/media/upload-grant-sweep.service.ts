@@ -1,5 +1,7 @@
 import { resolveSettingValue } from "../settings/setting-resolution.js";
 import {
+  assetHoldsStorageKey,
+  findStalledConfirmedGrants,
   findSweepableGrants,
   storageKeyIsLive,
   updateUploadGrant,
@@ -78,6 +80,8 @@ export interface UploadSweepResult {
   skippedBecauseReferenced: number;
   /** Grants whose object could not be removed; left `PENDING` to be retried. */
   failed: number;
+  /** Confirms that died half-way (F-429): the object removed and the grant closed as rejected. */
+  reclaimedStalled: number;
 }
 
 export async function getUploadSweepGraceHours(): Promise<number> {
@@ -121,6 +125,7 @@ export async function runUploadGrantSweep(
     swept: 0,
     skippedBecauseReferenced: 0,
     failed: 0,
+    reclaimedStalled: 0,
   };
 
   for (const grant of grants) {
@@ -182,7 +187,29 @@ export async function runUploadGrantSweep(
     result.swept += 1;
   }
 
-  if (result.swept || result.skippedBecauseReferenced || result.failed) {
+  // A confirm that claimed its grant and died before writing the file (F-429).
+  // The grant says CONFIRMED and names no asset, so later confirms answer 410
+  // and the object stays. Past the same grace, and only while the staging
+  // object is still there (a finished confirm removes it), the object goes and
+  // the grant is closed as rejected, which is what it is.
+  for (const grant of await findStalledConfirmedGrants(cutoff, BATCH_SIZE)) {
+    try {
+      const driver = storage ?? storageForTarget(grant.uploadPolicy.storageTarget);
+      if (await assetHoldsStorageKey(grant.storageKey)) continue;
+      if (!(await driver.headObject(grant.storageKey))) continue;
+      await driver.delete(grant.storageKey);
+      await updateUploadGrant(grant.id, { status: "REJECTED" });
+      result.reclaimedStalled += 1;
+    } catch (error) {
+      result.failed += 1;
+      logger.error(
+        { grantId: grant.id, err: error },
+        "upload sweep: a half-finished confirm could not be reclaimed; left for the next run",
+      );
+    }
+  }
+
+  if (result.swept || result.skippedBecauseReferenced || result.failed || result.reclaimedStalled) {
     logger.info({ ...result }, "upload grant sweep");
   }
 

@@ -228,6 +228,8 @@ async function assertUsable(grant: DownloadGrant, ip: string): Promise<GrantSpen
   if (grant.expiresAt.getTime() <= Date.now()) {
     throw new ForbiddenError({ messageKey: "album.link_expired" });
   }
+  // A grant withdrawn on purpose (a refunded order) is told so, not "already used" (F-372).
+  if (grant.revokedAt) throw new GoneError({ messageKey: "album.link_revoked" });
   if (grant.usedAt) throw new GoneError({ messageKey: "album.link_used" });
 
   const policy = await getGatedDownloadPolicy();

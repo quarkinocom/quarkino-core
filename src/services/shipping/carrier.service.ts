@@ -278,6 +278,56 @@ function assertProviderRegistered(providerKey: string | undefined): void {
 }
 
 /**
+ * A carrier's `settings` against what its provider declares (#145).
+ *
+ * Only where the provider declares `configFields`: one that declares nothing
+ * keeps its open object, as before. A declaration is an allow-list (a typo in a
+ * key is a refusal, not a setting nothing reads), and each value is checked at
+ * the bounds and the format the descriptor publishes. Reasons are the shared
+ * `validation.*` keys, by `settings.<name>`, and quote no value.
+ */
+export function assertSettingsFit(
+  providerKey: string | undefined,
+  settings: Record<string, unknown> | undefined,
+): void {
+  if (settings === undefined || providerKey === undefined) return;
+  const fields = getShippingProvider(providerKey)?.configFields;
+  if (!fields) return;
+  const errors: Record<string, string> = {};
+  const declared = new Map(fields.map((field) => [field.name, field]));
+  for (const key of Object.keys(settings)) {
+    if (!declared.has(key)) errors[`settings.${key}`] = "validation.additionalProperties";
+  }
+  for (const field of fields) {
+    const at = `settings.${field.name}`;
+    const value = settings[field.name];
+    if (value === undefined || value === null || value === "") {
+      if (field.required) errors[at] = "validation.required";
+      continue;
+    }
+    if (field.type === "number") {
+      if (typeof value !== "number" || !Number.isFinite(value)) errors[at] = "validation.invalid";
+      else if (
+        (field.min !== undefined && value < field.min) ||
+        (field.max !== undefined && value > field.max)
+      )
+        errors[at] = "validation.invalid";
+    } else if (field.type === "boolean") {
+      if (typeof value !== "boolean") errors[at] = "validation.invalid";
+    } else if (typeof value !== "string") {
+      errors[at] = "validation.invalid";
+    } else if (field.pattern && !field.pattern.test(value)) {
+      errors[at] = "validation.pattern";
+    } else if (field.options && !field.options.includes(value)) {
+      errors[at] = "validation.invalid";
+    }
+  }
+  if (Object.keys(errors).length > 0) {
+    throw new ValidationError(errors, { messageKey: "validation.failed" });
+  }
+}
+
+/**
  * Encrypts supplied credentials over the existing blob, and applies removals.
  *
  * 🔴 **A secret written by mistake could not be taken back (#905).** This only
@@ -340,6 +390,7 @@ export async function createCarrierAdmin(
 ): Promise<CarrierDTO> {
   assertProviderRegistered(input.providerKey);
   assertNoCredentialShapedKeys(input.settings);
+  assertSettingsFit(input.providerKey ?? "manual", input.settings);
   if (await findCarrierByKey(input.key.trim())) {
     throw new ConflictError({ messageKey: "shipping.carrier_key_exists" });
   }
@@ -389,6 +440,8 @@ export async function updateCarrierAdmin(
     // The row is locked while the secrets are merged: two saves of different fields used to read the
     // same stored value and the later write took the earlier one back (F-484).
     const saved = await updateCarrierLocked(id, (existing) => {
+      // The provider the carrier will have, which is the stored one unless this write moves it.
+      assertSettingsFit(input.providerKey ?? existing.providerKey, input.settings);
       const { credentials, removed } = mergeCredentials(
         input.credentials,
         (existing.credentials ?? {}) as Record<string, unknown>,

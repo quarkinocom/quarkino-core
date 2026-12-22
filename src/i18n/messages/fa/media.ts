@@ -3,7 +3,6 @@ export const faMedia: Readonly<Record<string, string>> = {
   "media.file_is_not_a_valid_svg": "فایل یک SVG معتبر نیست.",
   "media.svg_with_a_doctype_or_entity": "SVG با اعلان DOCTYPE یا ENTITY مجاز نیست.",
   "media.asset_not_found": "فایل یافت نشد.",
-  "media.this_media_is_in_use_by": "این رسانه توسط محتوا در حال استفاده است و قابل حذف نیست.",
   "media.could_not_read_image_dimensions": "ابعاد تصویر خوانده نشد.",
   "media.file_required": "یک فایل الزامی است.",
   "media.media_not_found": "رسانه یافت نشد.",

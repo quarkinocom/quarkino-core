@@ -2,6 +2,11 @@
 export const enAdmin: Readonly<Record<string, string>> = {
   "admin.provide_at_least_one_id": "Provide at least one id.",
   "admin.saved_view_query_is_too_large": "Saved view `query` is too large.",
+  "saved_view.sort_invalid": "A saved view's `sort` must be a non-empty string.",
+  "saved_view.columns_invalid": "A saved view's `columns` must be a list of column keys.",
+  "saved_view.filters_invalid": "A saved view's `filters` must be an object.",
+  "saved_view.filter_unknown": "The list has no filter `{filter}`.",
+  "saved_view.filter_invalid": "The list does not accept this value for the filter `{filter}`.",
   "admin.saved_view_not_found": "Saved view not found.",
   // A report favourite names a report the caller may run (#406). One message
   // for "no such report" and "not yours to run", as the report catalogue hides both.

@@ -95,6 +95,7 @@ describe("notification event registry (M10 T10.4)", () => {
         "automation.translation_failed",
         // M81 T81.17: what a broadcast of each class is sent as, and the word
         // to the operator who sent it.
+        "broadcasts.failed",
         "broadcasts.finished",
         "broadcasts.marketing",
         "broadcasts.service",

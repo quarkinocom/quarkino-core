@@ -40,6 +40,34 @@ export interface KeySpec {
   /** For `int`, inclusive. */
   min?: number;
   max?: number;
+  /**
+   * What the value is measured in, for a form (#144), and for it alone: nothing
+   * here changes what is checked.
+   *
+   * `minor` is an amount in the ORDER's currency, in its minor units (the cart
+   * says which currency, and a refusal quoting one is written in it, F-635);
+   * `percent` is 0 to 100; `count` is a number of pieces, uses or orders;
+   * `datetime` is an ISO 8601 instant.
+   */
+  unit?: "minor" | "percent" | "count" | "datetime";
+  /**
+   * For a `string` or `stringArray` of ids: what they identify, so a form can
+   * offer a picker. `product`, `collection` and `brand` are ENTRY ids of the
+   * content types keyed the same; `user` is a user id; `division` a division
+   * id; `country` an ISO 3166-1 alpha-2 code; `currency` an ISO 4217 code;
+   * `customer_group` a group key.
+   */
+  refersTo?:
+    | "product"
+    | "collection"
+    | "brand"
+    | "user"
+    | "division"
+    | "country"
+    | "currency"
+    | "customer_group";
+  /** For an `objectArray`: the keys of one row. Described to a form; checked by the rule's `validate`. */
+  items?: ConfigSpec;
 }
 
 export type ConfigSpec = Record<string, KeySpec>;

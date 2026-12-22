@@ -31,8 +31,8 @@ export interface UpdateCouponBody {
   rules?: unknown[];
 }
 
-function assertValidRules(rules: unknown): void {
-  const error = validateCouponRules(rules);
+function assertValidRules(rules: unknown, stored: readonly unknown[] = []): void {
+  const error = validateCouponRules(rules, stored);
   if (error) throw new BadRequestError(error);
 }
 
@@ -83,7 +83,8 @@ export async function updateCouponForAdmin(
   const existing = await findCouponById(id, organizationId);
   if (!existing) throw new NotFoundError({ messageKey: "coupon.not_found" });
   if (body.rules !== undefined) {
-    assertValidRules(body.rules);
+    // What the coupon holds already is not a new write (#144).
+    assertValidRules(body.rules, Array.isArray(existing.rules) ? existing.rules : []);
     /*
      * 🔴 #830, and it was this wave's one `priority::critical`.
      *

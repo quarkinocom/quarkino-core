@@ -122,7 +122,7 @@ export async function postTemplateApply(
     request.params.id,
     request.body.templateId,
     request.body.mode,
-    adminAccess(request.adminUser!, "content_types.edit"),
+    adminAccess(request.adminUser!, "content.*.edit"),
   );
   // What HAPPENED is stated rather than inferred (T46.2a AC3): an editor who
   // asked for `replace` should read back how much was discarded.

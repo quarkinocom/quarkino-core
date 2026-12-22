@@ -184,7 +184,7 @@ describe("the sitemap", () => {
     expect(res.headers["content-type"]).toContain("xml");
   });
 
-  it("builds exactly the ONE missing shard on a cold instance (AC7)", async () => {
+  it("builds the whole site once on a cold instance, so its index agrees with its parts (AC7, F-418)", async () => {
     await makeEntry("cold-piece");
     expect(await prisma.sitemapShard.count()).toBe(0);
 
@@ -193,12 +193,14 @@ describe("the sitemap", () => {
     expect(shard).not.toBeNull();
     expect(shard!.body).toContain("/cold-piece");
 
-    // And it stored exactly that one — not the whole site, which is the cost
-    // D47.1 exists to avoid.
+    // And it stored the whole site (F-418). Storing only the asked part left an
+    // index naming one locale next to a store that held one — a crawler told
+    // the site had a single part, until the next write. An EMPTY store is the
+    // only case that builds more than the one part: a warm store still answers
+    // a miss with a miss.
     const stored = await prisma.sitemapShard.findMany();
-    expect(stored).toHaveLength(1);
-    expect(stored[0]!.format).toBe("xml");
-    expect(stored[0]!.shardIndex).toBe(0);
+    expect(stored.length).toBeGreaterThan(1);
+    expect(stored.some((row) => row.format === "xml" && row.shardIndex === 0)).toBe(true);
   });
 
   it("404s a shard index that does not exist rather than inventing one", async () => {

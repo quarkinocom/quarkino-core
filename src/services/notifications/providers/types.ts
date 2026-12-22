@@ -35,6 +35,13 @@ export interface ChannelConfigField {
   /** Applied to a `string` field on save. A gateway id has a shape. */
   pattern?: RegExp;
   /**
+   * The catalogue key of the sentence that says what shape `pattern` asks for
+   * (#146). A panel shows it beside a value its own copy of the expression
+   * refuses; required whenever `pattern` is declared, so no format is published
+   * without the words for it.
+   */
+  patternMessageKey?: string;
+  /**
    * The range of a `number` field, both ends inclusive (#135). Enforced on save
    * and published in the provider catalogue, so a form can bound its input from
    * what the server will accept rather than from a copy of it.

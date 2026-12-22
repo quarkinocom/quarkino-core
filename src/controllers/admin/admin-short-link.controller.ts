@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import {
   createShortLink,
@@ -173,21 +174,31 @@ export async function getShortLinkQr(
     },
   );
 
+  // Everything that decides the picture, and nothing that does not. The link's
+  // click count changes constantly and must not bust this. The ADDRESS the code
+  // encodes is part of it (F-426): after the storefront moves, the same link is
+  // a different picture, and a cached one would be printed.
+  const etag = `"${code.key}-${code.errorCorrection}-${code.moduleSize}-${code.margin}-${code.moduleCount}-${createHash("sha256").update(code.url).digest("hex").slice(0, 16)}"`;
+  const live = String(code.live);
+  if (request.headers["if-none-match"]?.split(",").some((tag) => tag.trim() === etag)) {
+    return reply
+      .header("etag", etag)
+      .header("cache-control", "private, max-age=86400")
+      .header("x-short-link-live", live)
+      .code(304)
+      .send();
+  }
+
   return (
     reply
       .header("content-type", "image/svg+xml; charset=utf-8")
       .header("content-disposition", `inline; filename="short-link-${code.key}.svg"`)
       .header("cache-control", "private, max-age=86400")
-      // Everything that decides the picture, and nothing that does not. The
-      // link's click count changes constantly and must not bust this.
-      .header(
-        "etag",
-        `"${code.key}-${code.errorCorrection}-${code.moduleSize}-${code.margin}-${code.moduleCount}"`,
-      )
+      .header("etag", etag)
       // The link's state travels in a header rather than in the file: an operator
       // who asked for a dead link's code on purpose still gets a clean SVG, and a
       // download button can still warn them.
-      .header("x-short-link-live", String(code.live))
+      .header("x-short-link-live", live)
       .code(200)
       .send(code.svg)
   );

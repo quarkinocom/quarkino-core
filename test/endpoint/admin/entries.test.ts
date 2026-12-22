@@ -1553,7 +1553,9 @@ describe("GET /admin/entries/ — two hidden categories, one on purpose", () => 
     const { cookie } = await asAdmin(app);
     const s = await scaffold(cookie);
     const english = await makeEntry(s, { title: "Harbour", locale: "en" });
-    const italian = await makeEntry(s, { title: "Harbour", locale: "it" });
+    // Written in a language the instance does not offer (F-383 refuses it on write): re-labelled.
+    const italian = await makeEntry(s, { title: "Harbour", locale: "fa" });
+    await prisma.entry.update({ where: { id: italian.id }, data: { locale: "it" } });
     const ids = async (query: string) => {
       const body = (await listEntries(s.H, query)).json();
       expect(body.total).toBe(body.entries.length);

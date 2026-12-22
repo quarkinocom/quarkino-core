@@ -19,7 +19,8 @@ import { recordReceipt } from "./receipts.service.js";
  *   then at doubling intervals up to an hour. A code sent as a pattern is
  *   delivered in seconds and an ordinary text in minutes; both are caught early
  *   and neither is asked about every tick for a day.
- * - **A horizon.** After a day with no final answer the receipt is `unknown`.
+ * - **A horizon.** After a day with no final answer the receipt is `unknown`,
+ *   whether it was asked for or the gateway was to call back (F-549).
  *   Not `undelivered`: the gateway never said so, and nothing is retried on
  *   silence, because a second code to a handset that received the first is the
  *   worse mistake.
@@ -73,8 +74,30 @@ interface DueAttempt {
   createdAt: Date;
 }
 
+/**
+ * A receipt the gateway is to SEND has the same horizon (F-549).
+ *
+ * Such an attempt has no next check (nobody asks), so only one that was asked
+ * for ever became `unknown`; a callback that never came left `pending` for
+ * ever and the delivery figures waiting on it. Past the horizon, with no final
+ * answer, it is `unknown` too, and guarded on `pending` so an answer that
+ * landed meanwhile wins.
+ */
+async function ageWebhookReceipts(now: Date): Promise<number> {
+  const { count } = await prisma.notificationAttempt.updateMany({
+    where: {
+      receiptState: "pending",
+      receiptNextCheckAt: null,
+      createdAt: { lte: new Date(now.getTime() - RECEIPT_POLL_HORIZON_MS) },
+    },
+    data: { receiptState: "unknown", receiptAt: now },
+  });
+  return count;
+}
+
 export async function pollPendingReceipts(now = new Date()): Promise<ReceiptPollReport> {
   const report: ReceiptPollReport = { asked: 0, resolved: 0, unknown: 0, failedChannels: 0 };
+  report.unknown += await ageWebhookReceipts(now);
   const due: DueAttempt[] = await prisma.notificationAttempt.findMany({
     where: { receiptState: "pending", receiptNextCheckAt: { lte: now } },
     orderBy: { receiptNextCheckAt: "asc" },

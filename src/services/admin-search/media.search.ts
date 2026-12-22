@@ -10,6 +10,8 @@ export const mediaSearchProvider = defineAdminSearchProvider({
   label: "Media",
   type: "asset",
   capability: "media:manage",
+  // The library list asks for this; a reader who may list may search (F-408).
+  permission: "media.list",
   run: async (query, limit, ctx): Promise<AdminSearchHit[]> => {
     const rows = await prisma.asset.findMany({
       where: {

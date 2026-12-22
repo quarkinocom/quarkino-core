@@ -50,6 +50,7 @@ import { reachOf } from "../channels/reach.js";
 import { getEmailBrand } from "../email-brand.js";
 import { kindStoppedBecause, type KindStop } from "../limits.js";
 import { marketingOptOutUrl } from "../marketing-opt-out.js";
+import { sampleUnsubscribeUrlFor } from "../consent.js";
 import { deliveryJobIdFor, type NotificationDeliveryJobData } from "../notify.js";
 import { findProvider } from "../providers/registry.js";
 import type { NotificationChannelProvider } from "../providers/types.js";
@@ -99,7 +100,10 @@ export interface BroadcastInput {
   title: string;
   channelId: string;
   audience: { key: string; params?: Record<string, unknown> };
-  class: BroadcastClass;
+  /** Marketing when omitted (F-540). */
+  class?: BroadcastClass;
+  /** Required with `class: "service"`: the operator says it sells nothing. Not stored. */
+  confirmService?: boolean;
   content: BroadcastContent;
   scheduledAt?: string | null;
 }
@@ -212,9 +216,22 @@ async function checkedContent(content: BroadcastContent, kind: ChannelKind) {
   return out;
 }
 
-function checkedClass(value: string): BroadcastClass {
+function previewUnsubscribeUrl(operatorId: string): string {
+  return sampleUnsubscribeUrlFor(apiBaseUrl()) ?? marketingOptOutUrl(operatorId, apiBaseUrl());
+}
+
+function checkedClass(
+  value: string | undefined,
+  confirmService: boolean | undefined,
+): BroadcastClass {
+  if (value === undefined) return "marketing";
   if (!(BROADCAST_CLASSES as readonly string[]).includes(value)) {
     throw refuse("class", "broadcast.class_invalid");
+  }
+  // F-540: a service message asks no consent, so choosing it is a deliberate
+  // answer to "does this sell anything?", never a default or a slip.
+  if (value === "service" && confirmService !== true) {
+    throw refuse("confirmService", "broadcast.service_needs_confirmation");
   }
   return value as BroadcastClass;
 }
@@ -317,7 +334,7 @@ export async function createBroadcast(input: BroadcastInput, operatorId: string)
     audienceKey: audience.key,
     audienceParams: params as Prisma.InputJsonValue,
     content: (await checkedContent(input.content, kind)) as unknown as Prisma.InputJsonValue,
-    messageClass: checkedClass(input.class),
+    messageClass: checkedClass(input.class, input.confirmService),
     scheduledAt: checkedSchedule(input.scheduledAt),
     createdById: operatorId,
   });
@@ -342,7 +359,7 @@ export async function updateBroadcast(id: string, patch: BroadcastPatch) {
     kind,
   );
   const changed = (Object.keys(patch) as (keyof BroadcastPatch)[]).filter(
-    (field) => patch[field] !== undefined,
+    (field) => patch[field] !== undefined && field !== "confirmService",
   );
   const updated = await updateDraftBroadcast(id, {
     ...(patch.title !== undefined ? { title: patch.title.trim() } : {}),
@@ -351,7 +368,9 @@ export async function updateBroadcast(id: string, patch: BroadcastPatch) {
     audienceKey: audience.key,
     audienceParams: params as Prisma.InputJsonValue,
     content: content as unknown as Prisma.InputJsonValue,
-    ...(patch.class !== undefined ? { messageClass: checkedClass(patch.class) } : {}),
+    ...(patch.class !== undefined
+      ? { messageClass: checkedClass(patch.class, patch.confirmService) }
+      : {}),
     ...(patch.scheduledAt !== undefined ? { scheduledAt: checkedSchedule(patch.scheduledAt) } : {}),
   });
   // Sent between the read and the write: the same refusal as one already sent.
@@ -492,7 +511,7 @@ async function textPartsOf(
       to: "",
       siteName: brand.name,
       ...(messageClass === "marketing"
-        ? { unsubscribeUrl: marketingOptOutUrl(operatorId, apiBaseUrl()) }
+        ? { unsubscribeUrl: previewUnsubscribeUrl(operatorId) }
         : {}),
     });
     return message.shape === "text" ? smsPartsFor(message.text) : null;
@@ -602,7 +621,7 @@ export async function previewBroadcast(
       siteName: brand.name,
       brand,
       ...(messageClass === "marketing"
-        ? { unsubscribeUrl: marketingOptOutUrl(operatorId, apiBaseUrl()) }
+        ? { unsubscribeUrl: previewUnsubscribeUrl(operatorId) }
         : {}),
       data: { broadcastId: row.id },
     });
@@ -709,7 +728,7 @@ export async function sendBroadcast(id: string, operatorId: string, now: Date = 
     params: row.audienceParams,
   });
   await checkedContent(row.content as unknown as BroadcastContent, kind);
-  const messageClass = checkedClass(row.messageClass);
+  const messageClass = checkedClass(row.messageClass, true);
   const event = await findEventWithRoutes(BROADCAST_EVENT[messageClass]);
   if (!event?.isEnabled) {
     throw new ConflictError({

@@ -3,7 +3,6 @@ import {
   findDuePublish,
   findDueUnpublish,
   publishEntry,
-  PublishRefusedError,
   unpublishEntry,
 } from "../../repositories/content/entry.repository.js";
 import { resolveMessage } from "../../i18n/message-catalog.js";
@@ -12,9 +11,11 @@ import { assertReferencesPublishable } from "./reference.service.js";
 import { snapshotEntry } from "./entry-version.service.js";
 import { bustContentPagesForEntry } from "./content-page.service.js";
 import { alertIfMissingDefaultLocale } from "./content-i18n-alert.service.js";
+import { createHash } from "node:crypto";
 import { notify } from "../notifications/notify.js";
 import { assertHumanPublish } from "./machine-origin.service.js";
 import { notifyStaleTranslations } from "./entry-coverage.service.js";
+import { AppError } from "../../utils/app-error.js";
 import { logger } from "../../lib/logger.js";
 import { lapseExpiredPins } from "./entry-pin.service.js";
 
@@ -35,16 +36,88 @@ export interface ScheduleSweepResult {
   lapsedPins: number;
 }
 
+/**
+ * Tell the operators a due publish was refused: once per entry, schedule and
+ * refusal (F-386). The key carries the entry, the time it was scheduled for and
+ * the reason, so the minute-by-minute sweep asks for the same delivery again and
+ * the notifier answers it once; a new schedule, or a different reason, is news.
+ */
 async function alertScheduleFailed(
-  entry: { title: string; contentTypeId: string },
+  entry: { id: string; title: string; contentTypeId: string; scheduledPublishAt?: Date | null },
   reason: string,
 ): Promise<void> {
   const type = await findContentTypeById(entry.contentTypeId);
+  const refusal = createHash("sha256").update(reason).digest("hex").slice(0, 16);
   await notify(
     "content.schedule_failed",
     { entryTitle: entry.title, entryType: type?.key ?? entry.contentTypeId, reason },
-    {},
+    {
+      dedupeKey: `content-schedule-refused:${entry.id}:${entry.scheduledPublishAt?.toISOString() ?? "none"}:${refusal}`,
+    },
   );
+}
+
+/** The most batches of due entries one sweep walks: 100 each, so a backlog cannot hold a sweep for ever. */
+const MAX_DUE_BATCHES = 50;
+
+/**
+ * What a refusal says, in English, for the operators' mail: the refusal's own message and, for a
+ * field map, each field's reason (a message key, so it is resolved with that field's parameters).
+ */
+function refusalText(err: unknown): string {
+  if (!(err instanceof AppError)) return err instanceof Error ? err.message : "not publishable";
+  const params = err.messageParams ? { params: err.messageParams } : {};
+  const head = resolveMessage(err.messageKey ?? "", "en", { fallback: err.message, ...params });
+  const fields = (err.details?.fields ?? {}) as Record<string, string>;
+  const fieldParams = (err.details?.fieldParams ?? {}) as Record<
+    string,
+    Record<string, string | number>
+  >;
+  const reasons = Object.entries(fields)
+    .map(([field, key]) =>
+      resolveMessage(key, "en", {
+        fallback: key,
+        params: { ...err.messageParams, ...fieldParams[field] },
+      }),
+    )
+    .filter((text) => !head.includes(text));
+  return reasons.length > 0 ? `${head} ${reasons.join(" ")}` : head;
+}
+
+/** One due publish: the checks, the publish, and what to tell whom when it does not happen. */
+async function publishDue(
+  entry: Awaited<ReturnType<typeof findDuePublish>>[number],
+  result: ScheduleSweepResult,
+): Promise<void> {
+  try {
+    await assertReferencesPublishable(entry.id);
+    // D45.1 — a schedule is not a person. An entry carrying machine-written
+    // fields stays a draft until somebody reviews it, and the operator who
+    // set the schedule is told why rather than left wondering.
+    await assertHumanPublish(entry.id, null);
+  } catch (err) {
+    result.skipped += 1;
+    await alertScheduleFailed(entry, refusalText(err));
+    return;
+  }
+  try {
+    const published = await publishEntry(entry.id); // also clears scheduledPublishAt
+    await snapshotEntry(published, "SCHEDULED_PUBLISH", null);
+    await bustContentPagesForEntry(entry.id);
+    await alertIfMissingDefaultLocale(published); // opt-in SEO guard (M28 T28.11)
+    result.published += 1;
+  } catch (err) {
+    // A refusal is met inside the publish itself: a module's (M76 T76.4), or a template's. Both
+    // are skipped, and the operator told in the refusal's words.
+    result.skipped += 1;
+    if (err instanceof AppError) {
+      await alertScheduleFailed(entry, refusalText(err));
+      return;
+    }
+    // Anything else is recorded, and the operator told once (F-387).
+    logger.error({ entryId: entry.id, err }, "scheduled publish failed");
+    await alertScheduleFailed(entry, "The scheduled publish failed unexpectedly.");
+  }
 }
 
 export async function runDueContentSchedules(now = new Date()): Promise<ScheduleSweepResult> {
@@ -55,40 +128,15 @@ export async function runDueContentSchedules(now = new Date()): Promise<Schedule
     lapsedPins: 0,
   };
 
-  for (const entry of await findDuePublish(now)) {
-    try {
-      await assertReferencesPublishable(entry.id);
-      // D45.1 — a schedule is not a person. An entry carrying machine-written
-      // fields stays a draft until somebody reviews it, and the operator who
-      // set the schedule is told why rather than left wondering.
-      await assertHumanPublish(entry.id, null);
-    } catch (err) {
-      result.skipped += 1;
-      await alertScheduleFailed(entry, err instanceof Error ? err.message : "not publishable");
-      continue;
-    }
-    try {
-      const published = await publishEntry(entry.id); // also clears scheduledPublishAt
-      await snapshotEntry(published, "SCHEDULED_PUBLISH", null);
-      await bustContentPagesForEntry(entry.id);
-      await alertIfMissingDefaultLocale(published); // opt-in SEO guard (M28 T28.11)
-      result.published += 1;
-    } catch (err) {
-      // A module's refusal (M76 T76.4) is met inside the publish itself, and is
-      // treated as content's own refusals above are: skipped, and the operator
-      // told in the refusal's words.
-      if (err instanceof PublishRefusedError) {
-        result.skipped += 1;
-        await alertScheduleFailed(
-          entry,
-          resolveMessage(err.messageKey ?? "", "en", {
-            fallback: err.message,
-            ...(err.messageParams ? { params: err.messageParams } : {}),
-          }),
-        );
-        continue;
-      }
-      logger.error({ entryId: entry.id, err }, "scheduled publish failed");
+  // Entries refused or failed in this sweep stay due, so each batch passes over the ones already
+  // met: a hundred refused entries cannot hide the hundred and first (F-388).
+  const met = new Set<string>();
+  for (let batch = 0; batch < MAX_DUE_BATCHES; batch++) {
+    const due = await findDuePublish(now, 100, [...met]);
+    if (due.length === 0) break;
+    for (const entry of due) {
+      met.add(entry.id);
+      await publishDue(entry, result);
     }
   }
 

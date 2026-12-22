@@ -166,7 +166,8 @@ describe("public form submission", () => {
     });
 
     expect(res.statusCode).toBe(201);
-    expect(res.json().id).toBeNull();
+    // F-624: the trap answers like a real submission, an id included, and stores nothing.
+    expect(typeof res.json().id).toBe("string");
     expect(await prisma.formSubmission.count()).toBe(0);
     expect(mockNotify.notify).not.toHaveBeenCalled();
   });

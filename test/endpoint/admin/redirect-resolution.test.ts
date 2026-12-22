@@ -366,13 +366,13 @@ describe("POST /admin/links/redirects — and resolving what it created", () => 
       expect((await get("/x/az")).headers.location).toBe("/second/a");
     });
 
-    it("lets a disabled EXACT rule carve an exception out of a pattern", async () => {
+    it("treats a disabled EXACT rule as absent: the pattern answers (F-416)", async () => {
       await plantPattern("/area/*", "/moved/*");
       await plant("/area/keep-me", "/anywhere", { enabled: false });
 
-      // The existing rule, unchanged: a disabled redirect must not fall through
-      // to the one it used to shadow — and a pattern is one it used to shadow.
-      expect((await get("/area/keep-me")).statusCode).toBe(404);
+      // Switched off is not "carry on to nothing": the rule neither answers nor
+      // shadows, so the pattern that covers the path serves it.
+      expect((await get("/area/keep-me")).headers.location).toBe("/moved/keep-me");
       expect((await get("/area/other")).headers.location).toBe("/moved/other");
     });
 

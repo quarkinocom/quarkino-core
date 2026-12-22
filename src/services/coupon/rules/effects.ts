@@ -20,7 +20,7 @@ function couponRule(handler: CouponRuleHandler): void {
 couponRule({
   type: "PERCENTAGE",
   kind: "effect",
-  config: { percent: { kind: "int", required: true, min: 0, max: 100 } },
+  config: { percent: { kind: "int", required: true, min: 0, max: 100, unit: "percent" } },
   apply: (config, ctx): EffectResult => ({
     discountCents: pct(ctx.eligibleSubtotalCents, readInt(config, "percent") ?? 0),
   }),
@@ -29,14 +29,14 @@ couponRule({
 couponRule({
   type: "FIXED",
   kind: "effect",
-  config: { cents: { kind: "int", required: true, min: 0 } },
+  config: { cents: { kind: "int", required: true, min: 0, unit: "minor" } },
   apply: (config): EffectResult => ({ discountCents: readInt(config, "cents") ?? 0 }),
 });
 
 couponRule({
   type: "CAP",
   kind: "effect",
-  config: { maxCents: { kind: "int", required: true, min: 0 } },
+  config: { maxCents: { kind: "int", required: true, min: 0, unit: "minor" } },
   apply: (config): EffectResult => ({ capCents: readInt(config, "maxCents") ?? 0 }),
 });
 
@@ -76,7 +76,18 @@ function readTiers(config: Record<string, unknown>): Tier[] {
 couponRule({
   type: "TIERED",
   kind: "effect",
-  config: { tiers: { kind: "objectArray", required: true } },
+  config: {
+    tiers: {
+      kind: "objectArray",
+      required: true,
+      // The row's own keys, for a form: the checks stay in `validate` below.
+      items: {
+        minCents: { kind: "int", required: true, min: 0, unit: "minor" },
+        percent: { kind: "int", min: 0, max: 100, unit: "percent" },
+        cents: { kind: "int", min: 0, unit: "minor" },
+      },
+    },
+  },
   /*
    * The tier objects are checked here rather than by the declaration, because
    * the declaration describes the config's OWN keys and a tier is a row inside
@@ -142,9 +153,9 @@ couponRule({
   type: "BUY_X_GET_Y",
   kind: "effect",
   config: {
-    buy: { kind: "int", required: true, min: 1 },
-    get: { kind: "int", required: true, min: 1 },
-    discountPercent: { kind: "int", required: true, min: 0, max: 100 },
+    buy: { kind: "int", required: true, min: 1, unit: "count" },
+    get: { kind: "int", required: true, min: 1, unit: "count" },
+    discountPercent: { kind: "int", required: true, min: 0, max: 100, unit: "percent" },
   },
   apply: (config, ctx): EffectResult => {
     const buy = readInt(config, "buy") ?? 0;
@@ -174,9 +185,11 @@ couponRule({
   type: "GIFT_WITH_PURCHASE",
   kind: "effect",
   config: {
-    giftProductId: { kind: "string", required: true },
-    minCents: { kind: "int", min: 0 },
+    giftProductId: { kind: "string", required: true, refersTo: "product" },
+    minCents: { kind: "int", min: 0, unit: "minor" },
   },
+  // Kept for the rules already stored: a new one is refused below.
+  legacy: true,
   // Nothing turns the gift into a line of the basket or of the order, so a shop
   // that promised one sent none (F-137). Refused where a rule is written; a rule
   // stored before this keeps answering as it did, and shows in the preview.

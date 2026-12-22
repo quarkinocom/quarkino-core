@@ -15,6 +15,8 @@ export const enProfileField: Readonly<Record<string, string>> = {
     "{count} account(s) still answer {label}. Retire it instead, which keeps their answers.",
   "profile_field.config_invalid": "This field's settings must be an object.",
   "profile_field.config_not_supported": 'A "{type}" field takes no extra settings.',
+  "profile_field.pattern_invalid":
+    "A pattern must be a valid regular expression of at most 200 characters, and only a text or long-text field takes one.",
   "profile_field.config_invalid_at": "This field's settings are not valid at {at}.",
   "profile_field.config_presentation_key":
     "A field's settings describe what it asks, not how it looks. Remove: {keys}.",

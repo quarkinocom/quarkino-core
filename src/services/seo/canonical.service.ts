@@ -1,3 +1,4 @@
+import { withComposedPaths } from "./composed-address.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { getDefaultLocale } from "../i18n/locale-settings.js";
 import { prisma } from "../../database/prisma.js";
@@ -92,6 +93,8 @@ export interface CanonicalAnswer {
 /** The columns an answer is built from. */
 const ENTRY_SELECT = {
   id: true,
+  contentTypeId: true,
+  path: true,
   slug: true,
   seo: true,
   locale: true,
@@ -238,6 +241,21 @@ async function findEntryByPath(path: string): Promise<CanonicalEntry | null> {
   });
   if (byDeclared && canonicalPathOf(byDeclared) === path) return byDeclared;
 
+  // A composed address (F-419): `/hub/section/piece` is not any one entry's
+  // slug, so it is found by its last segment and confirmed against the address
+  // the entry composes.
+  const last = path.split("/").pop();
+  if (last && path.lastIndexOf("/") > 0) {
+    const candidates = await prisma.entry.findMany({
+      where: { ...PUBLISHED, slug: last },
+      select: ENTRY_SELECT,
+      orderBy: { createdAt: "asc" },
+    });
+    for (const candidate of await withComposedPaths(candidates)) {
+      if (canonicalPathOf(candidate) === path) return candidate;
+    }
+  }
+
   // The slug matched but the entry declares a different canonical: the path is
   // real and is NOT the canonical, so the entry is still the right answer.
   return bySlug ?? null;
@@ -265,7 +283,10 @@ async function build(
     throw new NotFoundError({ messageKey: "content.not_found" });
   }
 
-  const canonical = addressOf(entry, context.storefrontUrl);
+  // The composed address where the type has one (F-419), for the entry and for
+  // each sister: the same address moving a page redirects to.
+  const [composedEntry] = await withComposedPaths([entry]);
+  const canonical = addressOf(composedEntry!, context.storefrontUrl);
   if (!canonical) throw new NotFoundError({ messageKey: "content.not_found" });
 
   const sisters = await prisma.entry.findMany({
@@ -277,8 +298,9 @@ async function build(
     select: ENTRY_SELECT,
   });
 
+  const composedSisters = await withComposedPaths(sisters);
   const alternates: CanonicalAddress[] = [];
-  for (const sister of sisters) {
+  for (const sister of composedSisters) {
     // Per sister, and with the sister's OWN organisation — a translation the
     // caller may not read is absent rather than listed, because listing it
     // discloses that it exists.
@@ -320,7 +342,10 @@ async function build(
   };
 }
 
-function addressOf(entry: CanonicalEntry, storefrontUrl: string): CanonicalAddress | null {
+function addressOf(
+  entry: CanonicalEntry & { composedPath?: string | null },
+  storefrontUrl: string,
+): CanonicalAddress | null {
   const path = canonicalPathOf(entry);
   if (!path) return null;
   return { locale: entry.locale, path, url: canonicalUrlOf(entry, storefrontUrl) };

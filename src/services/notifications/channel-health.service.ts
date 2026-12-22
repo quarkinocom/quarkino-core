@@ -5,6 +5,7 @@ import {
   receiptCountsForChannel,
   upsertChannelHealth,
 } from "../../repositories/notifications/notification.repository.js";
+import { classifyProviderFailure, failureReasonMessageKey } from "./providers/failure-reason.js";
 import { findProvider } from "./providers/registry.js";
 import { OUTAGE_FAILURE_CLASSES, type ChannelFailureClass } from "./providers/types.js";
 import { getNotificationLimits } from "./limits.js";
@@ -62,6 +63,18 @@ type HealthRow = {
   failureCount: number;
 };
 
+const REASON_KEY = /^notification\.provider_failed_(auth|connection|timeout|refused|unknown)$/;
+
+/**
+ * What a health row says went wrong, as a message key and never the transport's
+ * own words (F-544): those can carry a host, an account or a key back. A row
+ * written before this held raw text, so it is classified when it is read too.
+ */
+export function failureReasonOf(raw: string | null): string | null {
+  if (raw === null || raw === "") return null;
+  return REASON_KEY.test(raw) ? raw : failureReasonMessageKey(classifyProviderFailure(raw));
+}
+
 /** The operator-facing view of a health row (null = never used, so healthy). */
 export function breakerStateOf(row: HealthRow | null | undefined, now = new Date()): BreakerState {
   if (!row) {
@@ -89,7 +102,7 @@ export function breakerStateOf(row: HealthRow | null | undefined, now = new Date
     cooldownUntil: row.cooldownUntil,
     lastSuccessAt: row.lastSuccessAt,
     lastFailureAt: row.lastFailureAt,
-    lastError: row.lastError,
+    lastError: failureReasonOf(row.lastError),
     successCount: row.successCount,
     failureCount: row.failureCount,
     successRate: attempts === 0 ? 1 : row.successCount / attempts,
@@ -242,7 +255,8 @@ export async function recordChannelFailure(
       consecutiveOutages: decision.consecutiveOutages,
       failureCount: (row?.failureCount ?? 0) + 1,
       lastFailureAt: now,
-      lastError: error.slice(0, 500),
+      // The reason, not the transport's text (F-544): what is stored is what is served.
+      lastError: failureReasonOf(error),
       ...(decision.opened
         ? { openedAt: decision.openedAt!, cooldownUntil: decision.cooldownUntil! }
         : {}),

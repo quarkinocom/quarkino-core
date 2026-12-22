@@ -31,9 +31,18 @@ declare module "fastify" {
  */
 const NOT_A_STOREFRONT = ["/admin", "/me", "/auth", "/webhooks", "/health", "/docs"] as const;
 
+/**
+ * The few `/me` reads that DO name a shop (F-445): running a kept search lists
+ * entries, and on an organisation's site it must list that organisation's, with
+ * that site's links. The key still grants nothing: it only narrows what the
+ * person may already read.
+ */
+const ACCOUNT_READS_ON_A_STOREFRONT: ReadonlySet<string> = new Set(["/me/saved-searches/:id/run"]);
+
 /** Whether a registered route URL is one that consults the storefront key. */
 export function consultsStorefront(routeUrl: string | undefined): boolean {
   if (routeUrl === undefined) return false;
+  if (ACCOUNT_READS_ON_A_STOREFRONT.has(routeUrl)) return true;
   return !NOT_A_STOREFRONT.some(
     (prefix) => routeUrl === prefix || routeUrl.startsWith(`${prefix}/`),
   );
