@@ -36,17 +36,17 @@ refused or cascaded; the answer is that **neither path exists**, which is strong
 S8 asserts it rather than leaving it as a reading of the schema, because "the property is absent from
 a schema" is exactly the kind of guarantee an later edit removes without noticing.
 
-## The key patterns of the two neighbouring resources disagree
+## The key patterns of the two neighbouring resources now agree on `_`
 
-A content **type** key is `^[a-z][a-z0-9-]*$` — hyphens. A content **field** key is
-`^[a-z][a-z0-9_]*$` — underscores. Neither accepts the other's separator, and the two endpoints sit
-in the same area and take a property with the same name.
+A content **type** key is `TYPE_KEY_PATTERN`, `^[a-z][a-z0-9_-]*$`: hyphens **and** underscores are
+accepted (#1144). A content **field** key is `^[a-z][a-z0-9_]*$`, underscores only. So the two
+grammars are no longer disjoint: `case_program` is a valid type key, and `case-program` is valid for a
+type and not for a field.
 
-This is not arbitrary: a type key appears in public URLs, where a hyphen is the convention, and a
-field key is a JSON object key addressed as `data.headline`, where an underscore is. But nothing in
-either error message says so — both are `"Has an invalid format."` — and writing the first test
-against this bundle cost a run to exactly this, with six type creates failing at once for a reason
-the 400 did not name.
+The difference that remains is deliberate: a type key appears in public URLs, where a hyphen is the
+convention, and a field key is a JSON object key addressed as `data.headline`, where a hyphen would
+need quoting. Neither error message says so — both are `"Has an invalid format."` — which is why S4
+names the property in `details.fields`. Capitals, dots, slashes and spaces are still refused for both.
 
 ## Config is validated in two passes, and only the second one needs a database
 
@@ -72,17 +72,17 @@ there is nothing for `inheritsFrom` to point at.
   straight into the builder. Served; S1 asserts `fields: []`.
 - **customer** — dismissed. No user object in the response.
 
-| #   | Given / When                                                           | Then                                                                                           | Class              |
-| --- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------ |
-| S1  | a minimal COLLECTION                                                   | 201; the row exists with `isActive: true`, `isRoutable: false`, `fields: []`                   | happy + round-trip |
-| S2  | a SINGLETON with `isRoutable` and `searchable` set — a different shape | 201; both flags persisted, not silently defaulted                                              | happy + round-trip |
-| S3  | a `key` another type already holds                                     | 409 `CONFLICT`; still exactly one row with that key, and it is the original                    | conflict           |
-| S4  | a bad `key` pattern; a missing `name`; an unknown `kind`               | 400 `REQUEST_VALIDATION` each, `details.fields` naming the property                            | validation         |
-| S5  | an unknown property in the body                                        | 400 naming it — the schema is `additionalProperties: false`                                    | validation         |
-| S6  | 🔴 `config` sent at create time                                        | 400 naming `config` — it is not a create-time property, and the type is born with an empty one | validation         |
-| S7  | no cookie; then a garbage token                                        | 401 both times; no row created                                                                 | unauth             |
-| S8  | 🔴 the created type, then `PATCH { key }` and `PATCH { kind }`         | 400 naming `key`, then `kind`; the row keeps both — the create is permanent                    | round-trip         |
-| S9  | an admin holding `media:manage` instead of `content:manage`            | 403; no row created                                                                            | forbidden          |
+| #   | Given / When                                                                        | Then                                                                                           | Class              |
+| --- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------ |
+| S1  | a minimal COLLECTION                                                                | 201; the row exists with `isActive: true`, `isRoutable: false`, `fields: []`                   | happy + round-trip |
+| S2  | a SINGLETON with `isRoutable` and `searchable` set — a different shape              | 201; both flags persisted, not silently defaulted                                              | happy + round-trip |
+| S3  | a `key` another type already holds                                                  | 409 `CONFLICT`; still exactly one row with that key, and it is the original                    | conflict           |
+| S4  | a bad `key` pattern (capitals, a dot, a space); a missing `name`; an unknown `kind` | 400 `REQUEST_VALIDATION` each, `details.fields` naming the property                            | validation         |
+| S5  | an unknown property in the body                                                     | 400 naming it — the schema is `additionalProperties: false`                                    | validation         |
+| S6  | 🔴 `config` sent at create time                                                     | 400 naming `config` — it is not a create-time property, and the type is born with an empty one | validation         |
+| S7  | no cookie; then a garbage token                                                     | 401 both times; no row created                                                                 | unauth             |
+| S8  | 🔴 the created type, then `PATCH { key }` and `PATCH { kind }`                      | 400 naming `key`, then `kind`; the row keeps both — the create is permanent                    | round-trip         |
+| S9  | an admin holding `media:manage` instead of `content:manage`                         | 403; no row created                                                                            | forbidden          |
 
 **Not applicable:** `notfound` (nothing addressed by id), `list`, `ownership` (no owner column),
 `feature-gate` (unflagged), `locale` (the authored `name` is echoed), `pii` (no user object),
