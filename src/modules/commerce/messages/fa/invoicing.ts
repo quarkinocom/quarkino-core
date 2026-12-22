@@ -58,6 +58,11 @@ export const faInvoicing: Readonly<Record<string, string>> = {
   "claim.decisions_closed": "این مرجوعی در وضعیت {state} است و اقلام آن دیگر تعیین تکلیف نمی‌شوند.",
   "claim.move_rejection_reason_required":
     "دلیل رد مرجوعی را بنویسید: یادداشتی اضافه کنید یا برای کالا دلیل ثبت کنید.",
+  "withdrawal.note_condition":
+    "کالا را استفاده‌نشده و در همان وضعیتی که دریافت کرده‌اید بازگردانید.",
+  "withdrawal.note_packaging":
+    "برای دریافت کامل وجه، کالا را در بسته‌بندی اصلی و با برچسب‌ها یا مهرهای سالم پس بفرستید.",
+  "withdrawal.note_rights": "این مرجوعی به حقوق قانونی شما به‌عنوان خریدار آسیبی نمی‌زند.",
   "claim.cancel_must_confirm": "انصراف از مرجوعی باید صریحاً تأیید شود.",
   "claim.capability_required": "شما اجازهٔ کار با صف مرجوعی‌ها را ندارید.",
   "claim.transition_not_yours": "این گام را مشتری روی مرجوعی انجام نمی‌دهد.",
