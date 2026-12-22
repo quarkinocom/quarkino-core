@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { makeQueueMocks } from "../../helpers/queue-mocks.js";
 
@@ -11,6 +11,7 @@ const { prisma, resetDatabase } = await import("../../helpers/db.js");
 const { asDeveloper } = await import("../../helpers/actors.js");
 const { expectError } = await import("../../helpers/contract.js");
 const { expectPersisted } = await import("../../helpers/round-trip.js");
+const { bustLocaleConfigCache } = await import("../../../src/lib/cache/locale-cache.js");
 
 let app: FastifyInstance;
 let cookie: string;
@@ -18,9 +19,17 @@ beforeAll(async () => {
   app = await buildApp();
   await app.ready();
 });
-afterAll(async () => app.close());
+// The languages a test saves are rows, and cached in Redis for a minute, and the
+// next file of this worker would answer in them.
+afterAll(async () => {
+  await resetDatabase();
+  await bustLocaleConfigCache();
+  await app.close();
+});
+afterEach(async () => bustLocaleConfigCache());
 beforeEach(async () => {
   await resetDatabase();
+  await bustLocaleConfigCache();
   cookie = (await asDeveloper(app)).cookie!;
 });
 

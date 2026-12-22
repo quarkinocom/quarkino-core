@@ -24,7 +24,12 @@ beforeAll(async () => {
   app = await buildApp();
   await app.ready();
 });
-afterAll(async () => app.close());
+// Feature rows and their cache outlive a file: the next one of this worker would read them.
+afterAll(async () => {
+  await resetDatabase();
+  await bustFeatureStatesCache();
+  await app.close();
+});
 beforeEach(async () => {
   await resetDatabase();
   await bustFeatureStatesCache();
