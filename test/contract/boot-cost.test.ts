@@ -187,7 +187,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/labels": 9,
   "/admin/layout-templates": 6,
   "/admin/links": 20,
-  "/admin/media": 13,
+  "/admin/media": 14,
   "/admin/membership-plans": 9,
   "/admin/memberships": 1,
   "/admin/menus": 9,
@@ -275,7 +275,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/me/payments": 6,
   // M81 T81.10: + a person's deposits into one wallet, and one of them.
   "/me/wallets": 10,
-  "/media": 3,
+  "/media": 4,
   "/membership": 1,
   "/menus": 2,
   "/newsletter": 3,
@@ -350,7 +350,7 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #133: + the labels on one record, and a label's rename.
   // F-277: + removing a person's second step.
   // #134, #135: + the purge run now, and the notification providers.
-  kernel: 372,
+  kernel: 374,
   // M81 T81.8: + the four from commerce, the receipt's read at the desk, and
   // the eight a payer calls (`/payments`, `/me/payments`).
   payments: 20,

@@ -43,6 +43,10 @@ const FIXTURES = join(import.meta.dirname, "__fixtures__");
  * than silently carrying the exemption along.
  */
 const DELIBERATELY_UNSCOPED: Record<string, string> = {
+  "src/repositories/media/asset.repository.ts → findAssetForPrivateLink":
+    "a private link (#158 E) reads the asset by id and then compares its organisation with the " +
+    "operator's reach for the permission the file's own content asks, which is only known once " +
+    "the row is read; a refusal is the same 404 as a missing file.",
   "src/repositories/storage/storage-location.repository.ts → privateAssetAt":
     "a storage location is the instance's (#158): whether ANY organisation keeps a private file " +
     "there decides whether it may be declared public, so the read sees every organisation.",

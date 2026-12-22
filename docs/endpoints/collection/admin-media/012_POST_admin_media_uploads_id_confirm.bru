@@ -1,11 +1,11 @@
 meta {
-  name: Set or clear an image's focal point
+  name: Confirm a direct upload and create its asset
   type: http
   seq: 12
 }
 
-put {
-  url: {{baseUrl}}/admin/media/:id/focal-point
+post {
+  url: {{baseUrl}}/admin/media/uploads/:id/confirm
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  PUT /admin/media/{id}/focal-point
+  POST /admin/media/uploads/{id}/confirm
   Tier: authenticated-write · Auth: admin
 }

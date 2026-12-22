@@ -762,6 +762,7 @@ No entries yet.
 | `realtime:view`                 | kernel     |
 | `storage:status`                | kernel     |
 | `storage:configure`             | kernel     |
+| `media:private_link`            | kernel     |
 | `broadcasts:manage`             | kernel     |
 | `webhooks:manage`               | kernel     |
 | `impersonation_readonly:manage` | kernel     |
@@ -1459,6 +1460,9 @@ No entries yet.
 | `storage_location.deleted`             | kernel |
 | `storage_location.tested`              | kernel |
 | `storage.private_location_set`         | kernel |
+| `media.private_link_minted`            | kernel |
+| `media.private_link_downloaded`        | kernel |
+| `payment_receipt.opened`               | kernel |
 
 ## `clientScopes`
 

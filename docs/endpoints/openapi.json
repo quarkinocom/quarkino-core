@@ -3773,6 +3773,7 @@
                               "realtime:view",
                               "storage:status",
                               "storage:configure",
+                              "media:private_link",
                               "broadcasts:manage",
                               "webhooks:manage",
                               "users:merge",
@@ -4145,6 +4146,7 @@
                               "realtime:view",
                               "storage:status",
                               "storage:configure",
+                              "media:private_link",
                               "broadcasts:manage",
                               "webhooks:manage",
                               "users:merge",
@@ -4482,6 +4484,7 @@
                               "realtime:view",
                               "storage:status",
                               "storage:configure",
+                              "media:private_link",
                               "broadcasts:manage",
                               "webhooks:manage",
                               "users:merge",
@@ -72002,6 +72005,151 @@
         "x-rate-limit-tier": "authenticated-write"
       }
     },
+    "/admin/media/{id}/private-link": {
+      "post": {
+        "description": "#158 E. Asks for `private_links.create` and for the permission of the content the file belongs to (a submission's file, `submissions.view`; a receipt, `payments.list`; a claim's evidence, `claims.list`; a comment's attachment, `ugc.view`; anything else, `media.view`), in the file's organisation. A file the operator may not open is 404, as on the public route. A case document is opened from its case.",
+        "operationId": "mintMediaPrivateLink",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "variant": {
+                    "default": "original",
+                    "description": "`original`, or the name of one of the asset's renditions.",
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "expiresAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "expiresInSeconds": {
+                      "type": "integer"
+                    },
+                    "url": {
+                      "description": "A path on this API; open it without a session before it expires.",
+                      "type": "string"
+                    },
+                    "variant": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "url",
+                    "expiresAt",
+                    "expiresInSeconds",
+                    "variant"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Mint a signed, short-lived link to a private file",
+        "tags": [
+          "admin-media"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "private_links.create",
+        "x-rate-limit-tier": "authenticated-write"
+      }
+    },
     "/admin/media/{id}/usages": {
       "get": {
         "description": "What a deletion has to answer for (M36 T36.2c). An operator told they cannot delete an asset needs to know where it is; hunting for it by hand through six domains is how people learn to pass `force` reflexively.",
@@ -108383,6 +108531,7 @@
                         "realtime:view",
                         "storage:status",
                         "storage:configure",
+                        "media:private_link",
                         "broadcasts:manage",
                         "webhooks:manage",
                         "users:merge",
@@ -108451,6 +108600,7 @@
                         "realtime:view@own",
                         "storage:status@own",
                         "storage:configure@own",
+                        "media:private_link@own",
                         "broadcasts:manage@own",
                         "webhooks:manage@own",
                         "users:merge@own",
@@ -108519,6 +108669,7 @@
                         "realtime:view@all_orgs",
                         "storage:status@all_orgs",
                         "storage:configure@all_orgs",
+                        "media:private_link@all_orgs",
                         "broadcasts:manage@all_orgs",
                         "webhooks:manage@all_orgs",
                         "users:merge@all_orgs",
@@ -108539,7 +108690,7 @@
                       ],
                       "type": "string"
                     },
-                    "maxItems": 68,
+                    "maxItems": 69,
                     "type": "array"
                   },
                   "description": {
@@ -109452,6 +109603,7 @@
                         "realtime:view",
                         "storage:status",
                         "storage:configure",
+                        "media:private_link",
                         "broadcasts:manage",
                         "webhooks:manage",
                         "users:merge",
@@ -109520,6 +109672,7 @@
                         "realtime:view@own",
                         "storage:status@own",
                         "storage:configure@own",
+                        "media:private_link@own",
                         "broadcasts:manage@own",
                         "webhooks:manage@own",
                         "users:merge@own",
@@ -109588,6 +109741,7 @@
                         "realtime:view@all_orgs",
                         "storage:status@all_orgs",
                         "storage:configure@all_orgs",
+                        "media:private_link@all_orgs",
                         "broadcasts:manage@all_orgs",
                         "webhooks:manage@all_orgs",
                         "users:merge@all_orgs",
@@ -109608,7 +109762,7 @@
                       ],
                       "type": "string"
                     },
-                    "maxItems": 68,
+                    "maxItems": 69,
                     "type": "array"
                   },
                   "version": {
@@ -180463,6 +180617,58 @@
         "x-rate-limit-tier": "authenticated-write"
       }
     },
+    "/media/private/{token}": {
+      "get": {
+        "description": "The link is minted by `POST /admin/media/{id}/private-link` and is the whole credential: no session is asked for. Never cached; audited in the minter's name. Every failure, an expired, altered or foreign link included, is the same 404.",
+        "operationId": "streamPrivateMedia",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "maxLength": 1024,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The file's bytes, under its own type."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "summary": "Download a private file through a signed, short-lived link",
+        "tags": [
+          "media"
+        ],
+        "x-rate-limit-tier": "public-unauthenticated"
+      }
+    },
     "/media/uploads/local": {
       "post": {
         "description": "The signed grant issued by POST /admin/media/uploads is the credential; there is no session. Exists only when MEDIA_STORAGE_MODE=in_process — on any other instance this path answers 404, because there it is not an endpoint that refuses but one that does not exist.",
@@ -186799,6 +187005,9 @@
     "media.poster_not_image",
     "media.poster_not_video",
     "media.poster_visibility",
+    "media.private_link_case_document",
+    "media.private_link_invalid",
+    "media.private_link_public_file",
     "media.private_on_public_location",
     "media.svg_too_large",
     "media.svg_with_a_doctype_or_entity",

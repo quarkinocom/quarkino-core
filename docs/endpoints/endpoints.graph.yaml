@@ -441,6 +441,17 @@ endpoints:
     dependsOn:
       - GET /media/{assetId}
     settings: []
+  - id: GET /media/private/{token}
+    method: GET
+    path: /media/private/{token}
+    tier: 1
+    area: media
+    auth: public
+    featureFlag: —
+    dependsOn:
+      - POST /admin/media/{id}/private-link
+    settings:
+      - media_private_link_ttl_seconds
   - id: POST /media/uploads/local
     method: POST
     path: /media/uploads/local
@@ -6002,6 +6013,16 @@ endpoints:
       - POST /admin/media/
       - POST /admin/media/uploads/{id}/confirm
     settings: []
+  - id: POST /admin/media/{id}/private-link
+    method: POST
+    path: /admin/media/{id}/private-link
+    tier: 4
+    area: admin-media
+    auth: admin
+    featureFlag: —
+    dependsOn: []
+    settings:
+      - media_private_link_ttl_seconds
   - id: GET /admin/media/{id}/usages
     method: GET
     path: /admin/media/{id}/usages

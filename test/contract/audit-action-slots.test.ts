@@ -93,7 +93,7 @@ describe("what a definition is held to", () => {
 });
 
 describe("the kernel's registry, through the slot", () => {
-  it("no existing key changes: the registry's values are the 326 they are, in their order", () => {
+  it("no existing key changes: the registry's values are the 329 they are, in their order", () => {
     // Taken from the registry before the list was opened. A renamed value would
     // orphan every row already written under it; an added one changes this
     // digest on purpose, in the commit that adds it.
@@ -212,9 +212,13 @@ describe("the kernel's registry, through the slot", () => {
     // #158 (storage locations): + `storage_location.created`, `.updated`, `.deleted`,
     // `.tested` and `storage.private_location_set`, appended. The 321 before them are
     // held to the digest the line above pinned.
+    //
+    // #158 (private links): + `media.private_link_minted`, `.private_link_downloaded` and
+    // `payment_receipt.opened`, appended. The 326 before them are held to the digest the
+    // storage locations pinned.
     const values = Object.values(AuditAction);
-    expect(values).toHaveLength(326);
-    expect(new Set(values).size).toBe(326);
+    expect(values).toHaveLength(329);
+    expect(new Set(values).size).toBe(329);
     expect(createHash("sha256").update(values.slice(0, 243).join("\n")).digest("hex")).toBe(
       "636ae3f11f75421505002eeac3f2517ea193e25e917de1878d693d4e19bf9d53",
     );
@@ -311,8 +315,11 @@ describe("the kernel's registry, through the slot", () => {
     expect(createHash("sha256").update(values.slice(0, 321).join("\n")).digest("hex")).toBe(
       "bfc3588634787997d85c9d0df948a1bee3d3f4a48cb7e7f7d9f7a9e3f3bd3fe5",
     );
-    expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
+    expect(createHash("sha256").update(values.slice(0, 326).join("\n")).digest("hex")).toBe(
       "984dca8daf419e6acb1db765eecc89f2ef3c3d52afe2a5e113b7f938a5d65b1c",
+    );
+    expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
+      "883675879cd80a4d66c0aacbbfe74aedc5b9d65c43b67bcddd5f538cff8b386b",
     );
   });
 

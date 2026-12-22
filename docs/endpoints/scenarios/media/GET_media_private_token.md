@@ -1,0 +1,45 @@
+---
+id: GET /media/private/{token}
+auth: public
+feature: "—"
+test: test/endpoint/media/private-link.test.ts
+dependsOn:
+  - POST /admin/media/{id}/private-link
+settings:
+  - media_private_link_ttl_seconds
+perf:
+  notBenchable: "a token minted for one file a few minutes earlier, which the benchmark's fixtures cannot hold; the path is one HMAC, one indexed read of the asset and the same object stream `GET /media/{assetId}` is measured on"
+i18n: en, fa
+notes: "The token is the whole credential: one 404 for every failure."
+---
+
+# GET /media/private/{token} — scenarios
+
+- **Auth:** none; the signed token is the credential · **Test:** `test/endpoint/media/private-link.test.ts`
+
+Streams the one variant of the one private file a link names (#158 E, ADR D-010). The token is an
+HMAC-SHA256 under the instance's own `media_link_key` over the asset, the variant, the expiry and
+the operator who minted it, compared in constant time. It is not single-use: its lifetime bounds
+it, and each use writes an audit row in the minter's name.
+
+The response is never cached (`private, no-store`, no ETag, no 304) and is sent with
+`Referrer-Policy: no-referrer`, so the address never leaves in a header. The request logger writes
+the path with the token censored. The file is read again on every use: a file deleted, made public
+or quarantined since the link was made is refused.
+
+| #   | Given / When                                                                                              | Then                                                          | Class     |
+| --- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | --------- |
+| L3  | a link just minted                                                                                        | 200, the bytes, `private, no-store`, `no-referrer`, audited   | happy     |
+| L4  | 🔴 the variant or the asset changed in the payload, the expiry pushed, the MAC altered, a malformed token | 404 `media.private_link_invalid`, every one                   | notfound  |
+| L4  | 🔴 the link after its lifetime                                                                            | 404 `media.private_link_invalid`                              | notfound  |
+| L5  | the file quarantined, or made public, after the mint                                                      | 404                                                           | notfound  |
+| L4  | a link to the thumbnail                                                                                   | serves the thumbnail and cannot be made to serve the original | ownership |
+| L6  | 🔴 the same private file at `/media/{id}`, `/original`, a variant, its key                                | 404, and none of its bytes                                    | ownership |
+
+**Not applicable:** `unauth`, `forbidden` — no session is asked for; the token is the credential.
+`validation` — a malformed token is the same 404 as a forged one, on purpose. `list`, `locale`,
+`pii` — a file's bytes, served to whoever an operator gave the link to.
+
+**Round-trip:** L3 reads the download's audit row.
+
+**Perf:** not benchable as such; see the front matter. The stream is `GET /media/{assetId}`'s.
