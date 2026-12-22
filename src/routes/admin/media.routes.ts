@@ -218,10 +218,10 @@ export default function adminMediaRoutes(fastify: FastifyInstance) {
         operationId: "mintMediaPrivateLink",
         description:
           "#158 E. Asks for `private_links.create` and for the permission of the content the " +
-          "file belongs to (a submission's file, `submissions.view`; a receipt, `payments.list`; " +
-          "a claim's evidence, `claims.list`; a comment's attachment, `ugc.view`; anything " +
-          "else, `media.view`), in the file's organisation. A file the operator may not open " +
-          "is 404, as on the public route. A case document is opened from its case.",
+          "file belongs to (a claim's evidence, `claims.list`; a comment's attachment, " +
+          "`ugc.view`; anything else, `media.view`), in the file's organisation. A file the " +
+          "operator may not open is 404, as on the public route. A case document, a " +
+          "submission's file and a payment receipt are 409: each is opened from its own record.",
         security: [{ cookieAuth: [] }],
         params: idParamsSchema,
         body: privateLinkBodySchema,

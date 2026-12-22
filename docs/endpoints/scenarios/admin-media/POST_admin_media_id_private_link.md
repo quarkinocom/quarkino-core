@@ -24,19 +24,19 @@ again when used.
 A private file belongs to something: a lead's submission, a payment, a claim, a comment. Holding the
 link capability does not make an operator a reader of all of them. The file's content decides:
 
-| The file                   | Also asks for      |
-| -------------------------- | ------------------ |
-| a comment's attachment     | `ugc.view`         |
-| a `form_file` upload       | `submissions.view` |
-| a `payment_receipt` upload | `payments.list`    |
-| a `claim_evidence` upload  | `claims.list`      |
-| anything else              | `media.view`       |
+| The file               | Also asks for |
+| ---------------------- | ------------- |
+| a comment's attachment | `ugc.view`    |
+| a `claim_evidence`     | `claims.list` |
+| anything else          | `media.view`  |
 
 …in the file's organisation, unless that permission reaches every organisation. A file the operator
 may not open is the same 404 the public route gives, so the endpoint confirms nothing.
 
-A case document is refused: it keeps its single-use, minter-bound link from its case (#894), and a
-reusable link must never stand in for it.
+A file whose record has a stricter door of its own is refused and sent there: a case document keeps
+its single-use, minter-bound link from its case (#894); a submission's file and a payment receipt
+are opened from the submission and the payment, whose doors check more than a permission and an
+organisation. A reusable link must never stand in for any of them.
 
 | #   | Given / When                                                           | Then                                                     | Class      |
 | --- | ---------------------------------------------------------------------- | -------------------------------------------------------- | ---------- |

@@ -103,70 +103,33 @@ As built (PR 3):
 - **Who may mint.** `POST /admin/media/{id}/private-link` asks for `private_links.create` and for
   the permission of the file's own content, in the file's organisation:
 
-  | The file               | Also asks for      |
-  | ---------------------- | ------------------ |
-  | a comment's attachment | `ugc.view`         |
-  | a `form_file` upload   | `submissions.view` |
-  | a `payment_receipt`    | `payments.list`    |
-  | a `claim_evidence`     | `claims.list`      |
-  | anything else          | `media.view`       |
+  | The file               | Also asks for |
+  | ---------------------- | ------------- |
+  | a comment's attachment | `ugc.view`    |
+  | a `claim_evidence`     | `claims.list` |
+  | anything else          | `media.view`  |
 
   A file the operator may not open is 404, as on the public route.
 
-- **Case documents** are refused by the generic link (409). They keep their single-use,
-  minter-bound flow, which a reusable link would weaken.
+- **A file whose record has a door of its own is refused (409) and sent there**, because that door
+  is stricter than a permission and an organisation, and a generic link would be a way around it:
+  - a case document: single use, the minter only;
+  - a submission's file: `openSubmissionFile`, the submission's organisation and its form;
+  - a payment receipt: the payable kind's own reviewers and the transaction's reach.
 - **The surface streams that already existed stay.** Each is an authenticated, permission-checked
   call that streams with `no-store`, which is what a link minted and redeemed in one request would
-  be:
-  - a submission's file (`GET /admin/submissions/{id}/files/{assetId}`, audited);
-  - an operator's read of a payment receipt, audited from PR 3 as `payment_receipt.opened`;
-  - a customer's read of their own receipt;
-  - the case-document flow.
+  be. Their verdicts against F ("every private download audited"):
 
-  A customer reading their own file is not audited. That is a question for the maintainer, not a
-  decision taken here.
+  | Stream                                                            | Audited                                 |
+  | ----------------------------------------------------------------- | --------------------------------------- |
+  | a submission's file, by an operator                               | yes, `form_submission.file_downloaded`  |
+  | a payment receipt, by an operator                                 | yes from PR 3, `payment_receipt.opened` |
+  | a case document, by an operator or its owner                      | yes, `case_document.downloaded`         |
+  | an export, by an operator                                         | yes, `transfer.downloaded`              |
+  | a customer's own receipt, data export, purchase or album download | no                                      |
 
-### A: locations configured in the panel (PR 2)
-
-- An S3-compatible location (endpoint, region, bucket, path-style, public base URL, upload URL,
-  `isPublicBucket`) and its credentials are set in the panel. The credentials are sealed by the
-  secret box and stored with a fingerprint; a read says only whether they are set, never returns
-  them. The export destinations' sealed credentials are the precedent.
-- **Test connection** writes, reads the head of, and deletes a canary object, and answers which of
-  the three failed and why.
-- The environment stays the fallback: with nothing configured in the panel, `local` and `s3` and
-  the named targets work as before.
-- **The active location is not a toggle.** It changes at the end of a migration (C). A location
-  that holds objects cannot have its bucket or endpoint changed, and cannot be deleted.
-- Every process reads the configuration from the database at boot and again every 15 seconds; the
-  accessors stay synchronous. A change reaches every API and worker process within that interval,
-  which is safe because every row records where it was written.
-
-### B: dual storage, explicit (PR 4)
-
-- **Fallback reads** (`storage_config.fallback_location`): while set, a read that finds nothing in
-  the row's location tries the fallback. Only "not found" falls back; any other error is an error.
-  Every fallback hit increments `quarkino_storage_fallback_reads_total` and is logged as a warning;
-  the alert is in `docs/production-checklist.md`. It is shown in the storage status and is meant for
-  a migration window, then cleared.
-- **Mirror writes** (`storage_config.mirror_location`): while set, a new object is written to the
-  mirror too (for a direct upload, at confirm). A mirror failure is logged and counted, never fails
-  the upload, and is caught up by the next migration run.
-
-### C: the migration job (PR 4)
-
-- A BullMQ job in the worker moves every object of one location to another: originals and every
-  variant of assets, upload grants still open, invoices, exports, imports, data-export bundles,
-  case documents and form files. Local to S3, S3 to local, and between any two named locations.
-- **Dry run** counts and sizes what would move, without writing.
-- **Resumable**: each object is an item row; a restarted job continues from the items not done.
-- **Verified**: each copy is read back and its SHA-256 compared with the source's bytes (an ETag
-  is not a SHA-256). A row's `storage_target` flips only after its verification, by a conditional
-  update, so a row changed meanwhile is not overwritten.
-- **Progress** is readable by the panel. At the end the active location switches to the
-  destination.
-- **The source is not deleted.** Deleting it is a separate, explicit and audited step, offered
-  only after a completed run, and it deletes only keys that no row still references at the source.
+  A customer reading their own file is not audited. Whether it should be is a question for the
+  maintainer, not a decision taken here.
 
 ### F: who may do what
 

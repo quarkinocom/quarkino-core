@@ -72007,7 +72007,7 @@
     },
     "/admin/media/{id}/private-link": {
       "post": {
-        "description": "#158 E. Asks for `private_links.create` and for the permission of the content the file belongs to (a submission's file, `submissions.view`; a receipt, `payments.list`; a claim's evidence, `claims.list`; a comment's attachment, `ugc.view`; anything else, `media.view`), in the file's organisation. A file the operator may not open is 404, as on the public route. A case document is opened from its case.",
+        "description": "#158 E. Asks for `private_links.create` and for the permission of the content the file belongs to (a claim's evidence, `claims.list`; a comment's attachment, `ugc.view`; anything else, `media.view`), in the file's organisation. A file the operator may not open is 404, as on the public route. A case document, a submission's file and a payment receipt are 409: each is opened from its own record.",
         "operationId": "mintMediaPrivateLink",
         "parameters": [
           {
@@ -187007,6 +187007,7 @@
     "media.poster_visibility",
     "media.private_link_case_document",
     "media.private_link_invalid",
+    "media.private_link_opened_elsewhere",
     "media.private_link_public_file",
     "media.private_on_public_location",
     "media.svg_too_large",

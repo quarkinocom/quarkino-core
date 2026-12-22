@@ -258,7 +258,8 @@ it. Alt text, title and caption (a map per locale) and the folder are edited wit
 the library is searched with `q`, `folder`, `unfiled` and `mimeFamily`, and `GET /admin/media/folders`
 feeds a folder picker. Experimental. A private file has no public address: to open one, `POST /admin/media/{id}/private-link`
 (`media:private_link`, plus the permission of the file's content) answers a `url` good for a few
-minutes; open it in a new tab without the session cookie. A case document is opened from its case.
+minutes; open it in a new tab without the session cookie. A case document, a submission's file and a
+payment receipt are opened from their own record (409 `media.private_link_opened_elsewhere`).
 
 ### `menus`
 
