@@ -54,7 +54,7 @@ describe("PATCH /admin/shipping/carriers/{id} — F-484: two saves of a carrier'
   });
 
   it("🔴 F-484 — a save waits for a save in flight and keeps its secret", async () => {
-    let pending!: ReturnType<FastifyInstance["inject"]>;
+    let pending!: Promise<{ statusCode: number; body: string; json: () => unknown }>;
     await prisma.$transaction(
       async (tx) => {
         await tx.shippingCarrier.update({

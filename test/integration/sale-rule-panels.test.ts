@@ -154,9 +154,6 @@ describe("sale-rule panel suite enforcement (T29.16)", () => {
 
     it("🔴 F-495 — the id of a deleted method is ignored, and a list of only such ids narrows nothing", async () => {
       await seedShop();
-      const keep = await prisma.shippingMethod.findFirstOrThrow({
-        where: { key: "express_courier" },
-      });
       await makeShopType({
         shipping_active: true,
         shipping_allowed_methods: ["not-a-real-method"],

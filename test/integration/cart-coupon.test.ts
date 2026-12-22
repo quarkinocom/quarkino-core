@@ -132,7 +132,9 @@ describe("coupon on cart (T5.6)", () => {
       (await findCartByToken("c-yen", ROOT_ORGANIZATION_ID))!,
       "YEN",
     ).catch((e: unknown) => e);
-    expect((error as { messageParams?: Record<string, unknown> }).messageParams).toEqual({ amount: "¥500,000" });
+    expect((error as { messageParams?: Record<string, unknown> }).messageParams).toEqual({
+      amount: "¥500,000",
+    });
   });
 
   it("rejects an unknown code with 422", async () => {
