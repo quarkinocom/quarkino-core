@@ -175,7 +175,7 @@ export async function submitForm(params: SubmitFormParams): Promise<SubmitFormRe
   }
 
   const publicForm = toPublicFormDTO(form);
-  const { cleaned, errors } = validateSubmission(publicForm.fields, params.values);
+  const { cleaned, errors } = validateSubmission(publicForm.fields, params.values, params.locale);
 
   // FILE fields carry an asset id (uploaded via the form upload endpoint).
   //
