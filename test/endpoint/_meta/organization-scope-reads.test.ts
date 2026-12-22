@@ -1879,10 +1879,7 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     "src/services/coupon/coupon-cart.service.ts",
     "src/services/coupon/redemption.service.ts",
   ],
-  "form.repository.ts → findFormBySlug": [
-    "src/services/case/case-config.service.ts",
-    "src/services/form/form-submission-admin.service.ts",
-  ],
+  "form.repository.ts → findFormBySlug": ["src/services/case/case-config.service.ts"],
   "ugc-post.repository.ts → findUgcPostById": [
     "src/services/ugc/ugc-engagement.service.ts",
     "src/services/ugc/ugc-post.service.ts",
