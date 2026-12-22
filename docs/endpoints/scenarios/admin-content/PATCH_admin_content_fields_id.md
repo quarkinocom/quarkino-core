@@ -9,7 +9,7 @@ dependsOn:
   - PATCH /admin/entries/{id}
 settings: []
 i18n: error messages only
-notes: "#825/#827 closed — a rename over stored values is refused with the count and `force` MOVES them (audited); a type change is refused with no escape; the sub-field guard counts under the OLD key. #833 closed — a per-type config rejection is `422 VALIDATION_FAILED` carrying the path it failed at."
+notes: "#825/#827 closed — a rename over stored values is refused with the count and `force` MOVES them (audited); a type change over stored values is refused with no escape unless it is one of the two declared lossless widenings (#1089); the sub-field guard counts under the OLD key. #833 closed — a per-type config rejection is `422 VALIDATION_FAILED` carrying the path it failed at."
 ---
 
 # PATCH /admin/content-fields/{id} — scenarios
@@ -63,16 +63,28 @@ falsifies a record; not here, because the VALUES are untouched and only the addr
 exists so an editor can restore content, and a version addressed under a key nothing declares restores
 nothing — it would re-orphan the values the rename just rescued, one rollback later.
 
-**A type change is refused, and there is no escape.** There is no value the system can write that
-means "this prose, as a number". `force` would have to invent one or leave the same delayed loss,
-chosen on purpose. An operator who needs it can deactivate the field and declare another: two visible
-acts instead of one invisible one.
+**A type change over stored values is refused, with no escape — except two declared widenings
+(#1089).** There is no value the system can write that means "this prose, as a number". `force` would
+have to invent one or leave the same delayed loss, chosen on purpose, so there is no `force` for a
+type change. An operator who needs a refused conversion can deactivate the field and declare another:
+two visible acts instead of one invisible one.
 
-🔴 That blanket refusal also stops **lossless** widenings — `TEXT → TEXTAREA`, `SELECT → MULTISELECT`.
-Deliberate, and filed as **#1089** rather than folded in here: a table of safe conversions that is
-wrong in one row corrupts silently in exactly the way this guard exists to prevent, and introducing it
-inside the change whose purpose is to stop that is the wrong order. A refusal is reversible by a
-person; a wrong widening is reversible by nobody.
+The exception is a table, `LOSSLESS_WIDENINGS` in `field-widening.ts`, and it has two rows:
+
+| from     | to            | what happens to the stored values                                    |
+| -------- | ------------- | -------------------------------------------------------------------- |
+| `TEXT`   | `TEXTAREA`    | nothing — both are the same string type with a different editor      |
+| `SELECT` | `MULTISELECT` | each stored option key becomes a list of one (`"bags"` → `["bags"]`) |
+
+A widening rewrites the values of every entry and every saved version holding the field, in the same
+transaction as the definition, and is audited as `content.field_widened` with `entriesMigrated` and
+`versionsMigrated`. The converted values are read back and must pass the new type's validator. Every
+other pair keeps the refusal (409 `content.field_type_has_values`), and the table is not symmetric:
+`TEXTAREA → TEXT`, `TEXT → RICHTEXT`, `NUMBER → TEXT` and `IMAGE → GALLERY` are refused. A widening
+combined with a rename in one request is refused too (409 `content.field_widen_with_rename`), because
+two migrations over the same values would need an order nobody chose. With **no** values stored, any
+type change is an ordinary edit. A short table is the design: a row that is wrong corrupts silently,
+so a pair joins it only with its reasoning and a scenario.
 
 **A rename with nothing stored is an ordinary edit** — no count, no force, no audit row. An audit
 entry that fires for the harmless case teaches a reader to skim the log. S8c asserts the absence.
@@ -146,30 +158,33 @@ service honest but drops the `onRequest` line has no service-level test that can
 - **customer / super-admin** — dismissed. No user object in the response, no tenant scope on this
   model, no feature flag.
 
-| #   | Given / When                                                                                                  | Then                                                                                                                                     | Class              |
-| --- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
-| S1  | `{ label: "New label" }` on a TEXT field                                                                      | 200; the row's `label` changed and `key`, `type`, `config` did not                                                                       | happy + round-trip |
-| S2  | `{ requiredByDefault: true, helpText: "…" }` — a second, different payload                                    | 200; both columns persisted, `updatedAt` moved                                                                                           | happy + round-trip |
-| S3  | `{ type: "SELECT", config: { options: [{value:"a"}] } }` on a TEXT field with no data                         | 200; config normalised to the options list and read back from `GET /{id}`                                                                | happy + round-trip |
-| S4  | `{ type: "SELECT" }` with no options                                                                          | 422 naming `config.options`; the row is unchanged — a rejected edit writes nothing                                                       | validation         |
-| S5  | `{ config: { options: [] } }` on a SELECT                                                                     | 422 `VALIDATION_FAILED` with `details.fields` naming `config.options` (**#833**)                                                         | validation         |
-| S6  | `{ key: "title_line" }` on a field holding one entry value                                                    | 409 naming the count; the definition and the stored value are both unchanged (#825)                                                      | conflict           |
-| S7  | `{ type: "NUMBER" }` on a TEXT field holding prose                                                            | 409, and `force` does not open it — there is no safe conversion (#825, #1089)                                                            | conflict           |
-| S8  | 🔴 `{ key: "questions", config: { subFields: [q] } }` dropping an answered `a`                                | 409 **naming the item field and count** — the status alone cannot tell the two guards apart                                              | conflict           |
-| S8b | `{ key: "title_line", force: true }` over one stored value                                                    | 200; the value MOVES, and the audit row carries `entriesMoved: 1` (#825)                                                                 | round-trip         |
-| S8c | the same rename with nothing stored                                                                           | 200 with no force and **no audit row** — the guard costs nothing when it costs nothing                                                   | round-trip         |
-| S8d | a forced rename with an `EntryVersion` snapshot under the old key                                             | the snapshot moves too, so a rollback restores addressed values (#825)                                                                   | round-trip         |
-| S8e | 🔴 the request body's own properties, enumerated                                                              | only `key`, `type` and `config` can move an address, and all three are guarded (AC7)                                                     | validation         |
-| S8f | a title-only entry save, no `data`                                                                            | `entries.data` is untouched — the delay this guard relies on is still a delay (AC6)                                                      | round-trip         |
-| S9  | removing an answered sub-field **without** a rename (the control for S8)                                      | 409 naming `"a"` and `1 item(s)`; the stored config still has both sub-fields                                                            | conflict           |
-| S7c | `{ maxLength: 5 }` on a field stored with `minLength: 50`                                                     | 422 naming **both** `minLength` and `maxLength`; the row is unchanged — the check is on the MERGED result, not the payload (#832 · #833) | validation         |
-| S10 | `{ key: … }` colliding with another field's key                                                               | 409 `CONFLICT`; both rows unchanged                                                                                                      | conflict           |
-| S11 | an id that does not exist                                                                                     | 404 `NOT_FOUND`, standard envelope, never 500                                                                                            | notfound           |
-| S12 | `{ bogus: 1 }`; then `{ key: "Bad Key" }`                                                                     | 400 `REQUEST_VALIDATION` both times, `details.fields` naming `bogus` then `key`                                                          | validation         |
-| S13 | no cookie; then a garbage token                                                                               | 401 both times; the row is unchanged after                                                                                               | unauth             |
-| S14 | an admin holding `media:manage` instead of `content:manage`                                                   | 403 `FORBIDDEN`, and the row is byte-identical afterwards                                                                                | forbidden          |
-| S15 | `{ config: { shared: true } }`, then `{ config: { shared: false } }`                                          | 200 each; the flag is in the stored row both times — sharing can be turned on and off again (#877)                                       | happy + round-trip |
-| S16 | a SELECT with stored options and stored values, patched to `config: { optionsFrom }`; then to an unknown list | 200; the config is the name alone and no stored value moves; the unknown list is a 422 naming `config.optionsFrom` (#1303)               | validation         |
+| #    | Given / When                                                                                                  | Then                                                                                                                                     | Class              |
+| ---- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| S1   | `{ label: "New label" }` on a TEXT field                                                                      | 200; the row's `label` changed and `key`, `type`, `config` did not                                                                       | happy + round-trip |
+| S2   | `{ requiredByDefault: true, helpText: "…" }` — a second, different payload                                    | 200; both columns persisted, `updatedAt` moved                                                                                           | happy + round-trip |
+| S3   | `{ type: "SELECT", config: { options: [{value:"a"}] } }` on a TEXT field with no data                         | 200; config normalised to the options list and read back from `GET /{id}`                                                                | happy + round-trip |
+| S4   | `{ type: "SELECT" }` with no options                                                                          | 422 naming `config.options`; the row is unchanged — a rejected edit writes nothing                                                       | validation         |
+| S5   | `{ config: { options: [] } }` on a SELECT                                                                     | 422 `VALIDATION_FAILED` with `details.fields` naming `config.options` (**#833**)                                                         | validation         |
+| S6   | `{ key: "title_line" }` on a field holding one entry value                                                    | 409 naming the count; the definition and the stored value are both unchanged (#825)                                                      | conflict           |
+| S7   | `{ type: "NUMBER" }` on a TEXT field holding prose                                                            | 409, and `force` does not open it — there is no safe conversion (#825, #1089)                                                            | conflict           |
+| S7w1 | every row of the widening table (`TEXT → TEXTAREA`, `SELECT → MULTISELECT`) over a real stored value          | 200; the value is converted, read back and re-validated by the new type, and `content.field_widened` is audited (#1089)                  | round-trip         |
+| S7w2 | `TEXT → NUMBER`, and `TEXTAREA → TEXT`, over stored values                                                    | 409 both; definition and stored value unchanged — a pair outside the table, and the reverse of one inside it, keep the refusal (#1089)   | conflict           |
+| S7w3 | `{ type: "TEXTAREA", key: "remark" }` over stored values                                                      | 409 `content.field_widen_with_rename`; nothing written (#1089)                                                                           | conflict           |
+| S8   | 🔴 `{ key: "questions", config: { subFields: [q] } }` dropping an answered `a`                                | 409 **naming the item field and count** — the status alone cannot tell the two guards apart                                              | conflict           |
+| S8b  | `{ key: "title_line", force: true }` over one stored value                                                    | 200; the value MOVES, and the audit row carries `entriesMoved: 1` (#825)                                                                 | round-trip         |
+| S8c  | the same rename with nothing stored                                                                           | 200 with no force and **no audit row** — the guard costs nothing when it costs nothing                                                   | round-trip         |
+| S8d  | a forced rename with an `EntryVersion` snapshot under the old key                                             | the snapshot moves too, so a rollback restores addressed values (#825)                                                                   | round-trip         |
+| S8e  | 🔴 the request body's own properties, enumerated                                                              | only `key`, `type` and `config` can move an address, and all three are guarded (AC7)                                                     | validation         |
+| S8f  | a title-only entry save, no `data`                                                                            | `entries.data` is untouched — the delay this guard relies on is still a delay (AC6)                                                      | round-trip         |
+| S9   | removing an answered sub-field **without** a rename (the control for S8)                                      | 409 naming `"a"` and `1 item(s)`; the stored config still has both sub-fields                                                            | conflict           |
+| S7c  | `{ maxLength: 5 }` on a field stored with `minLength: 50`                                                     | 422 naming **both** `minLength` and `maxLength`; the row is unchanged — the check is on the MERGED result, not the payload (#832 · #833) | validation         |
+| S10  | `{ key: … }` colliding with another field's key                                                               | 409 `CONFLICT`; both rows unchanged                                                                                                      | conflict           |
+| S11  | an id that does not exist                                                                                     | 404 `NOT_FOUND`, standard envelope, never 500                                                                                            | notfound           |
+| S12  | `{ bogus: 1 }`; then `{ key: "Bad Key" }`                                                                     | 400 `REQUEST_VALIDATION` both times, `details.fields` naming `bogus` then `key`                                                          | validation         |
+| S13  | no cookie; then a garbage token                                                                               | 401 both times; the row is unchanged after                                                                                               | unauth             |
+| S14  | an admin holding `media:manage` instead of `content:manage`                                                   | 403 `FORBIDDEN`, and the row is byte-identical afterwards                                                                                | forbidden          |
+| S15  | `{ config: { shared: true } }`, then `{ config: { shared: false } }`                                          | 200 each; the flag is in the stored row both times — sharing can be turned on and off again (#877)                                       | happy + round-trip |
+| S16  | a SELECT with stored options and stored values, patched to `config: { optionsFrom }`; then to an unknown list | 200; the config is the name alone and no stored value moves; the unknown list is a 422 naming `config.optionsFrom` (#1303)               | validation         |
 
 **Not applicable:** `list` (single resource), `ownership` (instance-wide catalogue, no owner column),
 `feature-gate` (unflagged), `pii` (no user object in the response), `locale` (the response carries the
