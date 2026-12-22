@@ -526,6 +526,7 @@ export const ERROR_KEYS: readonly string[] = [
   "entry.pinning_not_enabled",
   "entry.purge_in_use",
   "entry.purge_needs_trash",
+  "entry.schedule_already_published",
   "entry.schedule_invalid_datetime",
   "entry.schedule_must_be_future",
   "entry.seo_fields_invalid",

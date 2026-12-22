@@ -3145,6 +3145,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "entry.schedule_already_published",
+      "unit": "content",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "entry.schedule_invalid_datetime",
       "unit": "content",
       "statuses": [400],
@@ -3189,8 +3195,8 @@
     {
       "key": "entry.template_cannot_publish",
       "unit": "content",
-      "statuses": [400],
-      "codes": ["BAD_REQUEST"]
+      "statuses": [400, 422],
+      "codes": ["BAD_REQUEST", "VALIDATION_FAILED"]
     },
     {
       "key": "entry.template_needs_unpublish",

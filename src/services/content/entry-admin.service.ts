@@ -705,6 +705,19 @@ export async function setEntryScheduleForAdmin(
     return date;
   };
 
+  // A schedule that publishes has to be able to fire (F-390): a live entry has nothing to
+  // publish, and a template can never go live.
+  if (input.publishAt !== undefined && input.publishAt !== null) {
+    if (existing.isTemplate) {
+      throw new ValidationError(
+        { publishAt: "entry.schedule_template" },
+        { messageKey: "entry.template_cannot_publish" },
+      );
+    }
+    if (existing.status === "PUBLISHED") {
+      throw new ConflictError({ messageKey: "entry.schedule_already_published" });
+    }
+  }
   const scheduledPublishAt = parse(input.publishAt, "publishAt");
   const scheduledUnpublishAt = parse(input.unpublishAt, "unpublishAt");
   const effPublish =

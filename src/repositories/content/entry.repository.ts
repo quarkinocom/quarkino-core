@@ -1007,9 +1007,10 @@ export function setEntrySchedule(
 }
 
 /** Entries due to be published (`scheduledPublishAt <= now`, still not published). */
-export function findDuePublish(now: Date, limit = 100) {
+export function findDuePublish(now: Date, limit = 100, exceptIds: readonly string[] = []) {
   return prisma.entry.findMany({
     where: {
+      ...(exceptIds.length > 0 ? { id: { notIn: [...exceptIds] } } : {}),
       deletedAt: null,
       status: { not: "PUBLISHED" },
       scheduledPublishAt: { not: null, lte: now },

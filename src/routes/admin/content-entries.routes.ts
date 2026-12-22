@@ -759,6 +759,8 @@ export default function adminContentEntryRoutes(fastify: FastifyInstance) {
           401: errorRef,
           403: errorRef,
           404: errorRef,
+          409: errorRef,
+          422: errorRef,
         },
       },
     },

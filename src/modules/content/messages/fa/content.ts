@@ -137,6 +137,8 @@ export const faContent: Readonly<Record<string, string>> = {
   "entry.unpublish_after_publish": "unpublishAt باید بعد از publishAt باشد.",
   "entry.seo_fields_invalid": "برخی فیلدهای سئو نیاز به بررسی دارند.",
   "entry.schedule_invalid_datetime": "{label} باید یک تاریخ‌-زمان ISO معتبر باشد.",
+  "entry.schedule_template": "این یک الگو است و هرگز منتشر نمی‌شود، پس زمان‌بندی نمی‌شود.",
+  "entry.schedule_already_published": "این مطلب هم‌اکنون منتشر شده است؛ به‌جای آن زمان لغو انتشارش را تعیین کنید.",
   "entry.schedule_must_be_future": "{label} باید در آینده باشد.",
   "entry.translation_source_not_found": "مطلب مبدأ برای ترجمه یافت نشد.",
   "entry.translation_locale_exists": "ترجمهٔ «{locale}» از قبل در این گروه وجود دارد.",

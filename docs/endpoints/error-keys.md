@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1477 keys.
+1478 keys.
 
 ## kernel (659)
 
@@ -1023,7 +1023,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `tax.zone_not_found`                        | 404           | `NOT_FOUND`                                              |
 | `tax.zones_are_the_instances`               | 403           | `FORBIDDEN`                                              |
 
-## content (338)
+## content (339)
 
 | Key                                                    | Status   | Code                               |
 | ------------------------------------------------------ | -------- | ---------------------------------- |
@@ -1242,6 +1242,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `entry.pinning_not_enabled`                            | 400      | `BAD_REQUEST`                      |
 | `entry.purge_in_use`                                   | 409      | `CONFLICT`                         |
 | `entry.purge_needs_trash`                              | 409      | `CONFLICT`                         |
+| `entry.schedule_already_published`                     | 409      | `CONFLICT`                         |
 | `entry.schedule_invalid_datetime`                      | 400      | `BAD_REQUEST`                      |
 | `entry.schedule_must_be_future`                        | 400      | `BAD_REQUEST`                      |
 | `entry.seo_fields_invalid`                             | 422      | `VALIDATION_FAILED`                |
@@ -1249,7 +1250,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `entry.slug_exists`                                    | 409      | `CONFLICT`                         |
 | `entry.slug_needs_alnum`                               | 422      | `VALIDATION_FAILED`                |
 | `entry.slug_reserved`                                  | 422      | `VALIDATION_FAILED`                |
-| `entry.template_cannot_publish`                        | 400      | `BAD_REQUEST`                      |
+| `entry.template_cannot_publish`                        | 400, 422 | `BAD_REQUEST`, `VALIDATION_FAILED` |
 | `entry.template_needs_unpublish`                       | 400      | `BAD_REQUEST`                      |
 | `entry.translation_locale_exists`                      | 409      | `CONFLICT`                         |
 | `entry.translation_source_not_found`                   | 404      | `NOT_FOUND`                        |
