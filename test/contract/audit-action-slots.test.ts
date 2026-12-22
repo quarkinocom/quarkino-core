@@ -200,9 +200,6 @@ describe("the kernel's registry, through the slot", () => {
     // #16 round 2 (F-545): + `chat_bot.update_retried` and `chat_bot.update_settled`,
     // appended. The 314 before them are held to the digest #134 pinned.
     const values = Object.values(AuditAction);
-    expect(values).toHaveLength(313);
-    expect(new Set(values).size).toBe(313);
-    const values = Object.values(AuditAction);
     expect(values).toHaveLength(316);
     expect(new Set(values).size).toBe(316);
     expect(createHash("sha256").update(values.slice(0, 243).join("\n")).digest("hex")).toBe(
