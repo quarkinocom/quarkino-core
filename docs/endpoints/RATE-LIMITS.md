@@ -9,7 +9,7 @@
 
 ## What was wrong
 
-Before M49, limits were added where somebody had thought of them: **919 endpoints, every
+Before M49, limits were added where somebody had thought of them: **926 endpoints, every
 one keyed by IP, 63 with a limit of their own, and no per-actor
 limiting anywhere.**
 Per-IP-only is simultaneously too strict and too loose — an office behind one NAT shares a bucket, so
@@ -23,8 +23,8 @@ instance's quota from a handful of addresses.
 | Tier | Limit | Keyed by | Endpoints | Why |
 | --- | --- | --- | --- | --- |
 | `public-unauthenticated` | `RATE_LIMIT_MAX` / 1 minute | ip | 109 | No identity to key against, so the address is all there is. 100/minute is today's ceiling, unchanged. |
-| `authenticated-read` | `RATE_LIMIT_MAX` / 1 minute | actor | 323 | Enumeration is the risk and the actor is the right unit for it. Same number as today, keyed per account instead of per address. |
-| `authenticated-write` | `RATE_LIMIT_MAX` / 1 minute | actor | 459 | Deliberately equal to the read tier for now: this milestone changes keys, not numbers. Separate so a future tightening is one line here. |
+| `authenticated-read` | `RATE_LIMIT_MAX` / 1 minute | actor | 329 | Enumeration is the risk and the actor is the right unit for it. Same number as today, keyed per account instead of per address. |
+| `authenticated-write` | `RATE_LIMIT_MAX` / 1 minute | actor | 460 | Deliberately equal to the read tier for now: this milestone changes keys, not numbers. Separate so a future tightening is one line here. |
 | `metered` | 30 / 1 hour | actor | 22 | Each call spends money or a provider quota. Strict by design: the cost of being wrong here is a bill, not a slow page. |
 | `webhook` | `RATE_LIMIT_MAX` / 1 minute | ip | 6 | A provider retries, and dropping a retry loses an event we were paid for. Keyed by address because the signature is not verifiable before the body is parsed. |
 | `service` | 300 / 1 minute | client | 0 | A machine calls faster than a person and is one known party. Keyed by the client its key proved; an operator sets a client's own number. |
@@ -108,7 +108,7 @@ already thought hardest about.
 
 ## Dispositions
 
-**None.** The pass over all 919 endpoints found no unprotected endpoint. The tier is
+**None.** The pass over all 926 endpoints found no unprotected endpoint. The tier is
 derived rather than declared, so an endpoint cannot arrive without one; the only routes not tiered are
 the ones below, which run a stricter limiter of their own.
 
@@ -334,7 +334,6 @@ rather than derived, because nothing in a route's shape says it calls Stripe.
 | `DELETE /me/security/sessions/{id}` | user | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `POST /me/security/sessions/revoke-others` | user | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `POST /me/security/step-up` | user | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
-| `POST /me/security/step-up/options` | user | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `GET /me/security/trusted-devices` | user | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `DELETE /me/security/trusted-devices/{id}` | user | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `POST /me/security/trusted-devices/revoke-all` | user | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
@@ -419,6 +418,7 @@ rather than derived, because nothing in a route's shape says it calls Stripe.
 | `GET /admin/bulk/{resource}/actions` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `GET /admin/campaigns/` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `POST /admin/campaigns/` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
+| `GET /admin/campaigns/{id}` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `PATCH /admin/campaigns/{id}` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `DELETE /admin/campaigns/{id}` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `GET /admin/cases/` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
@@ -458,10 +458,12 @@ rather than derived, because nothing in a route's shape says it calls Stripe.
 | `POST /admin/commerce/customers/{userId}/memberships/{subscriptionId}/usage` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `GET /admin/commerce/groups` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `POST /admin/commerce/groups` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
+| `GET /admin/commerce/groups/{id}` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `PATCH /admin/commerce/groups/{id}` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `DELETE /admin/commerce/groups/{id}` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `GET /admin/commerce/price-lists` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `POST /admin/commerce/price-lists` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
+| `GET /admin/commerce/price-lists/{id}` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `PATCH /admin/commerce/price-lists/{id}` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `DELETE /admin/commerce/price-lists/{id}` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `GET /admin/content-fields/` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
@@ -610,6 +612,7 @@ rather than derived, because nothing in a route's shape says it calls Stripe.
 | `GET /admin/form-fields/{id}` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `PATCH /admin/form-fields/{id}` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `DELETE /admin/form-fields/{id}` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
+| `GET /admin/form-fields/{id}/forms` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `GET /admin/forms/` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `POST /admin/forms/` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `GET /admin/forms/{id}` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
@@ -661,7 +664,6 @@ rather than derived, because nothing in a route's shape says it calls Stripe.
 | `POST /admin/inventory/stocktakes/{id}/complete` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `PUT /admin/inventory/stocktakes/{id}/counts` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `GET /admin/inventory/stocktakes/{id}/lines` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
-| `POST /admin/inventory/transfers` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `GET /admin/inventory/units` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `PATCH /admin/inventory/units/{id}` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `GET /admin/inventory/units/{id}/movements` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
@@ -670,11 +672,13 @@ rather than derived, because nothing in a route's shape says it calls Stripe.
 | `PATCH /admin/inventory/units/{id}/thresholds` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `GET /admin/labels/` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `POST /admin/labels/` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
+| `PATCH /admin/labels/{id}` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `DELETE /admin/labels/{id}` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `GET /admin/labels/{id}/operators` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `PUT /admin/labels/{id}/operators` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `PUT /admin/labels/{key}/on/{ownerType}/{ownerId}` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `DELETE /admin/labels/{key}/on/{ownerType}/{ownerId}` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
+| `GET /admin/labels/records/{ownerType}/{ownerId}` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `GET /admin/layout-templates/` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `POST /admin/layout-templates/` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `GET /admin/layout-templates/{id}` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
@@ -763,6 +767,7 @@ rather than derived, because nothing in a route's shape says it calls Stripe.
 | `POST /admin/notifications/events/{key}/templates/{channelKind}/reset` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `POST /admin/notifications/events/{key}/templates/{channelKind}/test-send` | admin | `metered` | route | route-managed |  | yes |
 | `POST /admin/notifications/events/{key}/test` | admin | `metered` | actor | 30 / 1 hour |  | yes |
+| `GET /admin/notifications/providers/` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `GET /admin/notifications/reminders/` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `GET /admin/notifications/reminders/{key}` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `PATCH /admin/notifications/reminders/{key}` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
@@ -873,6 +878,7 @@ rather than derived, because nothing in a route's shape says it calls Stripe.
 | `POST /admin/reservations/{id}/release` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `GET /admin/retention/` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `GET /admin/retention/dry-run` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
+| `POST /admin/retention/purge` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `GET /admin/roles` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `POST /admin/roles` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `GET /admin/roles/{id}` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
@@ -1027,6 +1033,7 @@ rather than derived, because nothing in a route's shape says it calls Stripe.
 | `GET /admin/users/{id}/roles` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `PUT /admin/users/{id}/roles` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `PATCH /admin/users/{id}/roles/{roleId}` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
+| `DELETE /admin/users/{id}/second-factor` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `GET /admin/users/{id}/sessions` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `DELETE /admin/users/{id}/sessions/{sessionId}` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `POST /admin/users/{id}/sessions/revoke-all` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |

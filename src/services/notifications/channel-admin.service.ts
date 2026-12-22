@@ -33,6 +33,7 @@ import {
 } from "../../utils/app-error.js";
 import { findProvider, resolveProvider } from "./providers/registry.js";
 import type { ChannelConfigField, NotificationChannelProvider } from "./providers/types.js";
+import { describeConfigField, type ChannelConfigFieldDescription } from "./providers/describe.js";
 import { renderForContract, RenderContractError } from "./render/for-contract.js";
 import { ownDestinationFor } from "./test-send.service.js";
 import { getEmailBrand } from "./email-brand.js";
@@ -107,7 +108,7 @@ export interface ChannelDTO {
   destinationMatch: string[];
   config: Record<string, unknown>;
   /** The declared schema, so the admin form is generated rather than authored. */
-  configFields: readonly ChannelConfigField[];
+  configFields: readonly ChannelConfigFieldDescription[];
   health?: BreakerState;
   /**
    * How much of what this channel accepted actually arrived (M51 T51.4a).
@@ -174,7 +175,7 @@ function toDTO(
     isDefault: channel.isDefault,
     destinationMatch: channel.destinationMatch,
     config: maskConfig(channel.type, (channel.config ?? {}) as StoredConfig),
-    configFields: fieldsFor(channel.type),
+    configFields: fieldsFor(channel.type).map(describeConfigField),
     ...(health ? { health } : {}),
     ...(deliveryHealth ? { deliveryHealth } : {}),
     createdAt: channel.createdAt,
@@ -331,7 +332,14 @@ function buildStoredConfig(
     if (field.type === "number") {
       const value = typeof supplied === "number" ? supplied : Number(supplied);
       if (!Number.isFinite(value)) errors[field.name] = "validation.invalid";
-      else merged[field.name] = value;
+      else if (
+        (field.min !== undefined && value < field.min) ||
+        (field.max !== undefined && value > field.max)
+      ) {
+        // The range is the field's own declaration (#135), the one the catalogue
+        // publishes. No limit in the reason: it may interpolate nothing, below.
+        errors[field.name] = "validation.invalid";
+      } else merged[field.name] = value;
       continue;
     }
     if (field.type === "boolean") {
@@ -340,6 +348,8 @@ function buildStoredConfig(
     }
     const value = String(supplied);
     if (field.pattern && !field.pattern.test(value)) errors[field.name] = "validation.pattern";
+    else if (field.options && !field.options.includes(value))
+      errors[field.name] = "validation.invalid";
     else merged[field.name] = value;
   }
 

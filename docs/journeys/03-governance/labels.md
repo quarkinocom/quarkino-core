@@ -39,7 +39,7 @@ flowchart TD
 **Where they are.** A settings-like screen, _Labels_. There is no navigation item named for it in the panel's
 [screens](../../admin-panel/screens.md) `_unverified_`.
 
-1. → `GET /admin/labels/` → the labels this operator may use, paged.
+1. → `GET /admin/labels/` → every label, paged, each with `canApply` (whether this operator may put it on a record; a label kept for others is listed with `false`), its `displayName` and `translations`.
 2. _New_: key (lower snake case), name, colour, description, which kinds, order, parent → `POST /admin/labels/` → 201.
 
 **Result.** It can be put on.
@@ -94,17 +94,17 @@ records wherever the record's labels are shown.
 
 **If, and else.**
 
-| What is different                             | Answer                                       | What they see                                   | What next                                                                               |
-| --------------------------------------------- | -------------------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Unknown kind                                  | 400 `admin.unknown_resource`                 | A client fault                                  | —                                                                                       |
-| Not their kind of record                      | 403 `admin.missing_capability_resource`      | No control                                      | —                                                                                       |
-| The record is gone, or another organisation's | 404 `label.owner_not_found`                  | Reload                                          | —                                                                                       |
-| The label is gone                             | 404 `label.not_found`                        | Reload the choices                              | —                                                                                       |
-| Not for this kind                             | 422 `label.not_applicable_to`                | Should not have been offered                    | Filter by `applicableOwnerTypes`                                                        |
-| Kept for others                               | 403 `label.not_yours_to_use`, taking off too | A chip with a cross that refuses                | Compare with their own J1 before drawing the cross                                      |
-| Page opened just now                          | 200, `labels` beside the record              | The chips, for the labels this operator may use | A list narrows by `?label=<key>`                                                        |
-| Second click, lost answer                     | 200                                          | —                                               | Press again: harmless                                                                   |
-| Forty orders at once                          | —                                            | —                                               | [Bulk](bulk-actions.md): `apply_label`, `remove_label` on entries, orders, users, cases |
+| What is different                             | Answer                                       | What they see                                    | What next                                                                               |
+| --------------------------------------------- | -------------------------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| Unknown kind                                  | 400 `admin.unknown_resource`                 | A client fault                                   | —                                                                                       |
+| Not their kind of record                      | 403 `admin.missing_capability_resource`      | No control                                       | —                                                                                       |
+| The record is gone, or another organisation's | 404 `label.owner_not_found`                  | Reload                                           | —                                                                                       |
+| The label is gone                             | 404 `label.not_found`                        | Reload the choices                               | —                                                                                       |
+| Not for this kind                             | 422 `label.not_applicable_to`                | Should not have been offered                     | Filter by `applicableOwnerTypes`                                                        |
+| Kept for others                               | 403 `label.not_yours_to_use`, taking off too | A chip with a cross that refuses                 | Compare with their own J1 before drawing the cross                                      |
+| Page opened just now                          | 200, `labels` beside the record              | The chips, every label; `canApply` for the cross | A list narrows by `?label=<key>`                                                        |
+| Second click, lost answer                     | 200                                          | —                                                | Press again: harmless                                                                   |
+| Forty orders at once                          | —                                            | —                                                | [Bulk](bulk-actions.md): `apply_label`, `remove_label` on entries, orders, users, cases |
 
 **What else changes.** Nothing: no audit row, no history line, no event, no notification (checked). Who put "fraud" on a customer is
 stored on the mark (`assignedById`) and served by no operation; the answer says only when.
@@ -150,6 +150,8 @@ Open questions: are labels ever meant to be seen by a customer? Should a child i
 | Operation                                             | Journey | Scenario document                                                                                  |
 | ----------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------- |
 | `GET /admin/labels/`                                  | J1      | [scenario](../../endpoints/scenarios/admin-labels/GET_admin_labels.md)                             |
+| `PATCH /admin/labels/{id}`                            | J1      | [scenario](../../endpoints/scenarios/admin-labels/PATCH_admin_labels_id.md)                        |
+| `GET /admin/labels/records/{ownerType}/{ownerId}`     | J3      | [scenario](../../endpoints/scenarios/admin-labels/GET_admin_labels_records_ownerType_ownerId.md)   |
 | `POST /admin/labels/`                                 | J1      | [scenario](../../endpoints/scenarios/admin-labels/POST_admin_labels.md)                            |
 | `GET /admin/labels/{id}/operators`                    | J2      | [scenario](../../endpoints/scenarios/admin-labels/GET_admin_labels_id_operators.md)                |
 | `PUT /admin/labels/{id}/operators`                    | J2      | [scenario](../../endpoints/scenarios/admin-labels/PUT_admin_labels_id_operators.md)                |

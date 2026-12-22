@@ -90,27 +90,28 @@ import {
  * the failure message, and say in the merge request which routes grew.
  */
 const SERIALIZER_PAIRS: PairPin = {
-  pinnedOn: "2026-12-01",
-  pairs: 5_696,
-  ceiling: 5_946,
+  pinnedOn: "2026-12-22",
+  pairs: 5_936,
+  ceiling: 6_186,
   members: {
-    Actor: 157,
+    Actor: 160,
     AdminOrder: 3,
     Asset: 35,
     Cart: 11,
     CustomerOrder: 9,
+    CustomerOrderLine: 9,
     Entry: 21,
     EntryBlock: 21,
     EntryReference: 21,
     EntrySeo: 23,
-    ErrorResponse: 5081,
+    ErrorResponse: 5318,
     MachineWrittenField: 21,
     MenuItemNode: 5,
     MoneyCurrency: 35,
     Order: 33,
     OrderAddress: 47,
     OrderEvent: 36,
-    OrderLine: 45,
+    OrderLine: 36,
     Price: 24,
     PriceCampaign: 24,
     PublicEntry: 20,
@@ -135,20 +136,23 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   // B7 of #1467: + `/metrics`.
   "": 5,
   // M81 T81.12: + one account absorbing another (`/admin/users/:id/absorb`).
-  "/admin": 35,
+  // F-277: + removing a lost second step (`/admin/users/:id/second-factor`).
+  "/admin": 36,
   "/admin/assist": 4,
   "/admin/audit-logs": 2,
   "/admin/auth": 6,
   // #14: the model vendors (4) and what their answers cost (1).
   "/admin/automation": 5,
   "/admin/bulk": 2,
-  "/admin/campaigns": 4,
+  // #129: + one campaign by id.
+  "/admin/campaigns": 5,
   // F-246: + the documents waiting for review.
   "/admin/cases": 8,
   // D6 of #1470: + a claim opened at the desk, and the four of its reasons.
   "/admin/claims": 10,
   "/admin/collections": 9,
-  "/admin/commerce": 14,
+  // #129: + one customer group and one price list by id.
+  "/admin/commerce": 16,
   "/admin/content-fields": 6,
   "/admin/content-types": 10,
   "/admin/coupon-rulebooks": 7,
@@ -166,7 +170,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/field-metadata": 5,
   "/admin/field-sets": 5,
   "/admin/fiscal-documents": 4,
-  "/admin/form-fields": 5,
+  "/admin/form-fields": 6,
   "/admin/forms": 6,
   "/admin/history": 3,
   "/admin/i18n": 3,
@@ -176,8 +180,9 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/i18n/translation-memory": 2,
   "/admin/imports": 7,
   // D5 of #1470: + stock across products, and the seven of a stocktake.
+  // #133: + the labels on one record, and a rename.
   "/admin/inventory": 25,
-  "/admin/labels": 7,
+  "/admin/labels": 9,
   "/admin/layout-templates": 6,
   "/admin/links": 20,
   "/admin/media": 13,
@@ -188,6 +193,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/navigation": 2,
   "/admin/newsletter": 2,
   "/admin/notifications/channels": 10,
+  "/admin/notifications/providers": 1,
   "/admin/notifications/deliveries": 2,
   "/admin/notifications/events": 13,
   "/admin/notifications/reminders": 4,
@@ -203,7 +209,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/report-schedules": 7,
   "/admin/reports": 8,
   "/admin/reservations": 4,
-  "/admin/retention": 2,
+  "/admin/retention": 3,
   "/admin/saved-views": 5,
   "/admin/search": 1,
   "/admin/security": 6,
@@ -319,12 +325,13 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // F-154: + `POST /me/memberships/{id}/card`; F-151: + an operator recording use.
   // #93: + one zone, method or rate by its id, and a unit's movements.
   // #94: + what a shipping form is built from.
-  commerce: 244,
+  // #129: + one campaign, one customer group, one price list by id.
+  commerce: 247,
   // M76 T76.2: `/me/onboarding`'s two routes, the kernel's until the tour moved
   // into content; and content's and engagement's surfaces, which left the kernel (#1288).
   content: 194,
   // F-246: + the case documents waiting for review.
-  engagement: 73,
+  engagement: 74,
   // M81 T81.12: + the operator's merge of two accounts.
   // M81 T81.13: + the six of the service clients' desk.
   // M81 T81.17: + the eight of a broadcast.
@@ -337,7 +344,10 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // D9 of #1470: + the three of the background queues.
   // B7 of #1467: + `/metrics`.
   // F-231: + recording a step on a timeline.
-  kernel: 359,
+  // #133: + the labels on one record, and a label's rename.
+  // F-277: + removing a person's second step.
+  // #134, #135: + the purge run now, and the notification providers.
+  kernel: 364,
   // M81 T81.8: + the four from commerce, the receipt's read at the desk, and
   // the eight a payer calls (`/payments`, `/me/payments`).
   payments: 20,

@@ -283,6 +283,8 @@ export const adminOrderComponentSchema = {
     handedOverTo: { type: ["string", "null"] },
     /** The operator who handed them over. */
     handedOverByUserId: { type: ["string", "null"] },
+    /** The customer's account id, so the desk links to it; null for a guest (#130). */
+    customerUserId: { type: ["string", "null"] },
     /**
      * Whether the gateway that took this payment can reverse it (#736).
      *

@@ -96,18 +96,18 @@ describe("dashboard aggregates cover one organisation only (AC1)", () => {
     await paidOrder(orgA, 1000);
     await paidOrder(orgB, 7777);
 
-    expect(await commerce.revenueBetween(SINCE, UNTIL, orgA)).toBe(1000);
+    expect(await commerce.revenueBetween(SINCE, UNTIL, orgA, null)).toBe(1000);
     // The counterfactual. Without it, a narrowing bug that returned zero for
     // everyone would pass the assertion above.
-    expect(await commerce.revenueBetween(SINCE, UNTIL, orgB)).toBe(7777);
+    expect(await commerce.revenueBetween(SINCE, UNTIL, orgB, null)).toBe(7777);
   });
 
   it("revenue per day: the raw-SQL aggregate narrows too", async () => {
     await paidOrder(orgA, 1000);
     await paidOrder(orgB, 7777);
 
-    const a = await commerce.revenuePerDay(SINCE, UNTIL, orgA, "UTC");
-    const b = await commerce.revenuePerDay(SINCE, UNTIL, orgB, "UTC");
+    const a = await commerce.revenuePerDay(SINCE, UNTIL, orgA, "UTC", null);
+    const b = await commerce.revenuePerDay(SINCE, UNTIL, orgB, "UTC", null);
     expect([...a.values()]).toEqual([1000]);
     expect([...b.values()]).toEqual([7777]);
   });

@@ -1,0 +1,24 @@
+meta {
+  name: Run every registered purge now
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/admin/retention/purge
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/retention/purge
+  Tier: authenticated-write · Auth: admin
+}

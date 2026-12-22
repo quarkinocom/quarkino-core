@@ -721,34 +721,57 @@ describe("admin remarks", () => {
       await expectPersisted("remark", { id: remark.id }, { body: "mine" });
     });
 
-    it("deleting a root leaves its replies, each still pointing at an id that is gone", async () => {
+    it("🔴 remarks: deleting a note deletes its replies at any depth, and the audit row counts them", async () => {
       const admin = await asAdmin(app);
+      const colleague = await asAdmin(app);
       const subject = await asUser(app);
-      const root = (
-        await post(admin.cookie, `/admin/remarks/user/${subject.id}`, { body: "one" })
-      ).json() as { id: string };
-      const reply = (
-        await post(admin.cookie, `/admin/remarks/user/${subject.id}`, {
-          body: "two",
-          parentId: root.id,
-        })
-      ).json() as { id: string };
+      const url = `/admin/remarks/user/${subject.id}`;
+      const made = async (cookie: string, body: string, parentId?: string) =>
+        (await post(cookie, url, { body, ...(parentId ? { parentId } : {}) })).json() as {
+          id: string;
+        };
+      const root = await made(admin.cookie, "one");
+      const reply = await made(colleague.cookie, "two", root.id);
+      const nested = await made(admin.cookie, "three", reply.id);
+      const deeper = await made(colleague.cookie, "four", nested.id);
+      const other = await made(admin.cookie, "elsewhere");
+      const otherReply = await made(colleague.cookie, "its answer", other.id);
 
       expect((await del(admin.cookie, `/admin/remarks/${root.id}`)).statusCode).toBe(204);
 
-      // Recorded as it behaves rather than asserted as a design. The reply
-      // survives with a `threadRootId` and a `parentId` naming a row that no
-      // longer exists, so the thread read for the old root answers with the
-      // orphan and the record list still shows it. Which is arguably right —
-      // deleting one's own note is not deleting a colleague's answer to it —
-      // but nothing in the surface says so either way.
-      await expectPersisted(
-        "remark",
-        { id: reply.id },
-        { threadRootId: root.id, parentId: root.id },
-      );
-      const list = (await get(admin.cookie, `/admin/remarks/user/${subject.id}`)).json();
-      expect(list.remarks.map((r: { body: string }) => r.body)).toEqual(["two"]);
+      // The note and every answer under it, whoever wrote them; another thread on the
+      // same record is untouched.
+      for (const gone of [root, reply, nested, deeper]) await expectGone("remark", { id: gone.id });
+      await expectPersisted("remark", { id: other.id }, { body: "elsewhere" });
+      await expectPersisted("remark", { id: otherReply.id }, { parentId: other.id });
+      const rows = await prisma.auditLog.findMany({ where: { action: "remark.delete" } });
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ actorId: admin.id, targetId: root.id });
+      expect(rows[0]!.metadata).toMatchObject({
+        targetType: "user",
+        targetId: subject.id,
+        answersDeleted: 3,
+      });
+    });
+
+    it("deleting a reply deletes the answers under it and leaves the note above it", async () => {
+      const admin = await asAdmin(app);
+      const subject = await asUser(app);
+      const url = `/admin/remarks/user/${subject.id}`;
+      const root = (await post(admin.cookie, url, { body: "one" })).json() as { id: string };
+      const reply = (await post(admin.cookie, url, { body: "two", parentId: root.id })).json() as {
+        id: string;
+      };
+      const nested = (
+        await post(admin.cookie, url, { body: "three", parentId: reply.id })
+      ).json() as { id: string };
+
+      expect((await del(admin.cookie, `/admin/remarks/${reply.id}`)).statusCode).toBe(204);
+
+      await expectPersisted("remark", { id: root.id }, { body: "one" });
+      await expectGone("remark", { id: nested.id });
+      const rows = await prisma.auditLog.findMany({ where: { action: "remark.delete" } });
+      expect(rows[0]!.metadata).toMatchObject({ answersDeleted: 1 });
     });
 
     it("404 then 401 — deleting an id that never existed, and with no session at all", async () => {

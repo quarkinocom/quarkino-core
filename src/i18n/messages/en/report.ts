@@ -30,6 +30,8 @@ export const enReport: Readonly<Record<string, string>> = {
   "report.window_date_invalid":
     "\u201c{param}\u201d does not name a day that exists in the {calendar} calendar.",
 
+  "report.window_reversed": "The range starts on {from}, after it ends on {to}.",
+
   // --- filters --------------------------------------------------------------
   "report.unknown_filter": "The report “{report}” does not accept a filter called “{filter}”.",
   "report.filter_invalid": "The filter “{filter}” on “{report}” {reason}.",
@@ -67,6 +69,9 @@ export const enReport: Readonly<Record<string, string>> = {
   // without an id leaves the operator hunting through a list for something
   // they cannot describe.
   "report_schedule.not_found": "That schedule does not exist.",
+  "report_schedule.run_failed": "The last run delivered to nobody.",
+  "report_schedule.run_partial": "The last run was not delivered to every recipient.",
+  "report_schedule.run_skipped": "The last run was skipped.",
   "report_schedule.duplicate":
     "A schedule already delivers exactly this report, on this cadence, to these people — schedule {schedule}. Edit that one rather than adding a second, which would deliver twice.",
   "report_schedule.no_recipients":

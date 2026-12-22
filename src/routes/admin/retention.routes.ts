@@ -7,6 +7,8 @@ import {
 import { resolveMessage } from "../../i18n/message-catalog.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import { errorRef } from "../../models/common.schemas.js";
+import { buildFreshStepUpGuard } from "../../plugins/step-up-guard.js";
+import { postRetentionPurge } from "../../controllers/retention/retention-purge.controller.js";
 
 /** The `notCovered` list both reports carry, in the response's shape. */
 const notCoveredSchema = {
@@ -218,5 +220,62 @@ export default function adminRetentionRoutes(fastify: FastifyInstance) {
           notCovered: resolveGaps(result.notCovered, locale),
         });
     },
+  );
+
+  /**
+   * "Purge now" (#134): the scheduled sweep, on demand.
+   *
+   * It runs `runAllPurgeJobs`, which is what the schedule runs, so what it takes
+   * is what the dry run above reported and the next sweep would have taken.
+   * Behind a FRESH step-up whatever the instance's 2FA policy says, because it
+   * deletes production rows and the delete is not undone, and behind the same
+   * capability as the report. The lock it takes is the schedule's too.
+   */
+  fastify.post(
+    "/purge",
+    {
+      onRequest: [guard, buildFreshStepUpGuard(fastify)],
+      schema: {
+        tags: ["admin-retention"],
+        summary: "Run every registered purge now",
+        operationId: "purgeRetentionNow",
+        description:
+          "Runs the same purges the schedule runs, over the same windows, and answers what each " +
+          "took. Needs `settings:manage` and a FRESH step-up, and is the instance's operator's " +
+          "alone. Audited as `retention.purge_now` with the operator and the counts. 409 " +
+          "`retention.purge_running` while a purge (this or the schedule's) is already running: " +
+          "nothing was deleted by this call.",
+        security: [{ cookieAuth: [] }],
+        response: {
+          200: {
+            type: "object",
+            required: ["startedAt", "finishedAt", "totalDeleted", "rows"],
+            properties: {
+              startedAt: { type: "string", format: "date-time" },
+              finishedAt: { type: "string", format: "date-time" },
+              totalDeleted: { type: "integer" },
+              rows: {
+                type: "array",
+                items: {
+                  type: "object",
+                  required: ["key", "model", "windowDays", "cutoff", "deleted"],
+                  properties: {
+                    key: { type: "string" },
+                    model: { type: "string" },
+                    windowDays: { type: "integer" },
+                    cutoff: { type: "string", format: "date-time" },
+                    deleted: { type: "integer" },
+                  },
+                },
+              },
+            },
+          },
+          401: errorRef,
+          403: errorRef,
+          409: errorRef,
+        },
+      },
+    },
+    postRetentionPurge,
   );
 }

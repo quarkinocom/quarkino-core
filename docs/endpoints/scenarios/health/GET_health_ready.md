@@ -58,3 +58,16 @@ untouched, and S5 asserts it stays untouched — the cheap way to "fix" this was
 **Perf:** **not benchable in the ordinary way.** Load-testing readiness measures Postgres and Redis,
 not this endpoint, and the p95 under load is the dependencies' latency plus a bound. Recorded with a
 `notBenchable` reason rather than a number that would describe something else.
+
+## A Redis that accepts and never answers (F-326)
+
+`test/endpoint/health/request-path-redis-bounded.test.ts`. The probe was bounded; the two things every
+request waits on first were not: the rate limiter (an `onRequest` hook) and the language header (the
+locale config, read in `onSend`). Both now use `createBoundedRedisConnection()` (`commandTimeout` of 1 s).
+
+The limiter **fails closed**: a store that does not answer in the bound is a **503
+`common.temporarily_unavailable`**, never "no limit", so sign-in and the codes sent by SMS stay limited
+during an outage. `/health/ready` is exempt (`config: { rateLimit: false }`; `/health`, the liveness probe, stays limited but skips the limit when the store fails, so an outage is not a restart loop; the tiering
+hook stamps them `x-rate-limit-exempt`, not `x-rate-limit-route-managed` (a pinned list), and leaves the tier derivation as it was), so the probe
+answers 503 from its own bounded check, within about a second. The other caches in `src/lib/cache` keep
+the unbounded connection: a rejection there is already "no cached value".

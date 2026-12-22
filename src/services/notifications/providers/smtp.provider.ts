@@ -200,7 +200,14 @@ const SMTP_CONFIG_FIELDS: readonly ChannelConfigField[] = [
     required: true,
     scopesSecret: true,
   },
-  { name: "port", labelKey: "notification.config.smtp_port", type: "number", required: true },
+  {
+    name: "port",
+    labelKey: "notification.config.smtp_port",
+    type: "number",
+    required: true,
+    min: 1,
+    max: 65535,
+  },
   {
     name: "user",
     labelKey: "notification.config.smtp_user",

@@ -1,0 +1,24 @@
+meta {
+  name: Create a new customer account (sends a welcome + optional verification email)
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{baseUrl}}/admin/users/
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/users/
+  Tier: authenticated-write · Auth: admin
+}

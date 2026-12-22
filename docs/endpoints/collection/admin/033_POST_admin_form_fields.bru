@@ -1,0 +1,24 @@
+meta {
+  name: Create a field definition
+  type: http
+  seq: 33
+}
+
+post {
+  url: {{baseUrl}}/admin/form-fields/
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/form-fields/
+  Tier: authenticated-write · Auth: admin
+}

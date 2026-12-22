@@ -191,13 +191,16 @@ export const LEGACY_ALIASES: Readonly<Record<Capability, LegacyAlias>> = {
     // where the desk must read the order it is deciding about.
     readOnlyResources: ["inventory"],
   },
-  // Closing one — `process` narrowed the same way, and for the same reason.
-  "stocktake_review:manage": { resources: ["stocktake"], actions: ["process"] },
+  // Closing one — `process` narrowed the same way, and for the same reason. It
+  // also reads (#97): whoever closes a count must be able to look at it.
+  "stocktake_review:manage": { resources: ["stocktake"], actions: ["view", "process"] },
   // T61.7: expands to view/list/search/process — the intersection with the
   // resource's declared actions, exactly like the reopen above.
   "translation_review:manage": { resources: ["translation_review"], actions: MANAGE },
   "order_refund_resolve:manage": { resources: ["orders.refund_resolve"], actions: MANAGE },
   "tax_confirm:manage": { resources: ["users.tax_confirm"], actions: MANAGE },
+  // F-277: the one verb of its own resource, which `users:manage` cannot reach by shape.
+  "second_factor_reset:manage": { resources: ["users.second_factor"], actions: MANAGE },
   "wallet_adjust:manage": { resources: ["users.wallet_adjust"], actions: MANAGE },
   // M81 T81.10: the deposits of every wallet, read. The resource declares
   // `view` and `list`, so READ_ONLY intersects down to them.

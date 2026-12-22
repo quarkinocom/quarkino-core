@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import {
   deleteFieldById,
   getFieldById,
+  getFieldForms,
   getFields,
   patchField,
   postField,
@@ -10,6 +11,7 @@ import {
   createFieldBodySchema,
   fieldListResponseSchema,
   fieldResponseSchema,
+  fieldUsageResponseSchema,
   idParamsSchema,
   listFieldsQuerySchema,
   updateFieldBodySchema,
@@ -94,6 +96,28 @@ export default function adminFormFieldRoutes(fastify: FastifyInstance) {
       },
     },
     getFieldById,
+  );
+
+  fastify.get<{ Params: { id: string } }>(
+    "/:id/forms",
+    {
+      onRequest: can_view,
+      schema: {
+        tags: ["admin"],
+        summary: "Which forms use this question",
+        operationId: "listFormFieldForms",
+        description:
+          "Asked before a question is changed or deleted: the forms of the caller's organisation " +
+          "that carry it, with each form's status and whether it makes the question required. " +
+          "`total` is the real number; `forms` is bounded at 200. The question is the " +
+          "instance's and the forms are an organisation's, so a company's operator reads only " +
+          "its own.",
+        security: [{ cookieAuth: [] }],
+        params: idParamsSchema,
+        response: { 200: fieldUsageResponseSchema, 401: errorRef, 403: errorRef, 404: errorRef },
+      },
+    },
+    getFieldForms,
   );
 
   fastify.patch<{ Params: { id: string }; Body: UpdateFieldBody }>(

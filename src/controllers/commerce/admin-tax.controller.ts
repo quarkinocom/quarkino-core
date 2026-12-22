@@ -87,14 +87,19 @@ export async function getTaxRate(
   return reply.code(200).send(await getTaxRateForAdmin(request.params.id));
 }
 
+/** A zone is the instance's: the reach the three zone writes are asked about (#97). */
+function zoneReach(request: FastifyRequest) {
+  return {
+    organizationId: request.adminUser!.organization?.id ?? ROOT_ORGANIZATION_ID,
+    orgScope: orgScopeFor(request.adminUser!.grants, "tax.edit"),
+  };
+}
+
 export async function deleteTaxZone(
   request: FastifyRequest<{ Params: IdParams }>,
   reply: FastifyReply,
 ) {
-  const { key } = await deleteTaxZoneForAdmin(request.params.id, {
-    organizationId: request.adminUser!.organization?.id ?? ROOT_ORGANIZATION_ID,
-    orgScope: orgScopeFor(request.adminUser!.grants, "tax.edit"),
-  });
+  const { key } = await deleteTaxZoneForAdmin(request.params.id, zoneReach(request));
   await audit(request, AuditAction.TaxZoneDelete, AuditTargetType.TaxZone, key);
   return reply.code(204).send();
 }
@@ -146,7 +151,7 @@ export async function postTaxZone(
   request: FastifyRequest<{ Body: TaxZoneBody & { key: string; name: string } }>,
   reply: FastifyReply,
 ) {
-  const created = await createTaxZoneForAdmin(request.body);
+  const created = await createTaxZoneForAdmin(request.body, zoneReach(request));
   await audit(request, AuditAction.TaxZoneWrite, AuditTargetType.TaxZone, created.key, {
     countryCodes: created.countryCodes,
   });
@@ -157,7 +162,7 @@ export async function patchTaxZone(
   request: FastifyRequest<{ Params: IdParams; Body: TaxZoneBody }>,
   reply: FastifyReply,
 ) {
-  const updated = await updateTaxZoneForAdmin(request.params.id, request.body);
+  const updated = await updateTaxZoneForAdmin(request.params.id, request.body, zoneReach(request));
   await audit(request, AuditAction.TaxZoneWrite, AuditTargetType.TaxZone, updated.key);
   return reply.code(200).send({ id: updated.id, key: updated.key, name: updated.name });
 }

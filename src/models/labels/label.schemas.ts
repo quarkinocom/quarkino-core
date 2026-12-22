@@ -15,6 +15,15 @@ const labelSchema = {
     applicableOwnerTypes: { type: "array", items: { type: "string" } },
     sortOrder: { type: "integer", minimum: 0, maximum: 100000 },
     parentId: { type: ["string", "null"] },
+    /** The name in the caller's language, falling back to the stored one (#133). */
+    displayName: { type: "string" },
+    /** The name in each other language that has one: locale → name (#133). */
+    translations: { type: "object", additionalProperties: { type: "string" } },
+    /**
+     * Whether the caller may put this label on a record (#133). A label kept
+     * for other operators is listed with `false` rather than hidden.
+     */
+    canApply: { type: "boolean" },
     createdAt: { type: "string", format: "date-time" },
     updatedAt: { type: "string", format: "date-time" },
   },
@@ -78,6 +87,37 @@ export const createLabelBodySchema = {
 
 export const labelResponseSchema = labelSchema;
 
+/** The rename (#133): the name and its translations, and nothing else of the label. */
+export const updateLabelBodySchema = {
+  type: "object",
+  minProperties: 1,
+  properties: {
+    name: { type: "string", minLength: 1, maxLength: 200 },
+    translations: {
+      type: "object",
+      maxProperties: 30,
+      propertyNames: { type: "string", minLength: 2, maxLength: 16 },
+      additionalProperties: {
+        type: "object",
+        required: ["name"],
+        properties: { name: { type: "string", minLength: 1, maxLength: 200 } },
+        additionalProperties: false,
+      },
+    },
+  },
+  additionalProperties: false,
+} as const;
+
+export const labelOnRecordParamsSchema = {
+  type: "object",
+  required: ["ownerType", "ownerId"],
+  properties: {
+    ownerType: { type: "string", minLength: 1, maxLength: 64 },
+    ownerId: { type: "string", minLength: 1, maxLength: 200 },
+  },
+  additionalProperties: false,
+} as const;
+
 export const labelIdParamsSchema = {
   type: "object",
   required: ["id"],
@@ -110,6 +150,10 @@ export const labelsOnRecordResponseSchema = {
           name: { type: "string" },
           colour: { type: ["string", "null"] },
           assignedAt: { type: "string", format: "date-time" },
+          /** The name in the caller's language; on the read of a record's labels (#133). */
+          displayName: { type: "string" },
+          /** Whether the caller may apply it; on the read of a record's labels (#133). */
+          canApply: { type: "boolean" },
         },
       },
     },

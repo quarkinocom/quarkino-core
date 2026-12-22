@@ -29,6 +29,8 @@ export const faAdmin: Readonly<Record<string, string>> = {
   "role.still_assigned":
     "این نقش هنوز در اختیار {count} حساب است. ابتدا با `reassignTo` آن‌ها را به نقش دیگری منتقل کنید.",
   "role.system_role_cannot_be_deleted": "نقش سیستمی حذف‌شدنی نیست — اینستنس آن را فراهم می‌کند.",
+  "role.system_role_edit_would_be_undone":
+    "مقدار {fields} در نقش‌های سیستمی را خود سامانه تعیین می‌کند و در به‌روزرسانی بعدی بازگردانده می‌شود. برای تغییر آن‌ها نقش جداگانه‌ای بسازید.",
   "role.reassignment_target_not_found": "نقشی که باید دارندگان به آن منتقل شوند پیدا نشد.",
   "role.cannot_reassign_to_itself": "یک نقش را نمی‌توان به خودش منتقل کرد.",
   "role.cannot_grant_capability_you_lack":

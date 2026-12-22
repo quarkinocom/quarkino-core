@@ -113,6 +113,19 @@ export function listRuns(scheduleId: string, take: number) {
 }
 
 /**
+ * The newest FINISHED firing of each schedule, by the instant it was due. A
+ * PENDING row is a firing in flight, not an outcome, so it is not "the last run".
+ */
+export function latestFinishedRuns(scheduleIds: string[]) {
+  if (scheduleIds.length === 0) return Promise.resolve([]);
+  return prisma.reportScheduleRun.findMany({
+    where: { scheduleId: { in: scheduleIds }, status: { not: "PENDING" } },
+    orderBy: [{ scheduleId: "asc" }, { dueAt: "desc" }],
+    distinct: ["scheduleId"],
+  });
+}
+
+/**
  * What the firing BEFORE this one concluded about the schedule's anomaly rule
  * (M59 T59.3).
  *

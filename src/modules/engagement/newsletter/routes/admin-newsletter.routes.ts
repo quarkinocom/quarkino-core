@@ -57,7 +57,17 @@ export default function adminNewsletterRoutes(fastify: FastifyInstance) {
         operationId: "exportNewsletterSubscribers",
         security: sec,
         querystring: subscriberExportQuerySchema,
-        response: { 200: { type: "string" }, 400: errorRef, 401: errorRef, 403: errorRef },
+        response: {
+          // Per-response content: the body is a CSV file, and a generated client
+          // reads the declared type (#128).
+          200: {
+            description: "The CSV attachment.",
+            content: { "text/csv": { schema: { type: "string" } } },
+          },
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+        },
       },
     },
     getSubscribersExport,

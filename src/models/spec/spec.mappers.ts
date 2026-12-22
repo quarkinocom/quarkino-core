@@ -76,6 +76,24 @@ export interface SpecFormDetail extends SpecFormSummary {
   groups: SpecGroupDTO[];
 }
 
+/** field → locale → text, as the translations store holds them. */
+type TextTranslations = Record<string, Record<string, string>>;
+
+/**
+ * What the admin read adds (#135): the translations written for each part.
+ * `optionLabels` of a key is locale → option value → label.
+ */
+export type SpecFormAdminDetail = Omit<SpecFormDetail, "groups"> & {
+  translations: TextTranslations;
+  groups: (Omit<SpecGroupDTO, "keys"> & {
+    translations: TextTranslations;
+    keys: (SpecKeyDTO & {
+      translations: TextTranslations;
+      optionLabels: Record<string, Record<string, string>>;
+    })[];
+  })[];
+};
+
 export function toSpecFormSummary(form: SpecForm): SpecFormSummary {
   return {
     id: form.id,
