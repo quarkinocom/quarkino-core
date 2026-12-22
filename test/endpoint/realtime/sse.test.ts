@@ -303,6 +303,19 @@ describe("GET /realtime/sse — subscribe over Server-Sent Events", () => {
     expect(watching.messages.map((message) => message.raw).join("")).not.toContain("secret");
   });
 
+  it("🔴 F-327 — a public topic asked for with a private one by nobody signed in is served, and the private one is denied", async () => {
+    const owner = await asUser(app);
+    const topic = realtimeApi.topic(noteKind, owner.id);
+    const board = realtimeApi.topic(boardKind, freshId());
+
+    const mixed = await openSse(app, { topics: [topic, board] });
+    expect(mixed.status, "the private topic refused the public one with it").toBe(200);
+    await mixed.nextEvent();
+    expect(await mixed.nextEvent()).toMatchObject({ event: "rt.denied", data: { topic } });
+    await publish(board, "tick", { n: 1 });
+    expect((await mixed.nextEvent()).event).toBe("tick");
+  });
+
   it("🔒 S7 (AC7) — an owner's topic is denied to another person, and 401 to nobody signed in", async () => {
     const owner = await asUser(app);
     const another = await asUser(app);
