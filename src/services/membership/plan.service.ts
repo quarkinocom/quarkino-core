@@ -400,6 +400,45 @@ export async function createPlan(
   return { plan: describePlan(row) };
 }
 
+/** The columns of a plan whose change is a decision somebody answers for (F-523). */
+const AUDITED_PLAN_FIELDS = [
+  "key",
+  "name",
+  "description",
+  "categoryId",
+  "volumeType",
+  "termUnit",
+  "termCount",
+  "quotaAmount",
+  "quotaUnit",
+  "entitlements",
+  "productEntryId",
+  "customerGroupId",
+  "visibility",
+  "active",
+  "graceDays",
+  "trialOffered",
+] as const;
+
+/**
+ * What an edit changed, field by field, from and to (F-523). A change of the
+ * price (its product), the term or the benefits is audited by more than the
+ * plan's key: "who took this benefit off the plan, and when" is the question
+ * asked of an edit months later. Only fields that changed appear.
+ */
+function planChanges(
+  before: Record<string, unknown>,
+  after: Record<string, unknown>,
+): Record<string, { from: unknown; to: unknown }> {
+  const changes: Record<string, { from: unknown; to: unknown }> = {};
+  for (const field of AUDITED_PLAN_FIELDS) {
+    const from = before[field] ?? null;
+    const to = after[field] ?? null;
+    if (JSON.stringify(from) !== JSON.stringify(to)) changes[field] = { from, to };
+  }
+  return changes;
+}
+
 export async function updatePlan(
   actor: MembershipPlanActor,
   id: string,
@@ -481,7 +520,13 @@ export async function updatePlan(
     targetType: AuditTargetType.MembershipPlan,
     targetId: row.id,
     organizationId: actor.organizationId,
-    metadata: { key: row.key },
+    metadata: {
+      key: row.key,
+      changes: planChanges(
+        current as unknown as Record<string, unknown>,
+        row as unknown as Record<string, unknown>,
+      ) as Prisma.InputJsonObject,
+    },
   });
   return { plan: describePlan(row) };
 }
