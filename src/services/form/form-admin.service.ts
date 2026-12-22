@@ -41,6 +41,7 @@ import { assertUploadPolicyExists } from "../media/policy-resolution.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
 import { patchedValue } from "../../utils/patch.js";
 import { listDateContext } from "../settings/report-settings.js";
+import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
 import { assertSpeaksForTheInstance, type OrgReach } from "../authz/org-reach.js";
 
 /**
@@ -202,6 +203,7 @@ export async function listFormsUsingField(id: string, organizationId: string) {
 export async function createField(
   body: CreateFieldBody,
   reach: OrgReach,
+  actorId: string | null = null,
 ): Promise<FormFieldDefinitionDTO> {
   assertSpeaksForTheInstance(reach, FORM_QUESTIONS_ARE_THE_INSTANCES);
   // A public form may not declare a `reference`, an `album` or anything else
@@ -237,6 +239,13 @@ export async function createField(
       maxLength: body.maxLength ?? null,
       isActive: body.isActive ?? true,
     });
+    await recordAudit({
+      actorId,
+      action: AuditAction.FormFieldCreate,
+      targetType: AuditTargetType.FormField,
+      targetId: created.id,
+      metadata: { key: created.key, type: created.type },
+    });
     return toFieldDefinitionDTO(created);
   } catch (error) {
     if (isUniqueViolation(error)) {
@@ -250,6 +259,7 @@ export async function editField(
   id: string,
   body: UpdateFieldBody,
   reach: OrgReach,
+  actorId: string | null = null,
 ): Promise<FormFieldDefinitionDTO> {
   assertSpeaksForTheInstance(reach, FORM_QUESTIONS_ARE_THE_INSTANCES);
   const existing = await findFieldDefinitionById(id);
@@ -312,6 +322,16 @@ export async function editField(
       maxLength: body.maxLength,
       isActive: body.isActive,
     });
+    await recordAudit({
+      actorId,
+      action: AuditAction.FormFieldUpdate,
+      targetType: AuditTargetType.FormField,
+      targetId: id,
+      metadata: {
+        key: updated.key,
+        changed: Object.keys(body).filter((k) => body[k as keyof UpdateFieldBody] !== undefined),
+      },
+    });
     return toFieldDefinitionDTO(updated);
   } catch (error) {
     if (isUniqueViolation(error)) {
@@ -321,7 +341,11 @@ export async function editField(
   }
 }
 
-export async function removeField(id: string, reach: OrgReach): Promise<void> {
+export async function removeField(
+  id: string,
+  reach: OrgReach,
+  actorId: string | null = null,
+): Promise<void> {
   assertSpeaksForTheInstance(reach, FORM_QUESTIONS_ARE_THE_INSTANCES);
   const existing = await findFieldDefinitionById(id);
   if (!existing) {
@@ -332,6 +356,13 @@ export async function removeField(id: string, reach: OrgReach): Promise<void> {
     throw new ConflictError({ messageKey: "form.field_in_use" });
   }
   await deleteFieldDefinition(id);
+  await recordAudit({
+    actorId,
+    action: AuditAction.FormFieldDelete,
+    targetType: AuditTargetType.FormField,
+    targetId: id,
+    metadata: { key: existing.key },
+  });
 }
 
 // ---- Forms ----
@@ -459,6 +490,7 @@ async function assertTrapIsNoQuestion(
 export async function createNewForm(
   body: CreateFormBody,
   organizationId: string,
+  actorId: string | null = null,
 ): Promise<FormDTO> {
   const assignments = await buildAssignments(body.fields ?? []);
   await assertTrapIsNoQuestion(
@@ -481,6 +513,13 @@ export async function createNewForm(
       },
       assignments,
     );
+    await recordAudit({
+      actorId,
+      action: AuditAction.FormCreate,
+      targetType: AuditTargetType.Form,
+      targetId: created.id,
+      metadata: { slug: created.slug, status: created.status },
+    });
     return toFormDTO(created);
   } catch (error) {
     if (isUniqueViolation(error)) {
@@ -494,6 +533,7 @@ export async function editForm(
   id: string,
   body: UpdateFormBody,
   organizationId: string,
+  actorId: string | null = null,
 ): Promise<FormDTO> {
   // Scoped for the same reason as `getForm` (#846), and the stakes are higher
   // here: this path did not merely disclose another tenant's form, it rewrote
@@ -527,6 +567,20 @@ export async function editForm(
       },
       assignments,
     );
+    const publishing = body.status === "PUBLISHED" && existing.status !== "PUBLISHED";
+    await recordAudit({
+      actorId,
+      action: publishing ? AuditAction.FormPublish : AuditAction.FormUpdate,
+      targetType: AuditTargetType.Form,
+      targetId: id,
+      metadata: {
+        slug: updated.slug,
+        changed: Object.keys(body).filter((k) => body[k as keyof UpdateFormBody] !== undefined),
+        ...(body.status !== undefined && body.status !== existing.status
+          ? { from: existing.status, to: body.status }
+          : {}),
+      },
+    });
     return toFormDTO(updated);
   } catch (error) {
     if (isUniqueViolation(error)) {
@@ -558,7 +612,11 @@ export async function editForm(
  * should stop collecting is disabled, and deletion stays for forms that never
  * collected.
  */
-export async function removeForm(id: string, organizationId: string): Promise<void> {
+export async function removeForm(
+  id: string,
+  organizationId: string,
+  actorId: string | null = null,
+): Promise<void> {
   const existing = await findFormByIdForOrg(id, organizationId);
   if (!existing) {
     throw new NotFoundError({ messageKey: "form.form_not_found" });
@@ -572,4 +630,11 @@ export async function removeForm(id: string, organizationId: string): Promise<vo
   if (outcome === "gone") {
     throw new NotFoundError({ messageKey: "form.form_not_found" });
   }
+  await recordAudit({
+    actorId,
+    action: AuditAction.FormDelete,
+    targetType: AuditTargetType.Form,
+    targetId: id,
+    metadata: { slug: existing.slug },
+  });
 }

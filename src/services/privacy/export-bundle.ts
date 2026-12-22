@@ -5,7 +5,7 @@ import { resolvePreferences } from "../account/preferences.service.js";
 import { NotFoundError } from "../../utils/app-error.js";
 import { buildRecordSections } from "./export-records.js";
 import { HistoryTargetType } from "../history/constants.js";
-import { GOOGLE_PROVIDER_KEY } from "../../repositories/auth/google-identity.repository.js";
+import { GOOGLE_PROVIDER_KEY } from "../identity/google.js";
 
 /**
  * What a person is given when they ask for their data (#547, T547.2a).

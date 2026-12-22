@@ -39,9 +39,10 @@ tracker (a private GitLab). They are kept as history; new work is tracked on Git
 `response-contract`, `i18n`, `performance-budget`, `definition-of-done`, `milestone-workflow`,
 `milestone-breakdown`, `personas`, the five `lens-*` reviews (customer, operator, super-admin, ui,
 ux), `tooling`, `issue-tracking`, `merge-request`, `parallel-sessions`, `parallel-milestones`,
-`compact-prep`. `issue-tracking`, `merge-request` and the `parallel-*` skills still describe the
-GitLab flow (`scripts/gitlab/*`); adapting them to GitHub (`gh`) is the first task in
-[`docs/STATUS.md`](docs/STATUS.md).
+`compact-prep`. `issue-tracking`, `merge-request`, the `parallel-*` skills and the commands under
+`.claude/commands/` describe the GitHub flow (`gh`, pull requests, the merge queue). `scripts/gitlab/*`
+and its pinning tests are the retired GitLab flow, still in the tree until a later step; do not run
+them.
 
 ## Setup and the gate
 

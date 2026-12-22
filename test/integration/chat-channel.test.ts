@@ -173,15 +173,13 @@ describe("a chat channel of a module's provider", () => {
   it("AC1: an operator creates a channel of the type, routes an event to it, and a person with an identity at its provider is told through it, with the attempt recorded", async () => {
     const bot = await channel("Fixture bot", MESSENGER.key);
     expect(bot).toMatchObject({ kind: "chat", available: true });
-    // The row holds the module's type as text; the enum column, which the
-    // client no longer reads, has no such value and is left null by the trigger.
+    // The row holds the module's type as text, the only type column there is.
     expect(
-      await prisma.$queryRaw`SELECT "provider_type", "type"::text AS "legacy", "config"
+      await prisma.$queryRaw`SELECT "provider_type", "config"
                                FROM "notification_channels" WHERE "id" = ${bot.id}`,
     ).toEqual([
       {
         provider_type: FIXTURE_CHAT_TYPE,
-        legacy: null,
         config: { identityProvider: MESSENGER.key },
       },
     ]);

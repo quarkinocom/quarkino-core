@@ -96,6 +96,9 @@ const ENTITY_AS_RESPONSE: readonly string[] = [
   "savedViewResponseSchema",
   "shortLinkResponseSchema",
   "specSheetSchema",
+  //   subscriberSchema       — one newsletter subscriber, and the item of the list; the read by id
+  //                            answers the bare row, as the tax reads by id do (#20).
+  "subscriberSchema",
   // #1470 D7: the tax desk's single reads. `GET /admin/tax/{classes,zones,rates}/{id}`
   // each answer the one row, and the same schema is the item of the list beside it;
   // the test asserts the body equals the list's row.

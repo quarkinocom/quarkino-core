@@ -43,6 +43,11 @@ const FIXTURES = join(import.meta.dirname, "__fixtures__");
  * than silently carrying the exemption along.
  */
 const DELIBERATELY_UNSCOPED: Record<string, string> = {
+  // --- #20: a tax class is the instance's, and so is what names it -----------
+  "src/repositories/commerce/tax.repository.ts → countTaxClassUses":
+    "it looks for the products of ALL organisations that pin a tax class, to refuse deleting a class " +
+    "the whole instance shares. Narrowed to the acting organisation it would let a delete through " +
+    "while another organisation's product still names the class.",
   // --- F-464: a customer group is the instance's, and so is what points at it -
   "src/repositories/commerce/customer-group.repository.ts → countCustomerGroupReferences":
     "it counts the membership plans of EVERY organisation that give one customer group, to refuse " +

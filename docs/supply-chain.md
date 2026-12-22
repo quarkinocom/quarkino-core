@@ -32,16 +32,34 @@ package outside that tree, misses one inside it, or has a component without a pa
 (`scripts/sbom/bom.ts`, `bomFindings`). Development tools (the test runner, the linter, the
 release tooling) are not in it.
 
-**What it does not list.** The runtime image holds more than the application's tree, and the SBOM
-does not describe the image:
+**What it does not list.** The package SBOM is of the lockfile's tree, not of the image. The
+image also holds the operating system's packages of `node:26-trixie-slim`, and the renderer's Typst
+and fonts. That is what the **image's own SBOM** is for (below). Since #1447 the image no longer carries the development tree: its runtime stage holds what
+`npm prune --omit=dev` leaves (the Prisma CLI is a production dependency, because `quarkino install`
+and `upgrade` apply migrations with it, and so is tsx, which runs the operator scripts of the
+production checklist). It is not exactly the package SBOM's tree. Measured on the first slim build,
+the image held 23 packages the lockfile marks `devOptional` and the SBOM leaves out (TypeScript,
+which Prisma names as an optional peer, with a few packages of the configuration loader's parser,
+all MIT or Apache-2.0), and lacked 56 optional platform builds (esbuild's and sharp's for other
+systems) the SBOM lists. The image's own SBOM below is the list of what is there.
 
-- the image is built with one `npm ci` and keeps every development dependency (the Prisma CLI,
-  which `install` and `upgrade` apply migrations with, TypeScript, tsx and the rest; see the
-  `Dockerfile`);
-- the operating system's packages of `node:26-trixie-slim`, and the renderer's Typst and fonts.
+### The image's SBOM
 
-An SBOM of the image, from the image, would cover both. It is not made today: see the decisions
-below.
+The `sign` job reads the pushed digest with syft (`anchore/sbom-action`), writes a CycloneDX
+document of the image (operating system packages and the node tree as installed), checks that it
+describes a container with components, and attaches it to the digest as a **second** signed
+CycloneDX attestation, beside the package SBOM's. A digest therefore carries two attestations of
+type `cyclonedx`; the image's is the one whose `metadata.component.type` is `container`:
+
+```bash
+cosign verify-attestation "$IMAGE" --type cyclonedx \
+  --certificate-identity-regexp '^https://github\.com/quarkinocom/quarkino-core/\.github/workflows/release\.yml@refs/heads/' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  | jq -r .payload | base64 -d | jq 'select(.predicate.metadata.component.type == "container") | .predicate'
+```
+
+It is not a release asset: the asset stays the package SBOM, which `npm run sbom` writes before the
+tag exists. The image's can only be made after the image is built and pushed.
 
 ## The image's signature
 
@@ -160,9 +178,10 @@ same content as the release's `sbom.cdx.json` asset.
   dependency and a development one both reach. `dotenv`, a direct dependency that `prisma`'s
   configuration loader also uses, was missing; so were `ajv`, `yaml` and `semver`. An SBOM that
   omits shipped packages is worse than none.
-- **The CycloneDX generator lists every shipped package** (302 of 302). Asked for the tree
-  without `dev` from the lockfile, it also lists the Prisma CLI and what it pulls in, because npm
-  installs that development package as a peer of `@prisma/client`, and it marks each of those
+- **The CycloneDX generator lists every shipped package** (302 of 302 when this was measured, 457
+  since the Prisma CLI and tsx became production dependencies). Asked for the tree without `dev` from the
+  lockfile, it also lists development packages that npm installs as peers (the Prisma CLI was one
+  until #1447), and it marks each of those
   `cdx:npm:package:development`. `npm run sbom` takes the marked ones out, which leaves exactly the
   `licences:check` tree. It validates the document against the CycloneDX schema itself, and
   `npm run sbom` refuses a run whose output does not say it did (the tool skips the validation
@@ -178,12 +197,15 @@ same content as the release's `sbom.cdx.json` asset.
   ([specification overview](https://cyclonedx.org/specification/overview/)). CycloneDX 1.6 is the
   newest version the pinned generator writes.
 
-**The SBOM is of the package tree, not of the image.** An image SBOM needs a scanner that reads
-the image (syft is the usual one), which is a tool image or binary of its own pulled onto the
-runner, and the runner is short of disk. The package tree is what this repository decides, what
-`licences:check` already governs, and what changes from release to release; the base image's
-packages are its publisher's. Recorded as a gap, not settled: the image carries the development
-tree, and a buyer's questionnaire about the image would rightly ask about it.
+**The release asset is the SBOM of the package tree, and the image has an SBOM of its own.** The
+GitLab pipeline could not make an image SBOM: it needs a scanner that reads the image (syft is the
+usual one), a tool pulled onto the runner, and that runner was short of disk. A GitHub-hosted runner
+has the room, so since #1447 the `sign` job makes it (above), as a second attestation on the
+digest. The package SBOM stays the release's asset because it is what `licences:check` governs and
+it exists before the tag. The base image's packages are its publisher's; the image SBOM lists them
+so a buyer's questionnaire has an answer. The development tree is gone from the image, which
+closes the gap this section used to record. The first release that runs the new step is the proof
+of it; until then it is read, not run.
 
 **On GitHub, keyless.** GitHub's OIDC issuer is one the public Sigstore instance trusts, so the
 reason below for a key pair no longer holds: the release workflow signs keyless, with

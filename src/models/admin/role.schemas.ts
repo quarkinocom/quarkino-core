@@ -82,6 +82,12 @@ const roleSchema = {
   ],
 } as const;
 
+/** A role: the `Role` component (#20). Every role read and write answers with one. */
+export const roleComponentSchema = { $id: "Role", ...roleSchema } as const;
+
+/** A role, by reference to the `Role` component. */
+const roleRef = { $ref: "Role#" } as const;
+
 /**
  * The list names its array `roles` rather than `items` (#531): a generic key
  * forces every client to know which endpoint it called before it can read the
@@ -90,14 +96,14 @@ const roleSchema = {
 export const roleListResponseSchema = {
   type: "object",
   additionalProperties: false,
-  properties: { roles: { type: "array", items: roleSchema }, ...paginationMetaProperties },
+  properties: { roles: { type: "array", items: roleRef }, ...paginationMetaProperties },
   required: ["roles", "total", "page", "pageSize"],
 } as const;
 
 export const roleResponseSchema = {
   type: "object",
   additionalProperties: false,
-  properties: { role: roleSchema },
+  properties: { role: roleRef },
   required: ["role"],
 } as const;
 

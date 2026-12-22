@@ -11,14 +11,15 @@ failure after it).
 A module's own tables are not listed. Another module references them along a `dependsOn` edge
 (D-004 rule 5), and the dependency graph, not this page, governs that.
 
-| Table           | Model          | Column            | Type     | Why it is in the contract                                                                                    |
-| --------------- | -------------- | ----------------- | -------- | ------------------------------------------------------------------------------------------------------------ |
-| `assets`        | `Asset`        | `id`              | `String` | The key a module's reference to a stored file points at.                                                     |
-| `assets`        | `Asset`        | `organization_id` | `String` | With `id`, the composite key a tenant-scoped module row points at.                                           |
-| `currencies`    | `Currency`     | `code`            | `String` | The key a module's row in a currency points at: a price and its history, a price list, a campaign, a wallet. |
-| `organizations` | `Organization` | `id`              | `String` | The key a tenant-scoped module row carries as `organization_id`.                                             |
-| `saved_views`   | `SavedView`    | `id`              | `String` | The key a module's rule over a saved list view points at.                                                    |
-| `users`         | `User`         | `id`              | `String` | The key a module's row about a person points at.                                                             |
+| Table                     | Model                  | Column            | Type     | Why it is in the contract                                                                                    |
+| ------------------------- | ---------------------- | ----------------- | -------- | ------------------------------------------------------------------------------------------------------------ |
+| `assets`                  | `Asset`                | `id`              | `String` | The key a module's reference to a stored file points at.                                                     |
+| `assets`                  | `Asset`                | `organization_id` | `String` | With `id`, the composite key a tenant-scoped module row points at.                                           |
+| `currencies`              | `Currency`             | `code`            | `String` | The key a module's row in a currency points at: a price and its history, a price list, a campaign, a wallet. |
+| `organizations`           | `Organization`         | `id`              | `String` | The key a tenant-scoped module row carries as `organization_id`.                                             |
+| `saved_views`             | `SavedView`            | `id`              | `String` | The key a module's rule over a saved list view points at.                                                    |
+| `terms_document_versions` | `TermsDocumentVersion` | `id`              | `String` | The key a module's record of the text it was made under points at: an order's terms version.                 |
+| `users`                   | `User`                 | `id`              | `String` | The key a module's row about a person points at.                                                             |
 
 ## Composite-key targets
 
