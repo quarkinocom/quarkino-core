@@ -88,6 +88,44 @@ Trade-off: streaming through the API costs the API's bandwidth for private files
 bucket URL would not, but it can be shared for its whole life, cannot be audited per download, and
 does not exist for the disk. Private files are documents, not video; the bandwidth is acceptable.
 
+As built (PR 3):
+
+- **The token.** It signs the asset, an explicit variant (`original` included), the expiry and the
+  operator who minted it, under a purpose label, with the instance's own `media_link_key`. That key
+  is a provisioned secret, minted on first use like `address_hash_key`; there is no default key and
+  no environment variable.
+  - It is not single-use: its lifetime bounds it (120 s by default, held between 30 and 600), and
+    each download is audited in the minter's name.
+  - Every failure is the same 404 `media.private_link_invalid`: forged, altered, expired, a file
+    deleted, made public or quarantined since. The file is read again on every use.
+  - The response is `private, no-store`, with no ETag and `Referrer-Policy: no-referrer`. The
+    request logger censors the token in the path.
+- **Who may mint.** `POST /admin/media/{id}/private-link` asks for `private_links.create` and for
+  the permission of the file's own content, in the file's organisation:
+
+  | The file               | Also asks for      |
+  | ---------------------- | ------------------ |
+  | a comment's attachment | `ugc.view`         |
+  | a `form_file` upload   | `submissions.view` |
+  | a `payment_receipt`    | `payments.list`    |
+  | a `claim_evidence`     | `claims.list`      |
+  | anything else          | `media.view`       |
+
+  A file the operator may not open is 404, as on the public route.
+
+- **Case documents** are refused by the generic link (409). They keep their single-use,
+  minter-bound flow, which a reusable link would weaken.
+- **The surface streams that already existed stay.** Each is an authenticated, permission-checked
+  call that streams with `no-store`, which is what a link minted and redeemed in one request would
+  be:
+  - a submission's file (`GET /admin/submissions/{id}/files/{assetId}`, audited);
+  - an operator's read of a payment receipt, audited from PR 3 as `payment_receipt.opened`;
+  - a customer's read of their own receipt;
+  - the case-document flow.
+
+  A customer reading their own file is not audited. That is a question for the maintainer, not a
+  decision taken here.
+
 ### A: locations configured in the panel (PR 2)
 
 - An S3-compatible location (endpoint, region, bucket, path-style, public base URL, upload URL,
@@ -132,7 +170,8 @@ does not exist for the disk. Private files are documents, not video; the bandwid
 
 ### F: who may do what
 
-The super admin always may. Four capabilities, unassigned by default:
+The super admin always may. Four capabilities, held by the super admin and the developer and by
+no other role until an instance grants them:
 
 | Capability           | Permits                                                                                                                                                 |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |

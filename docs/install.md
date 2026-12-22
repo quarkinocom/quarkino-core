@@ -75,6 +75,10 @@ copy them from another instance.
 **Back up `.env` now, off the host.** Without `ENCRYPTION_KEY`, the secrets the instance stores in
 its database (channel passwords, API keys) cannot be read, and nothing can regenerate it.
 
+The instance also mints keys of its own into the database, sealed with `ENCRYPTION_KEY`, the first
+time each is needed: the preview and revalidation secrets, the address-hash key, and the key that
+signs links to private files (`media_link_key`, #158). None is set by hand; none has a default.
+
 ## 4. The install
 
 ```bash

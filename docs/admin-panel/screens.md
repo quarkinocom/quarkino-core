@@ -256,7 +256,9 @@ experimental. Outside identities are in the user's detail; an operator unlinks o
 poster, usages (show them before a delete), orphans. Build the picker as a component: many screens use
 it. Alt text, title and caption (a map per locale) and the folder are edited with `PATCH /admin/media/{id}`;
 the library is searched with `q`, `folder`, `unfiled` and `mimeFamily`, and `GET /admin/media/folders`
-feeds a folder picker. Experimental.
+feeds a folder picker. Experimental. A private file has no public address: to open one, `POST /admin/media/{id}/private-link`
+(`media:private_link`, plus the permission of the file's content) answers a `url` good for a few
+minutes; open it in a new tab without the session cookie. A case document is opened from its case.
 
 ### `menus`
 

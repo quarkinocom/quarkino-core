@@ -48,7 +48,6 @@ const { resetPrivateLinkKeyForTests } =
  *   L7. the lifetime setting is held to a few minutes.
  */
 
-const LINK = "private_links.create";
 const BYTES = Buffer.from("%PDF-1.7 private");
 const THUMB = Buffer.from("thumbnail-bytes");
 

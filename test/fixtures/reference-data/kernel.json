@@ -5049,6 +5049,7 @@
         "inventory_cost:manage",
         "locales:manage",
         "media:manage",
+        "media:private_link",
         "memberships:manage",
         "menus:manage",
         "newsletter:manage",
@@ -5140,6 +5141,7 @@
         "impersonation:manage",
         "inventory_cost:manage",
         "media:manage",
+        "media:private_link",
         "memberships:manage",
         "menus:manage",
         "newsletter:manage",
@@ -5837,6 +5839,20 @@
       "sortOrder": 182,
       "type": "BOOLEAN",
       "value": false
+    },
+    "media_private_link_ttl_seconds": {
+      "config": {
+        "integer": true,
+        "max": 600,
+        "min": 30
+      },
+      "group": "media",
+      "isPublic": false,
+      "key": "media_private_link_ttl_seconds",
+      "label": "How long a link to a private file is good for (30 to 600 seconds)",
+      "sortOrder": 183,
+      "type": "NUMBER",
+      "value": 120
     },
     "media_scan_enabled": {
       "config": null,

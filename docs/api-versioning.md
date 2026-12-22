@@ -8807,3 +8807,13 @@ Additive unless a row says fix. A fix changes an answer that was a defect; nothi
 | `POST /admin/storage/locations/{name}/test`        | additive | New. Writes, looks up and deletes a canary object; answers which step failed. Audited                                                                                                                |
 | `PUT /admin/storage/private-location`              | additive | New. Where private uploads with no target and every generated document go; a public location is 409 `storage.private_location_public`                                                                |
 | Capabilities `storage:status`, `storage:configure` | additive | Held by `super_admin` and `developer`; resource `storage` (`view`, `config`); nav item `system.storage`                                                                                              |
+
+### Additive: storage locations, part 3 — signed links to private files (#158, D-010)
+
+| Surface                                         | Change    | Detail                                                                                                                                                                             |
+| ----------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/media/{id}/private-link`           | additive  | New. Asks for `private_links.create` and the file's content permission, in its organisation. A file the caller may not open is 404. A case document or a public file is 409        |
+| `GET /media/private/{token}`                    | additive  | New, no session. Streams one variant of one private file, `private, no-store`, `Referrer-Policy: no-referrer`, audited. Every failure is the same 404 `media.private_link_invalid` |
+| `GET /admin/payments/transactions/{id}/receipt` | behaviour | Now writes an audit row `payment_receipt.opened` per read                                                                                                                          |
+| Capability `media:private_link`                 | additive  | Held by `super_admin` and `developer`; resource `private_links` (`create`)                                                                                                         |
+| Setting `media_private_link_ttl_seconds`        | additive  | 120 by default, 30 to 600                                                                                                                                                          |
