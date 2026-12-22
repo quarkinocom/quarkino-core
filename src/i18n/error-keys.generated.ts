@@ -1075,6 +1075,7 @@ export const ERROR_KEYS: readonly string[] = [
   "report.unknown_filter",
   "report.unknown_report",
   "report.window_date_invalid",
+  "report.window_reversed",
   "report_schedule.anomaly_band_empty",
   "report_schedule.anomaly_band_invalid",
   "report_schedule.anomaly_not_supported",

@@ -1,0 +1,29 @@
+meta {
+  name: Reorder this event's route (the whole list, primary first)
+  type: http
+  seq: 29
+}
+
+put {
+  url: {{baseUrl}}/admin/notifications/events/:key/channels/:channelKind/order
+  body: json
+  auth: none
+}
+
+params:path {
+  channelKind: email
+  key: replace-me-key
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PUT /admin/notifications/events/{key}/channels/{channelKind}/order
+  Tier: authenticated-write · Auth: admin
+}

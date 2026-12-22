@@ -8,6 +8,8 @@ dependsOn:
   - POST /admin/form-fields/
 settings: []
 i18n: error messages only
+perf:
+  notBenchable: "one indexed join and a count over the forms carrying one question, bounded at 200 rows; its cost is the number of forms using it, which a fixture sets and the endpoint does not"
 notes: "Asked before a question is changed or deleted. The question is the instance's, the forms are an organisation's: a company's operator reads its own forms only."
 ---
 

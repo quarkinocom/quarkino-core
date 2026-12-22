@@ -8,7 +8,7 @@ import { resolveMessage } from "../../i18n/message-catalog.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import { errorRef } from "../../models/common.schemas.js";
 import { buildFreshStepUpGuard } from "../../plugins/step-up-guard.js";
-import { purgeRetentionNow } from "../../services/retention/purge-now.service.js";
+import { postRetentionPurge } from "../../controllers/retention/retention-purge.controller.js";
 
 /** The `notCovered` list both reports carry, in the response's shape. */
 const notCoveredSchema = {
@@ -276,17 +276,6 @@ export default function adminRetentionRoutes(fastify: FastifyInstance) {
         },
       },
     },
-    async (request, reply) => {
-      const admin = request.adminUser!;
-      return reply.code(200).send(
-        await purgeRetentionNow({
-          actorId: admin.id,
-          reach: {
-            organizationId: admin.organization.id,
-            orgScope: admin.organization.isRoot ? "all_orgs" : "own_org",
-          },
-        }),
-      );
-    },
+    postRetentionPurge,
   );
 }

@@ -112,7 +112,7 @@ const maskedConfigSchema = openResponse(
 );
 
 /** The declared config schema, so an admin form is generated rather than authored. */
-export const configFieldsSchema = {
+const configFieldsSchema = {
   type: "array",
   items: {
     type: "object",

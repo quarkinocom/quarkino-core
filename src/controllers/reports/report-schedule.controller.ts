@@ -169,9 +169,7 @@ export async function getReportSchedule(
   // A dangling schedule is readable by its creator, so they can see what they
   // are about to switch off or delete (#737).
   const schedule = await requireOwnSchedule(request.params.id, actorFrom(request), "creator");
-  return reply
-    .code(200)
-    .send({ schedule: await presentOne(schedule) });
+  return reply.code(200).send({ schedule: await presentOne(schedule) });
 }
 
 export async function postReportSchedule(
@@ -179,9 +177,7 @@ export async function postReportSchedule(
   reply: FastifyReply,
 ) {
   const schedule = await createReportSchedule(inputFrom(request.body), actorFrom(request));
-  return reply
-    .code(201)
-    .send({ schedule: await presentOne(schedule) });
+  return reply.code(201).send({ schedule: await presentOne(schedule) });
 }
 
 export async function putReportSchedule(
@@ -193,9 +189,7 @@ export async function putReportSchedule(
     inputFrom(request.body),
     actorFrom(request),
   );
-  return reply
-    .code(200)
-    .send({ schedule: await presentOne(schedule) });
+  return reply.code(200).send({ schedule: await presentOne(schedule) });
 }
 
 export async function patchReportScheduleEnabled(
@@ -207,9 +201,7 @@ export async function patchReportScheduleEnabled(
     request.body.enabled,
     actorFrom(request),
   );
-  return reply
-    .code(200)
-    .send({ schedule: await presentOne(schedule) });
+  return reply.code(200).send({ schedule: await presentOne(schedule) });
 }
 
 export async function deleteReportScheduleEndpoint(

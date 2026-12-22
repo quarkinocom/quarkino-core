@@ -175,7 +175,7 @@ export function resolveWindow(
   if (fromDay > toDay) {
     throw new ValidationError(
       { from: "report.window_reversed" },
-      { fieldParams: { from: { from: fromDay, to: toDay } } },
+      { messageKey: "report.window_reversed", params: { from: fromDay, to: toDay } },
     );
   }
   const { from, to } = windowBounds(fromDay, toDay, timeZone);

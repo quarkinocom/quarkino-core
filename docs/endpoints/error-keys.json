@@ -6439,6 +6439,12 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "report.window_reversed",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "report_schedule.anomaly_band_empty",
       "unit": "kernel",
       "statuses": [400],

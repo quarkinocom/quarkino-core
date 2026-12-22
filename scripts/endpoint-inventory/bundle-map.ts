@@ -3496,8 +3496,13 @@ export const BUNDLES: BundleDef[] = [
     phase: 3,
     effort: "S",
     areas: ["admin-notifications"],
-    include: ["/admin/notifications/reminders"],
-    routes: ["src/routes/admin/notification-reminders.routes.ts"],
+    // The provider catalogue (#135) is the notification desk's other read-only
+    // list the code declares, and the channels bundle is at its ten.
+    include: ["/admin/notifications/reminders", "/admin/notifications/providers"],
+    routes: [
+      "src/routes/admin/notification-reminders.routes.ts",
+      "src/routes/admin/notification-providers.routes.ts",
+    ],
     focus:
       "The four reminders ship switched off, and nothing but the database could switch one on " +
       "(#1333). Four endpoints, under the floor of five: the list, one, the write and the " +

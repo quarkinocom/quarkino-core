@@ -30,7 +30,8 @@ export const salesWidgets: DashboardWidgetDefinition[] = [
   defineDashboardWidget({
     key: "sales.revenue",
     title: "Revenue",
-    description: "Settled revenue over the range (minor units, in the default currency), with a prior-period delta.",
+    description:
+      "Settled revenue over the range (minor units, in the default currency), with a prior-period delta.",
     icon: "euro",
     category: "sales",
     capability: "orders:manage",

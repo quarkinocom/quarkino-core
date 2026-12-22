@@ -1,0 +1,29 @@
+meta {
+  name: Render a safe preview from sample context (no send)
+  type: http
+  seq: 24
+}
+
+post {
+  url: {{baseUrl}}/admin/notifications/events/:key/templates/:channelKind/preview
+  body: json
+  auth: none
+}
+
+params:path {
+  channelKind: email
+  key: replace-me-key
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/notifications/events/{key}/templates/{channelKind}/preview
+  Tier: authenticated-write · Auth: admin
+}

@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { providerCatalogueResponseSchema } from "../../models/notifications/notification.schemas.js";
 import { errorRef } from "../../models/common.schemas.js";
-import { providerCatalogue } from "../../services/notifications/providers/catalogue.js";
+import { getProviderCatalogue } from "../../controllers/notifications/admin-notification-provider.controller.js";
 
 /**
  * Which notification providers exist, per channel kind, and the settings each
@@ -34,6 +34,6 @@ export default function adminNotificationProviderRoutes(fastify: FastifyInstance
         response: { 200: providerCatalogueResponseSchema, 401: errorRef, 403: errorRef },
       },
     },
-    async (_request, reply) => reply.code(200).send(providerCatalogue()),
+    getProviderCatalogue,
   );
 }
