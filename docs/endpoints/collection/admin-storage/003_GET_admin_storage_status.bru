@@ -1,0 +1,20 @@
+meta {
+  name: Where files are stored, and whether each store answers
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/admin/storage/status
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/storage/status
+  Tier: authenticated-read · Auth: admin
+}

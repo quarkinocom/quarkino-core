@@ -760,6 +760,8 @@ No entries yet.
 | `second_factor_reset:manage`    | kernel     |
 | `service_clients:manage`        | kernel     |
 | `realtime:view`                 | kernel     |
+| `storage:status`                | kernel     |
+| `storage:configure`             | kernel     |
 | `broadcasts:manage`             | kernel     |
 | `webhooks:manage`               | kernel     |
 | `impersonation_readonly:manage` | kernel     |
@@ -1452,6 +1454,11 @@ No entries yet.
 | `media.poster_set`                     | kernel |
 | `entry_block.write`                    | kernel |
 | `entry_row.write`                      | kernel |
+| `storage_location.created`             | kernel |
+| `storage_location.updated`             | kernel |
+| `storage_location.deleted`             | kernel |
+| `storage_location.tested`              | kernel |
+| `storage.private_location_set`         | kernel |
 
 ## `clientScopes`
 

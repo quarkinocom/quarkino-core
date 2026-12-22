@@ -8430,6 +8430,69 @@ endpoints:
     settings:
       - i18n_active_locales
       - i18n_default_locale
+  - id: GET /admin/storage/locations
+    method: GET
+    path: /admin/storage/locations
+    tier: 4
+    area: admin-storage
+    auth: admin
+    featureFlag: "?"
+    dependsOn: []
+    settings: []
+  - id: POST /admin/storage/locations
+    method: POST
+    path: /admin/storage/locations
+    tier: 4
+    area: admin-storage
+    auth: admin
+    featureFlag: "?"
+    dependsOn: []
+    settings: []
+  - id: PATCH /admin/storage/locations/{name}
+    method: PATCH
+    path: /admin/storage/locations/{name}
+    tier: 4
+    area: admin-storage
+    auth: admin
+    featureFlag: "?"
+    dependsOn: []
+    settings: []
+  - id: DELETE /admin/storage/locations/{name}
+    method: DELETE
+    path: /admin/storage/locations/{name}
+    tier: 4
+    area: admin-storage
+    auth: admin
+    featureFlag: "?"
+    dependsOn: []
+    settings: []
+  - id: POST /admin/storage/locations/{name}/test
+    method: POST
+    path: /admin/storage/locations/{name}/test
+    tier: 4
+    area: admin-storage
+    auth: admin
+    featureFlag: "?"
+    dependsOn: []
+    settings: []
+  - id: PUT /admin/storage/private-location
+    method: PUT
+    path: /admin/storage/private-location
+    tier: 4
+    area: admin-storage
+    auth: admin
+    featureFlag: "?"
+    dependsOn: []
+    settings: []
+  - id: GET /admin/storage/status
+    method: GET
+    path: /admin/storage/status
+    tier: 4
+    area: admin-storage
+    auth: admin
+    featureFlag: "?"
+    dependsOn: []
+    settings: []
   - id: GET /admin/submissions/
     method: GET
     path: /admin/submissions/

@@ -3771,6 +3771,8 @@
                               "newsletter:view",
                               "service_clients:manage",
                               "realtime:view",
+                              "storage:status",
+                              "storage:configure",
                               "broadcasts:manage",
                               "webhooks:manage",
                               "users:merge",
@@ -4141,6 +4143,8 @@
                               "newsletter:view",
                               "service_clients:manage",
                               "realtime:view",
+                              "storage:status",
+                              "storage:configure",
                               "broadcasts:manage",
                               "webhooks:manage",
                               "users:merge",
@@ -4476,6 +4480,8 @@
                               "newsletter:view",
                               "service_clients:manage",
                               "realtime:view",
+                              "storage:status",
+                              "storage:configure",
                               "broadcasts:manage",
                               "webhooks:manage",
                               "users:merge",
@@ -108355,6 +108361,8 @@
                         "newsletter:view",
                         "service_clients:manage",
                         "realtime:view",
+                        "storage:status",
+                        "storage:configure",
                         "broadcasts:manage",
                         "webhooks:manage",
                         "users:merge",
@@ -108421,6 +108429,8 @@
                         "newsletter:view@own",
                         "service_clients:manage@own",
                         "realtime:view@own",
+                        "storage:status@own",
+                        "storage:configure@own",
                         "broadcasts:manage@own",
                         "webhooks:manage@own",
                         "users:merge@own",
@@ -108487,6 +108497,8 @@
                         "newsletter:view@all_orgs",
                         "service_clients:manage@all_orgs",
                         "realtime:view@all_orgs",
+                        "storage:status@all_orgs",
+                        "storage:configure@all_orgs",
                         "broadcasts:manage@all_orgs",
                         "webhooks:manage@all_orgs",
                         "users:merge@all_orgs",
@@ -108507,7 +108519,7 @@
                       ],
                       "type": "string"
                     },
-                    "maxItems": 66,
+                    "maxItems": 68,
                     "type": "array"
                   },
                   "description": {
@@ -109418,6 +109430,8 @@
                         "newsletter:view",
                         "service_clients:manage",
                         "realtime:view",
+                        "storage:status",
+                        "storage:configure",
                         "broadcasts:manage",
                         "webhooks:manage",
                         "users:merge",
@@ -109484,6 +109498,8 @@
                         "newsletter:view@own",
                         "service_clients:manage@own",
                         "realtime:view@own",
+                        "storage:status@own",
+                        "storage:configure@own",
                         "broadcasts:manage@own",
                         "webhooks:manage@own",
                         "users:merge@own",
@@ -109550,6 +109566,8 @@
                         "newsletter:view@all_orgs",
                         "service_clients:manage@all_orgs",
                         "realtime:view@all_orgs",
+                        "storage:status@all_orgs",
+                        "storage:configure@all_orgs",
                         "broadcasts:manage@all_orgs",
                         "webhooks:manage@all_orgs",
                         "users:merge@all_orgs",
@@ -109570,7 +109588,7 @@
                       ],
                       "type": "string"
                     },
-                    "maxItems": 66,
+                    "maxItems": 68,
                     "type": "array"
                   },
                   "version": {
@@ -123814,6 +123832,1297 @@
         "x-authorization": "permission",
         "x-permission": "specs.edit",
         "x-rate-limit-tier": "authenticated-write"
+      }
+    },
+    "/admin/storage/locations": {
+      "get": {
+        "description": "Locations set here replace the environment's of the same name; a name the panel does not set is the environment's (`local`, `s3`, `MEDIA_TARGET_<NAME>_*`), listed by the status read. Never a credential: each carries a fingerprint of its access key id.",
+        "operationId": "listStorageLocations",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "locations": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "bucket": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "credentialsFingerprint": {
+                            "description": "A truncated digest of the access key id, to tell two credentials apart.",
+                            "type": "string"
+                          },
+                          "credentialsSet": {
+                            "description": "Always true: a location cannot exist without a credential. Never returned.",
+                            "enum": [
+                              true
+                            ],
+                            "type": "boolean"
+                          },
+                          "endpoint": {
+                            "type": "string"
+                          },
+                          "forcePathStyle": {
+                            "type": "boolean"
+                          },
+                          "isPublicBucket": {
+                            "description": "Declared, never inferred: whether anybody holding an object URL can read it. A public location never receives a private file.",
+                            "type": "boolean"
+                          },
+                          "name": {
+                            "description": "How every stored row refers to it. Never changes.",
+                            "type": "string"
+                          },
+                          "publicBaseUrl": {
+                            "description": "Empty when nobody reads objects directly.",
+                            "type": "string"
+                          },
+                          "region": {
+                            "type": "string"
+                          },
+                          "revision": {
+                            "description": "Send it back with a change: a change made against an older one is a 409.",
+                            "type": "integer"
+                          },
+                          "updatedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "uploadUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "endpoint",
+                          "region",
+                          "bucket",
+                          "forcePathStyle",
+                          "publicBaseUrl",
+                          "uploadUrl",
+                          "isPublicBucket",
+                          "credentialsSet",
+                          "credentialsFingerprint",
+                          "revision",
+                          "createdAt",
+                          "updatedAt"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "locations"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The storage locations configured in the panel",
+        "tags": [
+          "admin-storage"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "storage.view",
+        "x-rate-limit-tier": "authenticated-read"
+      },
+      "post": {
+        "description": "The credential is sealed on arrival and never returned. A name objects already live at (the environment's `s3`, or a named target) may be configured here only with the same endpoint and bucket: 409 `storage.location_holds_objects` otherwise. A location declared public that holds or receives private files is 409 `storage.location_receives_private_files`. Audited.",
+        "operationId": "createStorageLocation",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "accessKeyId": {
+                    "maxLength": 256,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "bucket": {
+                    "maxLength": 255,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "endpoint": {
+                    "maxLength": 512,
+                    "minLength": 8,
+                    "type": "string"
+                  },
+                  "forcePathStyle": {
+                    "type": "boolean"
+                  },
+                  "isPublicBucket": {
+                    "type": "boolean"
+                  },
+                  "name": {
+                    "pattern": "^[a-z][a-z0-9_]{0,30}$",
+                    "type": "string"
+                  },
+                  "publicBaseUrl": {
+                    "maxLength": 512,
+                    "type": "string"
+                  },
+                  "region": {
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "secretAccessKey": {
+                    "maxLength": 512,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "uploadUrl": {
+                    "anyOf": [
+                      {
+                        "maxLength": 512,
+                        "minLength": 8,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "endpoint",
+                  "bucket",
+                  "accessKeyId",
+                  "secretAccessKey"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "location": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "bucket": {
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "credentialsFingerprint": {
+                          "description": "A truncated digest of the access key id, to tell two credentials apart.",
+                          "type": "string"
+                        },
+                        "credentialsSet": {
+                          "description": "Always true: a location cannot exist without a credential. Never returned.",
+                          "enum": [
+                            true
+                          ],
+                          "type": "boolean"
+                        },
+                        "endpoint": {
+                          "type": "string"
+                        },
+                        "forcePathStyle": {
+                          "type": "boolean"
+                        },
+                        "isPublicBucket": {
+                          "description": "Declared, never inferred: whether anybody holding an object URL can read it. A public location never receives a private file.",
+                          "type": "boolean"
+                        },
+                        "name": {
+                          "description": "How every stored row refers to it. Never changes.",
+                          "type": "string"
+                        },
+                        "publicBaseUrl": {
+                          "description": "Empty when nobody reads objects directly.",
+                          "type": "string"
+                        },
+                        "region": {
+                          "type": "string"
+                        },
+                        "revision": {
+                          "description": "Send it back with a change: a change made against an older one is a 409.",
+                          "type": "integer"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "uploadUrl": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "endpoint",
+                        "region",
+                        "bucket",
+                        "forcePathStyle",
+                        "publicBaseUrl",
+                        "uploadUrl",
+                        "isPublicBucket",
+                        "credentialsSet",
+                        "credentialsFingerprint",
+                        "revision",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "location"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Configure an S3-compatible storage location",
+        "tags": [
+          "admin-storage"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "storage.config",
+        "x-rate-limit-tier": "authenticated-write"
+      }
+    },
+    "/admin/storage/locations/{name}": {
+      "delete": {
+        "description": "Refused while any stored object's row names it (409 `storage.location_holds_objects`) or while it is the active, private, fallback or mirror location or an upload rule's target (409 `storage.location_in_use`). Audited.",
+        "operationId": "deleteStorageLocation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Remove a storage location",
+        "tags": [
+          "admin-storage"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "storage.config",
+        "x-rate-limit-tier": "authenticated-write"
+      },
+      "patch": {
+        "description": "Send the `revision` the change was made against; a stale one is 409 `common.changed_since_read`. The endpoint and bucket of a location that holds objects do not change (409 `storage.location_holds_objects`). The credential moves as a pair. Every process uses the new settings within fifteen seconds. Audited, each field from and to, a credential as its fingerprint.",
+        "operationId": "updateStorageLocation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "minProperties": 2,
+                "properties": {
+                  "accessKeyId": {
+                    "maxLength": 256,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "bucket": {
+                    "maxLength": 255,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "endpoint": {
+                    "maxLength": 512,
+                    "minLength": 8,
+                    "type": "string"
+                  },
+                  "forcePathStyle": {
+                    "type": "boolean"
+                  },
+                  "isPublicBucket": {
+                    "type": "boolean"
+                  },
+                  "publicBaseUrl": {
+                    "maxLength": 512,
+                    "type": "string"
+                  },
+                  "region": {
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "revision": {
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "secretAccessKey": {
+                    "maxLength": 512,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "uploadUrl": {
+                    "anyOf": [
+                      {
+                        "maxLength": 512,
+                        "minLength": 8,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "revision"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "location": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "bucket": {
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "credentialsFingerprint": {
+                          "description": "A truncated digest of the access key id, to tell two credentials apart.",
+                          "type": "string"
+                        },
+                        "credentialsSet": {
+                          "description": "Always true: a location cannot exist without a credential. Never returned.",
+                          "enum": [
+                            true
+                          ],
+                          "type": "boolean"
+                        },
+                        "endpoint": {
+                          "type": "string"
+                        },
+                        "forcePathStyle": {
+                          "type": "boolean"
+                        },
+                        "isPublicBucket": {
+                          "description": "Declared, never inferred: whether anybody holding an object URL can read it. A public location never receives a private file.",
+                          "type": "boolean"
+                        },
+                        "name": {
+                          "description": "How every stored row refers to it. Never changes.",
+                          "type": "string"
+                        },
+                        "publicBaseUrl": {
+                          "description": "Empty when nobody reads objects directly.",
+                          "type": "string"
+                        },
+                        "region": {
+                          "type": "string"
+                        },
+                        "revision": {
+                          "description": "Send it back with a change: a change made against an older one is a 409.",
+                          "type": "integer"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "uploadUrl": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "endpoint",
+                        "region",
+                        "bucket",
+                        "forcePathStyle",
+                        "publicBaseUrl",
+                        "uploadUrl",
+                        "isPublicBucket",
+                        "credentialsSet",
+                        "credentialsFingerprint",
+                        "revision",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "location"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Change a storage location",
+        "tags": [
+          "admin-storage"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "storage.config",
+        "x-rate-limit-tier": "authenticated-write"
+      }
+    },
+    "/admin/storage/locations/{name}/test": {
+      "post": {
+        "description": "Any configured location: the panel's, the environment's or the disk. Each step runs only if the one before succeeded, and says what the store answered when it refused. 200 whether or not the test passed: read `ok`. Audited.",
+        "operationId": "testStorageLocation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "delete": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "description": "What the store answered. Never a credential.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "ok": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "ok",
+                        "error"
+                      ],
+                      "type": "object"
+                    },
+                    "head": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "description": "What the store answered. Never a credential.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "ok": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "ok",
+                        "error"
+                      ],
+                      "type": "object"
+                    },
+                    "location": {
+                      "type": "string"
+                    },
+                    "ok": {
+                      "description": "All three steps succeeded.",
+                      "type": "boolean"
+                    },
+                    "put": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "description": "What the store answered. Never a credential.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "ok": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "ok",
+                        "error"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "location",
+                    "ok",
+                    "put",
+                    "head",
+                    "delete"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Test a storage location: write, look up and delete a canary object",
+        "tags": [
+          "admin-storage"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "storage.config",
+        "x-rate-limit-tier": "authenticated-write"
+      }
+    },
+    "/admin/storage/private-location": {
+      "put": {
+        "description": "Private uploads with no target in their rule, and every invoice, export, import and personal-data export, go here; null follows the active location. A public location is refused (409 `storage.private_location_public`). Moves nothing: every row keeps the location it was written to. Answers the status read. Audited.",
+        "operationId": "setStoragePrivateLocation",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "location": {
+                    "anyOf": [
+                      {
+                        "pattern": "^[a-z][a-z0-9_]{0,30}$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "A configured, private location; null to follow the active location."
+                  }
+                },
+                "required": [
+                  "location"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "activeLocation": {
+                      "description": "Where new public files go.",
+                      "type": "string"
+                    },
+                    "environmentLocation": {
+                      "description": "The location `MEDIA_STORAGE_MODE` names: where a row naming none lives.",
+                      "type": "string"
+                    },
+                    "fallbackLocation": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "locations": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "isPublic": {
+                            "type": "boolean"
+                          },
+                          "kind": {
+                            "enum": [
+                              "disk",
+                              "s3"
+                            ],
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "objects": {
+                            "additionalProperties": {
+                              "type": "integer"
+                            },
+                            "description": "Stored objects per kind, by table: assets, upload_grants, transfer_jobs, ...",
+                            "type": "object"
+                          },
+                          "reachable": {
+                            "description": "A canary object answered within three seconds.",
+                            "type": "boolean"
+                          },
+                          "source": {
+                            "enum": [
+                              "panel",
+                              "environment"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "source",
+                          "kind",
+                          "isPublic",
+                          "reachable",
+                          "objects"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "migration": {
+                      "additionalProperties": true,
+                      "description": "The migration between locations, when one exists.",
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "mirrorLocation": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "privateLocation": {
+                      "description": "Where private uploads and generated documents go.",
+                      "type": "string"
+                    },
+                    "privateLocationSet": {
+                      "description": "False when the private location follows the active one.",
+                      "type": "boolean"
+                    },
+                    "unrecorded": {
+                      "additionalProperties": {
+                        "type": "integer"
+                      },
+                      "description": "Rows that name no location yet, per kind. Zero after an upgrade.",
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "activeLocation",
+                    "privateLocation",
+                    "privateLocationSet",
+                    "environmentLocation",
+                    "fallbackLocation",
+                    "mirrorLocation",
+                    "locations",
+                    "unrecorded",
+                    "migration"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Choose where private files and generated documents go",
+        "tags": [
+          "admin-storage"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "storage.config",
+        "x-rate-limit-tier": "authenticated-write"
+      }
+    },
+    "/admin/storage/status": {
+      "get": {
+        "description": "The active and private locations, every configured location with whether a canary object answered (at most three seconds each) and how many stored objects of each kind its rows name, rows that name no location yet, the fallback and mirror locations, and the migration between locations when one exists. Not cached.",
+        "operationId": "getStorageStatus",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "activeLocation": {
+                      "description": "Where new public files go.",
+                      "type": "string"
+                    },
+                    "environmentLocation": {
+                      "description": "The location `MEDIA_STORAGE_MODE` names: where a row naming none lives.",
+                      "type": "string"
+                    },
+                    "fallbackLocation": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "locations": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "isPublic": {
+                            "type": "boolean"
+                          },
+                          "kind": {
+                            "enum": [
+                              "disk",
+                              "s3"
+                            ],
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "objects": {
+                            "additionalProperties": {
+                              "type": "integer"
+                            },
+                            "description": "Stored objects per kind, by table: assets, upload_grants, transfer_jobs, ...",
+                            "type": "object"
+                          },
+                          "reachable": {
+                            "description": "A canary object answered within three seconds.",
+                            "type": "boolean"
+                          },
+                          "source": {
+                            "enum": [
+                              "panel",
+                              "environment"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "source",
+                          "kind",
+                          "isPublic",
+                          "reachable",
+                          "objects"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "migration": {
+                      "additionalProperties": true,
+                      "description": "The migration between locations, when one exists.",
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "mirrorLocation": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "privateLocation": {
+                      "description": "Where private uploads and generated documents go.",
+                      "type": "string"
+                    },
+                    "privateLocationSet": {
+                      "description": "False when the private location follows the active one.",
+                      "type": "boolean"
+                    },
+                    "unrecorded": {
+                      "additionalProperties": {
+                        "type": "integer"
+                      },
+                      "description": "Rows that name no location yet, per kind. Zero after an upgrade.",
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "activeLocation",
+                    "privateLocation",
+                    "privateLocationSet",
+                    "environmentLocation",
+                    "fallbackLocation",
+                    "mirrorLocation",
+                    "locations",
+                    "unrecorded",
+                    "migration"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Where files are stored, and whether each store answers",
+        "tags": [
+          "admin-storage"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "storage.view",
+        "x-rate-limit-tier": "authenticated-read"
       }
     },
     "/admin/submissions/": {
@@ -185910,6 +187219,17 @@
     "spec.value_for_disabled_key",
     "spec.value_key_not_in_form",
     "spec.values_invalid",
+    "storage.credentials_pair",
+    "storage.endpoint_invalid",
+    "storage.instance_only",
+    "storage.location_holds_objects",
+    "storage.location_in_use",
+    "storage.location_name_invalid",
+    "storage.location_name_taken",
+    "storage.location_not_found",
+    "storage.location_receives_private_files",
+    "storage.not_initialised",
+    "storage.private_location_public",
     "storefront.unknown_key",
     "system.job_not_failed",
     "system.job_not_found",

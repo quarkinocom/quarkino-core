@@ -1,0 +1,28 @@
+meta {
+  name: Change a storage location
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/admin/storage/locations/:name
+  body: json
+  auth: none
+}
+
+params:path {
+  name: replace-me-name
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/storage/locations/{name}
+  Tier: authenticated-write · Auth: admin
+}

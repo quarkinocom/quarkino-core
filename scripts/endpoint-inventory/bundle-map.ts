@@ -4087,4 +4087,25 @@ export const BUNDLES: BundleDef[] = [
       "Each is behind the permission of its list, not of the writes beside it.",
     ],
   },
+  {
+    id: "T30.230",
+    title: "Storage locations: a credential that never comes out, and a bucket that cannot move",
+    lane: "L7",
+    phase: 3,
+    effort: "M",
+    areas: ["admin-storage"],
+    routes: ["src/routes/admin/storage.routes.ts"],
+    focus:
+      "Where the instance's files live (#158, ADR D-010). The scenario class is A LOCATION ROWS " +
+      "ALREADY NAME: a stored object's row records its location by name, so a change of bucket " +
+      "or endpoint under that name, a removal, or a public flag over private files would strand " +
+      "or expose files that the database still says are there. The credential is write-only.",
+    extraAcs: [
+      "No response contains the secret access key or the sealed blob, asserted over the bytes.",
+      "A location that holds objects keeps its endpoint and bucket, and cannot be removed.",
+      "A location that holds or receives private files cannot be declared public, and the private location is never a public one.",
+      "A company's operator is refused on every route, whatever their role grants there.",
+      "Every change and every connection test writes an audit row, with a credential only as its fingerprint.",
+    ],
+  },
 ];

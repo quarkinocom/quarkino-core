@@ -238,6 +238,17 @@ export const kernelNavGroups: NavGroupDefinition[] = [
         permission: "media.list",
         order: 18,
       },
+      // #158: where files are stored, the panel's locations and their migration.
+      {
+        key: "system.storage",
+        label: "Storage",
+        labelKey: "nav.item.system_storage",
+        icon: "database",
+        path: "/system/storage",
+        capability: null,
+        permission: "storage.view",
+        order: 19,
+      },
       {
         key: "system.service_clients",
         label: "Service clients",

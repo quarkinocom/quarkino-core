@@ -220,6 +220,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/settings": 6,
   "/admin/shipping": 29,
   "/admin/spec-forms": 16,
+  "/admin/storage": 7,
   "/admin/submissions": 6,
   "/admin/support-visits": 2,
   // D9 of #1470: + the queues, a queue's failed jobs, and the retry of one.
@@ -349,7 +350,7 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #133: + the labels on one record, and a label's rename.
   // F-277: + removing a person's second step.
   // #134, #135: + the purge run now, and the notification providers.
-  kernel: 365,
+  kernel: 372,
   // M81 T81.8: + the four from commerce, the receipt's read at the desk, and
   // the eight a payer calls (`/payments`, `/me/payments`).
   payments: 20,

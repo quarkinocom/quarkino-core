@@ -1,0 +1,24 @@
+meta {
+  name: Choose where private files and generated documents go
+  type: http
+  seq: 7
+}
+
+put {
+  url: {{baseUrl}}/admin/storage/private-location
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PUT /admin/storage/private-location
+  Tier: authenticated-write · Auth: admin
+}

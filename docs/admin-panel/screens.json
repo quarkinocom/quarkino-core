@@ -186,6 +186,13 @@
       "match": ["/admin/upload-policies"]
     },
     {
+      "id": "storage",
+      "phase": 4,
+      "title": "Storage: locations, connection tests, the private location, status",
+      "navigation": "system.storage",
+      "match": ["/admin/storage"]
+    },
+    {
       "id": "currencies",
       "phase": 4,
       "title": "Currencies and rates",
