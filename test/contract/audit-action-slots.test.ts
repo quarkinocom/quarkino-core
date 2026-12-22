@@ -174,9 +174,13 @@ describe("the kernel's registry, through the slot", () => {
     //
     // F-151 of #11: + `subscription.usage`, appended. The 302 before it are held to
     // the digest F-231 pinned.
+    //
+    // F-319 of #3: + the four of the glossary (`glossary_term.create`, `.update`,
+    // `.delete`, `.import`), appended. The 303 before them are held to the digest
+    // F-151 pinned.
     const values = Object.values(AuditAction);
-    expect(values).toHaveLength(303);
-    expect(new Set(values).size).toBe(303);
+    expect(values).toHaveLength(307);
+    expect(new Set(values).size).toBe(307);
     expect(createHash("sha256").update(values.slice(0, 243).join("\n")).digest("hex")).toBe(
       "636ae3f11f75421505002eeac3f2517ea193e25e917de1878d693d4e19bf9d53",
     );
@@ -240,8 +244,11 @@ describe("the kernel's registry, through the slot", () => {
     expect(createHash("sha256").update(values.slice(0, 302).join("\n")).digest("hex")).toBe(
       "2fc65e727edb5a6ba394fa544f9b685164bf3d710db75b8d6cb956c14ecd9539",
     );
-    expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
+    expect(createHash("sha256").update(values.slice(0, 303).join("\n")).digest("hex")).toBe(
       "4054a762322fe021f2845345ea09a739f5f6e90fbc7f9c904836c11808714f7d",
+    );
+    expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
+      "c41f79e069db241a178dd71e67cd3d7590bf64ca4ee2e6f3681a0405c61e8778",
     );
   });
 

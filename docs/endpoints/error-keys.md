@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1441 keys.
+1442 keys.
 
-## kernel (639)
+## kernel (640)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -241,6 +241,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `geo.too_deep`                                       | 400      | `BAD_REQUEST`                             |
 | `glossary.import_too_large`                          | 400      | `BAD_REQUEST`                             |
 | `glossary.not_found`                                 | 404      | `NOT_FOUND`                               |
+| `glossary.target_locale_not_enabled`                 | 422      | `VALIDATION_FAILED`                       |
 | `glossary.term_exists`                               | 409      | `CONFLICT`                                |
 | `glossary.term_invalid`                              | 400      | `BAD_REQUEST`                             |
 | `history.batch_not_found`                            | 404      | `NOT_FOUND`                               |

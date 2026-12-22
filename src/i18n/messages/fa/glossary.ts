@@ -3,6 +3,8 @@
  */
 export const faGlossary: Readonly<Record<string, string>> = {
   "glossary.term_invalid": "واژهٔ واژه‌نامه باید بین ۱ تا ۲۰۰ نویسه باشد.",
+  "glossary.target_locale_not_enabled":
+    "مقصد واژه‌نامه باید زبانی باشد که این نمونه فعال کرده است ({locales}).",
   "glossary.term_exists": "این سازمان از قبل برای این واژه مدخلی در واژه‌نامه دارد.",
   "glossary.not_found": "آن مدخل واژه‌نامه یافت نشد.",
   "glossary.import_too_large":

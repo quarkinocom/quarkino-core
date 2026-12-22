@@ -1426,6 +1426,10 @@ No entries yet.
 | `import.apply`                         | kernel |
 | `timeline_node.record`                 | kernel |
 | `subscription.usage`                   | kernel |
+| `glossary_term.create`                 | kernel |
+| `glossary_term.update`                 | kernel |
+| `glossary_term.delete`                 | kernel |
+| `glossary_term.import`                 | kernel |
 
 ## `clientScopes`
 

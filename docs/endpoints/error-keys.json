@@ -3637,6 +3637,12 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "glossary.target_locale_not_enabled",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "glossary.term_exists",
       "unit": "kernel",
       "statuses": [409],

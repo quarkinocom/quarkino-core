@@ -608,6 +608,7 @@ export const ERROR_KEYS: readonly string[] = [
   "geo.too_deep",
   "glossary.import_too_large",
   "glossary.not_found",
+  "glossary.target_locale_not_enabled",
   "glossary.term_exists",
   "glossary.term_invalid",
   "history.batch_not_found",
