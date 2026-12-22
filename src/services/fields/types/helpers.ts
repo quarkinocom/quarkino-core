@@ -1,3 +1,4 @@
+import { isSafeRegexSource } from "../../../utils/safe-regex.js";
 import type { FieldSpec, FieldValueResult } from "../types.js";
 import { sourcedOptions } from "../option-sources.js";
 
@@ -42,6 +43,8 @@ export function patternOption(value: unknown): RegExp | undefined {
   if (typeof value !== "string" || value === "" || value.length > MAX_PATTERN_LENGTH) {
     return undefined;
   }
+  // An operator's expression run on the public's text: no catastrophic shapes.
+  if (!isSafeRegexSource(value)) return undefined;
   try {
     return new RegExp(value, "u");
   } catch {

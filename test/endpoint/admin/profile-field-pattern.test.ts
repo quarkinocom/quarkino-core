@@ -82,6 +82,20 @@ describe("PATCH /me/profile — #146: a value is checked against its field's pat
     expect(good.statusCode, good.body).toBe(200);
   });
 
+  it("🔴 F-146.3: a value over the field's maximum (1000 when none) is refused before the pattern runs", async () => {
+    const admin = await asAdmin(app, ["settings:manage"]);
+    await declare(admin.cookie, { config: { pattern: "^a+$" } });
+    const me = await asUser(app);
+    const long = await app.inject({
+      method: "PATCH",
+      url: "/me/profile",
+      headers: { cookie: me.cookie },
+      payload: { metadata: { postcode: "a".repeat(1001) } },
+    });
+    expect(long.statusCode, long.body).toBe(422);
+    expect(long.json().error.details.fields.postcode).toMatch(/1000/);
+  });
+
   it("F-146.3: an empty answer clears even a patterned field", async () => {
     const admin = await asAdmin(app, ["settings:manage"]);
     await declare(admin.cookie, { config: { pattern: "^\\d+$" } });
@@ -93,5 +107,18 @@ describe("PATCH /me/profile — #146: a value is checked against its field's pat
       payload: { metadata: { postcode: "" } },
     });
     expect(cleared.statusCode, cleared.body).toBe(200);
+  });
+});
+
+describe("POST /admin/profile-fields — #146: a pattern that can stall the server", () => {
+  it("🔴 F-146.3: a catastrophic pattern is refused where it is written", async () => {
+    const admin = await asAdmin(app, ["settings:manage"]);
+    for (const pattern of ["^(a+)+$", "(a|a)*", "(x+x+)+y"]) {
+      const res = await declare(admin.cookie, { config: { pattern } });
+      expect(res.statusCode, pattern).toBe(422);
+      expect(res.json().error.details.fields["config.pattern"]).toBe(
+        "profile_field.pattern_invalid",
+      );
+    }
   });
 });

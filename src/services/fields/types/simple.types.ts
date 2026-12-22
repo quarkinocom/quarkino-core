@@ -1,3 +1,4 @@
+import { DEFAULT_MAX_INPUT } from "../../../utils/safe-regex.js";
 import { defineFieldType } from "../define.js";
 import { sanitizeRichText } from "../rich-text.js";
 import {
@@ -71,7 +72,13 @@ function checkLength(spec: FieldSpec, value: string, patterned = false): FieldVa
   // #146: a text field may ask for a format. Checked on the value as stored
   // (trimmed), after the length.
   const pattern = patterned ? patternOption(c.pattern) : undefined;
-  if (pattern && !pattern.test(value)) return reject("field.text.pattern");
+  if (pattern) {
+    // Never run the expression on more than the field's own maximum (1000 when it
+    // has none): a long value is refused before matching, not matched slowly.
+    const cap = max ?? DEFAULT_MAX_INPUT;
+    if (value.length > cap) return reject("field.text.too_long", { max: cap });
+    if (!pattern.test(value)) return reject("field.text.pattern");
+  }
   return accept(value);
 }
 
