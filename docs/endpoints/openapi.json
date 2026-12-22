@@ -124560,6 +124560,7 @@
                     "type": "boolean"
                   },
                   "name": {
+                    "maxLength": 31,
                     "pattern": "^[a-z][a-z0-9_]{0,30}$",
                     "type": "string"
                   },
@@ -124908,6 +124909,7 @@
                     "type": "string"
                   },
                   "revision": {
+                    "maximum": 2147483647,
                     "minimum": 1,
                     "type": "integer"
                   },
@@ -125291,6 +125293,7 @@
                   "location": {
                     "anyOf": [
                       {
+                        "maxLength": 31,
                         "pattern": "^[a-z][a-z0-9_]{0,30}$",
                         "type": "string"
                       },
@@ -125380,12 +125383,8 @@
                       "type": "array"
                     },
                     "migration": {
-                      "additionalProperties": true,
-                      "description": "The migration between locations, when one exists.",
-                      "type": [
-                        "object",
-                        "null"
-                      ]
+                      "description": "The latest migration between locations. Always null until migrations ship (#158, part 4).",
+                      "type": "null"
                     },
                     "mirrorLocation": {
                       "type": [
@@ -125579,12 +125578,8 @@
                       "type": "array"
                     },
                     "migration": {
-                      "additionalProperties": true,
-                      "description": "The migration between locations, when one exists.",
-                      "type": [
-                        "object",
-                        "null"
-                      ]
+                      "description": "The latest migration between locations. Always null until migrations ship (#158, part 4).",
+                      "type": "null"
                     },
                     "mirrorLocation": {
                       "type": [
