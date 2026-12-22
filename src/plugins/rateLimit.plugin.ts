@@ -2,7 +2,7 @@ import fastifyRateLimit from "@fastify/rate-limit";
 import fp from "fastify-plugin";
 import type { FastifyInstance } from "fastify";
 import type { FastifyRequest } from "fastify";
-import { createRedisConnection } from "../lib/queue/connection.js";
+import { createBoundedRedisConnection } from "../lib/queue/connection.js";
 import {
   RATE_LIMIT_TIERS,
   authClassOf,
@@ -197,11 +197,15 @@ export default fp(async function rateLimitPlugin(fastify: FastifyInstance) {
   });
 
   if (useRedis) {
-    const redis = createRedisConnection();
+    // Bounded, and a store that cannot answer does not limit (F-326): without
+    // both, a Redis that is away holds EVERY request at the limiter, the
+    // readiness probe that reports the outage among them.
+    const redis = createBoundedRedisConnection();
+    redis.on("error", () => {});
     fastify.addHook("onClose", async () => {
-      await redis.quit();
+      await redis.quit().catch(() => redis.disconnect());
     });
-    await fastify.register(fastifyRateLimit, { ...sharedOptions, max, redis });
+    await fastify.register(fastifyRateLimit, { ...sharedOptions, max, redis, skipOnError: true });
   } else {
     await fastify.register(fastifyRateLimit, { ...sharedOptions, max });
   }
