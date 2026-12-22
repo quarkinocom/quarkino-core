@@ -37,7 +37,11 @@ export async function postField(
   reply: FastifyReply,
 ) {
   return reply.code(201).send({
-    field: await createField(request.body, adminAccess(request.adminUser!, "forms.create")),
+    field: await createField(
+      request.body,
+      adminAccess(request.adminUser!, "forms.create"),
+      request.adminUser!.id,
+    ),
   });
 }
 
@@ -66,6 +70,7 @@ export async function patchField(
       request.params.id,
       request.body,
       adminAccess(request.adminUser!, "forms.edit"),
+      request.adminUser!.id,
     ),
   });
 }
@@ -74,7 +79,11 @@ export async function deleteFieldById(
   request: FastifyRequest<{ Params: { id: string } }>,
   reply: FastifyReply,
 ) {
-  await removeField(request.params.id, adminAccess(request.adminUser!, "forms.destroy"));
+  await removeField(
+    request.params.id,
+    adminAccess(request.adminUser!, "forms.destroy"),
+    request.adminUser!.id,
+  );
   return reply.code(204).send();
 }
 
@@ -94,7 +103,13 @@ export async function postForm(
 ) {
   return reply
     .code(201)
-    .send({ form: await createNewForm(request.body, request.adminUser!.organization.id) });
+    .send({
+      form: await createNewForm(
+        request.body,
+        request.adminUser!.organization.id,
+        request.adminUser!.id,
+      ),
+    });
 }
 
 export async function getFormById(
@@ -111,7 +126,12 @@ export async function patchForm(
   reply: FastifyReply,
 ) {
   return reply.code(200).send({
-    form: await editForm(request.params.id, request.body, request.adminUser!.organization.id),
+    form: await editForm(
+      request.params.id,
+      request.body,
+      request.adminUser!.organization.id,
+      request.adminUser!.id,
+    ),
   });
 }
 
@@ -119,6 +139,6 @@ export async function deleteFormById(
   request: FastifyRequest<{ Params: { id: string } }>,
   reply: FastifyReply,
 ) {
-  await removeForm(request.params.id, request.adminUser!.organization.id);
+  await removeForm(request.params.id, request.adminUser!.organization.id, request.adminUser!.id);
   return reply.code(204).send();
 }
