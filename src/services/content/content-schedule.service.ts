@@ -73,10 +73,14 @@ function refusalText(err: unknown): string {
     string,
     Record<string, string | number>
   >;
-  const reasons = Object.entries(fields).map(
-    ([field, key]) =>
-      `${field}: ${resolveMessage(key, "en", { fallback: key, params: { ...err.messageParams, ...fieldParams[field] } })}`,
-  );
+  const reasons = Object.entries(fields)
+    .map(([field, key]) =>
+      resolveMessage(key, "en", {
+        fallback: key,
+        params: { ...err.messageParams, ...fieldParams[field] },
+      }),
+    )
+    .filter((text) => !head.includes(text));
   return reasons.length > 0 ? `${head} ${reasons.join(" ")}` : head;
 }
 

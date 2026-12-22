@@ -28,7 +28,7 @@ beforeEach(async () => {
   await bustFeatureStatesCache();
 });
 
-describe("GET /content/{typeKey}/{slug}/specs and /admin/entries/{id}/specs — F-400: the specs feature gates them", () => {
+describe("GET /content/{typeKey}/{slug}/specs — F-400: the specs feature gates it, the compare read and the admin routes", () => {
   it("🔴 F-400: with the feature off the four spec calls are 404; on, the sheet answers", async () => {
     const admin = await asAdmin(app);
     const type = await pageType();

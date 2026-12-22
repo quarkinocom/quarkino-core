@@ -270,7 +270,10 @@ export async function linkAsSisters(
   } catch (error) {
     // Two links, or a link and a new sister, that met in one language at once (F-402).
     if (isUniqueViolationOn(error, GROUP_LOCALE_INDEX)) {
-      throw new ConflictError({ messageKey: "entry.translation_locale_exists" });
+      throw new ConflictError({
+        messageKey: "entry.translation_locale_exists",
+        params: { locale: b.locale },
+      });
     }
     throw error;
   }

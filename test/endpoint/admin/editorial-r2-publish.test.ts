@@ -26,7 +26,9 @@ beforeEach(async () => resetDatabase());
 
 describe("POST /admin/entries/{id}/publish — F-615: the 400 it answers is declared", () => {
   it("F-615: the published contract lists 400 for the publish route", async () => {
-    const doc = app.swagger() as { paths: Record<string, Record<string, { responses: object }>> };
+    const doc = app.swagger() as unknown as {
+      paths: Record<string, Record<string, { responses: object }>>;
+    };
     expect(Object.keys(doc.paths["/admin/entries/{id}/publish"]!.post!.responses)).toContain("400");
   });
 });
@@ -54,5 +56,9 @@ describe("POST /admin/entries/{id}/publish — F-616: a refused reference is a m
     const fa = await publish("fa");
     expect(fa.json().error.details.fields.target).toContain("Unfinished hub");
     expect(fa.json().error.details.fields.target).not.toContain("Not published");
+    // Nothing was published by either refusal.
+    expect((await prisma.entry.findUniqueOrThrow({ where: { id: entry.id } })).status).toBe(
+      "DRAFT",
+    );
   });
 });

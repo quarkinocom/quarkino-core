@@ -270,6 +270,10 @@ const SILENT_WRITES: Readonly<Record<string, string>> = {
 
 /** A write that busts one cache and is entitled not to bust another. */
 const PARTIAL_BUSTS: Readonly<Record<string, string>> = {
+  "src/services/ugc/ugc-post.service.ts::createPost":
+    "writes the post and the attachment rows of its own file, and drops the composed pages " +
+    "that show the post. An attachment of a post is not an icon of any menu item, so the menu " +
+    "cache that embeds `Asset` holds nothing this write changes.",
   "src/services/order/workflow/workflow.service.ts::bumpWorkflowVersion":
     "writes the workflow's revision number, a Setting of its own key, and drops the workflow " +
     "cache that reads it. It is not in the `locales` group, and no content type's sale rules " +
@@ -302,6 +306,9 @@ const PAGE_BUST =
   /\b(bustPageDependency|bustContentPagesForEntry|bustByDependency|hardBustByDependency|bustAllAudiences|markStale|bustKernelInput|bustDependency|invalidateSetting|refreshSpecForm)\s*\(/;
 
 const SILENT_OF_PAGE: Readonly<Record<string, string>> = {
+  "src/services/ugc/ugc-post.service.ts::editOwnPost":
+    "only a post still awaiting moderation can be edited by its author, and no page shows a post " +
+    "that is not approved",
   "src/services/content/field-set.service.ts::createFieldSetForAdmin":
     "a set that did not exist is attached to no definition, so no page was assembled from it",
   "src/services/content/field-set.service.ts::deleteFieldSetForAdmin":
