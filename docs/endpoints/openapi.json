@@ -153934,7 +153934,6 @@
         "tags": [
           "health"
         ],
-        "x-rate-limit-exempt": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },

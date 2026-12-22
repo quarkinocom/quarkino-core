@@ -189,7 +189,13 @@ export default fp(async function rateLimitPlugin(fastify: FastifyInstance) {
     const limit = effectiveLimit(tier, bespoke, max);
     routeOptions.config = {
       ...(routeOptions.config as Record<string, unknown> | undefined),
-      rateLimit: { ...limit, keyGenerator: keyGeneratorFor(tier.keyBy) },
+      rateLimit: {
+        ...limit,
+        keyGenerator: keyGeneratorFor(tier.keyBy),
+        // Liveness is not a door: it must not turn "Redis is away" into a restart
+        // loop. Every other limited route fails closed (F-326).
+        ...(routeOptions.url === "/health" ? { skipOnError: true } : {}),
+      },
     };
 
     // Copied onto the operation exactly as `x-permission` is (#538), so the
