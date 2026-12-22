@@ -154,6 +154,15 @@ block for the API's name passes every request to `http://127.0.0.1:4000` with th
 makes the API read the client's address from them. `certbot --nginx -d <api-domain>` issues the
 certificate and installs its renewal; the domain's A record must point at the host first.
 
+`TRUST_PROXY` also takes a comma-separated list of addresses or CIDRs (`TRUST_PROXY=10.0.0.5,172.16.0.0/12`):
+`X-Forwarded-For` is then believed only from a peer in the list, which is what an API called by the
+admin panel's own server needs, so that the per-IP limits, the lockout and the sign-in log see the
+operator's address and not the panel server's. `true` trusts every hop, `false` none.
+
+The admin password-reset link lands on the panel. It is built from `ADMIN_APP_URL` when that is set
+(the panel's public address, for a panel served from another origin) and from `PUBLIC_APP_URL`
+otherwise.
+
 To publish the API without a proxy, set `QUARKINO_BIND_ADDRESS` and `QUARKINO_HTTP_PORT`, and set
 `TRUST_PROXY=false`.
 

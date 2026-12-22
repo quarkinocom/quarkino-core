@@ -29,12 +29,13 @@ export const envSchema = {
       type: "string",
       default: "info",
     },
-    // Set true when running behind a reverse proxy (staging/prod), so
-    // `request.ip` reflects the real client via X-Forwarded-For — required for
-    // correct per-IP rate limiting.
+    // Behind a reverse proxy (staging/prod), `request.ip` must be the real
+    // client via X-Forwarded-For — required for correct per-IP rate limiting.
+    // `true` trusts every hop, `false` none, and a comma-separated list of
+    // addresses or CIDRs trusts only those (see `config/trust-proxy.ts`).
     TRUST_PROXY: {
-      type: "boolean",
-      default: false,
+      type: "string",
+      default: "false",
     },
     // Whether to expose the Swagger UI at /docs. On by default (dev/staging);
     // set false to hide the docs in production.
@@ -101,6 +102,11 @@ export const envSchema = {
     // Public base URL of THIS API, used to build links emailed to users
     // (e.g. the newsletter double-opt-in confirmation link).
     PUBLIC_APP_URL: { type: "string", default: "http://localhost:4000" },
+
+    // Public base URL of the admin panel, where the password-reset link lands.
+    // Unset: the link is built from PUBLIC_APP_URL, as when the panel is served
+    // by the same origin as the API.
+    ADMIN_APP_URL: { type: "string" },
 
     // Public base URL of the storefront (frontend). The newsletter confirm
     // endpoint redirects here after processing, so the shopper lands on a
@@ -196,7 +202,7 @@ export interface EnvConfig {
   NODE_ENV: "development" | "test" | "production";
   PORT: number;
   LOG_LEVEL: string;
-  TRUST_PROXY: boolean;
+  TRUST_PROXY: string;
   DOCS_ENABLED: boolean;
   EXPOSE_VERSION: boolean;
   METRICS_TOKEN?: string;
@@ -215,6 +221,7 @@ export interface EnvConfig {
   CORS_ORIGIN: string;
 
   PUBLIC_APP_URL: string;
+  ADMIN_APP_URL?: string;
   PUBLIC_WEB_URL: string;
   EMAIL_REPLY_TO: string;
 
