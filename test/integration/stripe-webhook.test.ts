@@ -181,6 +181,38 @@ describe("stripe webhook (T6.6)", () => {
     );
   });
 
+  it("F-489 (already true since F-113): every code on the order is counted as used, not only the first", async () => {
+    const first = await makeCoupon({ data: { code: "ONE", rules: [], timesUsed: 0 } });
+    const second = await makeCoupon({ data: { code: "TWO", rules: [], timesUsed: 0 } });
+    const { order } = await pendingOrder({ couponCode: first.code });
+    for (const coupon of [first, second]) {
+      await prisma.couponRedemption.create({
+        data: {
+          couponId: coupon.id,
+          rulebookId: coupon.rulebookId,
+          orderId: order.id,
+          status: "HELD",
+        },
+      });
+    }
+    const evt = {
+      ...succeeded(),
+      data: {
+        object: {
+          id: "pi_two_codes",
+          metadata: { orderId: order.id },
+          amount_received: 120000,
+          currency: "eur",
+        },
+      },
+    };
+    expect((await post(app, evt)).statusCode).toBe(200);
+    const used = async (id: string) =>
+      (await prisma.coupon.findUniqueOrThrow({ where: { id } })).timesUsed;
+    expect(await used(first.id)).toBe(1);
+    expect(await used(second.id), "the second stacked code still shows 0").toBe(1);
+  });
+
   it("is idempotent — replaying the same event doesn't double-process", async () => {
     const { order } = await pendingOrder();
     const evt = {
