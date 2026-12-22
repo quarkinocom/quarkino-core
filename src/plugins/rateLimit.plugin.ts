@@ -203,7 +203,7 @@ export default fp(async function rateLimitPlugin(fastify: FastifyInstance) {
     const redis = createBoundedRedisConnection();
     redis.on("error", () => {});
     fastify.addHook("onClose", async () => {
-      await redis.quit().catch(() => redis.disconnect());
+      await redis.quit().catch(() => undefined);
     });
     await fastify.register(fastifyRateLimit, { ...sharedOptions, max, redis, skipOnError: true });
   } else {

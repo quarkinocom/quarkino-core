@@ -29,7 +29,7 @@ vi.mock("../../../src/lib/queue/queues.js", async (importOriginal) => {
 
 const { buildApp } = await import("../../../src/app.js");
 const { asDeveloper } = await import("../../helpers/actors.js");
-const { resetDatabase } = await import("../../helpers/db.js");
+const { prisma, resetDatabase } = await import("../../helpers/db.js");
 const { linkCheckQueue: queue } = await import("../../../src/lib/queue/queues.js");
 
 let app: FastifyInstance;
@@ -76,6 +76,8 @@ describe("POST /admin/system/queues/{queue}/failed/{id}/retry — F-329: Redis d
     if (res === "hung") return;
     expect(res.statusCode).toBe(503);
     expect(res.json().error.key).toBe("system.queues_unavailable");
+    // Nothing was retried, so nothing is on the audit trail.
+    expect(await prisma.auditLog.count({ where: { action: "queue.job_retried" } })).toBe(0);
     expect(ms).toBeLessThan(5000);
   }, 15_000);
 });
