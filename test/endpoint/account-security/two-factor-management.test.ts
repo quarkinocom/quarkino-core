@@ -280,6 +280,31 @@ describe("POST /me/security/2fa/recovery-codes/regenerate — replace the recove
     expect(hashes.has(hashRecoveryCode(recoveryCodes[0]!)), "the old set must survive").toBe(true);
   });
 
+  it("S2b 200 — a passkey-only account regenerates with one of its recovery codes (#856)", async () => {
+    // No TOTP secret, so the only proof such an account can type is a recovery
+    // code. It was refused with `security.2fa_not_enabled` before the repair.
+    const user = await asUser(app);
+    await prisma.webAuthnCredential.create({
+      data: {
+        userId: user.id,
+        credentialId: "cred-regen",
+        publicKey: Buffer.from([4, 5]).toString("base64"),
+      },
+    });
+    const { plain, hashes } = generateRecoveryCodes();
+    await prisma.recoveryCode.createMany({
+      data: hashes.map((codeHash) => ({ userId: user.id, codeHash })),
+    });
+
+    const res = await regenerate(user.cookie, { code: plain[0]! });
+    expect(res.statusCode).toBe(200);
+    const fresh = (res.json() as { recoveryCodes: string[] }).recoveryCodes;
+    expect(fresh.length).toBeGreaterThan(0);
+    const stored = await prisma.recoveryCode.findMany({ where: { userId: user.id } });
+    expect(stored).toHaveLength(fresh.length);
+    expect(stored.some((r) => r.codeHash === hashRecoveryCode(plain[0]!))).toBe(false);
+  });
+
   it("S5 400 — an account with no 2FA cannot regenerate codes it never had", async () => {
     const user = await asUser(app);
     expectError(await regenerate(user.cookie, { code: "123456" }), 400);

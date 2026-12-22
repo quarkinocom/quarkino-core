@@ -11,7 +11,7 @@ settings:
   - security_lockout_minutes
   - pow_after_failures
 i18n: n/a
-notes: "🔴 #841 — raises a proof-of-work challenge the request schema will not accept the answer to"
+notes: "the proof-of-work challenge it raises can be answered: the body takes powPrefix, powSolution and captchaToken (#841, repaired)"
 perf:
   notBenchable: "argon2 by design, plus a per-IP ceiling of 10/10min and a per-(identifier,IP) gate at 3 failures"
 ---
@@ -48,18 +48,16 @@ object reaches the wire.
 The endpoint is **off by default** because turning it on gives every existing instance a second way
 into every customer account on upgrade, which is a security change wearing a feature's clothes.
 
-## The defect this bundle found here
+## The anti-automation challenge can be answered (#841, repaired)
 
-🔴 **#841 — the anti-automation challenge cannot be answered.** The gate fires at three recent
-failures for an (identifier, IP) pair and returns `challengeRequired`. The controller never forwards
-`powPrefix`/`powSolution`/`captchaToken`, and `passwordLoginBodySchema` is
-`additionalProperties: false`, so sending them is a 400. **Three wrong guesses from one address
-disable the correct password for the fifteen-minute window**, and anyone who knows an identifier can
-hold it there from a shared address. The admin sign-in declares all three fields and passes them; this
-is the same service with the door left off. S8 proves the challenge is raised, S9 is the failing
-scenario and is `skip`ped.
+The gate fires at three recent failures for an (identifier, IP) pair and returns `challengeRequired`.
+`passwordLoginBodySchema` takes `powPrefix`, `powSolution` and `captchaToken` (bounded strings, in
+`src/models/auth/auth.schemas.ts`), and the controller forwards them as the admin sign-in does, so a
+person who solves the puzzle gets in with the correct password. S9 solves it and asserts a session.
+Before the repair the body was closed to those fields (a 400) and three wrong guesses disabled the
+correct password for the fifteen-minute window.
 
-Its side effect is worth knowing on its own: the gate returns **before** the password is checked, so
+A side effect is worth knowing on its own: the gate returns **before** the password is checked, so
 no further failure is recorded. Recent failures stay pinned at 3 and the soft lockout's threshold of
 5 is unreachable through this endpoint. That is why S7 seeds `LoginAttempt` rows rather than driving
 the request — the two rules are separate, and a test that tried to reach the lockout by repeating the
@@ -83,8 +81,8 @@ Worth stating once, because they are easy to read as one thing and they fire in 
 
 ## The lenses
 
-- **customer** — 🔴 the worst outcome here is #841's: a correct password, refused, with a challenge
-  the screen cannot render. There is nothing in the response that says "wait fifteen minutes".
+- **customer** — the worst outcome here would be a correct password refused behind a challenge the
+  screen cannot answer; S9 holds that the answer is accepted.
 - **ux** — the three-faced 200 is the flow's whole difficulty. Claim "the second-factor branch should
   be a different status" — **dismissed**: it matches how the admin login has always answered, and
   changing it would break the panel. Recorded so the next reader does not re-derive it.
@@ -108,7 +106,7 @@ Worth stating once, because they are easy to read as one thing and they fire in 
 | S6  | 11 correct sign-ins from one address in the window              | the eleventh is 429 in the standard envelope                                                                                                             | ratelimit                  |
 | S7  | 🔴 five seeded recent failures, then the **correct** password   | 401, no session, and a `LoginAttempt` with `failureReason: locked`                                                                                       | security · **round-trip**  |
 | S8  | 🔴 three wrong passwords from one address, then the correct one | 200 `{ challengeRequired: true }`, no cookies, and no fourth failure recorded                                                                            | security                   |
-| S9  | 🔴 the challenge answered with `powPrefix`/`powSolution`        | **should** be accepted — **is** 400, the schema is closed (`skip`, #841)                                                                                 | security                   |
+| S9  | 🔴 the challenge answered with `powPrefix`/`powSolution`        | accepted: a wrong solution is refused first, then the right one signs the person in                                                                      | security                   |
 | S10 | any success body                                                | no credential material at any depth                                                                                                                      | pii                        |
 
 **Not applicable:** `unauth`, `forbidden` — the endpoint is the way in; the only refusal that looks

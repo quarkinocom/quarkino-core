@@ -50,13 +50,19 @@ The counts follow from the same map: `created` and `updated` count **distinct te
 rows carrying four distinct terms report four, which is the honest number for a file that repeated
 itself.
 
-## Upsert, so an import is safe to repeat — at a price
+## Upsert, so an import is safe to repeat — and an identical file costs nothing
 
 A term that already exists has its targets **replaced**, not merged: the file is the statement of
-record. Re-importing an identical file therefore changes nothing at all — and still advances the
-revision, because the endpoint cannot tell "this file is the same" from "this file restores what
-someone changed yesterday" without diffing every row against the store. Worth knowing before wiring an
-import into a nightly sync: the sync would invalidate the tenant's translation memory every night.
+record. The service reads the stored `targets` of every term in the file first, and when **no** term is
+new and **none** differs from what is stored (`sameTargets`) it returns `{ created: 0, updated: 0 }`
+before opening the transaction: no row is written, the revision does not move, and no audit row is
+recorded. Re-uploading a file unchanged is what an operator does after a failed import or a browser
+refresh, and it must not cost them the translation memory; a nightly sync of an unchanged file is free
+for the same reason (S11).
+
+The comparison is per file, not per row: one new or changed term makes the whole file a change, the
+transaction applies every row, and the revision advances once. A changed file counts every distinct
+term as `updated` or `created`, including the terms in it that did not change.
 
 ## Scenarios
 
@@ -72,6 +78,7 @@ import into a nightly sync: the sync would invalidate the tenant's translation m
 | S8  | An import into another organisation's context                                | Only that organisation's glossary changes, and the first organisation's revision does not move                   | ownership  |
 | S9  | No cookie; a garbage token; a signed-in customer                             | 401, 401, 403                                                                                                    | unauth     |
 | S10 | An admin whose role does not hold `content:manage`                           | 403, and no rows written                                                                                         | forbidden  |
+| S11 | The same file imported twice                                                 | 200 `{ created: 0, updated: 0 }` the second time, revision unmoved; one changed term makes it a change again     | edge       |
 
 **Not applicable.** `notfound` — an import addresses nothing by id. `conflict` — the upsert is the
 answer to a duplicate, by contract, so there is no 409 to have. `list`, `locale` — the response is two

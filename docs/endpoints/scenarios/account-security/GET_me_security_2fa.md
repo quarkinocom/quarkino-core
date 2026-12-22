@@ -8,7 +8,7 @@ dependsOn:
 settings:
   - two_factor_policy
 i18n: n/a
-notes: "🔴 #857 — answers enabled:false for an account protected by a passkey"
+notes: "enabled stays the TOTP fact; hasSecondFactor and passkeys.count answer for a passkey (#857, repaired)"
 ---
 
 # GET /me/security/2fa — scenarios
@@ -20,7 +20,7 @@ notes: "🔴 #857 — answers enabled:false for an account protected by a passke
 
 ## What this endpoint is for, and the thing a status code does not describe
 
-It is the security screen's whole model of the account, in three fields, and the interesting one is
+It is the security screen's whole model of the account, in five fields (`enabled`, `enabledAt`, `recoveryCodesRemaining`, `hasSecondFactor`, `passkeys.count`), and the interesting one is
 `recoveryCodesRemaining` — **remaining**, not issued. A count that reported the size of the set handed
 out at enrolment would say ten forever and be wrong precisely when somebody is deciding whether to
 regenerate. S3 asserts it follows the rows by marking one used. It is the count of unused rows whichever factor the account has: a passkey-only account holds codes too (F-574).
@@ -28,25 +28,18 @@ regenerate. S3 asserts it follows the rows by marking one used. It is the count 
 The endpoint is a read and writes nothing, so `round-trip` does not apply; what takes its place is
 that every number here is derived from rows rather than from a column that could drift.
 
-## 🔴 The defect: two functions disagree about what a second factor is
+## Two questions, two fields (#857, repaired)
 
-|                                                                     | Counts a passkey? |
-| ------------------------------------------------------------------- | ----------------- |
-| `getTwoFactorStatus` — `Boolean(user.twoFactorEnabledAt)`           | **no**            |
-| `userRequiresSecondFactor` — TOTP **or** `userHasWebAuthn(user.id)` | **yes**           |
+`enabled`, `enabledAt` and `recoveryCodesRemaining` are TOTP facts and keep their meaning. The login
+flow asks a wider question — `userRequiresSecondFactor`, TOTP **or** a passkey — and the answer is
+`hasSecondFactor`, which calls that same function so the screen and the sign-in cannot disagree again
+(S9 of the test compares them for every account shape). `passkeys.count` says how many keys the
+account holds. An account with a passkey and no TOTP therefore reports `enabled: false`,
+`hasSecondFactor: true`, `passkeys.count ≥ 1`.
 
-The second is what the login flow uses. So an account with a passkey and no TOTP is challenged at
-every sign-in while this endpoint tells it two-factor is off — **#857**. S8 is the failing scenario
-and is `skip`ped.
-
-The fix is a response shape rather than a boolean: `enabled` cannot describe an account with a
-passkey and no TOTP, and overloading it would then misreport `enabledAt` and
-`recoveryCodesRemaining`, which are TOTP facts. That makes it a contract change wanting
-`breaking-change` handling.
-
-**#856 is the same confusion with teeth** — those accounts also have no recovery codes and no way to
-mint any, so losing the device ends the account. Named here because a reader who fixes the display
-should know the display is the smaller half.
+That account also holds recovery codes, issued at its first passkey, and `recoveryCodesRemaining`
+counts them (F-574); it can mint a new set with `POST /me/security/2fa/recovery-codes/regenerate`
+(#856, repaired).
 
 ## The lenses
 
@@ -62,16 +55,17 @@ should know the display is the smaller half.
   which is why nothing here refuses anything.
 - **operator** — no admin surface; an operator reads another account's status through `/admin/users`.
 
-| #   | Given / When                                   | Then                                                                           | Class     |
-| --- | ---------------------------------------------- | ------------------------------------------------------------------------------ | --------- |
-| S1  | an account with nothing enrolled               | 200 `{ enabled: false, enabledAt: null, recoveryCodesRemaining: 0 }`           | happy 200 |
-| S2  | a _different_ input: a TOTP account with codes | 200 with `enabled: true`, the stored `enabledAt`, and the code count           | happy 200 |
-| S3  | one recovery code marked used                  | the count drops by one — it follows the rows, not the enable event             | happy 200 |
-| S4  | no credentials                                 | 401 `UNAUTHORIZED`                                                             | unauth    |
-| S5  | a garbage token                                | 401 `UNAUTHORIZED`                                                             | unauth    |
-| S6  | 🔴 any success body                            | no credential material at any depth, and **exactly** the three documented keys | pii       |
-| S7  | 🔴 two accounts, one enrolled and one not      | each sees only its own answer                                                  | ownership |
-| S8  | 🔴 an account holding a passkey and no TOTP    | **should** report a second factor — **is** `enabled: false` (`skip`, #857)     | security  |
+| #   | Given / When                                   | Then                                                                                                                 | Class     |
+| --- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | --------- |
+| S1  | an account with nothing enrolled               | 200 `{ enabled: false, enabledAt: null, recoveryCodesRemaining: 0, hasSecondFactor: false, passkeys: { count: 0 } }` | happy 200 |
+| S2  | a _different_ input: a TOTP account with codes | 200 with `enabled: true`, the stored `enabledAt`, and the code count                                                 | happy 200 |
+| S3  | one recovery code marked used                  | the count drops by one — it follows the rows, not the enable event                                                   | happy 200 |
+| S4  | no credentials                                 | 401 `UNAUTHORIZED`                                                                                                   | unauth    |
+| S5  | a garbage token                                | 401 `UNAUTHORIZED`                                                                                                   | unauth    |
+| S6  | 🔴 any success body                            | no credential material at any depth, and **exactly** the documented keys                                             | pii       |
+| S7  | 🔴 two accounts, one enrolled and one not      | each sees only its own answer                                                                                        | ownership |
+| S8  | 🔴 an account holding a passkey and no TOTP    | 200 `enabled: false` (no TOTP), `hasSecondFactor: true`, `passkeys.count: 1`                                         | security  |
+| S9  | 🔴 a no-factor, a passkey and a TOTP account   | `hasSecondFactor` equals `userRequiresSecondFactor` for each                                                         | security  |
 
 **Not applicable:** `forbidden` — no capability is involved; everyone may read their own status, so
 there is no actor who is authenticated and refused. `notfound` — no id or slug. `validation`,

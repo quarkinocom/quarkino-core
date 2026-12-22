@@ -448,8 +448,10 @@ export const COMMERCE_MODELS: readonly ModelDeclaration[] = Object.freeze([
     // Owner-confirmed 2026-08-26. An order and its payment are an accounting
     // record the instance is required to keep, and the right to erasure does not
     // reach a record another law compels. What makes that lawful rather than
-    // convenient is that the retained rows stop naming the person: the `User`
-    // scrub (`src/services/privacy/personal-data.ts`) empties the identity, and `actor.ts` renders the tombstone.
+    // convenient is that the ACCOUNT stops being the person: the `User` scrub
+    // (`src/services/privacy/personal-data.ts`) empties the identity, and `actor.ts`
+    // renders the tombstone. The order row keeps its own contact snapshot (email,
+    // delivery address, recipient's name): an invoice has to say whom it was for.
     personalData: {
       holds: "personal",
       link: { by: "column", via: "userId", and: "email" },

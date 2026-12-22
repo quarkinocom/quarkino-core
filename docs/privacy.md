@@ -72,9 +72,12 @@ label and a date, never the key material.
 Owner-confirmed 2026-08-26: **orders, payments, the wallet ledger and the audit log are retained**.
 An invoice is an accounting record the instance is legally required to keep, and the right to erasure
 does not reach a record another law compels. What makes that lawful rather than merely convenient is
-that the retained rows stop naming the person — the account row is scrubbed to a tombstone and
-`src/services/actor/actor.ts` renders it as one, so the order survives without an identity attached
-to it.
+that the person's **account** stops being theirs: the account row is scrubbed to a tombstone and
+`src/services/actor/actor.ts` renders it as one, so the order points at a tombstone and not at a living account.
+The order row itself is kept whole, as the invoice it is: the buyer's email, the delivery address and
+the recipient's name stay on it, because an invoice that did not say whom it was issued to, and where
+it went, would not be one. Retained does not mean anonymous: what is scrubbed is the account, and
+what stays on the order is what the record needs to be a record.
 
 `LoginAttempt` is retained for a different reason and it is worth stating plainly: it is the record
 of who tried to get in. Deleting it on request would let somebody erase the evidence of an attack on

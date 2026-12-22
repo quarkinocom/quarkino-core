@@ -9,7 +9,7 @@ dependsOn:
   - "POST /admin/auth/login"
 settings: []
 i18n: n/a
-notes: "🔴 #838 — the challenge is reusable for its whole 5-minute TTL"
+notes: "a challenge is single-use — its id is spent once the factor verified (#838, repaired)"
 perf:
   notBenchable: "every request needs a freshly minted challenge and an unused second factor, so a load test would measure fixture generation"
 ---
@@ -45,17 +45,21 @@ Three properties are doing the real work and none of them is visible in a status
    this bundle. The second matters because a live session redeeming a challenge would mean a factor
    nobody presented.
 
-## The defect this bundle found here
+## A challenge is single-use (#838, repaired)
 
-🔴 **#838 — a challenge is not single-use.** `mintTwoFactorChallenge` signs `{ userId, purpose, ctx }`
-with a 5-minute TTL and no `jti`; nothing marks it spent. One challenge redeemed twice with two
-different second factors yields two sessions and **two live refresh-token chains for one login
-attempt**, only one of which the client is holding. S14 is the failing scenario, `skip`ped.
+`mintTwoFactorChallenge` signs `{ userId, purpose, ctx, jti }` with a 5-minute TTL. After the second
+factor has verified, and before any session exists, the service spends the `jti` (`spendChallenge`, a
+Redis marker living as long as the token). A second redemption of the same challenge — even with a
+different, valid factor — is the same generic 401 and records a `challenge_reused` attempt, so one
+login attempt leaves exactly one refresh-token chain. S14 is that scenario.
 
-This is also the honest answer to the bundle's AC4, which asks that a challenge "belonging to a
-different login attempt" be refused: as built it cannot, because a challenge carries no attempt
-identity at all. What _is_ enforced, and is asserted, is that it cannot belong to a different
-**account**.
+The spend comes **after** the factor check on purpose: a mistyped code must not burn a challenge the
+person is still using. A challenge minted before the `jti` existed has none and stays valid for its
+remaining TTL, so the deploy did not sign anyone out mid-login.
+
+A challenge still carries no identity of a login _attempt_, only of an **account** and a token id, so
+the bundle's AC4 ("a challenge belonging to a different attempt") is met by the spend: a spent id is
+refused whichever attempt it came from. S9 asserts it cannot belong to a different account.
 
 ## The lenses
 
@@ -88,12 +92,12 @@ identity at all. What _is_ enforced, and is asserted, is that it cannot belong t
 | S11 | a disabled account redeeming a challenge it was issued                        | 401; no session                                                                                                                                           | security                   |
 | S12 | a wrong code vs a bad challenge                                               | byte-identical bodies — one generic refusal                                                                                                               | security                   |
 | S13 | any success body                                                              | `{ authenticated: true }` exactly; no credential material at any depth                                                                                    | pii                        |
-| S14 | 🔴 the same challenge redeemed twice, with two different factors              | **should** be 401 and one live chain — **is** two sessions (`skip`, #838)                                                                                 | security                   |
+| S14 | 🔴 the same challenge redeemed twice, with two different factors              | the second use is 401 and exactly one live refresh-token chain remains                                                                                    | security                   |
 
 **Not applicable:** `unauth` in its usual sense — the challenge _is_ the credential, and S5/S8 are
 that class under another name. `forbidden` — no capability is involved; a second factor is not a
 permission. `notfound` — no id or slug, and an unknown subject is a 401 rather than a 404 on purpose.
-`conflict` — the double-submit case is S14, which is the defect. `list`, `locale`, `feature-gate` —
+`conflict` — the double-submit case is S14. `list`, `locale`, `feature-gate` —
 no collection, no translatable content, no flag. `ratelimit` — the per-IP ceiling of 10/10min is
 real; it is not asserted here because the bound that actually protects this endpoint is the (email,
 IP) soft lockout, which `test/endpoint/auth/admin-login.test.ts` exercises against the same shared

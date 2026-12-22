@@ -39,10 +39,9 @@ means anything — by driving a real sign-in on both sides of the delete:
 single-factor and the one-time code alone is enough. A row count would have proved the removal and
 said nothing about the consequence, which is the whole question.
 
-**The danger AC4 imagined is not where the danger is.** The unrecoverable case is the _opposite_
-one — an account that still **has** its only passkey and has lost the device. It has no recovery
-codes, cannot be issued any, and cannot present one at login. That is **#856**, and this endpoint is
-the door it cannot reach: removing the passkey would fix everything, and it needs a session to do it.
+**The danger AC4 imagined is not where the danger was.** The unrecoverable case was the _opposite_
+one — an account that still **has** its only passkey and has lost the device. It now holds recovery
+codes (issued at its first passkey), can present one at login and can mint a new set (#856, repaired).
 
 ## The lenses
 

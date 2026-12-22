@@ -166,7 +166,7 @@ async function answerForPath(raw: string, context: CanonicalContext): Promise<Ca
 
   const redirect = await resolveRedirect(requestedPath);
   // An EXTERNAL redirect leaves our address space, so there is nothing of ours
-  // to be canonical. Refusing is more honest than answering about the path the
+  // to be canonical. A 404 is more honest than answering about the path the
   // visitor never reaches.
   const target = redirect ? normalisePath(redirect.target) : requestedPath;
   if (!target) throw new NotFoundError({ messageKey: "content.not_found" });

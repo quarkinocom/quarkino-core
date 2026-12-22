@@ -39,8 +39,8 @@ rather than the set.
 - **round-trip** — a read.
 - **conflict**, **feature-gate**, **ratelimit**, **list**, **pii** — no create, no flag, no limiter,
   not a collection, no user.
-- **locale** — nothing localizes a form's own name (#886); group and key labels are localized on the
-  public read, not here.
+- **locale** — the editor's detail read shows the base name and description; a form's translated name
+  is served by the public spec sheet (#886, repaired), as group and key labels are, and not here.
 
 ## Scenarios
 

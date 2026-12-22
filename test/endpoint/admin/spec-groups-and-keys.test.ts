@@ -1696,7 +1696,8 @@ describe("PUT /admin/spec-forms/{id}/groups/{groupId}/translations/{locale} — 
     );
 
     // The response is the row as it was loaded BEFORE the write, so it carries
-    // the base name — and `keys: []` (#912). A round trip read from it would
+    // the base name and the section's real keys (F-608; this group has none, so
+    // `[]` is the true answer here). A round trip read from it would
     // conclude nothing had happened.
     expect(res.json().group.name).toBe("Main");
     expect(res.json().group.keys).toEqual([]);
