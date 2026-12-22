@@ -59,7 +59,7 @@ function countRead(request: FastifyRequest, entry: { id: string; locale: string 
 }
 
 export async function getSingleton(
-  request: FastifyRequest<{ Params: { key: string } }>,
+  request: FastifyRequest<{ Params: { key: string }; Querystring: { locale?: string } }>,
   reply: FastifyReply,
 ) {
   const { PUBLIC_APP_URL } = request.server.config;
@@ -72,8 +72,9 @@ export async function getSingleton(
         PUBLIC_APP_URL,
         PUBLIC_WEB_URL,
         null,
-        null,
+        request.authUserId ?? null,
         storefrontReadScope(request),
+        await resolveRequestLocale(request),
       ),
     );
 }
@@ -147,6 +148,9 @@ export async function getPage(
     request.authUserId ?? null,
     storefrontReadScope(request),
   );
+  // The composed page is a read like the entry's own: it counts, so a storefront built on it
+  // has views and a trending list (F-393).
+  if (page.entry) countRead(request, page.entry);
 
   const etag = etagOf(JSON.stringify(page));
   reply.header("etag", etag);
@@ -262,7 +266,7 @@ export async function getSpecsCompare(
 export async function getPreview(
   request: FastifyRequest<{
     Params: { typeKey: string; slug: string };
-    Querystring: { token?: string; locale?: string };
+    Querystring: { token?: string; locale?: string; at?: string };
   }>,
   reply: FastifyReply,
 ) {
@@ -273,7 +277,7 @@ export async function getPreview(
     typeKey,
     slug,
     request.query.token,
-    { locale: request.query.locale },
+    { locale: request.query.locale, ...(request.query.at ? { at: new Date(request.query.at) } : {}) },
     PUBLIC_APP_URL,
     PUBLIC_WEB_URL,
   );

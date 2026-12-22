@@ -108,7 +108,7 @@ export default function contentRoutes(fastify: FastifyInstance) {
     done(null, payload);
   });
 
-  fastify.get<{ Params: { key: string } }>(
+  fastify.get<{ Params: { key: string }; Querystring: { locale?: string } }>(
     "/singletons/:key",
     {
       schema: {
@@ -116,7 +116,8 @@ export default function contentRoutes(fastify: FastifyInstance) {
         summary: "Get a singleton's published content (e.g. header, footer)",
         operationId: "getContentSingleton",
         params: singletonKeyParamsSchema,
-        response: { 200: publicEntrySchema, 404: errorRef },
+        querystring: publicEntryQuerySchema,
+        response: { 200: publicEntrySchema, 400: errorRef, 404: errorRef },
       },
     },
     getSingleton,
@@ -370,7 +371,7 @@ export default function contentRoutes(fastify: FastifyInstance) {
 
   fastify.get<{
     Params: { typeKey: string; slug: string };
-    Querystring: { token?: string; locale?: string };
+    Querystring: { token?: string; locale?: string; at?: string };
   }>(
     "/:typeKey/:slug/preview",
     {
@@ -385,7 +386,12 @@ export default function contentRoutes(fastify: FastifyInstance) {
           // unbounded `locale` exactly as the compare route did, so the census
           // that found the issue undercounted by one — which is why the `_meta`
           // row below is derived from the route file rather than from a list.
-          properties: { token: { type: "string" }, ...publicEntryQuerySchema.properties },
+          properties: {
+            token: { type: "string" },
+            // Show the page as of a later moment: its blocks' schedules are judged then (F-389).
+            at: { type: "string", format: "date-time" },
+            ...publicEntryQuerySchema.properties,
+          },
           additionalProperties: false,
         },
         response: {

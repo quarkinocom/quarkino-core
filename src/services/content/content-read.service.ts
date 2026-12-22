@@ -122,6 +122,18 @@ const NO_ENTITLEMENTS: ResolvedEntitlements = {
   inGrace: false,
 };
 
+/** Holds every entitlement: the reader of a preview, who is shown the page whole (F-389). */
+class EveryKey extends Set<string> {
+  override has(): boolean {
+    return true;
+  }
+}
+const PREVIEW_ENTITLEMENTS: ResolvedEntitlements = {
+  keys: new EveryKey(),
+  graceBoundary: null,
+  inGrace: false,
+};
+
 /** What one entry's mapping must LOAD, worked out before anything is loaded. */
 interface EntryNeeds {
   effective: Record<string, unknown>;
@@ -274,6 +286,8 @@ async function buildPublicEntry(
    * read passes nothing and loads its own, as before.
    */
   page?: PreparedPage,
+  /** The moment the blocks' own schedules are judged at: now, unless a preview asks for another (F-389). */
+  at?: Date,
 ): Promise<PublicEntry> {
   const entryType = await getType(entry.contentTypeId);
   const { effective, targetIds, assetIds } =
@@ -327,7 +341,7 @@ async function buildPublicEntry(
   // `assembleLayout` arranges these same objects and drops any id it was not
   // given, so a hidden container takes its nested rows with it (AC 8) and
   // leaves no hole (AC 4).
-  const now = new Date();
+  const now = at ?? new Date();
   const reader = entitlements ?? NO_ENTITLEMENTS;
 
   // 🔴 AC 8 — a child inside a hidden container is hidden with it.
@@ -714,7 +728,11 @@ export async function getPublishedEntryByUrl(
     organizationId: entry.organizationId,
   });
   if (!isVisible(entry, entitlements)) {
-    throw new NotFoundError({ messageKey: "content.not_found" });
+    // The teaser, as the slug read gives it (F-397).
+    if (gateMode(entry) !== "teaser") {
+      throw new NotFoundError({ messageKey: "content.not_found" });
+    }
+    return buildTeaser(entry, typeLoader(type), baseUrl, await getSeoDefaults(), webUrl);
   }
   const terms = await resolveEntryTerms([entry.id]);
   return buildPublicEntry(
@@ -744,6 +762,8 @@ export async function getEntryForPreview(
   webUrl = "",
   currency: string | null = null,
   userId: string | null = null,
+  /** The moment the page is shown as of: its blocks' schedules are judged then, not now (F-389). */
+  at?: Date,
 ): Promise<PublicEntry> {
   const locale = await localeOrDefault(requestedLocale);
   const type = await findContentTypeByKey(typeKey);
@@ -768,6 +788,10 @@ export async function getEntryForPreview(
   // the token is per-entry and revocable (M46 T46.3c), and it already shows
   // UNPUBLISHED content — so it is a wider grant than any entitlement, granted
   // deliberately, rather than a gate somebody forgot.
+  //
+  // So the page is read with every entitlement (F-389): a block behind a membership, or
+  // waiting for its start, is part of what the editor is about to publish, and a preview
+  // without it previews a different page. `at` shows the page as of a later moment.
   return buildPublicEntry(
     entry,
     typeLoader(type),
@@ -778,6 +802,9 @@ export async function getEntryForPreview(
     await resolveAvailableLocales(entry.translationGroupId),
     { withPrice: true, currency, userId },
     await engagementFor(entry, userId),
+    PREVIEW_ENTITLEMENTS,
+    undefined,
+    at,
   );
 }
 
@@ -793,7 +820,10 @@ export async function getPublishedSingleton(
    * first one anybody published.
    */
   storefront: string | null = null,
+  /** The language asked for: a translated header or footer (F-395). Unset, the instance's own. */
+  requestedLocale?: string,
 ): Promise<PublicEntry> {
+  const locale = await localeOrDefault(requestedLocale);
   const type = await findContentTypeByKey(key);
   if (!type || type.kind !== "SINGLETON") {
     throw new NotFoundError({ messageKey: "content.not_found" });
@@ -803,7 +833,7 @@ export async function getPublishedSingleton(
     status: "PUBLISHED",
     take: 1,
     viewer: PUBLIC_VIEWER,
-    ...(storefront ? { filter: { organizationId: storefront } } : {}),
+    filter: { locale, ...(storefront ? { organizationId: storefront } : {}) },
   });
   const entry = items[0];
   if (!entry) {
