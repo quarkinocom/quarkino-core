@@ -62,12 +62,17 @@ function sign(method: GatewayMethod, text: string): string {
   return Buffer.concat([cipher.update(text, "utf8"), cipher.final()]).toString("base64");
 }
 
-/** `MM/DD/YYYY hh:mm:ss AM`, Tehran time: the form the drivers that work send. */
+/**
+ * `MM/DD/YYYY h:mm:ss am`, Tehran time: PHP's `m/d/Y g:i:s a`, the form the
+ * drivers that work send (the hour unpadded, the meridiem in lower case).
+ * The drivers disagree and Sadad appears to read it leniently; this is the
+ * one most of them agree on.
+ */
 function localDateTime(now: Date): string {
   const t = tehranTime(now);
   const hour24 = Number(t.hour);
-  const hour12 = String(hour24 % 12 === 0 ? 12 : hour24 % 12).padStart(2, "0");
-  return `${t.month}/${t.day}/${t.year} ${hour12}:${t.minute}:${t.second} ${hour24 < 12 ? "AM" : "PM"}`;
+  const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
+  return `${t.month}/${t.day}/${t.year} ${hour12}:${t.minute}:${t.second} ${hour24 < 12 ? "am" : "pm"}`;
 }
 
 const splitRef = (providerRef: string) => {

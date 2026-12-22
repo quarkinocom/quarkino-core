@@ -189,6 +189,22 @@ describe("POST /payments/return/{providerKey} — Behpardakht Mellat, start to r
     expect(await gw.balanceOf(deposit.walletId)).toBe(0);
   });
 
+  it("🔴 a return the bank verifies after the attempt was cancelled still credits the payer", async () => {
+    // The payer cancelled, then paid in the same bank session: the bank holds
+    // the money, so the cancelled attempt is confirmed rather than left closed.
+    const { deposit, orderId } = await started();
+    gw.gatewaySays(verified());
+    expect(gw.resultOf(await back(orderId, { ResCode: "17", SaleReferenceId: "" }))).toBe(
+      "cancelled",
+    );
+    expect(await gw.attemptStatus(deposit.transactionId)).toBe("CANCELLED");
+
+    gw.gatewaySays(verified(), settled());
+    expect(gw.resultOf(await back(orderId))).toBe("paid");
+    expect(await gw.attemptStatus(deposit.transactionId)).toBe("CONFIRMED");
+    expect(await gw.balanceOf(deposit.walletId)).toBe(250_000);
+  });
+
   it("🔴 a return replayed twice credits once", async () => {
     const { deposit, orderId } = await started();
     gw.gatewaySays(verified(), settled());

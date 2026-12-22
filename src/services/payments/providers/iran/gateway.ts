@@ -170,11 +170,23 @@ export function codeOf(value: unknown): number | null {
   return null;
 }
 
-/** A field the return carried, trimmed, under the first of its spellings present. */
+/**
+ * A field the return carried, trimmed, under the first of its spellings
+ * present. An exact spelling wins; failing that, any casing of one counts.
+ * Banks post `Token`, `token` and `TOKEN` for one field across their
+ * versions, and a field missed for its casing would record a paid return as
+ * not paid, with no gateway asked.
+ */
 export function queryValue(query: Readonly<Record<string, string>>, ...names: string[]): string {
+  const present = (value: unknown): value is string =>
+    typeof value === "string" && value.trim() !== "";
   for (const name of names) {
     const value = query[name];
-    if (typeof value === "string" && value.trim() !== "") return value.trim();
+    if (present(value)) return value.trim();
+  }
+  const wanted = new Set(names.map((name) => name.toLowerCase()));
+  for (const [key, value] of Object.entries(query)) {
+    if (wanted.has(key.toLowerCase()) && present(value)) return value.trim();
   }
   return "";
 }
