@@ -30,6 +30,7 @@ Object.assign(queues, makeQueueMocks());
  * is in the store afterwards.
  */
 const objects = vi.hoisted(() => new Map<string, Buffer>());
+const resolution = vi.hoisted(() => ({ fails: false }));
 vi.mock("../../../src/lib/storage/s3-storage.js", async (importOriginal) => {
   // One fake, reached by both accessors: since #158 every stored file is
   // read from the location its row names, through `storageForTarget`.
@@ -48,7 +49,15 @@ vi.mock("../../../src/lib/storage/s3-storage.js", async (importOriginal) => {
       delete: async (key: string) => void objects.delete(key),
     }),
   };
-  return { ...mocked, storageForTarget: mocked.getMediaStorage };
+  return {
+    ...mocked,
+    // A location the row names that cannot be resolved (a panel location whose
+    // credential no longer opens) fails at resolution, before any write.
+    storageForTarget: () => {
+      if (resolution.fails) throw new Error("location cannot be resolved");
+      return (mocked.getMediaStorage as () => unknown)();
+    },
+  };
 });
 
 const { buildApp } = await import("../../../src/app.js");
@@ -539,6 +548,19 @@ describe("GET /admin/imports/{key}/template — a blank file with the right colu
 });
 
 describe("POST /admin/imports/{key} — upload a spreadsheet to import", () => {
+  it("🔴 #158 — a location that cannot be resolved leaves no QUEUED job behind", async () => {
+    const { cookie } = await asAdminWithCapability(app, [CAPABILITY]);
+    resolution.fails = true;
+    try {
+      const res = await upload(cookie, csvFor([redirectRow("/old-one", "/new-one")]));
+      expect(res.statusCode).toBe(500);
+    } finally {
+      resolution.fails = false;
+    }
+    // The registry row says this call cleans up: the job it created is gone.
+    expect(await prisma.transferJob.count({ where: { direction: "IMPORT" } })).toBe(0);
+  });
+
   it("opens a job that has NOT applied anything, and says so in the row", async () => {
     const { cookie, id } = await asAdminWithCapability(app, [CAPABILITY]);
     const res = await upload(cookie, csvFor([redirectRow("/old-one", "/new-one")]));
