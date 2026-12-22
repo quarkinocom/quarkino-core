@@ -7279,10 +7279,16 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "tax.class_filter_unknown",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "tax.class_not_found",
       "unit": "commerce",
-      "statuses": [404, 422],
-      "codes": ["NOT_FOUND", "VALIDATION_FAILED"]
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
     },
     {
       "key": "tax.class_still_charges",
@@ -7351,10 +7357,16 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "tax.zone_filter_unknown",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "tax.zone_not_found",
       "unit": "commerce",
-      "statuses": [404, 422],
-      "codes": ["NOT_FOUND", "VALIDATION_FAILED"]
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
     },
     {
       "key": "tax.zones_are_the_instances",

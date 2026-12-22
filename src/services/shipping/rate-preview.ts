@@ -1,4 +1,5 @@
 import type { MoneyCurrency } from "../../lib/money/money.js";
+import { DEFAULT_PRODUCT_KIND } from "../catalog/product-kind.js";
 import { getRule } from "./rules/registry.js";
 import type { ShippingLine, ShippingQuoteContext, ShippingRule } from "./rules/types.js";
 
@@ -44,7 +45,7 @@ export function previewRules(rules: readonly ShippingRule[], currency: MoneyCurr
     heightMm: 0,
     fragile: false,
     collectionIds: [],
-    kind: "PHYSICAL",
+    kind: DEFAULT_PRODUCT_KIND,
   };
   const ctx: ShippingQuoteContext = {
     currency,

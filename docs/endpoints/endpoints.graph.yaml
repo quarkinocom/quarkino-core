@@ -152,9 +152,11 @@ endpoints:
     tier: 1
     area: cart
     auth: public
-    featureFlag: "?"
-    dependsOn: []
-    settings: []
+    featureFlag: cart
+    dependsOn:
+      - POST /cart/lines
+    settings:
+      - shipping_active
   - id: GET /catalog/brands
     method: GET
     path: /catalog/brands

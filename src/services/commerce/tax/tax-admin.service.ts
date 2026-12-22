@@ -404,14 +404,14 @@ export async function listTaxRatesForAdmin(
   // A key that names nothing was dropped from the question, so everything was answered (F-504).
   if (filter.classKey && !taxClass) {
     throw new ValidationError(
-      { classKey: "tax.class_not_found" },
-      { messageKey: "tax.class_not_found", params: { key: filter.classKey } },
+      { classKey: "tax.class_filter_unknown" },
+      { messageKey: "tax.class_filter_unknown", params: { key: filter.classKey } },
     );
   }
   if (filter.zoneKey && !zone) {
     throw new ValidationError(
-      { zoneKey: "tax.zone_not_found" },
-      { messageKey: "tax.zone_not_found", params: { key: filter.zoneKey } },
+      { zoneKey: "tax.zone_filter_unknown" },
+      { messageKey: "tax.zone_filter_unknown", params: { key: filter.zoneKey } },
     );
   }
   const dateContext = filter.dateCalendar !== undefined ? await listDateContext() : undefined;

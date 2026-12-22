@@ -17,6 +17,8 @@ export const enPricing: Readonly<Record<string, string>> = {
   "tax.default_zone_required": "A default tax zone is required — promote another one first.",
   "tax.default_class_required": "A default tax class is required — promote another one first.",
   "tax.zone_not_found": "Tax zone “{key}” was not found.",
+  "tax.class_filter_unknown": "There is no tax class “{key}” to filter by.",
+  "tax.zone_filter_unknown": "There is no tax zone “{key}” to filter by.",
   "tax.zone_exists": "Tax zone “{key}” already exists.",
   "tax.rates_are_the_instances":
     "Tax rates belong to the whole instance. Act for the root organisation to delete one.",
