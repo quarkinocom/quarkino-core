@@ -1,6 +1,7 @@
 import { Ajv, type ValidateFunction } from "ajv";
 import { getFieldType } from "../../fields/registry.js";
 import { FORBIDDEN_PRESENTATION_KEYS } from "../../fields/metadata.js";
+import { isValidPattern } from "../../fields/types/helpers.js";
 import { ValidationError } from "../../../utils/app-error.js";
 
 /**
@@ -60,6 +61,18 @@ export function assertProfileFieldConfig(typeKey: string, config: unknown): void
       );
     }
     return;
+  }
+
+  // #146: a text field's `pattern` is an expression, and one that does not
+  // compile is refused when the definition is written, not on every value.
+  if ("pattern" in config) {
+    const takesPattern = typeKey === "text" || typeKey === "textarea";
+    if (!takesPattern || !isValidPattern((config as { pattern?: unknown }).pattern)) {
+      throw new ValidationError(
+        { "config.pattern": "profile_field.pattern_invalid" },
+        { messageKey: "profile_field.pattern_invalid" },
+      );
+    }
   }
 
   if (!validate(config)) {

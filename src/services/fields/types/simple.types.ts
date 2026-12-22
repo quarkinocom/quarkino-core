@@ -1,6 +1,6 @@
 import { defineFieldType } from "../define.js";
 import { sanitizeRichText } from "../rich-text.js";
-import { accept, configOf, numberOption, reject } from "./helpers.js";
+import { accept, configOf, MAX_PATTERN_LENGTH, numberOption, patternOption, reject } from "./helpers.js";
 import type { FieldSpec, FieldTypeDefinition, FieldValueResult } from "../types.js";
 
 /**
@@ -51,7 +51,7 @@ function settle(spec: FieldSpec, value: boolean): FieldValueResult {
 }
 
 /** Length bounds, read from the definition's config. Shared by every string type. */
-function checkLength(spec: FieldSpec, value: string): FieldValueResult {
+function checkLength(spec: FieldSpec, value: string, patterned = false): FieldValueResult {
   const c = configOf(spec);
   const min = numberOption(c.minLength);
   const max = numberOption(c.maxLength);
@@ -61,6 +61,10 @@ function checkLength(spec: FieldSpec, value: string): FieldValueResult {
   if (max !== undefined && value.length > max) {
     return reject("field.text.too_long", { max });
   }
+  // #146: a text field may ask for a format. Checked on the value as stored
+  // (trimmed), after the length.
+  const pattern = patterned ? patternOption(c.pattern) : undefined;
+  if (pattern && !pattern.test(value)) return reject("field.text.pattern");
   return accept(value);
 }
 
@@ -85,6 +89,8 @@ function stringType(
   translatability: "text" | "rich_text" = "text",
   /** What the value is made before it is measured and stored (#1285). */
   clean: (value: string) => string = (value) => value,
+  /** Whether the definition's config may carry a `pattern` (#146): plain text, not markup. */
+  patterned = false,
 ): FieldTypeDefinition {
   return defineFieldType({
     key,
@@ -98,7 +104,13 @@ function stringType(
     valueSchema: { type: "string" },
     configSchema: {
       type: "object",
-      properties: { minLength: { type: "integer" }, maxLength: { type: "integer" } },
+      properties: {
+        minLength: { type: "integer" },
+        maxLength: { type: "integer" },
+        ...(patterned
+          ? { pattern: { type: "string", minLength: 1, maxLength: MAX_PATTERN_LENGTH } }
+          : {}),
+      },
       additionalProperties: true,
     },
     capabilities: { sortable: true, filterable: true, searchable: true, localisable: true },
@@ -106,14 +118,14 @@ function stringType(
       if (context.strictness === "strict" && typeof raw !== "string") {
         return reject("field.text.must_be_text");
       }
-      return checkLength(spec, clean(trim ? String(raw).trim() : String(raw)));
+      return checkLength(spec, clean(trim ? String(raw).trim() : String(raw)), patterned);
     },
   });
 }
 
 export const simpleFieldTypes: FieldTypeDefinition[] = [
-  stringType("text", "Text", true),
-  stringType("textarea", "Long text", true),
+  stringType("text", "Text", true, "text", (value) => value, true),
+  stringType("textarea", "Long text", true, "text", (value) => value, true),
   // Sanitised on write, then bounded: the length is of what is stored (#1285).
   stringType("richtext", "Rich text", false, "rich_text", sanitizeRichText),
 

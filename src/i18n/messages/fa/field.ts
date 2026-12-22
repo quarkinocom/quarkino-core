@@ -54,6 +54,7 @@ export const faField: Readonly<Record<string, string>> = {
     "فیلد «{key}» از نوعی است که روی این نمونه نصب نیست («{type}»). مقدار آن نگه داشته می‌شود و تا وقتی ماژولی که این نوع را فراهم می‌کند فعال نشود، قابل تغییر نیست.",
   "field.text.must_be_text": "این مقدار باید متن باشد.",
   "field.text.too_short": "حداقل {min} نویسه لازم است.",
+  "field.text.pattern": "با قالب موردنیاز مطابقت ندارد.",
   "field.text.too_long": "حداکثر {max} نویسه مجاز است.",
   "field.number.invalid": "یک عدد معتبر وارد کنید.",
   "field.number.must_be_number": "این مقدار باید عدد باشد، نه متن.",
