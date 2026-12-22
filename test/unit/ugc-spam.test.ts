@@ -27,4 +27,15 @@ describe("screenBody (T24.4)", () => {
   it("passes clean text", () => {
     expect(screenBody("A genuinely lovely bag, great quality.", base)).toEqual({ spam: false });
   });
+
+  it("🔴 F-378: a Persian banned word inside a longer Persian word is not a hit; on its own it is", () => {
+    const cfg = { ...base, bannedWords: ["قمار"] };
+    expect(screenBody("این یک قمار است", cfg)).toEqual({ spam: true, reason: "banned_word" });
+    expect(screenBody("قمار، دوباره", cfg).spam).toBe(true);
+    expect(screenBody("قمارباز", cfg).spam).toBe(false);
+    expect(screenBody("بیقمارها", cfg).spam).toBe(false);
+    // accented Latin letters and digits are word characters too
+    expect(screenBody("caféx", { ...base, bannedWords: ["café"] }).spam).toBe(false);
+    expect(screenBody("spam2", { ...base, bannedWords: ["spam"] }).spam).toBe(false);
+  });
 });

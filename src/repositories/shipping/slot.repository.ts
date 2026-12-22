@@ -1,5 +1,6 @@
 import { prisma } from "../../database/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
+import { slotRunsOn } from "../../utils/weekday.js";
 
 /**
  * Delivery windows, slots and bookings (M29 T29.22).
@@ -102,6 +103,8 @@ export interface SlotData {
   endTime?: string;
   capacity?: number;
   enabled?: boolean;
+  /** ISO weekdays, 1 = Monday ... 7 = Sunday; empty or absent means every day (#145). */
+  weekdays?: number[];
   sortOrder?: number;
 }
 
@@ -117,6 +120,7 @@ export function createSlot(
       endTime: data.endTime,
       capacity: data.capacity,
       enabled: data.enabled ?? true,
+      weekdays: data.weekdays ?? [],
       sortOrder: data.sortOrder ?? 0,
     },
   });
@@ -131,6 +135,7 @@ export function updateSlot(id: string, data: SlotData) {
       ...(data.endTime !== undefined ? { endTime: data.endTime } : {}),
       ...(data.capacity !== undefined ? { capacity: data.capacity } : {}),
       ...(data.enabled !== undefined ? { enabled: data.enabled } : {}),
+      ...(data.weekdays !== undefined ? { weekdays: data.weekdays } : {}),
       ...(data.sortOrder !== undefined ? { sortOrder: data.sortOrder } : {}),
     },
   });
@@ -210,7 +215,7 @@ export async function countBookedForSlots(
 
 export interface BookSlotResult {
   ok: boolean;
-  reason?: "not_found" | "disabled" | "full";
+  reason?: "not_found" | "disabled" | "full" | "not_that_day";
   bookingId?: string;
 }
 
@@ -231,6 +236,9 @@ export async function bookSlotAtomic(
   const slot = await tx.shippingSlot.findUnique({ where: { id: input.slotId } });
   if (!slot) return { ok: false, reason: "not_found" };
   if (!slot.enabled) return { ok: false, reason: "disabled" };
+  // The band is not offered on that day of the week (#145). Checked here too:
+  // the seat is what the checkout and the order desk both come to.
+  if (!slotRunsOn(slot, input.slotDate)) return { ok: false, reason: "not_that_day" };
 
   const booked = await tx.slotBooking.count({
     where: { slotId: input.slotId, slotDate: input.slotDate, status: "BOOKED" },

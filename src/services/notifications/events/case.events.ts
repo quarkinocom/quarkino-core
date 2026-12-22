@@ -46,16 +46,16 @@ export const caseEvents: NotificationEventDefinition[] = [
     feature: "cases",
     transactional: true,
     channels: ["EMAIL_SMTP", "inbox"],
-    variables: ["caseLabel", "trackingCode", "status", "caseId"],
+    variables: ["caseLabel", "trackingCode", "status", "caseId", "note"],
     inboxData: ["caseId", "status", "trackingCode"],
     defaults: {
       subject: "Your case status is now “{{status}}” — {{trackingCode}}",
-      body: "<p>Your {{caseLabel}} ({{trackingCode}}) has moved to <strong>{{status}}</strong>.</p>",
+      body: "<p>Your {{caseLabel}} ({{trackingCode}}) has moved to <strong>{{status}}</strong>.</p><p>{{note}}</p>",
     },
     defaultsByKind: {
       inbox: {
         subject: "Case status updated",
-        body: "Your {{caseLabel}} ({{trackingCode}}) is now “{{status}}”.",
+        body: "Your {{caseLabel}} ({{trackingCode}}) is now “{{status}}”. {{note}}",
       },
     },
   }),

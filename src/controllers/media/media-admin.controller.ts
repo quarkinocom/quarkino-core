@@ -205,7 +205,11 @@ export async function putMediaFocalPoint(
   reply: FastifyReply,
 ) {
   await getMediaInOrganization(request.params.id, actingIn(request));
-  const asset = await withPoster(await setFocalPoint(request.params.id, request.body.focalPoint));
+  const asset = await withPoster(
+    await setFocalPoint(request.params.id, request.body.focalPoint, undefined, {
+      actorId: request.user?.userId,
+    }),
+  );
   return reply.code(200).send({ asset: toAssetDto(asset, baseUrl(request), ADMIN) });
 }
 
@@ -220,7 +224,9 @@ export async function putMediaPoster(
   reply: FastifyReply,
 ) {
   const asset = await withPoster(
-    await setPoster(request.params.id, request.body.posterAssetId, actingIn(request)),
+    await setPoster(request.params.id, request.body.posterAssetId, actingIn(request), {
+      actorId: request.user?.userId,
+    }),
   );
   return reply.code(200).send({ asset: toAssetDto(asset, baseUrl(request), ADMIN) });
 }

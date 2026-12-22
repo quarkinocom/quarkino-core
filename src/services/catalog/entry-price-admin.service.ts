@@ -1,3 +1,4 @@
+import type { Prisma } from "../../generated/prisma/client.js";
 import {
   deleteEntryPrice,
   findEntryPriceById,
@@ -16,6 +17,8 @@ import { pageMeta } from "../../utils/pagination.js";
 import { entryPriceListContract } from "../../models/catalog/entry-price.schemas.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
 import { prisma } from "../../database/prisma.js";
+import { bustContentPagesForEntry } from "../../modules/content/public/pages.js";
+import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
 import { observePrice } from "./price-history.service.js";
 import { getReportTimeZone } from "../settings/report-settings.js";
 import { listDateContext } from "../settings/report-settings.js";
@@ -124,8 +127,23 @@ export async function listEntryPricesForAdmin(
     prices: rows.map(toDTO),
     // The entry's own base price is a scalar on the entry, not a row in the
     // paginated set — it is returned whole on every page.
-    base: readBasePrice((entry.data ?? {}) as Record<string, unknown>),
+    base: readBasePrice((entry.data ?? {}) as Prisma.InputJsonObject),
     ...pageMeta(total, page),
+  };
+}
+
+/** The columns of a price an audit row keeps: what it cost, in which list, unit, currency and period (F-381). */
+function auditShape(row: ReturnType<typeof toDTO> | null) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    currencyCode: row.currencyCode,
+    priceListId: row.priceListId,
+    productUnitId: row.productUnitId,
+    amountMinor: row.amountMinor,
+    compareAtMinor: row.compareAtMinor,
+    validFrom: row.validFrom,
+    validTo: row.validTo,
   };
 }
 
@@ -133,6 +151,8 @@ export async function saveEntryPriceForAdmin(
   entryId: string,
   body: EntryPriceBody,
   access: AdminAccess,
+  /** Who saves: given, the write is audited with the row before and after (F-381). */
+  actorId?: string,
 ): Promise<EntryPriceDTO> {
   const entry = await requireEntry(entryId, access);
   // Resolving the currency is also the existence + active check. A currency
@@ -203,7 +223,16 @@ export async function saveEntryPriceForAdmin(
    * be retried FROM. This is the same rule M50 established for the order effect
    * ledger (#285).
    */
+  let previous: Parameters<typeof toDTO>[0] | null = null;
   const saved = await prisma.$transaction(async (tx) => {
+    previous = await tx.entryPrice.findFirst({
+      where: {
+        entryId,
+        currencyCode: currency.code,
+        priceListId: priceList?.id ?? null,
+        productUnitId: unit?.id ?? null,
+      },
+    });
     const row = await saveEntryPrice(
       entryId,
       currency.code,
@@ -226,7 +255,26 @@ export async function saveEntryPriceForAdmin(
     }
     return row;
   });
-  return toDTO(saved);
+  // The composed page and the facets carry the price: refresh them now, not at the TTL (F-379).
+  await bustContentPagesForEntry(entryId);
+  const after = toDTO(saved);
+  if (actorId) {
+    await recordAudit({
+      actorId,
+      action: AuditAction.EntryPriceWrite,
+      targetType: AuditTargetType.Entry,
+      targetId: entryId,
+      metadata: asRecord(
+        JSON.stringify({
+          currencyCode: after.currencyCode,
+          amountMinor: after.amountMinor,
+          before: auditShape(previous ? toDTO(previous) : null),
+          after: auditShape(after),
+        }),
+      ),
+    });
+  }
+  return after;
 }
 
 /**
@@ -258,6 +306,7 @@ export async function deleteEntryPriceForAdmin(
   entryId: string,
   priceId: string,
   access: AdminAccess,
+  actorId?: string,
 ): Promise<void> {
   await requireEntry(entryId, access);
   const row = await findEntryPriceById(priceId);
@@ -267,4 +316,21 @@ export async function deleteEntryPriceForAdmin(
     throw new NotFoundError({ messageKey: "price.not_found" });
   }
   await deleteEntryPrice(priceId);
+  await bustContentPagesForEntry(entryId);
+  if (actorId) {
+    await recordAudit({
+      actorId,
+      action: AuditAction.EntryPriceWrite,
+      targetType: AuditTargetType.Entry,
+      targetId: entryId,
+      metadata: asRecord(
+        JSON.stringify({ deleted: priceId, before: auditShape(toDTO(row)), after: null }),
+      ),
+    });
+  }
+}
+
+/** A value through JSON, so a date or an amount is the text an audit row stores. */
+function asRecord(json: string): Prisma.InputJsonObject {
+  return JSON.parse(json) as Prisma.InputJsonObject;
 }

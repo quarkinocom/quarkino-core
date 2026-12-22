@@ -1,4 +1,6 @@
 import type { AssembledUrl } from "./assemble.js";
+import { encodeUrlNonAscii } from "../../../utils/http-encoding.js";
+import { sitemapHtmlPath } from "./paths.js";
 
 /**
  * Rendering a shard, in either format (M47 T47.4b, T47.4c).
@@ -28,8 +30,12 @@ function html(value: string): string {
     .replace(/"/g, "&quot;");
 }
 
+/**
+ * An address on the storefront, percent-encoded (F-422). A path with a Persian
+ * slug is not a valid `<loc>` as it stands; one already encoded is not touched.
+ */
 function absolute(webUrl: string, path: string): string {
-  return `${webUrl.replace(/\/+$/, "")}${path}`;
+  return `${webUrl.replace(/\/+$/, "")}${encodeUrlNonAscii(path)}`;
 }
 
 /**
@@ -134,7 +140,8 @@ export function renderSitemapHtml(webUrl: string, urls: readonly AssembledUrl[])
     "    <title>Sitemap</title>",
     // A human index of a public site is itself public and indexable; what it
     // must not do is compete with the pages it lists, hence the canonical.
-    `    <link rel="canonical" href="${html(absolute(webUrl, "/sitemap.html"))}"/>`,
+    // Where it is SERVED, not where a storefront might mount it (F-622).
+    `    <link rel="canonical" href="${html(absolute(webUrl, sitemapHtmlPath()))}"/>`,
     "  </head>",
     "  <body>",
     "    <h1>Sitemap</h1>",
@@ -174,4 +181,19 @@ export function renderSitemapJson(urls: readonly AssembledUrl[], total: number):
     })),
   };
   return JSON.stringify(page);
+}
+
+/**
+ * The plain sitemap in the request's language and direction (F-622).
+ *
+ * The stored document is one for every reader and says `en`; the page a person
+ * opens takes its `lang` and `dir` from the locale the request negotiated, at
+ * the moment it is served, so a Persian visitor does not get an English,
+ * left-to-right page.
+ */
+export function withDocumentLanguage(body: string, lang: string, dir: "ltr" | "rtl"): string {
+  return body.replace(
+    /<html lang="[^"]*"( dir="[^"]*")?>/,
+    `<html lang="${html(lang)}" dir="${dir}">`,
+  );
 }

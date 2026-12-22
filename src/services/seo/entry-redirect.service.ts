@@ -1,5 +1,6 @@
 import type { Prisma } from "../../generated/prisma/client.js";
 import { logger } from "../../lib/logger.js";
+import { ConflictError } from "../../utils/app-error.js";
 import { normalisePath } from "./url-path.js";
 import { canonicalPathOf } from "./canonical-url.js";
 
@@ -111,18 +112,31 @@ export async function recordPathMoves(
     if (!from || !to || from === to) continue;
 
     // The entry now lives at `to`. A redirect whose SOURCE is `to` would send
-    // every visitor straight past the page that has just moved there — this is
-    // the "slug changed back to a previous value" case, and deleting the stale
-    // rule is what stops it becoming a loop (AC5).
-    const shadowing = await tx.redirect.deleteMany({ where: { sourcePath: to } });
+    // every visitor straight past the page that has just moved there.
+    //
+    // 🔴 Which of them may be removed is decided by who wrote it (F-415). A rule
+    // the SYSTEM made — the "slug changed back to a previous value" case, which
+    // is what stops it becoming a loop (AC5) — goes. A rule an operator wrote by
+    // hand is theirs: the move is REFUSED with a 409 that names the path, and
+    // they decide whether the rule or the move gives way. A disabled one is
+    // treated as absent (F-416) and is left where it is.
+    const handWritten = await tx.redirect.findFirst({
+      where: { sourcePath: to, provenance: { not: "AUTOMATIC" }, enabled: true },
+      select: { id: true },
+    });
+    if (handWritten) {
+      throw new ConflictError({
+        messageKey: "redirect.path_taken_by_rule",
+        params: { path: to },
+      });
+    }
+    const shadowing = await tx.redirect.deleteMany({
+      where: { sourcePath: to, provenance: "AUTOMATIC" },
+    });
     if (shadowing.count > 0) {
-      // The one place a rule an operator wrote is discarded, so it is logged.
-      // The page now LIVES at this path; a redirect off it would send every
-      // visitor past the thing they came for, and an unreachable page is worse
-      // than a lost rule.
       logger.info(
         { path: to, removed: shadowing.count },
-        "removed a redirect that pointed away from a path content has just moved to",
+        "removed an automatic redirect that pointed away from a path content has just moved to",
       );
     }
 
@@ -134,7 +148,9 @@ export async function recordPathMoves(
     });
     // …and a rule that has just been made to point at its own source is a loop
     // rather than a redirect. It is removed, not kept.
-    await tx.redirect.deleteMany({ where: { sourcePath: to, target: to } });
+    await tx.redirect.deleteMany({
+      where: { sourcePath: to, target: to, provenance: "AUTOMATIC" },
+    });
 
     await tx.redirect.upsert({
       where: { sourcePath: from },
@@ -154,6 +170,13 @@ export async function recordPathMoves(
       // decision wins over the automatic one — the target is theirs to choose,
       // and silently overwriting it would be the system arguing with them.
       update: {},
+    });
+    // …but a DISABLED automatic rule left from an earlier move is not anybody's
+    // decision, and kept as it was it made the moved page's old address dead
+    // (F-416): it is re-pointed and switched back on.
+    await tx.redirect.updateMany({
+      where: { sourcePath: from, provenance: "AUTOMATIC", enabled: false },
+      data: { enabled: true, target: to, targetKind: "internal", statusCode: 301 },
     });
     written += 1;
   }

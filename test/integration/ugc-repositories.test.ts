@@ -26,6 +26,11 @@ import { upsertProfile } from "../../src/repositories/ugc/public-profile.reposit
 
 beforeEach(resetDatabase);
 
+/** Another customer: one account holds one live review of an entry (F-376). */
+function anotherAuthor() {
+  return prisma.user.create({ data: { email: `r-${Math.random()}@x.com`, role: "CUSTOMER" } });
+}
+
 async function fixtures() {
   const user = await prisma.user.create({
     data: { email: `u-${Math.random()}@x.com`, role: "CUSTOMER" },
@@ -100,10 +105,14 @@ describe("ugc repositories (T24.1)", () => {
 
   it("ratingSummary averages only APPROVED, non-private reviews", async () => {
     const { user, entry } = await fixtures();
+    // Four authors, since one account holds one live review of an entry (F-376).
     await createUgcPost(reviewInput(entry.id, user.id, 4)); // approved → counts
-    await createUgcPost(reviewInput(entry.id, user.id, 2)); // approved → counts
-    await createUgcPost(reviewInput(entry.id, user.id, 5, "PENDING")); // pending → ignored
-    await createUgcPost({ ...reviewInput(entry.id, user.id, 1), isPrivate: true }); // private → ignored
+    await createUgcPost(reviewInput(entry.id, (await anotherAuthor()).id, 2)); // approved → counts
+    await createUgcPost(reviewInput(entry.id, (await anotherAuthor()).id, 5, "PENDING")); // pending → ignored
+    await createUgcPost({
+      ...reviewInput(entry.id, (await anotherAuthor()).id, 1),
+      isPrivate: true,
+    }); // private → ignored
     // A comment carrying a rating must NOT count toward the review aggregate.
     await createUgcPost({
       organizationId: ROOT_ORGANIZATION_ID,
@@ -204,7 +213,8 @@ describe("ugc repositories (T24.1)", () => {
     });
     await giveSystemRole(admin.id, "super_admin");
     const pending = await createUgcPost(reviewInput(entry.id, user.id, 3, "PENDING"));
-    await createUgcPost(reviewInput(entry.id, user.id, 4)); // approved
+    // The author's second post is a comment: one account holds one live review (F-376).
+    await createUgcPost({ ...reviewInput(entry.id, user.id, 4), kind: "COMMENT", rating: null }); // approved
 
     const queue = await listForModeration({
       status: "PENDING",
@@ -222,7 +232,7 @@ describe("ugc repositories (T24.1)", () => {
     expect(decided.moderatedAt).not.toBeNull();
 
     const top = await listApprovedTopLevel(entry.id, "REVIEW");
-    expect(top).toHaveLength(2); // the just-approved one now shows
+    expect(top).toHaveLength(1); // the just-approved review now shows (the other post is a comment)
 
     await softDeleteUgcPost(decided.id);
     expect(await findUgcPostForUser(decided.id, user.id)).toBeNull(); // soft-deleted → gone from own view

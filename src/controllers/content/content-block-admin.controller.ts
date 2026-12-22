@@ -49,6 +49,7 @@ export async function postBlock(
     request.params.id,
     { ...rest, ...toVisibility(request.body) },
     adminAccess(request.adminUser!, "content.*.edit"),
+    request.adminUser!.id,
   );
   return reply.code(200).send({ entry });
 }
@@ -82,6 +83,7 @@ export async function deleteBlock(
     request.params.blockId,
     adminAccess(request.adminUser!, "content.*.destroy"),
     { force: request.query.force === true },
+    request.adminUser!.id,
   );
   return reply.code(200).send({ entry });
 }
@@ -94,6 +96,7 @@ export async function patchBlockOrder(
     request.params.id,
     request.body.blockIds,
     adminAccess(request.adminUser!, "content.*.edit"),
+    request.adminUser!.id,
   );
   return reply.code(200).send({ entry });
 }

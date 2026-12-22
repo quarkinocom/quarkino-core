@@ -1,3 +1,4 @@
+import { TERM_PATH_PATTERN_KEY, termPathPatternProblem } from "./term-path-setting.js";
 import { refusingStale, versionRead } from "../../utils/stale-write.js";
 import type { SettingOverride } from "../../models/settings/setting.mappers.js";
 import {
@@ -125,6 +126,10 @@ function assertKeyRule(key: string, value: SettingValue): void {
       { value: "settings.value_out_of_bounds" },
       { messageKey: "settings.value_out_of_bounds", params: { problem } },
     );
+  }
+  if (key === TERM_PATH_PATTERN_KEY && value !== null) {
+    const problem = termPathPatternProblem(value);
+    if (problem) throw new ValidationError({ value: problem }, { messageKey: problem });
   }
   if (key !== CLIENT_VERSIONS_KEY || typeof value !== "string") return;
   const [first] = parseClientVersions(value).problems;

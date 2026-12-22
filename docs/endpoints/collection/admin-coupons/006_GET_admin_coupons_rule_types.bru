@@ -1,0 +1,20 @@
+meta {
+  name: The coupon rule types, each with its typed settings
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/admin/coupons/rule-types
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/coupons/rule-types
+  Tier: authenticated-read · Auth: admin
+}

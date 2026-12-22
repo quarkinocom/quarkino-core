@@ -175,6 +175,24 @@ describe("asking a polled gateway about what it accepted", () => {
     expect(await prisma.notificationChannelHealth.count()).toBe(0);
   });
 
+  it("🔴 F-549: a receipt the gateway was to send has the same horizon: past it, unknown; inside it, left alone", async () => {
+    const channel = await seedChannel();
+    // Awaited from the gateway: no next check, nobody asks.
+    const silent = await pendingAttempt(channel.id, {
+      nextCheckAt: null,
+      createdAt: ago(RECEIPT_POLL_HORIZON_MS + 1),
+    });
+    const recent = await pendingAttempt(channel.id, { nextCheckAt: null });
+
+    const report = await pollPendingReceipts(NOW);
+
+    expect(report).toMatchObject({ asked: 0, unknown: 1 });
+    expect(await reload(silent.id)).toMatchObject({ receiptState: "unknown", receiptAt: NOW });
+    expect(await reload(recent.id)).toMatchObject({ receiptState: "pending" });
+    // Nothing was asked of the gateway for either.
+    expect(fetchReceipts).not.toHaveBeenCalled();
+  });
+
   it("AC3: no answer by the horizon is unknown, and nothing is sent again", async () => {
     const channel = await seedChannel();
     const old = await pendingAttempt(channel.id, { createdAt: ago(RECEIPT_POLL_HORIZON_MS + 1) });
@@ -317,12 +335,12 @@ describe("asking a polled gateway about what it accepted", () => {
     }
   });
 
-  it("leaves an attempt waiting for a CALLBACK alone", async () => {
+  it("leaves an attempt waiting for a CALLBACK alone, inside the horizon (F-549 ages it past it)", async () => {
     const channel = await seedChannel();
     // What a webhook provider's attempt looks like: pending, with no time to be asked at.
     const webhook = await pendingAttempt(channel.id, {
       nextCheckAt: null,
-      createdAt: ago(RECEIPT_POLL_HORIZON_MS * 3),
+      createdAt: ago(RECEIPT_POLL_HORIZON_MS / 2),
     });
     expect(await pollPendingReceipts(NOW)).toEqual({
       asked: 0,

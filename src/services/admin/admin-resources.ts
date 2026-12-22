@@ -1,5 +1,6 @@
 import type {} from "../../generated/prisma/enums.js";
 import { hasCapability, type Capability, type CapabilitySet } from "../authz/capabilities.js";
+import { capabilitiesHoldPermission } from "../authz/permission-resolver.js";
 import { BadRequestError, ForbiddenError } from "../../utils/app-error.js";
 
 /**
@@ -23,6 +24,12 @@ export const ADMIN_RESOURCES = {
   public_profiles: "ugc:manage",
 } as const satisfies Record<string, Capability>;
 
+/**
+ * Resources whose list screen is reached by a permission narrower than the
+ * coarse capability (F-408): a reader who may list the library may open it.
+ */
+const RESOURCE_LIST_PERMISSIONS: Partial<Record<string, string>> = { media: "media.list" };
+
 export type AdminResource = keyof typeof ADMIN_RESOURCES;
 
 export function isAdminResource(resource: string): resource is AdminResource {
@@ -43,7 +50,11 @@ export function assertResourceAllowed(resource: string, capabilities: Capability
   const capability = capabilityForResource(resource);
   if (!capability)
     throw new BadRequestError({ messageKey: "admin.unknown_resource", params: { resource } });
-  if (!hasCapability(capabilities, capability)) {
+  const permission = RESOURCE_LIST_PERMISSIONS[resource];
+  const reached =
+    hasCapability(capabilities, capability) ||
+    (permission !== undefined && capabilitiesHoldPermission(capabilities, permission));
+  if (!reached) {
     throw new ForbiddenError({
       messageKey: "admin.missing_capability_resource",
       params: { resource },

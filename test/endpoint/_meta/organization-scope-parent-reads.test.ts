@@ -243,6 +243,9 @@ const DELIBERATELY_UNNARROWED: Record<string, string> = {
     "a count leaves this read.",
   "src/services/notifications/reminders/scanners.ts → membershipExpiringScanner.stillDue":
     "re-reads the subscription named by an existing reminder row, so the reminder is the bound.",
+  "src/services/notifications/reminders/scanners.ts → membershipExpiringScanner.uselessAfter":
+    "reads the end of the subscription the reminder being deferred names (F-650); the reminder is " +
+    "the bound.",
   "src/services/notifications/reminders/scanners.ts → membershipExpiringScanner.message":
     "reads the subscription the reminder being sent names, to word it; the reminder is the bound.",
   "src/services/notifications/reminders/scanners.ts → membershipExpiringScanner.recipient":

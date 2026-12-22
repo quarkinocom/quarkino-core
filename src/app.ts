@@ -1,3 +1,4 @@
+import { collectViewListSchemas } from "./services/admin/saved-view-lists.js";
 import {
   beginRequestContext,
   currentVisitReads,
@@ -253,6 +254,8 @@ export async function buildApp(options: BuildAppOptions = {}) {
   // A route that names a sensitive action nobody declared fails the boot, not
   // a request: a block on a misspelt action would refuse nothing (F-001).
   app.addHook("onRoute", (route) => assertAbuseActionsDeclared(route.url, route.config));
+  // The lists a saved view filters (#147), read as their routes register.
+  collectViewListSchemas(app);
   await app.register(multipartPlugin);
   await app.register(authPlugin, { composition });
   await app.register(clientAuthPlugin, { composition }); // M81 T81.13: a service client's key

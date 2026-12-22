@@ -20,6 +20,7 @@ export const faCheckout: Readonly<Record<string, string>> = {
     "این روش اطلاعات تحویلی می‌خواهد که هنوز تنظیم نشده است. لطفاً روش دیگری انتخاب کنید یا با ما تماس بگیرید.",
   "checkout.delivery_slot_required": "لطفاً تاریخ و بازهٔ زمانی تحویل را انتخاب کنید.",
   "checkout.delivery_slot_invalid": "آن بازهٔ تحویل برای این روش معتبر نیست.",
+  "checkout.delivery_slot_not_that_day": "آن بازهٔ تحویل در روزی که انتخاب کردید ارائه نمی‌شود.",
   "checkout.delivery_date_unavailable":
     "آن تاریخ تحویل در دسترس نیست — لطفاً تاریخ دیگری انتخاب کنید.",
   "checkout.delivery_slot_full":

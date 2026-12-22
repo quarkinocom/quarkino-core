@@ -1329,6 +1329,17 @@ describe("PUT /admin/entries/{id}/terms — replace, not append", () => {
  * (`body_text`), plus a BLOCK type — the three things the two translation modes
  * are told apart by.
  */
+/**
+ * An entry written in a language the instance does not offer: made in an enabled one, then
+ * re-labelled, because the write itself refuses it (F-383) and these cases are about a group
+ * that already holds such an entry.
+ */
+async function makeEntryIn(H: Headers, typeId: string, locale: string) {
+  const made = await makeEntry(H, typeId, { data: {}, locale: "fa" });
+  await prisma.entry.update({ where: { id: made.id }, data: { locale } });
+  return made;
+}
+
 async function i18nWorld(H: Headers) {
   const typeKey = `art-${unique()}`;
   const typeId = (
@@ -1785,7 +1796,7 @@ describe("POST /admin/entries/{id}/translations/link — it merges GROUPS, and t
     // The target already has a sister, so a half-merge is visible here and is
     // invisible in the two-entry case.
     const fa = await makeEntry(H, w.typeId, { data: {}, locale: "fa" });
-    const de = await makeEntry(H, w.typeId, { data: {}, locale: "de" });
+    const de = await makeEntryIn(H, w.typeId, "de");
     expect(
       (await post(H, `/admin/entries/${fa.id}/translations/link`, { targetEntryId: de.id }))
         .statusCode,
@@ -1923,7 +1934,10 @@ describe("DELETE /admin/entries/{id}/translations/link — detach one, not disso
     const en = await source(H, typeId);
     const made = [];
     for (const locale of ["fa", "de"]) {
-      const sister = await makeEntry(H, typeId, { data: {}, locale });
+      const sister =
+        locale === "de"
+          ? await makeEntryIn(H, typeId, locale)
+          : await makeEntry(H, typeId, { data: {}, locale });
       await prisma.entry.update({
         where: { id: sister.id },
         data: { translationGroupId: en.translationGroupId },

@@ -252,6 +252,65 @@ describe("the reminder scan and its deferrals", () => {
     });
   });
 
+  describe("a reminder that would be useless late (F-650)", () => {
+    const AT_3AM = new Date(Date.UTC(2026, 0, 5, 3, 30));
+
+    it("🔴 F-650: quiet hours DROP a membership warning that would land after the membership ended", async () => {
+      const { createPlan, createPlanCategory } =
+        await import("../../src/services/membership/plan.service.js");
+      const { activate } = await import("../../src/services/membership/subscription.service.js");
+      const actor = {
+        id: "admin_1",
+        organizationId: ROOT_ORGANIZATION_ID,
+        orgScope: "own_org" as const,
+      };
+      const categoryId = (await createPlanCategory(actor, { key: "tier", name: "Tier" })).category
+        .id;
+      const planId = (
+        await createPlan(actor, {
+          key: "gold",
+          name: "Gold",
+          categoryId,
+          volumeType: "TIME",
+          termUnit: "DAY",
+          termCount: 30,
+          graceDays: 10,
+          entitlements: ["content.read"],
+        })
+      ).plan.id;
+      const userId = (await prisma.user.create({ data: { email: "m@example.com" } })).id;
+      const { subscription } = await activate({
+        userId,
+        planId,
+        source: "PURCHASED",
+        startsAt: new Date(AT_3AM.getTime() - 30 * 24 * HOUR + 2 * HOUR),
+      });
+      // It ends at 05:30 today, and the quiet window lasts until 08:00.
+      await prisma.subscription.update({
+        where: { id: subscription.id },
+        data: { endsAt: new Date(AT_3AM.getTime() + 2 * HOUR) },
+      });
+      await reminder({
+        key: "membership.expiring",
+        trigger: "membership_expiring",
+        eventKey: "membership.expiring",
+        offsetsMinutes: [24 * 60],
+      });
+      quiet.value = { ...quiet.value, startHour: 22, endHour: 8 };
+      await scanDueReminders(AT_3AM);
+      const occurrence = await prisma.notificationReminderOccurrence.findFirstOrThrow();
+
+      await fireReminder(occurrence.id, AT_3AM);
+
+      const after = await prisma.notificationReminderOccurrence.findUniqueOrThrow({
+        where: { id: occurrence.id },
+      });
+      expect(after.status).toBe("SKIPPED");
+      expect(after.reason).toContain("past its usefulness");
+      expect(mockNotify.notify).not.toHaveBeenCalled();
+    });
+  });
+
   describe("the frequency cap (F-245)", () => {
     it("🔴 F-245: counts the person's reminders across orders", async () => {
       quiet.value = { ...quiet.value, capPerWindow: 1, capWindowHours: 24 };

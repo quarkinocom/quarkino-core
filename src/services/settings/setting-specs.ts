@@ -632,6 +632,16 @@ export function settingSpecs(): SettingSpec[] {
       isPublic: false,
     },
     {
+      // F-625: where a taxonomy term's page lives. One pattern for the sitemap
+      // and for search; `{slug}` is required, `{key}` is the vocabulary's key.
+      key: "term_path_pattern",
+      group: "seo",
+      label: "Public path of a term page ({key} and {slug}, e.g. /{key}/{slug})",
+      type: "TEXT",
+      value: "/{key}/{slug}",
+      isPublic: false,
+    },
+    {
       key: "robots_disallow",
       group: "seo",
       label: "Robots disallow paths (one per line)",

@@ -222,7 +222,11 @@ export async function publishRulebookForAdmin(
   // field-scoped English sentence naming the offending index and type, which is
   // carried as a parameter rather than thrown as a bare string so the refusal
   // is one catalogue key in both languages.
-  const invalid = validateCouponRules(rulebook.draftRules);
+  const published = rulebook.publishedVersion?.rules;
+  const invalid = validateCouponRules(
+    rulebook.draftRules,
+    Array.isArray(published) ? published : [],
+  );
   if (invalid) {
     throw new BadRequestError({
       messageKey: "coupon.rulebook_draft_invalid",

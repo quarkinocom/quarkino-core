@@ -93,6 +93,19 @@ describe("POST /me/push-devices — registering a browser", () => {
     expect(stored?.label).toBe("New name");
   });
 
+  it("🔴 F-557 — a repeat registration without a label keeps the label", async () => {
+    const me = await asUser(app);
+    await register(me.cookie, { label: "Laptop" });
+
+    const again = await register(me.cookie, {
+      keys: { p256dh: "BRotatedKey", auth: "RotatedAuth" },
+    });
+
+    expect(again.statusCode).toBe(201);
+    const stored = await prisma.pushSubscription.findUnique({ where: { endpoint: ENDPOINT } });
+    expect(stored?.label).toBe("Laptop");
+  });
+
   it("🔴 S4 — a subscription owned by another account is refused, not reassigned", async () => {
     // Silently reassigning it would start delivering the first person's
     // notifications to the second, with nothing anywhere recording it.

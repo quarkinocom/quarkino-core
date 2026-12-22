@@ -145,7 +145,7 @@ export async function postAdminCaseDocumentToken(
 ) {
   const admin = request.adminUser!;
   const grant = await mintDownloadToken(
-    { id: admin.id, isCaseAdmin: true, reach: adminAccess(admin, "cases.process") },
+    { id: admin.id, isCaseAdmin: true, reach: adminAccess(admin, "cases.edit") },
     request.params.docId,
     request.ip,
     request.params.id,
@@ -178,10 +178,9 @@ export async function getAdminCaseDocumentDownload(
       reach: adminAccess(request.adminUser!, "cases.view"),
     },
   );
-  // The token established that this person may see this FILE. It says nothing
-  // about the bytes, and an infected document is not made safe by its audience
-  // being authorised — so the verdict still applies and only the privacy half
-  // is waived (M60 T60.6).
+  // The scan verdict was already read inside, before the token was spent (F-562);
+  // asked again here because this is where the bytes leave, and the serving rule
+  // is held at every place that reads them (T60.6).
   if (!isServableToAuthorised(asset)) {
     throw new NotFoundError({ messageKey: "media.media_not_found" });
   }

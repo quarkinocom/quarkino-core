@@ -129,6 +129,8 @@ const configFieldsSchema = {
       options: { type: "array", items: { type: "string" } },
       // The source of the pattern a string must match.
       pattern: { type: "string" },
+      // What shape the pattern asks for, as a catalogue key (#146).
+      patternMessageKey: { type: "string" },
       // Which fields may be given a per-locale sender identity (M51 T51.6a,
       // #350 AC7). Listed here because a response schema SERIALISES to its
       // declared properties: a flag missing from this list is a flag the admin

@@ -1,11 +1,11 @@
 meta {
-  name: Field metadata for a settings group
+  name: Field metadata for a spec form
   type: http
-  seq: 4
+  seq: 6
 }
 
 get {
-  url: {{baseUrl}}/admin/field-metadata/setting/:key
+  url: {{baseUrl}}/admin/field-metadata/spec/:key
   body: none
   auth: none
 }
@@ -19,6 +19,6 @@ headers {
 }
 
 docs {
-  GET /admin/field-metadata/setting/{key}
+  GET /admin/field-metadata/spec/{key}
   Tier: authenticated-read · Auth: admin
 }

@@ -208,11 +208,12 @@ describe("M3 full flow (T3.9)", () => {
     const url = read.json().fields.featured_image.url as string;
     expect(url).toBe(`http://localhost:4000/media/${assetId}/webp`);
 
-    // 4) the /media proxy streams the actual bytes with an immutable cache
+    // 4) the /media proxy streams the actual bytes revalidated: a variant's bytes can change behind its address (F-410)
     const streamed = await app.inject({ method: "GET", url: `/media/${assetId}/webp` });
     expect(streamed.statusCode).toBe(200);
     expect(streamed.headers["content-type"]).toContain("image/webp");
-    expect(streamed.headers["cache-control"]).toContain("immutable");
+    expect(streamed.headers["cache-control"]).toBe("public, max-age=0, must-revalidate");
+    expect(streamed.headers.etag).toBeTruthy();
     expect(streamed.rawPayload.length).toBeGreaterThan(0);
 
     // 5) AND/OR content-list filtering narrows the list

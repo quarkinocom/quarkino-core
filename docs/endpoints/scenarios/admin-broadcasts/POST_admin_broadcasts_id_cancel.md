@@ -21,7 +21,7 @@ Stopping a broadcast that has not finished (M81 T81.17).
 
 ## One transaction, and what it is serialised against
 
-The cancel moves the row from `QUEUED` or `SENDING` to `CANCELLED` and, in the same transaction,
+The cancel moves the row from `QUEUED`, `SENDING` or `FAILED` (the fan-out gave up, F-539) to `CANCELLED` and, in the same transaction,
 closes every delivery of the broadcast that is still waiting as `SKIPPED` with one reason. Two
 other writers are in flight, and each meets it at one place:
 

@@ -59,6 +59,11 @@ export interface BulkActionDefinition {
   label: string;
   /** Required capability (gated per action; never null). */
   capability: Capability;
+  /**
+   * The permission the matching single-record route asks for (F-408). Holding
+   * any capability that delivers it also admits the action.
+   */
+  permission?: string;
   /** Optional white-label feature key (M23) — the action is hidden + refused when disabled. */
   feature?: string;
   /**

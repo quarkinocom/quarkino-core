@@ -11,7 +11,7 @@ happens when it is sent, and what its counts mean. For a module author: how to a
 | a **title**     | for operators. Never sent.                                                                 |
 | a **channel**   | one configured notification channel. Its kind decides what the content may hold.           |
 | an **audience** | a key a composed module declares, and its parameters. `GET /admin/broadcasts/` lists them. |
-| a **class**     | `service` or `marketing`. No default: the operator chooses.                                |
+| a **class**     | `marketing` (the default) or `service`, which needs `confirmService: true`.                |
 | **content**     | per locale: `text`, and where the kind has them a `subject`, buttons and an asset.         |
 | a **status**    | `DRAFT`, then `QUEUED`, `SENDING`, and one of `SENT`, `CANCELLED`, `FAILED`.               |
 

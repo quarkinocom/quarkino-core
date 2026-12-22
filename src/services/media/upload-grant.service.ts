@@ -387,6 +387,11 @@ export async function confirmUploadGrant(
     return { asset: await getMedia(grant.assetId), created: false };
   }
   if (!CONFIRMABLE.includes(grant.status)) {
+    // A grant that was refused says so (F-430). "Expired" sent the caller to
+    // ask for a new window and upload the same file again, to be refused again.
+    if (grant.status === "REJECTED") {
+      throw new GoneError({ messageKey: "upload_grant.content_rejected" });
+    }
     throw new GoneError({ messageKey: "upload_grant.expired" });
   }
 

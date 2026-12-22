@@ -23,6 +23,12 @@ import {
 import { pageMeta } from "../../utils/pagination.js";
 import { savedViewListContract } from "../../models/admin/saved-view.schemas.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
+import {
+  MAX_COUNTED_VIEWS,
+  assertNamedViewQuery,
+  countView,
+  type ViewLists,
+} from "./saved-view-lists.js";
 import { listDateContext } from "../settings/report-settings.js";
 
 /**
@@ -65,6 +71,11 @@ export interface SavedViewDto {
   resource: string;
   name: string;
   query: Prisma.JsonValue;
+  /**
+   * How many rows the view's list answers for it. Present only on a list asked
+   * with `withCounts`; null when it could not be counted (#147).
+   */
+  count?: number | null;
   scope: SavedViewScope;
   isDefault: boolean;
   /** True when the acting admin owns this view (vs a shared one). */
@@ -171,7 +182,12 @@ function requireOwnedView(row: SavedViewRow | null, actor: Actor): SavedViewRow 
   return row;
 }
 
-export async function listSavedViews(actor: Actor, resource: string, query: ListQueryInput = {}) {
+export async function listSavedViews(
+  actor: Actor,
+  resource: string,
+  query: ListQueryInput = {},
+  counts?: ViewLists,
+) {
   assertScreen(resource, actor);
   const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
   const { where, orderBy, page } = savedViewListContract.resolve(query, dateContext);
@@ -185,7 +201,21 @@ export async function listSavedViews(actor: Actor, resource: string, query: List
     skip: page.skip,
     take: page.take,
   });
-  return { views: rows.map((row) => toDto(row, actor.id)), ...pageMeta(total, page) };
+  const views = rows.map((row) => toDto(row, actor.id));
+  if (counts) {
+    // The first MAX_COUNTED_VIEWS are counted, in parallel; the rest are not (#147).
+    const counted = await Promise.all(
+      rows.map((row, index) =>
+        index < MAX_COUNTED_VIEWS
+          ? countView(counts, row.resource, row.query)
+          : Promise.resolve(null),
+      ),
+    );
+    views.forEach((view, index) => {
+      view.count = counted[index] ?? null;
+    });
+  }
+  return { views, ...pageMeta(total, page) };
 }
 
 export async function createSavedView(
@@ -197,12 +227,14 @@ export async function createSavedView(
     scope?: SavedViewScope;
     isDefault?: boolean;
   },
+  lists?: ViewLists,
 ): Promise<SavedViewDto> {
   assertScreen(input.resource, actor);
   const name = input.name.trim();
   if (!name) throw new BadRequestError({ messageKey: "admin.a_saved_view_needs_a_name" });
   assertQuerySize(input.query);
   assertQueryReaches(input.resource, input.query, actor);
+  assertNamedViewQuery(input.resource, input.query, lists);
   if ((await countByName(actor.id, input.resource, name)) > 0) {
     throw new ConflictError({ messageKey: "admin.a_saved_view_with_that_name" });
   }
@@ -225,6 +257,7 @@ export async function updateSavedView(
   actor: Actor,
   id: string,
   patch: { name?: string; query?: unknown; scope?: SavedViewScope },
+  lists?: ViewLists,
 ): Promise<SavedViewDto> {
   const row = requireOwnedView(await findViewById(id), actor);
 
@@ -243,6 +276,7 @@ export async function updateSavedView(
   if (patch.query !== undefined) {
     assertQuerySize(patch.query);
     assertQueryReaches(row.resource, patch.query, actor);
+    assertNamedViewQuery(row.resource, patch.query, lists);
   }
 
   const updated = await updateView(

@@ -164,7 +164,9 @@ export async function cancelBroadcastRow(
 ): Promise<{ cancelled: boolean; stopped: number }> {
   return prisma.$transaction(async (tx) => {
     const { count } = await tx.broadcast.updateMany({
-      where: { id, status: { in: ["QUEUED", "SENDING"] } },
+      // A FAILED broadcast keeps what it had enqueued waiting (F-539): it is
+      // cancellable so that what waits can be stopped.
+      where: { id, status: { in: ["QUEUED", "SENDING", "FAILED"] } },
       data: { status: "CANCELLED", cancelledById, cancelledAt: at },
     });
     if (count !== 1) return { cancelled: false, stopped: 0 };

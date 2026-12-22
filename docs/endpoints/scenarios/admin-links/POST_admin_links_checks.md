@@ -59,8 +59,7 @@ because roles hold capabilities — so the actor comes back holding everything a
 **Not applicable.** `validation` (no body, no query, no parameters), `notfound`, `list`,
 `feature-gate` (the check is not gated, and it passes no options to the
 boundary — the operator-facing `allowPrivateNetwork` widening is a caller's argument elsewhere, not a
-setting this run reads), `locale` (the coverage sentence is built in English in the
-controller — recorded as a known gap, not asserted here), `ratelimit` (the expense is the queued run,
+setting this run reads), `locale` (the coverage sentence is localised; asserted on the read, not here), `ratelimit` (the expense is the queued run,
 and the job's own `concurrency: 1` is the limit that matters).
 
 ## Audit — what already proved what, before this bundle

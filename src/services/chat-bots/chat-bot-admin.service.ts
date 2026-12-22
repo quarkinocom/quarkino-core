@@ -1,14 +1,21 @@
 import { prisma } from "../../database/prisma.js";
 import type { ChatBotUpdateStatus, Prisma } from "../../generated/prisma/client.js";
 import { chatBotUpdateListContract } from "../../models/chat-bots/chat-bot-admin.schemas.js";
-import { ConflictError, NotFoundError } from "../../utils/app-error.js";
+import { BadGatewayError, ConflictError, NotFoundError } from "../../utils/app-error.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
 import { pageMeta } from "../../utils/pagination.js";
+import {
+  findUpdateById,
+  reopenUpdate,
+  settleUpdate,
+} from "../../repositories/chat-bots/chat-bot-update.repository.js";
+import { enqueueChatTurn } from "./queue.js";
 import { ChatBotApiError, ChatBotConfigError } from "./client.js";
 import {
   NotABotChannelError,
   setChatWebhook,
   WebhookBusyError,
+  WebhookNotAcceptedError,
   type WebhookSet,
 } from "./webhook-registration.js";
 import { assertSpeaksForTheInstance, type OrgReach } from "../authz/org-reach.js";
@@ -96,12 +103,82 @@ export async function registerChatBotWebhook(
     if (error instanceof ChatBotConfigError) {
       throw new ConflictError({ messageKey: "chat_bots.webhook.not_configured" });
     }
-    if (error instanceof ChatBotApiError) {
-      throw new ConflictError({
+    if (error instanceof WebhookNotAcceptedError) {
+      // The channel is as it was (F-547); the messenger is the one that said no.
+      const cause = error.refusal;
+      if (cause instanceof ChatBotConfigError) {
+        throw new ConflictError({ messageKey: "chat_bots.webhook.not_configured" });
+      }
+      throw new BadGatewayError(undefined, {
         messageKey: "chat_bots.webhook.refused",
-        params: { code: error.errorCode ?? "-" },
+        params: { code: cause instanceof ChatBotApiError ? (cause.errorCode ?? "-") : "-" },
       });
     }
     throw error;
   }
+}
+
+const UPDATE_SELECT = {
+  id: true,
+  channelId: true,
+  updateId: true,
+  kind: true,
+  status: true,
+  attempts: true,
+  reason: true,
+  detail: true,
+  userId: true,
+  receivedAt: true,
+  handledAt: true,
+} as const;
+
+async function updateView(id: string) {
+  const row = await prisma.chatBotUpdate.findUniqueOrThrow({
+    where: { id },
+    select: UPDATE_SELECT,
+  });
+  return {
+    ...row,
+    updateId: row.updateId.toString(),
+    receivedAt: row.receivedAt.toISOString(),
+    handledAt: row.handledAt?.toISOString() ?? null,
+  };
+}
+
+async function requireUpdate(id: string) {
+  const row = await findUpdateById(id);
+  if (!row) throw new NotFoundError({ messageKey: "chat_bots.update.not_found" });
+  return row;
+}
+
+/**
+ * Give a FAILED or KEPT update another go (F-545): it is a new update of its
+ * chat, due now, with no attempts, and the chat's turn is asked for. Anything
+ * else is 409, so a double click or two operators queue it once.
+ */
+export async function retryChatBotUpdate(id: string, reach: OrgReach) {
+  assertSpeaksForTheInstance(reach, BOTS_ARE_THE_INSTANCES);
+  const before = await requireUpdate(id);
+  const reopened = await reopenUpdate(id);
+  if (!reopened) {
+    throw new ConflictError({
+      messageKey: "chat_bots.update.not_retryable",
+      params: { status: before.status },
+    });
+  }
+  await enqueueChatTurn({ channelId: reopened.channelId, chatId: reopened.chatId });
+  return { update: await updateView(id), from: before.status };
+}
+
+/** Close a FAILED or KEPT update as looked at (F-545), so the next operator does not look again. */
+export async function settleChatBotUpdate(id: string, reach: OrgReach) {
+  assertSpeaksForTheInstance(reach, BOTS_ARE_THE_INSTANCES);
+  const before = await requireUpdate(id);
+  if (!(await settleUpdate(id, new Date()))) {
+    throw new ConflictError({
+      messageKey: "chat_bots.update.not_settleable",
+      params: { status: before.status },
+    });
+  }
+  return { update: await updateView(id), from: before.status };
 }

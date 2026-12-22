@@ -12,9 +12,9 @@ What each unit owns, read off its manifest. What a module is, and how to add one
 | `wallet`     | —                               | 1        | 5            | 0       | 3         |
 | `payments`   | `wallet`                        | 1        | 6            | 0       | 0         |
 | `commerce`   | `content`, `wallet`, `payments` | 5        | 35           | 6       | 10        |
-| `engagement` | `content`                       | 6        | 17           | 0       | 0         |
+| `engagement` | `content`                       | 6        | 19           | 0       | 0         |
 | `chat_bots`  | `payments`                      | 1        | 2            | 1       | 0         |
-| **all**      |                                 | 37       | 175          | 28      | 27        |
+| **all**      |                                 | 37       | 177          | 28      | 27        |
 
 ### `kernel` — The kernel
 
@@ -338,18 +338,20 @@ Forms and submissions, newsletter, cases, reviews, comments and public profiles.
 - **Depends on:** `content` and the kernel
 - **Features (6):** `forms`, `newsletter`, `cases`, `reviews`, `comments`, `public_profiles`
 
-**Route groups (17)**
+**Route groups (19)**
 
 | Scope  | Mounted at              | Feature gate      | Plugin                         |
 | ------ | ----------------------- | ----------------- | ------------------------------ |
 | me     | `/me/cases`             | `cases`           | `meCasesRoutes`                |
 | me     | `/me`                   | `cases`           | `meDashboardRoutes`            |
+| me     | `/me`                   | —                 | `meSavedArticlesRoutes`        |
 | me     | `/me/ugc`               | —                 | `meUgcRoutes`                  |
 | public | `/ugc`                  | —                 | `ugcActionRoutes`              |
 | me     | `/me/profile`           | `public_profiles` | `meProfileRoutes`              |
 | public | `/content`              | —                 | `ugcContentRoutes`             |
 | public | `/profiles`             | `public_profiles` | `profilesRoutes`               |
 | public | `/newsletter`           | `newsletter`      | `newsletterRoutes`             |
+| public | `/newsletter`           | —                 | `newsletterUnsubscribeRoutes`  |
 | public | `/forms`                | `forms`           | `formRoutes`                   |
 | public | `/cases`                | `cases`           | `casesRoutes`                  |
 | admin  | `/admin/form-fields`    | `forms`           | `adminFormFieldRoutes`         |

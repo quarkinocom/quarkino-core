@@ -22,6 +22,7 @@ export const enCheckout: Readonly<Record<string, string>> = {
     "This method asks for delivery details that haven't been set up. Please choose another method or contact us.",
   "checkout.delivery_slot_required": "Please choose a delivery date and time slot.",
   "checkout.delivery_slot_invalid": "That delivery slot isn't valid for this method.",
+  "checkout.delivery_slot_not_that_day": "That delivery slot isn't offered on the day you chose.",
   "checkout.delivery_date_unavailable": "That delivery date isn't available — please pick another.",
   "checkout.delivery_slot_full": "That delivery slot has just filled up — please pick another.",
   "checkout.delivery_fields_invalid": "Some delivery details need your attention.",

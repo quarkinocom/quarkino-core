@@ -3,6 +3,7 @@ import { Prisma } from "../../generated/prisma/client.js";
 import { logger } from "../../lib/logger.js";
 import { isVisible } from "../membership/content-gate.js";
 import { resolveEntitlements } from "../membership/entitlement.service.js";
+import { findSisterInLocale } from "../../repositories/content/entry.repository.js";
 
 /**
  * "People who saved this also saved" (M66 T66.3, #430).
@@ -168,6 +169,12 @@ export async function relatedEntriesFor(
    * crosses shops; a shop recommends only its own entries.
    */
   storefront: string | null = null,
+  /**
+   * The reader's language (F-391). An entry related in another language is shown as its
+   * sister in this one when a published sister exists, and the other-language row is
+   * dropped; where there is no sister it stays, in its own language. Unset: as stored.
+   */
+  locale?: string,
 ): Promise<RelatedEntry[]> {
   const rows = await prisma.entryRelatedEntry.findMany({
     where: { entryId, ...(storefront ? { related: { organizationId: storefront } } : {}) },
@@ -181,19 +188,60 @@ export async function relatedEntriesFor(
   });
   if (rows.length === 0) return [];
 
-  const entitlements = await resolveEntitlements(userId, {
-    organizationId: rows[0]!.related.organizationId,
-  });
+  // 🔒 Each row is judged with the entitlements of ITS organisation (F-392): the list can cross
+  // shops, and the first row's organisation says nothing of the others'.
+  const held = new Map<string, Awaited<ReturnType<typeof resolveEntitlements>>>();
+  const entitlementsOf = async (organizationId: string) => {
+    if (!held.has(organizationId)) {
+      held.set(organizationId, await resolveEntitlements(userId, { organizationId }));
+    }
+    return held.get(organizationId)!;
+  };
 
-  return rows
-    .filter((row) => row.related.status === "PUBLISHED" && row.related.deletedAt === null)
-    .filter((row) => isVisible(row.related, entitlements))
-    .map((row) => ({
-      id: row.related.id,
-      title: row.related.title,
-      slug: row.related.slug,
-      urlEncode: row.related.urlEncode,
-      locale: row.related.locale,
-      typeKey: row.related.contentType.key,
-    }));
+  type Related = (typeof rows)[number]["related"];
+  const shown: Related[] = [];
+  for (const row of rows) {
+    if (row.related.status !== "PUBLISHED" || row.related.deletedAt !== null) continue;
+    if (!isVisible(row.related, await entitlementsOf(row.related.organizationId))) continue;
+    shown.push(row.related);
+  }
+
+  let chosen = shown;
+  if (locale) {
+    const elsewhere = shown.filter((entry) => entry.locale !== locale);
+    const sisters: Related[] = [];
+    for (const entry of elsewhere) {
+      const sister = await findSisterInLocale(entry.translationGroupId, locale, {
+        publishedOnly: true,
+      });
+      if (sister && (!storefront || sister.organizationId === storefront)) {
+        // A sister has its group's content type, which the entry it stands in for names.
+        sisters.push({ ...sister, contentType: entry.contentType });
+      }
+    }
+    const sisterOf = new Map<string, Related>();
+    for (const sister of sisters) {
+      if (isVisible(sister, await entitlementsOf(sister.organizationId))) {
+        sisterOf.set(sister.translationGroupId, sister);
+      }
+    }
+    const seen = new Set<string>();
+    chosen = [];
+    for (const entry of shown) {
+      const pick =
+        entry.locale === locale ? entry : (sisterOf.get(entry.translationGroupId) ?? entry);
+      if (seen.has(pick.id)) continue;
+      seen.add(pick.id);
+      chosen.push(pick);
+    }
+  }
+
+  return chosen.map((entry) => ({
+    id: entry.id,
+    title: entry.title,
+    slug: entry.slug,
+    urlEncode: entry.urlEncode,
+    locale: entry.locale,
+    typeKey: entry.contentType.key,
+  }));
 }

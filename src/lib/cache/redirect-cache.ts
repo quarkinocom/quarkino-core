@@ -41,6 +41,11 @@ const MISS_MARKER = "__none__";
 export interface CachedRedirect {
   target: string;
   statusCode: number;
+  /**
+   * The rules the answer passed through, so serving it from the cache still counts
+   * a hit on each (F-414). Absent on an entry cached before this field existed.
+   */
+  ids?: string[];
 }
 
 let client: Redis | null | undefined;

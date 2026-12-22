@@ -166,6 +166,13 @@ export interface ShippingRuleField {
   /** `validate` refuses a config without it. A field of `atLeastOneOf` is not required alone. */
   required: boolean;
   unit?: ShippingRuleUnit;
+  /**
+   * Which list of the descriptors' `lists` (or which endpoint) supplies the values
+   * of a `string_list`, so a form can offer a picker (#145): `productKinds` is
+   * `lists.productKinds`; `entries` is the ids of the entries a product refers to
+   * (its collection and brand entries), found with `GET /admin/entries`.
+   */
+  list?: "productKinds" | "entries";
   /** The closed set of values, when the rule accepts nothing else. */
   options?: readonly string[];
   /** Only where the handler really refuses a value below or above it. */

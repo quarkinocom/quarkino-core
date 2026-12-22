@@ -653,6 +653,8 @@ const SEARCHABLE_COLUMNS: Readonly<Record<string, string>> = {
   // dimension and this branch refused to guess — which is the whole point of
   // the map: the predecessor would have applied it to `created_at`.
   authorId: "author_id",
+  // A template filter on a `?q` search (F-382): a boolean column, equality.
+  isTemplate: "is_template",
 };
 
 /**
@@ -691,7 +693,7 @@ function contractClauses(filter: Record<string, unknown>): Prisma.Sql[] {
     // filter would be dropped in silence, which is the failure this function
     // exists to make impossible. Caught by the branch-parity test rather than
     // by review.
-    if (typeof predicate === "string") {
+    if (typeof predicate === "string" || typeof predicate === "boolean") {
       out.push(Prisma.sql`${sqlColumn} = ${predicate}`);
       continue;
     }
@@ -807,7 +809,7 @@ export async function findEntriesByIds(ids: string[]): Promise<EntryWithComposit
  * saying the same thing.
  */
 export async function softDeleteEntry(id: string) {
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     // Read inside the transaction, and BEFORE the write. `deletedAt` is tracked
     // with its values (#756), and deleting a content entry left no change
     // record at all — so "who took this page down, and when" had no answer.
@@ -825,6 +827,9 @@ export async function softDeleteEntry(id: string) {
     }
     return result;
   });
+  // A trashed page leaves the sitemap (F-417).
+  if (result.count > 0) requestSitemapRegeneration();
+  return result;
 }
 
 /**
@@ -974,13 +979,21 @@ function writeEntryTracked(
     before: { publishedAt: Date | null } | null,
   ) => Promise<void>,
 ): Promise<EntryWithComposition> {
-  return prisma.$transaction(async (tx) => {
-    const before = await tx.entry.findUnique({ where: { id } });
-    const after = await tx.entry.update({ where: { id }, data, include: entryDetailInclude });
-    await captureChange(tx, "entry", { before, after });
-    if (alsoInTransaction) await alsoInTransaction(tx, after, before);
-    return after;
-  });
+  return prisma
+    .$transaction(async (tx) => {
+      const before = await tx.entry.findUnique({ where: { id } });
+      const after = await tx.entry.update({ where: { id }, data, include: entryDetailInclude });
+      await captureChange(tx, "entry", { before, after });
+      if (alsoInTransaction) await alsoInTransaction(tx, after, before);
+      return after;
+    })
+    .then((after) => {
+      // Publishing and unpublishing change what the sitemap lists (F-417).
+      // After the commit, debounced, never awaited: a status change must not
+      // wait for a sitemap.
+      requestSitemapRegeneration();
+      return after;
+    });
 }
 
 // --- scheduling (M16) -------------------------------------------------------
@@ -1005,9 +1018,10 @@ export function setEntrySchedule(
 }
 
 /** Entries due to be published (`scheduledPublishAt <= now`, still not published). */
-export function findDuePublish(now: Date, limit = 100) {
+export function findDuePublish(now: Date, limit = 100, exceptIds: readonly string[] = []) {
   return prisma.entry.findMany({
     where: {
+      ...(exceptIds.length > 0 ? { id: { notIn: [...exceptIds] } } : {}),
       deletedAt: null,
       status: { not: "PUBLISHED" },
       scheduledPublishAt: { not: null, lte: now },

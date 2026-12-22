@@ -42,7 +42,7 @@ edit away from being wrong.
 
 ## The cache is a year, and that is only safe because keys are content-addressed
 
-`public, max-age=31536000, immutable` on every success. The bytes behind a key never change — the key
+`public, max-age=31536000, immutable` on every success of the ORIGINAL (a variant is rebuilt in place and answers `max-age=0, must-revalidate` with an ETag instead, F-410). The bytes behind a key never change — the key
 is a hash of them — so an "edit" is a new asset with a new id. That is the fact the header depends
 on, and it is why nothing here revalidates: there is nothing to revalidate against.
 

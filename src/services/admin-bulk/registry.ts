@@ -1,4 +1,5 @@
 import { composedMap } from "../../modules/composed.js";
+import { capabilitiesHoldPermission } from "../authz/permission-resolver.js";
 import { CAPABILITIES, type AnyCapability } from "../authz/capabilities.js";
 import type { BulkActionDefinition } from "./types.js";
 
@@ -40,13 +41,24 @@ export function bulkActionsForResource(resource: string): BulkActionDefinition[]
   return [...REGISTRY.values()].filter((def) => def.resource === resource);
 }
 
+/** Whether a capability set may run one action: its capability, or the route's permission. */
+export function bulkActionAllowed(
+  capabilities: ReadonlySet<AnyCapability>,
+  def: BulkActionDefinition,
+): boolean {
+  return (
+    capabilities.has(def.capability) ||
+    (def.permission !== undefined && capabilitiesHoldPermission(capabilities, def.permission))
+  );
+}
+
 /** The actions for a resource the admin holding `capabilities` may run. */
 export function bulkActionsForAdmin(
   resource: string,
   capabilities: readonly AnyCapability[],
 ): BulkActionDefinition[] {
   const allowed = new Set(capabilities);
-  return bulkActionsForResource(resource).filter((def) => allowed.has(def.capability));
+  return bulkActionsForResource(resource).filter((def) => bulkActionAllowed(allowed, def));
 }
 
 /** Test seam — build a registry from arbitrary actions to assert the guards. */

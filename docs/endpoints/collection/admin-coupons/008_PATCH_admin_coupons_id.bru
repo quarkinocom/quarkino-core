@@ -1,13 +1,17 @@
 meta {
-  name: Create a coupon (code unique; rules validated by the registry)
+  name: Update a coupon
   type: http
-  seq: 12
+  seq: 8
 }
 
-post {
-  url: {{baseUrl}}/admin/coupons/
+patch {
+  url: {{baseUrl}}/admin/coupons/:id
   body: json
   auth: none
+}
+
+params:path {
+  id: replace-me-id
 }
 
 headers {
@@ -19,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /admin/coupons/
+  PATCH /admin/coupons/{id}
   Tier: authenticated-write · Auth: admin
 }

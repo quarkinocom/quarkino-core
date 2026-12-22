@@ -39,6 +39,7 @@ import {
 } from "../../repositories/shipping/slot.repository.js";
 import { assertMoneyFits } from "../../lib/money/amount-ceiling.js";
 import { resolveBookableDates, todayInTimezone } from "./windows.js";
+import { slotRunsOn } from "../../utils/weekday.js";
 import { ZONE_MATCH_DIMENSIONS, zoneCanMatch } from "./zone-match.js";
 import { validateShippingRules } from "./rules/registry.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
@@ -721,6 +722,13 @@ function assertSlotValid(data: SlotData): void {
     errors.endTime = "shipping.slot_ends_before_start";
   if (data.capacity !== undefined && (!Number.isInteger(data.capacity) || data.capacity < 1))
     errors.capacity = "shipping.slot_capacity";
+  if (
+    data.weekdays !== undefined &&
+    (data.weekdays.length > 7 ||
+      new Set(data.weekdays).size !== data.weekdays.length ||
+      data.weekdays.some((d) => !Number.isInteger(d) || d < 1 || d > 7))
+  )
+    errors.weekdays = "shipping.slot_weekdays";
   if (Object.keys(errors).length > 0)
     throw new ValidationError(errors, { messageKey: "shipping.slot_invalid" });
 }
@@ -741,6 +749,8 @@ export interface AvailabilitySlot {
   startTime: string;
   endTime: string;
   enabled: boolean;
+  /** ISO weekdays this slot is offered on; empty means every day (#145). */
+  weekdays: number[];
   capacity: number;
   booked: number;
   /** `capacity - booked`. 🔴 NEGATIVE means over-subscribed, and is not clamped. */
@@ -818,19 +828,23 @@ export async function getShippingAvailability(
     timezone: config.timezone,
     days: dates.map((date) => ({
       date,
-      slots: slots.map((slot) => {
-        const booked = counts.get(`${slot.id}|${date}`) ?? 0;
-        return {
-          slotId: slot.id,
-          label: slot.label,
-          startTime: slot.startTime,
-          endTime: slot.endTime,
-          enabled: slot.enabled,
-          capacity: slot.capacity,
-          booked,
-          remaining: slot.capacity - booked,
-        };
-      }),
+      // A band not offered on this day of the week is not on its calendar (#145).
+      slots: slots
+        .filter((slot) => slotRunsOn(slot, date))
+        .map((slot) => {
+          const booked = counts.get(`${slot.id}|${date}`) ?? 0;
+          return {
+            slotId: slot.id,
+            label: slot.label,
+            startTime: slot.startTime,
+            endTime: slot.endTime,
+            enabled: slot.enabled,
+            weekdays: slot.weekdays,
+            capacity: slot.capacity,
+            booked,
+            remaining: slot.capacity - booked,
+          };
+        }),
     })),
   };
 }
