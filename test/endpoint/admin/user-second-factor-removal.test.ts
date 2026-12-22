@@ -15,7 +15,8 @@ vi.mock("../../../src/services/notifications/notify.js", async (original) => ({
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
-const { asAdminWithCapability, asUser, giveSystemRole } = await import("../../helpers/actors.js");
+const { asAdminWithCapability, asOperatorIn, asUser, giveSystemRole } =
+  await import("../../helpers/actors.js");
 const { mintStepUpToken } = await import("../../../src/services/security/step-up.service.js");
 const { encryptSecret } = await import("../../../src/lib/crypto/secret-box.js");
 const { SYSTEM_ROLES } = await import("../../../src/services/authz/system-roles.js");
@@ -167,6 +168,23 @@ describe("DELETE /admin/users/{id}/second-factor — F-277: an operator removes 
       "role.cannot_act_on_role_at_or_above_your_level",
     );
     expect((await left(owner.id)).passkeys).toBe(1);
+  });
+
+  it("S6b a company's own operator is refused, even holding the capability, and nothing changes", async () => {
+    const person = await lockedOut();
+    const org = await prisma.organization.create({ data: { key: "org-s", name: "S" } });
+    const outsider = await asOperatorIn(app, org, ["second_factor_reset:manage"]);
+    const stepUp = await mintStepUpToken(app, outsider.id);
+
+    const res = await app.inject({
+      method: "DELETE",
+      url: `/admin/users/${person.id}/second-factor`,
+      headers: { ...outsider.headers, cookie: `${outsider.cookie}; step_up=${stepUp.token}` },
+    });
+
+    expect(expectError(res, 403, "FORBIDDEN").key).toBe("security.second_factor_is_the_instances");
+    expect((await left(person.id)).passkeys).toBe(1);
+    expect(notifyMock.notify).not.toHaveBeenCalled();
   });
 
   it("S7 404 for an account nobody has; 401 without a cookie; 403 for a customer", async () => {

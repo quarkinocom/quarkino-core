@@ -1110,6 +1110,7 @@ export const ERROR_KEYS: readonly string[] = [
   "security.code_invalid",
   "security.invalid_two_factor_challenge",
   "security.password_incorrect",
+  "security.second_factor_is_the_instances",
   "security.second_factor_not_your_own",
   "security.session_not_found",
   "security.step_up_nothing_to_prove",

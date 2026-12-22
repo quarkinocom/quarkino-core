@@ -139,7 +139,8 @@ export default function adminUserSessionRoutes(fastify: FastifyInstance) {
           "`second_factor_reset:manage` (held by the super-admin and the developer, and by " +
           "nobody else unless an instance grants it) and a FRESH step-up. The person is told by " +
           "email and the act is audited with what was there, by count. 403 " +
-          "`security.second_factor_not_your_own` for the caller's own account, and 403 " +
+          "`security.second_factor_not_your_own` for the caller's own account, 403 " +
+          "`security.second_factor_is_the_instances` for an operator acting for one organisation, and 403 " +
           "`role.cannot_act_on_role_at_or_above_your_level` for an account that holds a role the " +
           "caller does not outrank. An account with no second step answers 200 `changed: false` " +
           "and nothing is written.",

@@ -37,7 +37,8 @@ It is the account-recovery power, so it is its own capability on its own three-s
 The super-admin and the developer hold it out of the box; no operational role does. The step-up wall
 is unconditional, and a stale one is answered with the challenge (`STEP_UP_REQUIRED`), not a flat 403.
 
-The caller's own account is refused (`security.second_factor_not_your_own`): the owner's route asks
+An operator acting for one company is refused too (`security.second_factor_is_the_instances`), whatever
+their role holds: vouching for who somebody is belongs to the instance. The caller's own account is refused (`security.second_factor_not_your_own`): the owner's route asks
 for proof, and this one must not be a way around it. An account that holds a role the caller does not
 outrank is refused as for a session revoke (`role.cannot_act_on_role_at_or_above_your_level`).
 
@@ -56,6 +57,7 @@ audit row and sends nothing.
 | S4  | The capability with a stale step-up, then with a fresh one           | 403 `STEP_UP_REQUIRED`, nothing changed; then 200                                       | forbidden                     |
 | S5  | The caller's own account                                             | 403 `security.second_factor_not_your_own`; nothing removed                              | ownership                     |
 | S6  | A developer's account, asked by a super-admin-less operator          | 403 `role.cannot_act_on_role_at_or_above_your_level`; the passkey stays                 | ownership · forbidden         |
+| S6b | A company's own operator holding the capability, fresh step-up       | 403 `security.second_factor_is_the_instances`; the second step is still there           | forbidden · ownership         |
 | S7  | An id nobody has; no cookie; a customer                              | 404; 401; 403                                                                           | notfound · unauth · forbidden |
 
 **Not applicable:** `validation` (no body, and the id is a path segment), `conflict` (the call is

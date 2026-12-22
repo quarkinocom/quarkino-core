@@ -51,6 +51,8 @@ export const enSecurity: Readonly<Record<string, string>> = {
   "security.activity.all_sessions_ended_by_support": "All sign-in sessions were ended by support",
   "security.activity.second_factor_removed_by_support":
     "Your second sign-in step was removed by support",
+  "security.second_factor_is_the_instances":
+    "Removing somebody's second sign-in step is for the instance's own operators.",
   "security.second_factor_not_your_own":
     "You cannot remove your own second step here. Use your account security settings.",
   "security.activity.email_changed": "Email address changed",

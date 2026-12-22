@@ -164,6 +164,15 @@
       "label": "Your phone number was changed by support",
       "smsForm": "either"
     },
+    "account.second_factor_removed_by_support": {
+      "audienceAdmin": false,
+      "audienceUser": true,
+      "description": "An operator removed the authenticator, the passkeys and the recovery codes of this account (F-277), usually because the person lost them. Mandatory, on the reasoning of the password notices: it is the only thing that reaches the real owner when somebody else asked support for it, and somebody who could silence it would learn only by finding the account used.",
+      "isEnabled": true,
+      "key": "account.second_factor_removed_by_support",
+      "label": "Your second sign-in step was removed by support",
+      "smsForm": "either"
+    },
     "account.session_revoked": {
       "audienceAdmin": false,
       "audienceUser": true,
@@ -1500,6 +1509,14 @@
       "channel": null,
       "channelKind": "email",
       "eventKey": "account.phone_changed_by_support",
+      "isEnabled": true,
+      "position": 0
+    },
+    "account.second_factor_removed_by_support:email:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "email",
+      "eventKey": "account.second_factor_removed_by_support",
       "isEnabled": true,
       "position": 0
     },
@@ -2872,6 +2889,30 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "The phone number on your {{siteName}} account was changed"
+    },
+    "account.second_factor_removed_by_support:email:USER:en": {
+      "audience": "USER",
+      "body": "<p>Dear {{firstName}},</p><p>A member of our team removed the second sign-in step (authenticator app, passkeys and recovery codes) from your {{siteName}} account at {{at}}. Signing in now asks for your password only until you set a new one up.</p><p>If you did not ask for this, change your password and contact us immediately.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "account.second_factor_removed_by_support",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "The second sign-in step on your {{siteName}} account was removed"
+    },
+    "account.second_factor_removed_by_support:email:USER:fa": {
+      "audience": "USER",
+      "body": "<p>{{firstName}} عزیز،</p><p>یکی از اعضای تیم ما در {{at}} مرحلهٔ دوم ورود (برنامهٔ احرازگر، کلیدهای عبور و کدهای بازیابی) را از حساب Quarkino Demo شما حذف کرد. تا زمانی که مرحلهٔ دوم جدیدی تنظیم نکنید، ورود فقط با رمز عبور انجام می‌شود.</p><p>اگر این درخواست از طرف شما نبوده است، همین حالا رمز عبور خود را تغییر دهید و با ما تماس بگیرید.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "account.second_factor_removed_by_support",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "مرحلهٔ دوم ورود به حساب Quarkino Demo شما حذف شد"
     },
     "account.session_revoked:email:USER:en": {
       "audience": "USER",
@@ -4933,6 +4974,7 @@
         "payments:review",
         "personal_data:export",
         "realtime:view",
+        "second_factor_reset:manage",
         "service_clients:manage",
         "settings:manage",
         "shipping:manage",
@@ -5021,6 +5063,7 @@
         "payments:review",
         "personal_data:export",
         "realtime:view",
+        "second_factor_reset:manage",
         "service_clients:manage",
         "settings:manage",
         "shipping:manage",

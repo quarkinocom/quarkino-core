@@ -22,6 +22,7 @@ import { notify } from "../notifications/notify.js";
 import { userRequiresSecondFactor } from "./two-factor-login.service.js";
 import { countWebAuthnCredentialsForUser } from "../../repositories/security/webauthn.repository.js";
 import { recordAudit, AuditAction } from "../audit/audit.service.js";
+import { assertSpeaksForTheInstance, type OrgReach } from "../authz/org-reach.js";
 import { assertOutranksEveryRoleOf } from "../authz/guards.js";
 import {
   BadRequestError,
@@ -320,7 +321,11 @@ export interface SecondFactorRemoval {
 export async function removeSecondFactorForAdmin(
   userId: string,
   actorId: string,
+  reach: OrgReach,
 ): Promise<{ user: { id: string }; removed: SecondFactorRemoval; changed: boolean }> {
+  // Recovering an account is the instance's to vouch for: an operator acting for
+  // one company is refused whatever their role holds, as on a tax zone.
+  assertSpeaksForTheInstance(reach, "security.second_factor_is_the_instances");
   if (userId === actorId) {
     throw new ForbiddenError({ messageKey: "security.second_factor_not_your_own" });
   }
