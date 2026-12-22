@@ -304,6 +304,15 @@ export const CAPABILITIES = [
   // developer and the super-admin hold it and no operational role does.
   "realtime:view",
 
+  // #158 (ADR D-010): where the instance's files live. Two rights, because
+  // reading which stores are reachable and how much each holds is a duty of
+  // whoever watches the instance, while pointing it at another bucket, with a
+  // credential, is the most consequential edit there is to its files. Granted
+  // by default, so the super-admin and the developer hold both and no
+  // operational role holds either; an instance grants them to a role of its own.
+  "storage:status",
+  "storage:configure",
+
   // M81 T81.17: one message to an audience (`/admin/broadcasts`). Whoever
   // holds it writes to every account the instance has, through a channel that
   // may bill for each. A capability of its own and a power of no other:

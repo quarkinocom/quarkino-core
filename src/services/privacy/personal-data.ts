@@ -1025,6 +1025,7 @@ export const KERNEL_PERSONAL_DATA: Readonly<Record<string, PersonalDataEntry>> =
   RoleCapability: NO,
   Setting: NO,
   StorageConfig: NO,
+  StorageLocation: NO,
   Translation: { holds: "none", because: "translated strings of instance content." },
   UploadPolicy: {
     holds: "none",

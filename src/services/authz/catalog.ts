@@ -448,6 +448,10 @@ export const RESOURCES: readonly ResourceDef[] = [
   // different bucket is the single most consequential edit on this surface —
   // it is not the same right as changing a currency symbol.
   { key: "export_destinations", group: "system", actions: [...CRUD] },
+  // Where the instance's files are stored (#158, ADR D-010): `view` reads the
+  // status, `config` changes the locations, their credentials and the private
+  // location. Two verbs, because that is all the surface does.
+  { key: "storage", group: "system", actions: ["view", "config"] },
   // Documents a person accepts (M80 T80.15): terms, a privacy notice, a
   // module's own. Four verbs and no more: a document and a version are never
   // deleted, because an acceptance points at both, so `trash`, `restore` and

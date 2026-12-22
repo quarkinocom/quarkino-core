@@ -1,0 +1,536 @@
+import { createHash, randomBytes } from "node:crypto";
+import { encryptSecret } from "../../lib/crypto/secret-box.js";
+import {
+  LOCAL_LOCATION,
+  S3_LOCATION,
+  envBaseLocation,
+  isLocationConfigured,
+  isPublicLocation,
+  readS3ConfigFromEnv,
+  storageForTarget,
+  storageRuntime,
+} from "../../lib/storage/s3-storage.js";
+import {
+  TARGET_NAME_PATTERN,
+  findStorageTarget,
+  readStorageTargets,
+} from "../../lib/storage/targets.js";
+import { findStorageConfig } from "../../repositories/storage/storage-config.repository.js";
+import {
+  countObjectsByLocation,
+  countPoliciesTargeting,
+  createStorageLocation,
+  deleteStorageLocation,
+  findStorageLocation,
+  listStorageLocations,
+  locationHoldsObjects,
+  privateAssetAt,
+  setPrivateLocation,
+  updateStorageLocation,
+  type SafeStorageLocation,
+  type StorageLocationWrite,
+} from "../../repositories/storage/storage-location.repository.js";
+import { isUniqueViolation } from "../../database/unique-violation.js";
+import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
+import { LOCATION_RULE_TABLES, tablesRecordingLocation } from "./storage-backfill.service.js";
+import { loadStorageRuntime } from "./storage-runtime.service.js";
+import { probeLocation } from "../health/storage-probe.js";
+
+/**
+ * The panel's storage surface (#158, decisions A and G): locations, a
+ * connection test, the private location, and the status read.
+ *
+ * Authorisation is the route's and the controller's (the permission, and that
+ * the operator speaks for the instance). What is decided HERE is what no
+ * permission makes safe: a location that holds objects keeps its bucket, a
+ * public location never receives private files, and a location something
+ * still points at cannot be removed.
+ */
+
+/** How long one reachability check may take in the status read. */
+export const STATUS_PROBE_TIMEOUT_MS = 3_000;
+
+export interface LocationInput {
+  name: string;
+  endpoint: string;
+  region?: string;
+  bucket: string;
+  forcePathStyle?: boolean;
+  publicBaseUrl?: string;
+  uploadUrl?: string | null;
+  isPublicBucket?: boolean;
+  accessKeyId: string;
+  secretAccessKey: string;
+}
+
+export interface LocationPatch {
+  /** The revision the change was made against: a stale one is a 409. */
+  revision: number;
+  endpoint?: string;
+  region?: string;
+  bucket?: string;
+  forcePathStyle?: boolean;
+  publicBaseUrl?: string;
+  uploadUrl?: string | null;
+  isPublicBucket?: boolean;
+  accessKeyId?: string;
+  secretAccessKey?: string;
+}
+
+export interface LocationView {
+  name: string;
+  endpoint: string;
+  region: string;
+  bucket: string;
+  forcePathStyle: boolean;
+  publicBaseUrl: string;
+  uploadUrl: string | null;
+  isPublicBucket: boolean;
+  credentialsSet: true;
+  credentialsFingerprint: string;
+  revision: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export function toLocationView(row: SafeStorageLocation): LocationView {
+  return {
+    name: row.name,
+    endpoint: row.endpoint,
+    region: row.region,
+    bucket: row.bucket,
+    forcePathStyle: row.forcePathStyle,
+    publicBaseUrl: row.publicBaseUrl,
+    uploadUrl: row.uploadUrl,
+    isPublicBucket: row.isPublicBucket,
+    credentialsSet: true,
+    credentialsFingerprint: row.credentialsFingerprint,
+    revision: row.revision,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+/** Over the access key id only, as export destinations do: the half that is already an identifier. */
+export function credentialsFingerprint(accessKeyId: string): string {
+  return createHash("sha256").update(accessKeyId).digest("base64url").slice(0, 12);
+}
+
+/**
+ * An endpoint a location may use.
+ *
+ * `http` is allowed and a private address is allowed, unlike an export
+ * destination's: an object store on the instance's own network (MinIO beside
+ * the API) is the ordinary case, and only an operator who may configure
+ * storage can name one. What is refused is what is never an object store: a
+ * URL carrying credentials, a query or a fragment, and the link-local range
+ * where cloud metadata services answer.
+ */
+export function normaliseEndpoint(raw: string, field = "endpoint"): string {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw invalid(field);
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") throw invalid(field);
+  if (url.username || url.password || url.search || url.hash) throw invalid(field);
+  const host = url.hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  if (/^169\.254\./.test(host) || host.startsWith("fe80:") || host === "metadata.google.internal") {
+    throw invalid(field);
+  }
+  return url.toString().replace(/\/$/, "");
+}
+
+function invalid(field: string) {
+  return new BadRequestError({ messageKey: "storage.endpoint_invalid", params: { field } });
+}
+
+/** The tables whose rows record where an object lives (the stamp's rule). */
+async function objectTables(): Promise<string[]> {
+  return (await tablesRecordingLocation()).filter((t) => !LOCATION_RULE_TABLES.has(t));
+}
+
+/**
+ * Whether anything lives at `name`: a row that names it, or (for the
+ * environment's base location) a row from before #158 that names nothing.
+ */
+async function holdsObjects(name: string): Promise<boolean> {
+  const tables = await objectTables();
+  if (await locationHoldsObjects(tables, name)) return true;
+  if (name !== envBaseLocation()) return false;
+  const counts = await countObjectsByLocation(tables);
+  return counts.some((row) => row.location === null && row.count > 0);
+}
+
+/** The bucket and endpoint the environment gives a name, if it gives one. */
+function environmentBucket(name: string): { endpoint: string; bucket: string } | null {
+  if (name === S3_LOCATION) {
+    const env = readS3ConfigFromEnv();
+    return env.bucket ? { endpoint: env.endpoint, bucket: env.bucket } : null;
+  }
+  const target = findStorageTarget(name);
+  return target ? { endpoint: target.config.endpoint, bucket: target.config.bucket } : null;
+}
+
+const sameStore = (
+  a: { endpoint: string; bucket: string },
+  b: { endpoint: string; bucket: string },
+) => a.bucket === b.bucket && a.endpoint.replace(/\/$/, "") === b.endpoint.replace(/\/$/, "");
+
+/** Who still points at a location: the storage state and the upload rules. */
+async function pointersAt(name: string): Promise<string[]> {
+  const config = await findStorageConfig();
+  const pointers: string[] = [];
+  if (config?.activeLocation === name) pointers.push("active");
+  if (config?.privateLocation === name) pointers.push("private");
+  if (config?.fallbackLocation === name) pointers.push("fallback");
+  if (config?.mirrorLocation === name) pointers.push("mirror");
+  if ((await countPoliciesTargeting(name)) > 0) pointers.push("upload_policies");
+  return pointers;
+}
+
+/** Whether a private object, or a rule that sends private objects, is at this location. */
+async function receivesPrivateFiles(name: string): Promise<boolean> {
+  const pointers = await pointersAt(name);
+  if (pointers.includes("private")) return true;
+  const config = await findStorageConfig();
+  if (!config?.privateLocation && pointers.includes("active")) return true;
+  if ((await countPoliciesTargeting(name, true)) > 0) return true;
+  return privateAssetAt(name);
+}
+
+export async function listLocations(): Promise<LocationView[]> {
+  return (await listStorageLocations()).map(toLocationView);
+}
+
+export async function createLocation(input: LocationInput): Promise<LocationView> {
+  const name = input.name;
+  if (name === LOCAL_LOCATION || !TARGET_NAME_PATTERN.test(name)) {
+    throw new BadRequestError({ messageKey: "storage.location_name_invalid", params: { name } });
+  }
+  const endpoint = normaliseEndpoint(input.endpoint);
+  const uploadUrl = input.uploadUrl ? normaliseEndpoint(input.uploadUrl, "uploadUrl") : null;
+  const isPublicBucket = input.isPublicBucket ?? false;
+
+  // A name objects already live at (the environment's `s3`, or a named target)
+  // may move its settings into the panel, but not to another bucket: the rows
+  // say the objects are THERE.
+  if (await holdsObjects(name)) {
+    const env = environmentBucket(name);
+    if (!env || !sameStore(env, { endpoint, bucket: input.bucket })) {
+      throw new ConflictError({ messageKey: "storage.location_holds_objects", params: { name } });
+    }
+  }
+  if (isPublicBucket && (await receivesPrivateFiles(name))) {
+    throw new ConflictError({
+      messageKey: "storage.location_receives_private_files",
+      params: { name },
+    });
+  }
+
+  const data: StorageLocationWrite = {
+    endpoint,
+    region: input.region || "auto",
+    bucket: input.bucket,
+    forcePathStyle: input.forcePathStyle ?? true,
+    publicBaseUrl: input.publicBaseUrl ?? "",
+    uploadUrl,
+    isPublicBucket,
+    credentialsSealed: encryptSecret(
+      JSON.stringify({ accessKeyId: input.accessKeyId, secretAccessKey: input.secretAccessKey }),
+    ),
+    credentialsFingerprint: credentialsFingerprint(input.accessKeyId),
+  };
+  let row: SafeStorageLocation;
+  try {
+    row = await createStorageLocation(name, data);
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      throw new ConflictError({ messageKey: "storage.location_name_taken", params: { name } });
+    }
+    throw error;
+  }
+  await loadStorageRuntime();
+  return toLocationView(row);
+}
+
+export interface LocationChange {
+  field: string;
+  from: string | boolean | null;
+  to: string | boolean | null;
+}
+
+export async function updateLocation(
+  name: string,
+  patch: LocationPatch,
+): Promise<{ location: LocationView; changes: LocationChange[] }> {
+  const before = await findStorageLocation(name);
+  if (!before) throw new NotFoundError({ messageKey: "storage.location_not_found" });
+
+  const data: Partial<StorageLocationWrite> = {};
+  const changes: LocationChange[] = [];
+  const set = <K extends keyof StorageLocationWrite>(
+    field: K,
+    from: StorageLocationWrite[K],
+    to: StorageLocationWrite[K] | undefined,
+  ) => {
+    if (to === undefined || to === from) return;
+    data[field] = to;
+    changes.push({
+      field,
+      from: from as string | boolean | null,
+      to: to as string | boolean | null,
+    });
+  };
+  set("endpoint", before.endpoint, patch.endpoint && normaliseEndpoint(patch.endpoint));
+  set("bucket", before.bucket, patch.bucket);
+  set("region", before.region, patch.region);
+  set("forcePathStyle", before.forcePathStyle, patch.forcePathStyle);
+  set("publicBaseUrl", before.publicBaseUrl, patch.publicBaseUrl);
+  set(
+    "uploadUrl",
+    before.uploadUrl,
+    patch.uploadUrl === undefined
+      ? undefined
+      : patch.uploadUrl && normaliseEndpoint(patch.uploadUrl, "uploadUrl"),
+  );
+  set("isPublicBucket", before.isPublicBucket, patch.isPublicBucket);
+
+  if ((data.endpoint !== undefined || data.bucket !== undefined) && (await holdsObjects(name))) {
+    throw new ConflictError({ messageKey: "storage.location_holds_objects", params: { name } });
+  }
+  if (data.isPublicBucket === true && (await receivesPrivateFiles(name))) {
+    throw new ConflictError({
+      messageKey: "storage.location_receives_private_files",
+      params: { name },
+    });
+  }
+  if (patch.accessKeyId !== undefined || patch.secretAccessKey !== undefined) {
+    if (!patch.accessKeyId || !patch.secretAccessKey) {
+      throw new BadRequestError({ messageKey: "storage.credentials_pair" });
+    }
+    data.credentialsSealed = encryptSecret(
+      JSON.stringify({ accessKeyId: patch.accessKeyId, secretAccessKey: patch.secretAccessKey }),
+    );
+    data.credentialsFingerprint = credentialsFingerprint(patch.accessKeyId);
+    changes.push({
+      field: "credentials",
+      from: before.credentialsFingerprint,
+      to: data.credentialsFingerprint,
+    });
+  }
+
+  const after = await updateStorageLocation(name, patch.revision, data);
+  if (!after) throw new ConflictError({ messageKey: "common.changed_since_read" });
+  await loadStorageRuntime();
+  return { location: toLocationView(after), changes };
+}
+
+export async function removeLocation(name: string): Promise<void> {
+  const row = await findStorageLocation(name);
+  if (!row) throw new NotFoundError({ messageKey: "storage.location_not_found" });
+  const pointers = await pointersAt(name);
+  if (pointers.length > 0) {
+    throw new ConflictError({
+      messageKey: "storage.location_in_use",
+      params: { name, by: pointers.join(", ") },
+    });
+  }
+  if (await holdsObjects(name)) {
+    throw new ConflictError({ messageKey: "storage.location_holds_objects", params: { name } });
+  }
+  await deleteStorageLocation(name);
+  await loadStorageRuntime();
+}
+
+export interface ConnectionStep {
+  ok: boolean;
+  /** What the store answered, when it refused. Never a credential. */
+  error: string | null;
+}
+
+export interface ConnectionTest {
+  location: string;
+  ok: boolean;
+  put: ConnectionStep;
+  head: ConnectionStep;
+  delete: ConnectionStep;
+}
+
+const pending = (): ConnectionStep => ({ ok: false, error: null });
+
+function describe(error: unknown): string {
+  const named = error as { name?: string; Code?: string; $metadata?: { httpStatusCode?: number } };
+  const status = named.$metadata?.httpStatusCode;
+  const code = named.Code ?? named.name ?? "Error";
+  const text = error instanceof Error ? error.message : String(error);
+  return `${code}${status ? ` (${status})` : ""}: ${text}`.slice(0, 300);
+}
+
+/**
+ * Write, look up and delete a canary object, and say which step failed.
+ *
+ * Any configured location: the panel's, the environment's `s3`, a named target
+ * or the disk. Each step runs only if the one before it succeeded, and the
+ * canary's key is new every time, so two tests never meet.
+ */
+export async function testLocation(name: string): Promise<ConnectionTest> {
+  if (!isLocationConfigured(name)) {
+    throw new NotFoundError({ messageKey: "storage.location_not_found" });
+  }
+  const result: ConnectionTest = {
+    location: name,
+    ok: false,
+    put: pending(),
+    head: pending(),
+    delete: pending(),
+  };
+  const key = `health/test-${randomBytes(8).toString("hex")}.txt`;
+  let storage;
+  try {
+    storage = storageForTarget(name);
+    await storage.put({
+      key,
+      body: Buffer.from("quarkino storage connection test\n", "utf8"),
+      contentType: "text/plain",
+      cacheControl: "no-store",
+    });
+    result.put = { ok: true, error: null };
+  } catch (error) {
+    result.put = { ok: false, error: describe(error) };
+    return result;
+  }
+  try {
+    const head = await storage.headObject(key);
+    result.head = head
+      ? { ok: true, error: null }
+      : { ok: false, error: "the object just written was not found" };
+  } catch (error) {
+    result.head = { ok: false, error: describe(error) };
+  }
+  try {
+    await storage.delete(key);
+    result.delete = { ok: true, error: null };
+  } catch (error) {
+    result.delete = { ok: false, error: describe(error) };
+  }
+  result.ok = result.put.ok && result.head.ok && result.delete.ok;
+  return result;
+}
+
+/** Choose where private uploads and generated files go; null hands it back to the active location. */
+export async function choosePrivateLocation(
+  location: string | null,
+): Promise<{ from: string | null; to: string | null }> {
+  const config = await findStorageConfig();
+  if (!config) throw new ConflictError({ messageKey: "storage.not_initialised" });
+  if (location !== null) {
+    if (!isLocationConfigured(location)) {
+      throw new NotFoundError({ messageKey: "storage.location_not_found" });
+    }
+    if (isPublicLocation(location)) {
+      throw new ConflictError({
+        messageKey: "storage.private_location_public",
+        params: { name: location },
+      });
+    }
+  } else if (isPublicLocation(config.activeLocation)) {
+    // Handing it back to a public active location would send the next invoice there.
+    throw new ConflictError({
+      messageKey: "storage.private_location_public",
+      params: { name: config.activeLocation },
+    });
+  }
+  await setPrivateLocation(location);
+  await loadStorageRuntime();
+  return { from: config.privateLocation, to: location };
+}
+
+export interface LocationStatus {
+  name: string;
+  /** Who configures it: the panel wins over the environment for one name. */
+  source: "panel" | "environment";
+  kind: "disk" | "s3";
+  isPublic: boolean;
+  reachable: boolean;
+  /** Stored objects whose rows name this location, per kind (SQL table). */
+  objects: Record<string, number>;
+}
+
+export interface StorageStatus {
+  activeLocation: string;
+  privateLocation: string;
+  /** Whether the private location is set, or follows the active one. */
+  privateLocationSet: boolean;
+  /** Where rows written before locations were recorded live: the environment's mode. */
+  environmentLocation: string;
+  fallbackLocation: string | null;
+  mirrorLocation: string | null;
+  locations: LocationStatus[];
+  /** Rows that still name no location (zero after an upgrade), per kind. */
+  unrecorded: Record<string, number>;
+  /** The migration between locations, when one exists (filled by the migration job). */
+  migration: null | Record<string, unknown>;
+}
+
+async function reachable(name: string): Promise<boolean> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<boolean>((resolve) => {
+    timer = setTimeout(() => resolve(false), STATUS_PROBE_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([probeLocation(name).catch(() => false), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function storageStatus(): Promise<StorageStatus> {
+  const config = await findStorageConfig();
+  const runtime = storageRuntime();
+  const names = new Set<string>([LOCAL_LOCATION]);
+  if (isLocationConfigured(S3_LOCATION)) names.add(S3_LOCATION);
+  for (const name of readStorageTargets().keys()) names.add(name);
+  for (const name of runtime.panelLocations.keys()) names.add(name);
+  const active = config?.activeLocation ?? envBaseLocation();
+  names.add(active);
+  if (config?.privateLocation) names.add(config.privateLocation);
+
+  const counts = await countObjectsByLocation(await objectTables());
+  const unrecorded: Record<string, number> = {};
+  const byLocation = new Map<string, Record<string, number>>();
+  for (const row of counts) {
+    if (row.location === null) {
+      unrecorded[row.table] = row.count;
+      continue;
+    }
+    names.add(row.location);
+    const objects = byLocation.get(row.location) ?? {};
+    objects[row.table] = row.count;
+    byLocation.set(row.location, objects);
+  }
+
+  const sorted = [...names].sort();
+  const reach = await Promise.all(
+    sorted.map((name) => (isLocationConfigured(name) ? reachable(name) : false)),
+  );
+  return {
+    activeLocation: active,
+    privateLocation: config?.privateLocation ?? active,
+    privateLocationSet: Boolean(config?.privateLocation),
+    environmentLocation: envBaseLocation(),
+    fallbackLocation: config?.fallbackLocation ?? null,
+    mirrorLocation: config?.mirrorLocation ?? null,
+    locations: sorted.map((name, i) => ({
+      name,
+      source: runtime.panelLocations.has(name) ? "panel" : "environment",
+      kind: name === LOCAL_LOCATION ? "disk" : "s3",
+      isPublic: isPublicLocation(name),
+      reachable: reach[i]!,
+      objects: byLocation.get(name) ?? {},
+    })),
+    unrecorded,
+    migration: null,
+  };
+}

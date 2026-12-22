@@ -1,6 +1,9 @@
 import type { PrismaClient } from "../../generated/prisma/client.js";
 import { envBaseLocation, storageForTarget } from "../../lib/storage/s3-storage.js";
 import { seedStorageConfig } from "../../repositories/storage/storage-config.repository.js";
+import { tablesRecordingLocation } from "../../repositories/storage/storage-location.repository.js";
+
+export { tablesRecordingLocation };
 
 /**
  * Give every stored object's row the location it was written to (#158, decision D).
@@ -120,8 +123,6 @@ export async function stampStorageLocations(
   return { location, activeLocation: config.activeLocation, stamped };
 }
 
-const TABLE_NAME = /^[a-z][a-z0-9_]*$/;
-
 /**
  * Tables whose `storage_target` is a RULE (where new files should go), not a
  * record of where one is: there a null means "no rule", and stamping it would
@@ -129,14 +130,3 @@ const TABLE_NAME = /^[a-z][a-z0-9_]*$/;
  * the stamp writes, so a new table with the column makes its author choose.
  */
 export const LOCATION_RULE_TABLES: ReadonlySet<string> = new Set(["upload_policies"]);
-
-/** The tables of this schema with a `storage_target` column, by their SQL names. */
-export async function tablesRecordingLocation(client: PrismaClient): Promise<string[]> {
-  const rows = await client.$queryRaw<{ table_name: string }[]>`
-    SELECT table_name FROM information_schema.columns
-     WHERE table_schema = current_schema() AND column_name = 'storage_target'
-     ORDER BY table_name`;
-  // Names come from the catalogue, not from a caller; the check still refuses
-  // anything that is not a plain identifier before it reaches the statement.
-  return rows.map((row) => row.table_name).filter((name) => TABLE_NAME.test(name));
-}

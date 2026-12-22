@@ -7,6 +7,27 @@ export const faMedia: Readonly<Record<string, string>> = {
   "media.file_required": "یک فایل الزامی است.",
   "media.media_not_found": "رسانه یافت نشد.",
   // Storage locations (#158).
+  // The storage surface of the panel (#158).
+  "storage.instance_only":
+    "ذخیره‌سازی برای کل نمونه پیکربندی می‌شود؛ فقط کارگزاری که از طرف کل نمونه اقدام می‌کند می‌تواند آن را ببیند یا تغییر دهد.",
+  "storage.endpoint_invalid":
+    "{field} باید نشانی http یا https باشد، بدون اطلاعات ورود، پرسش یا بخش، و نه نشانی محلیِ پیوند.",
+  "storage.location_name_invalid":
+    "«{name}» نمی‌تواند نام محل ذخیره‌سازی باشد: از حروف کوچک لاتین، رقم و زیرخط استفاده کنید، با حرف شروع کنید و «local» نباشد.",
+  "storage.location_name_taken":
+    "محل ذخیره‌سازی‌ای به نام «{name}» از قبل در پنل پیکربندی شده است.",
+  "storage.location_not_found": "محل ذخیره‌سازی‌ای با این نام پیکربندی نشده است.",
+  "storage.location_holds_objects":
+    "فایل‌هایی در «{name}» ذخیره شده‌اند؛ پس باکت و نشانی آن تغییر نمی‌کند و حذف نمی‌شود. ابتدا فایل‌ها را با مهاجرت ذخیره‌سازی منتقل کنید.",
+  "storage.location_receives_private_files":
+    "«{name}» فایل‌های خصوصی دارد یا دریافت می‌کند؛ پس نمی‌توان آن را عمومی اعلام کرد.",
+  "storage.location_in_use":
+    "«{name}» هنوز در حال استفاده است ({by}). ابتدا آن‌ها را به محل دیگری بفرستید.",
+  "storage.credentials_pair": "شناسهٔ کلید دسترسی و کلید مخفی را با هم بفرستید.",
+  "storage.not_initialised":
+    "وضعیت ذخیره‌سازی هنوز نوشته نشده است. یک بار ارتقا (quarkino upgrade) را اجرا کنید.",
+  "storage.private_location_public":
+    "«{name}» به‌صورت عمومی خواندنی است؛ پس نمی‌تواند فایل‌های خصوصی و اسناد تولیدشده را نگه دارد.",
   "media.private_on_public_location":
     "این فایل خصوصی است و محل ذخیره‌سازی «{location}» به‌صورت عمومی خواندنی است: هر کسی که نشانی فایل را داشته باشد، بدون ورود به حساب آن را می‌خواند. این قاعدهٔ بارگذاری را به محلی خصوصی بفرستید یا باکت را خصوصی اعلام کنید.",
   "media.media_variant_not_found": "نسخهٔ رسانه یافت نشد.",

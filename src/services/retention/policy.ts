@@ -542,6 +542,10 @@ export const KERNEL_RETENTION_POLICY: Readonly<Record<string, RetentionEntry>> =
     "the instance's storage state: one row, and deleting it would send new objects back to " +
       "wherever the environment pointed at first boot",
   ),
+  StorageLocation: retained(
+    "a configured storage location: rows of stored objects name it, and deleting it would " +
+      "strand every object that lives there; removal is an operator's, refused while it holds any",
+  ),
   TimelineNode: retained(
     "what happened to a record, and who attested to it (M37 T37.2). A confirmation is a claim of " +
       "responsibility; a timeline a clock could delete would lose the evidence of who made it.",

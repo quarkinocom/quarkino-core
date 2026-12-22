@@ -40,7 +40,7 @@ interface Cached {
 let cached: Cached | null = null;
 let inFlight: Promise<boolean> | null = null;
 
-async function probeLocation(location: string): Promise<boolean> {
+export async function probeLocation(location: string): Promise<boolean> {
   const storage = storageForTarget(location);
   try {
     if ((await storage.headObject(STORAGE_CANARY_KEY)) !== null) return true;

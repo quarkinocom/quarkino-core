@@ -10,6 +10,26 @@ export const enMedia: Readonly<Record<string, string>> = {
   "media.expected_multipart": "Expected a file upload (multipart/form-data).",
   "media.file_too_large": "The uploaded file is too large.",
   // Storage locations (#158).
+  // The storage surface of the panel (#158).
+  "storage.instance_only":
+    "Storage is configured for the whole instance, so only an operator who speaks for the instance may read or change it.",
+  "storage.endpoint_invalid":
+    "{field} must be an http or https URL with no credentials, query or fragment, and not a link-local address.",
+  "storage.location_name_invalid":
+    '"{name}" cannot name a storage location: use lower-case letters, digits and underscores, starting with a letter, and not "local".',
+  "storage.location_name_taken":
+    'A storage location named "{name}" is already configured in the panel.',
+  "storage.location_not_found": "No storage location of that name is configured.",
+  "storage.location_holds_objects":
+    'Files are stored at "{name}", so its bucket and endpoint cannot change and it cannot be removed. Move the files with a storage migration first.',
+  "storage.location_receives_private_files":
+    '"{name}" holds or receives private files, so it cannot be declared publicly readable.',
+  "storage.location_in_use": '"{name}" is still in use ({by}). Point those elsewhere first.',
+  "storage.credentials_pair": "Send the access key id and the secret access key together.",
+  "storage.not_initialised":
+    "The storage state has not been written yet. Run the upgrade (quarkino upgrade) once.",
+  "storage.private_location_public":
+    '"{name}" is publicly readable, so it cannot hold private files and generated documents.',
   "media.private_on_public_location":
     'This file is private, and the storage location "{location}" is publicly readable: anyone holding an object URL could read it without signing in. Point this upload rule at a private location, or declare the bucket private.',
   // Dynamic (interpolated) media messages (M27 T27.9b).

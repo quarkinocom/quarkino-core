@@ -37,3 +37,41 @@ model StorageConfig {
 
   @@map("storage_config")
 }
+
+// StorageLocation — an S3-compatible location an operator configured in the
+// panel (#158, decision A). Its name is how every row that lives there refers
+// to it, so the name never changes. A name the environment also configures
+// (`s3`, or a `MEDIA_TARGET_<NAME>_*` target) is replaced by this row; the
+// environment answers only for names the panel does not set.
+//
+// The credential is sealed by the secret box and never selected by an ordinary
+// read: a read says whether one is set and shows a fingerprint of the access
+// key id, as export destinations do.
+model StorageLocation {
+  id   String @id @default(cuid())
+  /// `[a-z][a-z0-9_]{0,30}` (a named target's rule), never `local`. Immutable.
+  name String @unique
+
+  endpoint       String
+  region         String
+  bucket         String
+  forcePathStyle Boolean @default(true) @map("force_path_style")
+  /// The public prefix objects are read from; empty when nobody reads them directly.
+  publicBaseUrl  String  @default("") @map("public_base_url")
+  /// Where a browser posts a presigned upload, when it is not the endpoint.
+  uploadUrl      String? @map("upload_url")
+  /// Whether anybody holding an object URL can read it. Declared, never inferred.
+  isPublicBucket Boolean @default(false) @map("is_public_bucket")
+
+  /// `{ accessKeyId, secretAccessKey }`, sealed. Never in an ordinary select.
+  credentialsSealed      String @map("credentials_sealed")
+  credentialsFingerprint String @map("credentials_fingerprint")
+
+  /// Bumped by every change, so each process rebuilds its client for this location.
+  revision Int @default(1)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("storage_locations")
+}

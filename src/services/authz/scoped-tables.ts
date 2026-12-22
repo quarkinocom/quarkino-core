@@ -365,6 +365,10 @@ export const KERNEL_TABLE_SCOPE: Readonly<Record<string, TableScope>> = {
     "the instance's one storage state (where new objects go, the migration-window options): " +
       "objects of every organisation live in the same locations (#158)",
   ),
+  StorageLocation: global_(
+    "an S3 location an operator configured for the instance: objects of every organisation " +
+      "live in the same locations (#158)",
+  ),
   Setting: global_(
     "instance configuration — the operator's settings for this install, not a tenant's preferences.",
   ),

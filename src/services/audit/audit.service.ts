@@ -725,6 +725,16 @@ export const AuditAction = {
   EntryBlockWrite: "entry_block.write",
   /** A row of an entry's layout was removed (F-398): the entry, the row and how many blocks went with it. */
   EntryRowWrite: "entry_row.write",
+  /** An operator configured a storage location in the panel (#158): its settings, never the credential. */
+  StorageLocationCreated: "storage_location.created",
+  /** An operator changed a storage location (#158): each field from and to; a new credential only as its fingerprint. */
+  StorageLocationUpdated: "storage_location.updated",
+  /** An operator removed a storage location that held nothing (#158). */
+  StorageLocationDeleted: "storage_location.deleted",
+  /** An operator tested a storage location (#158): which step failed, if one did. */
+  StorageLocationTested: "storage_location.tested",
+  /** An operator chose where private files and generated files go (#158): before and after. */
+  StoragePrivateLocationSet: "storage.private_location_set",
 } as const;
 
 /**
@@ -928,6 +938,9 @@ export const AuditTargetType = {
   FieldSet: "field_set",
   /// F-545 — one update a messenger posted to a bot.
   ChatBotUpdate: "chat_bot_update",
+  /// #158 — a storage location, by its name; and the instance's storage state.
+  StorageLocation: "storage_location",
+  Storage: "storage",
 } as const;
 
 export interface RecordAuditEntry {

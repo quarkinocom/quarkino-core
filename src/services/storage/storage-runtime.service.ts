@@ -1,5 +1,7 @@
-import { setStorageRuntime } from "../../lib/storage/s3-storage.js";
+import { decryptSecret } from "../../lib/crypto/secret-box.js";
+import { setStorageRuntime, type PanelLocation } from "../../lib/storage/s3-storage.js";
 import { findStorageConfig } from "../../repositories/storage/storage-config.repository.js";
+import { findStorageLocationsWithSecrets } from "../../repositories/storage/storage-location.repository.js";
 
 /**
  * Keep this process's view of the stored storage configuration current (#158).
@@ -17,11 +19,57 @@ export const STORAGE_RUNTIME_REFRESH_MS = 15_000;
 
 /** Load the stored state into this process. Absent state leaves the environment's answer standing. */
 export async function loadStorageRuntime(): Promise<void> {
-  const config = await findStorageConfig();
+  const [config, locations] = await Promise.all([
+    findStorageConfig(),
+    findStorageLocationsWithSecrets(),
+  ]);
   setStorageRuntime({
     activeLocation: config?.activeLocation ?? null,
     privateLocation: config?.privateLocation ?? null,
+    panelLocations: new Map(locations.map((row) => [row.name, toPanelLocation(row)])),
   });
+}
+
+/**
+ * A stored row as the driver layer takes it.
+ *
+ * A credential that cannot be opened THROWS, and so fails the whole load: the
+ * process keeps its last view, or refuses to boot. Leaving the location out
+ * instead would let a name the environment also configures (`s3`) answer from
+ * the environment's bucket, which is a different store: objects would be
+ * written to, and looked for in, a place their rows do not name.
+ */
+export function toPanelLocation(row: {
+  name: string;
+  endpoint: string;
+  region: string;
+  bucket: string;
+  forcePathStyle: boolean;
+  publicBaseUrl: string;
+  uploadUrl: string | null;
+  isPublicBucket: boolean;
+  credentialsSealed: string;
+  revision: number;
+}): PanelLocation {
+  const credentials = JSON.parse(decryptSecret(row.credentialsSealed)) as {
+    accessKeyId: string;
+    secretAccessKey: string;
+  };
+  return {
+    name: row.name,
+    isPublicBucket: row.isPublicBucket,
+    revision: String(row.revision),
+    config: {
+      endpoint: row.endpoint,
+      region: row.region,
+      bucket: row.bucket,
+      forcePathStyle: row.forcePathStyle,
+      publicBaseUrl: row.publicBaseUrl,
+      ...(row.uploadUrl ? { uploadUrl: row.uploadUrl } : {}),
+      accessKeyId: credentials.accessKeyId,
+      secretAccessKey: credentials.secretAccessKey,
+    },
+  };
 }
 
 /**

@@ -77,6 +77,9 @@ export const KERNEL_DOMAIN = {
     "service_clients:manage",
     // M81 T81.4: what the live connections are doing, read.
     "realtime:view",
+    // #158: where files are stored, read and configured.
+    "storage:status",
+    "storage:configure",
     // M81 T81.17: one message to an audience, drafted, sent and stopped.
     "broadcasts:manage",
     // #1246: the URLs subscribed to domain events, and their secrets.

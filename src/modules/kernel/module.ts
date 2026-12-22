@@ -84,6 +84,7 @@ import adminReportScheduleRoutes from "../../routes/admin/report-schedules.route
 import adminExportRoutes from "../../routes/admin/exports.routes.js";
 import adminExportPresetRoutes from "../../routes/admin/export-presets.routes.js";
 import adminExportDestinationRoutes from "../../routes/admin/export-destinations.routes.js";
+import adminStorageRoutes from "../../routes/admin/storage.routes.js";
 import adminExportScheduleRoutes from "../../routes/admin/export-schedules.routes.js";
 import adminImportRoutes from "../../routes/admin/imports.routes.js";
 import adminRoleRoutes from "../../routes/admin/roles.routes.js";
@@ -223,6 +224,8 @@ export const KERNEL = defineKernel({
     { scope: "admin", prefix: "/exports", plugin: adminExportRoutes },
     { scope: "admin", prefix: "/export-presets", plugin: adminExportPresetRoutes },
     { scope: "admin", prefix: "/export-destinations", plugin: adminExportDestinationRoutes },
+    // #158: where files are stored, and the panel's locations.
+    { scope: "admin", prefix: "/storage", plugin: adminStorageRoutes },
     { scope: "admin", prefix: "/export-schedules", plugin: adminExportScheduleRoutes },
     { scope: "admin", prefix: "/imports", plugin: adminImportRoutes },
     // Roles, grants and assignment (M33 T33.1c). No prefix: the routes are
