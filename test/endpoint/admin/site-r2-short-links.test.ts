@@ -12,7 +12,7 @@ const { asAdmin } = await import("../../helpers/actors.js");
 const resolver = await import("../../../src/services/seo/short-link-resolver.js");
 const { STOREFRONT_URL_KEY } = await import("../../../src/services/settings/storefront-url.js");
 
-describe("short links — F-411, F-424, F-425, F-426", () => {
+describe("GET /admin/links/short-links/{id}/qr — F-411, F-424, F-425, F-426 (the QR, and the redirect it points at)", () => {
   let app: FastifyInstance;
   let contentTypeId: string;
   beforeAll(async () => {

@@ -17,7 +17,7 @@ const { prisma, resetDatabase } = await import("../../helpers/db.js");
 const { asAdminWithCapability } = await import("../../helpers/actors.js");
 const { anAssetIn } = await import("../../helpers/assets.js");
 
-describe("GET /admin/search and POST /admin/bulk/media — F-408: the route's own permission", () => {
+describe("GET /admin/search — F-408: the route's own permission, for search and for bulk media", () => {
   let app: FastifyInstance;
   beforeAll(async () => {
     app = await buildApp();

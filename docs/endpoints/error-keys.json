@@ -4507,12 +4507,6 @@
       "codes": ["BAD_REQUEST"]
     },
     {
-      "key": "media.this_media_is_in_use_by",
-      "unit": "kernel",
-      "statuses": [409],
-      "codes": ["CONFLICT"]
-    },
-    {
       "key": "media.unsupported_image_type",
       "unit": "kernel",
       "statuses": [422],
@@ -6287,6 +6281,12 @@
       "unit": "content",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "redirect.path_taken_by_rule",
+      "unit": "content",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "redirect.pattern_self_match",
@@ -8229,8 +8229,8 @@
     {
       "key": "upload_grant.content_rejected",
       "unit": "kernel",
-      "statuses": [409],
-      "codes": ["CONFLICT"]
+      "statuses": [409, 410],
+      "codes": ["CONFLICT", "GONE"]
     },
     {
       "key": "upload_grant.expired",

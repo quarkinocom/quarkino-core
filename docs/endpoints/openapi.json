@@ -35280,6 +35280,16 @@
             },
             "description": "Standard error envelope returned by every failing request."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           }
@@ -69102,6 +69112,9 @@
               }
             },
             "description": "An SVG document."
+          },
+          "304": {
+            "description": "Default Response"
           },
           "400": {
             "content": {
@@ -177319,6 +177332,9 @@
             },
             "description": "The asset's bytes, under its own type."
           },
+          "304": {
+            "description": "Default Response"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -177393,6 +177409,9 @@
               }
             },
             "description": "The asset's bytes, under its own type."
+          },
+          "304": {
+            "description": "Default Response"
           },
           "404": {
             "content": {
@@ -183491,7 +183510,6 @@
     "media.poster_visibility",
     "media.svg_too_large",
     "media.svg_with_a_doctype_or_entity",
-    "media.this_media_is_in_use_by",
     "media.unsupported_image_type",
     "media.unsupported_video_type",
     "media.video_too_large",
@@ -183788,6 +183806,7 @@
     "realtime.unknown_kind",
     "realtime.websocket_expected",
     "redirect.not_found",
+    "redirect.path_taken_by_rule",
     "redirect.pattern_self_match",
     "redirect.source_exists",
     "redirect.would_loop",

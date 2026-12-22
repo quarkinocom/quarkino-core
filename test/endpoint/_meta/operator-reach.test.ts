@@ -141,6 +141,12 @@ interface Row {
  * control does not reach needs a row of its own below.
  */
 const BY_EXEMPTION: Record<string, Row> = {
+  "short-link.service.ts → shortLinkQrCode": {
+    control: "access-check",
+    via: "getShortLink",
+    reason:
+      "the link is read through `getShortLink` with the caller's reach first; the entry read only asks whether that link's own target answers (F-425).",
+  },
   "organization-setting.repository.ts → findOverride": {
     control: "explicit-organization",
     reason:

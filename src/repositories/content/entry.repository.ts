@@ -807,14 +807,7 @@ export async function findEntriesByIds(ids: string[]): Promise<EntryWithComposit
  * saying the same thing.
  */
 export async function softDeleteEntry(id: string) {
-  const result = await softDeleteEntryInTransaction(id);
-  // A trashed page leaves the sitemap (F-417).
-  if (result.count > 0) requestSitemapRegeneration();
-  return result;
-}
-
-async function softDeleteEntryInTransaction(id: string) {
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     // Read inside the transaction, and BEFORE the write. `deletedAt` is tracked
     // with its values (#756), and deleting a content entry left no change
     // record at all — so "who took this page down, and when" had no answer.
@@ -832,6 +825,9 @@ async function softDeleteEntryInTransaction(id: string) {
     }
     return result;
   });
+  // A trashed page leaves the sitemap (F-417).
+  if (result.count > 0) requestSitemapRegeneration();
+  return result;
 }
 
 /**

@@ -1442,6 +1442,9 @@ No entries yet.
 | `remark.delete`                        | kernel |
 | `retention.purge_now`                  | kernel |
 | `stock.transfer`                       | kernel |
+| `media.deleted`                        | kernel |
+| `media.focal_point_set`                | kernel |
+| `media.poster_set`                     | kernel |
 
 ## `clientScopes`
 
