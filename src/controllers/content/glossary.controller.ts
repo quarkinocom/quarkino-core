@@ -71,13 +71,11 @@ export async function postGlossaryImport(
   }>,
   reply: FastifyReply,
 ) {
-  return reply
-    .code(200)
-    .send(
-      await importGlossaryTerms({
-        organizationId: orgOf(request),
-        actorId: actorOf(request),
-        rows: request.body.rows,
-      }),
-    );
+  return reply.code(200).send(
+    await importGlossaryTerms({
+      organizationId: orgOf(request),
+      actorId: actorOf(request),
+      rows: request.body.rows,
+    }),
+  );
 }

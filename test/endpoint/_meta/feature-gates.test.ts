@@ -99,7 +99,11 @@ describe("every optional feature is read by something (M72 T72.9)", () => {
     ]);
     expect(where("sms_notifications")).toEqual(["channel kind sms"]);
     expect(where("scheduled_exports")).toEqual(["src/services/export/schedule.service.ts"]);
-    expect(where("content_automation")).toEqual(["src/services/automation/invoke.ts"]);
+    expect(where("content_automation")).toEqual([
+      "src/services/automation/invoke.ts",
+      // The start of a translation run asks it before anything is written (F-333).
+      "src/services/automation/start-guard.ts",
+    ]);
     expect(where("image_description")).toEqual(["src/services/assist/assist.service.ts"]);
     // …and the attachment upload, which either of the two keeps open (F-085).
     expect(where("reviews")).toEqual([

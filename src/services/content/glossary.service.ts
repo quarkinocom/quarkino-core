@@ -313,7 +313,10 @@ async function auditWrite(args: {
   metadata?: Record<string, unknown>;
 }): Promise<void> {
   const memoryUnitsStale = await prisma.translationUnit.count({
-    where: { organizationId: args.organizationId, glossaryRevision: { lt: args.revision } },
+    where: {
+      ...whereForOrg("own_org", args.organizationId),
+      glossaryRevision: { lt: args.revision },
+    },
   });
   await recordAudit({
     actorId: args.actorId ?? null,

@@ -172,6 +172,8 @@ const CACHES: Readonly<Record<string, Cache>> = {
 
 /** A write that touches an embedded model and busts nothing. */
 const SILENT_WRITES: Readonly<Record<string, string>> = {
+  "src/services/content/translation-review.service.ts::approveTranslation":
+    "claims the draft's version (`updatedAt`, nothing else of the Entry) so an approval of a draft rewritten since is refused (F-335); the facets count entries by status and field values, none of which this changes",
   "src/services/content/field-set.service.ts::updateFieldSetForAdmin":
     "writes a spec key's `config.subFields` and `fieldSetKey`; the cached form is each key's id, key, label, type, unit and options, and carries no config",
   "src/services/import/definitions/entries.import.ts::entriesImport.apply":

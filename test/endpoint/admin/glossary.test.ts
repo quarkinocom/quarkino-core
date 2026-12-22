@@ -12,7 +12,8 @@ const {
   giveSystemRole,
   ALL_CAPABILITIES,
 } = await import("../../helpers/actors.js");
-const { expectError, expectValidationError, expectFieldValidationError } = await import("../../helpers/contract.js");
+const { expectError, expectValidationError, expectFieldValidationError } =
+  await import("../../helpers/contract.js");
 const { expandAlias } = await import("../../../src/services/authz/legacy-aliases.js");
 const { glossaryRevisionOf } = await import("../../../src/services/content/glossary.service.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../../src/services/organization/constants.js");

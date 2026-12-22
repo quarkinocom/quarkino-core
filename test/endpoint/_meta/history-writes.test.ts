@@ -108,6 +108,8 @@ const CORE_CAPTURING: Readonly<Record<string, string>> = {
  * that is global: "no" without a reason is indistinguishable from an oversight.
  */
 const CORE_EXEMPT: Readonly<Record<string, string>> = {
+  "src/services/content/translation-review.service.ts":
+    "`Entry.updatedAt` alone, as the claim of the version an approval was read at (F-335): no tracked column changes, and the approval itself is the audit row `translation_review.approved`.",
   "src/repositories/user/customer-password.repository.ts":
     "`User.passwordHash`, `passwordChangedAt` and `passwordChangeRequired`, when a customer " +
     "sets, replaces or removes their own password (M81 T81.14). A credential, which the " +
