@@ -100,7 +100,8 @@ describe("GET /admin/shipping/descriptors — what a rule form and a carrier for
         labelKey: "shipping.provider.manual",
         label: "Manual (dispatched by hand)",
         credentialFields: [],
-        configFields: [],
+        // Declares nothing: a hand-dispatched carrier's settings are free-form (#906).
+        configFields: null,
       },
     ]);
     expect(body.carrierProviders.map((p) => p.key)).toEqual(
