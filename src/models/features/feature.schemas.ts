@@ -48,7 +48,8 @@ export const featureToggleResponseSchema = {
  * What the bulk write answers.
  *
  * `error` is a per-row failure reason and is declared as a string because the
- * service types it as one — a row that failed carries the thrown message. It is
+ * service types it as one — a row that failed carries the thrown message, in the
+ * caller's language, with its `errorKey` and `details` (F-317). It is
  * named here rather than left to `additionalProperties` so that it is a choice
  * somebody made: this is the one property on this surface worth reading twice.
  */
@@ -69,6 +70,17 @@ export const featureBulkResponseSchema = {
           ok: { type: "boolean" },
           enabled: { type: "boolean" },
           error: { type: "string" },
+          errorKey: {
+            type: "string",
+            description:
+              "The registered error key of a refused row (`feature.has_active_dependents`, ...), as the single switch answers it.",
+          },
+          details: {
+            type: "object",
+            additionalProperties: true,
+            description:
+              "What the refusal names: `key`, and `dependents` or `dependencies` as lists.",
+          },
         },
       },
     },

@@ -39,7 +39,11 @@ async function storedFlags(): Promise<Record<string, boolean>> {
  * missing key would read as on.
  */
 export async function getFeatureStates(): Promise<Record<string, boolean>> {
-  const stored = await storedFlags();
+  return statesFromStored(await storedFlags());
+}
+
+/** The flag map for a given set of stored rows: what `getFeatureStates` makes of the cache. */
+export function statesFromStored(stored: Record<string, boolean>): Record<string, boolean> {
   const states: Record<string, boolean> = {};
   for (const key of knownFeatureKeys()) states[key] = false;
   for (const [key, fallback] of Object.entries(defaultFeatureStates())) {

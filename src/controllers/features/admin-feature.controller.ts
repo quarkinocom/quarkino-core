@@ -1,9 +1,21 @@
+import { resolveMessage } from "../../i18n/message-catalog.js";
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import {
   getFeatureCatalog,
   setFeature,
   setFeatures,
 } from "../../services/features/feature-flags.service.js";
+
+/** The values of a refusal, with the comma-joined lists as arrays. */
+function listed(params: Record<string, string | number>): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...params };
+  for (const name of ["dependents", "dependencies"]) {
+    const value = params[name];
+    if (typeof value === "string") out[name] = value.split(", ");
+  }
+  return out;
+}
 
 /** The feature catalog with live state (features:manage). */
 export async function getAdminFeatures(_request: FastifyRequest, reply: FastifyReply) {
@@ -27,7 +39,19 @@ export async function putAdminFeatures(
   reply: FastifyReply,
 ) {
   const admin = request.adminUser!;
-  const results = await setFeatures(request.body.features, { id: admin.id });
+  const rows = await setFeatures(request.body.features, { id: admin.id });
+  const locale = await resolveRequestLocale(request);
+  // A refused row reads as the single switch's refusal does: the message in the
+  // caller's language, its registered key, and the values it names (F-317).
+  const results = rows.map(({ params, errorKey, ...row }) => {
+    if (!errorKey) return row;
+    return {
+      ...row,
+      error: resolveMessage(errorKey, locale, { params, fallback: row.error ?? "" }),
+      errorKey,
+      ...(params ? { details: listed(params) } : {}),
+    };
+  });
   const succeeded = results.filter((r) => r.ok).length;
   return reply
     .code(200)
