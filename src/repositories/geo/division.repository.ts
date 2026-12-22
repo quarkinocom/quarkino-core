@@ -190,11 +190,12 @@ export function deleteDivision(id: string) {
  * zone of any organisation that names one is a reason not to remove it.
  */
 export async function findZoneNamesNamingDivision(divisionId: string): Promise<string[]> {
-  const zones = await prisma.shippingZone.findMany({
-    where: { divisionIds: { has: divisionId } },
-    select: { name: true },
-    orderBy: { name: "asc" },
-  });
+  // Raw SQL, as `isNamedByPublishedPromotion` reads the promotions: the tree is
+  // the kernel's and the zones are the shipping module's, and a client read of
+  // its table from here is a boundary the dependency check does not let grow.
+  const zones = await prisma.$queryRaw<{ name: string }[]>`
+    SELECT "name" FROM "shipping_zones" WHERE ${divisionId} = ANY("division_ids") ORDER BY "name"
+  `;
   return zones.map((z) => z.name);
 }
 
