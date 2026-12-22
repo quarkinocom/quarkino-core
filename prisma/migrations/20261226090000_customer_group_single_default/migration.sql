@@ -11,4 +11,5 @@ WHERE g."is_default" = true
     LIMIT 1
   );
 
+-- lock-ok: customer_groups holds a handful of rows (the shop's tiers), so the build is brief.
 CREATE UNIQUE INDEX "customer_groups_one_default" ON "customer_groups" ("is_default") WHERE "is_default" = true;

@@ -43,6 +43,11 @@ const FIXTURES = join(import.meta.dirname, "__fixtures__");
  * than silently carrying the exemption along.
  */
 const DELIBERATELY_UNSCOPED: Record<string, string> = {
+  // --- F-464: a customer group is the instance's, and so is what points at it -
+  "src/repositories/commerce/customer-group.repository.ts → countCustomerGroupReferences":
+    "it counts the membership plans of EVERY organisation that give one customer group, to refuse " +
+    "deleting a group that is shared by all of them. Narrowed to the acting organisation it would " +
+    "let a delete through while another organisation's plan still points at the group.",
   // --- M81 T81.12: a merge is of two accounts, wherever they belong ----------
   "src/services/account/merge/absorb.ts → refuseAcrossOrganizations":
     "it reads the memberships of the two accounts being merged, by their ids, in order to refuse " +

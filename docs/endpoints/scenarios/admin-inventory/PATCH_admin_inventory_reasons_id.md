@@ -49,18 +49,18 @@ one that leaves an operator unable to fix a typo.
 their own scenarios), `ownership` (instance-wide by decision), `feature-gate`, `locale`, `pii`,
 `ratelimit` (tier `authenticated-write`, derived and centrally asserted).
 
-| #   | Given / When                                                          | Then                                                                                  | Class              |
-| --- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------ |
-| S1  | `{ name: "Flood damage" }`                                            | 200; the row renamed and the kind, key, `isSystem` and `isActive` untouched           | happy · round-trip |
-| S2  | `{ kind: "adjustment" }` · `{ key: "other" }`                         | 400 `REQUEST_VALIDATION` naming the field — refused by the schema, before the service | validation         |
-| S3  | `{ isActive: false }` then `{ isActive: true }` on an operator reason | 200 both times; it leaves the picker and comes back, and stays readable throughout    | happy · round-trip |
-| S4  | `{ name: "…" }` on a SYSTEM reason                                    | 200 — the wording is the operator's                                                   | happy              |
-| S5  | `{ isActive: false }` on a SYSTEM reason                              | 409 `CONFLICT` — a write path names it and checkout would fail                        | conflict           |
-| S6  | `{ sortOrder: 5 }`                                                    | 200, and the reasons list shows it in its new place within its kind                   | round-trip         |
-| S7  | `{}` · `{ nope: 1 }` · a 121-character name · `sortOrder: -1`         | 400 naming `_`, `nope`, `name`, `sortOrder`                                           | validation         |
-| S8  | an id that never existed                                              | 404 `NOT_FOUND` in the standard envelope                                              | notfound           |
-| S9  | a rename, then the audit log                                          | one `stock_reason.write` row naming the actor and the key                             | round-trip         |
-| S10 | a role with neither `settings:manage` nor `inventory_config:manage`, then a customer, then no cookie     | 403 `FORBIDDEN`, 403, then 401 with no `details.fields` whatever the body             | forbidden · unauth |
+| #   | Given / When                                                                                         | Then                                                                                  | Class              |
+| --- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------ |
+| S1  | `{ name: "Flood damage" }`                                                                           | 200; the row renamed and the kind, key, `isSystem` and `isActive` untouched           | happy · round-trip |
+| S2  | `{ kind: "adjustment" }` · `{ key: "other" }`                                                        | 400 `REQUEST_VALIDATION` naming the field — refused by the schema, before the service | validation         |
+| S3  | `{ isActive: false }` then `{ isActive: true }` on an operator reason                                | 200 both times; it leaves the picker and comes back, and stays readable throughout    | happy · round-trip |
+| S4  | `{ name: "…" }` on a SYSTEM reason                                                                   | 200 — the wording is the operator's                                                   | happy              |
+| S5  | `{ isActive: false }` on a SYSTEM reason                                                             | 409 `CONFLICT` — a write path names it and checkout would fail                        | conflict           |
+| S6  | `{ sortOrder: 5 }`                                                                                   | 200, and the reasons list shows it in its new place within its kind                   | round-trip         |
+| S7  | `{}` · `{ nope: 1 }` · a 121-character name · `sortOrder: -1`                                        | 400 naming `_`, `nope`, `name`, `sortOrder`                                           | validation         |
+| S8  | an id that never existed                                                                             | 404 `NOT_FOUND` in the standard envelope                                              | notfound           |
+| S9  | a rename, then the audit log                                                                         | one `stock_reason.write` row naming the actor and the key                             | round-trip         |
+| S10 | a role with neither `settings:manage` nor `inventory_config:manage`, then a customer, then no cookie | 403 `FORBIDDEN`, 403, then 401 with no `details.fields` whatever the body             | forbidden · unauth |
 
 ## 🔴 S3 asserts what deactivation is FOR, not just that the column moved
 

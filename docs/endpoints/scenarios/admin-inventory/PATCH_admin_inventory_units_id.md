@@ -29,14 +29,14 @@ combination to change (S3): its first variant is made with the create route.
 The new combination is held to the product's option set, read from its other variants on sale, and to
 the two identity rules of the database (S3). A retired unit is not edited at all.
 
-| #   | Given / When                                                                              | Then                                                                               | Class      |
-| --- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ---------- |
-| S1  | code, position, `tracksQuantity`, a weight and a sale window; then an empty code          | 200; stored and returned; audited with both sides of what changed; code cleared    | round-trip |
-| S2  | new option values; then again once a cart line names the variant                          | 200, signature rewritten; then 409, while its code and position still change       | conflict   |
-| S3  | another variant's combination, or its code; a wider option set; a product's own unit      | 409, 409; 422 naming the option; 422 naming `optionValues`, other fields still 200 | validation |
-| S4  | a sale window that ends before it starts; a day that is not one; an empty or unknown body | 422 naming `saleTo`, `saleFrom`; 400                                               | validation |
-| S5  | a unit that does not exist; a guest; an admin with neither `settings:manage` nor `inventory_config:manage`                   | 404; 401; 403                                                                      | unauth     |
-| S9  | 🔒 an operator of another organisation                                                    | 404, and nothing is written                                                        | ownership  |
+| #   | Given / When                                                                                               | Then                                                                               | Class      |
+| --- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ---------- |
+| S1  | code, position, `tracksQuantity`, a weight and a sale window; then an empty code                           | 200; stored and returned; audited with both sides of what changed; code cleared    | round-trip |
+| S2  | new option values; then again once a cart line names the variant                                           | 200, signature rewritten; then 409, while its code and position still change       | conflict   |
+| S3  | another variant's combination, or its code; a wider option set; a product's own unit                       | 409, 409; 422 naming the option; 422 naming `optionValues`, other fields still 200 | validation |
+| S4  | a sale window that ends before it starts; a day that is not one; an empty or unknown body                  | 422 naming `saleTo`, `saleFrom`; 400                                               | validation |
+| S5  | a unit that does not exist; a guest; an admin with neither `settings:manage` nor `inventory_config:manage` | 404; 401; 403                                                                      | unauth     |
+| S9  | 🔒 an operator of another organisation                                                                     | 404, and nothing is written                                                        | ownership  |
 
 A retired unit answers 409 (the retire route's S2). S9 sits in the file's closing block, which covers
 the three variant routes together.

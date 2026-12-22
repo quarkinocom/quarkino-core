@@ -48,7 +48,7 @@ asks neither question first, because two concurrent creates would both be told y
 | S5  | a fourth option; the 101st variant on sale; then one more after a retirement     | 422 naming `optionValues` twice; then 201                                                           | validation |
 | S6  | a combination the product has; a code another unit carries                       | 409 each, saying which; nothing of the refused product is promoted                                  | conflict   |
 | S7  | no `optionValues`, an unknown property, a non-string value; an unknown entry     | 400 each; 404                                                                                       | notfound   |
-| S8  | a guest; an admin with neither `settings:manage` nor `inventory_config:manage`                                      | 401; 403                                                                                            | unauth     |
+| S8  | a guest; an admin with neither `settings:manage` nor `inventory_config:manage`   | 401; 403                                                                                            | unauth     |
 | S9  | 🔒 an operator of another organisation                                           | 404, and nothing is written                                                                         | ownership  |
 
 S9 sits in the file's closing block, which covers the three variant routes together.

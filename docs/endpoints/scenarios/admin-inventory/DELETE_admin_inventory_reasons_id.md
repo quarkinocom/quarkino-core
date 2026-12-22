@@ -45,15 +45,15 @@ assume it.
 `list`, `ownership` (instance-wide by decision), `feature-gate`, `locale` (204 has no body), `pii` (204
 has no body), `ratelimit` (tier `authenticated-write`, derived and centrally asserted).
 
-| #   | Given / When                                                      | Then                                                                          | Class              |
-| --- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------ |
-| S1  | an operator reason no movement cites                              | 204 with an empty body, and the row is gone                                   | happy · round-trip |
-| S2  | a reason one movement cites                                       | 409 `CONFLICT` keyed `inventory.reason_in_use`, and the row survives          | conflict           |
-| S3  | the same reason deactivated instead                               | 200; out of the default list, still readable, and the movement still names it | round-trip         |
-| S4  | a SYSTEM reason with no movements at all                          | 409 — `isSystem` is tested before usage, so a fresh instance cannot lose one  | conflict           |
-| S5  | the same id deleted twice                                         | 204 then 404 `NOT_FOUND`                                                      | notfound           |
-| S6  | an id that never existed                                          | 404 in the standard envelope, never a 500                                     | notfound           |
-| S7  | a delete, then the audit log                                      | one `stock_reason.write` row naming the actor and the deletion                | round-trip         |
+| #   | Given / When                                                                                         | Then                                                                          | Class              |
+| --- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------ |
+| S1  | an operator reason no movement cites                                                                 | 204 with an empty body, and the row is gone                                   | happy · round-trip |
+| S2  | a reason one movement cites                                                                          | 409 `CONFLICT` keyed `inventory.reason_in_use`, and the row survives          | conflict           |
+| S3  | the same reason deactivated instead                                                                  | 200; out of the default list, still readable, and the movement still names it | round-trip         |
+| S4  | a SYSTEM reason with no movements at all                                                             | 409 — `isSystem` is tested before usage, so a fresh instance cannot lose one  | conflict           |
+| S5  | the same id deleted twice                                                                            | 204 then 404 `NOT_FOUND`                                                      | notfound           |
+| S6  | an id that never existed                                                                             | 404 in the standard envelope, never a 500                                     | notfound           |
+| S7  | a delete, then the audit log                                                                         | one `stock_reason.write` row naming the actor and the deletion                | round-trip         |
 | S8  | a role with neither `settings:manage` nor `inventory_config:manage`, then a customer, then no cookie | 403 `FORBIDDEN`, 403, then 401 — and the row is still there afterwards        | forbidden · unauth |
 
 ## 🔴 S2 and S3 are one scenario written as two
