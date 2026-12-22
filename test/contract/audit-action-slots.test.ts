@@ -181,6 +181,9 @@ describe("the kernel's registry, through the slot", () => {
     // F-319 of #3: + the four of the glossary (`glossary_term.create`, `.update`,
     // `.delete`, `.import`), appended. The 304 before them are held to the digest
     // F-572 pinned.
+    //
+    // #134: + `retention.purge_now`, appended. The 308 before it are held to the
+    // digest the glossary pinned.
     const values = Object.values(AuditAction);
     expect(values).toHaveLength(309);
     expect(new Set(values).size).toBe(309);
@@ -253,8 +256,11 @@ describe("the kernel's registry, through the slot", () => {
     expect(createHash("sha256").update(values.slice(0, 304).join("\n")).digest("hex")).toBe(
       "096b20cb0d2562a19d57b4d4c8e4e622f4eb8300ca75bb8d618b391ddb7004c0",
     );
-    expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
+    expect(createHash("sha256").update(values.slice(0, 308).join("\n")).digest("hex")).toBe(
       "de3c6e060d7bfeb2018c918f7a96085092803d5e177c30d60d0aaebd0a05f27a",
+    );
+    expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
+      "929aa6f992aa39153799c55e4dbde9c009a0ecd3a197b99cd76d1c14f92931ba",
     );
   });
 
