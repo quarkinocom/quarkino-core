@@ -26,7 +26,7 @@ describe("removing a collection member beside a reorder", () => {
     const type = await prisma.contentType.create({
       data: { key: "ct-race", name: "CT", kind: "COLLECTION" },
     });
-    const entries = [];
+    const entries: Awaited<ReturnType<typeof prisma.entry.create>>[] = [];
     for (const name of ["a", "b", "c", "d"]) {
       entries.push(
         await prisma.entry.create({

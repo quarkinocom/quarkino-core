@@ -14,7 +14,7 @@ const { anAssetIn } = await import("../../helpers/assets.js");
 const { expectError } = await import("../../helpers/contract.js");
 
 /** Round 2 of the curated collections (#15): F-432, F-433, F-434. */
-describe("GET /collections/{key} and POST /admin/collections/{id}/items — round 2", () => {
+describe("GET /collections/{key} — round 2 (F-432, F-433, F-434)", () => {
   let app: FastifyInstance;
   let n = 0;
   beforeAll(async () => {

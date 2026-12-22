@@ -302,6 +302,8 @@ const PAGE_BUST =
   /\b(bustPageDependency|bustContentPagesForEntry|bustByDependency|hardBustByDependency|bustAllAudiences|markStale|bustKernelInput|bustDependency|invalidateSetting)\s*\(/;
 
 const SILENT_OF_PAGE: Readonly<Record<string, string>> = {
+  "src/services/ugc/ugc-engagement.service.ts::reactToPost":
+    "a like or dislike moves a post's own counters, which the composed page does not carry: it carries the rating average and the comment count only",
   "src/services/content/entry-pin.service.ts::writeAcrossGroup":
     "the write under a pin and an unpin, which each bust every entry it returns",
   "src/services/content/entry-admin.service.ts::purgeDeletedEntry":

@@ -116,6 +116,7 @@
     "src/services/ugc/thread-depth.ts -> src/repositories/content/content-type.repository.ts",
     "src/services/ugc/thread-depth.ts -> src/repositories/content/entry.repository.ts",
     "src/services/ugc/ugc-admin.service.ts -> src/repositories/content/entry.repository.ts",
+    "src/services/ugc/ugc-engagement.service.ts -> src/services/content/content-page.service.ts",
     "src/services/ugc/ugc-admin.service.ts -> src/services/content/content-page.service.ts",
     "src/services/ugc/ugc-attachment.service.ts -> src/repositories/content/content-type.repository.ts",
     "src/services/ugc/ugc-config.service.ts -> src/models/content/content-relations.config.ts",

@@ -302,8 +302,8 @@ export async function removeCollectionItem(item: CollectionItem): Promise<void> 
     await tx.$queryRaw`SELECT "id" FROM "collections" WHERE "id" = ${item.collectionId} FOR UPDATE`;
     // The position NOW, under the lock, and not the one the caller read before
     // the transaction began. A member somebody else already removed is gone.
-    const current = await tx.collectionItem.findUnique({
-      where: { id: item.id },
+    const current = await tx.collectionItem.findFirst({
+      where: { id: item.id, collectionId: item.collectionId },
       select: { position: true },
     });
     if (!current) return;

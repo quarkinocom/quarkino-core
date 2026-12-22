@@ -122523,7 +122523,7 @@
             }
           },
           {
-            "description": "Only rows belonging to this actor — ownership, which on some resources is a different person from whoever created the row. Same scope and capability rules as `createdBy`.",
+            "description": "Only leads sent by this account (the user id the form was submitted under; a guest's lead belongs to nobody). Open to whoever may list leads, whoever the sender is: it narrows what the caller may already see and never widens it. It is not a colleague's workload: leads have no assignee.",
             "in": "query",
             "name": "ownerId",
             "required": false,
@@ -132211,6 +132211,12 @@
                             ]
                           },
                           "reporterId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "resolvedAt": {
                             "type": [
                               "string",
                               "null"
@@ -150942,12 +150948,6 @@
                         "key": {
                           "type": "string"
                         },
-                        "purpose": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
                         "title": {
                           "type": "string"
                         }
@@ -150966,7 +150966,20 @@
                               "id": {
                                 "type": "string"
                               },
+                              "image": {
+                                "oneOf": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/Asset"
+                                  }
+                                ]
+                              },
                               "locale": {
+                                "type": "string"
+                              },
+                              "path": {
                                 "type": "string"
                               },
                               "slug": {
@@ -150974,13 +150987,19 @@
                               },
                               "title": {
                                 "type": "string"
+                              },
+                              "typeKey": {
+                                "type": "string"
                               }
                             },
                             "required": [
                               "id",
                               "title",
                               "slug",
-                              "locale"
+                              "locale",
+                              "typeKey",
+                              "path",
+                              "image"
                             ],
                             "type": "object"
                           },
@@ -156435,10 +156454,7 @@
                 "schema": {
                   "properties": {
                     "id": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
+                      "type": "string"
                     },
                     "message": {
                       "type": "string"
