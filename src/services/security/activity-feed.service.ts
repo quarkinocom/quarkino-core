@@ -65,6 +65,7 @@ export const CUSTOMER_VISIBLE_ACTIONS: Readonly<Record<string, string>> = {
   "impersonation.stop": "security.activity.support_access_ended",
   "user.session_revoke": "security.activity.session_ended_by_support",
   "user.sessions_revoke_all": "security.activity.all_sessions_ended_by_support",
+  "user.second_factor_remove": "security.activity.second_factor_removed_by_support",
   "user.email_change": "security.activity.email_changed",
   "user.activate": "security.activity.account_reactivated",
   "user.deactivate": "security.activity.account_deactivated",

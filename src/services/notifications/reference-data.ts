@@ -226,6 +226,12 @@ export function faTemplates(siteName: string): FaTemplate[] {
       body: `<p>{{firstName}} عزیز،</p><p>به ${siteName} خوش آمدید. حساب شما آماده است.</p>`,
     },
     {
+      eventKey: "account.second_factor_removed_by_support",
+      audience: "USER",
+      subject: `مرحلهٔ دوم ورود به حساب ${siteName} شما حذف شد`,
+      body: `<p>{{firstName}} عزیز،</p><p>یکی از اعضای تیم ما در {{at}} مرحلهٔ دوم ورود (برنامهٔ احرازگر، کلیدهای عبور و کدهای بازیابی) را از حساب ${siteName} شما حذف کرد. تا زمانی که مرحلهٔ دوم جدیدی تنظیم نکنید، ورود فقط با رمز عبور انجام می‌شود.</p><p>اگر این درخواست از طرف شما نبوده است، همین حالا رمز عبور خود را تغییر دهید و با ما تماس بگیرید.</p>`,
+    },
+    {
       eventKey: "account.email_verify",
       audience: "USER",
       subject: `نشانی ایمیل ${siteName} خود را تأیید کنید`,

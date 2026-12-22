@@ -1,11 +1,11 @@
 meta {
-  name: What happened to this account: sign-ins, failures and security changes
+  name: Where this account is signed in
   type: http
-  seq: 7
+  seq: 10
 }
 
 get {
-  url: {{baseUrl}}/admin/users/:id/activity
+  url: {{baseUrl}}/admin/users/:id/sessions
   body: none
   auth: none
 }
@@ -19,6 +19,6 @@ headers {
 }
 
 docs {
-  GET /admin/users/{id}/activity
+  GET /admin/users/{id}/sessions
   Tier: authenticated-read · Auth: admin
 }

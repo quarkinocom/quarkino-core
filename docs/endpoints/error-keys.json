@@ -6595,6 +6595,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "role.system_role_edit_would_be_undone",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "role.unknown_capability",
       "unit": "kernel",
       "statuses": [422],
@@ -6695,6 +6701,18 @@
       "unit": "kernel",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "security.second_factor_is_the_instances",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
+      "key": "security.second_factor_not_your_own",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
     },
     {
       "key": "security.session_not_found",

@@ -155,8 +155,41 @@ sessions and step-ups stay.
 
 **Can it be taken back.** Turn it on again with a new secret.
 
+### J5. An operator removes a lost second step
+
+**Where they are.** The person lost the phone and the paper, and has no passkey, so none of J1 to J4
+can be done: each asks for a proof they cannot give. They contact support, who check who they are by
+their own means.
+
+1. The operator opens the person in the panel, and asks to remove the second step. The panel asks for
+   a fresh [step-up](password-and-step-up.md) first.
+2. `DELETE /admin/users/{id}/second-factor`. 200 `{ user, removed: { authenticator, passkeys, codes }, changed }`.
+3. The person signs in with their password alone, and may turn the second step on again (J1).
+
+**Result.** The authenticator, every passkey and every recovery code are gone, in one step.
+
+**If, and else.**
+
+| What is different                               | Answer                                               | What the operator sees       | Next                             |
+| ----------------------------------------------- | ---------------------------------------------------- | ---------------------------- | -------------------------------- |
+| The operator lacks `second_factor_reset:manage` | 403                                                  | No such button               | Ask an administrator             |
+| The step-up is stale                            | 403 `STEP_UP_REQUIRED`                               | The step-up prompt           | Prove themselves, repeat         |
+| Their own account                               | 403 `security.second_factor_not_your_own`            | "Use your security settings" | J4                               |
+| The account holds a role they do not outrank    | 403 `role.cannot_act_on_role_at_or_above_your_level` | "Not for your rank"          | A more senior operator           |
+| The account has none                            | 200 `changed: false`                                 | "Nothing to remove"          | Nothing; no notice, no audit row |
+| An id nobody has                                | 404 `user.not_found`                                 | "No such person"             | Search again                     |
+
+**What else changes.** Audit `user.second_factor_remove` with what was there, by count; notice
+`account.second_factor_removed_by_support` to the person (mandatory), and a line in their security
+activity. Sessions and remembered browsers stay.
+
+**Order and time.** One transaction; immediate for the next sign-in.
+
+**Can it be taken back.** The person turns it on again (J1); what was removed is not restored.
+
 ## Seen as a product
 
+0. **Fixed (F-277):** an operator can remove a lost second step (J5).
 1. **Fixed (F-006):** `beginTwoFactorSetup` and `enableTwoFactor` call `assertFactorChangeProven` before replacing the secret and the recovery codes (`src/services/security/two-factor.service.ts`).
 2. **Fixed (F-007):** `assertSecondFactor` counts and limits wrong codes and passwords through `proofFor(...).assertNotLockedOut` and `.failed` (`src/services/security/two-factor.service.ts`, `proof-lockout.ts`).
 3. **Fixed (F-008):** `disableTwoFactor` keeps the recovery codes (`clearTwoFactor` with `keepRecoveryCodes`) while the account still has a passkey (`src/services/security/two-factor.service.ts`).
@@ -181,3 +214,4 @@ sessions and step-ups stay.
 | `POST /me/security/2fa/enable`                    | J1, J2  | [scenario](../../endpoints/scenarios/account-security/POST_me_security_2fa_enable.md)                    |
 | `POST /me/security/2fa/recovery-codes/regenerate` | J3      | [scenario](../../endpoints/scenarios/account-security/POST_me_security_2fa_recovery-codes_regenerate.md) |
 | `POST /me/security/2fa/disable`                   | J4      | [scenario](../../endpoints/scenarios/account-security/POST_me_security_2fa_disable.md)                   |
+| `DELETE /admin/users/{id}/second-factor`          | J5      | [scenario](../../endpoints/scenarios/admin-users/DELETE_admin_users_id_second_factor.md)                 |

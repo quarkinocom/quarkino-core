@@ -34,7 +34,7 @@ import {
 } from "../shipping/shipping-admin.service.js";
 import {
   createTaxRateForAdmin,
-  createTaxZoneForAdmin,
+  createTaxZoneRow,
   removeTaxRate,
   removeTaxZone,
 } from "./tax/tax-admin.service.js";
@@ -468,7 +468,7 @@ export const taxPresetKind = defineStepKind<TaxPresetData>({
     return row ? { model: "TaxZone", id: row.id } : null;
   },
   async apply({ zone, name, countryCodes, isDefault, rates }, context) {
-    const created = await createTaxZoneForAdmin({ key: zone, name, countryCodes, isDefault });
+    const created = await createTaxZoneRow({ key: zone, name, countryCodes, isDefault });
     context.created("TaxZone", created.id);
     for (const rate of rates) {
       const saved = await createTaxRateForAdmin({

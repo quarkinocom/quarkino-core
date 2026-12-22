@@ -1,11 +1,11 @@
 meta {
-  name: Edit a user's profile (name/phone/locale/consent; email is immutable)
+  name: Start a READ-ONLY support session as this user
   type: http
-  seq: 11
+  seq: 20
 }
 
-patch {
-  url: {{baseUrl}}/admin/users/:id
+post {
+  url: {{baseUrl}}/admin/users/:id/impersonate/readonly
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  PATCH /admin/users/{id}
+  POST /admin/users/{id}/impersonate/readonly
   Tier: authenticated-write · Auth: admin
 }

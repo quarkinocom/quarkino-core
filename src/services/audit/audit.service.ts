@@ -699,6 +699,10 @@ export const AuditAction = {
   GlossaryTermUpdate: "glossary_term.update",
   GlossaryTermDelete: "glossary_term.delete",
   GlossaryTermImport: "glossary_term.import",
+  /** An operator removed a person's lost second step (F-277): what was there, by count. */
+  UserSecondFactorRemove: "user.second_factor_remove",
+  /** An operator deleted a remark with the answers under it: how many, never the words. */
+  RemarkDelete: "remark.delete",
 } as const;
 
 /**

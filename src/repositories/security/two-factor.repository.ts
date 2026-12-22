@@ -85,3 +85,38 @@ export async function consumeRecoveryCode(userId: string, codeHash: string): Pro
   });
   return res.count === 1;
 }
+
+/**
+ * Take away every way of passing a second step an account has (F-277): the
+ * authenticator, every passkey, every recovery code. One transaction, so an
+ * account is never left with a passkey and no codes, or the reverse. Counts
+ * what was there, for the notice and the audit row; nothing is written when
+ * there was nothing.
+ */
+export async function removeAllSecondFactors(userId: string): Promise<{
+  authenticator: boolean;
+  passkeys: number;
+  codes: number;
+}> {
+  return prisma.$transaction(async (tx) => {
+    const user = await tx.user.findUnique({
+      where: { id: userId },
+      select: { twoFactorSecret: true, twoFactorPendingSecret: true, twoFactorEnabledAt: true },
+    });
+    const authenticator = Boolean(user?.twoFactorSecret ?? user?.twoFactorEnabledAt);
+    const passkeys = await tx.webAuthnCredential.deleteMany({ where: { userId } });
+    const codes = await tx.recoveryCode.deleteMany({ where: { userId } });
+    if (authenticator || user?.twoFactorPendingSecret) {
+      await tx.user.update({
+        where: { id: userId },
+        data: {
+          twoFactorSecret: null,
+          twoFactorPendingSecret: null,
+          twoFactorEnabledAt: null,
+          twoFactorLastStep: null,
+        },
+      });
+    }
+    return { authenticator, passkeys: passkeys.count, codes: codes.count };
+  });
+}

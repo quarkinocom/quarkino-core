@@ -1,11 +1,11 @@
 meta {
-  name: Promote or demote a user (ADMIN ↔ CUSTOMER)
+  name: Reactivate a user (status → ACTIVE)
   type: http
-  seq: 13
+  seq: 17
 }
 
-patch {
-  url: {{baseUrl}}/admin/users/:id/role
+post {
+  url: {{baseUrl}}/admin/users/:id/activate
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  PATCH /admin/users/{id}/role
+  POST /admin/users/{id}/activate
   Tier: authenticated-write · Auth: admin
 }
