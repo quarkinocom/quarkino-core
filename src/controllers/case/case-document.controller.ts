@@ -8,7 +8,6 @@ import {
 } from "../../services/case/case-document.service.js";
 import { storageForTarget } from "../../lib/storage/s3-storage.js";
 import { safeFilename } from "../media/media.controller.js";
-import { isServableToAuthorised } from "../../services/media/scan/resolution.js";
 import { BadRequestError, NotFoundError } from "../../utils/app-error.js";
 
 function actor(request: FastifyRequest) {
@@ -82,13 +81,7 @@ export async function getCaseDocumentDownload(
     request.params.id,
     actor(request),
   );
-  // The token established that this person may see this FILE. It says nothing
-  // about the bytes, and an infected document is not made safe by its audience
-  // being authorised — so the verdict still applies and only the privacy half
-  // is waived (M60 T60.6).
-  if (!isServableToAuthorised(asset)) {
-    throw new NotFoundError({ messageKey: "media.media_not_found" });
-  }
+  // The scan verdict was checked inside, before the token was spent (F-562).
   const object = await storageForTarget(asset.storageTarget).getObject(asset.storageKey);
   return reply
     .header("Content-Disposition", `attachment; filename="${safeFilename(asset.originalName)}"`)
