@@ -699,6 +699,8 @@ export const AuditAction = {
   GlossaryTermUpdate: "glossary_term.update",
   GlossaryTermDelete: "glossary_term.delete",
   GlossaryTermImport: "glossary_term.import",
+  /** An operator ran every registered purge now (#134): how many rows went, per job in the metadata. */
+  RetentionPurgeNow: "retention.purge_now",
 } as const;
 
 /**

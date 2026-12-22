@@ -74657,13 +74657,13 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {
+              "text/csv": {
                 "schema": {
                   "type": "string"
                 }
               }
             },
-            "description": "Default Response"
+            "description": "The CSV attachment."
           },
           "400": {
             "content": {
@@ -99055,6 +99055,39 @@
                           "isEnabled": {
                             "type": "boolean"
                           },
+                          "lastRun": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "delivered": {
+                                "type": "integer"
+                              },
+                              "errorKey": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "finishedAt": {
+                                "type": "string"
+                              },
+                              "reason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "refused": {
+                                "type": "integer"
+                              },
+                              "status": {
+                                "type": "string"
+                              }
+                            },
+                            "type": [
+                              "object",
+                              "null"
+                            ]
+                          },
                           "lastRunAt": {
                             "type": [
                               "string",
@@ -99461,6 +99494,39 @@
                         "isEnabled": {
                           "type": "boolean"
                         },
+                        "lastRun": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "delivered": {
+                              "type": "integer"
+                            },
+                            "errorKey": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "finishedAt": {
+                              "type": "string"
+                            },
+                            "reason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "refused": {
+                              "type": "integer"
+                            },
+                            "status": {
+                              "type": "string"
+                            }
+                          },
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
                         "lastRunAt": {
                           "type": [
                             "string",
@@ -99792,6 +99858,39 @@
                         },
                         "isEnabled": {
                           "type": "boolean"
+                        },
+                        "lastRun": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "delivered": {
+                              "type": "integer"
+                            },
+                            "errorKey": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "finishedAt": {
+                              "type": "string"
+                            },
+                            "reason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "refused": {
+                              "type": "integer"
+                            },
+                            "status": {
+                              "type": "string"
+                            }
+                          },
+                          "type": [
+                            "object",
+                            "null"
+                          ]
                         },
                         "lastRunAt": {
                           "type": [
@@ -100201,6 +100300,39 @@
                         "isEnabled": {
                           "type": "boolean"
                         },
+                        "lastRun": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "delivered": {
+                              "type": "integer"
+                            },
+                            "errorKey": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "finishedAt": {
+                              "type": "string"
+                            },
+                            "reason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "refused": {
+                              "type": "integer"
+                            },
+                            "status": {
+                              "type": "string"
+                            }
+                          },
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
                         "lastRunAt": {
                           "type": [
                             "string",
@@ -100479,6 +100611,39 @@
                         },
                         "isEnabled": {
                           "type": "boolean"
+                        },
+                        "lastRun": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "delivered": {
+                              "type": "integer"
+                            },
+                            "errorKey": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "finishedAt": {
+                              "type": "string"
+                            },
+                            "reason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "refused": {
+                              "type": "integer"
+                            },
+                            "status": {
+                              "type": "string"
+                            }
+                          },
+                          "type": [
+                            "object",
+                            "null"
+                          ]
                         },
                         "lastRunAt": {
                           "type": [
@@ -102740,6 +102905,21 @@
             },
             "description": "Standard error envelope returned by every failing request."
           },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           }
@@ -104551,6 +104731,130 @@
         "x-authorization": "capability",
         "x-capability": "settings:manage",
         "x-rate-limit-tier": "authenticated-read"
+      }
+    },
+    "/admin/retention/purge": {
+      "post": {
+        "description": "Runs the same purges the schedule runs, over the same windows, and answers what each took. Needs `settings:manage` and a FRESH step-up, and is the instance's operator's alone. Audited as `retention.purge_now` with the operator and the counts. 409 `retention.purge_running` while a purge (this or the schedule's) is already running: nothing was deleted by this call.",
+        "operationId": "purgeRetentionNow",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "finishedAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "rows": {
+                      "items": {
+                        "properties": {
+                          "cutoff": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "deleted": {
+                            "type": "integer"
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "model": {
+                            "type": "string"
+                          },
+                          "windowDays": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "model",
+                          "windowDays",
+                          "cutoff",
+                          "deleted"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "startedAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "totalDeleted": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "startedAt",
+                    "finishedAt",
+                    "totalDeleted",
+                    "rows"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Run every registered purge now",
+        "tags": [
+          "admin-retention"
+        ],
+        "x-authorization": "capability",
+        "x-capability": "settings:manage",
+        "x-rate-limit-tier": "authenticated-write"
       }
     },
     "/admin/roles": {
@@ -180883,6 +181187,8 @@
     "report_schedule.not_found",
     "report_schedule.recipient_not_permitted",
     "report_schedule.unsupported_granularity",
+    "retention.purge_is_the_instances",
+    "retention.purge_running",
     "role.assignment_not_found",
     "role.cannot_act_on_role_at_or_above_your_level",
     "role.cannot_grant_capability_you_lack",

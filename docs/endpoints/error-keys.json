@@ -6517,6 +6517,18 @@
       "codes": ["BAD_REQUEST", "NOT_FOUND"]
     },
     {
+      "key": "retention.purge_is_the_instances",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
+      "key": "retention.purge_running",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "role.assignment_not_found",
       "unit": "kernel",
       "statuses": [404],

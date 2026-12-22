@@ -1088,6 +1088,8 @@ export const ERROR_KEYS: readonly string[] = [
   "report_schedule.not_found",
   "report_schedule.recipient_not_permitted",
   "report_schedule.unsupported_granularity",
+  "retention.purge_is_the_instances",
+  "retention.purge_running",
   "role.assignment_not_found",
   "role.cannot_act_on_role_at_or_above_your_level",
   "role.cannot_grant_capability_you_lack",

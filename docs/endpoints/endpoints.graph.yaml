@@ -7518,6 +7518,18 @@ endpoints:
     settings:
       - notifications_inbox_retention_days
       - security_log_retention_days
+  - id: POST /admin/retention/purge
+    method: POST
+    path: /admin/retention/purge
+    tier: 4
+    area: admin-retention
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/retention/dry-run
+      - POST /admin/auth/login
+    settings:
+      - security_log_retention_days
   - id: GET /admin/roles
     method: GET
     path: /admin/roles
