@@ -1,17 +1,13 @@
 meta {
-  name: Update a price list
+  name: Create a campaign
   type: http
-  seq: 10
+  seq: 14
 }
 
-patch {
-  url: {{baseUrl}}/admin/commerce/price-lists/:id
+post {
+  url: {{baseUrl}}/admin/campaigns/
   body: json
   auth: none
-}
-
-params:path {
-  id: replace-me-id
 }
 
 headers {
@@ -23,6 +19,6 @@ body:json {
 }
 
 docs {
-  PATCH /admin/commerce/price-lists/{id}
+  POST /admin/campaigns/
   Tier: authenticated-write · Auth: admin
 }

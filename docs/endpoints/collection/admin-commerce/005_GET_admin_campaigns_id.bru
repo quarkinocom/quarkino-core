@@ -1,13 +1,17 @@
 meta {
-  name: List price lists (paginated)
+  name: Get one campaign
   type: http
-  seq: 7
+  seq: 5
 }
 
 get {
-  url: {{baseUrl}}/admin/commerce/price-lists
+  url: {{baseUrl}}/admin/campaigns/:id
   body: none
   auth: none
+}
+
+params:path {
+  id: replace-me-id
 }
 
 headers {
@@ -15,6 +19,6 @@ headers {
 }
 
 docs {
-  GET /admin/commerce/price-lists
+  GET /admin/campaigns/{id}
   Tier: authenticated-read · Auth: admin
 }

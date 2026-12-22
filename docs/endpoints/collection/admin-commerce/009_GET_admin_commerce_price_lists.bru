@@ -1,11 +1,11 @@
 meta {
-  name: List customer groups (paginated)
+  name: List price lists (paginated)
   type: http
-  seq: 6
+  seq: 9
 }
 
 get {
-  url: {{baseUrl}}/admin/commerce/groups
+  url: {{baseUrl}}/admin/commerce/price-lists
   body: none
   auth: none
 }
@@ -15,6 +15,6 @@ headers {
 }
 
 docs {
-  GET /admin/commerce/groups
+  GET /admin/commerce/price-lists
   Tier: authenticated-read · Auth: admin
 }

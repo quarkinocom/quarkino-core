@@ -1,11 +1,11 @@
 meta {
-  name: Update a campaign
+  name: Update a price list
   type: http
-  seq: 8
+  seq: 13
 }
 
 patch {
-  url: {{baseUrl}}/admin/campaigns/:id
+  url: {{baseUrl}}/admin/commerce/price-lists/:id
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  PATCH /admin/campaigns/{id}
+  PATCH /admin/commerce/price-lists/{id}
   Tier: authenticated-write · Auth: admin
 }

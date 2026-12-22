@@ -4053,4 +4053,26 @@ export const BUNDLES: BundleDef[] = [
       "A zone no rate names is deleted with a `tax_zone.delete` audit row; one a rate names, or the default, is refused and writes none.",
     ],
   },
+  {
+    id: "T30.229",
+    title: "A campaign, a customer group and a price list by id",
+    lane: "L6",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: [
+      "GET /admin/campaigns/{id}",
+      "GET /admin/commerce/groups/{id}",
+      "GET /admin/commerce/price-lists/{id}",
+    ],
+    routes: ["src/routes/admin/campaigns.routes.ts", "src/routes/admin/customer-groups.routes.ts"],
+    focus:
+      "The single reads the panel needs to open a record from a link (#129). The scenario class " +
+      "is A READ OF ONE ROW THAT MUST SAY WHAT ITS LIST SAYS: the item equals the list's, and an " +
+      "unknown id is a 404 rather than an empty answer.",
+    extraAcs: [
+      "Each single read equals its list row, and an unknown id is a 404.",
+      "Each is behind the permission of its list, not of the writes beside it.",
+    ],
+  },
 ];

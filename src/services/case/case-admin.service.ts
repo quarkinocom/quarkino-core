@@ -309,8 +309,9 @@ export async function listPendingDocumentsForAdminView(
   organizationId: string,
   page: { skip: number; take: number },
   ids?: readonly string[],
+  status?: "pending" | "approved" | "rejected" | "any",
 ) {
-  const { rows, total } = await listPendingDocumentsPage(organizationId, page, ids);
+  const { rows, total } = await listPendingDocumentsPage(organizationId, page, ids, status);
   return {
     total,
     items: rows.map((row) => ({

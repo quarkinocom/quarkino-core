@@ -142,13 +142,15 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   // #14: the model vendors (4) and what their answers cost (1).
   "/admin/automation": 5,
   "/admin/bulk": 2,
-  "/admin/campaigns": 4,
+  // #129: + one campaign by id.
+  "/admin/campaigns": 5,
   // F-246: + the documents waiting for review.
   "/admin/cases": 8,
   // D6 of #1470: + a claim opened at the desk, and the four of its reasons.
   "/admin/claims": 10,
   "/admin/collections": 9,
-  "/admin/commerce": 14,
+  // #129: + one customer group and one price list by id.
+  "/admin/commerce": 16,
   "/admin/content-fields": 6,
   "/admin/content-types": 10,
   "/admin/coupon-rulebooks": 7,
@@ -319,7 +321,8 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // F-154: + `POST /me/memberships/{id}/card`; F-151: + an operator recording use.
   // #93: + one zone, method or rate by its id, and a unit's movements.
   // #94: + what a shipping form is built from.
-  commerce: 243,
+  // #129: + one campaign, one customer group, one price list by id.
+  commerce: 246,
   // M76 T76.2: `/me/onboarding`'s two routes, the kernel's until the tour moved
   // into content; and content's and engagement's surfaces, which left the kernel (#1288).
   content: 194,

@@ -57,6 +57,12 @@ interface MirroredIssue {
  * or that no document holds, fails as stale.
  */
 const CARRIED_ELSEWHERE: Readonly<Record<string, { by: string; reason: string }>> = {
+  "T30.229": {
+    by: "T30.47",
+    reason:
+      "three reads by id (#129) that the cap of ten endpoints cut out of the customer-group " +
+      "bundle's claim; the work is the same resource's, and the new tracker's issue is #129.",
+  },
   "T36.3a": {
     by: "T60.3",
     reason:

@@ -9864,6 +9864,185 @@
         "x-permission": "coupons.destroy",
         "x-rate-limit-tier": "authenticated-write"
       },
+      "get": {
+        "description": "The item the list shows, so a link to one sale opens without paging the list (#129). Behind the list's own permission.",
+        "operationId": "getCampaign",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "campaign": {
+                      "properties": {
+                        "active": {
+                          "type": "boolean"
+                        },
+                        "badgeLabel": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "currencyCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "discountKind": {
+                          "enum": [
+                            "PERCENT",
+                            "FIXED",
+                            "PRICE_OVERRIDE"
+                          ],
+                          "type": "string"
+                        },
+                        "endsAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "percent": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "priority": {
+                          "type": "integer"
+                        },
+                        "scope": {
+                          "enum": [
+                            "ALL",
+                            "CONTENT_TYPE",
+                            "TERM",
+                            "ENTRY",
+                            "PRICE_LIST"
+                          ],
+                          "type": "string"
+                        },
+                        "stackable": {
+                          "type": "boolean"
+                        },
+                        "startsAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "targets": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "value": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "key",
+                        "name",
+                        "discountKind",
+                        "value",
+                        "scope",
+                        "active"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "campaign"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get one campaign",
+        "tags": [
+          "admin-commerce"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "coupons.list",
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      },
       "patch": {
         "operationId": "updateCampaign",
         "parameters": [
@@ -10522,6 +10701,22 @@
             }
           },
           {
+            "description": "The review status to list; `any` lists every document. `pending` (the default) is the work queue, oldest first; any other value is newest first (#129).",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "pending",
+              "enum": [
+                "pending",
+                "approved",
+                "rejected",
+                "any"
+              ],
+              "type": "string"
+            }
+          },
+          {
             "description": "1-based page number.",
             "in": "query",
             "name": "page",
@@ -10671,7 +10866,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "List the case documents waiting for review",
+        "summary": "List the case documents across cases, by review status",
         "tags": [
           "admin-cases"
         ],
@@ -18255,6 +18450,134 @@
         "x-permission": "customer_groups.edit",
         "x-rate-limit-tier": "authenticated-write"
       },
+      "get": {
+        "description": "The item the list shows, with its `memberCount` (#129).",
+        "operationId": "getCustomerGroup",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "group": {
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "isDefault": {
+                          "type": "boolean"
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "memberCount": {
+                          "type": "integer"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "priceDisplayMode": {
+                          "enum": [
+                            "INCLUSIVE",
+                            "EXCLUSIVE"
+                          ],
+                          "type": "string"
+                        },
+                        "sortOrder": {
+                          "type": "integer"
+                        },
+                        "taxExempt": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "key",
+                        "name",
+                        "isDefault",
+                        "taxExempt",
+                        "priceDisplayMode"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "group"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get one customer group",
+        "tags": [
+          "admin-commerce"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "customer_groups.list",
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      },
       "patch": {
         "operationId": "updateCustomerGroup",
         "parameters": [
@@ -19089,6 +19412,142 @@
         "x-authorization": "permission",
         "x-permission": "customer_groups.edit",
         "x-rate-limit-tier": "authenticated-write"
+      },
+      "get": {
+        "description": "The item the list shows (#129).",
+        "operationId": "getPriceList",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "priceList": {
+                      "properties": {
+                        "currencyCode": {
+                          "type": "string"
+                        },
+                        "groupId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "priority": {
+                          "type": "integer"
+                        },
+                        "validFrom": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "validTo": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "key",
+                        "name",
+                        "currencyCode",
+                        "priority",
+                        "isActive"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "priceList"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get one price list",
+        "tags": [
+          "admin-commerce"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "customer_groups.list",
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
       },
       "patch": {
         "operationId": "updatePriceList",

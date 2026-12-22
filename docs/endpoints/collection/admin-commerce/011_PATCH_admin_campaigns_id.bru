@@ -1,11 +1,11 @@
 meta {
-  name: Update a customer group
+  name: Update a campaign
   type: http
-  seq: 9
+  seq: 11
 }
 
 patch {
-  url: {{baseUrl}}/admin/commerce/groups/:id
+  url: {{baseUrl}}/admin/campaigns/:id
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  PATCH /admin/commerce/groups/{id}
+  PATCH /admin/campaigns/{id}
   Tier: authenticated-write · Auth: admin
 }

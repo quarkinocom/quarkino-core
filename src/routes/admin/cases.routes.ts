@@ -67,13 +67,20 @@ export default function adminCaseRoutes(fastify: FastifyInstance) {
   // of the menu item and badge it serves: a GET may not name the write the review
   // asks (`cases.edit`), and the rows say no more than the case list beside it.
   // A static path, so `/:id` below never sees `documents`.
-  fastify.get<{ Querystring: { page?: number; pageSize?: number; label?: string } }>(
+  fastify.get<{
+    Querystring: {
+      page?: number;
+      pageSize?: number;
+      label?: string;
+      status?: "pending" | "approved" | "rejected" | "any";
+    };
+  }>(
     "/documents",
     {
       onRequest: can_list,
       schema: {
         tags: ["admin-cases"],
-        summary: "List the case documents waiting for review",
+        summary: "List the case documents across cases, by review status",
         operationId: "listPendingCaseDocuments",
         "x-stability": "experimental",
         security: [{ cookieAuth: [] }],
