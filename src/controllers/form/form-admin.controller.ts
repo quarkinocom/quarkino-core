@@ -101,15 +101,13 @@ export async function postForm(
   request: FastifyRequest<{ Body: CreateFormBody }>,
   reply: FastifyReply,
 ) {
-  return reply
-    .code(201)
-    .send({
-      form: await createNewForm(
-        request.body,
-        request.adminUser!.organization.id,
-        request.adminUser!.id,
-      ),
-    });
+  return reply.code(201).send({
+    form: await createNewForm(
+      request.body,
+      request.adminUser!.organization.id,
+      request.adminUser!.id,
+    ),
+  });
 }
 
 export async function getFormById(

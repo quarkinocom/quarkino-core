@@ -1452,6 +1452,14 @@ No entries yet.
 | `media.poster_set`                     | kernel |
 | `entry_block.write`                    | kernel |
 | `entry_row.write`                      | kernel |
+| `form.create`                          | kernel |
+| `form.update`                          | kernel |
+| `form.publish`                         | kernel |
+| `form.delete`                          | kernel |
+| `form_field.create`                    | kernel |
+| `form_field.update`                    | kernel |
+| `form_field.delete`                    | kernel |
+| `tax_class.delete`                     | kernel |
 
 ## `clientScopes`
 

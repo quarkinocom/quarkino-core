@@ -33,6 +33,8 @@ model TaxClass {
   /// The class a product falls into when it names none. Exactly one row.
   isDefault Boolean      @default(false) @map("is_default")
   sortOrder Int          @default(0) @map("sort_order")
+  /// A retired class stays on what already names it and is refused to what does not (#20). The default class is never retired.
+  isActive  Boolean      @default(true) @map("is_active")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")

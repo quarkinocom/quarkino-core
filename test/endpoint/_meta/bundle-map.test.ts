@@ -324,6 +324,9 @@ describe("M30 bundle map covers the whole surface", () => {
       "T30.227",
       // #129: three reads by id, one per resource of three bundles that are full or beside it.
       "T30.229",
+      // #20 (1470 D7): one subscriber by id. One endpoint, beside the list that T30.64 owns at the
+      // ten-endpoint cap, and its route file is claimed there.
+      "T30.230",
       "T30.69",
       "T30.70",
       // M37 T37.1c: one polymorphic history route. Its scenario class is six

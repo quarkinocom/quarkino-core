@@ -76901,6 +76901,138 @@
         "x-rate-limit-tier": "metered"
       }
     },
+    "/admin/newsletter/subscribers/{id}": {
+      "get": {
+        "description": "In the shape of its list row, under the list's permission. The list is the instance's, so the read has no organisation to narrow by. Never carries a token hash.",
+        "operationId": "getNewsletterSubscriber",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "confirmedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "consentStatus": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "source": {
+                      "type": "string"
+                    },
+                    "unsubscribedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "user": {
+                      "$ref": "#/components/schemas/Actor"
+                    },
+                    "userId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "One newsletter subscriber",
+        "tags": [
+          "admin-newsletter"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "newsletter.list",
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      }
+    },
     "/admin/notifications/channels/": {
       "get": {
         "operationId": "listNotificationChannels",
@@ -126915,6 +127047,9 @@
                           "id": {
                             "type": "string"
                           },
+                          "isActive": {
+                            "type": "boolean"
+                          },
                           "isDefault": {
                             "type": "boolean"
                           },
@@ -126942,7 +127077,8 @@
                           "key",
                           "name",
                           "kind",
-                          "isDefault"
+                          "isDefault",
+                          "isActive"
                         ],
                         "type": "object"
                       },
@@ -127197,6 +127333,101 @@
       }
     },
     "/admin/tax/classes/{id}": {
+      "delete": {
+        "description": "Refused with 409 while a rate, a shipping method, a product or a content type's sale config names the class (the message says which, and how many), and for the default class, and with 403 to an operator acting in another organisation. Retire a class that is named with `PATCH` and `isActive: false`: it stays where it is and is refused to what does not have it yet.",
+        "operationId": "deleteTaxClass",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Delete a tax class nothing names",
+        "tags": [
+          "admin-tax"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "tax.edit",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      },
       "get": {
         "operationId": "getTaxClass",
         "parameters": [
@@ -127225,6 +127456,9 @@
                     "id": {
                       "type": "string"
                     },
+                    "isActive": {
+                      "type": "boolean"
+                    },
                     "isDefault": {
                       "type": "boolean"
                     },
@@ -127252,7 +127486,8 @@
                     "key",
                     "name",
                     "kind",
-                    "isDefault"
+                    "isDefault",
+                    "isActive"
                   ],
                   "type": "object"
                 }
@@ -127347,6 +127582,9 @@
                 "additionalProperties": false,
                 "minProperties": 1,
                 "properties": {
+                  "isActive": {
+                    "type": "boolean"
+                  },
                   "isDefault": {
                     "type": "boolean"
                   },
@@ -185472,6 +185710,7 @@
     "money.invalid_currency",
     "money.invalid_number",
     "money.invalid_rate",
+    "newsletter.subscriber_not_found",
     "notification.a_notification_channel_with_this_name",
     "notification.buttons_invalid",
     "notification.buttons_not_supported_for_kind",
@@ -185903,8 +186142,10 @@
     "system.queues_unavailable",
     "tax.class_exists",
     "tax.class_filter_unknown",
+    "tax.class_in_use",
     "tax.class_not_found",
     "tax.class_still_charges",
+    "tax.classes_are_the_instances",
     "tax.default_class_required",
     "tax.default_zone_changed",
     "tax.default_zone_required",

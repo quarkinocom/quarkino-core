@@ -209,8 +209,8 @@ describe("the kernel's registry, through the slot", () => {
     // F-374 and F-398 of #14: + `entry_block.write` and `entry_row.write`, appended. The 319 before
     // them are held to the digest the field widening pinned.
     const values = Object.values(AuditAction);
-    expect(values).toHaveLength(328);
-    expect(new Set(values).size).toBe(328);
+    expect(values).toHaveLength(329);
+    expect(new Set(values).size).toBe(329);
     expect(createHash("sha256").update(values.slice(0, 243).join("\n")).digest("hex")).toBe(
       "636ae3f11f75421505002eeac3f2517ea193e25e917de1878d693d4e19bf9d53",
     );
@@ -305,7 +305,7 @@ describe("the kernel's registry, through the slot", () => {
       "af077d865b8a03986746c25cad08913c2142bb3ffb99a6003414375aa538ee9a",
     );
     expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
-      "b85f0f773c86c6d8ed61dd896b91e7a9f6474b6bbd3a531b1d2b48eb0d39f1fd",
+      "2ab3fa1a33a605021865333d61ff454a39484550927445f1ffa9b0a3717a359c",
     );
   });
 

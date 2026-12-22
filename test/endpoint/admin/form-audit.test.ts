@@ -37,7 +37,7 @@ const send = (
 const rowsFor = (targetId: string) =>
   prisma.auditLog.findMany({ where: { targetId }, orderBy: { createdAt: "asc" } });
 
-describe("POST/PATCH/DELETE /admin/forms — the form's writes are audited", () => {
+describe("POST /admin/forms/ — the form's writes are audited", () => {
   it("🔴 a form's create, update, publish and delete each leave a row with the actor", async () => {
     const admin = await asAdmin(app, ["forms:manage"]);
     const created = await send("POST", "/admin/forms/", admin.cookie, {
@@ -74,7 +74,7 @@ describe("POST/PATCH/DELETE /admin/forms — the form's writes are audited", () 
   });
 });
 
-describe("POST/PATCH/DELETE /admin/form-fields — the form field's writes are audited", () => {
+describe("POST /admin/form-fields/ — the form field's writes are audited", () => {
   it("🔴 a field's create, update and delete each leave a row with the actor", async () => {
     const admin = await asAdmin(app, ["forms:manage"]);
     const created = await send("POST", "/admin/form-fields/", admin.cookie, {

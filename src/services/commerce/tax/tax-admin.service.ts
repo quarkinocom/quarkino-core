@@ -25,11 +25,14 @@ import {
   deleteTaxRate,
   deleteTaxZone,
   deleteTaxZoneUnlessDefault,
+  deleteTaxClassUnlessDefault,
+  countTaxClassUses,
 } from "../../../repositories/commerce/tax.repository.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../../utils/app-error.js";
 import { assertSpeaksForTheInstance, type OrgReach } from "../../authz/org-reach.js";
 import { effectivePercent, type TaxComponent } from "./types.js";
 import { readComponents } from "./tax.service.js";
+import { readContentTypeConfig } from "../../../modules/content/public/content-type-config.js";
 import { isUniqueViolation } from "../../../database/unique-violation.js";
 import { pageMeta } from "../../../utils/pagination.js";
 import {
@@ -132,6 +135,7 @@ export interface TaxClassBody {
   kind?: TaxClassKind;
   isDefault?: boolean;
   sortOrder?: number;
+  isActive?: boolean;
 }
 
 export async function listTaxClassesForAdmin(query: ListQueryInput = {}) {
@@ -157,6 +161,7 @@ function toClassDTO(c: NonNullable<Awaited<ReturnType<typeof findTaxClassById>>>
     kind: c.kind,
     isDefault: c.isDefault,
     sortOrder: c.sortOrder,
+    isActive: c.isActive,
   };
 }
 
@@ -189,6 +194,10 @@ export async function updateTaxClassForAdmin(id: string, body: TaxClassBody) {
     // Without a default class a product that names none has no rate at all.
     throw new ConflictError({ messageKey: "tax.default_class_required" });
   }
+  if (body.isActive === false && existing.isDefault) {
+    // The class a product that names none falls into must stay choosable.
+    throw new ConflictError({ messageKey: "tax.default_class_required" });
+  }
   if (body.kind !== undefined && isUntaxedKind(body.kind) && !isUntaxedKind(existing.kind)) {
     const charging = (await listRatesOfClass(id)).filter(
       (rate) => rate.isActive && effectivePercent(readComponents(rate.components)) > 0,
@@ -201,6 +210,60 @@ export async function updateTaxClassForAdmin(id: string, body: TaxClassBody) {
     }
   }
   return updateTaxClass(id, body);
+}
+
+/**
+ * Delete a class nothing names (#20). A class is the instance's, like a zone: an operator
+ * acting for one organisation is refused. A rate, a shipping method, a product or a content
+ * type's sale config naming it is a 409 that says which and how many; retire the class
+ * (`isActive: false`) instead. The default class is never deleted.
+ */
+export async function deleteTaxClassForAdmin(
+  id: string,
+  reach: OrgReach,
+): Promise<{ key: string }> {
+  assertSpeaksForTheInstance(reach, "tax.classes_are_the_instances");
+  const existing = await findTaxClassById(id);
+  if (!existing)
+    throw new NotFoundError({ messageKey: "tax.class_not_found", params: { key: id } });
+  if (existing.isDefault) throw new ConflictError({ messageKey: "tax.default_class_required" });
+  await assertTaxClassUnused(existing);
+  let deleted: boolean;
+  try {
+    deleted = await deleteTaxClassUnlessDefault(id);
+  } catch (error) {
+    // A rate that named the class after the check: the key refused, and the answer is the check's own.
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003") {
+      await assertTaxClassUnused(existing);
+    }
+    throw error;
+  }
+  if (!deleted) {
+    if (await findTaxClassById(id)) {
+      throw new ConflictError({ messageKey: "tax.default_class_required" });
+    }
+    throw new NotFoundError({ messageKey: "tax.class_not_found", params: { key: id } });
+  }
+  return { key: existing.key };
+}
+
+async function assertTaxClassUnused(taxClass: { id: string; key: string }): Promise<void> {
+  const uses = await countTaxClassUses(taxClass);
+  const types = uses.typeConfigs.filter(
+    (config) => readContentTypeConfig(config).sale?.values.tax_class === taxClass.key,
+  ).length;
+  const blockers = [
+    uses.rates > 0 ? `rates:${uses.rates}` : null,
+    uses.shippingMethods > 0 ? `shippingMethods:${uses.shippingMethods}` : null,
+    uses.products > 0 ? `products:${uses.products}` : null,
+    types > 0 ? `contentTypes:${types}` : null,
+  ].filter((entry): entry is string => entry !== null);
+  if (blockers.length > 0) {
+    throw new ConflictError({
+      messageKey: "tax.class_in_use",
+      params: { key: taxClass.key, blockers: blockers.join(", ") },
+    });
+  }
 }
 
 /**

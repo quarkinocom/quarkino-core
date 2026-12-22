@@ -734,6 +734,8 @@ export const AuditAction = {
   FormFieldCreate: "form_field.create",
   FormFieldUpdate: "form_field.update",
   FormFieldDelete: "form_field.delete",
+  /** An operator deleted a tax class nothing named (#20). */
+  TaxClassDelete: "tax_class.delete",
 } as const;
 
 /**

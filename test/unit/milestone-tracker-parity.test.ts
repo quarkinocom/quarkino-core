@@ -63,6 +63,12 @@ const CARRIED_ELSEWHERE: Readonly<Record<string, { by: string; reason: string }>
       "three reads by id (#129) that the cap of ten endpoints cut out of the customer-group " +
       "bundle's claim; the work is the same resource's, and the new tracker's issue is #129.",
   },
+  "T30.230": {
+    by: "T30.64",
+    reason:
+      "one subscriber by id (#20, 1470 D7) that the cap of ten endpoints cut out of the " +
+      "observability bundle's claim; the work is the same resource's, the list's.",
+  },
   "T36.3a": {
     by: "T60.3",
     reason:

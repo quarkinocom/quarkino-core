@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import {
+  getSubscriberById,
   getSubscribers,
   getSubscribersExport,
 } from "../controllers/admin-newsletter.controller.js";
@@ -7,6 +8,7 @@ import {
   subscriberExportQuerySchema,
   subscriberListQuerySchema,
   subscriberListResponseSchema,
+  subscriberSchema,
 } from "../schemas/newsletter.schemas.js";
 import { errorRef } from "../../../../models/common.schemas.js";
 import type { ListSubscribersQuery } from "../services/newsletter-admin.service.js";
@@ -45,6 +47,36 @@ export default function adminNewsletterRoutes(fastify: FastifyInstance) {
       },
     },
     getSubscribers,
+  );
+
+  fastify.get<{ Params: { id: string } }>(
+    "/subscribers/:id",
+    {
+      onRequest: can_list,
+      schema: {
+        "x-stability": "experimental",
+        tags: [tag],
+        summary: "One newsletter subscriber",
+        description:
+          "In the shape of its list row, under the list's permission. The list is the instance's, so the read has no organisation to narrow by. Never carries a token hash.",
+        operationId: "getNewsletterSubscriber",
+        security: sec,
+        params: {
+          type: "object",
+          additionalProperties: false,
+          properties: { id: { type: "string", minLength: 1 } },
+          required: ["id"],
+        },
+        response: {
+          200: subscriberSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+        },
+      },
+    },
+    getSubscriberById,
   );
 
   fastify.get<{ Querystring: ListSubscribersQuery }>(

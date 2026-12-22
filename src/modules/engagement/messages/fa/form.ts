@@ -2,6 +2,7 @@
 export const faForm: Readonly<Record<string, string>> = {
   "form.questions_are_the_instances":
     "پرسش‌های فرم میان همهٔ سازمان‌ها مشترک‌اند؛ از این رو فقط تیم خود سامانه (سازمان ریشه) یا دارندهٔ این مجوز با «:all_orgs» می‌تواند آن‌ها را بسازد، تغییر دهد یا حذف کند.",
+  "newsletter.subscriber_not_found": "مشترک پیدا نشد.",
   "form.form_not_found": "فرم یافت نشد.",
   "form.uploaded_file_not_found": "فایل بارگذاری‌شده پیدا نشد. لطفاً دوباره بارگذاری کنید.",
   "form.this_form_has_no_such_file": "این فرم چنین فیلد فایلی ندارد.",

@@ -1,6 +1,7 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import {
   createTaxClassForAdmin,
+  deleteTaxClassForAdmin,
   createTaxRateForAdmin,
   createTaxZoneForAdmin,
   deleteTaxRateForAdmin,
@@ -103,6 +104,15 @@ export async function deleteTaxZone(
 ) {
   const { key } = await deleteTaxZoneForAdmin(request.params.id, zoneReach(request));
   await audit(request, AuditAction.TaxZoneDelete, AuditTargetType.TaxZone, key);
+  return reply.code(204).send();
+}
+
+export async function deleteTaxClass(
+  request: FastifyRequest<{ Params: IdParams }>,
+  reply: FastifyReply,
+) {
+  const { key } = await deleteTaxClassForAdmin(request.params.id, zoneReach(request));
+  await audit(request, AuditAction.TaxClassDelete, AuditTargetType.TaxClass, key);
   return reply.code(204).send();
 }
 

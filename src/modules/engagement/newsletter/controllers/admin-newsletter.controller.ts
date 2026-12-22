@@ -1,6 +1,7 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import {
   exportSubscribersCsv,
+  getSubscriberForAdmin,
   listSubscribersForAdmin,
   type ListSubscribersQuery,
 } from "../services/newsletter-admin.service.js";
@@ -11,6 +12,13 @@ export async function getSubscribers(
   reply: FastifyReply,
 ) {
   return reply.code(200).send(await listSubscribersForAdmin(request.query));
+}
+
+export async function getSubscriberById(
+  request: FastifyRequest<{ Params: { id: string } }>,
+  reply: FastifyReply,
+) {
+  return reply.code(200).send(await getSubscriberForAdmin(request.params.id));
 }
 
 export async function getSubscribersExport(
