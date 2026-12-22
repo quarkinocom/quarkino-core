@@ -1,3 +1,4 @@
+import { claimed } from "../../database/record-version.js";
 import { itemMemberJsonPath } from "../../services/fields/capabilities/repeatable.js";
 import { prisma } from "../../database/prisma.js";
 import { assertPermutation, nextSortOrder } from "../../utils/ordering.js";
@@ -423,9 +424,25 @@ export function replaceEntrySpecValues(params: {
    */
   currentKeyIds: string[];
   values: SpecValueInput[];
+  /** The version the save is based on, null for a sheet never saved (#95). */
+  expected?: Date | null;
 }) {
-  const { entryId, specFormId, disabledGroupIds, disabledKeyIds, currentKeyIds, values } = params;
+  const { entryId, specFormId, disabledGroupIds, disabledKeyIds, currentKeyIds, values, expected } =
+    params;
   return prisma.$transaction(async (tx) => {
+    if (expected) {
+      await claimed(
+        tx.entrySpec.updateMany({
+          where: { entryId, updatedAt: expected },
+          data: { updatedAt: new Date() },
+        }),
+      );
+    } else if (expected === null) {
+      // Never saved: the insert is the claim, and a sheet somebody saved first is found.
+      await claimed(
+        tx.entrySpec.createMany({ data: [{ entryId, specFormId }], skipDuplicates: true }),
+      );
+    }
     await tx.entrySpec.upsert({
       where: { entryId },
       create: { entryId, specFormId, disabledGroupIds, disabledKeyIds },

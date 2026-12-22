@@ -1,5 +1,7 @@
 import { prisma } from "../../database/prisma.js";
 import { Prisma } from "../../generated/prisma/client.js";
+import { claimed, StaleRecordError } from "../../database/record-version.js";
+import { isUniqueViolation } from "../../database/unique-violation.js";
 import { whereForOrg } from "../../services/authz/scope.js";
 
 /**
@@ -22,7 +24,7 @@ export function findOverrides(organizationId: string, keys?: readonly string[]) 
       ...whereForOrg("own_org", organizationId),
       ...(keys ? { key: { in: [...keys] } } : {}),
     },
-    select: { key: true, value: true },
+    select: { key: true, value: true, updatedAt: true },
   });
 }
 
@@ -37,6 +39,43 @@ export function upsertOverride(
     create: { organizationId, key, ...data },
     update: data,
   });
+}
+
+/**
+ * An override written only over what the operator saw (#95): the override of that
+ * version, or, where they saw the instance's own answer, no override at all.
+ */
+export async function writeOverrideAt(
+  organizationId: string,
+  key: string,
+  value: Prisma.InputJsonValue | null,
+  expected: Date,
+  instanceVersion: Date,
+) {
+  const data = { value: value === null ? Prisma.JsonNull : value };
+  const id = { organizationId_key: { organizationId, key } };
+  const scope = whereForOrg("own_org", organizationId);
+  if (
+    await prisma.organizationSetting.findFirst({ where: { ...scope, key }, select: { key: true } })
+  ) {
+    return prisma.$transaction(async (tx) => {
+      await claimed(
+        tx.organizationSetting.updateMany({
+          where: { ...scope, key, updatedAt: expected },
+          data,
+        }),
+      );
+      return tx.organizationSetting.findUniqueOrThrow({ where: id });
+    });
+  }
+  if (instanceVersion.getTime() !== expected.getTime()) throw new StaleRecordError();
+  try {
+    return await prisma.organizationSetting.create({ data: { organizationId, key, ...data } });
+  } catch (error) {
+    // Somebody answered it first, between the read above and this.
+    if (isUniqueViolation(error)) throw new StaleRecordError();
+    throw error;
+  }
 }
 
 /** Remove an override, returning whether there was one. */

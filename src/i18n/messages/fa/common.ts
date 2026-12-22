@@ -122,6 +122,8 @@ export const faCommon: Readonly<Record<string, string>> = {
     "این Idempotency-Key پیش‌تر برای درخواست دیگری به کار رفته است. کلید تازه‌ای بفرستید.",
   "idempotency.in_progress":
     "درخواست نخست با این Idempotency-Key هنوز در حال پردازش است. کمی بعد دوباره تلاش کنید.",
+  "common.changed_since_read":
+    "پس از آنکه این را باز کردید، شخص دیگری آن را ذخیره کرده است. دوباره بارگذاری کنید و تغییرتان را از نو بدهید.",
   "documents.not_found": "سند پیدا نشد.",
   "documents.version_not_found": "این نسخه از سند وجود ندارد.",
   "documents.key_taken": "سندی با این کلید از قبل وجود دارد.",

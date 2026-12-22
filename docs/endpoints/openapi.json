@@ -1159,6 +1159,11 @@
           "urlEncode": {
             "type": "string"
           },
+          "version": {
+            "description": "Send it back with a change, so that a save over somebody else's is refused.",
+            "format": "date-time",
+            "type": "string"
+          },
           "visibleToRoleIds": {
             "items": {
               "type": "string"
@@ -21010,6 +21015,11 @@
                         },
                         "searchable": {
                           "type": "boolean"
+                        },
+                        "version": {
+                          "description": "Send it back with a change, so that a save over somebody else's is refused.",
+                          "format": "date-time",
+                          "type": "string"
                         }
                       },
                       "type": "object"
@@ -21296,6 +21306,11 @@
                         },
                         "searchable": {
                           "type": "boolean"
+                        },
+                        "version": {
+                          "description": "Send it back with a change, so that a save over somebody else's is refused.",
+                          "format": "date-time",
+                          "type": "string"
                         }
                       },
                       "type": "object"
@@ -21447,6 +21462,12 @@
                   "searchable": {
                     "description": "Include this type's entries in the unified public /search (M17).",
                     "type": "boolean"
+                  },
+                  "version": {
+                    "description": "The `version` the record was read at. When somebody saved it since, the change is refused with 409 `common.changed_since_read`. Without it, the last save wins.",
+                    "format": "date-time",
+                    "maxLength": 40,
+                    "type": "string"
                   }
                 },
                 "type": "object"
@@ -21649,6 +21670,11 @@
                         },
                         "searchable": {
                           "type": "boolean"
+                        },
+                        "version": {
+                          "description": "Send it back with a change, so that a save over somebody else's is refused.",
+                          "format": "date-time",
+                          "type": "string"
                         }
                       },
                       "type": "object"
@@ -21691,6 +21717,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -22046,6 +22082,11 @@
                         },
                         "searchable": {
                           "type": "boolean"
+                        },
+                        "version": {
+                          "description": "Send it back with a change, so that a save over somebody else's is refused.",
+                          "format": "date-time",
+                          "type": "string"
                         }
                       },
                       "type": "object"
@@ -22377,6 +22418,11 @@
                         },
                         "searchable": {
                           "type": "boolean"
+                        },
+                        "version": {
+                          "description": "Send it back with a change, so that a save over somebody else's is refused.",
+                          "format": "date-time",
+                          "type": "string"
                         }
                       },
                       "type": "object"
@@ -22673,6 +22719,11 @@
                         },
                         "searchable": {
                           "type": "boolean"
+                        },
+                        "version": {
+                          "description": "Send it back with a change, so that a save over somebody else's is refused.",
+                          "format": "date-time",
+                          "type": "string"
                         }
                       },
                       "type": "object"
@@ -33140,6 +33191,12 @@
                     "minLength": 1,
                     "type": "string"
                   },
+                  "version": {
+                    "description": "The `version` the record was read at. When somebody saved it since, the change is refused with 409 `common.changed_since_read`. Without it, the last save wins.",
+                    "format": "date-time",
+                    "maxLength": 40,
+                    "type": "string"
+                  },
                   "visibleToRoleIds": {
                     "items": {
                       "maxLength": 64,
@@ -37571,6 +37628,13 @@
                         "description": "Open by design — a spec value's type follows the key's own SpecKeyType"
                       },
                       "type": "object"
+                    },
+                    "version": {
+                      "format": "date-time",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -37578,7 +37642,8 @@
                     "form",
                     "values",
                     "disabledGroupIds",
-                    "disabledKeyIds"
+                    "disabledKeyIds",
+                    "version"
                   ],
                   "type": "object"
                 }
@@ -37679,6 +37744,15 @@
                     "additionalProperties": true,
                     "default": {},
                     "type": "object"
+                  },
+                  "version": {
+                    "description": "The `version` the sheet was read at, null for one never saved. When somebody saved it since, the change is refused with 409 `common.changed_since_read`. Without it, the last save wins.",
+                    "format": "date-time",
+                    "maxLength": 40,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   }
                 },
                 "type": "object"
@@ -37852,6 +37926,13 @@
                         "description": "Open by design — a spec value's type follows the key's own SpecKeyType"
                       },
                       "type": "object"
+                    },
+                    "version": {
+                      "format": "date-time",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -37859,7 +37940,8 @@
                     "form",
                     "values",
                     "disabledGroupIds",
-                    "disabledKeyIds"
+                    "disabledKeyIds",
+                    "version"
                   ],
                   "type": "object"
                 }
@@ -37898,6 +37980,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -104431,6 +104523,11 @@
                           },
                           "userCount": {
                             "type": "integer"
+                          },
+                          "version": {
+                            "description": "Send it back with a change, so that a save over somebody else's is refused.",
+                            "format": "date-time",
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -104441,7 +104538,8 @@
                           "isSystem",
                           "sortOrder",
                           "capabilities",
-                          "userCount"
+                          "userCount",
+                          "version"
                         ],
                         "type": "object"
                       },
@@ -104852,6 +104950,11 @@
                         },
                         "userCount": {
                           "type": "integer"
+                        },
+                        "version": {
+                          "description": "Send it back with a change, so that a save over somebody else's is refused.",
+                          "format": "date-time",
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -104862,7 +104965,8 @@
                         "isSystem",
                         "sortOrder",
                         "capabilities",
-                        "userCount"
+                        "userCount",
+                        "version"
                       ],
                       "type": "object"
                     }
@@ -105261,6 +105365,11 @@
                         },
                         "userCount": {
                           "type": "integer"
+                        },
+                        "version": {
+                          "description": "Send it back with a change, so that a save over somebody else's is refused.",
+                          "format": "date-time",
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -105271,7 +105380,8 @@
                         "isSystem",
                         "sortOrder",
                         "capabilities",
-                        "userCount"
+                        "userCount",
+                        "version"
                       ],
                       "type": "object"
                     }
@@ -105414,6 +105524,12 @@
                     "maximum": 10000,
                     "minimum": 0,
                     "type": "integer"
+                  },
+                  "version": {
+                    "description": "The `version` the record was read at. When somebody saved it since, the change is refused with 409 `common.changed_since_read`. Without it, the last save wins.",
+                    "format": "date-time",
+                    "maxLength": 40,
+                    "type": "string"
                   }
                 },
                 "type": "object"
@@ -105464,6 +105580,11 @@
                         },
                         "userCount": {
                           "type": "integer"
+                        },
+                        "version": {
+                          "description": "Send it back with a change, so that a save over somebody else's is refused.",
+                          "format": "date-time",
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -105474,7 +105595,8 @@
                         "isSystem",
                         "sortOrder",
                         "capabilities",
-                        "userCount"
+                        "userCount",
+                        "version"
                       ],
                       "type": "object"
                     }
@@ -105806,6 +105928,12 @@
                     },
                     "maxItems": 65,
                     "type": "array"
+                  },
+                  "version": {
+                    "description": "The `version` the record was read at. When somebody saved it since, the change is refused with 409 `common.changed_since_read`. Without it, the last save wins.",
+                    "format": "date-time",
+                    "maxLength": 40,
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -105859,6 +105987,11 @@
                         },
                         "userCount": {
                           "type": "integer"
+                        },
+                        "version": {
+                          "description": "Send it back with a change, so that a save over somebody else's is refused.",
+                          "format": "date-time",
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -105869,7 +106002,8 @@
                         "isSystem",
                         "sortOrder",
                         "capabilities",
-                        "userCount"
+                        "userCount",
+                        "version"
                       ],
                       "type": "object"
                     }
@@ -109888,6 +110022,11 @@
                           },
                           "value": {
                             "description": "Open by design — a setting's value is a string, number, boolean or null"
+                          },
+                          "version": {
+                            "description": "Send it back with a change, so that a save over somebody else's is refused.",
+                            "format": "date-time",
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -109899,7 +110038,8 @@
                           "sortOrder",
                           "overridable",
                           "publishable",
-                          "overridden"
+                          "overridden",
+                          "version"
                         ],
                         "type": "object"
                       },
@@ -110111,6 +110251,11 @@
                         },
                         "value": {
                           "description": "Open by design — a setting's value is a string, number, boolean or null"
+                        },
+                        "version": {
+                          "description": "Send it back with a change, so that a save over somebody else's is refused.",
+                          "format": "date-time",
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -110122,7 +110267,8 @@
                         "sortOrder",
                         "overridable",
                         "publishable",
-                        "overridden"
+                        "overridden",
+                        "version"
                       ],
                       "type": "object"
                     }
@@ -110357,6 +110503,11 @@
                         },
                         "value": {
                           "description": "Open by design — a setting's value is a string, number, boolean or null"
+                        },
+                        "version": {
+                          "description": "Send it back with a change, so that a save over somebody else's is refused.",
+                          "format": "date-time",
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -110368,7 +110519,8 @@
                         "sortOrder",
                         "overridable",
                         "publishable",
-                        "overridden"
+                        "overridden",
+                        "version"
                       ],
                       "type": "object"
                     }
@@ -110496,6 +110648,12 @@
                   },
                   "value": {
                     "description": "Open by design — a setting's value is a string, number, boolean or null"
+                  },
+                  "version": {
+                    "description": "The `version` the record was read at. When somebody saved it since, the change is refused with 409 `common.changed_since_read`. Without it, the last save wins.",
+                    "format": "date-time",
+                    "maxLength": 40,
+                    "type": "string"
                   }
                 },
                 "type": "object"
@@ -110563,6 +110721,11 @@
                         },
                         "value": {
                           "description": "Open by design — a setting's value is a string, number, boolean or null"
+                        },
+                        "version": {
+                          "description": "Send it back with a change, so that a save over somebody else's is refused.",
+                          "format": "date-time",
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -110574,7 +110737,8 @@
                         "sortOrder",
                         "overridable",
                         "publishable",
-                        "overridden"
+                        "overridden",
+                        "version"
                       ],
                       "type": "object"
                     }
@@ -110619,6 +110783,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -110738,6 +110912,11 @@
                         },
                         "value": {
                           "description": "Open by design — a setting's value is a string, number, boolean or null"
+                        },
+                        "version": {
+                          "description": "Send it back with a change, so that a save over somebody else's is refused.",
+                          "format": "date-time",
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -110749,7 +110928,8 @@
                         "sortOrder",
                         "overridable",
                         "publishable",
-                        "overridden"
+                        "overridden",
+                        "version"
                       ],
                       "type": "object"
                     }
@@ -179433,6 +179613,7 @@
     "collection.not_found",
     "collection.version_conflict",
     "collection.version_invalid",
+    "common.changed_since_read",
     "config.auto_short_link_not_boolean",
     "config.case_awaits_customer_status_unknown",
     "config.case_doc_type_duplicate",

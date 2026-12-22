@@ -104,6 +104,8 @@ export const enCommon: Readonly<Record<string, string>> = {
     "This Idempotency-Key was already used for a different request. Use a new key.",
   "idempotency.in_progress":
     "The first request with this Idempotency-Key is still being processed. Try again shortly.",
+  "common.changed_since_read":
+    "Someone else saved this after you opened it. Reload it, then make your change again.",
   "documents.not_found": "Document not found.",
   "documents.version_not_found": "This version of the document does not exist.",
   "documents.key_taken": "A document with this key already exists.",

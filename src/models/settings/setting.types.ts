@@ -45,6 +45,8 @@ export interface SettingDTO {
    * instance, where there is nothing to override.
    */
   overridden: boolean;
+  /** Of the answer shown, to send back with a change (#95). */
+  version: string;
   /**
    * What the instance says, beside what the tenant says. Reported always, so a
    * panel can show "the instance says X" next to the override without a second

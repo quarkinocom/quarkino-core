@@ -92,3 +92,14 @@ it was sent is the shape this whole family of defects has.
 | S12d | A value and a disable for the same key in one request      | 400 naming the key; nothing is stored (#869)                                         | `validation`           |
 | S13  | An operator holding none of the entry's `visibleToRoleIds` | 404 — #867's axis, which this WRITE only started applying with #866                  | `ownership`            |
 | S13b | 🔒 An entry id belonging to another organisation           | 404, and no `SpecValue` or `EntrySpec` row is written (#866)                         | `ownership`            |
+
+## Two people with it open (#95)
+
+The read answers a `version`; a change may send it back. When somebody saved since, the change is
+refused with 409 `common.changed_since_read` and their save stands; the form reloads. Without
+`version` the last save wins, as before. Two saves of one version at the same moment are one save
+and one 409: the write is a claim on the id and the version, so the row lock lets one through.
+Test: `test/integration/stale-saves.test.ts`.
+
+The sheet has a version of its own, apart from the entry's: `null` before its first save, and a
+first save sent with `version: null` is refused once somebody saved the sheet.

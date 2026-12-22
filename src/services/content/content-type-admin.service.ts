@@ -1,3 +1,4 @@
+import { refusingStale, versionRead } from "../../utils/stale-write.js";
 import {
   attachField,
   countContentTypeDependents,
@@ -350,14 +351,20 @@ export async function editContentTypeDef(
     if (body.config === null) configWrite = null;
   }
 
-  const updated = await updateContentTypeKeepingSale(id, {
-    name: body.name,
-    description: body.description,
-    isRoutable: body.isRoutable,
-    isActive: body.isActive,
-    searchable: body.searchable,
-    config: configWrite,
-  });
+  const updated = await refusingStale(
+    updateContentTypeKeepingSale(
+      id,
+      {
+        name: body.name,
+        description: body.description,
+        isRoutable: body.isRoutable,
+        isActive: body.isActive,
+        searchable: body.searchable,
+        config: configWrite,
+      },
+      versionRead(body.version),
+    ),
+  );
   // The type's config is the TOP level of the sale-rule chain (M29 T29.3).
   await bustSaleRulesCache(updated.key);
   // …and it decides which SECTIONS a composed page even has — layout, UGC,

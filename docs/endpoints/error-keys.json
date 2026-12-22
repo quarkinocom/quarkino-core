@@ -1573,6 +1573,12 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "common.changed_since_read",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "config.auto_short_link_not_boolean",
       "unit": "content",
       "statuses": [422],
