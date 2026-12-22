@@ -206,9 +206,6 @@ describe("the kernel's registry, through the slot", () => {
     // pinned (the last line below).
     //
     const values = Object.values(AuditAction);
-    expect(values).toHaveLength(315);
-    expect(new Set(values).size).toBe(315);
-    const values = Object.values(AuditAction);
     expect(values).toHaveLength(319);
     expect(new Set(values).size).toBe(319);
     expect(createHash("sha256").update(values.slice(0, 243).join("\n")).digest("hex")).toBe(
