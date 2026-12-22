@@ -50,6 +50,7 @@ import { buildNarrowedSerializer } from "./lib/schema/serializer-externals.js";
 import registerRoutes from "./routes/index.js";
 import { LOG_REDACT_CENSOR, LOG_REDACT_PATHS, requestLogSerializer } from "./config/log-redact.js";
 import { WS_MAX_FRAME_BYTES } from "./services/realtime/ws.js";
+import { startStorageRuntime } from "./services/storage/storage-runtime.service.js";
 import { composeLifecycles, rootSegment, rootSegmentsOf } from "./modules/compose.js";
 import {
   logModuleSelection,
@@ -301,6 +302,15 @@ export async function buildApp(options: BuildAppOptions = {}) {
   // The routes of the kernel and of every enabled module, from their manifests
   // (M70 T70.4), strictly after every plugin above.
   await app.register(registerRoutes, { selection });
+
+  // Where new objects go, as stored (#158): loaded before the first request
+  // and kept current, since the accessors that answer it cannot read the
+  // database themselves.
+  let stopStorageRuntime: (() => void) | undefined;
+  app.addHook("onReady", async () => {
+    stopStorageRuntime = await startStorageRuntime(app.log);
+  });
+  app.addHook("onClose", async () => stopStorageRuntime?.());
 
   // Each enabled module's own start and stop: the SEO flushers are content's.
   composeLifecycles(app, selection, options.verifyStoredData ? composition : undefined);

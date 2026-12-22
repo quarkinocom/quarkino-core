@@ -329,6 +329,13 @@ async function upgrade(context: CommandContext) {
     );
   }
 
+  const stamped = Object.values(upgraded.storage.stamped).reduce((sum, n) => sum + n, 0);
+  if (stamped > 0) {
+    reporter.say(
+      `✓ recorded location "${upgraded.storage.location}" on ${stamped} stored object(s) written before locations were kept`,
+    );
+  }
+
   // The job schedulers this build no longer declares (#1283). A failure here
   // does not fail the upgrade: its work is done, and the worker removes the
   // same schedulers when it starts.

@@ -43,6 +43,12 @@ model DataExportRequest {
   /// Where the built bundle sits, once it exists. Null until the job finishes.
   objectKey String? @map("object_key")
   sizeBytes Int?    @map("size_bytes")
+  /// The storage location the object(s) of this row were written to (#158):
+  /// `local`, `s3`, or a named target. Recorded when the row is written, never
+  /// derived later — the active location moves when a migration completes, and
+  /// a row that read it back would look for its bytes where they never were.
+  /// Null only on rows older than #158; the upgrade's storage step fills it.
+  storageTarget String? @map("storage_target")
 
   /// The collection credential, hashed at rest — a leaked row cannot fetch the
   /// file. Minted when the job completes; redeemed by the delivery step.

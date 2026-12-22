@@ -71,6 +71,17 @@ export const TARGET_ENV_PREFIX = "MEDIA_TARGET_";
  */
 export const TARGET_NAME_PATTERN = /^[a-z][a-z0-9_]{0,30}$/;
 
+/**
+ * The names a row records for the two places that are not named targets
+ * (#158): `local` is the disk under `MEDIA_LOCAL_ROOT`, `s3` is the bucket the
+ * `S3_*` variables (or the panel's settings for it) describe.
+ *
+ * Reserved, so a stored name means exactly one place. A target called `s3`
+ * beside the environment's bucket would make every row that records `s3`
+ * ambiguous, and an ambiguous location is the failure #158 exists to end.
+ */
+export const RESERVED_LOCATION_NAMES: ReadonlySet<string> = new Set(["local", "s3"]);
+
 /** One configured place objects can live. */
 export interface StorageTarget {
   /** The name a policy stores. Lowercase — see {@link TARGET_NAME_PATTERN}. */
@@ -173,6 +184,13 @@ export function readStorageTargets(
         `${key} does not name a usable storage target: "${raw}" must match ` +
           `${TARGET_NAME_PATTERN.source}. A policy stores this name, so it has to be ` +
           `something a column can hold and an operator can type.`,
+      );
+    }
+    if (RESERVED_LOCATION_NAMES.has(raw)) {
+      throw new Error(
+        `${key} names "${raw}", which is reserved: rows record "${raw}" for a built-in ` +
+          `location, so a target of the same name would make one stored name mean two places. ` +
+          `Choose another name.`,
       );
     }
     targets.set(raw, readTarget(raw, env));

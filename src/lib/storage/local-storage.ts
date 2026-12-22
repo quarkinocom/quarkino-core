@@ -453,9 +453,14 @@ export const LOCAL_STORAGE_ENV_KEYS = ["MEDIA_LOCAL_ROOT", "MEDIA_LOCAL_PUBLIC_B
  */
 export function readLocalConfigFromEnv(): LocalStorageConfig {
   const appUrl = process.env.PUBLIC_APP_URL ?? "http://localhost:4000";
+  const root = process.env.MEDIA_LOCAL_ROOT || join(process.cwd(), "var", "media");
   return {
-    root: process.env.MEDIA_LOCAL_ROOT ?? join(process.cwd(), "var", "media"),
-    publicBaseUrl: process.env.MEDIA_LOCAL_PUBLIC_BASE_URL ?? `${appUrl}/media/objects`,
+    root,
+    // No HTTP default (#158): `…/media/objects` was never a route, and a URL
+    // that looks servable invites somebody to serve the directory — which would
+    // publish every private file in it. The raw URL is internal (the proxy
+    // hands out `/media/<id>`), so the honest default names the disk.
+    publicBaseUrl: process.env.MEDIA_LOCAL_PUBLIC_BASE_URL || `file://${root}`,
     uploadUrl: `${appUrl.replace(/\/+$/, "")}${LOCAL_UPLOAD_PATH}`,
     signingSecret: process.env.JWT_SECRET ?? "",
   };

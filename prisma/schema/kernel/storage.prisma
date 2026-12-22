@@ -1,0 +1,31 @@
+// =====================================================================
+// Storage locations (#158, ADR D-010).
+// =====================================================================
+
+// StorageConfig — the instance's storage state. One row, id "instance".
+//
+// The ACTIVE location is where new objects go. It is seeded from the
+// environment's `MEDIA_STORAGE_MODE` the first time an upgrade runs, and moves
+// only when a migration between locations completes: a plain toggle would send
+// new files somewhere the old ones are not, and nothing in the panel may do
+// that. Every stored object's row records its own location, so the value here
+// says nothing about where an EXISTING object is.
+model StorageConfig {
+  id String @id @default("instance")
+
+  /// `local`, `s3`, or a named location.
+  activeLocation String @map("active_location")
+
+  /// Where a read that finds nothing is retried, during a migration window
+  /// (decision B). Explicit, visible in the status read, counted every time it
+  /// is used — never a silent catch. Null when off, which is the steady state.
+  fallbackLocation String? @map("fallback_location")
+
+  /// A second location every write is copied to (decision B). Null when off.
+  mirrorLocation String? @map("mirror_location")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("storage_config")
+}

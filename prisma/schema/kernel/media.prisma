@@ -88,9 +88,10 @@ model Asset {
   /// the object was never in — it would find nothing, report success, and leave
   /// the bytes behind for ever. The asset says where its own bytes are.
   ///
-  /// Null means the default target, and every row predating this task is null:
-  /// they were written through the unnamed configuration and nothing moves them
-  /// (AC 3).
+  /// Since #158 it is ALWAYS a location name — `local`, `s3` or a named target
+  /// — written when the asset is accepted. Null survives only on rows older
+  /// than that, until the upgrade's storage step stamps them with the location
+  /// the environment's mode named when they were written.
   storageTarget String? @map("storage_target")
 
   /// What a virus scanner said about these bytes (M60 T60.6).
@@ -432,6 +433,13 @@ model UploadGrant {
   /// and UNIQUE — two grants pointing at one key would make "whose object is
   /// this" unanswerable exactly when the sweep needs to know.
   storageKey String @unique @map("storage_key")
+  /// The storage location the object of this grant is posted to; the confirm and the sweep look there,
+  /// not at whatever the policy names by then (#158):
+  /// `local`, `s3`, or a named target. Recorded when the row is written, never
+  /// derived later — the active location moves when a migration completes, and
+  /// a row that read it back would look for its bytes where they never were.
+  /// Null only on rows older than #158; the upgrade's storage step fills it.
+  storageTarget String? @map("storage_target")
 
   /// What the caller SAID it was going to upload. Kept because the confirm step
   /// compares it with what actually arrived, and a mismatch is worth having on

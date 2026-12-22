@@ -76,13 +76,11 @@ describe("SM2 — AC 3: the branch exists in exactly one place", () => {
     const readers = FILES.filter(({ source }) => source.includes("resolveStorageMode"))
       .map(({ path }) => path)
       .filter((path) => path !== "lib/storage/storage-mode.ts");
-    // The route that receives a local post is the one legitimate reader outside
-    // the accessor: on an instance in `direct` mode the path is not an endpoint
-    // that refuses, it is one that does not exist, and only the mode can say so.
-    expect(readers.sort()).toEqual([
-      "controllers/media/local-upload.controller.ts",
-      "lib/storage/s3-storage.ts",
-    ]);
+    // Since #158 the mode only SEEDS the active location (`envBaseLocation`).
+    // The route that receives a local post asks the active location instead,
+    // so a disk the stored configuration chose is writable whatever the
+    // environment said at first boot.
+    expect(readers.sort()).toEqual(["lib/storage/s3-storage.ts"]);
   });
 });
 
@@ -102,10 +100,12 @@ describe("SM3 — 🔒 AC 5: there is no fallback", () => {
    */
   function accessorBody(): string {
     const source = readFileSync(join(SRC, "lib/storage/s3-storage.ts"), "utf8");
-    const block = functionBlocks(source).find((fn) => fn.name === "getMediaStorage");
+    // `driverFor` since #158: the one function that builds a driver for a
+    // location name, which every accessor now goes through.
+    const block = functionBlocks(source).find((fn) => fn.name === "driverFor");
     // Asserted, not assumed: a rename would otherwise make this test pass by
     // finding nothing, which is the failure mode of every derived guard.
-    expect(block, "getMediaStorage was not found in s3-storage.ts").toBeDefined();
+    expect(block, "driverFor was not found in s3-storage.ts").toBeDefined();
     return block!.source;
   }
 

@@ -538,6 +538,10 @@ export const KERNEL_RETENTION_POLICY: Readonly<Record<string, RetentionEntry>> =
       "due time, a status, a byte count and an object key; no name and no address.",
   ),
   Setting: retained(),
+  StorageConfig: retained(
+    "the instance's storage state: one row, and deleting it would send new objects back to " +
+      "wherever the environment pointed at first boot",
+  ),
   TimelineNode: retained(
     "what happened to a record, and who attested to it (M37 T37.2). A confirmation is a claim of " +
       "responsibility; a timeline a clock could delete would lose the evidence of who made it.",

@@ -361,6 +361,10 @@ export const KERNEL_TABLE_SCOPE: Readonly<Record<string, TableScope>> = {
       "together. Whether a tenant may ADD a question is T34.5b's per-role model, not a scoping " +
       "column here.",
   ),
+  StorageConfig: global_(
+    "the instance's one storage state (where new objects go, the migration-window options): " +
+      "objects of every organisation live in the same locations (#158)",
+  ),
   Setting: global_(
     "instance configuration — the operator's settings for this install, not a tenant's preferences.",
   ),
