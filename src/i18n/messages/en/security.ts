@@ -4,8 +4,13 @@ export const enSecurity: Readonly<Record<string, string>> = {
   "security.2fa_code_invalid": "That code is invalid. Try the current code from your app.",
   "security.2fa_not_enabled": "Two-factor authentication is not enabled.",
   "security.password_incorrect": "Your password is incorrect.",
+  "security.step_up_nothing_to_prove":
+    "This account has no password or second step to confirm with. Add one in your security settings first.",
+  "security.step_up_passkey_only":
+    "This account is protected by a passkey. Confirm with one of your recovery codes.",
   "security.code_invalid": "That code is invalid.",
   "security.webauthn_challenge_expired": "Registration challenge expired — start again.",
+  "security.webauthn_challenge_used": "This registration was already used — start again.",
   "security.webauthn_challenge_invalid": "Invalid registration challenge.",
   "security.webauthn_verify_failed": "Could not verify the security key.",
   "security.webauthn_credential_not_found": "Credential not found.",

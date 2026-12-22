@@ -129,13 +129,16 @@ describe("🔴 F-260: refusals of a sensitive route are counted against its acti
     const policy = sensitiveActionPolicy("auth.otp_request")!;
     // One at a time: the count is written after each answer, and the test is
     // about the threshold, not about requests racing the counter.
-    for (let i = 0; i < policy.threshold; i += 1) {
+    for (let i = 0; i < policy.threshold - 1; i += 1) {
       await otpRequest(`bad ${i}`);
       await expectCounted("auth.otp_request", i + 1);
     }
+    await otpRequest("the last one");
     await vi.waitFor(async () =>
       expect(await prisma.ipBlock.count({ where: { action: "auth.otp_request" } })).toBe(1),
     );
+    // The failures that earned the block are spent with it (F-265).
+    expect(await counted("auth.otp_request")).toBe(0);
   });
 
   it("a refusal by the gate itself is the block working, not a new failure", async () => {

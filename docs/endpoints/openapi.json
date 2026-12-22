@@ -3965,6 +3965,16 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           }
         },
         "summary": "Admin password login",
@@ -144385,6 +144395,16 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           }
         },
         "summary": "Sign in with a password",
@@ -144519,7 +144539,7 @@
     },
     "/auth/verify-email/{token}": {
       "get": {
-        "description": "Opened from the emailed link. Processes the single-use token and 302-redirects to `{PUBLIC_WEB_URL}/email-verified?status=verified|invalid|expired`.",
+        "description": "Opened from the emailed link. Processes the single-use token and 302-redirects to `{PUBLIC_WEB_URL}/email-verified?status=verified|changed|unavailable|invalid|expired`: `verified` an address confirmed, `changed` the account now signs in with its new address, `unavailable` the address asked for was taken in the meantime, `invalid` the link is not one (or was already used), `expired` the link ran out.",
         "operationId": "verifyEmail",
         "parameters": [
           {
@@ -180439,10 +180459,13 @@
     "security.invalid_two_factor_challenge",
     "security.password_incorrect",
     "security.session_not_found",
+    "security.step_up_nothing_to_prove",
+    "security.step_up_passkey_only",
     "security.support_visit_not_found",
     "security.trusted_device_not_found",
     "security.webauthn_challenge_expired",
     "security.webauthn_challenge_invalid",
+    "security.webauthn_challenge_used",
     "security.webauthn_credential_not_found",
     "security.webauthn_no_passkeys",
     "security.webauthn_verification_failed",

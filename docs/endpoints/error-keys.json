@@ -6649,6 +6649,18 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "security.step_up_nothing_to_prove",
+      "unit": "kernel",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "security.step_up_passkey_only",
+      "unit": "kernel",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"]
+    },
+    {
       "key": "security.support_visit_not_found",
       "unit": "kernel",
       "statuses": [404],
@@ -6668,6 +6680,12 @@
     },
     {
       "key": "security.webauthn_challenge_invalid",
+      "unit": "kernel",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "security.webauthn_challenge_used",
       "unit": "kernel",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]

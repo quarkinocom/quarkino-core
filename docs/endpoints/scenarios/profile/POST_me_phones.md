@@ -27,6 +27,14 @@ So the two strongest assertions are that **two different people may store the sa
 **`users.phone` is byte-identical afterwards**, both in the criterion block above. What this
 endpoint-shaped block adds is the contract around them.
 
+## A national number, and two adds at once
+
+A number typed in its national form (`0912…`) is completed with the instance's
+`auth_default_calling_code`, by the same helper the sign-in door uses; with no setting it is refused,
+naming the format (F-270). Two adds of one number at the same moment answer one 201 and one
+`contact.phone_duplicate` (400): the second reaches the unique index and is read as the duplicate
+(F-269), never as a 500.
+
 ## The number is validated loosely here and strictly in the service
 
 The schema bounds the length — 6 to 32 characters — and does **not** carry a pattern. That is

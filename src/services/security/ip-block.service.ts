@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import type { FastifyBaseLogger } from "fastify";
 import { prisma } from "../../database/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
@@ -154,14 +155,36 @@ export async function recordAbuseFailure(observation: AbuseObservation): Promise
     const trippedAggregate = acrossActions >= CROSS_ACTION_THRESHOLD;
     if (!trippedAction && !trippedAggregate) return null;
 
+    // A cross-action trip blocks EVERY action, because the evidence is that
+    // the address is hostile rather than that one endpoint is being abused.
+    if (trippedAggregate) {
+      return insertAutomaticBlock(tx, {
+        addressHash,
+        action: ALL_ACTIONS,
+        reason: "abuse.cross_action",
+        policyKey: observation.action,
+        observed: acrossActions,
+      });
+    }
+
+    // F-264: a run against ONE action stops at that action's own block, and
+    // cannot reach the aggregate, because the block refuses what would have
+    // counted. An address that earns a second automatic block inside the decay
+    // period has come back after the first ran out: that is the same evidence
+    // as a cross-action trip, and is answered the same way.
+    const returning = await tx.ipBlock.count({
+      where: {
+        addressHash,
+        createdByKind: "SYSTEM",
+        createdAt: { gte: minutesAgo(FAILURE_DECAY_MINUTES) },
+      },
+    });
     return insertAutomaticBlock(tx, {
       addressHash,
-      // A cross-action trip blocks EVERY action, because the evidence is that
-      // the address is hostile rather than that one endpoint is being abused.
-      action: trippedAggregate && !trippedAction ? ALL_ACTIONS : observation.action,
-      reason: trippedAggregate && !trippedAction ? "abuse.cross_action" : "abuse.threshold",
+      action: returning > 0 ? ALL_ACTIONS : observation.action,
+      reason: returning > 0 ? "abuse.repeat_offence" : "abuse.threshold",
       policyKey: observation.action,
-      observed: trippedAggregate && !trippedAction ? acrossActions : forThisAction,
+      observed: forThisAction,
     });
   });
   if (!block) return null;
@@ -280,6 +303,11 @@ async function insertAutomaticBlock(
   const offence = previous + 1;
   const minutes = blockMinutesFor(policy, offence);
 
+  // The failures that earned this block are spent with it (F-265): left in
+  // place, the first failure after the block ends would find the threshold
+  // still crossed and block again, for the next and longer time.
+  await resetCounters(tx, input.addressHash, input.action);
+
   const block = await tx.ipBlock.create({
     data: {
       addressHash: input.addressHash,
@@ -300,6 +328,17 @@ async function insertAutomaticBlock(
     offence,
     minutes,
   };
+}
+
+/** Forget the failures a block of this scope was earned from: all of them for `*`. */
+async function resetCounters(
+  tx: Prisma.TransactionClient,
+  addressHash: string,
+  action: string,
+): Promise<void> {
+  await tx.abuseCounter.deleteMany({
+    where: { addressHash, ...(action === ALL_ACTIONS ? {} : { action }) },
+  });
 }
 
 /** Log, alert ops and audit a block that has been committed. */
@@ -425,6 +464,11 @@ export async function createManualBlock(actor: IpBlockActor, input: ManualBlockI
   if (hasAddress === hasCidr) {
     throw new ValidationError({ address: "ip_block.target_exactly_one" });
   }
+  if (hasAddress && isIP(input.address!.trim()) === 0) {
+    // Refused rather than stored: any text is hashed without complaint, and a
+    // hash of "999.1.1.1" or of a host name matches nobody (F-266).
+    throw new ValidationError({ address: "ip_block.address_invalid" });
+  }
   if (hasCidr && !isValidCidr(input.cidr!)) {
     // Refused rather than stored: a malformed range is a block an operator
     // believes is in place and which matches nothing, and nobody goes looking
@@ -486,13 +530,19 @@ export async function liftBlock(actor: IpBlockActor, id: string, note?: string) 
   if (!row) throw new NotFoundError({ messageKey: "ip_block.not_found" });
   if (row.liftedAt) throw new ConflictError({ messageKey: "ip_block.already_lifted" });
 
-  const lifted = await prisma.ipBlock.update({
-    where: { id: row.id },
-    data: {
-      liftedAt: new Date(),
-      liftedById: actor.id,
-      note: note ?? row.note,
-    },
+  // Conditional on the block still being live, so two lifts at once give one
+  // success and one refusal, and the second cannot write over the first (F-265).
+  // The note is added beside the earlier one, never over it.
+  const nextNote = [row.note, note?.trim()].filter(Boolean).join("\n") || null;
+  const lifted = await prisma.$transaction(async (tx) => {
+    const { count } = await tx.ipBlock.updateMany({
+      where: { id: row.id, liftedAt: null },
+      data: { liftedAt: new Date(), liftedById: actor.id, note: nextNote },
+    });
+    if (count === 0) throw new ConflictError({ messageKey: "ip_block.already_lifted" });
+    // The failures the block was earned from go with it.
+    if (row.addressHash) await resetCounters(tx, row.addressHash, row.action);
+    return tx.ipBlock.findUniqueOrThrow({ where: { id: row.id } });
   });
   await recordAudit({
     actorId: actor.id,
