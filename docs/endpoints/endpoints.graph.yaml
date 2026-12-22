@@ -8436,8 +8436,9 @@ endpoints:
     tier: 4
     area: admin-storage
     auth: admin
-    featureFlag: "?"
-    dependsOn: []
+    featureFlag: —
+    dependsOn:
+      - POST /admin/storage/locations
     settings: []
   - id: POST /admin/storage/locations
     method: POST
@@ -8445,7 +8446,7 @@ endpoints:
     tier: 4
     area: admin-storage
     auth: admin
-    featureFlag: "?"
+    featureFlag: —
     dependsOn: []
     settings: []
   - id: PATCH /admin/storage/locations/{name}
@@ -8454,8 +8455,9 @@ endpoints:
     tier: 4
     area: admin-storage
     auth: admin
-    featureFlag: "?"
-    dependsOn: []
+    featureFlag: —
+    dependsOn:
+      - POST /admin/storage/locations
     settings: []
   - id: DELETE /admin/storage/locations/{name}
     method: DELETE
@@ -8463,8 +8465,9 @@ endpoints:
     tier: 4
     area: admin-storage
     auth: admin
-    featureFlag: "?"
-    dependsOn: []
+    featureFlag: —
+    dependsOn:
+      - POST /admin/storage/locations
     settings: []
   - id: POST /admin/storage/locations/{name}/test
     method: POST
@@ -8472,7 +8475,7 @@ endpoints:
     tier: 4
     area: admin-storage
     auth: admin
-    featureFlag: "?"
+    featureFlag: —
     dependsOn: []
     settings: []
   - id: PUT /admin/storage/private-location
@@ -8481,8 +8484,9 @@ endpoints:
     tier: 4
     area: admin-storage
     auth: admin
-    featureFlag: "?"
-    dependsOn: []
+    featureFlag: —
+    dependsOn:
+      - POST /admin/storage/locations
     settings: []
   - id: GET /admin/storage/status
     method: GET
@@ -8490,7 +8494,7 @@ endpoints:
     tier: 4
     area: admin-storage
     auth: admin
-    featureFlag: "?"
+    featureFlag: —
     dependsOn: []
     settings: []
   - id: GET /admin/submissions/

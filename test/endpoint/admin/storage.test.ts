@@ -113,7 +113,7 @@ async function anAsset(storageTarget: string, isPrivate = false) {
   });
 }
 
-describe("S1 — who may", () => {
+describe("GET /admin/storage/status — S1, who may", () => {
   it("🔒 refuses an operator without the storage capabilities", async () => {
     const operator = await asAdminWithout(app, "storage:status");
     expectError(await send(operator.cookie, "GET", `${BASE}/status`), 403);
@@ -144,7 +144,7 @@ describe("S1 — who may", () => {
   });
 });
 
-describe("S2 — a location is configured", () => {
+describe("POST /admin/storage/locations — S2, a location is configured", () => {
   it("seals the credential, never returns it, audits a fingerprint, and reaches the runtime", async () => {
     const admin = await asAdmin(app);
     const res = await send(admin.cookie, "POST", `${BASE}/locations`, body);
@@ -197,10 +197,22 @@ describe("S2 — a location is configured", () => {
       expect(res.statusCode, endpoint).toBe(400);
       expect(res.json().error.key).toBe("storage.endpoint_invalid");
     }
+    // A URL a browser follows (#939): the public prefix and the upload URL.
+    for (const field of ["publicBaseUrl", "uploadUrl"]) {
+      for (const value of ["javascript:alert(1)", "https://cdn.example.net/?next=x"]) {
+        const res = await send(admin.cookie, "POST", `${BASE}/locations`, {
+          ...body,
+          name: "other",
+          [field]: value,
+        });
+        expect(res.statusCode, `${field} ${value}`).toBe(400);
+        expect(res.json().error.key).toBe("storage.endpoint_invalid");
+      }
+    }
   });
 });
 
-describe("S3/S4 — a location that holds objects keeps its bucket", () => {
+describe("PATCH /admin/storage/locations/{name} — S3/S4, a location that holds objects keeps its bucket", () => {
   it("🔴 configures `s3` in the panel only with the environment's endpoint and bucket", async () => {
     vi.stubEnv("S3_ENDPOINT", "https://env.example.net");
     vi.stubEnv("S3_BUCKET", "env-bucket");
@@ -255,7 +267,7 @@ describe("S3/S4 — a location that holds objects keeps its bucket", () => {
   });
 });
 
-describe("S5 — a public location never holds private files", () => {
+describe("PATCH /admin/storage/locations/{name} — S5, a public location never holds private files", () => {
   it("🔴 refuses declaring public a location that holds a private file", async () => {
     const admin = await asAdmin(app);
     await send(admin.cookie, "POST", `${BASE}/locations`, body);
@@ -269,7 +281,7 @@ describe("S5 — a public location never holds private files", () => {
   });
 });
 
-describe("S6 — removal", () => {
+describe("DELETE /admin/storage/locations/{name} — S6, removal", () => {
   it("is refused while a rule points at it or an object lives there, and works after", async () => {
     const admin = await asAdmin(app);
     await send(admin.cookie, "POST", `${BASE}/locations`, body);
@@ -293,7 +305,7 @@ describe("S6 — removal", () => {
   });
 });
 
-describe("S7 — test connection", () => {
+describe("POST /admin/storage/locations/{name}/test — S7, test connection", () => {
   it("passes on a store that answers, names the failing step otherwise, and audits both", async () => {
     const admin = await asAdmin(app);
     const ok = await send(admin.cookie, "POST", `${BASE}/locations/local/test`);
@@ -318,7 +330,7 @@ describe("S7 — test connection", () => {
   });
 });
 
-describe("S8 — the private location", () => {
+describe("PUT /admin/storage/private-location — S8, the private location", () => {
   it("🔴 refuses a public location, and once set sends private files there", async () => {
     const admin = await asAdmin(app);
     await send(admin.cookie, "POST", `${BASE}/locations`, {
@@ -346,7 +358,7 @@ describe("S8 — the private location", () => {
   });
 });
 
-describe("S9 — the status read", () => {
+describe("GET /admin/storage/status — S9, the status read", () => {
   it("names every location with its objects per kind and whether it answered", async () => {
     await anAsset("local");
     await anAsset("local");

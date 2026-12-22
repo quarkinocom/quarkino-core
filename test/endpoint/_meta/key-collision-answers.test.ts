@@ -100,6 +100,10 @@ const S = "src/services/";
  * resolves in the caller's favour, or a table nothing writes at runtime.
  */
 const CORE_ANSWERS: Record<string, Row> = {
+  "StorageLocation[name]": {
+    answers: "409",
+    decidedIn: `${S}storage/storage-admin.service.ts`,
+  },
   "AutomationProvider[key]": {
     answers: "409",
     decidedIn: `${S}automation/provider-config.service.ts`,

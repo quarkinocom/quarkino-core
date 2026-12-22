@@ -49,6 +49,12 @@ type Disposition = "cleans-up" | "row-first" | "content-addressed-retry";
 
 /** `<file>::<function>` → what happens to the bytes when the call does not finish. */
 const STORAGE_WRITES: Record<string, { disposition: Disposition; why: string }> = {
+  "src/services/storage/storage-admin.service.ts::testLocation": {
+    disposition: "cleans-up",
+    why:
+      "#158. The connection test deletes the canary it wrote as its third step; when that step " +
+      "is the one that fails, the answer says so, and one small object under `health/` is left.",
+  },
   "src/services/health/storage-probe.ts::probeLocation": {
     disposition: "content-addressed-retry",
     why:

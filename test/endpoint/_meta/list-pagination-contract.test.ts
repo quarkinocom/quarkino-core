@@ -459,6 +459,12 @@ const EXEMPT: Readonly<Record<string, string>> = {
     "one customer's saved addresses (M39 T39.1d) — a property of that customer, not a page of " +
     "things, on the `labelsOnRecordResponseSchema` precedent. It is bounded by how many " +
     "addresses one person saved.",
+  storageLocationListResponseSchema:
+    "the instance's storage locations configured in the panel (#158) — bounded by the number of " +
+    "buckets an operator set up, on the `exportDestinationListResponseSchema` precedent below.",
+  storageStatusResponseSchema:
+    "one object, the instance's storage state; its `locations` array is every configured store, " +
+    "bounded the same way, and each is probed: a page of a status would be a partial status.",
   exportDestinationListResponseSchema:
     "where ONE organisation delivers scheduled exports (M57 T57.10, #370) \u2014 a piece of " +
     "instance configuration, bounded by the number of buckets somebody set up, on the " +

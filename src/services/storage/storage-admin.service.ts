@@ -34,6 +34,7 @@ import { isUniqueViolation } from "../../database/unique-violation.js";
 import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
 import { LOCATION_RULE_TABLES, tablesRecordingLocation } from "./storage-backfill.service.js";
 import { loadStorageRuntime } from "./storage-runtime.service.js";
+import { navigableLink } from "../../lib/navigable-link.js";
 import { probeLocation } from "../health/storage-probe.js";
 
 /**
@@ -142,6 +143,21 @@ export function normaliseEndpoint(raw: string, field = "endpoint"): string {
   return url.toString().replace(/\/$/, "");
 }
 
+/**
+ * A URL a browser follows: where public files are read from, where a direct
+ * upload is posted. The endpoint's rules, and then the shared link validator
+ * every authored URL goes through (#939).
+ */
+export function normaliseBrowserUrl(raw: string, field: string): string {
+  const url = normaliseEndpoint(raw, field);
+  try {
+    navigableLink(url, null);
+  } catch {
+    throw invalid(field);
+  }
+  return url;
+}
+
 function invalid(field: string) {
   return new BadRequestError({ messageKey: "storage.endpoint_invalid", params: { field } });
 }
@@ -210,7 +226,10 @@ export async function createLocation(input: LocationInput): Promise<LocationView
     throw new BadRequestError({ messageKey: "storage.location_name_invalid", params: { name } });
   }
   const endpoint = normaliseEndpoint(input.endpoint);
-  const uploadUrl = input.uploadUrl ? normaliseEndpoint(input.uploadUrl, "uploadUrl") : null;
+  const uploadUrl = input.uploadUrl ? normaliseBrowserUrl(input.uploadUrl, "uploadUrl") : null;
+  const publicBaseUrl = input.publicBaseUrl
+    ? normaliseBrowserUrl(input.publicBaseUrl, "publicBaseUrl")
+    : "";
   const isPublicBucket = input.isPublicBucket ?? false;
 
   // A name objects already live at (the environment's `s3`, or a named target)
@@ -234,7 +253,7 @@ export async function createLocation(input: LocationInput): Promise<LocationView
     region: input.region || "auto",
     bucket: input.bucket,
     forcePathStyle: input.forcePathStyle ?? true,
-    publicBaseUrl: input.publicBaseUrl ?? "",
+    publicBaseUrl,
     uploadUrl,
     isPublicBucket,
     credentialsSealed: encryptSecret(
@@ -279,21 +298,27 @@ export async function updateLocation(
     data[field] = to;
     changes.push({
       field,
-      from: from as string | boolean | null,
-      to: to as string | boolean | null,
+      from,
+      to,
     });
   };
   set("endpoint", before.endpoint, patch.endpoint && normaliseEndpoint(patch.endpoint));
   set("bucket", before.bucket, patch.bucket);
   set("region", before.region, patch.region);
   set("forcePathStyle", before.forcePathStyle, patch.forcePathStyle);
-  set("publicBaseUrl", before.publicBaseUrl, patch.publicBaseUrl);
+  set(
+    "publicBaseUrl",
+    before.publicBaseUrl,
+    patch.publicBaseUrl === undefined
+      ? undefined
+      : patch.publicBaseUrl && normaliseBrowserUrl(patch.publicBaseUrl, "publicBaseUrl"),
+  );
   set(
     "uploadUrl",
     before.uploadUrl,
     patch.uploadUrl === undefined
       ? undefined
-      : patch.uploadUrl && normaliseEndpoint(patch.uploadUrl, "uploadUrl"),
+      : patch.uploadUrl && normaliseBrowserUrl(patch.uploadUrl, "uploadUrl"),
   );
   set("isPublicBucket", before.isPublicBucket, patch.isPublicBucket);
 
@@ -513,7 +538,7 @@ export async function storageStatus(): Promise<StorageStatus> {
 
   const sorted = [...names].sort();
   const reach = await Promise.all(
-    sorted.map((name) => (isLocationConfigured(name) ? reachable(name) : false)),
+    sorted.map((name) => (isLocationConfigured(name) ? reachable(name) : Promise.resolve(false))),
   );
   return {
     activeLocation: active,

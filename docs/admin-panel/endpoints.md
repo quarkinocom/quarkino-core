@@ -351,15 +351,15 @@ Screen `upload-policies`.
 
 Screen `storage`.
 
-| Operation                                   | `operationId`               | What it does                                                       | Access           | Stability | Details |
-| ------------------------------------------- | --------------------------- | ------------------------------------------------------------------ | ---------------- | --------- | ------- |
-| `GET /admin/storage/locations`              | `listStorageLocations`      | The storage locations configured in the panel                      | `storage.view`   |           |         |
-| `POST /admin/storage/locations`             | `createStorageLocation`     | Configure an S3-compatible storage location                        | `storage.config` |           |         |
-| `PATCH /admin/storage/locations/{name}`     | `updateStorageLocation`     | Change a storage location                                          | `storage.config` |           |         |
-| `DELETE /admin/storage/locations/{name}`    | `deleteStorageLocation`     | Remove a storage location                                          | `storage.config` |           |         |
-| `POST /admin/storage/locations/{name}/test` | `testStorageLocation`       | Test a storage location: write, look up and delete a canary object | `storage.config` |           |         |
-| `PUT /admin/storage/private-location`       | `setStoragePrivateLocation` | Choose where private files and generated documents go              | `storage.config` |           |         |
-| `GET /admin/storage/status`                 | `getStorageStatus`          | Where files are stored, and whether each store answers             | `storage.view`   |           |         |
+| Operation                                   | `operationId`               | What it does                                                       | Access           | Stability | Details                                                                                     |
+| ------------------------------------------- | --------------------------- | ------------------------------------------------------------------ | ---------------- | --------- | ------------------------------------------------------------------------------------------- |
+| `GET /admin/storage/locations`              | `listStorageLocations`      | The storage locations configured in the panel                      | `storage.view`   |           | [scenarios](../endpoints/scenarios/admin-storage/GET_admin_storage_locations.md)            |
+| `POST /admin/storage/locations`             | `createStorageLocation`     | Configure an S3-compatible storage location                        | `storage.config` |           | [scenarios](../endpoints/scenarios/admin-storage/POST_admin_storage_locations.md)           |
+| `PATCH /admin/storage/locations/{name}`     | `updateStorageLocation`     | Change a storage location                                          | `storage.config` |           | [scenarios](../endpoints/scenarios/admin-storage/PATCH_admin_storage_locations_name.md)     |
+| `DELETE /admin/storage/locations/{name}`    | `deleteStorageLocation`     | Remove a storage location                                          | `storage.config` |           | [scenarios](../endpoints/scenarios/admin-storage/DELETE_admin_storage_locations_name.md)    |
+| `POST /admin/storage/locations/{name}/test` | `testStorageLocation`       | Test a storage location: write, look up and delete a canary object | `storage.config` |           | [scenarios](../endpoints/scenarios/admin-storage/POST_admin_storage_locations_name_test.md) |
+| `PUT /admin/storage/private-location`       | `setStoragePrivateLocation` | Choose where private files and generated documents go              | `storage.config` |           | [scenarios](../endpoints/scenarios/admin-storage/PUT_admin_storage_private_location.md)     |
+| `GET /admin/storage/status`                 | `getStorageStatus`          | Where files are stored, and whether each store answers             | `storage.view`   |           | [scenarios](../endpoints/scenarios/admin-storage/GET_admin_storage_status.md)               |
 
 ### Currencies and rates
 

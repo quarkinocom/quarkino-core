@@ -8279,7 +8279,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 7 endpoints. None has a scenario document yet. No test file in the suite reaches any of them — this bundle writes the first.
+**Current state:** Phase 3 · lane L7 platform-back-office · 7 endpoints. Every one already has a scenario document. No test file in the suite reaches any of them — this bundle writes the first.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 

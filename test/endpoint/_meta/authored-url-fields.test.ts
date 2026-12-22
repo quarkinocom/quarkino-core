@@ -63,6 +63,17 @@ const REPO = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "
 type Row = AuthoredUrlRow;
 
 const CORE_SUBJECTS: Record<string, Row> = {
+  "StorageLocation.publicBaseUrl": {
+    trust: "navigable",
+    reason:
+      "#158 — the prefix public files are read from, which reaches a browser as every public " +
+      "file's URL. `normaliseBrowserUrl`: http or https, no credentials, query or fragment, not " +
+      "link-local, and then `navigableLink(url, null)`, the rules under `navigableTarget`. Written only by `storage:configure`.",
+  },
+  "StorageLocation.uploadUrl": {
+    trust: "navigable",
+    reason: "#158 — where a browser posts a direct upload; the same `normaliseBrowserUrl`.",
+  },
   "MenuItem.href": {
     trust: "navigable",
     reason:
