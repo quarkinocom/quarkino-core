@@ -28,6 +28,7 @@ import { recordAttempt } from "../security/login-attempt.service.js";
 import { issueTokenPair } from "./token.service.js";
 import type { IssuedTokenPair, TokenMeta } from "./token.service.js";
 import { notify } from "../notifications/notify.js";
+import { linkVerifiedAddressHistory } from "../notifications/history-linking.js";
 import { toAuthenticatedUser } from "../../utils/user-view.js";
 import type { AuthenticatedUser } from "../../models/auth/auth.types.js";
 
@@ -238,6 +239,10 @@ export async function loginWithGoogle(
   // have been an oracle for which accounts are disabled, reachable by anyone who
   // can mint a Google token for an address.
   if (!accountMaySignIn(user, "customer")) throw refused();
+
+  // Google vouched for the address (`verifyGoogleIdToken` refuses an unverified
+  // one): whatever a guest left under it is now this account's (F-263).
+  await linkVerifiedAddressHistory(user.id, email);
 
   // 🔴 The second factor, composed here because every other first factor
   // composes it (#834). `/auth/otp/verify` and `/auth/password` both call

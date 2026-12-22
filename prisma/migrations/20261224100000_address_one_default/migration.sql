@@ -11,4 +11,5 @@ WHERE a."is_default"
       AND (b."updated_at", b."id") > (a."updated_at", a."id")
   );
 
+-- lock-ok: an address book is a handful of rows per member and the build reads only the user_id of the default rows; writes to it wait for a moment and no more.
 CREATE UNIQUE INDEX "addresses_one_default_per_user" ON "addresses" ("user_id") WHERE "is_default";
