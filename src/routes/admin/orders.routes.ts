@@ -228,6 +228,7 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
       estimatedDeliveryAt?: string | null;
       note?: string | null;
       reason?: string | null;
+      expectedState?: string;
     };
   }>(
     "/:id/status",
@@ -263,7 +264,9 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
   }>(
     "/drafts",
     {
-      onRequest: deskCreate,
+      onRequest: [fastify.authenticateAdmin, deskCreate],
+      // A repeat after a lost answer was applied twice (#132).
+      config: { idempotency: { required: false } },
       schema: {
         tags: [tag],
         summary: "Open a draft order at the desk",
@@ -441,7 +444,9 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
   fastify.post<{ Params: { id: string }; Body: DraftLineInput }>(
     "/drafts/:id/lines",
     {
-      onRequest: deskEdit,
+      onRequest: [fastify.authenticateAdmin, deskEdit],
+      // A repeat after a lost answer was applied twice (#132).
+      config: { idempotency: { required: false } },
       schema: {
         tags: [tag],
         summary: "Put one more piece on a draft",
@@ -471,7 +476,9 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
   fastify.post<{ Params: { id: string }; Body: FreeLineInput }>(
     "/drafts/:id/free-lines",
     {
-      onRequest: deskEdit,
+      onRequest: [fastify.authenticateAdmin, deskEdit],
+      // A repeat after a lost answer was applied twice (#132).
+      config: { idempotency: { required: false } },
       schema: {
         tags: [tag],
         summary: "Put a line on a draft that came from nobody's catalogue",
@@ -717,7 +724,9 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
   }>(
     "/drafts/:id/lines/:lineId/price",
     {
-      onRequest: deskEdit,
+      onRequest: [fastify.authenticateAdmin, deskEdit],
+      // A repeat after a lost answer was applied twice (#132).
+      config: { idempotency: { required: false } },
       schema: {
         tags: [tag],
         summary: "Agree a price for one line, this once",

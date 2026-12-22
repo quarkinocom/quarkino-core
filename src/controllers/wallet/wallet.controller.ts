@@ -20,6 +20,7 @@ import {
 import { entryKindOf, type WalletSummary } from "../../repositories/wallet/wallet.repository.js";
 import type { WalletDirection } from "../../generated/prisma/client.js";
 import type { PageRequest } from "../../utils/pagination.js";
+import { ValidationError } from "../../utils/app-error.js";
 
 /** Flatten a summary into the wire shape (settled/held/available alongside the row). */
 function toDto(summary: WalletSummary) {
@@ -205,6 +206,18 @@ export async function adminPostWalletAdjust(
   }>,
   reply: FastifyReply,
 ) {
+  // The header and the body's own key are one key, said twice: they may both
+  // be sent, and then they must agree (#132). Either one alone is the ledger's
+  // key, so a repeat is refused by the ledger as well as answered by the store.
+  const header = request.headers["idempotency-key"];
+  const sentInHeader = typeof header === "string" ? header : undefined;
+  const sentInBody = request.body.idempotencyKey;
+  if (sentInHeader !== undefined && sentInBody !== undefined && sentInHeader !== sentInBody) {
+    throw new ValidationError(
+      { idempotencyKey: "wallet.idempotency_key_mismatch" },
+      { messageKey: "wallet.idempotency_key_mismatch" },
+    );
+  }
   const summary = await adminAdjustWallet(
     {
       walletId: request.params.id,
@@ -212,7 +225,7 @@ export async function adminPostWalletAdjust(
       amountMinor: request.body.amountMinor,
       reason: request.body.reason,
       adminId: request.user.userId,
-      idempotencyKey: request.body.idempotencyKey ?? null,
+      idempotencyKey: sentInBody ?? sentInHeader ?? null,
     },
     request.log,
   );
