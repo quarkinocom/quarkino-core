@@ -77,6 +77,7 @@ const CONFIG_FIELDS: readonly ChannelConfigField[] = [
     // subscriber's number and not always digits: the gateway's own list of an
     // account's lines holds `+983000505`, `+9850002040000000` and `+98PRO`.
     pattern: /^\+[1-9][A-Za-z0-9]{3,20}$/,
+    patternMessageKey: "notification.config.pattern.ippanel_from_number",
     identity: true,
   },
   {
@@ -93,6 +94,7 @@ const CONFIG_FIELDS: readonly ChannelConfigField[] = [
     type: "string",
     required: false,
     pattern: /^[A-Z]{3}$/,
+    patternMessageKey: "notification.config.pattern.currency_code",
   },
 ];
 

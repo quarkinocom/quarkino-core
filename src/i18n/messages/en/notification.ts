@@ -139,6 +139,13 @@ export const enNotification: Readonly<Record<string, string>> = {
   "notification.config.vapid_subject": "VAPID contact (mailto: or https:)",
   "notification.config.vapid_public_key": "VAPID public key",
   "notification.config.vapid_private_key": "VAPID private key",
+  "notification.config.pattern.fcm_project_id": "Lowercase letters, digits and hyphens, 6 to 30 characters, starting with a letter (the project_id of the key file).",
+  "notification.config.pattern.fcm_client_email": "A service account address ending in .iam.gserviceaccount.com.",
+  "notification.config.pattern.vapid_subject": "Must start with mailto: or https://.",
+  "notification.config.pattern.ippanel_from_number": "A plus sign, the country code, then letters or digits, as the gateway lists the line.",
+  "notification.config.pattern.currency_code": "A three-letter uppercase currency code, such as EUR.",
+  "notification.config.pattern.twilio_account_sid": "AC followed by 32 hexadecimal characters.",
+  "notification.config.pattern.e164_number": "An E.164 number: a plus sign, the country code and the number, 7 to 15 digits in all.",
   "notification.inbox_group_invalid":
     'An inbox group filter is an event-key prefix such as "order" or "case".',
   "notification.inbox_item_not_found": "Notification not found.",

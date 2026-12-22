@@ -63,7 +63,7 @@ import {
 /** A config as it arrives on write: plain values, secrets in the clear. */
 export type ChannelConfigInput = Record<
   string,
-  string | number | boolean | undefined | ChannelIdentities
+  string | number | boolean | null | undefined | ChannelIdentities
 >;
 
 export interface CreateChannelInput {
@@ -310,6 +310,16 @@ function buildStoredConfig(
       if (wouldChangeSystemField(field, supplied, existing[field.name])) {
         errors[field.name] = "validation.system_owned";
       }
+      continue;
+    }
+    // #146: an optional field is cleared by `null`, or by `""` where it is text.
+    // Before this a field with a format refused `""` as the wrong format, and
+    // `null` as an object, so a value once set could never be taken away. A
+    // secret keeps its own meaning of `""` (leave it alone, below), and a
+    // required field is not clearable: the sweep below reports it missing.
+    if (!field.secret && (supplied === null || (supplied === "" && field.type === "string"))) {
+      if (field.required) errors[field.name] = "validation.required";
+      else delete merged[field.name];
       continue;
     }
     // A declared field is a string, a number or a boolean. `identities` is the

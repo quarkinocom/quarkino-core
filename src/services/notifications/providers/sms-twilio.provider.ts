@@ -46,6 +46,7 @@ const CONFIG_FIELDS: readonly ChannelConfigField[] = [
     // `AC` + 32 hex. Checked here so a mistyped SID is a save-time error rather
     // than a 401 on the first message somebody actually needed.
     pattern: /^AC[0-9a-fA-F]{32}$/,
+    patternMessageKey: "notification.config.pattern.twilio_account_sid",
     // 🔒 #918. The auth token is the token FOR this account, so changing the
     // account re-points the credential. Twilio's base URL is a constant, so
     // there is no operator-chosen destination here and this is not the
@@ -67,6 +68,7 @@ const CONFIG_FIELDS: readonly ChannelConfigField[] = [
     type: "string",
     required: true,
     pattern: /^\+[1-9]\d{6,14}$/,
+    patternMessageKey: "notification.config.pattern.e164_number",
     // Part of the sender identity (M51 T51.6a, #350), and the base value stays
     // an E.164 number the account owns. A PER-LOCALE override may also be an
     // alphanumeric sender id, which is a different shape with rules of its own:
@@ -92,6 +94,7 @@ const CONFIG_FIELDS: readonly ChannelConfigField[] = [
     type: "string",
     required: false,
     pattern: /^[A-Z]{3}$/,
+    patternMessageKey: "notification.config.pattern.currency_code",
   },
   {
     // M51 T51.4b — the shared secret the status callback is signed with.

@@ -1,6 +1,7 @@
 /** Persian catalogue of the `chat_bots` module (M81 T81.16). */
 export const faChatBots: Readonly<Record<string, string>> = {
   "chat_bots.channel.dialect": "پیام‌رسان (telegram یا bale)",
+  "chat_bots.channel.dialect_pattern": "باید یکی از پیام‌رسان‌های پشتیبانی‌شده باشد: telegram یا bale.",
   "chat_bots.channel.token": "توکن بازو",
   "chat_bots.channel.wallet_token": "توکن پرداخت (توکن کیف پول بازو)",
   "chat_bots.channel.webhook_secret": "رمز وب‌هوک (با chat:webhook:set تنظیم می‌شود)",

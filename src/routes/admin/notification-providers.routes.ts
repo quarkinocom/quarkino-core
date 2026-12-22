@@ -27,8 +27,10 @@ export default function adminNotificationProviderRoutes(fastify: FastifyInstance
           "Every provider an enabled module registers, grouped by channel kind, each with its " +
           "`configFields`: `kind` (`text`, `secret`, `number`, `boolean` or `select`), `required`, " +
           "`secret` (write-only: a channel's read answers `has<Field>` instead), `min`/`max` for " +
-          "a number, `options` for a choice, `pattern` for a string and `labelKey` for the " +
-          "label. The same declaration a channel write is validated against. Never paginated: " +
+          "a number, `options` for a choice, `pattern` for a string (the source of the very " +
+          "expression a save checks, with `patternMessageKey` naming the sentence for its shape) " +
+          "and `labelKey` for the label. An optional field is cleared by sending `null` (or `\"\"` " +
+          "for text). The same declaration a channel write is validated against. Never paginated: " +
           "the list is the code's, and an operator cannot add to it.",
         security: [{ cookieAuth: [] }],
         response: { 200: providerCatalogueResponseSchema, 401: errorRef, 403: errorRef },

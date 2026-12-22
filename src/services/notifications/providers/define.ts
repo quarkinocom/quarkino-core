@@ -129,6 +129,19 @@ export function assertChannelProvider(provider: NotificationChannelProvider): vo
           "not a non-secret string field, or lists none (#135).",
       );
     }
+    if (field.pattern && (field.type !== "string" || field.secret || !field.patternMessageKey)) {
+      throw new Error(
+        `Notification provider "${provider.type}" declares a pattern on "${field.name}" that is ` +
+          "not on a non-secret string field, or names no `patternMessageKey` to say what shape " +
+          "it asks for (#146).",
+      );
+    }
+    if (field.patternMessageKey && !field.pattern) {
+      throw new Error(
+        `Notification provider "${provider.type}" declares a patternMessageKey on ` +
+          `"${field.name}" with no pattern (#146).`,
+      );
+    }
     if (field.identity && field.secret) {
       throw new Error(
         `Notification provider "${provider.type}" declares "${field.name}" as both a secret and ` +

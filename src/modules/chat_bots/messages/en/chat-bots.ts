@@ -1,6 +1,7 @@
 /** English catalogue of the `chat_bots` module (M81 T81.16). */
 export const enChatBots: Readonly<Record<string, string>> = {
   "chat_bots.channel.dialect": "Messenger (telegram or bale)",
+  "chat_bots.channel.dialect_pattern": "Must be one of the supported messengers: telegram or bale.",
   "chat_bots.channel.token": "Bot token",
   "chat_bots.channel.wallet_token": "Payment token (the bot's wallet token)",
   "chat_bots.channel.webhook_secret": "Webhook secret (set by chat:webhook:set)",
