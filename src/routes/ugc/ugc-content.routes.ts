@@ -133,6 +133,7 @@ export default function ugcContentRoutes(fastify: FastifyInstance) {
           415: errorRef,
           422: errorRef, // disallowed MIME / too large
           429: errorRef,
+          409: errorRef,
         },
       },
     },

@@ -99,6 +99,7 @@ export default function formRoutes(fastify: FastifyInstance) {
           415: errorRef,
           413: errorRef,
           422: errorRef,
+          409: errorRef,
         },
       },
       config: {

@@ -49,6 +49,13 @@ type Disposition = "cleans-up" | "row-first" | "content-addressed-retry";
 
 /** `<file>::<function>` → what happens to the bytes when the call does not finish. */
 const STORAGE_WRITES: Record<string, { disposition: Disposition; why: string }> = {
+  "src/services/health/storage-probe.ts::probeLocation": {
+    disposition: "content-addressed-retry",
+    why:
+      "#158. The readiness canary is one fixed key, `health/canary.txt`, written only when a " +
+      "look-up misses: every later probe finds it, so the residue is one small object per " +
+      "location, ever.",
+  },
   "src/services/media/image-pipeline.ts::processImage": {
     disposition: "cleans-up",
     why:

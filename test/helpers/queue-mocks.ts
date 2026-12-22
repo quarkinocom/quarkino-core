@@ -96,6 +96,7 @@ export function makeQueueMocks() {
     scheduleLinkCheck: vi.fn(),
     scheduleStaleScanSweep: vi.fn(),
     STALE_SCAN_SWEEP_JOB: "requeue-stale",
+    ORPHAN_PURGE_JOB: "orphan-purge",
     scheduleRelatedEntries: vi.fn(),
     unscheduleJob: vi.fn(),
   };
