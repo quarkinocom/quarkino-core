@@ -552,6 +552,19 @@ export const createExportScheduleBodySchema = {
     destinationId: { type: "string", minLength: 1, maxLength: 64 },
     reason: { type: ["string", "null"], maxLength: 500 },
   },
+  // The day a cadence fires on is not optional for the two that have one: with
+  // none, `nextRunAfter` finds no matching day and throws a plain error, which
+  // was a 500 (F-564). Here it is a 400 naming the missing field.
+  allOf: [
+    {
+      if: { properties: { cadence: { const: "WEEKLY" } }, required: ["cadence"] },
+      then: { required: ["dayOfWeek"], properties: { dayOfWeek: { type: "integer" } } },
+    },
+    {
+      if: { properties: { cadence: { const: "MONTHLY" } }, required: ["cadence"] },
+      then: { required: ["dayOfMonth"], properties: { dayOfMonth: { type: "integer" } } },
+    },
+  ],
 } as const;
 
 /**

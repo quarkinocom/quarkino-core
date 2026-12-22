@@ -41394,6 +41394,56 @@
             "application/json": {
               "schema": {
                 "additionalProperties": false,
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "cadence": {
+                          "enum": [
+                            "WEEKLY"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "cadence"
+                      ]
+                    },
+                    "then": {
+                      "properties": {
+                        "dayOfWeek": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "dayOfWeek"
+                      ]
+                    }
+                  },
+                  {
+                    "if": {
+                      "properties": {
+                        "cadence": {
+                          "enum": [
+                            "MONTHLY"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "cadence"
+                      ]
+                    },
+                    "then": {
+                      "properties": {
+                        "dayOfMonth": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "dayOfMonth"
+                      ]
+                    }
+                  }
+                ],
                 "properties": {
                   "cadence": {
                     "enum": [
@@ -102742,6 +102792,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
             "content": {
               "application/json": {
                 "schema": {

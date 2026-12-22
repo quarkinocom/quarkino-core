@@ -87,3 +87,7 @@ half of the message that makes it actionable.
 
 **Not applicable:** `ownership`, `feature-gate`, `ratelimit`, `conflict`, `pii` — the personal-column
 gate is separable and real, and is covered against the service.
+
+## Round 2 of #7
+
+An empty value (`cell.<key>=`) is the null bucket: it opens the row whose key is null (F-569, asserted in `test/endpoint/admin/report-drill-through-endpoints.test.ts`).

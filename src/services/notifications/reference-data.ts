@@ -240,6 +240,13 @@ export function faTemplates(siteName: string): FaTemplate[] {
       subject: "حجم خروجی: {{operator}} در {{periodDays}} روز {{rows}} ردیف گرفته است",
       body: "<p><strong>{{operator}}</strong> ({{operatorId}}) در {{jobs}} خروجی طی {{periodDays}} روز گذشته <strong>{{rows}}</strong> ردیف دریافت کرده است؛ بیش از آستانهٔ {{threshold}}.</p><p>موارد خروجی‌گرفته‌شده: {{exported}}</p><p>هیچ درخواستی رد نشده است — این هشدار برای آگاهی است، نه مسدودسازی. اگر انتظارش را نداشتید، گزارش ممیزی را بررسی کنید.</p>",
     },
+    // F-573 — the word an anomaly alert promises when the figure is back inside.
+    {
+      eventKey: "report_schedule.recovered",
+      audience: "ADMIN",
+      subject: "{{reportLabel}}: «{{metric}}» به محدودهٔ مجاز بازگشت",
+      body: "<p><strong>{{metric}}</strong> برای {{from}} تا {{to}} برابر <strong>{{current}}</strong> است، در برابر <strong>{{baseline}}</strong> در بازهٔ {{comparison}} — تغییری برابر {{percent}}٪، درون محدودهٔ تعیین‌شده در زمان‌بندی <strong>{{scheduleName}}</strong>.</p><p>هشدار دوباره فعال شد: اگر بار دیگر از محدوده خارج شود، آگاه می‌شوید.</p><p>{{at}}</p>",
+    },
     // M28 T28.11 — the ops missing-default-locale alert, in fa (ops send-locale).
     {
       eventKey: "content.published.missing_default_locale",

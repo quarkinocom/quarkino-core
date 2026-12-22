@@ -167,6 +167,12 @@ const SITES: Record<string, { rule: Rule; why: string }> = {
       "a batch of the sweep. Every row it can read is past retention and is to go, so a tie only " +
       "decides which run deletes it; the next run takes what this one left",
   },
+  "src/repositories/export/export-schedule.repository.ts::listDueExportSchedules": {
+    rule: "not-a-selection",
+    why:
+      "a batch of the due-schedule sweep. A tie only decides which tick claims a schedule; the " +
+      "next tick takes the rest, and the file deletes only an unqueued claim by its own id (F-565)",
+  },
   "src/services/retention/registry.ts::retentionDryRun": {
     rule: "not-a-selection",
     why: "the DRY RUN's sample of the most overdue rows, for an operator report. The sweep that actually deletes is driven by `where`, not by this order, so a tie changes which ids appear in a preview",
