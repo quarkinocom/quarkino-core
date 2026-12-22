@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import {
   getReviewDetail,
   getReviewQueue,
@@ -6,10 +6,12 @@ import {
   postReviewReject,
 } from "../../controllers/content/translation-review.controller.js";
 import {
+  reviewApproveBodySchema,
   reviewApproveResponseSchema,
   reviewDetailResponseSchema,
   reviewQueueQuerySchema,
   reviewQueueResponseSchema,
+  reviewRejectBodySchema,
   reviewRejectResponseSchema,
 } from "../../models/content/translation-review.schemas.js";
 import { errorRef } from "../../models/common.schemas.js";
@@ -24,6 +26,16 @@ import { errorRef } from "../../models/common.schemas.js";
  * `content.*` wildcard can reach this permission (`grantCovers` is
  * segment-wise — the `orders.reopen` precedent).
  */
+/**
+ * Both verbs take an optional body (F-335, F-336), and they were bodiless: a
+ * caller that sends none must keep working, so an absent body is an empty one
+ * before the schema reads it.
+ */
+const emptyBodyWhenAbsent = (request: FastifyRequest, _reply: unknown, done: () => void) => {
+  if (request.body === undefined || request.body === null) request.body = {};
+  done();
+};
+
 export default function adminTranslationReviewRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticateAdmin);
   const can_view = fastify.requirePermission("content.*.view", "content.*.view");
@@ -77,17 +89,19 @@ export default function adminTranslationReviewRoutes(fastify: FastifyInstance) {
     getReviewDetail,
   );
 
-  fastify.post<{ Params: { id: string } }>(
+  fastify.post<{ Params: { id: string }; Body: { version?: string } }>(
     "/:id/approve",
     {
       onRequest: can_review,
+      preValidation: emptyBodyWhenAbsent,
       schema: {
         tags: ["admin-translation-review"],
         "x-stability": "experimental",
         summary: "Approve — verdict on the paying call, lesson to the memory, release to publish",
         operationId: "approveTranslationReview",
         description:
-          "No body: the T61.4 verdict is DERIVED from what survived untouched, never claimed " +
+          "The body is optional: `version` is the sheet's, and an approval of a draft rewritten " +
+          "since is refused 409 `common.changed_since_read` (F-335). The T61.4 verdict is DERIVED from what survived untouched, never claimed " +
           "(AC 2). Surviving fields whose source still matches are taught to the memory as " +
           "`review`-approved units (T61.1 AC 5); the origin rows then clear, which is what lets " +
           "the entry publish (AC 3).",
@@ -97,22 +111,25 @@ export default function adminTranslationReviewRoutes(fastify: FastifyInstance) {
           required: ["id"],
           properties: { id: { type: "string" } },
         },
+        body: reviewApproveBodySchema,
         response: {
           200: reviewApproveResponseSchema,
           400: errorRef,
           401: errorRef,
           403: errorRef,
           404: errorRef,
+          409: errorRef,
         },
       },
     },
     postReviewApprove,
   );
 
-  fastify.post<{ Params: { id: string } }>(
+  fastify.post<{ Params: { id: string }; Body: { reason?: string } }>(
     "/:id/reject",
     {
       onRequest: can_review,
+      preValidation: emptyBodyWhenAbsent,
       schema: {
         tags: ["admin-translation-review"],
         "x-stability": "experimental",
@@ -120,13 +137,15 @@ export default function adminTranslationReviewRoutes(fastify: FastifyInstance) {
         operationId: "rejectTranslationReview",
         description:
           "Records the discarded verdict on the paying call and clears nothing: the draft stays " +
-          "marked and stays unpublishable. A later re-run or a human rewrite takes it from there.",
+          "marked and stays unpublishable. An optional `reason` is kept, and the queue and the " +
+          "sheet show the rejection until a fresh machine write replaces the text (F-336). A later re-run or a human rewrite takes it from there.",
         security: [{ cookieAuth: [] }],
         params: {
           type: "object",
           required: ["id"],
           properties: { id: { type: "string" } },
         },
+        body: reviewRejectBodySchema,
         response: {
           200: reviewRejectResponseSchema,
           400: errorRef,

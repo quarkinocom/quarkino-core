@@ -221,7 +221,16 @@ describe("GET /admin/i18n/review/ — the queue a machine filled", () => {
     expect(res.statusCode).toBe(200);
     const [row] = res.json().entries;
     expect(Object.keys(row).sort()).toEqual(
-      ["id", "locale", "machineFields", "providerKeys", "title", "updatedAt"].sort(),
+      [
+        "id",
+        "locale",
+        "machineFields",
+        "providerKeys",
+        "rejectedAt",
+        "rejectionReason",
+        "title",
+        "updatedAt",
+      ].sort(),
     );
     // The count and the provider are what make the queue triageable: how much
     // of this entry a machine wrote, and which machine.
@@ -294,7 +303,16 @@ describe("GET /admin/i18n/review/{id} — the sheet a reviewer judges from", () 
       headers: { cookie: admin.cookie },
     });
     expect(Object.keys(res.json()).sort()).toEqual(
-      ["entryId", "fields", "locale", "status", "title"].sort(),
+      [
+        "entryId",
+        "fields",
+        "locale",
+        "rejectedAt",
+        "rejectionReason",
+        "status",
+        "title",
+        "version",
+      ].sort(),
     );
     const [field] = res.json().fields;
     expect(Object.keys(field).sort()).toEqual(
@@ -511,5 +529,132 @@ describe("GET /admin/i18n/review/ and GET /admin/i18n/review/{id} — an entry r
       headers: { cookie: admin.cookie },
     });
     expect(queue.json().entries.map((row: { id: string }) => row.id)).toEqual([id]);
+  });
+});
+
+describe("POST /admin/i18n/review/{id}/approve — F-335: approve carries the version it was read at", () => {
+  const approve = (cookie: string, entryId: string, payload?: Record<string, unknown>) =>
+    app.inject({
+      method: "POST",
+      url: `/admin/i18n/review/${entryId}/approve`,
+      headers: { cookie },
+      ...(payload ? { payload } : {}),
+    });
+
+  it("🔴 F-335: the sheet gives the version, and an approve over a draft rewritten since is a 409 that releases nothing", async () => {
+    const admin = await asAdmin(app);
+    const entryId = await makeReviewable();
+    const sheet = await app.inject({
+      method: "GET",
+      url: `/admin/i18n/review/${entryId}`,
+      headers: { cookie: admin.cookie },
+    });
+    const version = sheet.json().version as string;
+    expect(version).toBe(
+      (await prisma.entry.findUniqueOrThrow({ where: { id: entryId } })).updatedAt.toISOString(),
+    );
+
+    // A job rewrites the draft after the reviewer opened it.
+    await prisma.entry.update({
+      where: { id: entryId },
+      data: { data: { headline: "متن تازهٔ ماشین" } },
+    });
+
+    const stale = await approve(admin.cookie, entryId, { version });
+    expect(expectError(stale, 409).key).toBe("common.changed_since_read");
+    await expectRowCount("entryFieldOrigin", { entryId }, 1);
+    expect(await prisma.auditLog.count({ where: { action: "translation_review.approved" } })).toBe(
+      0,
+    );
+
+    // Read again, approved on what is there now.
+    const fresh = (
+      await app.inject({
+        method: "GET",
+        url: `/admin/i18n/review/${entryId}`,
+        headers: { cookie: admin.cookie },
+      })
+    ).json().version as string;
+    expect((await approve(admin.cookie, entryId, { version: fresh })).statusCode).toBe(200);
+    await expectRowCount("entryFieldOrigin", { entryId }, 0);
+  });
+
+  it("F-335: without a version the last approval wins, and a malformed version is a 400", async () => {
+    const admin = await asAdmin(app);
+    const entryId = await makeReviewable();
+    expectValidationError(
+      await approve(admin.cookie, entryId, { version: "yesterday" }),
+      "version",
+    );
+    expect((await approve(admin.cookie, entryId)).statusCode).toBe(200);
+  });
+});
+
+describe("POST /admin/i18n/review/{id}/reject — F-336: a rejection is recorded and shown", () => {
+  const reject = (cookie: string, entryId: string, payload?: Record<string, unknown>) =>
+    app.inject({
+      method: "POST",
+      url: `/admin/i18n/review/${entryId}/reject`,
+      headers: { cookie },
+      ...(payload ? { payload } : {}),
+    });
+
+  it("🔴 F-336: the queue and the sheet show that a draft was rejected, with its reason and when", async () => {
+    const admin = await asAdmin(app);
+    const entryId = await makeReviewable();
+    const before = await app.inject({
+      method: "GET",
+      url: "/admin/i18n/review/",
+      headers: { cookie: admin.cookie },
+    });
+    expect(before.json().entries[0]).toMatchObject({ rejectedAt: null, rejectionReason: null });
+
+    expect((await reject(admin.cookie, entryId, { reason: "Wrong register" })).statusCode).toBe(
+      200,
+    );
+
+    const queue = await app.inject({
+      method: "GET",
+      url: "/admin/i18n/review/",
+      headers: { cookie: admin.cookie },
+    });
+    const row = queue.json().entries[0];
+    expect(row.rejectionReason).toBe("Wrong register");
+    expect(typeof row.rejectedAt).toBe("string");
+    const sheet = await app.inject({
+      method: "GET",
+      url: `/admin/i18n/review/${entryId}`,
+      headers: { cookie: admin.cookie },
+    });
+    expect(sheet.json()).toMatchObject({ rejectionReason: "Wrong register" });
+    expect(typeof sheet.json().rejectedAt).toBe("string");
+    const audit = await prisma.auditLog.findFirstOrThrow({
+      where: { action: "translation_review.rejected", targetId: entryId },
+    });
+    expect(JSON.stringify(audit.metadata)).toContain("Wrong register");
+  });
+
+  it("F-336: a reason is optional, bounded, and a later machine rewrite clears the rejection", async () => {
+    const admin = await asAdmin(app);
+    const entryId = await makeReviewable();
+    expectValidationError(
+      await reject(admin.cookie, entryId, { reason: "x".repeat(501) }),
+      "reason",
+    );
+    expect((await reject(admin.cookie, entryId)).statusCode).toBe(200);
+    const stored = await prisma.entryFieldOrigin.findFirstOrThrow({ where: { entryId } });
+    expect(stored.rejectedAt).not.toBeNull();
+    expect(stored.rejectionReason).toBeNull();
+
+    // A re-run writes the field again: what was refused is not what stands.
+    const { recordMachineFields } =
+      await import("../../../src/services/content/machine-origin.service.js");
+    await recordMachineFields(
+      entryId,
+      [{ fieldPath: "headline", sourceLocale: "en", sourceRevision: 2, sourceHash: "h" }],
+      "fake",
+    );
+    const after = await prisma.entryFieldOrigin.findFirstOrThrow({ where: { entryId } });
+    expect(after.rejectedAt).toBeNull();
   });
 });

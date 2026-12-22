@@ -618,6 +618,14 @@ model EntryFieldOrigin {
   /// housekeeping, and a review verdict looks the row up by value.
   usageId String? @map("usage_id")
 
+  /// A reviewer looked at this machine text and refused it (F-336). The mark
+  /// stays, so the draft stays unpublishable; these say it was refused, when,
+  /// by whom and why, for the queue to show. A fresh machine write of the field
+  /// clears all three, because what was refused is no longer what stands.
+  rejectedAt      DateTime? @map("rejected_at")
+  rejectedById    String?   @map("rejected_by_id")
+  rejectionReason String?   @map("rejection_reason")
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
