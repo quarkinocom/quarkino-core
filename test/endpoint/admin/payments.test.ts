@@ -728,6 +728,15 @@ describe("POST /admin/payments/methods/{id}/restore — bringing one back", () =
     ).not.toContain("stripe-eur");
   });
 
+  it("🔴 #97 (1): restoring needs the right that trashing needs, not the right to create", () => {
+    const paths = (app.swagger() as { paths: Record<string, Record<string, Record<string, unknown>>> })
+      .paths;
+    const trash = paths["/admin/payments/methods/{id}"]!.delete!["x-permission"];
+    const restore = paths["/admin/payments/methods/{id}/restore"]!.post!["x-permission"];
+    expect(trash).toBe("payment_methods.destroy");
+    expect(restore, "whoever may trash a method may bring it back").toBe(trash);
+  });
+
   it("404s for an id that does not exist", async () => {
     expectError(await request("POST", "/admin/payments/methods/not-a-real-id/restore", {}), 404);
   });
