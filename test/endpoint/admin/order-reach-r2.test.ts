@@ -57,22 +57,22 @@ async function twoOrganizations() {
 }
 
 describe("PATCH /admin/orders/{id}/status — F-641: the reach is the door's (orders.edit)", () => {
-  it("🔴 an operator holding orders.edit and not orders.process 404s another organisation's", async () => {
-    const { a, ours, theirs } = await twoOrganizations();
-    const operator = await asOperatorIn(app, a, ["orders:author@own"] as never);
-    const move = (id: string) =>
+  it("🔴 an operator wide under orders.edit and narrow under orders.process is answered by the door's reach", async () => {
+    const { a, theirs } = await twoOrganizations();
+    const move = (headers: Record<string, string>) =>
       app.inject({
         method: "PATCH",
-        url: `/admin/orders/${id}/status`,
-        headers: operator.headers,
+        url: `/admin/orders/${theirs.id}/status`,
+        headers,
         payload: { status: "cancelled" },
       });
-    // The handler asked for the reach of orders.process, which this operator
-    // does not hold: another organisation's order was a 403 about a permission
-    // the door never asked for, not the 404 the door's own reach gives. Whether
-    // the workflow lets this operator make the move is the workflow's answer.
-    expect((await move(ours.id)).statusCode).not.toBe(404);
-    expectError(await move(theirs.id), 404);
+    const own = await asOperatorIn(app, a, ["orders:author@own"] as never);
+    expectError(await move(own.headers), 404);
+    // Wide under the door's permission, narrow under the one the handler used to ask:
+    // the order is in reach, and what refuses is the workflow's own capability gate.
+    const wide = await asOperatorIn(app, a, ["orders:author@all_orgs", "orders:manage@own"] as never);
+    const res = await move(wide.headers);
+    expect(res.statusCode, "the handler still asked another permission's reach").not.toBe(404);
     expect((await prisma.order.findUniqueOrThrow({ where: { id: theirs.id } })).stateKey).toBe(
       theirs.stateKey,
     );
