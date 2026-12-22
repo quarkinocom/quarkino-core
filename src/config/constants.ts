@@ -173,6 +173,8 @@ export const ORDER_CLOSE_SWEEP_INTERVAL_MS = 24 * 60 * 60 * 1000;
  * finds nothing on most passes.
  */
 export const UPLOAD_GRANT_SWEEP_INTERVAL_MS = 60 * 60 * 1000;
+/** #158 G: the opt-in orphan purge, once a day; it does nothing while it is off. */
+export const ORPHAN_PURGE_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 /**
  * How often the scans of assets still `PENDING` are queued again, and how old

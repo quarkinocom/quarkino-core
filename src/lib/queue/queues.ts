@@ -501,6 +501,8 @@ export async function scheduleOrderCloseSweep(everyMs: number): Promise<void> {
 // retry policy and failure alerting governing both — and the two want opposite
 // answers on every one of those.
 export const uploadGrantSweepQueue = defineQueue(QueueName.UploadGrantSweep);
+/** The job name the orphan purge runs under on that queue. */
+export const ORPHAN_PURGE_JOB = "orphan-purge";
 
 /** Install the recurring abandoned-upload sweep (idempotent). */
 export async function scheduleUploadGrantSweep(everyMs: number): Promise<void> {
@@ -508,6 +510,19 @@ export async function scheduleUploadGrantSweep(everyMs: number): Promise<void> {
     "upload-grant-sweep",
     { every: everyMs },
     { name: "sweep" },
+  );
+}
+
+/**
+ * Install the daily opt-in orphan purge (#158 G), on the same queue: it is the
+ * other job that deletes media objects, and `concurrency: 1` there is what says
+ * the two never run at once.
+ */
+export async function scheduleOrphanPurge(everyMs: number): Promise<void> {
+  await uploadGrantSweepQueue.upsertJobScheduler(
+    "orphan-asset-purge",
+    { every: everyMs },
+    { name: ORPHAN_PURGE_JOB },
   );
 }
 

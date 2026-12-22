@@ -9,6 +9,7 @@ import {
   SECURITY_RETENTION_INTERVAL_MS,
   TRANSFER_FILE_SWEEP_INTERVAL_MS,
   UPLOAD_GRANT_SWEEP_INTERVAL_MS,
+  ORPHAN_PURGE_INTERVAL_MS,
   STALE_SCAN_SWEEP_INTERVAL_MS,
   DEFERRED_ERASURE_INTERVAL_MS,
 } from "../../config/constants.js";
@@ -22,6 +23,7 @@ import {
   scheduleSecurityRetention,
   scheduleTransferFileSweep,
   scheduleUploadGrantSweep,
+  scheduleOrphanPurge,
   scheduleStaleScanSweep,
   scheduleDeferredErasureSweep,
 } from "../../lib/queue/queues.js";
@@ -341,6 +343,14 @@ export const KERNEL = defineKernel({
       install: () => scheduleUploadGrantSweep(UPLOAD_GRANT_SWEEP_INTERVAL_MS),
       alwaysRuns:
         "it removes expired upload grants and the objects nobody claimed, which are billed.",
+    },
+    // #158 G — daily. Off by default: the job runs and returns at once.
+    {
+      key: "orphan-asset-purge",
+      queue: QueueName.UploadGrantSweep,
+      install: () => scheduleOrphanPurge(ORPHAN_PURGE_INTERVAL_MS),
+      alwaysRuns:
+        "it does nothing while media_orphan_purge_enabled is off, and reads that setting on each run.",
     },
     // F-198 — hourly. A scan whose enqueue failed leaves its asset withheld
     // until something asks for that scan again; this is the something.

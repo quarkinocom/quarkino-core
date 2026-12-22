@@ -90,6 +90,7 @@ export function makeQueueMocks() {
     scheduleOrderCloseSweep: vi.fn(),
     queueNamed: vi.fn(),
     scheduleUploadGrantSweep: vi.fn(),
+    scheduleOrphanPurge: vi.fn(),
     scheduleDeferredErasureSweep: vi.fn(),
     scheduleMediaScan: vi.fn(),
     scheduleLinkCheck: vi.fn(),

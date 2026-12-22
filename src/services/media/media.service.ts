@@ -575,6 +575,8 @@ export interface DeleteMediaOptions {
   /** Proceed despite the usages, and record who chose to. */
   force?: boolean;
   actorId?: string | null;
+  /** Why the system, not a person, deleted it: the scheduled orphan purge says so (#158). */
+  reason?: string;
 }
 
 /**
@@ -687,6 +689,7 @@ export async function deleteMedia(
       attachments: attached,
       originalName: asset.originalName,
       forced: attached > 0,
+      ...(options.reason ? { reason: options.reason } : {}),
     },
   });
 }
