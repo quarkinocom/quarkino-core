@@ -27,7 +27,7 @@ function audit(
   request: FastifyRequest,
   action: AuditActionValue,
   id: string,
-  metadata?: Record<string, unknown>,
+  metadata?: Record<string, string | string[] | null>,
 ) {
   return recordAudit(
     {
