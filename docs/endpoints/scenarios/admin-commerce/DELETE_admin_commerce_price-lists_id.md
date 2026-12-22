@@ -46,3 +46,5 @@ endpoint contract around it.
 | 2   | 404    | an id that does not exist                     | 404                                                                                    |
 | 3   | 403 🔴 | `users:manage`                                | 403, and the list survives                                                             |
 | 4   | 401    | no cookie                                     | 401                                                                                    |
+
+**Round 2 of #8.** The audit row has target type `price_list` and holds the list's `key`, so a search by what was deleted finds it (F-631).

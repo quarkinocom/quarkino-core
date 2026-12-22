@@ -13,7 +13,7 @@ notes: "Every value of a product's options that has images, by option then value
 
 # GET /admin/inventory/products/{entryId}/option-images — scenarios
 
-- **Auth:** admin · **Permission:** `inventory.view` (reachable only from `settings:manage`, #1033)
+- **Auth:** admin · **Permission:** `inventory.view` (reachable from `settings:manage` and from the tiers that read `inventory` (`orders:manage`, `order_desk:author`, see `legacy-aliases.ts`), #1033)
 - **Test:** `test/endpoint/admin/product-option-images.test.ts`
 
 ## What the product screen shows beside its variants

@@ -14,7 +14,7 @@ notes: "Two different decisions on one row: at what balance to warn, and at what
 
 # PATCH /admin/inventory/units/{id}/thresholds — scenarios
 
-- **Auth:** admin · **Permission:** `inventory.config` (reachable only from `settings:manage`, #1033)
+- **Auth:** admin · **Permission:** `inventory.config` (reachable from `settings:manage` and from `inventory_config:manage`, #1033)
 - **Test:** `test/endpoint/admin/product-units.test.ts`
 
 ## What the two numbers do
@@ -46,7 +46,7 @@ that stops sales is a decision somebody will be asked about.
 | S4  | a stop above the stored warning                                | 422 on `stopSellThreshold`; nothing stored                                                       | validation |
 | S5  | a negative number, a fraction, an empty body, an unknown field | 400 each                                                                                         | validation |
 | S6  | a unit id that does not exist                                  | 404 `NOT_FOUND`                                                                                  | notfound   |
-| S7  | a guest; an admin without `settings:manage`                    | 401; 403                                                                                         | unauth     |
+| S7  | a guest; an admin with neither `settings:manage` nor `inventory_config:manage`                    | 401; 403                                                                                         | unauth     |
 | S8  | 🔒 an operator of another organisation                         | 404; the unit is unchanged                                                                       | ownership  |
 
 **Not applicable:** `conflict` (the last write wins: two operators setting one unit's thresholds is

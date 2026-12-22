@@ -12,7 +12,7 @@ notes: "The wording, the order and the picker. Not the kind and not the key — 
 
 # PATCH /admin/inventory/reasons/{id} — scenarios
 
-- **Auth:** admin · **Permission:** `inventory.config` (reachable only from `settings:manage` — #1033)
+- **Auth:** admin · **Permission:** `inventory.config` (reachable from `settings:manage` and from `inventory_config:manage` — #1033)
 - **Test:** `test/endpoint/admin/inventory-vocabulary.test.ts`
 
 ## 🔴 The kind and the key are immutable, and the guard you meet is not the guard the code advertises
@@ -60,7 +60,7 @@ their own scenarios), `ownership` (instance-wide by decision), `feature-gate`, `
 | S7  | `{}` · `{ nope: 1 }` · a 121-character name · `sortOrder: -1`         | 400 naming `_`, `nope`, `name`, `sortOrder`                                           | validation         |
 | S8  | an id that never existed                                              | 404 `NOT_FOUND` in the standard envelope                                              | notfound           |
 | S9  | a rename, then the audit log                                          | one `stock_reason.write` row naming the actor and the key                             | round-trip         |
-| S10 | a role without `settings:manage`, then a customer, then no cookie     | 403 `FORBIDDEN`, 403, then 401 with no `details.fields` whatever the body             | forbidden · unauth |
+| S10 | a role with neither `settings:manage` nor `inventory_config:manage`, then a customer, then no cookie     | 403 `FORBIDDEN`, 403, then 401 with no `details.fields` whatever the body             | forbidden · unauth |
 
 ## 🔴 S3 asserts what deactivation is FOR, not just that the column moved
 

@@ -12,7 +12,7 @@ notes: "Refused while any movement gives the reason, and always for a system one
 
 # DELETE /admin/inventory/reasons/{id} — scenarios
 
-- **Auth:** admin · **Permission:** `inventory.config` (reachable only from `settings:manage` — #1033)
+- **Auth:** admin · **Permission:** `inventory.config` (reachable from `settings:manage` and from `inventory_config:manage` — #1033)
 - **Test:** `test/endpoint/admin/inventory-vocabulary.test.ts`
 
 ## 🔴 A used reason cannot be deleted, and that is the ledger's whole point
@@ -54,7 +54,7 @@ has no body), `ratelimit` (tier `authenticated-write`, derived and centrally ass
 | S5  | the same id deleted twice                                         | 204 then 404 `NOT_FOUND`                                                      | notfound           |
 | S6  | an id that never existed                                          | 404 in the standard envelope, never a 500                                     | notfound           |
 | S7  | a delete, then the audit log                                      | one `stock_reason.write` row naming the actor and the deletion                | round-trip         |
-| S8  | a role without `settings:manage`, then a customer, then no cookie | 403 `FORBIDDEN`, 403, then 401 — and the row is still there afterwards        | forbidden · unauth |
+| S8  | a role with neither `settings:manage` nor `inventory_config:manage`, then a customer, then no cookie | 403 `FORBIDDEN`, 403, then 401 — and the row is still there afterwards        | forbidden · unauth |
 
 ## 🔴 S2 and S3 are one scenario written as two
 
@@ -63,3 +63,5 @@ would be asserting that the endpoint says no, which is easy to get right and wor
 the interesting claim is that the operator has a way to achieve what they wanted without destroying the
 explanation of a stock figure. S3 is that claim, and it asserts the movement still resolves its reason
 afterwards rather than just that the flag moved.
+
+**Round 2 of #8.** A movement that names the reason after the check, or a delete that got there first, answers `409` `inventory.reason_in_use` or `404` (F-474).

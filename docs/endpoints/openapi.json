@@ -58892,6 +58892,14 @@
                     "items": {
                       "additionalProperties": false,
                       "properties": {
+                        "countedAt": {
+                          "description": "When it was counted, for a count taken offline. Not in the future and not before the stocktake opened; absent means now.",
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "countedQuantity": {
                           "maximum": 2147483647,
                           "minimum": 0,
@@ -179795,6 +179803,7 @@
     "currency.minor_unit_locked",
     "currency.no_default",
     "currency.not_found",
+    "customer_group.default_conflict",
     "customer_group.default_required",
     "customer_group.exists",
     "customer_group.in_use",
@@ -179989,9 +179998,11 @@
     "inventory.serial_in_several_organizations",
     "inventory.serial_not_verified",
     "inventory.serial_taken",
+    "inventory.stock_below_zero",
     "inventory.stocktake_not_found",
     "inventory.stocktake_not_open",
     "inventory.stocktake_unit_already_counted",
+    "inventory.stocktake_units_not_countable",
     "inventory.unit_concept_mismatch",
     "inventory.unit_conversion_inexact",
     "inventory.unit_not_a_variant",

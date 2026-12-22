@@ -13,7 +13,7 @@ notes: "A variant is retired, never deleted. There is no route back: the combina
 
 # POST /admin/inventory/units/{id}/retire — scenarios
 
-- **Auth:** admin · **Permission:** `inventory.config` (reachable only from `settings:manage`, #1033)
+- **Auth:** admin · **Permission:** `inventory.config` (reachable from `settings:manage` and from `inventory_config:manage`, #1033)
 - **Test:** `test/endpoint/admin/product-variants.test.ts`
 
 ## Retired, not deleted
@@ -34,7 +34,7 @@ its only unit would leave something published that nobody can buy without saying
 | --- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | --------- |
 | S1  | a product with two variants; the one in stock is retired, with a reason | 200 with `retiredAt`; gone from the units on sale, marked in the list; audited; the product reads `sold`; free again | happy     |
 | S2  | retired twice; edited after; a product's own unit                       | 409 each; a product with every variant retired is given no unit of its own                                           | conflict  |
-| S3  | no reason; no such unit; a guest; an admin without `settings:manage`    | 400; 404; 401; 403                                                                                                   | unauth    |
+| S3  | no reason; no such unit; a guest; an admin with neither `settings:manage` nor `inventory_config:manage`    | 400; 404; 401; 403                                                                                                   | unauth    |
 | S9  | 🔒 an operator of another organisation                                  | 404, and nothing is written                                                                                          | ownership |
 
 S9 sits in the file's closing block, which covers the three variant routes together.

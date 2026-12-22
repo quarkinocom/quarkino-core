@@ -12,7 +12,7 @@ notes: "Images hang off an option's value (colour = black), not off each variant
 
 # PUT /admin/inventory/products/{entryId}/option-images — scenarios
 
-- **Auth:** admin · **Permission:** `inventory.config` (reachable only from `settings:manage`, #1033)
+- **Auth:** admin · **Permission:** `inventory.config` (reachable from `settings:manage` and from `inventory_config:manage`, #1033)
 - **Test:** `test/endpoint/admin/product-option-images.test.ts`
 
 ## One value's images, replaced whole
@@ -42,7 +42,7 @@ kept once made, even emptied, so a removal never races a write that is filling i
 | S4  | an option a variant may not vary by; an undeclared one; a value outside the list             | 422 `inventory.option_not_declared` on `option`, twice; 422 on the option's own key; nothing written      | validation |
 | S5  | a document, a private image, another organisation's image, an unknown id                     | 422 `inventory.option_image_invalid` on `assetIds` each; the value keeps the images it had                | validation |
 | S6  | no `assetIds`; no `option`; an id twice; 21 ids; an undeclared property                      | 400 each                                                                                                  | validation |
-| S7  | an entry that is not a product; no such entry; a guest; an admin without `settings:manage`   | 404; 404; 401; 403; nothing written                                                                       | unauth     |
+| S7  | an entry that is not a product; no such entry; a guest; an admin with neither `settings:manage` nor `inventory_config:manage`   | 404; 404; 401; 403; nothing written                                                                       | unauth     |
 | S9  | 🔒 an operator of another organisation, with an image of their own                           | 404, and the product's images are unchanged                                                               | ownership  |
 | D1  | an image a value shows is deleted from the library, then forced                              | 409 with the row among its usages; forced 204, its attachment gone, the value shows the rest              | conflict   |
 
