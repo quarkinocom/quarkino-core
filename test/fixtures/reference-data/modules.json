@@ -242,7 +242,9 @@
         "effect.record_resolved"
       ],
       "fromKey": "inspected",
-      "guardKeys": [],
+      "guardKeys": [
+        "guard.rejection_reason_given"
+      ],
       "key": "reject_after_inspection",
       "label": "Reject after inspection",
       "postEffectKeys": [
@@ -260,7 +262,9 @@
         "effect.record_resolved"
       ],
       "fromKey": "raised",
-      "guardKeys": [],
+      "guardKeys": [
+        "guard.rejection_reason_given"
+      ],
       "key": "reject_from_raised",
       "label": "Reject the claim",
       "postEffectKeys": [
