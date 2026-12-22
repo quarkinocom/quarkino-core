@@ -1,4 +1,4 @@
-import { productCardSchema } from "./catalog-public.schemas.js";
+import { productCardSchema, productCurrencyQuerySchema } from "./catalog-public.schemas.js";
 import { publicEntrySchema } from "../content/content-public.schemas.js";
 import { paginationMetaProperties, paginationQueryProperties } from "../common.schemas.js";
 
@@ -13,6 +13,16 @@ export const pagingQuerySchema = {
   type: "object",
   additionalProperties: false,
   properties: { ...paginationQueryProperties },
+} as const;
+
+/** Paging, and the display currency the grid takes (F-456). */
+export const pagingWithCurrencyQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    ...paginationQueryProperties,
+    currency: productCurrencyQuerySchema.properties.currency,
+  },
 } as const;
 
 const imageSchema = {

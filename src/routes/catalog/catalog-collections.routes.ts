@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { setReaderCacheControl } from "../../utils/vary.js";
 import {
   getBrandBySlug,
   getBrands,
@@ -12,10 +13,12 @@ import {
   collectionDetailResponseSchema,
   collectionsListResponseSchema,
   pagingQuerySchema,
+  pagingWithCurrencyQuerySchema,
 } from "../../models/catalog/catalog-collections.schemas.js";
 import { errorRef } from "../../models/common.schemas.js";
 
 type Paging = { page?: number; pageSize?: number };
+type PagingWithCurrency = Paging & { currency?: string };
 
 /**
  * Public collection & brand pages. A collection/brand detail returns the
@@ -23,8 +26,13 @@ type Paging = { page?: number; pageSize?: number };
  * under `/catalog` alongside the products API; cacheable, no cookies.
  */
 export default function catalogCollectionRoutes(fastify: FastifyInstance) {
-  fastify.addHook("onSend", (_request, reply, payload, done) => {
-    reply.header("Cache-Control", "public, max-age=60");
+  // A card on a brand or collection page is priced for the reader (F-456): a
+  // signed-in buyer's answer holds their own price list and is never stored
+  // where the next visitor could be served it (F-057). A missing or invalid
+  // token is simply a guest.
+  fastify.addHook("onRequest", fastify.authenticateOptional);
+  fastify.addHook("onSend", (request, reply, payload, done) => {
+    setReaderCacheControl(reply, Boolean(request.authUserId), "public, max-age=60");
     done(null, payload);
   });
 
@@ -42,7 +50,7 @@ export default function catalogCollectionRoutes(fastify: FastifyInstance) {
     getCollections,
   );
 
-  fastify.get<{ Params: { slug: string }; Querystring: Paging }>(
+  fastify.get<{ Params: { slug: string }; Querystring: PagingWithCurrency }>(
     "/collections/:slug",
     {
       schema: {
@@ -50,7 +58,7 @@ export default function catalogCollectionRoutes(fastify: FastifyInstance) {
         summary: "Get a collection and its member products (paginated)",
         operationId: "getCatalogCollection",
         params: catalogSlugParamsSchema,
-        querystring: pagingQuerySchema,
+        querystring: pagingWithCurrencyQuerySchema,
         response: { 200: collectionDetailResponseSchema, 400: errorRef, 404: errorRef },
       },
     },
@@ -71,7 +79,7 @@ export default function catalogCollectionRoutes(fastify: FastifyInstance) {
     getBrands,
   );
 
-  fastify.get<{ Params: { slug: string }; Querystring: Paging }>(
+  fastify.get<{ Params: { slug: string }; Querystring: PagingWithCurrency }>(
     "/brands/:slug",
     {
       schema: {
@@ -79,7 +87,7 @@ export default function catalogCollectionRoutes(fastify: FastifyInstance) {
         summary: "Get a brand and its products (paginated)",
         operationId: "getCatalogBrand",
         params: catalogSlugParamsSchema,
-        querystring: pagingQuerySchema,
+        querystring: pagingWithCurrencyQuerySchema,
         response: { 200: brandDetailResponseSchema, 400: errorRef, 404: errorRef },
       },
     },
