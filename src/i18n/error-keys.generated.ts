@@ -48,6 +48,7 @@ export const ERROR_KEYS: readonly string[] = [
   "album.link_invalid",
   "album.link_network_bound",
   "album.link_required",
+  "album.link_revoked",
   "album.link_used",
   "album.not_found",
   "album.not_lead_gated",

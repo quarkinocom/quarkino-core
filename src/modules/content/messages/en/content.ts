@@ -162,6 +162,7 @@ export const enContent: Readonly<Record<string, string>> = {
   "album.link_invalid": "This download link is invalid.",
   "album.link_expired": "This download link has expired.",
   "album.link_used": "This download link has already been used.",
+  "album.link_revoked": "This download link has been withdrawn.",
   "album.link_network_bound": "This download link is bound to a different network.",
   "album.signin_required": "Sign in to download this file.",
   // ── reference integrity ────────────────────────────────────────────────

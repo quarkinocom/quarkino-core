@@ -277,6 +277,12 @@
       "codes": ["UNAUTHORIZED"]
     },
     {
+      "key": "album.link_revoked",
+      "unit": "content",
+      "statuses": [410],
+      "codes": ["GONE"]
+    },
+    {
       "key": "album.link_used",
       "unit": "content",
       "statuses": [410],

@@ -164,6 +164,7 @@ export const faContent: Readonly<Record<string, string>> = {
   "album.link_invalid": "این لینک دانلود نامعتبر است.",
   "album.link_expired": "این لینک دانلود منقضی شده است.",
   "album.link_used": "این لینک دانلود قبلاً استفاده شده است.",
+  "album.link_revoked": "این لینک دانلود پس گرفته شده است.",
   "album.link_network_bound": "این لینک دانلود به یک شبکهٔ دیگر گره خورده است.",
   "album.signin_required": "برای دانلود این فایل وارد شوید.",
   // ── reference integrity ────────────────────────────────────────────────
