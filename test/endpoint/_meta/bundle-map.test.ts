@@ -263,7 +263,6 @@ describe("M30 bundle map covers the whole surface", () => {
       // the token may do, and the tracking bundle beside it is about answering
       // nothing, which is the opposite promise.
       "T30.207",
-      "T30.208",
       // T30.211 (the real-time transports) left this list with M81 T81.4: the
       // probe and the operator's view made it six endpoints.
       // M81 T81.10: the purchase history. FOUR endpoints, one under the floor,
@@ -323,6 +322,8 @@ describe("M30 bundle map covers the whole surface", () => {
       "T30.226",
       // #1470 D10: the privacy requests list. One read-only endpoint, no sibling.
       "T30.227",
+      // #129: three reads by id, one per resource of three bundles that are full or beside it.
+      "T30.229",
       "T30.69",
       "T30.70",
       // M37 T37.1c: one polymorphic history route. Its scenario class is six

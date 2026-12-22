@@ -91,6 +91,8 @@ export default function adminReportRoutes(fastify: FastifyInstance) {
           401: errorRef,
           403: errorRef,
           404: errorRef,
+          // A window whose `from` is after `to` (#134).
+          422: errorRef,
         },
       },
     },
@@ -219,6 +221,8 @@ export default function adminReportRoutes(fastify: FastifyInstance) {
           401: errorRef,
           403: errorRef,
           404: errorRef,
+          // A window whose `from` is after `to` (#134).
+          422: errorRef,
         },
       },
     },
@@ -261,6 +265,8 @@ export default function adminReportRoutes(fastify: FastifyInstance) {
           403: errorRef,
           404: errorRef,
           409: errorRef,
+          // A `from` after `to` (#134).
+          422: errorRef,
           429: errorRef,
         },
       },
@@ -298,6 +304,8 @@ export default function adminReportRoutes(fastify: FastifyInstance) {
           401: errorRef,
           403: errorRef,
           404: errorRef,
+          // A window whose `from` is after `to` (#134).
+          422: errorRef,
         },
       },
     },

@@ -90,9 +90,21 @@ export const uploadPolicyTranslatable = defineTranslatable({
   fields: [{ field: "name", maxLength: 200 }, { field: "description" }],
 });
 
+/**
+ * An operator's label (#133): the KEY is what saved filters point at and never
+ * changes; the name is what the chip says, and is what a team working in more
+ * than one language reads. Written through the label service's rename, read by
+ * the label list and the labels on a record.
+ */
+export const labelTranslatable = defineTranslatable({
+  type: "label",
+  fields: [{ field: "name", maxLength: 200 }],
+});
+
 export const KERNEL_TRANSLATABLES = [
   profileFieldTranslatable,
   settingTranslatable,
   divisionTranslatable,
   uploadPolicyTranslatable,
+  labelTranslatable,
 ];

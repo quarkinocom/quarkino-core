@@ -28,6 +28,10 @@ import {
   updatePriceListBodySchema,
   userIdParamsSchema,
 } from "../../models/commerce/customer-group.schemas.js";
+import {
+  getAdminCustomerGroup,
+  getAdminPriceList,
+} from "../../controllers/commerce/admin-record-reads.controller.js";
 import { errorRef } from "../../models/common.schemas.js";
 import type { PageRequest } from "../../utils/pagination.js";
 import {
@@ -81,6 +85,24 @@ export default function adminCustomerGroupRoutes(fastify: FastifyInstance) {
       },
     },
     async (request, reply) => reply.code(200).send(await listCustomerGroupsForAdmin(request.query)),
+  );
+
+  fastify.get<{ Params: { id: string } }>(
+    "/groups/:id",
+    {
+      onRequest: settings_read,
+      schema: {
+        tags: [tag],
+        summary: "Get one customer group",
+        operationId: "getCustomerGroup",
+        "x-stability": "experimental",
+        description: "The item the list shows, with its `memberCount` (#129).",
+        security: sec,
+        params: groupIdParamsSchema,
+        response: { 200: customerGroupResponseSchema, 401: errorRef, 403: errorRef, 404: errorRef },
+      },
+    },
+    getAdminCustomerGroup,
   );
 
   fastify.post<{ Body: CustomerGroupBody }>(
@@ -209,6 +231,24 @@ export default function adminCustomerGroupRoutes(fastify: FastifyInstance) {
       },
     },
     async (request, reply) => reply.code(200).send(await listPriceListsForAdmin(request.query)),
+  );
+
+  fastify.get<{ Params: { id: string } }>(
+    "/price-lists/:id",
+    {
+      onRequest: settings_read,
+      schema: {
+        tags: [tag],
+        summary: "Get one price list",
+        operationId: "getPriceList",
+        "x-stability": "experimental",
+        description: "The item the list shows (#129).",
+        security: sec,
+        params: groupIdParamsSchema,
+        response: { 200: priceListResponseSchema, 401: errorRef, 403: errorRef, 404: errorRef },
+      },
+    },
+    getAdminPriceList,
   );
 
   fastify.post<{ Body: PriceListBody }>(

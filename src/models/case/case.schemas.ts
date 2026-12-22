@@ -319,6 +319,8 @@ export const adminCaseDetailSchema = {
     // detail now answers the way the list does, and `assignee` — the shared
     // actor, spread in from `adminCaseSummaryProps` above — is the identity.
     ownerEmail: { type: ["string", "null"] },
+    /** The applicant's account id, so the panel links to the person (#130). */
+    ownerUserId: { type: "string" },
     assigneeEmail: { type: ["string", "null"] },
   },
 } as const;
@@ -414,6 +416,17 @@ export const pendingCaseDocumentListSchema = {
 
 export const pendingCaseDocumentQuerySchema = {
   type: "object",
-  properties: { label: labelFilterQueryProperty, ...paginationQueryProperties },
+  properties: {
+    label: labelFilterQueryProperty,
+    status: {
+      type: "string",
+      enum: ["pending", "approved", "rejected", "any"],
+      default: "pending",
+      description:
+        "The review status to list; `any` lists every document. `pending` (the default) is the " +
+        "work queue, oldest first; any other value is newest first (#129).",
+    },
+    ...paginationQueryProperties,
+  },
   additionalProperties: false,
 } as const;

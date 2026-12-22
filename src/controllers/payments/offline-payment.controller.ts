@@ -86,22 +86,27 @@ export async function postConfirmTransaction(
   request: FastifyRequest<{ Params: { id: string } }>,
   reply: FastifyReply,
 ) {
-  const transaction = await confirmAtTheDesk(request.params.id, reviewerOf(request.adminUser!));
-  await recordAudit(
-    {
-      actorId: request.user.userId,
-      action: AuditAction.PaymentTransactionConfirmed,
-      targetType: AuditTargetType.PaymentTransaction,
-      targetId: transaction.id,
-      metadata: {
-        status: transaction.status,
-        relatedType: transaction.relatedType,
-        relatedId: transaction.relatedId,
-        amountMinor: transaction.amountMinor,
-      },
-    },
-    request.log,
+  const { transaction, changed } = await confirmAtTheDesk(
+    request.params.id,
+    reviewerOf(request.adminUser!),
   );
+  // Audited by the call that settled, never on a repeat or a lost race (F-531).
+  if (changed)
+    await recordAudit(
+      {
+        actorId: request.user.userId,
+        action: AuditAction.PaymentTransactionConfirmed,
+        targetType: AuditTargetType.PaymentTransaction,
+        targetId: transaction.id,
+        metadata: {
+          status: transaction.status,
+          relatedType: transaction.relatedType,
+          relatedId: transaction.relatedId,
+          amountMinor: transaction.amountMinor,
+        },
+      },
+      request.log,
+    );
   return reply.code(200).send({ transaction: { id: transaction.id, status: transaction.status } });
 }
 
@@ -110,29 +115,30 @@ export async function postRejectTransaction(
   request: FastifyRequest<{ Params: { id: string }; Body: { reason?: string | null } }>,
   reply: FastifyReply,
 ) {
-  const transaction = await rejectAtTheDesk(
+  const { transaction, changed } = await rejectAtTheDesk(
     request.params.id,
     reviewerOf(request.adminUser!),
     request.body?.reason ?? null,
   );
-  await recordAudit(
-    {
-      actorId: request.user.userId,
-      action: AuditAction.PaymentTransactionRejected,
-      targetType: AuditTargetType.PaymentTransaction,
-      targetId: transaction.id,
-      metadata: {
-        status: transaction.status,
-        relatedType: transaction.relatedType,
-        relatedId: transaction.relatedId,
-        // The REASON is recorded: "why was this customer's transfer refused" is
-        // the question asked of a rejection months later. The row keeps it in
-        // its own `reason` as well.
-        reason: request.body?.reason ?? null,
+  if (changed)
+    await recordAudit(
+      {
+        actorId: request.user.userId,
+        action: AuditAction.PaymentTransactionRejected,
+        targetType: AuditTargetType.PaymentTransaction,
+        targetId: transaction.id,
+        metadata: {
+          status: transaction.status,
+          relatedType: transaction.relatedType,
+          relatedId: transaction.relatedId,
+          // The REASON is recorded: "why was this customer's transfer refused" is
+          // the question asked of a rejection months later. The row keeps it in
+          // its own `reason` as well.
+          reason: request.body?.reason ?? null,
+        },
       },
-    },
-    request.log,
-  );
+      request.log,
+    );
   return reply.code(200).send({ transaction: { id: transaction.id, status: transaction.status } });
 }
 

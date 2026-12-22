@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1466 keys.
+1468 keys.
 
-## kernel (656)
+## kernel (659)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -444,6 +444,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `report.unknown_filter`                              | 400      | `BAD_REQUEST`                             |
 | `report.unknown_report`                              | 404      | `NOT_FOUND`                               |
 | `report.window_date_invalid`                         | 400      | `BAD_REQUEST`                             |
+| `report.window_reversed`                             | 422      | `VALIDATION_FAILED`                       |
 | `report_schedule.anomaly_band_empty`                 | 400      | `BAD_REQUEST`                             |
 | `report_schedule.anomaly_band_invalid`               | 400      | `BAD_REQUEST`                             |
 | `report_schedule.anomaly_not_supported`              | 400      | `BAD_REQUEST`                             |
@@ -457,6 +458,8 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `report_schedule.not_found`                          | 404      | `NOT_FOUND`                               |
 | `report_schedule.recipient_not_permitted`            | 400      | `BAD_REQUEST`                             |
 | `report_schedule.unsupported_granularity`            | 400, 404 | `BAD_REQUEST`, `NOT_FOUND`                |
+| `retention.purge_is_the_instances`                   | 403      | `FORBIDDEN`                               |
+| `retention.purge_running`                            | 409      | `CONFLICT`                                |
 | `role.assignment_not_found`                          | 404      | `NOT_FOUND`                               |
 | `role.cannot_act_on_role_at_or_above_your_level`     | 403      | `FORBIDDEN`                               |
 | `role.cannot_grant_capability_you_lack`              | 403      | `FORBIDDEN`                               |
@@ -491,7 +494,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `security.webauthn_challenge_used`                   | 400      | `BAD_REQUEST`                             |
 | `security.webauthn_credential_not_found`             | 404      | `NOT_FOUND`                               |
 | `security.webauthn_no_passkeys`                      | 400      | `BAD_REQUEST`                             |
-| `security.webauthn_verification_failed`              | 401      | `UNAUTHORIZED`                            |
+| `security.webauthn_verification_failed`              | 400, 401 | `BAD_REQUEST`, `UNAUTHORIZED`             |
 | `security.webauthn_verify_failed`                    | 400      | `BAD_REQUEST`                             |
 | `service_client.address_invalid`                     | 422      | `VALIDATION_FAILED`                       |
 | `service_client.expiry_in_past`                      | 422      | `VALIDATION_FAILED`                       |
@@ -680,7 +683,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `chat_bots.webhook.not_configured`     | 409    | `CONFLICT`    |
 | `chat_bots.webhook.refused`            | 409    | `CONFLICT`    |
 
-## commerce (334)
+## commerce (330)
 
 | Key                                         | Status        | Code                                                     |
 | ------------------------------------------- | ------------- | -------------------------------------------------------- |
@@ -730,7 +733,6 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `claim.item_not_found`                      | 404           | `NOT_FOUND`                                              |
 | `claim.item_undecided`                      | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
 | `claim.line_not_on_order`                   | 404           | `NOT_FOUND`                                              |
-| `claim.move_rejection_reason_required`      | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
 | `claim.no_initial_state`                    | 404           | `NOT_FOUND`                                              |
 | `claim.not_delivered`                       | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
 | `claim.not_eligible`                        | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
@@ -805,6 +807,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `inventory.item_not_found`                  | 404           | `NOT_FOUND`                                              |
 | `inventory.item_not_holdable`               | 409           | `CONFLICT`                                               |
 | `inventory.item_state_unchanged`            | 409           | `CONFLICT`                                               |
+| `inventory.location_not_found`              | 404           | `NOT_FOUND`                                              |
 | `inventory.movement_not_found`              | 404           | `NOT_FOUND`                                              |
 | `inventory.no_default_location`             | 409           | `CONFLICT`                                               |
 | `inventory.option_image_invalid`            | 422           | `VALIDATION_FAILED`                                      |
@@ -1002,20 +1005,16 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `shipping.window_invalid`                   | 422           | `VALIDATION_FAILED`                                      |
 | `shipping.zone_not_found`                   | 404           | `NOT_FOUND`                                              |
 | `tax.class_exists`                          | 409           | `CONFLICT`                                               |
-| `tax.class_filter_unknown`                  | 422           | `VALIDATION_FAILED`                                      |
 | `tax.class_not_found`                       | 404           | `NOT_FOUND`                                              |
 | `tax.class_still_charges`                   | 409           | `CONFLICT`                                               |
 | `tax.default_class_required`                | 409           | `CONFLICT`                                               |
-| `tax.default_zone_changed`                  | 409           | `CONFLICT`                                               |
 | `tax.default_zone_required`                 | 409           | `CONFLICT`                                               |
-| `tax.exemption_needs_confirm_capability`    | 403           | `FORBIDDEN`                                              |
 | `tax.no_default_class`                      | 404           | `NOT_FOUND`                                              |
 | `tax.rate_not_found`                        | 404           | `NOT_FOUND`                                              |
 | `tax.rate_overlap`                          | 409           | `CONFLICT`                                               |
 | `tax.rates_are_the_instances`               | 403           | `FORBIDDEN`                                              |
 | `tax.still_referenced`                      | 409           | `CONFLICT`                                               |
 | `tax.zone_exists`                           | 409           | `CONFLICT`                                               |
-| `tax.zone_filter_unknown`                   | 422           | `VALIDATION_FAILED`                                      |
 | `tax.zone_not_found`                        | 404           | `NOT_FOUND`                                              |
 | `tax.zones_are_the_instances`               | 403           | `FORBIDDEN`                                              |
 
@@ -1429,7 +1428,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `ugc.you_have_already_reviewed_this`            | 409      | `CONFLICT`                |
 | `ugc.you_must_be_signed_in_to`                  | 401      | `UNAUTHORIZED`            |
 
-## payments (28)
+## payments (29)
 
 | Key                                      | Status        | Code                                                    |
 | ---------------------------------------- | ------------- | ------------------------------------------------------- |
@@ -1439,6 +1438,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `payment.not_claimable`                  | 409           | `CONFLICT`                                              |
 | `payment.not_confirmable`                | 409           | `CONFLICT`                                              |
 | `payment.not_rejectable`                 | 409           | `CONFLICT`                                              |
+| `payment.offline_provider_mismatch`      | 422           | `VALIDATION_FAILED`                                     |
 | `payment.outgoing_not_confirmable`       | 409           | `CONFLICT`                                              |
 | `payment.provider_unknown`               | 404, 422, 503 | `NOT_FOUND`, `SERVICE_UNAVAILABLE`, `VALIDATION_FAILED` |
 | `payment.receipt_asset_not_found`        | 422           | `VALIDATION_FAILED`                                     |
@@ -1462,7 +1462,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `payments.receipt_not_found`             | 404           | `NOT_FOUND`                                             |
 | `payments.reject_reason_required`        | 422           | `VALIDATION_FAILED`                                     |
 
-## wallet (43)
+## wallet (45)
 
 | Key                                   | Status   | Code                            |
 | ------------------------------------- | -------- | ------------------------------- |
@@ -1472,6 +1472,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `wallet.charge_in_progress`           | 409      | `CONFLICT`                      |
 | `wallet.charge_not_found`             | 404      | `NOT_FOUND`                     |
 | `wallet.charge_timed_out`             | 503      | `SERVICE_UNAVAILABLE`           |
+| `wallet.code_taken_other_currency`    | 409      | `CONFLICT`                      |
 | `wallet.currency_mismatch`            | 409, 422 | `CONFLICT`, `VALIDATION_FAILED` |
 | `wallet.deposit_amount_unavailable`   | 422      | `VALIDATION_FAILED`             |
 | `wallet.deposit_choose_one`           | 400      | `BAD_REQUEST`                   |
@@ -1483,6 +1484,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `wallet.frozen`                       | 409, 422 | `CONFLICT`, `VALIDATION_FAILED` |
 | `wallet.hold_not_active`              | 409      | `CONFLICT`                      |
 | `wallet.hold_not_found`               | 404      | `NOT_FOUND`                     |
+| `wallet.idempotency_key_mismatch`     | 422      | `VALIDATION_FAILED`             |
 | `wallet.idempotency_key_required`     | 400      | `BAD_REQUEST`                   |
 | `wallet.idempotency_mismatch`         | 409      | `CONFLICT`                      |
 | `wallet.insufficient_funds`           | 409      | `CONFLICT`                      |

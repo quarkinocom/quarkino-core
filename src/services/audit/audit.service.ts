@@ -703,6 +703,10 @@ export const AuditAction = {
   UserSecondFactorRemove: "user.second_factor_remove",
   /** An operator deleted a remark with the answers under it: how many, never the words. */
   RemarkDelete: "remark.delete",
+  /** An operator ran every registered purge now (#134): how many rows went, per job in the metadata. */
+  RetentionPurgeNow: "retention.purge_now",
+  /** An operator moved a unit's stock from one location to another (#132): both ends and the quantity. */
+  StockTransfer: "stock.transfer",
   /** A claim moved from one state to another: who moved it, the two states, and the note given (F-520). */
   ClaimMoved: "claim.moved",
 } as const;

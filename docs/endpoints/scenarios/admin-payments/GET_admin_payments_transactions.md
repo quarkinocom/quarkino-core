@@ -27,6 +27,14 @@ None of that is repeated. The one thing this file adds is the credential walk, b
 list surfaces and a transaction row carries a provider key that a careless join could widen into the
 method's credentials.
 
+## One order's payments (#131)
+
+`orderId` lists the payments of one order (the kind `order` with that id), and `relatedId`, with `kind`,
+those of any payable, so an order's page can show its own ledger. An id nothing paid for lists nothing.
+Both ride the existing index on `(relatedType, relatedId)`, and neither widens what the caller may see:
+the kinds hidden from a holder of `payments:review` alone are still left out. The test is the ledger
+group of `test/endpoint/admin/payments.test.ts`.
+
 ## Scenarios
 
 | #   | Class  | Scenario                              | Expect                                      |

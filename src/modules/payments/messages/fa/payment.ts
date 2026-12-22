@@ -11,6 +11,8 @@ export const faPayment: Readonly<Record<string, string>> = {
   "payment.transaction_not_found": "رکورد پرداخت یافت نشد.",
   // Payment methods / paths (T29.25).
   "payment.method_not_found": "روش پرداخت یافت نشد.",
+  "payment.offline_provider_mismatch":
+    "نشانهٔ «آفلاین» این روش با درگاهش نمی‌خواند: فقط درگاه آفلاین آفلاین است.",
   "payment.method_key_exists": "روش پرداختی با این کلید از قبل وجود دارد.",
   // Offline / manual payments (T29.25(b)).
   "payment.method_not_offline": "این روش پرداخت یک مسیر پرداخت آفلاین نیست.",

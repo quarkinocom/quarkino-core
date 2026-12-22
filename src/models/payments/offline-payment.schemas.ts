@@ -71,6 +71,10 @@ export const adminTransactionListQuerySchema = {
     // The payable kind (M81 T81.8): what `relatedType` holds, by its name.
     kind: { type: "string", maxLength: 64 },
     opsFlag: { type: "string", maxLength: 64 },
+    // What the payment paid for (#131): the id of the thing, with `kind` naming its type.
+    relatedId: { type: "string", maxLength: 64 },
+    // The payments of one order (#131): `relatedId` with the kind `order`.
+    orderId: { type: "string", maxLength: 64 },
     amountMin: { type: "integer", minimum: 0 },
     amountMax: { type: "integer", minimum: 0 },
     ...transactionListContract.queryProperties,

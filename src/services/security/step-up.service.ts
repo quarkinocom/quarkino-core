@@ -10,6 +10,12 @@ import { verifyTotp } from "../../lib/security/totp.js";
 import { hashRecoveryCode } from "../../lib/security/recovery-codes.js";
 import { verifyPassword } from "../../utils/password.js";
 import { getStepUpMaxAgeMinutes } from "../settings/security-settings.js";
+import {
+  beginWebAuthnAuthentication,
+  verifyWebAuthnAssertion,
+  type AuthenticationOptionsResult,
+} from "./webauthn.service.js";
+import type { AuthenticationResponseJSON } from "@simplewebauthn/server";
 import { userRequiresSecondFactor } from "./two-factor-login.service.js";
 import { BadRequestError, UnauthorizedError } from "../../utils/app-error.js";
 
@@ -54,11 +60,25 @@ export function verifyStepUpToken(
 export interface StepUpInput {
   code?: string;
   password?: string;
+  /** A passkey assertion, with the token `beginStepUpWebAuthn` returned. */
+  webauthn?: { authToken: string; response: AuthenticationResponseJSON };
+}
+
+/**
+ * The assertion challenge for a step-up with a passkey. The same options and
+ * challenge token the sign-in's second step uses; the assertion is verified
+ * and its challenge spent by `verifyWebAuthnAssertion`.
+ */
+export async function beginStepUpWebAuthn(
+  fastify: FastifyInstance,
+  userId: string,
+): Promise<AuthenticationOptionsResult> {
+  return beginWebAuthnAuthentication(fastify, userId);
 }
 
 /**
  * Re-verify the acting user and mint a fresh step-up token. A 2FA-enrolled user
- * must present a TOTP or recovery code (a password alone is not enough); a
+ * must present a TOTP or recovery code, or a passkey assertion (a password alone is not enough); a
  * non-2FA admin proves their password. A failed attempt is recorded.
  */
 export async function performStepUp(
@@ -83,6 +103,24 @@ export async function performStepUp(
       ? new BadRequestError({ messageKey: "security.code_invalid" })
       : new BadRequestError({ messageKey: "security.password_incorrect" }),
   );
+
+  if (input.webauthn) {
+    // The phishing-resistant proof: counted and limited like any other.
+    try {
+      await verifyWebAuthnAssertion(fastify, {
+        authToken: input.webauthn.authToken,
+        response: input.webauthn.response,
+        expectedUserId: user.id,
+      });
+    } catch {
+      throw await proof.failed(
+        "twofa_failed",
+        "webauthn",
+        () => new BadRequestError({ messageKey: "security.webauthn_verification_failed" }),
+      );
+    }
+    return mintStepUpToken(fastify, userId);
+  }
 
   if (requiresSecond) {
     // A second factor is required — password alone is never sufficient here.

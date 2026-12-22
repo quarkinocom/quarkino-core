@@ -1670,6 +1670,10 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     // M79 T79.4: an operator's movement for one unit, after the route's own
     // `whereForOrg` read of that unit.
     "src/services/inventory/stock-adjust.service.ts",
+    // #132: a transfer between two locations of one unit, after the route's own
+    // `whereForOrg` read of that unit and a check that both locations are its
+    // organisation's.
+    "src/services/inventory/stock-transfer.service.ts",
     "src/services/inventory/stocktake.service.ts",
     "src/services/order/claim/effects.ts",
   ],

@@ -72,6 +72,8 @@ export const enInventory: Readonly<Record<string, string>> = {
     "Movements already give this reason, so it cannot be deleted. Deactivate it instead.",
   "inventory.reason_system_required":
     "This reason is one the system writes; it can be renamed but not removed.",
+  "inventory.transfer_same_location": "A transfer needs two different locations.",
+  "inventory.location_not_found": "That stock location does not exist in this organisation.",
   "inventory.no_default_location": "This organisation has no default stock location.",
   // --- serial-tracked items (T38.2a, T38.2b) --------------------------------
   "inventory.item_not_found": "That item does not exist.",

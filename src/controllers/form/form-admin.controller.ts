@@ -6,6 +6,7 @@ import {
   editField,
   editForm,
   getField,
+  listFormsUsingField,
   getForm,
   listAllForms,
   listFields,
@@ -45,6 +46,15 @@ export async function getFieldById(
   reply: FastifyReply,
 ) {
   return reply.code(200).send({ field: await getField(request.params.id) });
+}
+
+export async function getFieldForms(
+  request: FastifyRequest<{ Params: { id: string } }>,
+  reply: FastifyReply,
+) {
+  return reply
+    .code(200)
+    .send(await listFormsUsingField(request.params.id, request.adminUser!.organization.id));
 }
 
 export async function patchField(

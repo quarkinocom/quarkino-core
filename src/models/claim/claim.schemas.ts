@@ -57,6 +57,10 @@ export const claimSchema = {
     receivedAt: { type: ["string", "null"], format: "date-time" },
     resolvedAt: { type: ["string", "null"], format: "date-time" },
     refundedMinor: { type: "integer" },
+    /** The order's currency, which every amount of the claim is in (#130). */
+    currency: { type: "string" },
+    /** The customer's account id; null for a guest's claim (#130). */
+    customerUserId: { type: ["string", "null"] },
     /**
      * The evidence the customer cited when they raised it (#1022).
      *

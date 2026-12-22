@@ -1,5 +1,10 @@
 import { Prisma } from "../../generated/prisma/client.js";
-import { BadRequestError, ForbiddenError, NotFoundError } from "../../utils/app-error.js";
+import {
+  BadRequestError,
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+} from "../../utils/app-error.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
 import { scopedQuery, type ScopedQuery } from "../authz/scope.js";
 import { holdsReportPermission } from "./permission.js";
@@ -164,6 +169,15 @@ export function resolveWindow(
   const fromDay =
     suppliedDay(input.from, "from", input.windowCalendar, timeZone) ??
     isoDay(new Date(dayStartUtc(toDay) - (def.defaultRangeDays - 1) * MS_PER_DAY));
+  // Both ends are Gregorian ISO days by now, so a string compare is the
+  // chronological one. A reversed window used to be an empty 200 that looked
+  // like a quiet period (#134).
+  if (fromDay > toDay) {
+    throw new ValidationError(
+      { from: "report.window_reversed" },
+      { messageKey: "report.window_reversed", params: { from: fromDay, to: toDay } },
+    );
+  }
   const { from, to } = windowBounds(fromDay, toDay, timeZone);
   return { fromDay, toDay, from, to };
 }

@@ -3,7 +3,9 @@ import {
   deleteLabelAssignment,
   deleteLabelById,
   getLabelOperators,
+  getLabelsOnRecord,
   getLabels,
+  patchLabel,
   postLabel,
   putLabelAssignment,
   putLabelOperators,
@@ -13,6 +15,8 @@ import {
   labelAssignParamsSchema,
   labelIdParamsSchema,
   labelListQuerySchema,
+  labelOnRecordParamsSchema,
+  updateLabelBodySchema,
   labelListResponseSchema,
   labelOperatorsBodySchema,
   labelOperatorsResponseSchema,
@@ -79,6 +83,68 @@ export default function adminLabelRoutes(fastify: FastifyInstance) {
       },
     },
     postLabel,
+  );
+
+  fastify.patch<{
+    Params: { id: string };
+    Body: { name?: string; translations?: Record<string, { name: string }> };
+  }>(
+    "/:id",
+    {
+      schema: {
+        tags: ["admin-labels"],
+        summary: "Rename a label, and name it in other languages",
+        operationId: "updateLabel",
+        "x-stability": "experimental",
+        description:
+          "The name and its translations (locale → name) and nothing else: the key never " +
+          "changes, so saved filters keep working. Every language must be enabled; a refused " +
+          "one leaves the name as it was. Recorded in the audit log with the name before and after.",
+        security: [{ cookieAuth: [] }],
+        params: labelIdParamsSchema,
+        body: updateLabelBodySchema,
+        response: {
+          200: labelResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+          422: errorRef,
+        },
+      },
+    },
+    patchLabel,
+  );
+
+  /**
+   * The labels on one record (#133). A static `records` first segment, so it can
+   * be read as neither `/:id/operators` nor `/:key/on/...`.
+   */
+  fastify.get<{ Params: { ownerType: string; ownerId: string } }>(
+    "/records/:ownerType/:ownerId",
+    {
+      schema: {
+        tags: ["admin-labels"],
+        summary: "The labels on one record",
+        operationId: "listLabelsOnRecord",
+        "x-stability": "experimental",
+        description:
+          "Every label on the record, with its name in the caller's language and whether the " +
+          "caller may apply it (`canApply`): a label kept for other operators is shown, flagged. " +
+          "Behind the same gate as putting a label on: the desk's own capability, and a record " +
+          "the caller's organisation reaches.",
+        security: [{ cookieAuth: [] }],
+        params: labelOnRecordParamsSchema,
+        response: {
+          200: labelsOnRecordResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+        },
+      },
+    },
+    getLabelsOnRecord,
   );
 
   fastify.delete<{ Params: { id: string } }>(

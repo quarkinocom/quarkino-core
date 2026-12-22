@@ -229,6 +229,13 @@ export async function listCampaignsForAdmin(query: ListQueryInput = {}) {
   return { campaigns: rows.map(toDTO), ...pageMeta(total, page) };
 }
 
+/** One campaign, as the list shows it (#129): a link to a sale always opens. */
+export async function getCampaignForAdmin(id: string): Promise<CampaignDTO> {
+  const row = await findCampaignById(id);
+  if (!row) throw new NotFoundError({ messageKey: "campaign.not_found" });
+  return toDTO(row);
+}
+
 export async function createCampaignForAdmin(body: CampaignBody): Promise<CampaignDTO> {
   const key = body.key.trim().toLowerCase();
   if (!KEY_RE.test(key)) throw new ValidationError({ key: "campaign.invalid_key" });

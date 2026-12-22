@@ -1992,6 +1992,14 @@
       "kind": "written_off",
       "name": "Stolen",
       "sortOrder": 9
+    },
+    "transfer": {
+      "isActive": true,
+      "isSystem": true,
+      "key": "transfer",
+      "kind": "adjustment",
+      "name": "Transfer between locations",
+      "sortOrder": 13
     }
   },
   "taxClasses": {

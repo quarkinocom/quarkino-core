@@ -194,13 +194,16 @@ export async function recordOrderPayment(
   // already subtracts store credit and everything received so far — so this
   // stays correct once deposits exist rather than needing a second rule.
   const owed = payableCentsOf(order);
+  // Nothing owed is asked BEFORE "more than owed" (F-639): with nothing owed
+  // every amount is more than owed, so the order-level answer could never be
+  // reached and a paid order was told its amount was too large.
+  if (owed === 0) throw new ConflictError({ messageKey: "checkout.order_not_payable" });
   if (input.amountCents > owed) {
     throw new ValidationError(
       { amountCents: "order_desk.payment_exceeds_owed" },
       { messageKey: "order_desk.payment_exceeds_owed", params: { owed } },
     );
   }
-  if (owed === 0) throw new ConflictError({ messageKey: "checkout.order_not_payable" });
 
   // 🔒 If this payment SETTLES the order, ask now whether the operator may make
   // the move it will drive (#987) — before the ledger row exists. A refusal

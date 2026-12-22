@@ -1040,6 +1040,7 @@ No entries yet.
 | `setting`            | kernel     |
 | `division`           | kernel     |
 | `uploadPolicy`       | kernel     |
+| `label`              | kernel     |
 | `contentField`       | content    |
 | `contentType`        | content    |
 | `taxonomy`           | content    |
@@ -1439,7 +1440,8 @@ No entries yet.
 | `glossary_term.import`                 | kernel |
 | `user.second_factor_remove`            | kernel |
 | `remark.delete`                        | kernel |
-| `claim.moved`                          | kernel |
+| `retention.purge_now`                  | kernel |
+| `stock.transfer`                       | kernel |
 
 ## `clientScopes`
 
@@ -1701,7 +1703,6 @@ No entries yet.
 | ------------------------------- | -------- |
 | `guard.every_item_decided`      | commerce |
 | `guard.customer_confirmed`      | commerce |
-| `guard.rejection_reason_given`  | commerce |
 | `pre.refund_claim`              | commerce |
 | `effect.restock_accepted`       | commerce |
 | `effect.issue_credit_note`      | commerce |

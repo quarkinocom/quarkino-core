@@ -11,6 +11,8 @@ notes: "The list contract — sort allow-list, date ranges, paging — is alread
 
 # GET /admin/orders/ — the queue
 
+**The customer filter (F-517).** `?ownerId=` is the customer an order belongs to, and asking for one customer's orders ("everything this customer bought") needs only the right to list orders: it narrows what the operator may already see. `?createdBy=` is the operator who keyed the order in, and naming anybody but yourself there still needs `supervision.list`. A draft records its author when it is opened (F-515), so `?status=draft&createdBy=<me>` is "my open drafts"; each row carries `expiresAt`.
+
 **Labels (F-230).** `?label=<key>` keeps only the records carrying that label, inside what the operator could already see; a label that does not exist, or is kept for other operators, matches nothing.
 
 - **Tier:** 3 · **Auth:** admin (`orders.list`)

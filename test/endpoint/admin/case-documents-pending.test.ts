@@ -110,4 +110,42 @@ describe("GET /admin/cases/documents — F-246: the documents waiting for review
       401,
     );
   });
+
+  it("🔴 #129: filters by review status, newest first, and `any` lists every document", async () => {
+    const operator = await asAdminWithCapability(app, ["cases:manage"]);
+    const first = await aCaseWithDocument(ROOT_ORGANIZATION_ID, `a-${unique()}@x.test`, "approved");
+    await new Promise((r) => setTimeout(r, 5));
+    const second = await aCaseWithDocument(
+      ROOT_ORGANIZATION_ID,
+      `b-${unique()}@x.test`,
+      "approved",
+    );
+    await aCaseWithDocument(ROOT_ORGANIZATION_ID, `c-${unique()}@x.test`, "rejected");
+    await aCaseWithDocument(ROOT_ORGANIZATION_ID, `d-${unique()}@x.test`, "pending");
+    const ask = async (query: string) =>
+      (
+        await app.inject({
+          method: "GET",
+          url: `/admin/cases/documents${query}`,
+          headers: { cookie: operator.cookie },
+        })
+      ).json();
+
+    const approved = await ask("?status=approved");
+    expect(approved.total).toBe(2);
+    expect(approved.items.map((i: { id: string }) => i.id)).toEqual([
+      second.document.id,
+      first.document.id,
+    ]);
+    expect((await ask("?status=rejected")).total).toBe(1);
+    expect((await ask("?status=any")).total).toBe(4);
+    // Unchanged: no status is the queue of what waits.
+    expect((await ask("")).total).toBe(1);
+    const refused = await app.inject({
+      method: "GET",
+      url: "/admin/cases/documents?status=bogus",
+      headers: { cookie: operator.cookie },
+    });
+    expect(refused.statusCode).toBe(400);
+  });
 });

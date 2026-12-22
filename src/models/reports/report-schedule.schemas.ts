@@ -213,6 +213,21 @@ const scheduleSchema = {
     // to answer.
     createdBy: actorSchema,
     lastRunAt: { type: ["string", "null"] },
+    // How the newest finished firing went (#134), or null before the first.
+    // `lastRunAt` only moves when something was sent; this also shows a firing
+    // that was skipped or failed, which is the one an operator needs to see.
+    lastRun: {
+      type: ["object", "null"],
+      additionalProperties: false,
+      properties: {
+        status: { type: "string" },
+        finishedAt: { type: "string" },
+        errorKey: { type: ["string", "null"] },
+        reason: { type: ["string", "null"] },
+        delivered: { type: "integer" },
+        refused: { type: "integer" },
+      },
+    },
     nextRunAt: { type: "string" },
     recipients: {
       type: "array",

@@ -84,6 +84,8 @@ const CONFIG_FIELDS: readonly ChannelConfigField[] = [
     labelKey: "notification.config.sms_price_per_message_minor",
     type: "number",
     required: false,
+    // Minor units of the stated currency: a price is not negative.
+    min: 0,
   },
   {
     name: "currencyCode",

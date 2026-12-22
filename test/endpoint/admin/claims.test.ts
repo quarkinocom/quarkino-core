@@ -410,6 +410,19 @@ describe("GET /admin/claims/{id} — one return and every reason recorded about 
     expect(items.every((item) => item.lineGrossMinor === 122_00)).toBe(true);
   });
 
+  it("🔴 #130: carries the order's currency and the customer's account id", async () => {
+    const operator = await operatorActor();
+    const { claim, order, customer } = await aClaim();
+    await prisma.order.update({ where: { id: order.id }, data: { currency: "USD" } });
+
+    const body = (await get(operator.cookie, `/admin/claims/${claim.id}`)).json().claim;
+    expect(body.currency).toBe("USD");
+    expect(body.customerUserId).toBe(customer.id);
+    // The queue's rows say the same.
+    const queued = (await get(operator.cookie, "/admin/claims/")).json().claims[0];
+    expect(queued).toMatchObject({ currency: "USD", customerUserId: customer.id });
+  });
+
   it("🔴 keeps the customer's words, the inspector's finding and the rejection apart through finalisation", async () => {
     const operator = await operatorActor();
     const { claim, items } = await aClaim({ lineCount: 1, cardless: true });

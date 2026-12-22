@@ -99,10 +99,16 @@ export default function adminWalletRoutes(fastify: FastifyInstance) {
         body: adminWalletCreateBodySchema,
         response: {
           201: walletSingleResponseSchema,
+          // The owner already has a wallet under that code, in that currency: it is
+          // answered as it is, and nothing was created (F-534).
+          200: walletSingleResponseSchema,
           400: errorRef,
           401: errorRef,
           403: errorRef,
+          // An `ownerUserId` that is nobody (F-535).
           404: errorRef,
+          // The code is taken by a wallet of another currency (F-534).
+          409: errorRef,
           // A `currencyCode` the instance does not hold (#859).
           422: errorRef,
         },
@@ -183,7 +189,9 @@ export default function adminWalletRoutes(fastify: FastifyInstance) {
   }>(
     "/:id/adjust",
     {
-      onRequest: can_adjust,
+      onRequest: [fastify.authenticateAdmin, can_adjust],
+      // A repeat after a lost answer was applied twice (#132).
+      config: { idempotency: { required: false } },
       schema: {
         tags: ["admin"],
         summary: "Credit or debit a wallet (reason required, audited)",

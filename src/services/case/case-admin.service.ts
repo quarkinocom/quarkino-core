@@ -141,6 +141,7 @@ export async function getCaseForAdminView(id: string, reach: OrgReach) {
     typeKey: type?.key ?? null,
     entryTitle: entry[0]?.title ?? null,
     ownerEmail: owner?.email ?? null,
+    ownerUserId: row.userId,
     assigneeEmail: assignee?.email ?? null,
     statuses: config?.statuses ?? [],
     // AC5 — ONE predicate, two readers. An operator looking at a case can see
@@ -309,8 +310,9 @@ export async function listPendingDocumentsForAdminView(
   organizationId: string,
   page: { skip: number; take: number },
   ids?: readonly string[],
+  status?: "pending" | "approved" | "rejected" | "any",
 ) {
-  const { rows, total } = await listPendingDocumentsPage(organizationId, page, ids);
+  const { rows, total } = await listPendingDocumentsPage(organizationId, page, ids, status);
   return {
     total,
     items: rows.map((row) => ({

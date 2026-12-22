@@ -47,6 +47,13 @@ const REQUEST_SCHEMA = /(?:Body|Query|Querystring|Params)\w*Schema$/;
  * an exemption from a MISCLASSIFICATION belongs in `NOT_A_LIST` instead.
  */
 const EXEMPT: Readonly<Record<string, string>> = {
+  // #135: the forms that carry one question, bounded at 200 with the real `total`
+  // beside them; read whole, before the question is changed or deleted.
+  fieldUsageResponseSchema:
+    "the forms of one organisation that carry one question, bounded at 200 with the real total; read whole before a change",
+  // #135: the providers the code registers, by channel kind: a closed set.
+  providerCatalogueResponseSchema:
+    "the notification providers the registry holds, bounded by the build and not by data, and read whole by the form",
   // #14 (F-226, F-261): the instance's model vendors, and what their answers cost.
   automationProviderSchema:
     "one configured vendor with the names of its credential fields; not a list view",
@@ -55,6 +62,10 @@ const EXEMPT: Readonly<Record<string, string>> = {
   suggestionQualityResponseSchema: "one row per declared assist action, a closed set in the code",
   // #10 (F-117): one draft order, with the codes this request took off it.
   // `couponsDropped` is bounded by the codes one order may carry.
+  // #10 (F-516): one order with the moves the reader may make from its state, a
+  // handful the workflow defines; not a list view.
+  adminOrderDetailResponseSchema:
+    "one order with the workflow moves its reader may make from its state, a handful the workflow defines; not a list view",
   draftOrderResponseSchema:
     "one draft order with the codes the request took off it, bounded by the codes an order may carry; not a list view",
   // #94: what a shipping form is built from. Both arrays are what the registries

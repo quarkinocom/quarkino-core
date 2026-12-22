@@ -1,0 +1,20 @@
+meta {
+  name: The scheduled reminders, and whether each is on
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/admin/notifications/reminders/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/notifications/reminders/
+  Tier: authenticated-read · Auth: admin
+}

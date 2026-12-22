@@ -2,6 +2,7 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import type { FormFieldType } from "../../generated/prisma/enums.js";
 import {
   countAssignmentsForField,
+  findFormsUsingField,
   createFieldDefinition,
   deleteFieldDefinition,
   findFieldDefinitionById,
@@ -169,6 +170,33 @@ export async function getField(id: string): Promise<FormFieldDefinitionDTO> {
     throw new NotFoundError({ messageKey: "form.field_not_found" });
   }
   return toFieldDefinitionDTO(field);
+}
+
+/** How many forms one answer of {@link listFormsUsingField} names at most. */
+export const FIELD_USAGE_LIMIT = 200;
+
+/**
+ * Which forms of this organisation carry a question (#135), asked before the
+ * question is changed or deleted. The question is the instance's, the forms are
+ * the organisation's: a company's operator reads its own forms and not another
+ * company's, so a shared question does not tell one tenant what another built.
+ */
+export async function listFormsUsingField(id: string, organizationId: string) {
+  if (!(await findFieldDefinitionById(id))) {
+    throw new NotFoundError({ messageKey: "form.field_not_found" });
+  }
+  const { rows, total } = await findFormsUsingField(id, organizationId, FIELD_USAGE_LIMIT);
+  return {
+    forms: rows.map((row) => ({
+      id: row.form.id,
+      slug: row.form.slug,
+      title: row.form.title,
+      status: row.form.status,
+      required: row.required,
+      sortOrder: row.sortOrder,
+    })),
+    total,
+  };
 }
 
 export async function createField(

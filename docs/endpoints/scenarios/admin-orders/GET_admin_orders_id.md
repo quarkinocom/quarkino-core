@@ -11,6 +11,8 @@ notes: "Lines and events come with the order. `orders.view` is a different capab
 
 # GET /admin/orders/{id} — one order, with its history
 
+**What the page needs beside the order (F-516).** The answer carries `availableMoves` (the workflow's moves from the order's state that the reader's own capabilities allow, each with the `status` to ask `PATCH .../status` with; none on a closed order) and `payment` (the customer's payment: the paid attempt, else the latest, else `null`), so the page joins neither the workflow nor the capabilities itself.
+
 **Labels (F-230).** The answer carries `labels` (`key`, `name`, `colour`, `assignedAt`) beside the record: the labels on it that this operator may use, as the label list shows them; none is `[]`.
 
 - **Tier:** 3 · **Auth:** admin (`orders.view`)
@@ -46,6 +48,12 @@ order. The attempt's own refusal names its reason.
 
 Operator-only, on the `handedOverTo` reasoning: it is a fact about the shop's plumbing, and a
 customer told "this cannot be refunded" would read it as a decision about their order.
+
+## The customer's account (#130)
+
+The detail carries `customerUserId`, the id of the account that placed the order and null for a guest's, so
+the panel links the order to its customer's account, wallet and other orders without matching on the e-mail.
+It is on the operator's shape only (`AdminOrder`); the customer's own order does not carry it.
 
 ## Two capabilities, one order
 

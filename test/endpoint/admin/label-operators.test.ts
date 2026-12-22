@@ -69,7 +69,18 @@ describe("label visibility per operator", () => {
       payload: { userIds },
     });
 
-  const listLabelKeys = async (cookie: string) => {
+  /** The rows of the list, with whether the caller may apply each (#133). */
+  const listRows = async (cookie: string) => {
+    const res = await app.inject({ method: "GET", url: "/admin/labels", headers: { cookie } });
+    expect(res.statusCode).toBe(200);
+    return (res.json() as { labels: { key: string; canApply: boolean }[] }).labels;
+  };
+
+  /** The keys of the labels the caller may APPLY: what a picker offers. */
+  const listLabelKeys = async (cookie: string) =>
+    (await listRows(cookie)).filter((label) => label.canApply).map((label) => label.key);
+
+  const listAllLabelKeys = async (cookie: string) => {
     const res = await app.inject({ method: "GET", url: "/admin/labels", headers: { cookie } });
     expect(res.statusCode).toBe(200);
     return (res.json() as { labels: { key: string }[] }).labels.map((label) => label.key);
@@ -173,7 +184,7 @@ describe("label visibility per operator", () => {
     // 🔒 AC2 — and the list hides it.
     // ---------------------------------------------------------------------------
 
-    it("🔒 hides a restricted label from an operator who is not on the list (AC2)", async () => {
+    it("🔴 #133: SHOWS a restricted label to an operator who is not on the list, flagged `canApply: false`", async () => {
       const owner = await asAdmin(app, ["content:manage"]);
       const other = await asAdmin(app, ["content:manage"]);
       const label = await makeLabel(owner.cookie, "escalated");
@@ -182,11 +193,17 @@ describe("label visibility per operator", () => {
 
       // The premise first: `routine` proves the list is not simply empty, which
       // is what a narrowing test looks like when the fixture never worked.
+      // Listed, so the operator can read a label they find on a record; not
+      // applicable, which `assertLabelUsable` enforces on the write as before.
+      expect((await listAllLabelKeys(other.cookie)).sort()).toEqual(["escalated", "routine"]);
+      expect(
+        Object.fromEntries((await listRows(other.cookie)).map((row) => [row.key, row.canApply])),
+      ).toEqual({ escalated: false, routine: true });
       expect(await listLabelKeys(other.cookie)).toEqual(["routine"]);
       expect((await listLabelKeys(owner.cookie)).sort()).toEqual(["escalated", "routine"]);
     });
 
-    it("counts what it shows — the total narrows with the rows", async () => {
+    it("counts what it shows — the total is the rows' own", async () => {
       const owner = await asAdmin(app, ["content:manage"]);
       const other = await asAdmin(app, ["content:manage"]);
       const label = await makeLabel(owner.cookie, "escalated");
@@ -199,9 +216,9 @@ describe("label visibility per operator", () => {
         headers: { cookie: other.cookie },
       });
 
-      // A total taken before the narrowing would say two while showing one, which
-      // tells the excluded operator that a label they cannot see exists.
-      expect(res.json().total).toBe(1);
+      // Nothing is narrowed any more, so the count says what the rows say.
+      expect(res.json().total).toBe(2);
+      expect(res.json().labels).toHaveLength(2);
       expect(await prisma.label.count()).toBe(2);
     });
   });

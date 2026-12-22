@@ -55,6 +55,11 @@ ask for first.
 checklist an officer works from, and it carries each document's review status — which is why the
 review endpoint's effect is asserted here rather than only in its own response.
 
+## The applicant's account (#130)
+
+The detail carries `ownerUserId`, the id of the applicant, beside `ownerEmail`, so the panel links to the
+person rather than matching on an address.
+
 ## Not applicable
 
 - **round-trip**, **conflict**, **validation** — a read with one path parameter.

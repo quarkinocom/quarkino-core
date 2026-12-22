@@ -58,7 +58,9 @@ export default function adminReservationRoutes(fastify: FastifyInstance) {
   fastify.post<{ Params: { id: string }; Body: { hours: number; reason: string } }>(
     "/:id/extend",
     {
-      onRequest: act,
+      onRequest: [fastify.authenticateAdmin, act],
+      // A repeat after a lost answer was applied twice (#132).
+      config: { idempotency: { required: false } },
       schema: {
         tags: ["admin-reservations"],
         summary: "Keep a piece off the shelf for longer",
@@ -119,7 +121,9 @@ export default function adminReservationRoutes(fastify: FastifyInstance) {
   fastify.post<{ Params: { id: string }; Body: { orderId: string } }>(
     "/:id/convert",
     {
-      onRequest: act,
+      onRequest: [fastify.authenticateAdmin, act],
+      // A repeat after a lost answer was applied twice (#132).
+      config: { idempotency: { required: false } },
       schema: {
         tags: ["admin-reservations"],
         summary: "Move a held piece onto a draft order",

@@ -5,12 +5,16 @@ import {
   deleteLabel,
   labelOperators,
   labelsFor,
+  labelsOnRecord,
   listLabels,
   removeLabel,
   setLabelOperators,
+  updateLabel,
   type LabelInput,
+  type LabelUpdate,
 } from "../../services/labels/label.service.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import { adminAccess } from "../../services/authz/admin-access.js";
 
 /** Admin label CRUD and assignment (M37 T37.4a). */
@@ -30,7 +34,9 @@ export async function getLabels(
   request: FastifyRequest<{ Querystring: ListQueryInput }>,
   reply: FastifyReply,
 ) {
-  return reply.code(200).send(await listLabels(actor(request), request.query));
+  return reply
+    .code(200)
+    .send(await listLabels(actor(request), request.query, await resolveRequestLocale(request)));
 }
 
 export async function postLabel(
@@ -38,6 +44,39 @@ export async function postLabel(
   reply: FastifyReply,
 ) {
   return reply.code(201).send(await createLabel(actor(request), request.body));
+}
+
+/** Rename a label and name it in other languages (#133). */
+export async function patchLabel(
+  request: FastifyRequest<{ Params: { id: string }; Body: LabelUpdate }>,
+  reply: FastifyReply,
+) {
+  return reply
+    .code(200)
+    .send(
+      await updateLabel(
+        actor(request),
+        request.params.id,
+        request.body,
+        await resolveRequestLocale(request),
+      ),
+    );
+}
+
+/** The labels on one record, with whether the caller may apply each (#133). */
+export async function getLabelsOnRecord(
+  request: FastifyRequest<{ Params: { ownerType: string; ownerId: string } }>,
+  reply: FastifyReply,
+) {
+  const { ownerType, ownerId } = request.params;
+  return reply.code(200).send({
+    labels: await labelsOnRecord(
+      actor(request),
+      ownerType,
+      ownerId,
+      await resolveRequestLocale(request),
+    ),
+  });
 }
 
 export async function deleteLabelById(

@@ -3895,6 +3895,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "inventory.location_not_found",
+      "unit": "commerce",
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
+    },
+    {
       "key": "inventory.movement_not_found",
       "unit": "commerce",
       "statuses": [404],
@@ -5959,6 +5965,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "payment.offline_provider_mismatch",
+      "unit": "payments",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "payment.outgoing_not_confirmable",
       "unit": "payments",
       "statuses": [409],
@@ -6457,6 +6469,12 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "report.window_reversed",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "report_schedule.anomaly_band_empty",
       "unit": "kernel",
       "statuses": [400],
@@ -6533,6 +6551,18 @@
       "unit": "kernel",
       "statuses": [400, 404],
       "codes": ["BAD_REQUEST", "NOT_FOUND"]
+    },
+    {
+      "key": "retention.purge_is_the_instances",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
+      "key": "retention.purge_running",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "role.assignment_not_found",
@@ -6783,8 +6813,8 @@
     {
       "key": "security.webauthn_verification_failed",
       "unit": "kernel",
-      "statuses": [401],
-      "codes": ["UNAUTHORIZED"]
+      "statuses": [400, 401],
+      "codes": ["BAD_REQUEST", "UNAUTHORIZED"]
     },
     {
       "key": "security.webauthn_verify_failed",
@@ -8515,6 +8545,12 @@
       "codes": ["SERVICE_UNAVAILABLE"]
     },
     {
+      "key": "wallet.code_taken_other_currency",
+      "unit": "wallet",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "wallet.currency_mismatch",
       "unit": "wallet",
       "statuses": [409, 422],
@@ -8579,6 +8615,12 @@
       "unit": "wallet",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "wallet.idempotency_key_mismatch",
+      "unit": "wallet",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
     },
     {
       "key": "wallet.idempotency_key_required",

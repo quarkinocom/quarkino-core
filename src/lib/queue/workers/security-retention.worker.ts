@@ -2,7 +2,7 @@ import { Worker, type Job } from "bullmq";
 import { createRedisConnection } from "../connection.js";
 import { QueueName } from "../queue-names.js";
 import { logger } from "../../logger.js";
-import { runAllPurgeJobs } from "../../../services/retention/registry.js";
+import { sweepRetention } from "../../../services/retention/purge-sweep.js";
 
 /**
  * The repeatable retention sweep (M20 T20.13, generalised by M37 T37.5b).
@@ -13,7 +13,13 @@ import { runAllPurgeJobs } from "../../../services/retention/registry.js";
  * see all of them at once. Still idempotent, so overlapping runs are safe.
  */
 export async function processSecurityRetention(_job: Job): Promise<void> {
-  for (const result of await runAllPurgeJobs()) {
+  const results = await sweepRetention();
+  if (!results) {
+    // An operator's "purge now" is running; it takes what this sweep would.
+    logger.info("retention sweep skipped: a purge is already running");
+    return;
+  }
+  for (const result of results) {
     // Only when it did something. A sweep that deleted nothing is the normal
     // case and does not need a line every day.
     if (result.deleted > 0) {
