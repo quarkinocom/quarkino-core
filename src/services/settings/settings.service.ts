@@ -1,4 +1,4 @@
-import { TERM_PATH_PATTERN_KEY, termPathPatternProblem } from "../seo/term-path.js";
+import { TERM_PATH_PATTERN_KEY, termPathPatternProblem } from "./term-path-setting.js";
 import { refusingStale, versionRead } from "../../utils/stale-write.js";
 import type { SettingOverride } from "../../models/settings/setting.mappers.js";
 import {
