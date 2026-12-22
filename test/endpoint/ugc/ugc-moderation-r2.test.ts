@@ -285,7 +285,7 @@ describe("PATCH /ugc/me/{id} — F-440, F-441: an edit is screened and cannot la
     const result = await updateUgcPostBody(
       post.id,
       { bodySource: "late", bodyHtml: "<p>late</p>" },
-      { status: "PENDING", windowStart: new Date(Date.now() - 60_000) },
+      { status: "PENDING", windowStart: new Date(Date.now() - 60_000), organizationId: "org_root" },
     );
     expect(result, "the write repeats the state it was decided on").toBeNull();
     expect((await prisma.ugcPost.findUniqueOrThrow({ where: { id: post.id } })).bodySource).toBe(
@@ -316,7 +316,11 @@ describe("GET composed page — F-442: the comment count is what the thread show
       await postOn(entry.id, { status: "APPROVED", parentId: parent.id, rootId: parent.id });
     }
     const page = () =>
-      app.inject({ method: "GET", url: `/content/${type.key}/${entry.slug}`, remoteAddress: ip() });
+      app.inject({
+        method: "GET",
+        url: `/content/${type.key}/${entry.slug}/page`,
+        remoteAddress: ip(),
+      });
     expect((await page()).json().ugc.comments.count).toBe(5);
     expect((await moderate(mod.cookie, root.id, "REJECTED")).statusCode).toBe(200);
     const thread = (await app.inject({ method: "GET", url: comments })).json();

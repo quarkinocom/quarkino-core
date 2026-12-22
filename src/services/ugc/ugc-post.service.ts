@@ -520,7 +520,11 @@ export async function editOwnPost(
       ...(input.title !== undefined ? { title } : {}),
       ...(spam ? { status: "SPAM" as const } : {}),
     },
-    { status: post.status, windowStart: new Date(Date.now() - windowMs) },
+    {
+      status: post.status,
+      windowStart: new Date(Date.now() - windowMs),
+      organizationId: post.organizationId,
+    },
   );
   if (!updated) throw new ConflictError({ messageKey: "ugc.this_post_can_no_longer_be" });
   await recordAudit({

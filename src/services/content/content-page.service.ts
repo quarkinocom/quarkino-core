@@ -239,7 +239,7 @@ async function assembleAndCache(
       const [summary, breakdown, comments] = await Promise.all([
         ratingSummary(entry.id),
         ratingBreakdown(entry.id),
-        countApprovedComments(entry.id),
+        countApprovedComments(entry.id, ugcConfig.maxDepth),
       ]);
       return {
         reviews: { average: summary.average, count: summary.count, breakdown },
