@@ -72,11 +72,11 @@ template does not free its key.
 | 6   | A body with no `key`, and one with no `name`                                                       | 400 `REQUEST_VALIDATION` naming each                                                                                                                        | `validation` |
 | 7   | A key another template already holds                                                               | 409 `CONFLICT`, the same answer the sibling resource gives (#977 closed)                                                                                    | `conflict`   |
 | 8   | A key held by a **deleted** template                                                               | the same refusal — deleting does not free the key                                                                                                           | `conflict`   |
-| 9   | A `contentTypeId` no type has                                                                      | 400 naming it                                                                                                                                               | `notfound`   |
+| 9   | A `contentTypeId` no type has                                                                      | 422 `VALIDATION_FAILED`, `details.fields` naming `contentTypeId` (#932)                                                                                     | `notfound`   |
 | 10  | No cookie, then a garbage token                                                                    | 401 both times                                                                                                                                              | `unauth`     |
 | 11  | An admin without `content:manage`                                                                  | 403 `FORBIDDEN`                                                                                                                                             | `forbidden`  |
 | 12  | An operator of another organisation (a tenant) who holds the permission, writing a layout template | 403 `FORBIDDEN`, key `layout.templates_are_the_instances`; every row is unchanged. Acting in the root, or holding the permission with `:all_orgs`, succeeds | `forbidden`  |
 
 **Not applicable.** `list` — a single write. `ownership` — templates are instance-wide by
-classification, and the consequence of that is #976 on the capture route rather than here.
+classification, which is why a template holds no organisation's words (#976, closed: capture carries structure only).
 `locale`, `pii`, `ratelimit`, `feature-gate`.

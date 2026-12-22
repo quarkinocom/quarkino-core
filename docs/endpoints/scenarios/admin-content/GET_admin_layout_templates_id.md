@@ -7,7 +7,7 @@ dependsOn:
   - GET /admin/layout-templates/
 settings: []
 i18n: n/a
-notes: "The read that serves a captured template's contents to any admin in the instance — which is where #976's leak is actually collected."
+notes: "Serves a template's whole structure to any admin in the instance. A template holds no organisation's words: capture carries structure only (#976, closed)."
 ---
 
 # GET /admin/layout-templates/{id} — scenarios
@@ -16,18 +16,18 @@ notes: "The read that serves a captured template's contents to any admin in the 
 - **Depends on:** `GET /admin/layout-templates/`
 - **Test:** `test/endpoint/admin/layout-templates.test.ts`
 
-## The whole structure, including any captured data
+## The whole structure, and no one's words
 
 The payload is the template and its full tree: rows with their shapes, columns with their widths,
-and each block's `blockTypeId` plus its default `data`. That last field is the one that matters
-here. A hand-written template's `data` is whatever the author typed, and a captured template's
-`data` is whatever was on the page it was taken from.
+and each block's `blockTypeId` plus its default `data`. A hand-written template's `data` is whatever
+the author typed on purpose. A captured template carries **no** data at all: `POST
+/admin/layout-templates/capture` no longer takes `includeData` (a request that sends it is refused),
+so the page's words cannot reach a template and this read cannot serve them to another organisation
+(#976, closed).
 
-`LayoutTemplate` is classified `global_`, so this read narrows by nothing. In the reproduction on
-#976 a third, unrelated organisation's editor reads this endpoint and receives the words from
-another tenant's published page. The capture route created the situation; this is the endpoint that
-serves it, and the scenario documenting it lives on the capture rather than here because that is
-where the decision has to be made.
+`LayoutTemplate` is classified `global_`, so this read narrows by nothing and every admin of the
+instance may read every template. That is sound because a template is a shape, and the classification
+reason, _"holds no organisation's data"_, is now true of every row the API can create.
 
 ## A deleted template is gone from this read
 
