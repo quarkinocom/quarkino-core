@@ -176,6 +176,8 @@ export function findCollectionItem(
 export async function collectionHoldsMember(
   collectionId: string,
   member: MemberRef,
+  /** The collection's own organisation: its entries are read inside it. */
+  organizationId: string,
 ): Promise<boolean> {
   // An entry is one PIECE in several languages (F-434): its sisters share a
   // translation group, and a rail holding the English one already holds the
@@ -183,8 +185,8 @@ export async function collectionHoldsMember(
   // showed the piece twice in the reader's language, each member resolving to
   // the same sister.
   if ("entryId" in member) {
-    const entry = await prisma.entry.findUnique({
-      where: { id: member.entryId },
+    const entry = await prisma.entry.findFirst({
+      where: { id: member.entryId, ...whereForOrg("own_org", organizationId) },
       select: { translationGroupId: true },
     });
     if (entry) {
