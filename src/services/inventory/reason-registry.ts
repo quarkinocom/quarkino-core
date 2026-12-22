@@ -125,6 +125,15 @@ export const STOCK_REASONS = [
     isSystem: false,
     since: "#8",
   },
+  {
+    // #132: a transfer between two stock locations writes a pair of movements
+    // under this reason, one out and one in, with the document that joins them.
+    key: "transfer",
+    kind: "adjustment",
+    name: "Transfer between locations",
+    isSystem: true,
+    since: "#132",
+  },
 ] as const satisfies readonly StockReasonDefinition[];
 
 /** The reason keys code may name. */

@@ -86,6 +86,7 @@ import {
   deskPieceLookupResponseSchema,
   orderAdminListQuerySchema,
   orderAdminListResponseSchema,
+  adminOrderDetailResponseSchema,
   adminOrderResponseSchema,
   orderHandoverBodySchema,
   orderIdParamsSchema,
@@ -174,10 +175,15 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
     "/",
     {
       onRequest: list,
-      // #560 — naming somebody other than yourself in `?createdBy=` or
-      // `?ownerId=` needs the supervisory permission. A preHandler, so it reads
-      // the validated query rather than the raw one.
-      preHandler: fastify.requireSupervisionToNameAnother("GET /admin/orders"),
+      // #560 — naming a colleague other than yourself in `?createdBy=` needs the
+      // supervisory permission. A preHandler, so it reads the validated query
+      // rather than the raw one. `?ownerId=` is the CUSTOMER here (F-517), and
+      // "everything this customer bought" is the ordinary support question:
+      // whoever may list orders may ask it, and the scope still decides which
+      // of that customer's orders they see.
+      preHandler: fastify.requireSupervisionToNameAnother("GET /admin/orders", {
+        freeToNameOthers: ["ownerId"],
+      }),
       schema: {
         tags: [tag],
         summary:
@@ -210,7 +216,7 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
         security: sec,
         params: orderIdParamsSchema,
         response: {
-          200: withLabelsOnDetail(adminOrderResponseSchema),
+          200: withLabelsOnDetail(adminOrderDetailResponseSchema),
           401: errorRef,
           403: errorRef,
           404: errorRef,
@@ -228,6 +234,7 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
       estimatedDeliveryAt?: string | null;
       note?: string | null;
       reason?: string | null;
+      expectedState?: string;
     };
   }>(
     "/:id/status",
@@ -263,7 +270,9 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
   }>(
     "/drafts",
     {
-      onRequest: deskCreate,
+      onRequest: [fastify.authenticateAdmin, deskCreate],
+      // A repeat after a lost answer was applied twice (#132).
+      config: { idempotency: { required: false } },
       schema: {
         tags: [tag],
         summary: "Open a draft order at the desk",
@@ -441,7 +450,9 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
   fastify.post<{ Params: { id: string }; Body: DraftLineInput }>(
     "/drafts/:id/lines",
     {
-      onRequest: deskEdit,
+      onRequest: [fastify.authenticateAdmin, deskEdit],
+      // A repeat after a lost answer was applied twice (#132).
+      config: { idempotency: { required: false } },
       schema: {
         tags: [tag],
         summary: "Put one more piece on a draft",
@@ -471,7 +482,9 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
   fastify.post<{ Params: { id: string }; Body: FreeLineInput }>(
     "/drafts/:id/free-lines",
     {
-      onRequest: deskEdit,
+      onRequest: [fastify.authenticateAdmin, deskEdit],
+      // A repeat after a lost answer was applied twice (#132).
+      config: { idempotency: { required: false } },
       schema: {
         tags: [tag],
         summary: "Put a line on a draft that came from nobody's catalogue",
@@ -717,7 +730,9 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
   }>(
     "/drafts/:id/lines/:lineId/price",
     {
-      onRequest: deskEdit,
+      onRequest: [fastify.authenticateAdmin, deskEdit],
+      // A repeat after a lost answer was applied twice (#132).
+      config: { idempotency: { required: false } },
       schema: {
         tags: [tag],
         summary: "Agree a price for one line, this once",

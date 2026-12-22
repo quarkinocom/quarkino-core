@@ -19,6 +19,10 @@ import { paymentMethodListContract } from "../../models/payments/payment-method.
 import type { ListQueryInput } from "../../utils/list-query.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
 import { listDateContext } from "../settings/report-settings.js";
+import { findCurrency } from "../../repositories/currency/currency.repository.js";
+
+/** The one provider that has no gateway: a receipt and an operator's confirmation. */
+const OFFLINE_PROVIDER_KEY = "offline";
 
 /**
  * Payment methods / "paths" (M29 T29.25) — the admin surface over the provider
@@ -37,6 +41,39 @@ function assertProviderRegistered(providerKey: string | undefined): void {
       { messageKey: "payment.provider_unknown" },
     );
   }
+}
+
+/**
+ * A method is offline exactly when its provider is the offline one (F-528):
+ * "offline" with `isOffline: false` gives the payer bank details and no way to
+ * prove the payment, and a gateway with `isOffline: true` offers a receipt for a
+ * charge that needs none. Refused with the field named, never silently fixed.
+ */
+function assertOfflineMatchesProvider(providerKey: string, isOffline: boolean): void {
+  if ((providerKey === OFFLINE_PROVIDER_KEY) !== isOffline) {
+    throw new ValidationError(
+      { isOffline: "payment.offline_provider_mismatch" },
+      { messageKey: "payment.offline_provider_mismatch" },
+    );
+  }
+}
+
+/**
+ * Upper-case, de-duplicate and check against the instance's currencies (F-529):
+ * checkout compares in capitals, so "eur" hid a method with no warning.
+ */
+async function normaliseCurrencyCodes(codes: string[] | undefined): Promise<string[] | undefined> {
+  if (codes === undefined) return undefined;
+  const upper = [...new Set(codes.map((c) => c.trim().toUpperCase()))];
+  for (const code of upper) {
+    if (!(await findCurrency(code))) {
+      throw new ValidationError(
+        { currencyCodes: "currency.not_found" },
+        { messageKey: "currency.not_found", params: { code } },
+      );
+    }
+  }
+  return upper;
 }
 
 /** Encrypt supplied credentials over the existing blob (omitted/empty kept). */
@@ -89,7 +126,7 @@ async function toDTO(method: PaymentMethod): Promise<PaymentMethodDTO> {
     settings: (method.settings ?? {}) as Record<string, unknown>,
     credentialFields: Object.keys(creds),
     sortOrder: method.sortOrder,
-    transactionCount: await countTransactionsForMethod(method.providerKey),
+    transactionCount: await countTransactionsForMethod(method.key),
     createdAt: method.createdAt,
     updatedAt: method.updatedAt,
     deletedAt: method.deletedAt,
@@ -137,6 +174,9 @@ export async function createPaymentMethodAdmin(
 ): Promise<PaymentMethodDTO> {
   assertProviderRegistered(input.providerKey);
   assertNoCredentialShapedKeys(input.settings);
+  const isOffline = input.isOffline ?? input.providerKey === OFFLINE_PROVIDER_KEY;
+  assertOfflineMatchesProvider(input.providerKey, isOffline);
+  const currencyCodes = (await normaliseCurrencyCodes(input.currencyCodes)) ?? [];
   if (await findPaymentMethodByKey(input.key.trim())) {
     throw new ConflictError({ messageKey: "payment.method_key_exists" });
   }
@@ -146,9 +186,9 @@ export async function createPaymentMethodAdmin(
     providerKey: input.providerKey,
     displayTitle: input.displayTitle ?? null,
     description: input.description ?? null,
-    isOffline: input.isOffline ?? false,
+    isOffline,
     enabled: input.enabled ?? true,
-    currencyCodes: input.currencyCodes ?? [],
+    currencyCodes,
     logoAssetId: input.logoAssetId ?? null,
     credentials: mergeCredentials(input.credentials, {}) as Prisma.InputJsonValue,
     ...(input.settings !== undefined ? { settings: input.settings as Prisma.InputJsonValue } : {}),
@@ -171,6 +211,13 @@ export async function updatePaymentMethodAdmin(
   if (!existing) throw new NotFoundError({ messageKey: "payment.method_not_found" });
   assertProviderRegistered(input.providerKey);
   assertNoCredentialShapedKeys(input.settings);
+  if (input.providerKey !== undefined || input.isOffline !== undefined) {
+    assertOfflineMatchesProvider(
+      input.providerKey ?? existing.providerKey,
+      input.isOffline ?? existing.isOffline,
+    );
+  }
+  const currencyCodes = await normaliseCurrencyCodes(input.currencyCodes);
   const data: Prisma.PaymentMethodUpdateInput = {
     ...(input.key !== undefined ? { key: input.key.trim() } : {}),
     ...(input.title !== undefined ? { title: input.title } : {}),
@@ -179,7 +226,7 @@ export async function updatePaymentMethodAdmin(
     ...(input.providerKey !== undefined ? { providerKey: input.providerKey } : {}),
     ...(input.isOffline !== undefined ? { isOffline: input.isOffline } : {}),
     ...(input.enabled !== undefined ? { enabled: input.enabled } : {}),
-    ...(input.currencyCodes !== undefined ? { currencyCodes: input.currencyCodes } : {}),
+    ...(currencyCodes !== undefined ? { currencyCodes } : {}),
     ...(input.logoAssetId !== undefined ? { logoAssetId: input.logoAssetId } : {}),
     ...(input.settings !== undefined ? { settings: input.settings as Prisma.InputJsonValue } : {}),
     ...(input.sortOrder !== undefined ? { sortOrder: input.sortOrder } : {}),

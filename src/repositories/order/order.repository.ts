@@ -119,6 +119,8 @@ export interface CreateOrderLineInput {
 }
 
 export interface CreateOrderInput {
+  /** The operator who opened it at the desk (F-515); null for every storefront order. */
+  createdByAdminId?: string | null;
   /**
    * The guest's credential for this order (#862) — the SHA-256 of the
    * `cart_token` it was placed from. Null for a user order, which has an owner,
@@ -255,6 +257,7 @@ export async function createOrder(
             walletHoldId: input.walletHoldId ?? null,
             walletAppliedCents: input.walletAppliedCents ?? 0,
             expiresAt: input.expiresAt ?? null,
+            createdByAdminId: input.createdByAdminId ?? null,
             locale: input.locale ?? null,
             ...(input.rulesSnapshot !== undefined ? { rulesSnapshot: input.rulesSnapshot } : {}),
             ...(input.taxBreakdown !== undefined ? { taxBreakdown: input.taxBreakdown } : {}),

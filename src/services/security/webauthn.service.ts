@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { spendChallenge } from "./challenge-spend.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
 import { signInNameOf } from "../auth/sign-in-name.js";
@@ -346,7 +346,7 @@ export async function beginWebAuthnAuthentication(
   });
 
   const token = fastify.jwt.sign(
-    { userId, purpose: "webauthn-auth", challenge: options.challenge },
+    { userId, purpose: "webauthn-auth", challenge: options.challenge, jti: randomUUID() },
     { expiresIn: CHALLENGE_TTL },
   );
   return { options, token };
@@ -370,7 +370,7 @@ export async function verifyWebAuthnAssertion(
 ): Promise<void> {
   const invalid = new UnauthorizedError({ messageKey: "security.webauthn_verification_failed" });
 
-  let payload: { userId?: string; purpose?: string; challenge?: string };
+  let payload: { userId?: string; purpose?: string; challenge?: string; jti?: string };
   try {
     payload = fastify.jwt.verify(params.authToken);
   } catch {
@@ -417,6 +417,13 @@ export async function verifyWebAuthnAssertion(
   // the credential exist. (Authenticators that always report 0 opt out.)
   const newCounter = BigInt(verification.authenticationInfo.newCounter);
   if (newCounter !== 0n && newCounter <= credential.counter) {
+    throw invalid;
+  }
+  // The assertion's challenge is spent once, as a login challenge is (#838): an
+  // authenticator that does not count (counter 0) cannot be caught by the
+  // clone check above, and its assertion would otherwise be good for the
+  // whole life of the token.
+  if (payload.jti && !(await spendChallenge(payload.jti, CHALLENGE_TTL_SECONDS))) {
     throw invalid;
   }
   await updateWebAuthnCredentialCounter(credential.id, newCounter);

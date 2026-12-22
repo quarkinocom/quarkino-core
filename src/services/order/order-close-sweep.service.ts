@@ -1,4 +1,5 @@
 import { prisma } from "../../database/prisma.js";
+import type { Prisma } from "../../generated/prisma/client.js";
 import { ROOT_ORGANIZATION_ID } from "../organization/constants.js";
 import { logger } from "../../lib/logger.js";
 import { getOrderCloseAfterDays } from "../commerce/commerce-settings.js";
@@ -48,6 +49,9 @@ import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.servic
 /** How many orders one sweep closes, so a backlog cannot monopolise it. */
 const BATCH_LIMIT = 200;
 
+/** How many candidates one query reads; the sweep pages on until the batch is spent. */
+const PAGE_SIZE = 200;
+
 /** The actor recorded on an automatic closure — never a null (AC 4). */
 export const SWEEP_ACTOR = "system:order-close-sweep";
 
@@ -68,74 +72,101 @@ export async function runDueOrderCloses(): Promise<CloseSweepResult> {
 
   const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 
-  const candidates = await prisma.order.findMany({
+  // 🔒 The due ones are selected by their due date IN THE QUERY (F-509). The
+  // sweep used to take the 200 oldest by creation and skip the not-yet-due
+  // inside that set, so 200 old orders that finished late kept every order
+  // behind them waiting longer than the setting says. The condition below is a
+  // NECESSARY one (an order it excludes cannot be due, by the exact test that
+  // follows it): a terminal event older than the cutoff, or no better date
+  // than `updatedAt` and that older than it, and no reopen inside the window.
+  // What it lets through is still tested exactly, and the sweep pages on past
+  // the ones that fail, so a crowd of near misses cannot hide a due order.
+  const where: Prisma.OrderWhereInput = {
     // `closedAt: null` is what makes the sweep idempotent, and it is the state
     // machine's own trick rather than a dedupe key: the first close moves the
     // order out of this set, so a second run — or a second worker — finds
     // nothing. That stays true even if a run dies half way through the batch.
-    where: { closedAt: null, stateKey: { in: terminalKeys } },
-    orderBy: { createdAt: "asc" },
-    take: BATCH_LIMIT,
-    select: {
-      id: true,
-      stateKey: true,
-      updatedAt: true,
-      events: {
-        where: { type: { in: terminalKeys } },
-        orderBy: { createdAt: "desc" },
-        select: { type: true, createdAt: true },
-      },
-      reopens: { orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true } },
-    },
-  });
+    closedAt: null,
+    stateKey: { in: terminalKeys },
+    OR: [
+      { events: { some: { type: { in: terminalKeys }, createdAt: { lt: cutoff } } } },
+      { updatedAt: { lt: cutoff } },
+    ],
+    reopens: { none: { createdAt: { gte: cutoff } } },
+  };
 
   let closed = 0;
   let failed = 0;
+  let cursor: string | undefined;
 
-  for (const order of candidates) {
-    const terminalEvent = order.events.find((event) => event.type === order.stateKey);
-    const finishedAt = terminalEvent?.createdAt ?? order.updatedAt;
-    const reopenedAt = order.reopens[0]?.createdAt;
-    const openSince = reopenedAt && reopenedAt > finishedAt ? reopenedAt : finishedAt;
-    if (openSince >= cutoff) continue;
+  while (closed + failed < BATCH_LIMIT) {
+    const candidates = await prisma.order.findMany({
+      where,
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      take: PAGE_SIZE,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      select: {
+        id: true,
+        stateKey: true,
+        updatedAt: true,
+        events: {
+          where: { type: { in: terminalKeys } },
+          orderBy: { createdAt: "desc" },
+          select: { type: true, createdAt: true },
+        },
+        reopens: { orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true } },
+      },
+    });
+    if (candidates.length === 0) break;
+    cursor = candidates[candidates.length - 1]!.id;
 
-    try {
-      // The sweep acts as the SYSTEM over a candidate set it selected itself,
-      // so its reach is every organisation by construction — stated rather
-      // than defaulted, which is the whole point of the required parameter.
-      await closeOrder(order.id, SWEEP_ACTOR, {
-        organizationId: ROOT_ORGANIZATION_ID,
-        orgScope: "all_orgs",
-      });
-      // Audited here rather than left to the caller, because the HTTP route is
-      // where the manual close is audited and the sweep has no route. Without
-      // this, an automatic close would be answerable only from the order's own
-      // `closedByAdminId` — which a later reopen nulls, taking the only record
-      // that the closure ever happened with it.
-      //
-      // `actorId: null` on the `grant-sweep` precedent: time closed this order,
-      // not a person, and naming the operator who set the window would put
-      // somebody's name on an act they did not perform today. Who it was is on
-      // the order as `SWEEP_ACTOR` (AC 4), which is a system actor rather than
-      // the null the AC forbids there.
-      await recordAudit({
-        actorId: null,
-        action: AuditAction.OrderClose,
-        targetType: AuditTargetType.Order,
-        targetId: order.id,
-        metadata: { automatic: true, windowDays: days, finishedAt: finishedAt.toISOString() },
-      });
-      closed += 1;
-    } catch (error) {
-      // One order that cannot be closed must not stop the rest. The likely
-      // cause is a race with an operator closing it by hand, which is not an
-      // error worth failing a sweep over.
-      failed += 1;
-      logger.warn(
-        { orderId: order.id, error: error instanceof Error ? error.message : String(error) },
-        "order close sweep could not close an order",
-      );
+    for (const order of candidates) {
+      if (closed + failed >= BATCH_LIMIT) break;
+      const terminalEvent = order.events.find((event) => event.type === order.stateKey);
+      const finishedAt = terminalEvent?.createdAt ?? order.updatedAt;
+      const reopenedAt = order.reopens[0]?.createdAt;
+      const openSince = reopenedAt && reopenedAt > finishedAt ? reopenedAt : finishedAt;
+      if (openSince >= cutoff) continue;
+
+      try {
+        // The sweep acts as the SYSTEM over a candidate set it selected itself,
+        // so its reach is every organisation by construction — stated rather
+        // than defaulted, which is the whole point of the required parameter.
+        await closeOrder(order.id, SWEEP_ACTOR, {
+          organizationId: ROOT_ORGANIZATION_ID,
+          orgScope: "all_orgs",
+        });
+        // Audited here rather than left to the caller, because the HTTP route is
+        // where the manual close is audited and the sweep has no route. Without
+        // this, an automatic close would be answerable only from the order's own
+        // `closedByAdminId` — which a later reopen nulls, taking the only record
+        // that the closure ever happened with it.
+        //
+        // `actorId: null` on the `grant-sweep` precedent: time closed this order,
+        // not a person, and naming the operator who set the window would put
+        // somebody's name on an act they did not perform today. Who it was is on
+        // the order as `SWEEP_ACTOR` (AC 4), which is a system actor rather than
+        // the null the AC forbids there.
+        await recordAudit({
+          actorId: null,
+          action: AuditAction.OrderClose,
+          targetType: AuditTargetType.Order,
+          targetId: order.id,
+          metadata: { automatic: true, windowDays: days, finishedAt: finishedAt.toISOString() },
+        });
+        closed += 1;
+      } catch (error) {
+        // One order that cannot be closed must not stop the rest. The likely
+        // cause is a race with an operator closing it by hand, which is not an
+        // error worth failing a sweep over.
+        failed += 1;
+        logger.warn(
+          { orderId: order.id, error: error instanceof Error ? error.message : String(error) },
+          "order close sweep could not close an order",
+        );
+      }
     }
+    if (candidates.length < PAGE_SIZE) break;
   }
 
   return { closed, failed };

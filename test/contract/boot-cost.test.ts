@@ -180,8 +180,8 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/i18n/translation-memory": 2,
   "/admin/imports": 7,
   // D5 of #1470: + stock across products, and the seven of a stocktake.
-  "/admin/inventory": 24,
   // #133: + the labels on one record, and a rename.
+  "/admin/inventory": 25,
   "/admin/labels": 9,
   "/admin/layout-templates": 6,
   "/admin/links": 20,
@@ -261,7 +261,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/me/saved-searches": 4,
   // M81 T81.14: + the group's own read (`hasPassword`) and a customer's
   // password, set and removed.
-  "/me/security": 21,
+  "/me/security": 22,
   "/me/tax-profile": 2,
   "/me/ugc": 3,
   // M80 T80.4: + the statement's three reads, as at the staff door.
@@ -326,7 +326,7 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #93: + one zone, method or rate by its id, and a unit's movements.
   // #94: + what a shipping form is built from.
   // #129: + one campaign, one customer group, one price list by id.
-  commerce: 246,
+  commerce: 247,
   // M76 T76.2: `/me/onboarding`'s two routes, the kernel's until the tour moved
   // into content; and content's and engagement's surfaces, which left the kernel (#1288).
   content: 194,
@@ -347,7 +347,7 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #133: + the labels on one record, and a label's rename.
   // F-277: + removing a person's second step.
   // #134, #135: + the purge run now, and the notification providers.
-  kernel: 363,
+  kernel: 364,
   // M81 T81.8: + the four from commerce, the receipt's read at the desk, and
   // the eight a payer calls (`/payments`, `/me/payments`).
   payments: 20,

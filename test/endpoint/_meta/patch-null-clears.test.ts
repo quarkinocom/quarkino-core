@@ -159,6 +159,13 @@ const SAFE: Record<string, string> = {
   "src/services/automation/provider-config.service.ts::updateProviderForAdmin::existing.providerKey":
     "The adapter key, a required string checked against the registry one line above. A provider " +
     "with no adapter cannot be stored.",
+  "src/services/payments/payment-method.service.ts::updatePaymentMethodAdmin::existing.providerKey":
+    "The provider's key, a required string on the column and in `updatePaymentMethodBodySchema` " +
+    "(no null): a method with no provider cannot be stored. Read only to judge the effective " +
+    "(provider, isOffline) pair (F-528).",
+  "src/services/payments/payment-method.service.ts::updatePaymentMethodAdmin::existing.isOffline":
+    "A boolean column with no null in its schema; there is no clearing a flag. Read only to " +
+    "judge the effective (provider, isOffline) pair (F-528).",
   "src/services/automation/provider-config.service.ts::updateProviderForAdmin::existing.enabled":
     "A boolean column with no null in its schema, and the flag that gates the credential " +
     "completeness check two lines below.",

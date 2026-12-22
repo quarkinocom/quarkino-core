@@ -705,6 +705,8 @@ export const AuditAction = {
   RemarkDelete: "remark.delete",
   /** An operator ran every registered purge now (#134): how many rows went, per job in the metadata. */
   RetentionPurgeNow: "retention.purge_now",
+  /** An operator moved a unit's stock from one location to another (#132): both ends and the quantity. */
+  StockTransfer: "stock.transfer",
 } as const;
 
 /**

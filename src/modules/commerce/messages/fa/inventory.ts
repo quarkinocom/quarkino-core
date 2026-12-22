@@ -62,6 +62,8 @@ export const faInventory: Readonly<Record<string, string>> = {
     "جابه‌جایی‌هایی این دلیل را ذکر کرده‌اند، پس حذف نمی‌شود. آن را غیرفعال کنید.",
   "inventory.reason_system_required":
     "این دلیل را سامانه ثبت می‌کند؛ می‌توان نامش را تغییر داد اما حذفش نمی‌شود.",
+  "inventory.transfer_same_location": "انتقال به دو مکان متفاوت نیاز دارد.",
+  "inventory.location_not_found": "این مکان انبار در این سازمان وجود ندارد.",
   "inventory.no_default_location": "این سازمان مکان انبار پیش‌فرض ندارد.",
   // --- serial-tracked items (T38.2a, T38.2b) --------------------------------
   "inventory.item_not_found": "چنین قلمی وجود ندارد.",
