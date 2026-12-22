@@ -91,7 +91,9 @@ describe("the back-in-stock waitlist, round 2 (F-451, F-452)", () => {
   it("🔴 F-452: a double press answers as joined both times and leaves one row", async () => {
     const { unitId } = await stocked("double-press");
     const results = await Promise.allSettled(
-      Array.from({ length: 8 }, () => joinWaitlist({ productUnitId: unitId, email: "x@example.com" })),
+      Array.from({ length: 8 }, () =>
+        joinWaitlist({ productUnitId: unitId, email: "x@example.com" }),
+      ),
     );
     expect(results.map((r) => r.status)).toEqual(Array(8).fill("fulfilled"));
     expect(await prisma.stockWaitlistEntry.count({ where: { productUnitId: unitId } })).toBe(1);

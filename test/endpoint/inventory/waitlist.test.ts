@@ -377,6 +377,50 @@ describe("POST /inventory/waitlist — by the product a page shows (#1278)", () 
     );
   });
 
+  it("🔴 F-453 S15 202 — a published product nobody has stocked yet can be joined", async () => {
+    const type =
+      (await prisma.contentType.findUnique({ where: { key: "product" } })) ??
+      (await prisma.contentType.create({
+        data: { key: "product", name: "Product", kind: "COLLECTION" },
+      }));
+    const fresh = await prisma.entry.create({
+      data: {
+        contentTypeId: type.id,
+        title: "Fresh",
+        slug: `fresh-${uid()}`,
+        locale: "en",
+        status: "PUBLISHED",
+        data: {},
+      },
+    });
+    expect(
+      await prisma.productUnit.count({ where: { translationGroupId: fresh.translationGroupId } }),
+    ).toBe(0);
+    const res = await join({ productEntryId: fresh.id, email: "fresh@example.com", consent: true });
+    expect(res.statusCode).toBe(202);
+    const minted = await prisma.productUnit.findFirstOrThrow({
+      where: { translationGroupId: fresh.translationGroupId },
+    });
+    await expectPersisted(
+      "stockWaitlistEntry",
+      { productUnitId: minted.id },
+      { email: "fresh@example.com" },
+    );
+  });
+
+  it("F-453 S16 404 — a product sold by variant has no unit of its own, and none is minted", async () => {
+    const { entryId } = await product();
+    const group = (await prisma.entry.findUniqueOrThrow({ where: { id: entryId } }))
+      .translationGroupId;
+    await prisma.productUnit.updateMany({
+      where: { translationGroupId: group },
+      data: { isImplicit: false, optionValues: { size: "42" }, optionSignature: "size=42" },
+    });
+    const res = await join({ productEntryId: entryId, email: "v@example.com", consent: true });
+    expectError(res, 404, "NOT_FOUND");
+    expect(await prisma.productUnit.count({ where: { translationGroupId: group } })).toBe(1);
+  });
+
   it("S12 404 🔒 — a draft product is answered as no product at all", async () => {
     const { entryId } = await product("DRAFT");
     const draft = await join({ productEntryId: entryId, email: "a@example.com", consent: true });

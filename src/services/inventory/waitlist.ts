@@ -8,6 +8,7 @@ import { organizationById, resolveSettingValue } from "../settings/setting-resol
 import { getStorefrontUrl } from "../settings/storefront-url.js";
 import { apiBaseUrl } from "../notifications/api-base-url.js";
 import { notify } from "../notifications/notify.js";
+import { ensureImplicitUnit } from "../../repositories/catalog/product-unit.repository.js";
 import { PRODUCT_TYPE_KEY } from "../catalog/product-type-key.js";
 
 /**
@@ -101,23 +102,34 @@ async function publishedUnit(
 
 /**
  * A published product's own unit, which is the one a product page means
- * (#1278). A product without variants has exactly this one (M38 T38.1b). A
- * product sold by variant (M79) has none of its own, so there is nothing for
- * a product page's waitlist to name and the caller answers as for a product
- * that cannot be waited for; a waitlist per variant is not built.
+ * (#1278). A product without variants has exactly this one (M38 T38.1b), and
+ * a product nobody has stocked yet has not minted it: the first join mints it,
+ * as the first sale does (F-453). A product sold by variant (M79) has none of
+ * its own, so the product-id path answers as for a product that cannot be
+ * waited for; a variant is joined by its own unit id, which `publishedUnit`
+ * serves.
  */
 async function unitOfProduct(
   entryId: string,
 ): Promise<{ id: string; organizationId: string } | null> {
   const entry = await prisma.entry.findFirst({
     where: { id: entryId, ...publishedProductWhere() },
-    select: { translationGroupId: true },
+    select: { id: true, translationGroupId: true },
   });
   if (!entry) return null;
-  return prisma.productUnit.findFirst({
+  const own = await prisma.productUnit.findFirst({
     where: { translationGroupId: entry.translationGroupId, isImplicit: true },
     select: UNIT,
   });
+  if (own) return own;
+  // Units that are not its own are variants; the mint would refuse, and the
+  // answer is the one for "nothing to wait for".
+  const variants = await prisma.productUnit.count({
+    where: { translationGroupId: entry.translationGroupId },
+  });
+  if (variants > 0) return null;
+  const minted = await ensureImplicitUnit(entry.id);
+  return { id: minted.id, organizationId: minted.organizationId };
 }
 
 /**
