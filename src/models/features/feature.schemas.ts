@@ -77,7 +77,12 @@ export const featureBulkResponseSchema = {
           },
           details: {
             type: "object",
-            additionalProperties: true,
+            properties: {
+              key: { type: "string" },
+              dependents: { type: "array", items: { type: "string" } },
+              dependencies: { type: "array", items: { type: "string" } },
+            },
+            additionalProperties: false,
             description:
               "What the refusal names: `key`, and `dependents` or `dependencies` as lists.",
           },

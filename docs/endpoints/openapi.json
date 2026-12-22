@@ -43810,8 +43810,25 @@
                       "items": {
                         "properties": {
                           "details": {
-                            "additionalProperties": true,
+                            "additionalProperties": false,
                             "description": "What the refusal names: `key`, and `dependents` or `dependencies` as lists.",
+                            "properties": {
+                              "dependencies": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "dependents": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "key": {
+                                "type": "string"
+                              }
+                            },
                             "type": "object"
                           },
                           "enabled": {
