@@ -152,12 +152,14 @@ describe("the document a release attaches is the shipped tree's (#1224)", () => 
     const shipped = [...shippedPackages(LOCK)].map((key) => key.slice(0, key.lastIndexOf("@")));
     for (const name of Object.keys(ROOT_PACKAGE.dependencies))
       expect(shipped, name).toContain(name);
-    // The Prisma CLI is a production dependency: the image applies migrations with it (#1447).
-    expect(Object.keys(ROOT_PACKAGE.devDependencies)).not.toContain("prisma");
-    expect(shipped).toContain("prisma");
+    // The Prisma CLI applies the migrations and tsx runs the operator scripts, in the image (#1447).
+    for (const name of ["prisma", "tsx"]) {
+      expect(Object.keys(ROOT_PACKAGE.devDependencies), name).not.toContain(name);
+      expect(shipped, name).toContain(name);
+    }
     // A dev tool nothing in `dependencies` reaches is not in it. (`@types/node`
     // and two others are dev dependencies a production package also needs.)
-    for (const name of ["vitest", "eslint", "prettier", "semantic-release", "tsx"]) {
+    for (const name of ["vitest", "eslint", "prettier", "semantic-release"]) {
       expect(Object.keys(ROOT_PACKAGE.devDependencies), name).toContain(name);
       expect(shipped, name).not.toContain(name);
     }

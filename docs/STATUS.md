@@ -45,12 +45,10 @@ Keep this file current: it is the first thing a new contributor or agent reads a
 - **Issues**: done (December 2026). The files of [`docs/backlog/issues/`](backlog/issues/) were checked
   against the code and folded into three GitHub issues: release work (#19), the admin panel (#20)
   and the parked rest (#21). Keep the folder: those issues link into it.
-- **Skills**: done (December 2026): `issue-tracking`, `merge-request`, `parallel-sessions`,
-  `parallel-milestones` and `.claude/commands/` describe the GitHub flow (`gh`, pull requests, the
-  merge queue, checklists in the umbrella issues). Left: replace or retire `scripts/gitlab/`, its
-  package.json scripts, `.gitlab-ci.yml`, `.gitlab/`, `docs/ISSUES.md` and the tests that pin them
-  (and the `.gitlab-ci.yml`-reading parts of the gate definition test), once GitHub Actions is the
-  only CI.
+- **Skills**: adapt `issue-tracking`, `merge-request`, `parallel-sessions`, `parallel-milestones`
+  and `.claude/commands/` from `scripts/gitlab/*` and GitLab merge requests to `gh` and pull
+  requests. Replace or retire `scripts/gitlab/` and the tests that pin it, and the
+  `.gitlab-ci.yml`-reading parts of the gate definition test, once GitHub Actions is the only CI.
 - Add the repository settings a public project needs: branch protection on `main` (CI required),
   Dependabot or Renovate, private vulnerability reporting (see [`SECURITY.md`](../SECURITY.md)).
 

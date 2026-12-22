@@ -34,10 +34,14 @@ release tooling) are not in it.
 
 **What it does not list.** The package SBOM is of the lockfile's tree, not of the image. The
 image also holds the operating system's packages of `node:26-trixie-slim`, and the renderer's Typst
-and fonts. That is what the **image's own SBOM** is for (below). Since #1447 the image no longer
-carries the development tree: its runtime stage holds only what `npm ci --omit=dev` would install
-(the Prisma CLI is a production dependency, because `quarkino install` and `upgrade` apply
-migrations with it), so the two documents agree on the node packages.
+and fonts. That is what the **image's own SBOM** is for (below). Since #1447 the image no longer carries the development tree: its runtime stage holds what
+`npm prune --omit=dev` leaves (the Prisma CLI is a production dependency, because `quarkino install`
+and `upgrade` apply migrations with it, and so is tsx, which runs the operator scripts of the
+production checklist). It is not exactly the package SBOM's tree. Measured on the first slim build,
+the image held 23 packages the lockfile marks `devOptional` and the SBOM leaves out (TypeScript,
+which Prisma names as an optional peer, with a few packages of the configuration loader's parser,
+all MIT or Apache-2.0), and lacked 56 optional platform builds (esbuild's and sharp's for other
+systems) the SBOM lists. The image's own SBOM below is the list of what is there.
 
 ### The image's SBOM
 
@@ -174,8 +178,8 @@ same content as the release's `sbom.cdx.json` asset.
   dependency and a development one both reach. `dotenv`, a direct dependency that `prisma`'s
   configuration loader also uses, was missing; so were `ajv`, `yaml` and `semver`. An SBOM that
   omits shipped packages is worse than none.
-- **The CycloneDX generator lists every shipped package** (302 of 302 when this was measured, 428
-  since the Prisma CLI became a production dependency). Asked for the tree without `dev` from the
+- **The CycloneDX generator lists every shipped package** (302 of 302 when this was measured, 457
+  since the Prisma CLI and tsx became production dependencies). Asked for the tree without `dev` from the
   lockfile, it also lists development packages that npm installs as peers (the Prisma CLI was one
   until #1447), and it marks each of those
   `cdx:npm:package:development`. `npm run sbom` takes the marked ones out, which leaves exactly the

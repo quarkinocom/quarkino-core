@@ -233,6 +233,12 @@ second way of doing something.
 
 ## 4. The gate — local, and authoritative
 
+> **On GitHub the whole gate runs for you.** The pull request's `tests` job runs what the change can
+> reach and the merge queue's `gate` runs everything, six shards, on GitHub's runners. Do **not** run
+> the whole suite on a shared machine: run `npm run test:impacted -- --base origin/main`, the
+> `static` and `generators` groups (`npx tsx scripts/gate/run.ts --group static`), and the guard
+> tests the lane's brief names. The full local gate below is for a machine nothing else is using.
+
 ```bash
 source ~/.nvm/nvm.sh >/dev/null && nvm use 26 >/dev/null
 TEST_WORKERS=5 npm run gate > /tmp/gate-$1.log 2>&1; echo "EXIT=$?"

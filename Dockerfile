@@ -1,10 +1,12 @@
 # Two stages: `build` compiles the application with the whole development tree
 # and the toolchain, and `app`, the image that ships, holds only what runs.
-# What `install` and `upgrade` need at run time is in `dependencies`: the Prisma
-# CLI applies the migrations (`npx --no prisma migrate deploy`, docs/data-lifecycle.md),
-# and the `quarkino` command is compiled (`node dist/cli.js`), so neither tsx nor
-# TypeScript, the test runner or the linters travel. The compose bundle in
-# deploy/compose runs it.
+# What an instance runs at run time is in `dependencies`: the Prisma CLI applies
+# the migrations (`npx --no prisma migrate deploy`, docs/data-lifecycle.md), and
+# tsx runs the operator scripts docs/production-checklist.md names (`npm run
+# fiscal:audit`, `npm run privacy:discharge-erasures`, ...), which import the
+# source. The server, the worker and the `quarkino` command are compiled
+# (`node dist/...`) and need neither. The test runner, the linters and the type
+# tooling do not travel. The compose bundle in deploy/compose runs it.
 FROM node:26-trixie-slim AS build
 
 WORKDIR /app
@@ -52,9 +54,10 @@ RUN DATABASE_URL="postgresql://build:build@localhost:5432/build" \
   npx --no prisma generate && npm run build
 
 # Only what runs. `npm prune --omit=dev` removes the development tree from the
-# install above and keeps the native modules it built (argon2, sharp). Nothing
-# else is read at run time: the compiled code, the schema and migrations the CLI
-# applies, the release policy `preflight` reads, the renderer's toolchain.
+# install above and keeps the native modules it built (argon2, sharp). What the
+# image holds besides: the compiled code, the schema and migrations the CLI
+# applies, the release policy `preflight` reads, the renderer's toolchain, and
+# the source and scripts the operator scripts run from.
 RUN npm prune --omit=dev --ignore-scripts
 
 FROM node:26-trixie-slim AS app
@@ -70,6 +73,9 @@ RUN apt-get update \
 COPY --from=build /app/package.json /app/package-lock.json /app/prisma.config.ts /app/release-policy.json ./
 COPY --from=build /app/node_modules node_modules
 COPY --from=build /app/dist dist
+COPY --from=build /app/src src
+COPY --from=build /app/scripts scripts
+COPY --from=build /app/tsconfig.json ./
 COPY --from=build /app/prisma prisma
 COPY --from=build /app/vendor vendor
 COPY --from=build /app/docker docker

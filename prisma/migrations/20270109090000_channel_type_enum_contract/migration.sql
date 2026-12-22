@@ -5,19 +5,22 @@
 -- the enum columns and reads and writes `provider_type` alone, so it still runs on this database.
 --
 -- Dropping a column and a type take ACCESS EXCLUSIVE locks but rewrite nothing; the short lock
--- timeout makes the migration give up (and be run again) rather than queue behind a long query and
--- hold up every send in the meantime.
+-- timeout makes the migration give up rather than queue behind a long query and hold up every send
+-- in the meantime. A failure half-applies it (docs/migrations.md), and every statement is written
+-- so that it can be run again: resolve it as rolled back, and deploy.
 SET lock_timeout = '5s';
 
-DROP TRIGGER "notification_channels_type_sync" ON "notification_channels";
-DROP TRIGGER "notification_deliveries_type_sync" ON "notification_deliveries";
-DROP FUNCTION "notification_channels_type_sync"();
-DROP FUNCTION "notification_deliveries_type_sync"();
+DROP TRIGGER IF EXISTS "notification_channels_type_sync" ON "notification_channels";
+DROP TRIGGER IF EXISTS "notification_deliveries_type_sync" ON "notification_deliveries";
+DROP FUNCTION IF EXISTS "notification_channels_type_sync"();
+DROP FUNCTION IF EXISTS "notification_deliveries_type_sync"();
 
-DROP INDEX "notification_channels_type_idx";
-ALTER TABLE "notification_channels" DROP COLUMN "type";
-ALTER TABLE "notification_deliveries" DROP COLUMN "channel_type";
-DROP TYPE "channel_type";
+DROP INDEX IF EXISTS "notification_channels_type_idx";
+ALTER TABLE "notification_channels" DROP COLUMN IF EXISTS "type";
+ALTER TABLE "notification_deliveries" DROP COLUMN IF EXISTS "channel_type";
+DROP TYPE IF EXISTS "channel_type";
+
+RESET lock_timeout;
 
 ANALYZE "notification_channels";
 ANALYZE "notification_deliveries";

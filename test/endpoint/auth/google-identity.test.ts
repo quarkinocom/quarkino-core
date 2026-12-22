@@ -453,6 +453,10 @@ describe("POST /auth/google — the link is an outside identity (M81 T81.22)", (
       google({ sub: "sub-export", email: "export@example.com" });
       await signIn();
       const user = await prisma.user.findUniqueOrThrow({ where: { email: "export@example.com" } });
+      // A row of the old table, as a release before this one left it: erased with the link.
+      await prisma.googleIdentity.create({
+        data: { userId: user.id, googleSub: "sub-export", email: "export@example.com" },
+      });
 
       const bundle = await buildExportBundle(user.id);
       const methods = (bundle.sections.signIn as { methods: Record<string, unknown>[] }).methods;
@@ -515,12 +519,16 @@ describe("POST /auth/google — the link is an outside identity (M81 T81.22)", (
       expect(await googleLinks()).toHaveLength(1);
     });
 
-    it("T12 — a merge moves the link to the survivor, and names `google` once", async () => {
+    it("T12 — a merge moves the link, and a row the old table kept, to the survivor, and names `google` once", async () => {
       google({ sub: "sub-merge", email: "from@example.com" });
       await signIn();
       const from = await prisma.user.findUniqueOrThrow({ where: { email: "from@example.com" } });
       const into = await prisma.user.create({
         data: { email: "into@example.com", role: "CUSTOMER", emailVerifiedAt: new Date() },
+      });
+      // A row of the old table, as a release before this one left it: moved with the link.
+      await prisma.googleIdentity.create({
+        data: { userId: from.id, googleSub: "sub-merge", email: "from@example.com" },
       });
 
       await accountApi.absorb({
@@ -531,7 +539,9 @@ describe("POST /auth/google — the link is an outside identity (M81 T81.22)", (
       });
 
       expect(await googleLinks()).toMatchObject([{ userId: into.id, subject: "sub-merge" }]);
-      expect(await prisma.googleIdentity.count()).toBe(0);
+      expect(await prisma.googleIdentity.findMany()).toMatchObject([
+        { userId: into.id, googleSub: "sub-merge" },
+      ]);
       const audit = await prisma.auditLog.findFirstOrThrow({ where: { action: "user.absorbed" } });
       expect(JSON.stringify(audit.metadata).match(/"google"/g)).toHaveLength(1);
 

@@ -55,7 +55,7 @@ gh pr create --base main --title "type(scope): subject" --body-file <body-file>
 
 # before enqueueing: bring main in (a merge, never a rebase of a pushed branch)
 git fetch origin && git merge origin/main
-for g in inventory bundles collection extension-points modules error-keys inventory; do npm run -s gen:$g; done
+for g in inventory surface collection error-keys data-contract modules bundles extension-points admin-panel inventory; do npm run -s gen:$g; done
 npx tsx scripts/gate/run.ts --group generators        # read its last line: "The gate passed"
 
 gh pr checks <n>                                       # checks green; the three tests shards green
@@ -70,7 +70,7 @@ gh api graphql -f query='
 
 (`gen:inventory` runs twice on purpose: the inventory lists the error keys, so one pass after
 `gen:error-keys` leaves it stale. The set of generators grows; `npm run gate -- --list` names the
-group's commands.)
+group's commands. `gen:index` belongs to the retired GitLab flow: ignore it.)
 
 The queue merges with the whole gate green and batches up to five pull requests. A red gate takes
 the pull request out and nothing lands; read the failing shard's log (`gh run view <id> --log-failed`),

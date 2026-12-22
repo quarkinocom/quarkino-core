@@ -97,6 +97,12 @@ grep -rn "toHaveLength\|toBe([0-9]" test/unit test/endpoint | grep -i "<the regi
 
 ## The gate
 
+> **On GitHub the whole gate runs for you.** The pull request's `tests` job runs what the change can
+> reach and the merge queue's `gate` runs everything, six shards, on GitHub's runners. Do **not** run
+> the whole suite on a shared machine: run `npm run test:impacted -- --base origin/main`, the
+> `static` and `generators` groups (`npx tsx scripts/gate/run.ts --group static`), and the guard
+> tests the lane's brief names. The full local gate below is for a machine nothing else is using.
+
 Run it at the end of each **sub-task**, not in the edit loop, and in full before you push:
 
 ```bash

@@ -67,16 +67,28 @@ describe("the runtime stage (#1447)", () => {
     }
   });
 
-  it("has what install and upgrade run with in dependencies, and runs the compiled CLI, not tsx", () => {
+  it("has what an instance runs in dependencies: the Prisma CLI for the migrations, tsx for the operator scripts", () => {
     // `src/cli/migrate.ts` runs `npx --no prisma migrate deploy`; the image has no other way to get it.
     expect(Object.keys(manifest.dependencies)).toContain("prisma");
     expect(Object.keys(manifest.devDependencies)).not.toContain("prisma");
-    expect(Object.keys(manifest.dependencies)).not.toContain("tsx");
-    expect(manifest.bin.quarkino).toBe("dist/cli.js");
     expect(readFileSync(join(REPO, "src/cli/migrate.ts"), "utf8")).toContain(
       'spawnSync("npx", ["--no", "prisma", "migrate", "deploy"',
     );
-    // Nothing the image runs goes through tsx: its entry points are compiled files.
+    // `docs/production-checklist.md` tells an operator to run these in the container;
+    // they import the source, so tsx, the source and the scripts are in it.
+    const checklist = readFileSync(join(REPO, "docs/production-checklist.md"), "utf8");
+    for (const script of ["fiscal:audit", "privacy:discharge-erasures"]) {
+      expect(checklist, script).toContain(`npm run ${script}`);
+      expect(manifest.scripts[script], script).toMatch(/^tsx scripts\//);
+    }
+    expect(Object.keys(manifest.dependencies)).toContain("tsx");
+    const copied = runtime.filter((line) => line.startsWith("COPY --from=build ")).join("\n");
+    for (const path of ["src", "scripts", "tsconfig.json"])
+      expect(copied, path).toContain(`/app/${path}`);
+  });
+
+  it("starts the API and the worker compiled, not through tsx", () => {
+    expect(manifest.bin.quarkino).toBe("dist/cli.js");
     expect(lines.filter((line) => /^(CMD|ENTRYPOINT)/.test(line)).join("\n")).not.toContain("tsx");
   });
 });

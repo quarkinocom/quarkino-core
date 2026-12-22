@@ -13,8 +13,11 @@ and writes since `1.0.0-rc.1`.
 
 Nothing is asked of an instance that upgrades from `1.0.0-rc.1`, the oldest release an upgrade
 starts from (`release-policy.json`). Nothing is rewritten: the migration sets a 5 s `lock_timeout`
-and takes short `ACCESS EXCLUSIVE` locks on two tables; if it gives up on one, run the upgrade
-again at a quieter moment.
+and takes short `ACCESS EXCLUSIVE` locks on two tables. If it gives up on one (a long query held
+the table), Prisma marks it failed and some of its statements stay applied. Every statement can be
+run again, so: `npx --no prisma migrate resolve --rolled-back 20270109090000_channel_type_enum_contract`,
+then run the upgrade again at a quieter moment (`docs/migrations.md`, "A migration is applied
+statement by statement").
 
 **Rolling back.** `1.0.0-rc.1` runs on the upgraded database: its Prisma client leaves the enum
 columns out (`@ignore`) and names `provider_type` alone, so the missing columns change nothing for
