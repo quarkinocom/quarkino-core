@@ -153,6 +153,36 @@ describe("wallet deposits (T29.17d)", () => {
     ).toBe(1);
   });
 
+  it("🔴 F-646: money confirmed for a deposit lands in a wallet frozen meanwhile", async () => {
+    // A frozen wallet gives nothing out and still receives. The deposit was
+    // opened while the wallet was active; the freeze came before the gateway
+    // delivered, and the ledger credits it all the same.
+    const { wallet, cookie } = await makeCustomer("frozen-credit@x.com");
+    const deposit = (await startDeposit(cookie, wallet.id, 50000)).json().deposit;
+    await prisma.wallet.update({ where: { id: wallet.id }, data: { status: "FROZEN" } });
+
+    await handleStripeEvent({
+      id: "evt_frozen",
+      type: "payment_intent.succeeded",
+      data: {
+        object: {
+          id: "pi_dep_1",
+          amount_received: 50000,
+          currency: "eur",
+          metadata: { depositId: deposit.depositId },
+        },
+      },
+    });
+
+    expect(
+      await prisma.walletDeposit.findUniqueOrThrow({ where: { id: deposit.depositId } }),
+    ).toMatchObject({ status: "PAID" });
+    expect(await balanceOf(wallet.id)).toBe(50000);
+    expect((await prisma.wallet.findUniqueOrThrow({ where: { id: wallet.id } })).status).toBe(
+      "FROZEN",
+    );
+  });
+
   it("review P1 — a declined card leaves the top-up open, and the same intent paid afterwards credits it once", async () => {
     const { wallet, cookie } = await makeCustomer("fail@x.com");
     const deposit = (await startDeposit(cookie, wallet.id, 30000)).json().deposit;

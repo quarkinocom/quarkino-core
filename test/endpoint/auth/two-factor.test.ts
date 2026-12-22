@@ -274,8 +274,8 @@ describe("POST /auth/2fa — redeem a second-factor challenge for a session", ()
     expect(res.json()).toEqual({ authenticated: true });
   });
 
-  // 🔴 SKIPPED — #838: the challenge is a bare JWT with no jti and nothing marks
-  // it spent, so it is redeemable for its whole 5-minute TTL.
+  // 🔴 #838: the challenge carries a `jti` and its id is spent once the factor
+  // verified, so a second redemption is a 401.
   it("S14 a challenge is single-use — it cannot be redeemed a second time (#838)", async () => {
     const { user, secret } = await enrolled("reuse@b.com");
     const { plain, hashes } = generateRecoveryCodes();

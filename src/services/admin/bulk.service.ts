@@ -36,6 +36,36 @@ export interface BulkInput {
 }
 
 /**
+ * One record's outcome, from the real run and from the rehearsal alike, so a
+ * refusal reads the same in both. A refusal the code meant (an `AppError`)
+ * carries its own sentence and key. Anything else is a fault whose text, a
+ * database driver's included, is not the operator's to read or the result's to
+ * store (F-083): it is logged, and the row says only that it failed.
+ */
+async function settleItem(
+  resource: string,
+  action: string,
+  id: string,
+  attempt: () => Promise<void>,
+): Promise<BulkResultItem> {
+  try {
+    await attempt();
+    return { id, ok: true };
+  } catch (err) {
+    if (!(err instanceof AppError)) {
+      logger.error({ err, resource, action, id }, "bulk action item failed");
+    }
+    return {
+      id,
+      ok: false,
+      ...(err instanceof AppError
+        ? { error: err.message, ...(err.messageKey ? { errorKey: err.messageKey } : {}) }
+        : { error: "Something went wrong.", errorKey: "INTERNAL_SERVER_ERROR" }),
+    };
+  }
+}
+
+/**
  * Runs a bulk action across ids with per-record failure isolation (D1/D2).
  * Guards run before any mutation: unknown resource → 400, missing capability →
  * 403, unknown action → 400, empty/over-cap ids → 400, invalid params → 400.
@@ -87,45 +117,38 @@ export async function runBulkAction(
   // rather than in the per-record loop below, which is deliberately isolating.
   await assertSelectionVisible(resource, ids, actor.viewer, actor.organizationId);
 
-  if (input.dryRun) {
-    return {
-      resource,
-      action: def.action,
-      processed: ids.length,
-      succeeded: 0,
-      failed: 0,
-      dryRun: true,
-      results: [],
-    };
-  }
-
   const ctx = {
     actorId: actor.id,
     organizationId: actor.organizationId,
     viewer: actor.viewer,
     capabilities: actor.capabilities,
   };
+  // 🔴 F-296 — a rehearsal asks each record's own `check` and writes nothing: no
+  // row, no audit entry, no summary to the operators. It reports the counts and
+  // the per-record refusals (message and key) exactly as the real run would give
+  // them, with one limit it cannot cross: each record is judged alone, so a
+  // refusal decided under a lock or caused by an earlier id of the same batch
+  // (the second of two administrators) only shows in the real run.
+  if (input.dryRun) {
+    const rehearsed: BulkResultItem[] = [];
+    for (const id of ids) {
+      rehearsed.push(await settleItem(resource, def.action, id, () => def.check(id, params, ctx)));
+    }
+    const ok = rehearsed.filter((r) => r.ok).length;
+    return {
+      resource,
+      action: def.action,
+      processed: ids.length,
+      succeeded: ok,
+      failed: rehearsed.length - ok,
+      dryRun: true,
+      results: rehearsed,
+    };
+  }
+
   const results: BulkResultItem[] = [];
   for (const id of ids) {
-    try {
-      await def.run(id, params, ctx);
-      results.push({ id, ok: true });
-    } catch (err) {
-      if (!(err instanceof AppError)) {
-        logger.error({ err, resource, action: def.action, id }, "bulk action item failed");
-      }
-      results.push({
-        id,
-        ok: false,
-        // A refusal the code meant (an AppError) carries its own sentence and
-        // key. Anything else is a fault whose text, a database driver's
-        // included, is not the operator's to read or the result's to store
-        // (F-083): it is logged, and the row says only that it failed.
-        ...(err instanceof AppError
-          ? { error: err.message, ...(err.messageKey ? { errorKey: err.messageKey } : {}) }
-          : { error: "Something went wrong.", errorKey: "INTERNAL_SERVER_ERROR" }),
-      });
-    }
+    results.push(await settleItem(resource, def.action, id, () => def.run(id, params, ctx)));
   }
 
   const succeeded = results.filter((r) => r.ok).length;

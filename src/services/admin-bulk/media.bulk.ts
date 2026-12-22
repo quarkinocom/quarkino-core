@@ -1,4 +1,4 @@
-import { deleteMedia, getMediaInOrganization } from "../media/media.service.js";
+import { checkDeleteMedia, deleteMedia, getMediaInOrganization } from "../media/media.service.js";
 import { defineBulkAction } from "./define.js";
 import type { BulkActionDefinition } from "./types.js";
 
@@ -17,6 +17,9 @@ export const mediaBulkActions: BulkActionDefinition[] = [
     capability: "media:manage",
     // One by one the route asks for media.destroy; so does the batch (F-408).
     permission: "media.destroy",
+    check: async (id, _params, ctx) => {
+      await checkDeleteMedia(id, ctx.organizationId);
+    },
     run: async (id, _params, ctx) => {
       await getMediaInOrganization(id, ctx.organizationId);
       await deleteMedia(id, undefined, { actorId: ctx.actorId });

@@ -294,6 +294,7 @@ export const sampleBulkAction = defineBulkAction({
   action: "sample_touch",
   label: "Touch (sample)",
   capability: "users:manage",
+  check: () => Promise.resolve(),
   run: (id) => {
     sampleTouched.push(id);
     return Promise.resolve();

@@ -8,7 +8,7 @@ dependsOn:
   - POST /admin/content-types/
 settings: []
 i18n: error messages only
-notes: "The best-guarded write in the bundle — conditions, permissions and computations are all checked against the list this attach WOULD produce. But `sortOrder` is taken verbatim and its append default is `fields.length`, which collides after a detach — #1088."
+notes: "The best-guarded write in the bundle — conditions, permissions and computations are all checked against the list this attach WOULD produce. `sortOrder` is checked against the stored positions: a taken one lands after the last, and the default is one past the highest (#1088)."
 perf:
   notBenchable: "a (type, field) pair is unique, so a load test either measures 409s or needs a distinct field per request"
 ---
@@ -52,23 +52,16 @@ whole field list.
 The `(contentTypeId, fieldId)` pair is unique in the database, so a second attach is a clean 409
 rather than a duplicate assignment. That one works.
 
-## And one input taken entirely on trust
+## `sortOrder` is checked against the positions, not taken on trust (#1088, repaired)
 
-`sortOrder` is written verbatim: `sortOrder: body.sortOrder ?? type.fields.length`. The default
-appends after the current last field, which is right. An explicit value is not checked against
-anything — measured, attaching with `sortOrder: 7` to a type with no other fields persists `7`.
-
-The default has the second half of the same problem: `type.fields.length` is the number of siblings,
-not one past the highest index, so attach-detach-attach writes a duplicate position. It is the
-`count()`-versus-`max+1` shape the wave 6 census records for spec groups, here and named by no issue
-until now.
-
-So a type's positions are contiguous only **after** somebody has reordered it. The reorder itself is
-total since **#843** — it refuses anything that is not a permutation of the attached set, which is a
-question about membership and stays sound over a degenerate set — but nothing makes them contiguous at
-create time. S3 pins the current behaviour rather than asserting a rule, because the rule does not
-exist yet; it belongs on **#1088**, together with the question of whether an explicit `sortOrder` should
-be in the schema at all.
+`attachFieldAtFreePosition` chooses the position inside the transaction that inserts, under the lock
+every writer of this type's positions takes (F-345). An explicit `sortOrder` that is **free** is
+written as asked: attaching with `sortOrder: 7` to a type holding only position 0 stores `7`, and
+contiguity is still not promised (S3). One that is **already taken** is not refused (a 409 over an
+ordinal the operator cannot see is a wall): the field lands after the last one (S3b). With no
+`sortOrder` the default is one past the **highest** position, not `fields.length`, so attach, detach,
+attach no longer writes a duplicate position (S3c). The reorder endpoint stays the way to place a
+field precisely; it refuses anything that is not a permutation of the attached set (#843).
 
 ## Lenses
 
@@ -81,18 +74,20 @@ be in the schema at all.
   silently hide the field from everyone. Already guarded; S5 asserts the refusal exists.
 - **customer / ux** — dismissed. No user object; single call.
 
-| #   | Given / When                                                           | Then                                                                         | Class              |
-| --- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------ |
-| S1  | a field attached with no options                                       | 200; the join row exists with `sortOrder: 0`, `required: false`              | happy + round-trip |
-| S2  | a second field with `required` and `labelOverride` — a different shape | 200; `sortOrder: 1` by the append default, and both options persisted        | happy + round-trip |
-| S3  | 🔴 an explicit `sortOrder: 7` on a type with one other field           | 200 and `7` is persisted verbatim — nothing normalises positions (**#1088**) | round-trip         |
-| S4  | the same field attached twice                                          | 409 `CONFLICT`; still exactly one assignment                                 | conflict           |
-| S5  | 🔴 a `visibleWhen` naming a field that is not on the type              | 422/400 refused at definition time, and no assignment is created             | validation         |
-| S6  | a `fieldId` that does not exist                                        | 400 `BAD_REQUEST` `content.field_id_unknown`; no assignment created          | validation         |
-| S7  | a missing `fieldId`; then an unknown property                          | 400 `REQUEST_VALIDATION` with `details.fields` naming each                   | validation         |
-| S8  | a type id that does not exist                                          | 404 `NOT_FOUND`, never a 500                                                 | notfound           |
-| S9  | no cookie; then a garbage token                                        | 401 both times; no assignment created                                        | unauth             |
-| S10 | an admin holding `media:manage` instead of `content:manage`            | 403; no assignment created                                                   | forbidden          |
+| #   | Given / When                                                           | Then                                                                                                                                | Class              |
+| --- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| S1  | a field attached with no options                                       | 200; the join row exists with `sortOrder: 0`, `required: false`                                                                     | happy + round-trip |
+| S2  | a second field with `required` and `labelOverride` — a different shape | 200; `sortOrder: 1` by the append default, and both options persisted                                                               | happy + round-trip |
+| S3  | an explicit `sortOrder: 7` on a type with one other field              | 200 and `7` is persisted as asked — a free position is not normalised                                                               | round-trip         |
+| S3b | 🔴 an explicit `sortOrder` another field already holds                 | 200; the field lands after the last one — positions `[0, 1, 2]`, no duplicate                                                       | round-trip         |
+| S3c | 🔴 the default after a detach from the middle of `0, 1, 2`             | lands at `3`, not on the count: positions `[0, 2, 3]`                                                                               | round-trip         |
+| S4  | the same field attached twice                                          | 409 `CONFLICT`; still exactly one assignment                                                                                        | conflict           |
+| S5  | 🔴 a `visibleWhen` naming a field that is not on the type              | 422/400 refused at definition time, and no assignment is created                                                                    | validation         |
+| S6  | a `fieldId` that does not exist                                        | 422 `VALIDATION_FAILED` with `details.fields` naming `fieldId`; no assignment created (an absent `fieldId` is the schema's 400, S7) | validation         |
+| S7  | a missing `fieldId`; then an unknown property                          | 400 `REQUEST_VALIDATION` with `details.fields` naming each                                                                          | validation         |
+| S8  | a type id that does not exist                                          | 404 `NOT_FOUND`, never a 500                                                                                                        | notfound           |
+| S9  | no cookie; then a garbage token                                        | 401 both times; no assignment created                                                                                               | unauth             |
+| S10 | an admin holding `media:manage` instead of `content:manage`            | 403; no assignment created                                                                                                          | forbidden          |
 
 **Not applicable:** `list`, `ownership` (no owner column), `feature-gate` (unflagged), `locale` (the
 authored label is echoed; `labelOverride` is not translated here), `pii` (no user object), `ratelimit`

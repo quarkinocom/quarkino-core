@@ -549,6 +549,39 @@ export interface DeleteMediaOptions {
 }
 
 /**
+ * The refusal of deleting an asset that is in use: attached, referenced by a
+ * declared relation, or named in a page's text (F-407). Both a delete and a bulk
+ * rehearsal (F-296) run it.
+ */
+async function assertMediaDeletable(id: string, options: DeleteMediaOptions): Promise<number> {
+  // The attachment index answers this now, in one indexed lookup, rather than
+  // the `LIKE '%id%'` scan over every entry's JSON that it replaces.
+  //
+  // …plus every DECLARED relation the orphan report counts (#935). A menu icon
+  // is neither an `Attachment` row nor a string inside an entry's JSON, so both
+  // existing arms passed over it while `orphans.ts` reported the same asset as
+  // in use. The guard and the report ask one question now.
+  //
+  // …and every page that names the asset only in its text, within the asset's
+  // own organisation and outside the trash (F-407): that was a second refusal
+  // that named nothing, and the list beside it could be empty.
+  const attached = await countUsages(id);
+  if (attached > 0 && !options.force) {
+    throw new ConflictError({
+      messageKey: "attachment.asset_still_attached",
+      params: { count: attached },
+    });
+  }
+  return attached;
+}
+
+/** Every refusal of deleting an asset, without the write (F-296). */
+export async function checkDeleteMedia(id: string, organizationId: string): Promise<void> {
+  await getMediaInOrganization(id, organizationId);
+  await assertMediaDeletable(id, {});
+}
+
+/**
  * Delete an asset — REFUSED while anything is attached to it (D36.2).
  *
  * Not cascaded, for three reasons that agree. It is what content systems do:
@@ -569,6 +602,7 @@ export async function deleteMedia(
   options: DeleteMediaOptions = {},
 ): Promise<void> {
   const asset = await getMedia(id);
+  const attached = await assertMediaDeletable(id, options);
   // The bucket this asset's bytes are actually in, not the one its policy names
   // today. A policy repointed after the upload would otherwise send this delete
   // to a bucket that never held the object: it would find nothing, succeed, and
@@ -576,24 +610,6 @@ export async function deleteMedia(
   // deletes nothing is worse than one that fails.
   storage ??= storageForTarget(asset.storageTarget);
 
-  // The attachment index answers this now, in one indexed lookup, rather than
-  // the `LIKE '%id%'` scan over every entry's JSON that it replaces.
-  //
-  // …plus every DECLARED relation the orphan report counts (#935). A menu icon
-  // is neither an `Attachment` row nor a string inside an entry's JSON, so both
-  // existing arms passed over it while `orphans.ts` reported the same asset as
-  // in use. The guard and the report ask one question now.
-  //
-  // …and every page that names the asset only in its text, within the asset's
-  // own organisation and outside the trash (F-407): that was a second refusal
-  // that named nothing, and the list beside it could be empty.
-  const attached = await countUsages(id);
-  if (attached > 0 && !options.force) {
-    throw new ConflictError({
-      messageKey: "attachment.asset_still_attached",
-      params: { count: attached },
-    });
-  }
   // The ROW first, then the objects (AC4). The other order leaves a row
   // pointing at nothing when the storage call fails, which is a broken asset
   // every reader of it will trip over; this order leaves an unreferenced object

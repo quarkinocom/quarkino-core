@@ -256,14 +256,10 @@ describe("GET /me/onboarding — a tour that is content, and a contract that spa
     expect(body.totalCount).toBe(1);
   });
 
-  it.skip("S11 200 🔴 — a tour of twenty-one steps is a tour of twenty-one steps — see #916", async () => {
-    // `listTourSpine` calls `listEntries` with no `take`, and that helper
-    // defaults to 20. So the twenty-first step and everything after it is
-    // invisible AND uncompletable — `completeOnboardingStep` checks the same
-    // truncated spine and answers 404 for a step the editor can see in the
-    // panel. The response schema's own comment says a tour is deliberately not
-    // paginated and the bound is authorial; a shared helper's default says
-    // otherwise, one layer down.
+  it("S11 200 🔴 — a tour of twenty-one steps is a tour of twenty-one steps (#916)", async () => {
+    // `listTourSpine` declares its own bound (`TOUR_MAX_STEPS`, 100) instead of
+    // inheriting the shared lister's default of twenty, which hid the
+    // twenty-first step and made it uncompletable.
     const user = await asUser(app);
     const type = await tourType();
     const keys: string[] = [];

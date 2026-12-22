@@ -34,16 +34,18 @@ The scenarios write the observations **out of date order** deliberately. "Newest
 last one written" passes against a fixture inserted in order and fails the first time an operator
 backfills a correction, which is exactly when the answer matters.
 
-**The second half has nothing to test.** No staleness threshold exists anywhere: no maximum age, no
-"stale" flag, no fallback triggered by age. A rate from years ago is used exactly as this morning's
-would be. The scenario records that with a message saying what a change would mean, rather than
-asserting a guard that is not there.
-
-What does exist is the ops **alert** for an old rate (opt-in, `commerce_exchange_rate_stale_alert`).
-Its threshold is the declared setting `exchange_rate_max_age_days`, the one the settings panel
-offers ("Warn when a rate is older than (days)"). Until F-216 the alert read another key, which no
-setting declares, so changing the panel's value moved nothing
-(`test/integration/commerce-ops-alerts.test.ts`, "F-216").
+**The second half is a bound that alerts and never blocks.** A threshold exists:
+`exchange_rate_max_age_days` (default 7), read by `findStaleRatePairs` in
+`rates/refresh.service.ts`, which lists the active currencies whose newest rate, or none, is older than
+it, and by the ops alert `commerce.exchange_rate.stale` (opt-in via `commerce_exchange_rate_stale_alert`,
+deduped per day, carrying the age in days). Until F-216 the alert read another key, which no setting
+declares, so changing the panel's value moved nothing
+(`test/integration/commerce-ops-alerts.test.ts`, "F-216"). What a stale rate does **not** do is stop
+a conversion: `findLatestExchangeRate` applies no maximum age, so a rate from years ago is used exactly
+as this morning's would be. That is a decision, not an oversight (#980): refusing to show a price is
+worse than showing an old conversion of it. S5 therefore asserts the old rate **is** still used, and
+the staleness itself is asserted where it lives, in `test/integration/exchange-rate-refresh.test.ts`
+and `commerce-ops-alerts.test.ts`.
 
 ## 🔴 What a rate may be — F-149
 
@@ -53,35 +55,34 @@ overflows it. A rate is now a plain positive decimal (`1.0856`, no exponent, no 
 spaces), non-zero once rounded to ten places, with at most fourteen digits before the point. It is
 stored rounded as the column would round it. Scenario 9b posts the cases and the two edges that fit.
 
-## 🔴 Two conversion paths, two contracts, and the documented one is the dead one
+## One conversion contract, and a converted price carries the date of its rate (#980)
 
-A reader asking "what happens when there is no rate?" finds `convertForDisplay` first, because it
-says so:
+There used to be two conversion paths, and the one a reader found first, `convertForDisplay`, had no
+production caller; it was deleted. The live path is `price.service` building `ctx.rate` for
+`price-resolver`'s `convertOrKeep`, and its answer to "no rate?" is the amount in the **base**
+currency marked `source: "base"` (S6), never a zero and never 1:1.
 
-> Returns `null` when no rate exists for the pair: the caller then shows the transaction currency
-> only. A missing rate must never become a zero or a guess.
-
-and it carries `rateUsedAt` "so a stale conversion is explainable". **It has no production caller.**
-
-The live path is `price.service` building `ctx.rate` and `price-resolver`'s `convertOrKeep`, which
-with no rate returns the amount in the **base** currency marked `source: "base"`. Both are honest.
-They are not the same contract, and the live one carries no `rateUsedAt` — so a conversion made with
-a two-year-old rate is indistinguishable from one made this morning. What protects the buyer there
-is `approximate: true` and a `transactionCurrency` stating what will actually be charged.
+A converted price carries `rateUsedAt`, the `effectiveAt` of the observation it used, in the resolved
+price and in the catalogue, cart, shipping and wallet DTOs (`price.schemas.ts`,
+`catalog-view.ts`). An authored, price-list or base price is no approximation and has no age, so the
+field is absent there. A conversion made with a two-year-old rate is therefore distinguishable from one
+made this morning, and the buyer is also told `approximate: true` and a `transactionCurrency` stating
+what will actually be charged. The endpoint that writes the rate is where `rateUsedAt` comes from: the
+newest row in effect at the moment of the conversion.
 
 ## Scenarios
 
-| #   | Class  | Scenario                                                                                                                                  | Expect                                                                                     |
-| --- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| 1   | 201    | record a rate                                                                                                                             | 201, and one row for the pair                                                              |
-| 2   | 201 🔴 | a second observation for the same pair                                                                                                    | **two** rows, both values intact — never an update                                         |
-| 3   | 🔴     | two rates, written newest-first                                                                                                           | the newest **in effect** wins                                                              |
-| 4   | 🔴     | a rate dated next year                                                                                                                    | not used yet                                                                               |
-| 5   | 🔴     | a rate from years ago                                                                                                                     | still used — no staleness bound exists                                                     |
-| 6   | 🔴     | no rate for the pair                                                                                                                      | `null` — never a zero, never 1:1                                                           |
-| 7   | 422    | a self-pair                                                                                                                               | 422                                                                                        |
-| 8   | 404    | an unregistered target currency                                                                                                           | 404                                                                                        |
-| 9   | 422    | a non-positive rate                                                                                                                       | 422                                                                                        |
-| 9b  | 422 🔴 | `1e-20`, `0.00000000001`, `1e20`, fifteen integer digits, `1e3`, `1,5`, ` 1.1`, `-0`; then `0.0000000001` and `99999999999999.9999999999` | 422 naming `rate` for each, nothing stored; the two edges 201 and kept exactly (**F-149**) |
-| 10  | 422    | an unparseable `effectiveAt`                                                                                                              | 422                                                                                        |
-| 11  | 401    | no cookie                                                                                                                                 | 401                                                                                        |
+| #   | Class  | Scenario                                                                                                                                  | Expect                                                                                      |
+| --- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| 1   | 201    | record a rate                                                                                                                             | 201, and one row for the pair                                                               |
+| 2   | 201 🔴 | a second observation for the same pair                                                                                                    | **two** rows, both values intact — never an update                                          |
+| 3   | 🔴     | two rates, written newest-first                                                                                                           | the newest **in effect** wins                                                               |
+| 4   | 🔴     | a rate dated next year                                                                                                                    | not used yet                                                                                |
+| 5   | 🔴     | a rate from years ago                                                                                                                     | still used — staleness alerts and never blocks; the price carries `rateUsedAt`              |
+| 6   | 🔴     | no rate for the pair                                                                                                                      | `null` from the lookup; the price falls back to the base currency — never a zero, never 1:1 |
+| 7   | 422    | a self-pair                                                                                                                               | 422                                                                                         |
+| 8   | 404    | an unregistered target currency                                                                                                           | 404                                                                                         |
+| 9   | 422    | a non-positive rate                                                                                                                       | 422                                                                                         |
+| 9b  | 422 🔴 | `1e-20`, `0.00000000001`, `1e20`, fifteen integer digits, `1e3`, `1,5`, ` 1.1`, `-0`; then `0.0000000001` and `99999999999999.9999999999` | 422 naming `rate` for each, nothing stored; the two edges 201 and kept exactly (**F-149**)  |
+| 10  | 422    | an unparseable `effectiveAt`                                                                                                              | 422                                                                                         |
+| 11  | 401    | no cookie                                                                                                                                 | 401                                                                                         |

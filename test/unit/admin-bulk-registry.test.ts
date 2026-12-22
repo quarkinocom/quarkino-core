@@ -17,6 +17,7 @@ const ok: BulkActionDefinition = {
   action: "sample",
   label: "Sample",
   capability: "content:manage",
+  check: async () => {},
   run: async () => {},
 };
 
@@ -25,6 +26,10 @@ describe("admin bulk registry (T21.5)", () => {
     expect(() => defineBulkAction({ ...ok, resource: "nope" })).toThrow(/unknown resource/);
     expect(() => defineBulkAction({ ...ok, action: "Bad Action" })).toThrow(/snake_case/);
     expect(() => defineBulkAction({ ...ok, label: " " })).toThrow(/needs a label/);
+    // F-296: an action without a check would rehearse as all-succeed.
+    expect(() =>
+      defineBulkAction({ ...ok, check: undefined as unknown as BulkActionDefinition["check"] }),
+    ).toThrow(/needs a check/);
     expect(() =>
       // @ts-expect-error — intentionally invalid capability
       defineBulkAction({ ...ok, capability: "nope:manage" }),

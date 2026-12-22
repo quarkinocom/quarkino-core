@@ -147,6 +147,20 @@ describe("POST /admin/commerce/customers/{userId}/memberships", () => {
     );
   });
 
+  it("S8 409 — a second grant in a category the customer already holds is refused (F-630)", async () => {
+    const cookie = (await operator()).cookie;
+    expect((await call("POST", base(), cookie, { planId, reason: "First" })).statusCode).toBe(201);
+
+    const second = await call("POST", base(), cookie, { planId, reason: "Again" });
+
+    expectError(second, 409, "CONFLICT");
+    // One membership, the first: the refusal wrote nothing.
+    expect(await prisma.subscription.count({ where: { userId, planId, status: "ACTIVE" } })).toBe(
+      1,
+    );
+    expect(await prisma.auditLog.count({ where: { action: "subscription.grant" } })).toBe(1);
+  });
+
   it("S6 403 🔒 — whoever may edit the plans may not give one away", async () => {
     // `settings:manage` carries the membership price list (`membership_plans.*`).
     const planEditor = await asAdminWithCapability(app, ["settings:manage"]);

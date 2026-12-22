@@ -754,6 +754,28 @@ describe("POST /admin/i18n/glossary/import — five hundred rows, one change", (
     expect(merino.targets).toEqual({ fa: "مرینوی نو" });
   });
 
+  it("an identical file leaves the revision where it was and writes nothing (F-596)", async () => {
+    const admin = await asAdmin(app);
+    const rows = [{ term: "Merino", targets: { fa: "مرینو" } }, { term: "Alcantara" }];
+    expect((await post(URL_IMPORT, admin.cookie, { rows })).json()).toEqual({
+      created: 2,
+      updated: 0,
+    });
+    const before = await glossaryRevisionOf(ROOT_ORGANIZATION_ID);
+
+    const again = await post(URL_IMPORT, admin.cookie, { rows });
+
+    expect(again.statusCode).toBe(200);
+    expect(again.json()).toEqual({ created: 0, updated: 0 });
+    expect(await glossaryRevisionOf(ROOT_ORGANIZATION_ID)).toBe(before);
+    // One term different is a change again, so the shortcut is not "never".
+    const changed = await post(URL_IMPORT, admin.cookie, {
+      rows: [{ term: "Merino", targets: { fa: "مرینوی نو" } }, { term: "Alcantara" }],
+    });
+    expect(changed.json()).toEqual({ created: 0, updated: 2 });
+    expect(await glossaryRevisionOf(ROOT_ORGANIZATION_ID)).toBe(before + 1);
+  });
+
   it("imports the full five hundred as ONE revision advance", async () => {
     const admin = await asAdmin(app);
     const before = await glossaryRevisionOf(ROOT_ORGANIZATION_ID);

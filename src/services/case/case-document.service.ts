@@ -367,10 +367,11 @@ export async function redeemDownloadToken(
 }
 
 /** Admin review of a document (M22 T22.4 service; wired in T22.6): approve/reject + note. */
-export async function reviewCaseDocument(
+/** Every refusal of a document review, without the write (F-296). */
+export async function checkReviewCaseDocument(
   admin: { id: string; reach: OrgReach },
   docId: string,
-  input: { status: "approved" | "rejected"; note?: string },
+  status: string,
   caseId: string | null,
 ) {
   // Through the shared loader rather than its own lookup (#946). A second
@@ -381,9 +382,22 @@ export async function reviewCaseDocument(
     docId,
     caseId,
   );
-  if (input.status !== "approved" && input.status !== "rejected") {
+  if (status !== "approved" && status !== "rejected") {
     throw new BadRequestError({ messageKey: "case.review_status_must_be_approved_or" });
   }
+  return doc;
+}
+
+export async function reviewCaseDocument(
+  admin: { id: string; reach: OrgReach },
+  docId: string,
+  input: { status: "approved" | "rejected"; note?: string },
+  caseId: string | null,
+) {
+  // Through the shared loader rather than its own lookup (#946). A second
+  // `findCaseDocumentById` here is how this handler came to have a different
+  // answer from the other two about which documents exist.
+  const doc = await checkReviewCaseDocument(admin, docId, input.status, caseId);
   const updated = await reviewCaseDocumentRow(docId, {
     status: input.status,
     reviewerNote: input.note ?? null,

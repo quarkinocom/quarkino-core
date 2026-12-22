@@ -6,7 +6,7 @@ test: test/endpoint/admin/layout-templates.test.ts
 dependsOn: []
 settings: []
 i18n: n/a
-notes: "Its own permission resource (AC5) — `layout_templates.view`, not a verb on content types. The list is instance-wide by classification, which is also how #976 reaches a third tenant."
+notes: "Its own permission resource (AC5) — `layout_templates.view`, not a verb on content types. The list is instance-wide by classification, and safe to be: a template carries structure and no organisation's words (#976, closed)."
 ---
 
 # GET /admin/layout-templates/ — scenarios
@@ -28,17 +28,14 @@ in the catalogue, which is the thing that has to be true for the distinction to 
 opposite failure to #691 — reached by exactly one capability rather than by none — and worth writing
 down as a decision rather than leaving the single assertion looking thin.
 
-## Instance-wide, by classification, and that is where #976 lands
+## Instance-wide, by classification
 
 `scoped-tables.ts` classifies `LayoutTemplate` as `global_`, so this list narrows by nothing: every
 admin in the instance sees every template. The registry's stated reason is that a template is a
-shape and _"holds no organisation's data"_. That is true of a hand-written template and of a
-structure-only capture, and false of a capture taken with `includeData: true` — which is #976. The
-list is where the consequence becomes visible: a third organisation's editor opening this page sees
-the captured template, name and all.
-
-Nothing about the list itself is wrong. It is recorded here because a reader looking for the leak
-will come to the read that exposes it before the write that created it.
+shape and _"holds no organisation's data"_. That is true of a hand-written template and of a capture,
+which since #976 copies the structure of a page and never its block data. Capturing with data was the
+one way the reason could be falsified, and the flag was withdrawn rather than the classification
+changed.
 
 ## Soft-deleted templates do not appear
 

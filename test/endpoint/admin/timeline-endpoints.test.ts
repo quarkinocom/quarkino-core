@@ -26,9 +26,9 @@ const { withRequestContext } = await import("../../../src/lib/request-context.js
  * and non-admin callers, the query bounds, the negotiated locale, the response's
  * PII surface, and the anti-probe ordering — and it is where AC 5 is asserted.
  *
- * 🔴 Three scenarios here are skipped against filed defects rather than written
- * until they pass. Each names its issue; none of them is a test that could be
- * made green without changing product behaviour.
+ * 🔴 Three scenarios here (#1047, #1048) were skipped against filed defects until
+ * the registry and the capability catalogue were repaired; each runs now and
+ * names its issue.
  */
 
 describe("GET /admin/timeline/{targetType}/{targetId} — reading a record's timeline", () => {

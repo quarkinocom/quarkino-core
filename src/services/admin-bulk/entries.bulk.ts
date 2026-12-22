@@ -1,10 +1,18 @@
 import {
+  checkDeleteEntry,
+  checkPublishEntry,
+  checkUnpublishEntry,
   deleteEntryForAdmin,
   publishEntryForAdmin,
   unpublishEntryForAdmin,
 } from "../content/entry-admin.service.js";
-import { duplicateEntry } from "../content/entry-duplicate.service.js";
-import { pinEntry, unpinEntry } from "../content/entry-pin.service.js";
+import { checkDuplicateEntry, duplicateEntry } from "../content/entry-duplicate.service.js";
+import {
+  checkPinEntry,
+  checkUnpinEntry,
+  pinEntry,
+  unpinEntry,
+} from "../content/entry-pin.service.js";
 import { COPY_CONCERNS, type CopyScope } from "../content/duplicate/scope.js";
 import { BadRequestError } from "../../utils/app-error.js";
 import { defineBulkAction } from "./define.js";
@@ -99,6 +107,9 @@ export const entriesBulkActions: BulkActionDefinition[] = [
     action: "publish",
     label: "Publish",
     capability: "content:manage",
+    check: async (id, _params, ctx) => {
+      await checkPublishEntry(id, accessOf(ctx), ctx.actorId);
+    },
     run: async (id, _params, ctx) => {
       await publishEntryForAdmin(id, accessOf(ctx), ctx.actorId);
     },
@@ -108,6 +119,9 @@ export const entriesBulkActions: BulkActionDefinition[] = [
     action: "unpublish",
     label: "Unpublish",
     capability: "content:manage",
+    check: async (id, _params, ctx) => {
+      await checkUnpublishEntry(id, accessOf(ctx));
+    },
     run: async (id, _params, ctx) => {
       await unpublishEntryForAdmin(id, accessOf(ctx), ctx.actorId);
     },
@@ -122,6 +136,9 @@ export const entriesBulkActions: BulkActionDefinition[] = [
     capability: "content:manage",
     parseParams: (params) => {
       parseScope(params);
+    },
+    check: async (id, params, ctx) => {
+      await checkDuplicateEntry(id, { scope: parseScope(params) }, accessOf(ctx));
     },
     run: async (id, params, ctx) => {
       // The bulk pre-flight already refused a selection this actor may not see;
@@ -146,6 +163,10 @@ export const entriesBulkActions: BulkActionDefinition[] = [
     parseParams: (params) => {
       parsePinParams(params);
     },
+    check: async (id, params, ctx) => {
+      const { order, until, orderById } = parsePinParams(params);
+      await checkPinEntry(id, accessOf(ctx), { order: orderById[id] ?? order ?? 0, until });
+    },
     run: async (id, params, ctx) => {
       const { order, until, orderById } = parsePinParams(params);
       // A per-id order takes precedence, so one request can carry a whole
@@ -163,6 +184,9 @@ export const entriesBulkActions: BulkActionDefinition[] = [
     action: "unpin",
     label: "Unpin",
     capability: "content:manage",
+    check: async (id, _params, ctx) => {
+      await checkUnpinEntry(id, accessOf(ctx));
+    },
     run: async (id, _params, ctx) => {
       await unpinEntry(id, ctx.actorId, {
         organizationId: ctx.organizationId,
@@ -176,6 +200,9 @@ export const entriesBulkActions: BulkActionDefinition[] = [
     action: "delete",
     label: "Delete",
     capability: "content:manage",
+    check: async (id, _params, ctx) => {
+      await checkDeleteEntry(id, accessOf(ctx));
+    },
     run: async (id, _params, ctx) => {
       await deleteEntryForAdmin(id, accessOf(ctx));
     },

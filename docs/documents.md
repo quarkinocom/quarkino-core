@@ -7,7 +7,10 @@ acceptances, and lets a route refuse until the current text is accepted.
 ## The three things
 
 - **A document** is a key (`terms`, `privacy`, or one a module declares), a title for the panel,
-  and whether accepting it is required.
+  and an `isRequired` flag. The flag blocks nothing by itself: it is what a route that opts in with
+  `requiresAcceptance` (below) asks, so it decides whether those routes refuse a person who has not
+  accepted, and a document no route guards blocks nobody. Registration has its own flag,
+  `requiredAtRegistration`.
 - **A version** is the document's text per locale and the moment it takes effect. It is a draft
   until it is published. Published, its text and its date never change: a change is a new version.
 - **An acceptance** is one person, one version, a time, and the address and device the request

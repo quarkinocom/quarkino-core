@@ -392,6 +392,23 @@ async function administratorFloorRefusal(
 }
 
 /**
+ * What a deactivation or an erasure of this account would be refused for, read
+ * and not written (F-296). It takes the administrators' lock like the real call,
+ * so the answer is the one that call would compute at this moment; it writes
+ * nothing, and by the time the real call runs another request may have changed it.
+ */
+export function adminFloorRefusalFor(
+  id: string,
+): Promise<"not_found" | "last_admin" | "last_instance_admin" | null> {
+  return administratorFloorTransaction(async (tx) => {
+    await lockAdministratorFloor(tx);
+    const user = await tx.user.findFirst({ where: { id, deletedAt: null } });
+    if (!user) return "not_found";
+    return administratorFloorRefusal(tx, user);
+  });
+}
+
+/**
  * Transactionally deactivate a user, refusing to disable the **last active
  * admin** (the count + update run in one transaction so two concurrent
  * deactivations can't both slip through). Returns an outcome the service maps

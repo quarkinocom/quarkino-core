@@ -73,6 +73,17 @@ export interface BulkActionDefinition {
   /** Validate the params once, before any id runs. May be async (a workflow
    * or registry lookup) — the caller awaits it. */
   parseParams?: (params: Record<string, unknown>) => void | Promise<void>;
+  /**
+   * What the rehearsal (`dryRun`) asks of one id: every refusal `run` would give
+   * that can be decided WITHOUT writing, thrown as the same error `run` throws.
+   * Required, so no action rehearses as "all succeed" by omission.
+   *
+   * It must not write, send, enqueue or call out — it is the read half of
+   * `run`, which calls the same guard — and it sees one record alone: a refusal
+   * decided under a lock, or caused by an earlier id of the same batch (the
+   * second of two administrators), is `run`'s to give.
+   */
+  check: (id: string, params: Record<string, unknown>, ctx: BulkActionContext) => Promise<void>;
   /** Run the action for a single id; throw to fail just that id. */
   run: (id: string, params: Record<string, unknown>, ctx: BulkActionContext) => Promise<void>;
 }

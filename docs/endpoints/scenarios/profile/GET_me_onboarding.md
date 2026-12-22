@@ -56,19 +56,16 @@ instance does not have is a progress bar that never fills, which is worse than n
 unknown feature key counts as disabled, so a typo hides a step rather than pointing a new operator
 at a surface that does not exist.
 
-## 🔴 A stated decision, overridden one layer down
+## A stated bound, declared where the read is made (#916, repaired)
 
 The response schema says the tour is deliberately not paginated — "a tour is one ordered whole a
-client renders in sequence… the bound is authorial". The spine is then read with `listEntries` and
-no `take`, and that helper ends with `take: params.take ?? 20`. So a tour is silently truncated at
-twenty steps: the twenty-first is invisible, `totalCount` counts only what was shown so the tour
-still reaches 100 percent, and `completeOnboardingStep` checks the same truncated spine and answers
-404 for a step the editor can see in the panel.
-
-Filed as [#916](../../../../issues/916). It is latent — no instance has twenty steps today — and it
-was found by asking what the endpoint does at its own stated boundary rather than by anybody hitting
-it. The failure mode when it arrives is the bad kind: no error, and an editor who cannot see why the
-step they wrote does not appear.
+client renders in sequence… the bound is authorial". The spine is read with `listEntries`, and that
+helper used to apply its own `take` of twenty, silently cutting a longer tour: the twenty-first step
+was invisible and `completeOnboardingStep` answered 404 for it. `listTourSpine` now passes
+`TOUR_MAX_STEPS` (100), a bound declared by the tour and not inherited from a list helper. A tour of
+twenty-one steps arrives whole, and its last step can be completed (S11). A tour beyond a hundred
+steps is still cut at the hundredth, on purpose: an unbounded read of a type anybody can author is a
+page-size hole.
 
 ## Scenarios
 
@@ -84,7 +81,7 @@ step they wrote does not appear.
 | S8  | No credentials, then a garbage token                                                  | 401 twice, and no `details.fields`                                                                                     | unauth       |
 | S9  | 🔴 A step whose `step_key` is blank or missing                                        | omitted entirely — a step that cannot carry progress is not a step                                                     | happy        |
 | S10 | 🔴 The whole serialised body (AC5)                                                    | no user id, no account address, no entry id — the response names no person and no row                                  | pii          |
-| S11 | 🔴 A tour of twenty-one authored steps                                                | all twenty-one, and the last one completable; only twenty arrive — `skip`ped, see [#916](../../../../issues/916)       | happy        |
+| S11 | 🔴 A tour of twenty-one authored steps                                                | all twenty-one arrive, `totalCount` is 21, and the last one is completable                                             | happy        |
 
 **Not applicable:** `validation` — there is no input beyond the session and `Accept-Language`.
 `forbidden` — every signed-in account has exactly one tour, its own; there is no capability above

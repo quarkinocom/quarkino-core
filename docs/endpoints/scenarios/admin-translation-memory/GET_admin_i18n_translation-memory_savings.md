@@ -6,7 +6,7 @@ test: test/endpoint/admin/translation-memory.test.ts
 dependsOn: []
 settings: []
 i18n: n/a
-notes: "🔴 A record, not an estimate: each serve froze what it avoided at that day's price. And the figure is instance-wide, not the caller's organisation (#988)."
+notes: "🔴 A record, not an estimate: each serve froze what it avoided at that day's price. And the figure is the caller's own organisation's (#988)."
 ---
 
 # GET /admin/i18n/translation-memory/savings — scenarios
@@ -43,19 +43,20 @@ one string.
 currencies, and adding those numbers would produce a figure in no currency at all. Two providers is the
 programme's intended shape (the metered-provider policy), so the grouping is not hypothetical.
 
-## 🔴 The figure is the instance's, not the caller's (#988)
+## The figure is the caller's own organisation's (#988, repaired)
 
-The list endpoint next door is narrowed to the acting organisation and its description says so. This one
-takes no organisation: `memorySavings(days)` groups `ModelUsage` by currency with
-`where: { outcome: "MEMORY_HIT", createdAt: { gte: since } }` and nothing else. So a tenant operator
-reads every organisation's serves, units and avoided cost.
+The list endpoint next door is narrowed to the acting organisation, and so is this one:
+`memorySavings(days, organizationId)` adds `whereForOrg("own_org", organizationId)` to the
+`MEMORY_HIT` grouping, with the organisation taken from the admin's session
+(`request.adminUser.organization.id`). The route has no organisation parameter, so there is nothing to
+widen.
 
-It is a **declared** instance scope rather than an oversight — `ModelUsage` is `scope: "instance"` in
-`scoped-tables.ts`, whose note says the organisation column is "never used to narrow a read", which is
-why the scope registry does not flag it. But the reason recorded there is about the spend **alerts**,
-which are an instance control; this is the only endpoint where that decision reaches a tenant-facing
-read. #988 carries the two ways to settle it. S9 asserts what the code does today, under a name that
-says it is the reproduction.
+`ModelUsage` is still declared `scope: "instance"` in `scoped-tables.ts`, and for a reason that holds:
+the spend **alerts** are measured against the whole bill, and a read a tenant could narrow would let
+one filter itself out of the month it contributed to. This is the one tenant-facing read of that model
+and the only one that narrows (`filterColumn: true` records it). A tenant operator therefore sees
+their own translation volume and avoided cost and not another organisation's. S9 asserts it with a
+`MEMORY_HIT` row in another organisation that the total does not include.
 
 ## Nothing here can spend anything
 
@@ -76,7 +77,7 @@ the figures are a record of what already happened, and an outage cannot change t
 | S6  | No `days`                                                                        | 200 with `windowDays: 30` — the documented default                                                           | happy      |
 | S7  | `days=1` and `days=365`                                                          | 200 both — the bounds are inclusive                                                                          | edge       |
 | S8  | `days=0`; `days=366`; `days=1.5`; `?foo=1`                                       | 400 `REQUEST_VALIDATION` each — refused, never clamped (AC 3)                                                | validation |
-| S9  | A `MEMORY_HIT` row in another organisation                                       | 🔴 200 whose total **includes** it — instance-wide, not the caller's own (#988)                              | ownership  |
+| S9  | A `MEMORY_HIT` row in another organisation                                       | 🔴 200 whose total **excludes** it — the caller's own organisation's figure only (#988)                      | ownership  |
 | S10 | Every translation provider disabled and every breaker open                       | 200 with the same figures, and no `ModelUsage` row written by the read (AC 4)                                | round-trip |
 | S11 | The endpoint ids, against `METERED_ENDPOINTS`                                    | Neither read is metered — asserted against the config, not assumed (AC 4)                                    | ratelimit  |
 | S12 | POST, PATCH, PUT and DELETE on this path                                         | 404 from the router — the memory has no write surface                                                        | edge       |

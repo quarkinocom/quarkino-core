@@ -630,6 +630,30 @@ export async function updateEntryForAdmin(
   }
 }
 
+/**
+ * Every refusal a publish makes before it writes, and nothing else. The real
+ * call and a bulk rehearsal (F-296) both run it, so they cannot disagree.
+ */
+export async function checkPublishEntry(
+  id: string,
+  access: AdminAccess,
+  actorId: string | null,
+): Promise<void> {
+  const existing = await findEntryInOrganization(id, access);
+  if (!existing) {
+    throw new NotFoundError({ messageKey: "entry.not_found" });
+  }
+  await assertPublishable(id, actorId);
+}
+
+async function assertPublishable(id: string, actorId: string | null): Promise<void> {
+  await assertReferencesPublishable(id);
+  // D45.1 — machine output leaves a draft only through a human action
+  // attributed to a named user. Enforced here rather than on the route, so a
+  // worker, a script and any endpoint added later meet the same refusal.
+  await assertHumanPublish(id, actorId);
+}
+
 export async function publishEntryForAdmin(
   id: string,
   access: AdminAccess,
@@ -639,11 +663,7 @@ export async function publishEntryForAdmin(
   if (!existing) {
     throw new NotFoundError({ messageKey: "entry.not_found" });
   }
-  await assertReferencesPublishable(id);
-  // D45.1 — machine output leaves a draft only through a human action
-  // attributed to a named user. Enforced here rather than on the route, so a
-  // worker, a script and any endpoint added later meet the same refusal.
-  await assertHumanPublish(id, actorId);
+  await assertPublishable(id, actorId);
   const published = await publishEntry(id);
   await snapshotEntry(published, "PUBLISH", actorId);
   await bustContentPagesForEntry(id);
@@ -654,6 +674,14 @@ export async function publishEntryForAdmin(
     await withheldFieldsForActor(published.contentTypeId, actorId),
     await machineFieldsWithStaleness(published),
   );
+}
+
+/** The refusals of an unpublish, without the write (see {@link checkPublishEntry}). */
+export async function checkUnpublishEntry(id: string, access: AdminAccess): Promise<void> {
+  const existing = await findEntryInOrganization(id, access);
+  if (!existing) {
+    throw new NotFoundError({ messageKey: "entry.not_found" });
+  }
 }
 
 export async function unpublishEntryForAdmin(
@@ -880,15 +908,24 @@ export async function purgeDeletedEntry(id: string, access: AdminAccess): Promis
   await purgeDeletedEntryRow(id);
 }
 
-export async function deleteEntryForAdmin(
-  id: string,
-  access: AdminAccess,
-): Promise<DeleteEntryResult> {
+/**
+ * The refusals of a delete, without the write (see {@link checkPublishEntry}).
+ * Returns the entry, which the delete reads its group from (F-403).
+ */
+export async function checkDeleteEntry(id: string, access: AdminAccess) {
   const existing = await findEntryInOrganization(id, { ...access, includeDeleted: true });
   if (!existing) {
     throw new NotFoundError({ messageKey: "entry.not_found" });
   }
   await assertNoIncomingReferences(id);
+  return existing;
+}
+
+export async function deleteEntryForAdmin(
+  id: string,
+  access: AdminAccess,
+): Promise<DeleteEntryResult> {
+  const existing = await checkDeleteEntry(id, access);
   // D44.2 — the children are LIFTED to the grandparent before the row goes.
   // Not a cascade (one confirm would destroy an invisible amount of work) and
   // not a refusal (an operator with a deep tree could then delete nothing).
