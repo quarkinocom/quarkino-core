@@ -4054,6 +4054,7 @@ export const BUNDLES: BundleDef[] = [
       "GET /admin/tax/rates/{id}",
       "DELETE /admin/tax/zones/{id}",
       "DELETE /admin/tax/rates/{id}",
+      "DELETE /admin/tax/classes/{id}",
     ],
     routes: ["src/routes/admin/tax.routes.ts"],
     focus:
@@ -4089,6 +4090,24 @@ export const BUNDLES: BundleDef[] = [
   },
   {
     id: "T30.230",
+    title: "A newsletter subscriber by id",
+    lane: "L7",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: ["GET /admin/newsletter/subscribers/{id}"],
+    routes: ["src/modules/engagement/newsletter/routes/admin-newsletter.routes.ts"],
+    focus:
+      "The single read of one subscriber (#20, 1470 D7). The scenario class is A ROW WITH SECRETS " +
+      "BESIDE ITS FACTS: the answer is the list row and never a token hash, under the list's " +
+      "permission and the list's reach.",
+    extraAcs: [
+      "The read equals the list's row for the same subscriber, and no token hash appears in it.",
+      "An unknown id is a 404; a caller without the list's permission is refused whatever the id.",
+    ],
+  },
+  {
+    id: "T30.231",
     title: "Storage locations: a credential that never comes out, and a bucket that cannot move",
     lane: "L7",
     phase: 3,

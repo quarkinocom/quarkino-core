@@ -43,6 +43,11 @@ const FIXTURES = join(import.meta.dirname, "__fixtures__");
  * than silently carrying the exemption along.
  */
 const DELIBERATELY_UNSCOPED: Record<string, string> = {
+  // --- #20: a tax class is the instance's, and so is what names it -----------
+  "src/repositories/commerce/tax.repository.ts → countTaxClassUses":
+    "it looks for the products of ALL organisations that pin a tax class, to refuse deleting a class " +
+    "the whole instance shares. Narrowed to the acting organisation it would let a delete through " +
+    "while another organisation's product still names the class.",
   "src/repositories/media/asset.repository.ts → findAssetForPrivateLink":
     "a private link (#158 E) reads the asset by id and then compares its organisation with the " +
     "operator's reach for the permission the file's own content asks, which is only known once " +

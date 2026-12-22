@@ -1,4 +1,6 @@
+import { NotFoundError } from "../../../../utils/app-error.js";
 import {
+  findNewsletterSubscriberById,
   listSubscribers,
   listSubscribersForExport,
   type SubscriberFilter,
@@ -79,6 +81,18 @@ export async function listSubscribersForAdmin(
     subscribers: rows.map((row) => toSubscriberDTO(row, actors)),
     ...pageMeta(total, page),
   };
+}
+
+/**
+ * One subscriber, in the shape of its list row (#20). The list is the instance's (one list for
+ * the whole instance), so the read has no organisation to narrow by: it answers to the same
+ * permission and nothing else.
+ */
+export async function getSubscriberForAdmin(id: string): Promise<AdminSubscriberDTO> {
+  const row = await findNewsletterSubscriberById(id);
+  if (!row) throw new NotFoundError({ messageKey: "newsletter.subscriber_not_found" });
+  const actors = await resolveAdminActors([row.userId]);
+  return toSubscriberDTO(row, actors);
 }
 
 /**

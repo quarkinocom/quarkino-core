@@ -47,7 +47,7 @@ import {
 import { syncEntryAttachments } from "./attachment-mirror.js";
 import { detachAll } from "../media/attachments/attachment.service.js";
 import { assertEntryDataTermsValid, syncEntryTerms } from "../taxonomy/entry-term.service.js";
-import { taxClassExists } from "../commerce/tax/tax.service.js";
+import { taxClassExists, taxClassIsChoosable } from "../commerce/tax/tax.service.js";
 import { assertEntryPriceFieldsValid } from "../catalog/price-validation.js";
 import { resolveGeneratedProductCode } from "../catalog/product-code.js";
 import {
@@ -348,7 +348,10 @@ export async function getEntryEffectiveForAdmin(id: string, access: AdminAccess)
  * at save time, rather than at read time — a product whose tax class silently
  * does not exist would be discovered at checkout, on a real order.
  */
-async function assertEntryTaxClassValid(data: Record<string, unknown> | undefined): Promise<void> {
+async function assertEntryTaxClassValid(
+  data: Record<string, unknown> | undefined,
+  stored?: Record<string, unknown> | null,
+): Promise<void> {
   const key = data?.tax_class;
   if (typeof key !== "string" || key === "") return;
   if (!(await taxClassExists(key))) {
@@ -356,6 +359,13 @@ async function assertEntryTaxClassValid(data: Record<string, unknown> | undefine
       { tax_class: "tax.class_not_found" },
       // `params` even though the banner is the generic one: the field value is
       // localised with these, and `tax.class_not_found` interpolates `{key}`.
+      { messageKey: "validation.failed", params: { key } },
+    );
+  }
+  // A retired class stays on the product that already names it (#20); only choosing it is refused.
+  if (stored?.tax_class !== key && !(await taxClassIsChoosable(key))) {
+    throw new ValidationError(
+      { tax_class: "tax.class_inactive" },
       { messageKey: "validation.failed", params: { key } },
     );
   }
@@ -531,7 +541,7 @@ export async function updateEntryForAdmin(
       stored: (existing.data ?? {}) as Record<string, unknown>,
     });
     await assertEntryDataTermsValid(type.fields, body.data);
-    await assertEntryTaxClassValid(body.data);
+    await assertEntryTaxClassValid(body.data, existing.data as Record<string, unknown> | null);
     assertEntryPriceFieldsValid(body.data);
     // If this type inherits, changing the parent must not form a cycle (A→B→A).
     const inheritsField = readContentTypeConfig(type.config).inheritsFrom?.fieldKey;

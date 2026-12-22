@@ -4915,6 +4915,12 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "newsletter.subscriber_not_found",
+      "unit": "engagement",
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
+    },
+    {
       "key": "notification.a_notification_channel_with_this_name",
       "unit": "kernel",
       "statuses": [409],
@@ -7567,6 +7573,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "tax.class_in_use",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "tax.class_not_found",
       "unit": "commerce",
       "statuses": [404],
@@ -7577,6 +7589,12 @@
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "tax.classes_are_the_instances",
+      "unit": "commerce",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
     },
     {
       "key": "tax.default_class_required",

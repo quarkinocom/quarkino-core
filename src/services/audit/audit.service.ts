@@ -725,6 +725,17 @@ export const AuditAction = {
   EntryBlockWrite: "entry_block.write",
   /** A row of an entry's layout was removed (F-398): the entry, the row and how many blocks went with it. */
   EntryRowWrite: "entry_row.write",
+  /** An operator made, changed, published or deleted a form, or a question of its vocabulary (#20). */
+  FormCreate: "form.create",
+  FormUpdate: "form.update",
+  /** A form's status moved to PUBLISHED: the one change that opens it to the public. Before and after in the metadata. */
+  FormPublish: "form.publish",
+  FormDelete: "form.delete",
+  FormFieldCreate: "form_field.create",
+  FormFieldUpdate: "form_field.update",
+  FormFieldDelete: "form_field.delete",
+  /** An operator deleted a tax class nothing named (#20). */
+  TaxClassDelete: "tax_class.delete",
   /** An operator configured a storage location in the panel (#158): its settings, never the credential. */
   StorageLocationCreated: "storage_location.created",
   /** An operator changed a storage location (#158): each field from and to; a new credential only as its fingerprint. */
@@ -944,6 +955,9 @@ export const AuditTargetType = {
   FieldSet: "field_set",
   /// F-545 — one update a messenger posted to a bot.
   ChatBotUpdate: "chat_bot_update",
+  /// #20 — a form, and a question of the form vocabulary.
+  Form: "form",
+  FormField: "form_field",
   /// #158 — a storage location, by its name; and the instance's storage state.
   StorageLocation: "storage_location",
   Storage: "storage",

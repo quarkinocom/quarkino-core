@@ -399,17 +399,17 @@ The move is the two halves of [`migrations.md`](migrations.md), "Expand and cont
 
 | Release       | Code                                                                    | Migration                                              |
 | ------------- | ----------------------------------------------------------------------- | ------------------------------------------------------ |
-| this one      | reads `external_identities` only; writes both tables                    | copies every row of `google_identities` (expand)       |
-| the one after | stops writing `google_identities`; the registries keep erasing its rows | none                                                   |
+| 1.0.0-rc.1    | reads `external_identities` only; writes both tables                    | copies every row of `google_identities` (expand)       |
+| 1.0.0-rc.2    | stops writing `google_identities`; the registries keep erasing its rows | none                                                   |
 | the one after | the model and its registry rows go                                      | drops `google_identities` (`-- contract-of:` that one) |
 
 - **The copy** keeps each row's own id, so running it again changes nothing, and it ends by counting
   the rows that have no copy: any at all fails the migration with the number, and what was copied
   stays. A link is as old as its old row; the person was last seen through it when the old door
   last refreshed that row.
-- **While both tables are written**, a link the door makes is written to both in one transaction;
-  removing one removes both; a merge moves both; an erasure deletes both. The old table is never
-  read: the same sign-in without the copy does not find an old row
+- **Until the table is dropped**, nothing writes it: a link the door makes, refreshes or removes
+  touches `external_identities` alone. Rows the release before left stay, and a merge still moves
+  them and an erasure still deletes them. The old table is never read: the same sign-in without the copy does not find an old row
   (`test/endpoint/auth/google-identity.test.ts`, T4).
 - **A rollback to the release before** signs in everybody who has a link, the links made since the
   upgrade included. A link that release makes while an instance is rolled back to it is not in

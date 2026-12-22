@@ -56,6 +56,12 @@ const walletSummarySchema = {
   },
 } as const;
 
+/** A wallet as an operator reads it: the `Wallet` component (#20). */
+export const walletComponentSchema = { $id: "Wallet", ...walletSummarySchema } as const;
+
+/** A wallet, by reference to the `Wallet` component. */
+const walletRef = { $ref: "Wallet#" } as const;
+
 const walletEntrySchema = {
   type: "object",
   required: ["id", "direction", "amountMinor", "kind", "createdAt"],
@@ -81,7 +87,7 @@ export const walletListResponseSchema = {
   type: "object",
   required: ["wallets", "total", "page", "pageSize"],
   properties: {
-    wallets: { type: "array", items: walletSummarySchema },
+    wallets: { type: "array", items: walletRef },
     ...paginationMetaProperties,
   },
 } as const;
@@ -90,7 +96,7 @@ export const walletDetailResponseSchema = {
   type: "object",
   required: ["wallet", "entries", "total", "page", "pageSize"],
   properties: {
-    wallet: walletSummarySchema,
+    wallet: walletRef,
     // The ledger is the paginated part; `wallet` is the parent summary and is
     // returned whole on every page.
     entries: { type: "array", items: walletEntrySchema },
@@ -155,7 +161,7 @@ export const walletBackfillResponseSchema = {
 export const walletSingleResponseSchema = {
   type: "object",
   required: ["wallet"],
-  properties: { wallet: walletSummarySchema },
+  properties: { wallet: walletRef },
 } as const;
 
 export const walletAdjustBodySchema = {
