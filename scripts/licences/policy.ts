@@ -47,4 +47,14 @@ export const REVIEWED: Readonly<Record<string, Reviewed>> = {
       "of the MPL files themselves — which ship AS source, unmodified, in `node_modules`. " +
       "Patching it would put our patch under MPL; wrapping it does not.",
   },
+  elkjs: {
+    licence: "EPL-2.0",
+    reason:
+      "the graph-layout engine of Prisma Studio, reached only through the Prisma CLI " +
+      "(`prisma` → `@prisma/studio-core` → `elkjs`), which the image ships because `quarkino " +
+      "install` and `upgrade` apply migrations with it (#1447). EPL-2.0 is copyleft per FILE, " +
+      "like MPL: it ships as unmodified source in `node_modules`, nothing of ours imports it, " +
+      "and nothing of ours is combined with it into one work. Patching or bundling it would " +
+      "put the patch under EPL; running `prisma studio` is not something an instance does.",
+  },
 };

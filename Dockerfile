@@ -1,9 +1,11 @@
-# Single-image build for the API server, the BullMQ worker and the `quarkino`
-# command (`node dist/cli.js`: install, upgrade, secrets). Kept intentionally
-# simple (one stage, full deps): the Prisma CLI in the image is what `install`
-# and `upgrade` apply migrations with (docs/data-lifecycle.md). The compose
-# bundle in deploy/compose runs it.
-FROM node:26-trixie-slim AS app
+# Two stages: `build` compiles the application with the whole development tree
+# and the toolchain, and `app`, the image that ships, holds only what runs.
+# What `install` and `upgrade` need at run time is in `dependencies`: the Prisma
+# CLI applies the migrations (`npx --no prisma migrate deploy`, docs/data-lifecycle.md),
+# and the `quarkino` command is compiled (`node dist/cli.js`), so neither tsx nor
+# TypeScript, the test runner or the linters travel. The compose bundle in
+# deploy/compose runs it.
+FROM node:26-trixie-slim AS build
 
 WORKDIR /app
 
@@ -16,9 +18,8 @@ RUN apt-get update \
   && rm -rf /var/lib/apt/lists/*
 
 # Install deps first (cached until package files change). NODE_ENV is left unset
-# here on purpose so devDependencies (typescript, prisma CLI, tsx) are installed
-# for the build/migrate/install steps; the runtime NODE_ENV=production comes from
-# the compose env_file.
+# here on purpose so devDependencies (typescript, tsx) are installed for the
+# build; the runtime NODE_ENV=production comes from the compose env_file.
 #
 # `npm ci` runs the root package's `prepare`, `node scripts/hooks/install.mjs`
 # (M69 #1157), so that one file comes in with the package files: without it the
@@ -49,6 +50,29 @@ RUN node scripts/vendor/renderer.mjs
 COPY . .
 RUN DATABASE_URL="postgresql://build:build@localhost:5432/build" \
   npx --no prisma generate && npm run build
+
+# Only what runs. `npm prune --omit=dev` removes the development tree from the
+# install above and keeps the native modules it built (argon2, sharp). Nothing
+# else is read at run time: the compiled code, the schema and migrations the CLI
+# applies, the release policy `preflight` reads, the renderer's toolchain.
+RUN npm prune --omit=dev --ignore-scripts
+
+FROM node:26-trixie-slim AS app
+
+WORKDIR /app
+
+# openssl/ca-certificates for TLS (SMTP). No compiler: the native modules come
+# from the build stage; curl/xz-utils/unzip were the renderer download's.
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends openssl ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+
+COPY --from=build /app/package.json /app/package-lock.json /app/prisma.config.ts /app/release-policy.json ./
+COPY --from=build /app/node_modules node_modules
+COPY --from=build /app/dist dist
+COPY --from=build /app/prisma prisma
+COPY --from=build /app/vendor vendor
+COPY --from=build /app/docker docker
 
 # The API, the worker and the jobs run as `node`, which owns the three places it writes:
 # a fresh media volume (a named volume takes the owner of the directory it is

@@ -26,6 +26,61 @@ const at = (predicate: (line: string) => boolean) => lines.findIndex(predicate);
 const lastIndex = (predicate: (line: string) => boolean) =>
   lines.reduce((found, line, index) => (predicate(line) ? index : found), -1);
 
+describe("the runtime stage (#1447)", () => {
+  const manifest = JSON.parse(readFileSync(join(REPO, "package.json"), "utf8")) as {
+    dependencies: Record<string, string>;
+    devDependencies: Record<string, string>;
+    scripts: Record<string, string>;
+    bin: Record<string, string>;
+  };
+  const stages = lines.filter((line) => /^FROM /.test(line));
+  const runtime = lines.slice(lastIndex((line) => /^FROM /.test(line)));
+
+  it("is a second stage: the build's toolchain and source are not in it", () => {
+    expect(stages).toEqual([
+      "FROM node:26-trixie-slim AS build",
+      "FROM node:26-trixie-slim AS app",
+    ]);
+    expect(runtime.filter((line) => /^RUN npm ci\b/.test(line))).toEqual([]);
+    expect(runtime).not.toContain("COPY . .");
+    expect(runtime.join("\n")).not.toMatch(/python3|make|g\+\+|\bcurl\b|xz-utils|unzip/);
+  });
+
+  it("takes from the build the compiled code, a production-only node_modules, and what the CLI reads", () => {
+    expect(lines).toContain("RUN npm prune --omit=dev --ignore-scripts");
+    const prune = at((line) => line.startsWith("RUN npm prune"));
+    const app = at((line) => line === "FROM node:26-trixie-slim AS app");
+    expect(prune).toBeGreaterThan(
+      at((line) => line === "RUN npm run build" || line.endsWith("&& npm run build")),
+    );
+    expect(prune).toBeLessThan(app);
+    const copied = runtime.filter((line) => line.startsWith("COPY --from=build ")).join("\n");
+    for (const path of [
+      "node_modules",
+      "dist",
+      "prisma",
+      "vendor",
+      "docker",
+      "release-policy.json",
+    ]) {
+      expect(copied, path).toContain(`/app/${path}`);
+    }
+  });
+
+  it("has what install and upgrade run with in dependencies, and runs the compiled CLI, not tsx", () => {
+    // `src/cli/migrate.ts` runs `npx --no prisma migrate deploy`; the image has no other way to get it.
+    expect(Object.keys(manifest.dependencies)).toContain("prisma");
+    expect(Object.keys(manifest.devDependencies)).not.toContain("prisma");
+    expect(Object.keys(manifest.dependencies)).not.toContain("tsx");
+    expect(manifest.bin.quarkino).toBe("dist/cli.js");
+    expect(readFileSync(join(REPO, "src/cli/migrate.ts"), "utf8")).toContain(
+      'spawnSync("npx", ["--no", "prisma", "migrate", "deploy"',
+    );
+    // Nothing the image runs goes through tsx: its entry points are compiled files.
+    expect(lines.filter((line) => /^(CMD|ENTRYPOINT)/.test(line)).join("\n")).not.toContain("tsx");
+  });
+});
+
 describe("the version build args (AC9)", () => {
   const ARGS = ["QUARKINO_VERSION", "QUARKINO_COMMIT", "QUARKINO_BUILD_DATE"];
 
