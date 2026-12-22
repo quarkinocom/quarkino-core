@@ -45,10 +45,9 @@ Keep this file current: it is the first thing a new contributor or agent reads a
 - **Issues**: done (December 2026). The files of [`docs/backlog/issues/`](backlog/issues/) were checked
   against the code and folded into three GitHub issues: release work (#19), the admin panel (#20)
   and the parked rest (#21). Keep the folder: those issues link into it.
-- **Skills**: adapt `issue-tracking`, `merge-request`, `parallel-sessions`, `parallel-milestones`
-  and `.claude/commands/` from `scripts/gitlab/*` and GitLab merge requests to `gh` and pull
-  requests. Replace or retire `scripts/gitlab/` and the tests that pin it, and the
-  `.gitlab-ci.yml`-reading parts of the gate definition test, once GitHub Actions is the only CI.
+- **Skills**: done (#168): the skills and commands describe `gh`, pull requests and the merge
+  queue. Still to do (#19, 1469 C7): retire `scripts/gitlab/`, `.gitlab*`, `docs/ISSUES.md` and the
+  tests that pin them, and decide about a CHANGELOG.
 - Add the repository settings a public project needs: branch protection on `main` (CI required),
   Dependabot or Renovate, private vulnerability reporting (see [`SECURITY.md`](../SECURITY.md)).
 
@@ -166,6 +165,52 @@ for the maintainer's decision in #22; the wrong ones are listed there and droppe
 - **And the whole suite once** (`npx vitest run --maxWorkers=6`, about eight minutes): the groups above do not
   run `test/integration`, and #104, #105 and #107 failed in CI for tests that nobody had run.
 - Enqueue only when `checks` and all three `tests` shards are green.
+
+**2026-12-22: round 2 is coded and merged; `1.0.0-rc.2` next.** Resume from this list.
+
+- Merged since 2026-12-21: #113 to #143, the stack #148 to #152, and #153, #154, #156, #164, #167,
+  #168. Every round-2 category is in. Closed: #3 to #18 (#12 with F-205 carried by #68; the
+  deferred items of #8 and #16, F-454, F-457 and F-319, moved to #162 for after 1.0), #126, and
+  the panel's #127 to #135, #144 to #147 and #155.
+- From #19, done: 1420 (the channel type's enum is dropped, migration
+  `20270109100000_channel_type_enum_contract`), 1421 stop writing `google_identities` (the drop is
+  a release later), 1447 (a two-stage image, about 276 MB compressed, with an image SBOM). From
+  #20: D7, the form audit rows, and 8 more named OpenAPI components (33).
+- **Decided on 2026-12-22:** one setting, `term_path_pattern` (default `/{key}/{slug}`), is the
+  path of a term's page for both the sitemap and search (F-625). A checkout agrees to the document
+  named by `checkout_terms_document`, and the order records its version (F-522).
+- **In other sessions, as pull requests:**
+  - Iranian gateways (#157): #159 → #160 → #163 → #165, a stack of 14 gateways (IDPay is defunct).
+    Enqueue only #165 once it is up to date with `main`. Open questions for the maintainer are on
+    #157 (a scheduled re-check of pending payments, Sadad's unknown codes, PayPing's unit, and
+    others). Nothing has been tried against a live terminal.
+  - Media storage (#158): #161 → #166 → #169 → #170 (storage locations, panel settings,
+    signed short-lived links for private files, moving files between locations).
+  - Helpdesk (ticketing and live chat): designed and reviewed, implementation not started; the
+    maintainer starts it.
+- **Waiting for the maintainer:** the error-reporting hook of #19 (B7); the locales ADR (#20 D14);
+  the repository settings (private vulnerability reporting, Dependabot security updates, secret
+  scanning with push protection, a `dependabot.yml`, rulesets beyond `main`); the go-ahead for the
+  rc.2 release workflow.
+- **Next:** `1.0.0-rc.2`, so the panel can run against a staging server
+  (`deploy/compose/` with `docker-compose.stage.yml`, `QUARKINO_IMAGE` pinned, `TRUST_PROXY` and
+  `ADMIN_APP_URL` set). The maintainer starts the release workflow, or says to. `1.0.0` follows
+  what staging finds, with the rest of A5 and 1474 of #20.
+- **A stack of pull requests:** enqueue only the top one; the queue tests it as one unit and the
+  ones under it are marked merged, but their `Closes #n` do not fire: close those issues by hand.
+  Fix a failure where it shows, at the top, rather than in each layer.
+- **Two migrations may not share a timestamp** (`db:check`, invariant 4): two branches that each add
+  a migration on the same day must check before they meet in a stack.
+- **Running tests locally, changed:** the machine is shared, so a change runs its own test files
+  and the static and generators groups, with at most three vitest workers under `nice`; the whole
+  suite is CI's. Lint needs `NODE_OPTIONS=--max-old-space-size=8192` (it runs out of memory at the
+  default 4 GB).
+- Two pull requests that each add an audit action both rewrite the count and the digests in
+  `test/contract/audit-action-slots.test.ts`; after merging one into the other, recompute them from
+  the real list rather than resolving the conflict by hand.
+- A test that mocks `notifications/providers/registry.js` with a hand-written factory must list
+  every export the code under test calls; a missing one is swallowed by `notify()` and shows up
+  as a notice that was never recorded. Spread `importOriginal()` where you can.
 
 ### 3. Then
 
