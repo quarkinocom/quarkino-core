@@ -50,6 +50,17 @@ Note what AC4 asked about is **not** the problem: removing the _last_ passkey is
 `userRequiresSecondFactor` then goes false and the one-time code alone signs the person in. That is
 asserted in `DELETE /me/security/webauthn/{id}` S6.
 
+## A library throw, a spent token, and stale codes
+
+- The library throws for a wrong origin or challenge; that is `400 security.webauthn_verify_failed`,
+  the same as a verification that said no (F-272).
+- The registration token is single-use: it is spent after the attestation verified and before the
+  credential is written, so a replay is `400 security.webauthn_challenge_used`, with the same or
+  another credential. The unique index on the credential id is the net where Redis is down (F-273).
+- Recovery codes are issued when the passkey just written is the person's only second step and no
+  authenticator is on, even where unused codes of an earlier set exist (they are stale and replaced).
+  With another passkey beside codes in use, no second set is issued (F-274).
+
 ## The lenses
 
 - **customer** — 🔴 the person enrolling the _stronger_ factor is the one who ends up unrecoverable.

@@ -46,16 +46,20 @@ export async function deleteStorefrontKey(
   request: FastifyRequest<{ Params: { id: string; keyId: string } }>,
   reply: FastifyReply,
 ) {
-  const result = await revokeStorefrontKey(request.params.id, request.params.keyId);
-  await recordAudit(
-    {
-      actorId: request.user.userId,
-      action: AuditAction.StorefrontKeyRevoke,
-      targetType: AuditTargetType.Organization,
-      targetId: request.params.id,
-      metadata: { storefrontKeyId: result.storefrontKey.id },
-    },
-    request.log,
-  );
+  const { revoked, ...result } = await revokeStorefrontKey(request.params.id, request.params.keyId);
+  // Asked again for a key already revoked, nothing happened and nothing is
+  // recorded: the log must not show two people closing one door (F-310).
+  if (revoked) {
+    await recordAudit(
+      {
+        actorId: request.user.userId,
+        action: AuditAction.StorefrontKeyRevoke,
+        targetType: AuditTargetType.Organization,
+        targetId: request.params.id,
+        metadata: { storefrontKeyId: result.storefrontKey.id },
+      },
+      request.log,
+    );
+  }
   return reply.code(200).send(result);
 }

@@ -28,6 +28,7 @@ import { COMMERCE_WALLET_ENTRY_KINDS } from "../../services/commerce/wallet-entr
 import { conversionFeeFromSaleRules } from "../../services/commerce/wallet-conversion-fee.decorator.js";
 import { documentRendersRemoved } from "../../services/invoice/render.service.js";
 import { orderPayableKind } from "../../services/order/order-payable-kind.js";
+import { guestOrdersFollowTheAddress } from "../../services/order/guest-orders.decorator.js";
 import { ordersTakeUnrecordedGatewayEvents } from "../../services/checkout/stripe-webhook.service.js";
 
 /**
@@ -108,6 +109,7 @@ export const COMMERCE_DOMAIN = {
     variantsOnTheProductPage,
     conversionFeeFromSaleRules,
     ordersTakeUnrecordedGatewayEvents,
+    guestOrdersFollowTheAddress,
   ],
   // M76 D76.9: a recipe's product fields, products, shipping and tax, and how
   // a recipe's rows of each are taken back.

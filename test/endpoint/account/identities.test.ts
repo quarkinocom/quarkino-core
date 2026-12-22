@@ -381,3 +381,30 @@ describe("what an operator reads", () => {
     expect(search.body).not.toContain(bystander.id);
   });
 });
+
+describe("DELETE /me/identities/{provider} — F-271: only the doors that are switched on are a way in", () => {
+  it("🔴 F-271: a phone the phone door is shut to does not make the last identity removable", async () => {
+    // The default instance signs in by an emailed code only: no phone door.
+    const me = await arrival();
+    await prisma.user.update({ where: { id: me.id }, data: { phone: "+393401234567" } });
+
+    const refused = await remove(MESSENGER.key, me.cookie);
+
+    expect(expectError(refused, 409).key).toBe("identity.last_identifier");
+    expect(await prisma.externalIdentity.count({ where: { userId: me.id } })).toBe(1);
+  });
+
+  it("F-271: the same phone is a way in where phone codes are on, and the identity goes", async () => {
+    await setAuth("auth_otp_identifiers", "email,phone");
+    const me = await arrival();
+    await prisma.user.update({ where: { id: me.id }, data: { phone: "+393401234567" } });
+
+    expect((await remove(MESSENGER.key, me.cookie)).statusCode).toBe(200);
+  });
+
+  it("F-271: an email address is a way in on the default instance", async () => {
+    const me = await arrival();
+    await prisma.user.update({ where: { id: me.id }, data: { email: "found@example.com" } });
+    expect((await remove(MESSENGER.key, me.cookie)).statusCode).toBe(200);
+  });
+});

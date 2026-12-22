@@ -155,6 +155,13 @@
       "since": "1.0.0"
     },
     {
+      "id": "kernel.account.addressProved",
+      "kind": "decoratable",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
       "id": "kernel.account.provision",
       "kind": "decoratable",
       "owner": "kernel",

@@ -193,6 +193,7 @@ describe("M37 T37.1a — the ChangeRecord model", () => {
     // "Who extended this, and on whose authority" is asked when a member
     // complains they lost access and when an auditor asks why somebody had it.
     expect([...trackedTypes()].sort()).toEqual([
+      "address",
       "claim_item",
       "entry",
       "order",

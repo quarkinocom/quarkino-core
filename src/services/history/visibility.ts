@@ -40,6 +40,10 @@ export async function visibleTargetIds(
     case "role_assignment":
     case "role_capability":
       return [...ids];
+    // An address is a row of the instance's own accounts, and a deleted one is
+    // exactly what its history is asked about: ids are answered as they are.
+    case "address":
+      return [...ids];
     default: {
       const answer = trackedModels()[targetType].visibleAmong;
       return answer ? answer(ids, organizationId) : [];

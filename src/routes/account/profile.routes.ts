@@ -61,7 +61,9 @@ export default function profileRoutes(fastify: FastifyInstance) {
           "the new number (`POST /me/profile/phone/confirm`). Moving or removing the number " +
           "requires a recent re-authentication (step-up) and is otherwise 403 " +
           "`STEP_UP_REQUIRED`; every other edit, and a body that repeats the stored number, needs " +
-          "none. Changing the number is METERED per account (#870).",
+          "none. Changing the number is METERED per account (#870). A number somebody else holds is " +
+          "not told: the answer is the same as for a free one. A unique profile field whose value " +
+          "somebody else holds is 409 `profile_field.value_taken`.",
         security: [{ cookieAuth: [] }],
         body: updateProfileBodySchema,
         response: {

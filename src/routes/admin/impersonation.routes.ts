@@ -41,7 +41,8 @@ export default function adminImpersonationRoutes(fastify: FastifyInstance) {
           "Replaces the caller's access cookie with a short-lived, non-renewable session that " +
           "acts as the named user while remaining attributed to the operator. Requires a FRESH " +
           "step-up whatever the instance's 2FA policy says. Refused against an account ranked at " +
-          "or above the operator, and always refused against an install-tier account. The " +
+          "or above the operator, and always refused against an install-tier account. A disabled " +
+          "account is refused with 409 `impersonation.subject_disabled`. The " +
           "resulting session cannot reach /admin and cannot be refreshed; end it with " +
           "`POST /auth/impersonate/stop`.",
         security: [{ cookieAuth: [] }],
@@ -52,6 +53,7 @@ export default function adminImpersonationRoutes(fastify: FastifyInstance) {
           401: errorRef,
           403: errorRef,
           404: errorRef,
+          409: errorRef,
         },
       },
     },
@@ -100,6 +102,7 @@ export default function adminImpersonationRoutes(fastify: FastifyInstance) {
           401: errorRef,
           403: errorRef,
           404: errorRef,
+          409: errorRef,
         },
       },
     },

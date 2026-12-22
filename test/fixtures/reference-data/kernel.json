@@ -1226,6 +1226,15 @@
       "label": "A scheduled report did not go out",
       "smsForm": "either"
     },
+    "report_schedule.recovered": {
+      "audienceAdmin": true,
+      "audienceUser": false,
+      "description": "The word the anomaly alert promises: the metric that left its band is back inside it. Sent once, on the firing that sees it back, to the people the alert reached, and the alert is re-armed from that moment. Without it the quiet that follows an alert would be indistinguishable from a figure that is still wrong.",
+      "isEnabled": true,
+      "key": "report_schedule.recovered",
+      "label": "A scheduled report's figure came back inside its band",
+      "smsForm": "either"
+    },
     "reservation.expiring": {
       "audienceAdmin": false,
       "audienceUser": true,
@@ -2548,6 +2557,14 @@
       "channel": null,
       "channelKind": "email",
       "eventKey": "report_schedule.failed",
+      "isEnabled": true,
+      "position": 0
+    },
+    "report_schedule.recovered:email:ADMIN:0": {
+      "audience": "ADMIN",
+      "channel": null,
+      "channelKind": "email",
+      "eventKey": "report_schedule.recovered",
       "isEnabled": true,
       "position": 0
     },
@@ -4504,6 +4521,30 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "A scheduled report did not go out — {{scheduleName}}"
+    },
+    "report_schedule.recovered:email:ADMIN:en": {
+      "audience": "ADMIN",
+      "body": "<p><strong>{{metric}}</strong> for {{from}} to {{to}} is <strong>{{current}}</strong>, against <strong>{{baseline}}</strong> for the {{comparison}} window — a move of {{percent}}%, inside the band set on the schedule <strong>{{scheduleName}}</strong>.</p><p>The alert is armed again: you will hear if it leaves the band afterwards.</p><p>{{at}}</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "report_schedule.recovered",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "{{reportLabel}}: {{metric}} is back inside its band"
+    },
+    "report_schedule.recovered:email:ADMIN:fa": {
+      "audience": "ADMIN",
+      "body": "<p><strong>{{metric}}</strong> برای {{from}} تا {{to}} برابر <strong>{{current}}</strong> است، در برابر <strong>{{baseline}}</strong> در بازهٔ {{comparison}} — تغییری برابر {{percent}}٪، درون محدودهٔ تعیین‌شده در زمان‌بندی <strong>{{scheduleName}}</strong>.</p><p>هشدار دوباره فعال شد: اگر بار دیگر از محدوده خارج شود، آگاه می‌شوید.</p><p>{{at}}</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "report_schedule.recovered",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "{{reportLabel}}: «{{metric}}» به محدودهٔ مجاز بازگشت"
     },
     "reservation.expiring:email:USER:en": {
       "audience": "USER",

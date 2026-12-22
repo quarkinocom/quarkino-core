@@ -40,3 +40,7 @@ and `expect(res.statusCode).toBe(204)` alone would not see it.
 
 **Not applicable:** `list`, `feature-gate`, `ratelimit`, `conflict`, `pii`, `validation` — no body.
 `ownership` and `forbidden` — covered against the service.
+
+## Round 2 of #7
+
+Deleting a note also deletes every answer under it, at any depth, in one transaction, and audits `report_annotation.delete` with the number of answers removed (F-572, `test/integration/report-annotations.test.ts`).

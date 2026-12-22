@@ -1,8 +1,11 @@
 import {
   ACCOUNT_PROVISION,
+  ADDRESS_PROVED,
   SIGN_IN_COMPLETE,
   type CompleteSignIn,
   type NewAccount,
+  type ProveAddress,
+  type ProvedAddress,
   type ProvisionAccount,
   type SignIn,
 } from "../../modules/kernel/public/accounts.js";
@@ -27,6 +30,7 @@ import { decorated } from "../decoration/registry.js";
 
 const givesNothing: ProvisionAccount = async () => {};
 const doesNothingMore: CompleteSignIn = async () => {};
+const attachesNothing: ProveAddress = async () => {};
 
 /** Give a new account what the composed modules keep for every account (M29 T29.17's wallets). */
 export async function provisionAccount(account: NewAccount): Promise<void> {
@@ -48,6 +52,18 @@ export async function signInCompleted(signIn: SignIn): Promise<void> {
     logger.warn(
       { err: error, userId: signIn.userId },
       "a module's reaction to a sign-in failed; the session stands",
+    );
+  }
+}
+
+/** What a module attaches to an account once an address is proved for it (F-262, F-263). */
+export async function addressProved(proof: ProvedAddress): Promise<void> {
+  try {
+    await decorated(ADDRESS_PROVED, attachesNothing)(proof);
+  } catch (error) {
+    logger.warn(
+      { err: error, userId: proof.userId },
+      "a module's reaction to a proved address failed; the sign-in stands",
     );
   }
 }

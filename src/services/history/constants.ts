@@ -24,6 +24,7 @@ export const HistoryTargetType = {
   RoleCapability: "role_capability",
   ClaimItem: "claim_item",
   Subscription: "subscription",
+  Address: "address",
 } as const;
 
 export type HistoryTargetTypeValue = (typeof HistoryTargetType)[keyof typeof HistoryTargetType];

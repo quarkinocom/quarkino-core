@@ -317,6 +317,11 @@ const CAPTURES_ELSEWHERE: Readonly<Record<string, string>> = {
     "matter. Those happen after finalisation, in `order-edit.service.ts`, which captures. This " +
     "was in #756's debt register when it was filed and is a correction: the triage read the " +
     "columns and not the state gate.",
+  "src/services/account/merge/kernel-steps.ts \u2192 Address":
+    "the merge of two accounts repoints an address's reference to a phone number from the " +
+    "absorbed account's row to the survivor's row of the SAME number. The address's own content is " +
+    "not edited, and the merge as a whole is the recorded act: its audit entry names both accounts " +
+    "and the step's notes count what moved (F-280 left the merge step out of the history on purpose).",
   "src/repositories/order/order-workflow.repository.ts \u2192 Setting":
     "`writeWorkflowVersion` bumps a machine-maintained revision counter that happens to live in a " +
     "`Setting` row so the settings screen can see it. It is not an operator changing a setting, " +

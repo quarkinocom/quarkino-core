@@ -251,13 +251,6 @@ export const CROSS_CUTTING: Readonly<Record<string, CrossCuttingFile>> = {
       "can meet. The claim is the switch's reach across the surface, which no one endpoint holds.",
   },
 
-  "auth/security-activity.test.ts": {
-    methods: ["GET"],
-    reason:
-      "the composition of the activity feed (M34 T34.3a) — account changes joining sign-ins as one " +
-      "story, and an audit action reaching a customer only by being on the allow-list.",
-  },
-
   // --- least privilege, and the guards on the grant path --------------------
 
   "orders/orders-permissions.test.ts": {

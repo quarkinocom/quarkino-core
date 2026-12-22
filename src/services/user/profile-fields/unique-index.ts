@@ -1,4 +1,5 @@
 import { prisma } from "../../../database/prisma.js";
+import { uniqueViolationNames } from "../../../database/unique-violation.js";
 
 /**
  * The database half of a `unique` profile field (M35 T34.5a).
@@ -85,4 +86,44 @@ export async function uniqueProfileIndexExists(key: string): Promise<boolean> {
     SELECT indexname FROM pg_indexes WHERE tablename = 'users' AND indexname = ${name}
   `;
   return rows.length > 0;
+}
+
+/**
+ * The key of the profile field whose unique index refused a write, or null when
+ * the violation was some other index (F-281, F-287). Reads the index's own name,
+ * which `uniqueIndexName` derives from the key, so a field called `phone` or
+ * `email` is not mistaken for the account's own columns.
+ */
+export function profileKeyOfUniqueViolation(error: unknown): string | null {
+  const message = (
+    error as {
+      meta?: { driverAdapterError?: { cause?: { originalMessage?: unknown } } };
+    } | null
+  )?.meta?.driverAdapterError?.cause?.originalMessage;
+  const candidates = [
+    ...uniqueViolationNames(error),
+    ...(typeof message === "string" ? [message] : []),
+  ];
+  for (const candidate of candidates) {
+    const match = /users_profile_([a-z][a-z0-9_]{0,50})_unique_idx/.exec(candidate);
+    if (match) return match[1]!;
+  }
+  return null;
+}
+
+/**
+ * Did building the index fail because answers already collide (F-586)?
+ *
+ * A raw statement does not come back as `P2002`: the driver reports it as a
+ * failed raw query (`P2010`) whose cause is the engine's unique violation
+ * (SQLSTATE 23505). Anything else — a lost connection, a lock timeout — is not
+ * a collision and must not be told as one.
+ */
+export function isDuplicateKeyBuildingIndex(error: unknown): boolean {
+  const cause = (
+    error as {
+      meta?: { driverAdapterError?: { cause?: { originalCode?: unknown; kind?: unknown } } };
+    } | null
+  )?.meta?.driverAdapterError?.cause;
+  return cause?.originalCode === "23505" || cause?.kind === "UniqueConstraintViolation";
 }

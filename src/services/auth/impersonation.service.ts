@@ -3,7 +3,7 @@ import type { FastifyInstance } from "fastify";
 import { IMPERSONATION_TOKEN_TTL } from "../../config/constants.js";
 import { parseDurationToMs } from "../../utils/duration.js";
 import { prisma } from "../../database/prisma.js";
-import { NotFoundError } from "../../utils/app-error.js";
+import { ConflictError, NotFoundError } from "../../utils/app-error.js";
 import { assertMayImpersonate, resolveActorAuthority } from "../authz/guards.js";
 import { actorFromUser, type ActorRef } from "../actor/actor.js";
 import { markImpersonationsStopped } from "../../lib/cache/impersonation-cache.js";
@@ -148,7 +148,14 @@ export async function startImpersonation(
 ): Promise<{ token: ImpersonationToken; subject: ActorRef }> {
   const subject = await prisma.user.findUnique({
     where: { id: subjectUserId },
-    select: { id: true, firstName: true, lastName: true, email: true, deletedAt: true },
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      email: true,
+      deletedAt: true,
+      status: true,
+    },
   });
   // Deleted counts as absent: a tombstone is not somebody you can be.
   if (!subject || subject.deletedAt) {
@@ -160,6 +167,13 @@ export async function startImpersonation(
     resolveActorAuthority(subjectUserId),
   ]);
   assertMayImpersonate(actor, target);
+
+  // A disabled account cannot be signed in as: every request of the session
+  // would be refused, and the visit would be a row in the audit log and a
+  // customer told for nothing (F-295). Refused before anything is issued or sent.
+  if (subject.status !== "ACTIVE") {
+    throw new ConflictError({ messageKey: "impersonation.subject_disabled" });
+  }
 
   // A stop marker from a previous visit would kill the new token too — the
   // comparison is `iat <= stoppedAt` — so the marker is cleared as the session

@@ -3793,6 +3793,12 @@
       "codes": ["FORBIDDEN"]
     },
     {
+      "key": "impersonation.subject_disabled",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "inventory.code_taken",
       "unit": "commerce",
       "statuses": [409],
@@ -6649,6 +6655,18 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "security.step_up_nothing_to_prove",
+      "unit": "kernel",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "security.step_up_passkey_only",
+      "unit": "kernel",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"]
+    },
+    {
       "key": "security.support_visit_not_found",
       "unit": "kernel",
       "statuses": [404],
@@ -6668,6 +6686,12 @@
     },
     {
       "key": "security.webauthn_challenge_invalid",
+      "unit": "kernel",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "security.webauthn_challenge_used",
       "unit": "kernel",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
@@ -8279,6 +8303,12 @@
       "unit": "kernel",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "user.merged",
+      "unit": "kernel",
+      "statuses": [410],
+      "codes": ["GONE"]
     },
     {
       "key": "user.no_self_deactivate",

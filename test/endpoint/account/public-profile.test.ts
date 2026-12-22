@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
 
@@ -48,7 +49,7 @@ beforeEach(async () => {
 
 /** A member carrying every private field the public page must not expose. */
 async function member(extra: Record<string, unknown> = {}) {
-  return asUser(app, { phone: `+3934012${Math.floor(Math.random() * 90000) + 10000}`, ...extra });
+  return asUser(app, { phone: `+3934${randomInt(10_000_000, 100_000_000)}`, ...extra });
 }
 
 /** An approved, public profile with the moderation trail filled in. */

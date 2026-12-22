@@ -46,7 +46,14 @@ export async function issueEmailVerification(params: IssueEmailVerificationParam
  * address, and the other asked for an address somebody else took in the
  * meantime.
  */
-export type VerifyEmailOutcome = "verified" | "changed" | "unavailable" | "invalid" | "expired";
+export const VERIFY_EMAIL_OUTCOMES = [
+  "verified",
+  "changed",
+  "unavailable",
+  "invalid",
+  "expired",
+] as const;
+export type VerifyEmailOutcome = (typeof VERIFY_EMAIL_OUTCOMES)[number];
 
 /**
  * Confirms an email link. Returns an outcome (rather than throwing) because the
