@@ -126,4 +126,17 @@ describe("two-factor policy resolves from roles (#537)", () => {
       await resolveTwoFactorStatus({ id: shopper.id, role: "CUSTOMER", twoFactorEnabledAt: null }),
     ).toEqual({ enabled: false, policy: "optional" });
   });
+
+  it("🔴 #127: a passkey counts as an enrolled factor, as sign-in counts it", async () => {
+    const holder = await prisma.user.create({ data: { email: "pk@x.com", role: "CUSTOMER" } });
+    expect(
+      await resolveTwoFactorStatus({ id: holder.id, role: "CUSTOMER", twoFactorEnabledAt: null }),
+    ).toEqual({ enabled: false, policy: "off" });
+    await prisma.webAuthnCredential.create({
+      data: { userId: holder.id, credentialId: "pk-1", publicKey: "AQ==" },
+    });
+    expect(
+      await resolveTwoFactorStatus({ id: holder.id, role: "CUSTOMER", twoFactorEnabledAt: null }),
+    ).toEqual({ enabled: true, policy: "off" });
+  });
 });

@@ -134,6 +134,22 @@ export async function getPublicTermPage(
     opts.includeSubtree ? descendantsOf(term) : Promise.resolve([]),
   ]);
 
+  // F-370: a term is live only while its whole chain is. The tree read already
+  // hides a retired term's subtree; this page answered for a term (and listed
+  // its entries) under one. The same chain test serves the breadcrumb, which
+  // therefore never names a retired ancestor, and the subtree below.
+  const termById = new Map(allTerms.map((t) => [t.id, t]));
+  const chainIsLive = (start: { parentId: string | null }, stopAt: string | null): boolean => {
+    let parentId = start.parentId;
+    while (parentId && parentId !== stopAt) {
+      const parent = termById.get(parentId);
+      if (!parent || !parent.isActive) return false;
+      parentId = parent.parentId;
+    }
+    return true;
+  };
+  if (!chainIsLive(term, null)) return null;
+
   const childrenRows = allTerms
     .filter((t) => t.parentId === term.id && t.isActive)
     .sort((a, b) => a.sortOrder - b.sortOrder);
@@ -147,7 +163,10 @@ export async function getPublicTermPage(
 
   const children = localizedChildren.map((t) => toPublicTermNode(t, baseUrl, counts));
 
-  const termIds = [term.id, ...descendants.filter((d) => d.isActive).map((d) => d.id)];
+  const termIds = [
+    term.id,
+    ...descendants.filter((d) => d.isActive && chainIsLive(d, term.id)).map((d) => d.id),
+  ];
   const { ids, total } = await publishedEntryPageForTerms(
     termIds,
     (page - 1) * pageSize,

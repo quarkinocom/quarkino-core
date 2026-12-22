@@ -374,6 +374,26 @@ describe("validation", () => {
     }
   });
 
+  it("🔴 F-357: a field withheld from a reader cannot be written by that reader", () => {
+    const limited = {
+      featureEnabled: () => true,
+      hasCapability: (c: string) => c === "shipping:manage",
+    };
+    try {
+      validateSaleValues({ values: { shipping_secret: "x" }, ctx: limited, panels });
+      throw new Error("a redacted field was accepted for writing");
+    } catch (err) {
+      const e = err as { statusCode?: number; messageKey?: string; messageParams?: unknown };
+      expect(e.statusCode).toBe(403);
+      expect(e.messageKey).toBe("sale_rules.panel_forbidden");
+      expect(JSON.stringify(e.messageParams)).toContain("shipping_secret");
+    }
+    // The reader who may see it may write it.
+    expect(validateSaleValues({ values: { shipping_secret: "x" }, ctx: allOn, panels })).toEqual({
+      shipping_secret: "x",
+    });
+  });
+
   it("rejects a value outside its range and reports the field by key", () => {
     expectFieldErrors(() => validateSaleValues({ values: { coupons_max: 11 }, ctx, panels }), {
       coupons_max: "sale_rules.field_out_of_range",

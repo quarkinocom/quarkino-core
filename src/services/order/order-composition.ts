@@ -5,7 +5,7 @@ import {
   type ProductEntryRow,
 } from "../../repositories/cart/cart.repository.js";
 import { findMethodById } from "../../repositories/shipping/shipping.repository.js";
-import { resolveShippingOffers } from "../shipping/shipping.service.js";
+import { liveAllowedMethodIds, resolveShippingOffers } from "../shipping/shipping.service.js";
 import { resolveEntitlements } from "../membership/entitlement.service.js";
 import { buildShippingLine } from "../shipping/shipping-line.js";
 import {
@@ -249,10 +249,10 @@ function isValidAddress(a: AddressSnapshot | undefined | null): a is AddressSnap
   return Boolean(a && a.address1 && a.city && a.zip && a.countryCode);
 }
 
-/** Whether a chosen method is within the shop's allow-list (empty ⇒ all). */
-function methodAllowed(allowed: unknown, methodId: string): boolean {
-  if (!Array.isArray(allowed) || allowed.length === 0) return true;
-  return allowed.includes(methodId);
+/** Whether a chosen method is within the shop's allow-list (empty ⇒ all; deleted methods ignored). */
+async function methodAllowed(allowed: unknown, methodId: string): Promise<boolean> {
+  const live = await liveAllowedMethodIds(allowed);
+  return !live || live.has(methodId);
 }
 
 /**
@@ -373,7 +373,7 @@ export async function composeOrder(input: OrderCompositionInput): Promise<OrderC
     if (!selection.methodId) {
       throw new BadRequestError({ messageKey: "checkout.shipping_option_invalid" });
     }
-    if (!methodAllowed(saleValues.shipping_allowed_methods, selection.methodId)) {
+    if (!(await methodAllowed(saleValues.shipping_allowed_methods, selection.methodId))) {
       throw new ValidationError(
         { shippingMethodId: "shipping.method_not_allowed" },
         { messageKey: "shipping.method_not_allowed" },

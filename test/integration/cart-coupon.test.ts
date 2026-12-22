@@ -115,6 +115,28 @@ describe("coupon on cart (T5.6)", () => {
     expect((await findCartByToken("c2", ROOT_ORGANIZATION_ID))?.coupons).toEqual([]);
   });
 
+  it("🔴 F-635: a refusal's amount is written in the cart's currency, not in euro", async () => {
+    await prisma.currency.create({
+      data: { code: "JPY", name: "Yen", symbol: "¥", minorUnit: 0, isDefault: true },
+    });
+    await bustCurrencyCache();
+    const cart = await createGuestCart("c-yen", ROOT_ORGANIZATION_ID);
+    const p = await makeProduct("yen-bag", 1000);
+    await addCartLine(cart.id, p.id, 1000);
+    await createCoupon({
+      organizationId: "org_root",
+      code: "YEN",
+      rules: rules([{ type: "MIN_TOTAL", config: { cents: 500000 } }]),
+    });
+    const error = await applyCouponToCart(
+      (await findCartByToken("c-yen", ROOT_ORGANIZATION_ID))!,
+      "YEN",
+    ).catch((e: unknown) => e);
+    expect((error as { messageParams?: Record<string, unknown> }).messageParams).toEqual({
+      amount: "¥500,000",
+    });
+  });
+
   it("rejects an unknown code with 422", async () => {
     const cart = await createGuestCart("c3", ROOT_ORGANIZATION_ID);
     await expect(applyCouponToCart(cart, "NOPE")).rejects.toMatchObject({ statusCode: 422 });

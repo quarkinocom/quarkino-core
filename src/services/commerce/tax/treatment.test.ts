@@ -319,3 +319,34 @@ describe("tax treatment — the note names the provision of the supply it is for
     }
   });
 });
+
+describe("tax treatment — F-491: the VAT id's country decides a reverse charge", () => {
+  it("🔴 a confirmed German id on a sale from IT to FR is not a reverse charge", () => {
+    const result = decide({ destinationCountry: "FR", buyer: business(CONFIRMED) });
+    expect(result.reverseCharge).toBe(false);
+    expect(result.reverseChargeDenied).toBe("vat_id_country_mismatch");
+  });
+
+  it("🔴 the seller's own state's id on a cross-border sale is not a reverse charge", () => {
+    const own: VatIdRecord = { ...CONFIRMED, vatId: "IT00743110157", countryCode: "IT" };
+    const result = decide({ destinationCountry: "DE", buyer: business(own) });
+    expect(result.reverseCharge).toBe(false);
+    expect(result.reverseChargeDenied).toBe("vat_id_country_mismatch");
+  });
+
+  it("a record that names no country fails closed", () => {
+    const result = decide({
+      destinationCountry: "DE",
+      buyer: business({ ...CONFIRMED, countryCode: null }),
+    });
+    expect(result.reverseChargeDenied).toBe("vat_id_country_mismatch");
+  });
+
+  it("an id of the destination still reverse-charges, Greece's two codes included", () => {
+    expect(decide({ destinationCountry: "DE", buyer: business(CONFIRMED) }).reverseCharge).toBe(
+      true,
+    );
+    const greek: VatIdRecord = { ...CONFIRMED, vatId: "EL094259216", countryCode: "EL" };
+    expect(decide({ destinationCountry: "GR", buyer: business(greek) }).reverseCharge).toBe(true);
+  });
+});

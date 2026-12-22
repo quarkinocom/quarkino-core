@@ -121,6 +121,17 @@ function visibleMembersFrom(
        ORDER BY r."id" ASC
        LIMIT 1
     ) ren ON true
+    ${
+      gate.locale === null
+        ? Prisma.empty
+        : Prisma.sql`LEFT JOIN (
+      SELECT e3."translation_group_id" AS "group_id", MIN(ci3."position") AS "position"
+        FROM "collection_items" ci3
+        JOIN "entries" e3 ON e3."id" = ci3."entry_id" AND e3."deleted_at" IS NULL
+       WHERE ci3."collection_id" = ${collectionId}
+       GROUP BY e3."translation_group_id"
+    ) first_of_piece ON first_of_piece."group_id" = e."translation_group_id"`
+    }
     LEFT JOIN "terms" t ON t."id" = ci."term_id"
     LEFT JOIN "taxonomies" tax ON tax."id" = t."taxonomy_id"
     LEFT JOIN "users" u ON u."id" = ci."user_id"
@@ -140,6 +151,13 @@ function visibleMembersFrom(
           AND ren."organization_id" = ${gate.organizationId}
           AND ${sqlFor(PUBLIC_VIEWER, Prisma.raw(`ren."visible_to_role_ids"`))}
           AND ${gate.entitlement}
+          ${
+            gate.locale === null
+              ? Prisma.empty
+              : // One piece shows once (F-434): only the member stored first of its
+                // sisters renders, since they all resolve to the same row.
+                Prisma.sql`AND ci."position" = first_of_piece."position"`
+          }
         )
         OR (ci."term_id" IS NOT NULL AND t."is_active" = true AND tax."is_active" = true)
         OR (

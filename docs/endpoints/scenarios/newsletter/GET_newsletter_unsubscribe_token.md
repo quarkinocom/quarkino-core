@@ -7,7 +7,7 @@ dependsOn:
   - POST /newsletter/subscribe
 settings: []
 i18n: n/a — the outcome is a query parameter on a storefront redirect
-notes: "🔴 Deliberately NOT single-use: the token survives so an old email's footer link keeps working."
+notes: "🔴 Deliberately NOT single-use: the token survives so an old email's footer link keeps working. Gated on no feature (F-443): it works with the newsletter switched off."
 perf:
   notBenchable: "a signed link from one mail: the first request unsubscribes and every other one is the no-op redirect, so a load test measures the repeat"
 ---

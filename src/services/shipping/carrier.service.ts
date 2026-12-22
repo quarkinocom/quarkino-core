@@ -12,7 +12,7 @@ import {
   findShipmentByDedupeKey,
   listCarriersPage,
   listShipmentsForOrder,
-  updateCarrier,
+  updateCarrierLocked,
   type CreateShipmentData,
 } from "../../repositories/shipping/carrier.repository.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
@@ -383,33 +383,36 @@ export async function updateCarrierAdmin(
   id: string,
   input: CarrierInput,
 ): Promise<CarrierUpdateResult> {
-  const existing = await findCarrierById(id);
-  if (!existing) throw new NotFoundError({ messageKey: "shipping.carrier_not_found" });
   assertProviderRegistered(input.providerKey);
   assertNoCredentialShapedKeys(input.settings);
-  const { credentials, removed } = mergeCredentials(
-    input.credentials,
-    (existing.credentials ?? {}) as Record<string, unknown>,
-  );
   try {
-    const carrier = await updateCarrier(id, {
-      ...(input.key !== undefined ? { key: input.key } : {}),
-      ...(input.name !== undefined ? { name: input.name } : {}),
-      ...(input.providerKey !== undefined ? { providerKey: input.providerKey } : {}),
-      ...(input.enabled !== undefined ? { enabled: input.enabled } : {}),
-      ...(input.credentials !== undefined
-        ? { credentials: credentials as Prisma.InputJsonValue }
-        : {}),
-      ...(input.settings !== undefined
-        ? { settings: input.settings as Prisma.InputJsonValue }
-        : {}),
-      ...(input.sortOrder !== undefined ? { sortOrder: input.sortOrder } : {}),
+    // The row is locked while the secrets are merged: two saves of different fields used to read the
+    // same stored value and the later write took the earlier one back (F-484).
+    const saved = await updateCarrierLocked(id, (existing) => {
+      const { credentials, removed } = mergeCredentials(
+        input.credentials,
+        (existing.credentials ?? {}) as Record<string, unknown>,
+      );
+      return {
+        result: removed,
+        data: {
+          ...(input.key !== undefined ? { key: input.key } : {}),
+          ...(input.name !== undefined ? { name: input.name } : {}),
+          ...(input.providerKey !== undefined ? { providerKey: input.providerKey } : {}),
+          ...(input.enabled !== undefined ? { enabled: input.enabled } : {}),
+          ...(input.credentials !== undefined
+            ? { credentials: credentials as Prisma.InputJsonValue }
+            : {}),
+          ...(input.settings !== undefined
+            ? { settings: input.settings as Prisma.InputJsonValue }
+            : {}),
+          ...(input.sortOrder !== undefined ? { sortOrder: input.sortOrder } : {}),
+        },
+      };
     });
-    return { carrier: toCarrierDTO(carrier), removedCredentialFields: removed };
+    if (!saved) throw new NotFoundError({ messageKey: "shipping.carrier_not_found" });
+    return { carrier: toCarrierDTO(saved.carrier), removedCredentialFields: saved.result };
   } catch (error) {
-    // The read above STAYS here — `existing.credentials` is merged into the
-    // write, so it is load-bearing rather than a pre-check. Only the vanished
-    // row needed an answer (#842).
     if (isRecordNotFound(error))
       throw new NotFoundError({ messageKey: "shipping.carrier_not_found" });
     if (isUniqueViolation(error))

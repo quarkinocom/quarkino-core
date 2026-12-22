@@ -214,6 +214,7 @@ export const ENV: Readonly<Record<string, Mark>> = {
   ENCRYPTION_KEY: stable("the secret box's key"),
   CORS_ORIGIN: stable("the origins allowed to call with credentials"),
   PUBLIC_APP_URL: stable("the API's public address"),
+  ADMIN_APP_URL: stable("the admin panel's public address, where the reset link lands"),
   PUBLIC_WEB_URL: stable("the storefront's public address"),
   EMAIL_REPLY_TO: stable("the Reply-To of outgoing mail"),
   DATABASE_URL: stable("Postgres"),

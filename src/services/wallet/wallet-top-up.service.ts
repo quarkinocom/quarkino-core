@@ -39,6 +39,7 @@ import { loadEntityTranslations } from "../i18n/translation-store.js";
 import { notify } from "../notifications/notify.js";
 import { listDateContext } from "../settings/report-settings.js";
 import { resolveSettingValues } from "../settings/setting-resolution.js";
+import { findCurrency } from "../currency/currency.service.js";
 import { assertWalletAmountFits } from "./amount-ceiling.js";
 import {
   assertDepositFits,
@@ -186,6 +187,23 @@ export async function getTopUpPriceFloors(): Promise<ReadonlyMap<string, number>
   return floors;
 }
 
+/**
+ * A currency the CALLER named exists (F-533): the credit's and the price's. An
+ * unknown one is a field error, as it is on a wallet, and not a product that
+ * credits a currency no wallet can hold or is priced in one nobody can pay.
+ */
+async function assertCurrenciesExist(fields: Record<string, string | undefined>): Promise<void> {
+  for (const [field, code] of Object.entries(fields)) {
+    if (code === undefined) continue;
+    if (!(await findCurrency(code))) {
+      throw new ValidationError(
+        { [field]: "currency.not_found" },
+        { messageKey: "currency.not_found", params: { code } },
+      );
+    }
+  }
+}
+
 async function assertPriceAtFloor(priceMinor: number, priceCurrencyCode: string): Promise<void> {
   const floor = (await getTopUpPriceFloors()).get(priceCurrencyCode);
   if (floor !== undefined && priceMinor < floor) {
@@ -327,6 +345,10 @@ export async function createTopUpProduct(input: TopUpProductInput): Promise<TopU
   };
   assertWalletAmountFits(data.creditMinor, "creditMinor");
   assertWalletAmountFits(data.priceMinor, "priceMinor");
+  await assertCurrenciesExist({
+    currencyCode: data.currencyCode,
+    priceCurrencyCode: data.priceCurrencyCode,
+  });
   await assertPriceAtFloor(data.priceMinor, data.priceCurrencyCode);
   await assertSellable(data);
   try {
@@ -356,6 +378,7 @@ export async function updateTopUpProduct(
   // The schema's bound, asked again for a caller with no schema in the path.
   if (patch.creditMinor !== undefined) assertWalletAmountFits(patch.creditMinor, "creditMinor");
   if (patch.priceMinor !== undefined) assertWalletAmountFits(patch.priceMinor, "priceMinor");
+  await assertCurrenciesExist({ priceCurrencyCode: patch.priceCurrencyCode });
   // The floor is asked of a price that is being set, not of one that stands:
   // a floor raised later does not make every other edit of the product fail.
   if (patch.priceMinor !== undefined || patch.priceCurrencyCode !== undefined) {

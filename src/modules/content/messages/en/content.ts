@@ -32,7 +32,8 @@ export const enContent: Readonly<Record<string, string>> = {
   "content.locale_not_available": "This content is not available in the requested language.",
   "content.field_not_found": "Content field not found.",
   "content.relation_not_found": "Relation not found.",
-  "content.type_in_use": '"{key}" still has {entries} entries and {fields} fields, so it stays.',
+  "content.type_in_use":
+    '"{key}" still has {entries} entries, {fields} fields and {templates} layout templates, so it stays.',
   "content.type_key_exists": "A content type with that key already exists.",
   "content.field_key_exists": "A content field with that key already exists.",
   // A field definition shapes every organisation's entries, so only the instance changes it (#1448).
@@ -43,6 +44,9 @@ export const enContent: Readonly<Record<string, string>> = {
     "Content types are shared by every organisation, so only the instance's own team can create one or change it and its fields.",
   "content.field_inactive": 'The field "{key}" is deactivated and cannot be attached to a type.',
   "content.field_id_unknown": "The field id does not exist.",
+  "content.field_referenced_by_type":
+    'The field "{key}" is still named by {places}, so it cannot be detached. Change those first.',
+  "content.field_reference_unknown": '"{key}" does not exist, so the field cannot point at it.',
   "content.field_already_attached": "That field is already attached to this content type.",
   // ── preview ────────────────────────────────────────────────────────────
   "content.preview_not_configured": "Preview is not configured (set a content preview secret).",

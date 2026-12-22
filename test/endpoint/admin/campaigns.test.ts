@@ -424,6 +424,19 @@ describe("POST /admin/campaigns/ — scheduling a sale", () => {
     );
   });
 
+  it("🔴 F-483 422 — a per-cent campaign that names an unknown currency is refused too", async () => {
+    const admin = await asAdmin(app, ["coupons:manage"]);
+    const res = await post(
+      "/admin/campaigns",
+      admin.cookie,
+      body({ discountKind: "PERCENT", value: 1000, currencyCode: "XXX" }),
+    );
+    expect(expectError(res, 422, "VALIDATION_FAILED").details?.fields).toHaveProperty(
+      "currencyCode",
+    );
+    await expectRowCount("campaign", {}, 0);
+  });
+
   it("S9 422 — a window whose end does not follow its start", async () => {
     const admin = await asAdmin(app, ["coupons:manage"]);
     const inverted = await post(

@@ -91,9 +91,14 @@ describe("M55 T55.1b — what a campaign makes the price (AC5)", () => {
     expect(effectivePriceMinor(1200, [onTerm], SUBJECT, EUR, at)).toBe(600);
   });
 
-  it("never goes below zero", () => {
+  it("never goes below zero: a sum larger than the price is ignored, not taken to nothing (F-481)", () => {
     const at = new Date("2026-09-03T10:00:00.000Z");
     const huge = campaign({ discountKind: "FIXED", value: 99_999, currencyCode: "EUR" });
-    expect(effectivePriceMinor(1200, [huge], SUBJECT, EUR, at)).toBe(0);
+    expect(effectivePriceMinor(1200, [huge], SUBJECT, EUR, at)).toBe(1200);
+    const exact = campaign({ discountKind: "FIXED", value: 1200, currencyCode: "EUR" });
+    expect(
+      effectivePriceMinor(1200, [exact], SUBJECT, EUR, at),
+      "landing on zero is a free sale",
+    ).toBe(0);
   });
 });

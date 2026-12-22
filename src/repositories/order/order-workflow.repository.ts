@@ -101,12 +101,17 @@ export function findOrdersDueForAutoTransition(
   fromKey: string,
   minutes: number,
   limit: number,
+  /** The last id of the page before, to read the next page past it (F-512). */
+  after?: string,
+  /** The instant the window is measured from; one value for every page of a run. */
+  now: Date = new Date(),
 ): Promise<{ id: string }[]> {
-  const cutoff = new Date(Date.now() - minutes * 60 * 1000);
+  const cutoff = new Date(now.getTime() - minutes * 60 * 1000);
   return prisma.order.findMany({
     where: { stateKey: fromKey, updatedAt: { lte: cutoff } },
-    orderBy: { updatedAt: "asc" },
+    orderBy: [{ updatedAt: "asc" }, { id: "asc" }],
     take: limit,
+    ...(after ? { cursor: { id: after }, skip: 1 } : {}),
     select: { id: true },
   });
 }

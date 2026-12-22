@@ -2,7 +2,12 @@ import { composedMap } from "../../../modules/composed.js";
 import { defineShippingRule } from "./define.js";
 import { shippingGates } from "./gates.js";
 import { shippingRates } from "./rates.js";
-import type { ShippingRule, ShippingRuleHandler, ShippingRuleProblem } from "./types.js";
+import type {
+  ShippingRule,
+  ShippingRuleField,
+  ShippingRuleHandler,
+  ShippingRuleProblem,
+} from "./types.js";
 
 /**
  * The shipping rule registry (M29 T29.21) — the coupon registry's twin. The
@@ -37,6 +42,49 @@ export function getRule(type: string): ShippingRuleHandler | undefined {
 }
 
 /**
+ * The shape of a rule's config against the fields it declares (F-497): a key the rule does not read
+ * is refused (it was stored and ignored, so an operator believed it did something), and an integer is
+ * a whole number, zero or more (a fraction or a negative amount
+ * passed `validate` and was priced as written).
+ */
+function checkFields(
+  fields: readonly ShippingRuleField[],
+  config: Record<string, unknown>,
+  index: number,
+  type: string,
+  path = "",
+): ShippingRuleProblem | null {
+  const known = new Map(fields.map((field) => [field.key, field]));
+  for (const [key, value] of Object.entries(config)) {
+    const field = known.get(key);
+    const name = path ? `${path}.${key}` : key;
+    if (!field) return { key: "shipping.rule_field_unknown", params: { index, type, field: name } };
+    if (field.type === "integer" && value !== undefined && value !== null) {
+      // A rule that wants more than zero (a divisor) says so itself, in `validate`.
+      if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
+        return { key: "shipping.rule_field_not_whole", params: { index, type, field: name } };
+      }
+    }
+    if (field.type === "list" && field.fields && Array.isArray(value)) {
+      for (const [position, item] of value.entries()) {
+        if (typeof item !== "object" || item === null || Array.isArray(item)) {
+          return { key: "shipping.rule_config_malformed", params: { index, type } };
+        }
+        const inner = checkFields(
+          field.fields,
+          item as Record<string, unknown>,
+          index,
+          type,
+          `${name}[${position}]`,
+        );
+        if (inner) return inner;
+      }
+    }
+  }
+  return null;
+}
+
+/**
  * Validate a method's rule list against the registry: every type must be known
  * and its config must pass the handler's own `validate`. Returns the first problem
  * as a message key with its values (naming the index and the type — AC9), or null
@@ -57,6 +105,8 @@ export function validateShippingRules(rules: unknown): ShippingRuleProblem | nul
     if (typeof config !== "object" || Array.isArray(config)) {
       return { key: "shipping.rule_config_malformed", params: { index: i, type: rule.type } };
     }
+    const shaped = handler.fields ? checkFields(handler.fields, config, i, rule.type) : null;
+    if (shaped) return shaped;
     const problem = handler.validate?.(config);
     if (!problem) continue;
     const at = { index: i, type: rule.type };

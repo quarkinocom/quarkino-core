@@ -142,6 +142,12 @@ declare module "fastify" {
      */
     requireSupervisionToNameAnother: (
       endpoint: string,
+      /**
+       * Parameters that name a CUSTOMER and not a colleague, so naming another
+       * is no supervision (F-517): the order list's `ownerId`, "everything this
+       * customer bought", is the ordinary support question.
+       */
+      options?: { freeToNameOthers?: readonly ("createdBy" | "ownerId")[] },
     ) => (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
   }
   interface FastifyRequest {
@@ -690,25 +696,33 @@ export default fp(async function authPlugin(fastify: FastifyInstance, options: A
    * id outside the caller's scope must be indistinguishable from an id that
    * does not exist.
    */
-  fastify.decorate("requireSupervisionToNameAnother", function (endpoint: string) {
-    // Registered with the boot guard like any declared permission, so a typo
-    // here is a boot error with an address rather than a 403 nobody can explain.
-    declared.push({ endpoint, permission: SUPERVISION_PERMISSION });
-    // eslint-disable-next-line @typescript-eslint/require-await
-    return async function (request: FastifyRequest, _reply: FastifyReply): Promise<void> {
-      const admin = request.adminUser;
-      if (!admin) throw new ForbiddenError({ messageKey: "auth.you_do_not_have_permission_to" });
-      const query = (request.query ?? {}) as Record<string, unknown>;
-      const named = [query.createdBy, query.ownerId].filter(
-        (value): value is string => typeof value === "string" && value !== "",
-      );
-      if (named.length === 0) return;
-      if (named.every((value) => value === admin.id)) return;
-      if (!permissionGranted(admin.grants, SUPERVISION_PERMISSION)) {
-        throw new ForbiddenError({ messageKey: "authz.supervision_required" });
-      }
-    };
-  });
+  fastify.decorate(
+    "requireSupervisionToNameAnother",
+    function (
+      endpoint: string,
+      options?: { freeToNameOthers?: readonly ("createdBy" | "ownerId")[] },
+    ) {
+      // Registered with the boot guard like any declared permission, so a typo
+      // here is a boot error with an address rather than a 403 nobody can explain.
+      declared.push({ endpoint, permission: SUPERVISION_PERMISSION });
+      // eslint-disable-next-line @typescript-eslint/require-await
+      return async function (request: FastifyRequest, _reply: FastifyReply): Promise<void> {
+        const admin = request.adminUser;
+        if (!admin) throw new ForbiddenError({ messageKey: "auth.you_do_not_have_permission_to" });
+        const query = (request.query ?? {}) as Record<string, unknown>;
+        const free = options?.freeToNameOthers ?? [];
+        const named = [
+          ...(free.includes("createdBy") ? [] : [query.createdBy]),
+          ...(free.includes("ownerId") ? [] : [query.ownerId]),
+        ].filter((value): value is string => typeof value === "string" && value !== "");
+        if (named.length === 0) return;
+        if (named.every((value) => value === admin.id)) return;
+        if (!permissionGranted(admin.grants, SUPERVISION_PERMISSION)) {
+          throw new ForbiddenError({ messageKey: "authz.supervision_required" });
+        }
+      };
+    },
+  );
 
   /** Every capability a guard checks directly, for the same boot check. */
   const declaredCapabilities: DeclaredCapability[] = [];

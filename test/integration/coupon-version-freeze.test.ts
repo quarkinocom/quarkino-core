@@ -81,7 +81,9 @@ const LINES: ResolvedCartLine[] = [
   } as unknown as ResolvedCartLine,
 ];
 
-function subject(coupons: { couponId: string; rulebookVersionId?: string | null }[]) {
+function subject(
+  coupons: { couponId: string; rulebookVersionId?: string | null; appliedAt?: Date | null }[],
+) {
   return { userId: null, organizationId: "org_root", coupons };
 }
 
@@ -305,5 +307,28 @@ describe("M55 T55.4b — the key is RESTRICT, in the catalogue", () => {
     expect(cart, "a cart's key must clear rather than refuse — a cart is transient").toContain(
       "ON DELETE SET NULL",
     );
+  });
+});
+
+describe("🔴 F-485 — a basket keeps its rulebook version for as long as it holds its prices, no longer", () => {
+  const HOUR = 60 * 60 * 1000;
+
+  it("honours the recorded version inside the hold and rebuilds from the current one after it", async () => {
+    // The hold is `reserve_ttl_hours` (48 by default): the time the shop keeps a basket's pieces.
+    const { rulebook, version, coupon } = await promotion(GENEROUS);
+    await publish(rulebook.id, STINGY);
+    const at = (hoursAgo: number) => ({
+      couponId: coupon.id,
+      rulebookVersionId: version.id,
+      appliedAt: new Date(Date.now() - hoursAgo * HOUR),
+    });
+
+    const inside = await resolveCartDiscounts(subject([at(47)]), LINES, EUR);
+    expect(inside.discountMinor, "inside the hold the quoted rules stand").toBe(5_000);
+    expect(inside.applied[0]?.rulesBasis).toBe("frozen");
+
+    const after = await resolveCartDiscounts(subject([at(49)]), LINES, EUR);
+    expect(after.discountMinor, "past the hold the current rules apply").toBe(1_000);
+    expect(after.applied[0]?.rulesBasis).toBe("fallback");
   });
 });

@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { getConfirm, getUnsubscribe, postSubscribe } from "../controllers/newsletter.controller.js";
+import { getConfirm, postSubscribe } from "../controllers/newsletter.controller.js";
 import {
   confirmParamsSchema,
   newsletterStatusResponseSchema,
@@ -53,22 +53,5 @@ export default function newsletterRoutes(fastify: FastifyInstance) {
       },
     },
     getConfirm,
-  );
-
-  fastify.get<{ Params: { token: string } }>(
-    "/unsubscribe/:token",
-    {
-      schema: {
-        tags: ["newsletter"],
-        summary: "One-click unsubscribe (GDPR); redirects to the storefront",
-        operationId: "unsubscribeNewsletter",
-        description:
-          "Opened from the unsubscribe link in an email. Marks the subscriber UNSUBSCRIBED " +
-          "(idempotently) and 302-redirects to `{PUBLIC_WEB_URL}/newsletter/unsubscribed?status=" +
-          "unsubscribed|invalid`.",
-        params: confirmParamsSchema,
-      },
-    },
-    getUnsubscribe,
   );
 }

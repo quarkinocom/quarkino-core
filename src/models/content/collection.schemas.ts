@@ -1,5 +1,6 @@
 import { defineListContract } from "../../utils/list-query.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
+import { assetSchema } from "../media/media.schemas.js";
 
 /** JSON schemas for the curated-collection API (M52 T52.3, T52.4, T52.5). */
 
@@ -290,12 +291,18 @@ export const publicCollectionItemSchema = {
     memberType: { type: "string", enum: [...COLLECTION_MEMBER_TYPES] },
     entry: {
       type: "object",
-      required: ["id", "title", "slug", "locale"],
+      required: ["id", "title", "slug", "locale", "typeKey", "path", "image"],
       properties: {
         id: { type: "string" },
         title: { type: "string" },
         slug: { type: "string" },
         locale: { type: "string" },
+        /** The content type's key: enough to link or to fetch the entry. */
+        typeKey: { type: "string" },
+        /** The entry's address on the site: its canonical path, else `/{slug}`. */
+        path: { type: "string" },
+        /** The entry's own picture (its social image), or null. */
+        image: { oneOf: [{ type: "null" }, assetSchema] },
       },
     },
     term: {
@@ -332,7 +339,6 @@ export const publicCollectionResponseSchema = {
       properties: {
         key: { type: "string" },
         title: { type: "string" },
-        purpose: { type: ["string", "null"] },
       },
     },
     items: { type: "array", items: publicCollectionItemSchema },

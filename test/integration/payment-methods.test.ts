@@ -111,7 +111,7 @@ describe("payment methods / paths (T29.25)", () => {
       method: "POST",
       url: "/admin/payments/methods",
       headers: { cookie },
-      payload: { key: "bank", title: "Bank transfer", providerKey: "stripe", isOffline: true },
+      payload: { key: "bank", title: "Bank transfer", providerKey: "offline", isOffline: true },
     });
     const id = online.json().method.id;
 

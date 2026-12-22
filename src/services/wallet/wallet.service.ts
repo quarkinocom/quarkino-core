@@ -4,6 +4,7 @@ import { resolveSettingValues } from "../settings/setting-resolution.js";
 import {
   appendEntry,
   ensureWallet,
+  ensureWalletReporting,
   findLedgerEntryByKey,
   findWalletById,
   getWalletSummary,
@@ -14,7 +15,7 @@ import {
   summariseWallet,
   type WalletSummary,
 } from "../../repositories/wallet/wallet.repository.js";
-import { listAllUserIds } from "../../repositories/user/user.repository.js";
+import { findUserById, listAllUserIds } from "../../repositories/user/user.repository.js";
 import { notifyWalletBalanceChange } from "./wallet-notify.js";
 import { decorated } from "../decoration/registry.js";
 import { WALLET_PROVISION_PLAN, type WalletPlan } from "../../modules/wallet/public/points.js";
@@ -23,6 +24,7 @@ import { findCurrency, getDefaultCurrency } from "../currency/currency.service.j
 import { recordAudit, AuditAction } from "../audit/audit.service.js";
 import {
   BadRequestError,
+  ConflictError,
   ForbiddenError,
   NotFoundError,
   ValidationError,
@@ -177,13 +179,19 @@ function noteDrift(summaries: WalletSummary[], logger?: FastifyBaseLogger): void
   }
 }
 
-/** The customer's own wallets, each with its live figures (lazy-provisioned). */
+/**
+ * A customer's wallets, each with its live figures. The customer's own read
+ * provisions their wallets (lazily, as it always has); a staff read does not
+ * (F-536): an operator who may only LIST must not write, and a customer who
+ * never opened a wallet has none to show.
+ */
 export async function listWalletsForCustomer(
   userId: string,
   query: ListQueryInput = {},
   logger?: FastifyBaseLogger,
+  options: { provision?: boolean } = {},
 ) {
-  await provisionWalletsForUser(userId);
+  if (options.provision !== false) await provisionWalletsForUser(userId);
   const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
   const { where, orderBy, page } = walletListContract.resolve(query, dateContext);
   const { rows, total } = await listWalletsForUserPage(userId, {
@@ -366,6 +374,12 @@ export async function adminAdjustWallet(
 
 // --- admin CRUD + backfill (M29 T29.17f) ------------------------------------
 
+export interface AdminCreateWalletResult {
+  summary: WalletSummary;
+  /** False when the owner already had a wallet under that code: nothing was made. */
+  created: boolean;
+}
+
 export interface AdminCreateWalletInput {
   ownerUserId: string;
   currencyCode: string;
@@ -377,14 +391,17 @@ export interface AdminCreateWalletInput {
 
 /**
  * Staff open a named wallet for a customer — a second purpose-built purse beyond
- * the auto-provisioned default. The currency must be a real one; the per-owner
- * `code` is unique, so a repeat is idempotent rather than a duplicate.
+ * the auto-provisioned default. The owner and the currency must be real ones;
+ * the per-owner `code` is unique, so a repeat is idempotent rather than a
+ * duplicate: the same owner, code and currency answers the wallet that is there
+ * (and writes no creation audit), and the same code in another currency is a
+ * 409, because the answer would be a wallet that is not the one asked for.
  */
 export async function adminCreateWallet(
   input: AdminCreateWalletInput,
   adminId: string,
   logger?: FastifyBaseLogger,
-): Promise<WalletSummary> {
+): Promise<AdminCreateWalletResult> {
   // A currency the CALLER named, so an unknown one is a field error and not a
   // 404 (#859, `docs/api-contract-standards.md` §1). The comment that stood
   // here said "404s an unknown currency", which was true and was the defect.
@@ -394,8 +411,13 @@ export async function adminCreateWallet(
       { messageKey: "currency.not_found", params: { code: input.currencyCode } },
     );
   }
+  // The owner the CALLER named exists (F-535): the route documents a 404, and an
+  // unknown id reached the insert and failed there.
+  if (!(await findUserById(input.ownerUserId))) {
+    throw new NotFoundError({ messageKey: "user.not_found" });
+  }
   const code = input.code?.trim() || autoWalletCode(input.currencyCode);
-  const wallet = await ensureWallet({
+  const { wallet, created } = await ensureWalletReporting({
     ownerUserId: input.ownerUserId,
     currencyCode: input.currencyCode,
     code,
@@ -403,19 +425,30 @@ export async function adminCreateWallet(
     purpose: input.purpose ?? null,
     isDefault: input.isDefault ?? false,
   });
-  await recordAudit(
-    {
-      actorId: adminId,
-      action: AuditAction.WalletCreate,
-      targetType: "wallet",
-      targetId: wallet.id,
-      metadata: { ownerUserId: input.ownerUserId, currencyCode: input.currencyCode, code },
-    },
-    logger,
-  );
+  // The code was taken, in another currency (F-534): the wallet that is there is
+  // not the one asked for, and answering it as a success hid that.
+  if (!created && wallet.currencyCode !== input.currencyCode) {
+    throw new ConflictError({
+      messageKey: "wallet.code_taken_other_currency",
+      params: { code, currency: wallet.currencyCode },
+    });
+  }
+  // A creation that did not happen is not audited (F-534).
+  if (created) {
+    await recordAudit(
+      {
+        actorId: adminId,
+        action: AuditAction.WalletCreate,
+        targetType: "wallet",
+        targetId: wallet.id,
+        metadata: { ownerUserId: input.ownerUserId, currencyCode: input.currencyCode, code },
+      },
+      logger,
+    );
+  }
   const summary = await getWalletSummary(wallet.id);
   if (!summary) throw new NotFoundError({ messageKey: "wallet.not_found" });
-  return summary;
+  return { summary, created };
 }
 
 /** Freeze or reactivate a wallet, audited. A frozen wallet takes no spend. */

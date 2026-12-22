@@ -15,6 +15,7 @@ import {
   requestAdminPasswordReset,
 } from "../../services/auth/admin-password-reset.service.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
+import { adminAppBase } from "../../utils/admin-app-url.js";
 import type {
   AdminLoginBody,
   AdminPasswordResetCompleteBody,
@@ -138,7 +139,7 @@ export async function postAdminPasswordResetRequest(
       email: request.body.email,
       // The link lands on the PANEL's screen, not on an API route — the person
       // following it has to be able to type a password into something.
-      resetUrlBase: `${request.server.config.PUBLIC_APP_URL}/admin/reset-password`,
+      resetUrlBase: `${adminAppBase(request.server.config)}/admin/reset-password`,
       ipAddress: request.ip,
       userAgent: request.headers["user-agent"],
     },

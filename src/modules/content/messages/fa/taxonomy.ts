@@ -3,6 +3,8 @@ export const faTaxonomy: Readonly<Record<string, string>> = {
   "taxonomy.vocabularies_are_the_instances":
     "واژگان و اصطلاحات آن‌ها میان همهٔ سازمان‌ها مشترک‌اند؛ از این رو فقط تیم خود سامانه (سازمان ریشه) یا دارندهٔ این مجوز با «:all_orgs» می‌تواند آن‌ها را بسازد، تغییر دهد، ترتیبشان را عوض کند، ترجمه کند یا حذف کند.",
   "taxonomy.not_found": "دسته‌بندی یافت نشد.",
+  "taxonomy.in_use":
+    "طبقه‌بندی «{key}» هنوز در حال استفاده است و حذف نمی‌شود. فیلدهای دارای آن: {fields}. ورودی‌های دارای ترم‌های آن: {entries}.",
   "taxonomy.key_exists": "دسته‌بندی‌ای با این کلید از قبل وجود دارد.",
   "term.not_found": "ترم یافت نشد.",
   "term.image_asset_unknown": "imageAssetId به یک فایل شناخته‌شده اشاره نمی‌کند.",

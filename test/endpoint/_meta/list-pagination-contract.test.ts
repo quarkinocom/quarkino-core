@@ -62,6 +62,10 @@ const EXEMPT: Readonly<Record<string, string>> = {
   suggestionQualityResponseSchema: "one row per declared assist action, a closed set in the code",
   // #10 (F-117): one draft order, with the codes this request took off it.
   // `couponsDropped` is bounded by the codes one order may carry.
+  // #10 (F-516): one order with the moves the reader may make from its state, a
+  // handful the workflow defines; not a list view.
+  adminOrderDetailResponseSchema:
+    "one order with the workflow moves its reader may make from its state, a handful the workflow defines; not a list view",
   draftOrderResponseSchema:
     "one draft order with the codes the request took off it, bounded by the codes an order may carry; not a list view",
   // #94: what a shipping form is built from. Both arrays are what the registries
@@ -725,6 +729,11 @@ const EXEMPT: Readonly<Record<string, string>> = {
  * envelope is.
  */
 const NOT_A_LIST: Readonly<Record<string, string>> = {
+  methodDetailResponseSchema:
+    "ONE shipping method (F-496). The envelope is `method`, an object; the arrays inside it are " +
+    "its own `rules` and `rulesPreview`: the method's rule list as stored, and what each rule " +
+    "does to a sample parcel. Both are bounded by the rules an operator wrote on this one method " +
+    "and are read and written whole, so a second page of them would be a half-edited rule list.",
   rulebookPreviewResponseSchema:
     "the OUTCOME of one evaluation (M55 T55.4c). The envelope is `preview`, an object; the " +
     "array two levels inside it is `giftProductIds` \u2014 the pieces this one draft would add " +

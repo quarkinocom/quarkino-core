@@ -99,10 +99,15 @@ export async function closeOrder(
     });
   }
 
-  await prisma.order.update({
-    where: { id: order.id },
+  // 🔒 The close is claimed, not read-then-written (F-510): the write names the
+  // open order it expects, so of two closes at once one stamps it and the other
+  // finds it closed and answers 409 with the existing key. A plain update let
+  // both answer 200 and the second overwrite the first one's name and time.
+  const claimed = await prisma.order.updateMany({
+    where: { id: order.id, closedAt: null },
     data: { closedAt: new Date(), closedByAdminId: actorId },
   });
+  if (claimed.count === 0) throw new ConflictError({ messageKey: "order_close.already_closed" });
 
   const updated = await findOrderById(orderId);
   /* c8 ignore next -- the row was just updated inside a committed transaction */

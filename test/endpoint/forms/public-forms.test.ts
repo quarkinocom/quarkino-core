@@ -463,9 +463,9 @@ describe("POST /forms/{slug}/submissions — the validation is the product, and 
     });
     expect(res.statusCode, res.body).toBe(201);
     expect(
-      res.json().id,
-      "the answer is indistinguishable from a real one, minus the id",
-    ).toBeNull();
+      typeof res.json().id,
+      "the answer is indistinguishable from a real one, id included (F-624)",
+    ).toBe("string");
     expect(await prisma.formSubmission.count(), "nothing is stored").toBe(0);
     expect(ackCalls().length + leadCalls().length, "and nobody is emailed").toBe(0);
   });

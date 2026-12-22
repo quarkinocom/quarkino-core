@@ -24,3 +24,13 @@ export function countDefinitionsUsingSet(fieldSetKey: string) {
     prisma.specKey.count({ where: { fieldSetKey } }),
   ]).then(([content, spec]) => content + spec);
 }
+
+/** The keys of the spec forms these spec keys sit in (F-347): the sheets a set edit changes. */
+export async function formKeysOfSpecKeys(specKeyIds: string[]): Promise<string[]> {
+  if (specKeyIds.length === 0) return [];
+  const rows = await prisma.specKey.findMany({
+    where: { id: { in: specKeyIds } },
+    select: { group: { select: { form: { select: { key: true } } } } },
+  });
+  return [...new Set(rows.map((row) => row.group.form.key))];
+}

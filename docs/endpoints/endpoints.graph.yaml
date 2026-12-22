@@ -146,6 +146,17 @@ endpoints:
     settings:
       - reserve_enabled
       - reserve_ttl_hours
+  - id: GET /cart/shipping-quote
+    method: GET
+    path: /cart/shipping-quote
+    tier: 1
+    area: cart
+    auth: public
+    featureFlag: cart
+    dependsOn:
+      - POST /cart/lines
+    settings:
+      - shipping_active
   - id: GET /catalog/brands
     method: GET
     path: /catalog/brands
@@ -2067,6 +2078,16 @@ endpoints:
       - GET /auth/me
     settings:
       - two_factor_policy
+  - id: POST /me/security/step-up/options
+    method: POST
+    path: /me/security/step-up/options
+    tier: 2
+    area: account-security
+    auth: user
+    featureFlag: —
+    dependsOn:
+      - POST /me/security/webauthn/register/verify
+    settings: []
   - id: GET /me/security/trusted-devices
     method: GET
     path: /me/security/trusted-devices
@@ -5448,6 +5469,16 @@ endpoints:
     featureFlag: —
     dependsOn:
       - GET /admin/inventory/stocktakes/{id}
+    settings: []
+  - id: POST /admin/inventory/transfers
+    method: POST
+    path: /admin/inventory/transfers
+    tier: 4
+    area: admin-inventory
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/inventory/units/{id}/movements
     settings: []
   - id: GET /admin/inventory/units
     method: GET

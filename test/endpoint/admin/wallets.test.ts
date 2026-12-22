@@ -237,30 +237,27 @@ describe("GET /admin/wallets/ — a customer's wallets", () => {
 
     const res = await get(`/admin/wallets/?userId=${one.id}`);
     expect(res.statusCode).toBe(200);
-    // Two opened plus the default the read provisions (S2). The scoping is the point: a list
+    // The two opened; the read provisions nothing (S2, F-536). The scoping is the point: a list
     // keyed on a query parameter must not leak a neighbour's row, and `two` has wallets too.
-    expect(res.json().wallets).toHaveLength(3);
+    expect(res.json().wallets).toHaveLength(2);
     await expectRowCount("wallet", { ownerUserId: two.id }, 1);
     for (const w of res.json().wallets as { ownerUserId?: string }[]) {
       if (w.ownerUserId !== undefined) expect(w.ownerUserId).toBe(one.id);
     }
   });
 
-  it("S2 🔴 provisions the default wallet as a side effect of being read", async () => {
+  it("S2 🔴 reading a customer's wallets writes nothing (F-536)", async () => {
     const customer = await asUser(app);
     await expectRowCount("wallet", { ownerUserId: customer.id }, 0);
 
     const res = await get(`/admin/wallets/?userId=${customer.id}`);
 
-    // This GET writes. `provisionWalletsForUser` runs on the admin list as well as the customer
-    // one, which is how T29.17's "no user without a wallet" is kept true — so the list is never
-    // empty, and reading a customer's wallets is what creates their first. Asserted rather than
-    // worked around, because a read with a write side effect is exactly the thing a later
-    // caching layer or a read-replica route would break silently.
+    // An operator who may only LIST must not write. The customer's own read still provisions
+    // their wallets; the staff read shows what is there, which for a customer who never
+    // opened one is nothing.
     expect(res.statusCode).toBe(200);
-    expect(res.json().wallets).toHaveLength(1);
-    expect(res.json().wallets[0]).toMatchObject({ currencyCode: "EUR", status: "ACTIVE" });
-    await expectRowCount("wallet", { ownerUserId: customer.id }, 1);
+    expect(res.json().wallets).toEqual([]);
+    await expectRowCount("wallet", { ownerUserId: customer.id }, 0);
   });
 
   it("S3 requires the userId it is keyed on", async () => {

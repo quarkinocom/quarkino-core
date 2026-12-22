@@ -137,6 +137,13 @@ export interface TransitionInput {
   confirm?: boolean;
   reason?: string | null;
   /**
+   * The state the caller read the order in (#132). A move from any other state
+   * is refused 409 `common.changed_since_read`, whether the order had moved
+   * before the request or moves between its read and its claim. Omitted, the
+   * move is judged as it always was.
+   */
+  expectedState?: string;
+  /**
    * A partial refund, in minor units. Omitted, the whole remaining balance goes
    * back. Always clamped to what is actually left — `Σrefunds ≤ captured` is an
    * invariant, not a hope (M29 T29.14 AC5).

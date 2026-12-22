@@ -17,6 +17,7 @@ import type { LocaleMeta } from "./i18n/locales.js";
 import type { DomainEvent } from "./services/events/define.js";
 import { flushVisitReads } from "./services/security/support-visit-recording.js";
 import { buildImpersonationDenylist } from "./plugins/impersonation-denylist.js";
+import { parseTrustProxy } from "./config/trust-proxy.js";
 import {
   assertAbuseActionsDeclared,
   buildAbuseFailureCounter,
@@ -112,7 +113,7 @@ export async function buildApp(options: BuildAppOptions = {}) {
     // `request.ip` is the real client. Read from process.env (not app.config)
     // because it must be set at construction, before the env plugin registers;
     // the entrypoints (server.ts / worker.ts) load .env first.
-    trustProxy: process.env.TRUST_PROXY === "true",
+    trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
     logger: {
       level: process.env.LOG_LEVEL ?? "info",
       // Never leak session cookies or auth tokens if a request/response is

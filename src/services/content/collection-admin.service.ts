@@ -300,7 +300,7 @@ export async function addCollectionMember(
 
   // Ahead of the index so the editor gets a sentence rather than a 500, and
   // caught behind it too because two concurrent adds both pass this.
-  if (await collectionHoldsMember(collection.id, member)) {
+  if (await collectionHoldsMember(collection.id, member, collection.organizationId)) {
     throw new ConflictError({
       messageKey: "collection.member_exists",
       params: { memberType: body.memberType },

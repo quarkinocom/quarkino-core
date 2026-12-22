@@ -27,5 +27,14 @@ export async function sendDraft(
         fallback: drop.reasonKey,
       }),
     })),
+    // What stops the draft being priced as it stands, worded for the caller (F-513).
+    problems: draft.problems.map((problem) => ({
+      key: problem.key,
+      fields: problem.fields,
+      message: resolveMessage(problem.key, locale, {
+        ...(problem.params ? { params: problem.params } : {}),
+        fallback: problem.key,
+      }),
+    })),
   });
 }

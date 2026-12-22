@@ -110,6 +110,23 @@ export function updateTaxClass(id: string, data: TaxClassWrite) {
   });
 }
 
+/**
+ * Create a class that is not there yet, keeping "exactly one default" true in the same transaction.
+ * A plain `create`, not an upsert: of two requests for one key the loser meets the unique index
+ * (`P2002`, mapped to 409 by the caller) instead of rewriting the winner's row (F-500).
+ */
+export function createTaxClass(key: string, data: TaxClassWrite & { name: string }) {
+  return prisma.$transaction(async (tx) => {
+    if (data.isDefault) {
+      await tx.taxClass.updateMany({
+        where: { isDefault: true, key: { not: key } },
+        data: { isDefault: false },
+      });
+    }
+    return tx.taxClass.create({ data: { key, name: data.name, ...strip(data) } });
+  });
+}
+
 export function countRatesForClass(taxClassId: string) {
   return prisma.taxRate.count({ where: { taxClassId } });
 }
@@ -148,12 +165,30 @@ export function findTaxZoneByKey(key: string) {
   return prisma.taxZone.findUnique({ where: { key } });
 }
 
+/**
+ * Zones keep "one default" as classes do (F-501): making a zone the default demotes the others in
+ * the same transaction, and the partial unique index `tax_zones_one_default` is the backstop for two
+ * requests that both demote and both promote (the loser meets `P2002`).
+ */
 export function createTaxZone(data: TaxZoneWrite & { key: string; name: string }) {
-  return prisma.taxZone.create({ data: { key: data.key, name: data.name, ...strip(data) } });
+  return prisma.$transaction(async (tx) => {
+    if (data.isDefault) {
+      await tx.taxZone.updateMany({ where: { isDefault: true }, data: { isDefault: false } });
+    }
+    return tx.taxZone.create({ data: { key: data.key, name: data.name, ...strip(data) } });
+  });
 }
 
 export function updateTaxZone(id: string, data: TaxZoneWrite) {
-  return prisma.taxZone.update({ where: { id }, data: strip(data) });
+  return prisma.$transaction(async (tx) => {
+    if (data.isDefault) {
+      await tx.taxZone.updateMany({
+        where: { isDefault: true, id: { not: id } },
+        data: { isDefault: false },
+      });
+    }
+    return tx.taxZone.update({ where: { id }, data: strip(data) });
+  });
 }
 
 export function countRatesForZone(taxZoneId: string) {
@@ -211,6 +246,27 @@ export function findTaxRateById(id: string) {
   return prisma.taxRate.findUnique({ where: { id } });
 }
 
+/**
+ * Run `work` with the (class, zone) pair of tax rates locked (F-505). The overlap of two rates is
+ * looked up and then written, and nothing in the table can express "these windows do not overlap",
+ * so two creates of overlapping rates both passed the look-up. An advisory lock on the pair, held to
+ * the end of the transaction, makes the second one wait and then see the first.
+ */
+export function withTaxRatePairLocked<T>(
+  taxClassId: string,
+  taxZoneId: string,
+  work: (tx: Prisma.TransactionClient) => Promise<T>,
+): Promise<T> {
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${taxRatePairLockKey(taxClassId, taxZoneId)}))`;
+    return work(tx);
+  });
+}
+
+/** The text the pair's advisory lock is taken on. */
+export const taxRatePairLockKey = (taxClassId: string, taxZoneId: string): string =>
+  `tax_rate_pair:${taxClassId}:${taxZoneId}`;
+
 export function createTaxRate(
   data: TaxRateWrite & {
     taxClassId: string;
@@ -219,8 +275,9 @@ export function createTaxRate(
     components: Prisma.InputJsonValue;
     validFrom: Date;
   },
+  client: Prisma.TransactionClient = prisma,
 ) {
-  return prisma.taxRate.create({
+  return client.taxRate.create({
     data: {
       taxClassId: data.taxClassId,
       taxZoneId: data.taxZoneId,
@@ -232,8 +289,12 @@ export function createTaxRate(
   });
 }
 
-export function updateTaxRate(id: string, data: TaxRateWrite) {
-  return prisma.taxRate.update({ where: { id }, data: strip(data) });
+export function updateTaxRate(
+  id: string,
+  data: TaxRateWrite,
+  client: Prisma.TransactionClient = prisma,
+) {
+  return client.taxRate.update({ where: { id }, data: strip(data) });
 }
 
 /**
@@ -267,18 +328,30 @@ export function findExpiringTaxRates(from: Date, to: Date) {
 }
 
 /**
- * Whether a successor ACTIVE rate exists for the same (class, zone) that takes
- * over at or after `validTo` — so an expiring rate with continuity isn't flagged.
+ * Whether an ACTIVE rate for the same (class, zone) takes over when this one ends, so an expiring
+ * rate with continuity isn't flagged. A successor starts no later than `validTo` and is still in
+ * force after it. Any later rate used to count, so a rate starting a year on hid the gap (F-503).
  */
 export function countSuccessorRates(taxClassId: string, taxZoneId: string, validTo: Date) {
   return prisma.taxRate.count({
-    where: { taxClassId, taxZoneId, isActive: true, validFrom: { gte: validTo } },
+    where: {
+      taxClassId,
+      taxZoneId,
+      isActive: true,
+      validFrom: { lte: validTo },
+      OR: [{ validTo: null }, { validTo: { gt: validTo } }],
+    },
   });
 }
 
 /** Other ACTIVE rates for the same (class, zone) — the overlap check's input. */
-export function findSiblingRates(taxClassId: string, taxZoneId: string, excludeId?: string) {
-  return prisma.taxRate.findMany({
+export function findSiblingRates(
+  taxClassId: string,
+  taxZoneId: string,
+  excludeId?: string,
+  client: Prisma.TransactionClient = prisma,
+) {
+  return client.taxRate.findMany({
     where: {
       taxClassId,
       taxZoneId,

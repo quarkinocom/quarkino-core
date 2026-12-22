@@ -14,8 +14,6 @@ function needsCustomer(ctx: EvalContext, reasonKey: string): GateResult | null {
   return ctx.customer ? null : { ok: false, reasonKey };
 }
 
-const euro = (cents: number) => `€${(cents / 100).toFixed(2)}`;
-
 /** The gates this file defines, each held to its kind as it is listed (M72 T72.4). */
 const handlers: CouponRuleHandler[] = [];
 function couponRule(handler: CouponRuleHandler): void {
@@ -32,7 +30,7 @@ couponRule({
     const cents = readInt(config, "cents") ?? 0;
     return ctx.subtotalCents >= cents
       ? { ok: true }
-      : { ok: false, reasonKey: "coupon.min_subtotal", reasonParams: { amount: euro(cents) } };
+      : { ok: false, reasonKey: "coupon.min_subtotal", reasonParams: { amountMinor: cents } };
   },
 });
 
@@ -122,7 +120,7 @@ couponRule({
     if (startsAt && ctx.now.getTime() < Date.parse(startsAt)) {
       return { ok: false, reasonKey: "coupon.not_active_yet" };
     }
-    if (endsAt && ctx.now.getTime() > Date.parse(endsAt)) {
+    if (endsAt && ctx.now.getTime() >= Date.parse(endsAt)) {
       return { ok: false, reasonKey: "coupon.expired" };
     }
     return { ok: true };
@@ -401,12 +399,16 @@ couponRule({
     if (ctx.destinationCountry == null) {
       return { ok: false, reasonKey: "coupon.destination_unknown" };
     }
-    const inList = readStringArray(config, "in");
-    const notIn = readStringArray(config, "notIn");
-    if (inList && !inList.includes(ctx.destinationCountry)) {
+    // Compared upper-cased on both sides: a rule typed `it` met a destination `IT` and refused it (F-488).
+    const destination = ctx.destinationCountry.toUpperCase();
+    const upper = (list: string[] | null | undefined) =>
+      list?.map((code) => code.trim().toUpperCase());
+    const inList = upper(readStringArray(config, "in"));
+    const notIn = upper(readStringArray(config, "notIn"));
+    if (inList && !inList.includes(destination)) {
       return { ok: false, reasonKey: "coupon.wrong_destination" };
     }
-    if (notIn && notIn.includes(ctx.destinationCountry)) {
+    if (notIn && notIn.includes(destination)) {
       return { ok: false, reasonKey: "coupon.wrong_destination" };
     }
     return { ok: true };

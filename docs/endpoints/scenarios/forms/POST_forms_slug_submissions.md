@@ -68,7 +68,7 @@ signed-in submitter.
 
 ## 🔴 The honeypot answers 201 and stores nothing
 
-A filled trap returns `{ id: null, message }` — the same message a real submission gets. Asserting
+A filled trap returns `{ id, message }` — a random id of a stored submission's shape and the same message a real submission gets, so a robot cannot tell the two apart (F-624). Asserting
 the 201 proves nothing; the scenario asserts **no row exists** and **no notification fired**. An
 implementation that stored the row and merely hid it would pass any status-code check.
 
@@ -129,7 +129,7 @@ answers, as before. Proved in `test/endpoint/forms/public-forms.test.ts`.
 | S2   | A **different input**: a signed-in submitter, minimal answers                                    | 201, the row linked to the account, `contactName` from the account when the form asks for none                                                     | happy        |
 | S3   | 🔴 One request, one bad value per type (AC1)                                                     | 422 `VALIDATION_FAILED` whose `details.fields` names **every** offending key, not the first                                                        | validation   |
 | S4   | 🔴 A signed-in submitter whose payload carries a different address                               | the row's `contactEmail` is the account's — the payload cannot speak for the session                                                               | round-trip   |
-| S5   | 🔴 The honeypot field is filled                                                                  | 201 with `id: null`, **no** row, and **no** notification                                                                                           | happy        |
+| S5   | 🔴 The honeypot field is filled                                                                  | 201 with a string `id`, **no** row, and **no** notification                                                                                        | happy        |
 | S6   | A FILE field referencing an asset id nobody has                                                  | 422 naming that field, and no row                                                                                                                  | validation   |
 | S7   | 🔴 A FILE field referencing an asset uploaded for ANOTHER form, same visitor                     | 422 naming the field, no row, and the asset's intent is **not** spent                                                                              | ownership    |
 | S7b  | 🔴 …or for another FIELD of the same form                                                        | 422 — which is what makes the per-field upload policy (#821) worth anything                                                                        | ownership    |

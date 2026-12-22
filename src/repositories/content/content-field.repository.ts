@@ -110,6 +110,11 @@ export async function countEntriesHoldingOption(fieldKey: string, option: string
  * entry can hold a key its current type no longer declares — which is precisely
  * the state an unguarded rename produces. Counting attachments would report `0`
  * for exactly the rows a previous rename orphaned.
+ *
+ * A stored JSON `null` is not a value (F-342): the entry form writes one for a
+ * question left blank, so counting key PRESENCE made nearly every saved entry
+ * "hold" the field and refused a type change on an instance where nobody ever
+ * typed anything.
  */
 export async function countEntriesHoldingField(
   fieldKey: string,
@@ -120,6 +125,7 @@ export async function countEntriesHoldingField(
     FROM "entries" e
     WHERE e."deleted_at" IS NULL
       AND e."data" ? ${fieldKey}
+      AND jsonb_typeof(e."data" -> ${fieldKey}) <> 'null'
   `;
   return Number(rows[0]?.n ?? 0);
 }
@@ -555,8 +561,9 @@ export async function migrateFieldValuesInEntries(
   tx: Prisma.TransactionClient,
   key: string,
   migrate: (value: unknown) => unknown,
-): Promise<number> {
+): Promise<{ entries: number; versions: number }> {
   let rewritten = 0;
+  let versionsRewritten = 0;
 
   const entries = await tx.entry.findMany({
     where: { deletedAt: null, data: { path: [key], not: Prisma.DbNull } },
@@ -580,7 +587,8 @@ export async function migrateFieldValuesInEntries(
       where: { id: row.id },
       data: { data: data as Prisma.InputJsonValue },
     });
+    versionsRewritten += 1;
   }
 
-  return rewritten;
+  return { entries: rewritten, versions: versionsRewritten };
 }
