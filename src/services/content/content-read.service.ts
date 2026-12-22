@@ -938,10 +938,10 @@ export async function listPublishedEntries(
     /** Whether the caller is the panel, which may use non-public filters (T44.6d). */
     admin?: boolean;
     /**
-     * Only the rows written in this language (F-053). Not a wire parameter:
-     * `locale` above scopes the search and nothing else, and the public list
-     * keeps that meaning. An internal reader that shows one language — the
-     * account's home page — narrows here, in the query, so `total` agrees.
+     * Only the rows written in this language (F-053). Not a wire parameter: an
+     * internal reader that shows one language — the account's home page — narrows
+     * here, in the query, so `total` agrees. The wire `locale` above does the same
+     * when it is given (F-394).
      */
     onlyLocale?: string;
   } = {},
@@ -978,7 +978,9 @@ export async function listPublishedEntries(
   // No score is ABSENT from the ranking, never a zero at the bottom (AC6). In
   // the `where`, so `total` counts the same rows the page shows.
   const ranked = trending ? { ...contractWhere, trendingScore: { not: null } } : contractWhere;
-  const inLocale = opts.onlyLocale ? { ...ranked, locale: { in: [opts.onlyLocale] } } : ranked;
+  // A `locale` the caller asked for scopes the whole list, rows and `total`, not only `q` (F-394).
+  const wanted = opts.onlyLocale ?? opts.locale;
+  const inLocale = wanted ? { ...ranked, locale: { in: [wanted] } } : ranked;
   const where = storefront ? { ...inLocale, organizationId: storefront } : inLocale;
   const getType = typeLoader(type);
 

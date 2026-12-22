@@ -181,3 +181,27 @@ describe("getEntryForPreview — F-389: a preview shows the page whole, as of a 
     expect(asOf.blocks).toHaveLength(2);
   });
 });
+
+describe("GET /content/{typeKey} — F-394: a locale scopes the whole list", () => {
+  it("🔴 F-394: ?locale=fa lists the Persian entries only, with a total that agrees", async () => {
+    const type = await pageType();
+    const en = await entryOf(type.id, { ...published, title: "English", locale: "en" });
+    const fa = await entryOf(type.id, {
+      ...published,
+      title: "فارسی",
+      locale: "fa",
+      slug: "fa-copy",
+      translationGroupId: en.translationGroupId,
+    });
+    const list = async (query: string) => {
+      const res = await app.inject({ method: "GET", url: `/content/${type.key}${query}` });
+      expect(res.statusCode, res.body.slice(0, 200)).toBe(200);
+      return res.json() as { entries: { id: string }[]; total: number };
+    };
+    const persian = await list("?locale=fa");
+    expect(persian.entries.map((e) => e.id)).toEqual([fa.id]);
+    expect(persian.total).toBe(1);
+    expect((await list("?locale=en")).entries.map((e) => e.id)).toEqual([en.id]);
+    expect((await list("")).total, "no locale asked: every language, as before").toBe(2);
+  });
+});
