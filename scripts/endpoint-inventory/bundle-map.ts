@@ -1753,9 +1753,6 @@ export const BUNDLES: BundleDef[] = [
       "/admin/inventory/units",
       "/admin/inventory/stocktakes",
       "/admin/inventory/items/{serial}/warranty",
-      // The leave link and its confirmation (F-454) are T30.229's: a GET that
-      // writes nothing and the POST that does would make this eleven.
-      "/inventory/waitlist/unsubscribe/{token}",
     ],
     routes: ["src/routes/admin/inventory.routes.ts", "src/routes/inventory/verification.routes.ts"],
     focus:
@@ -3428,7 +3425,15 @@ export const BUNDLES: BundleDef[] = [
     // Moving stock, and the list of what moved it (#93), are T30.220's: with the
     // count, they are what explains a figure, and here they would make eleven.
     exclude: ["/admin/inventory/units/{id}/movements"],
-    routes: ["src/routes/admin/inventory.routes.ts", "src/routes/admin/stocktakes.routes.ts"],
+    // The confirmation of the waitlist's leave link (F-454) is claimed here by id:
+    // T30.82 sits at the ten-endpoint cap, and a leave is a write to a
+    // person's own place on a list, which is what a unit's policy arms for others.
+    ids: ["POST /inventory/waitlist/unsubscribe/{token}"],
+    routes: [
+      "src/routes/admin/inventory.routes.ts",
+      "src/routes/admin/stocktakes.routes.ts",
+      "src/routes/inventory/verification.routes.ts",
+    ],
     focus:
       "A unit's low-stock and stop-sell thresholds (M38 T38.4a, #1280). The scenario class is A NUMBER THAT ARMS SOMETHING: each write is asserted at what it arms — the low-stock alert fires, the sale is refused — because a stored number nothing reads is the state the issue was.",
     extraAcs: [
@@ -4046,27 +4051,6 @@ export const BUNDLES: BundleDef[] = [
     extraAcs: [
       "Each single read equals its list row, and an unknown id is a 404.",
       "A zone no rate names is deleted with a `tax_zone.delete` audit row; one a rate names, or the default, is refused and writes none.",
-    ],
-  },
-  {
-    id: "T30.229",
-    title: "Leaving the back-in-stock waitlist: the link and its confirmation",
-    lane: "L7",
-    phase: 3,
-    effort: "S",
-    areas: [],
-    ids: [
-      "GET /inventory/waitlist/unsubscribe/{token}",
-      "POST /inventory/waitlist/unsubscribe/{token}",
-    ],
-    routes: ["src/routes/inventory/verification.routes.ts"],
-    focus:
-      "The link in the back-in-stock mail (F-454). The scenario class is A LINK A SCANNER FOLLOWS: " +
-      "the GET reads and writes nothing, the same for any token, and only the POST of the same path " +
-      "takes an address off the list, silent about whether the token was real.",
-    extraAcs: [
-      "A GET of a real token and of one never issued answer the same body and leave every row as it was.",
-      "The POST sets `unsubscribedAt` once, a second POST leaves the first timestamp, and an unknown token answers the same 200 and touches nothing.",
     ],
   },
 ];

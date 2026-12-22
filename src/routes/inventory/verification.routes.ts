@@ -1,7 +1,11 @@
-import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { FastifyInstance } from "fastify";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import { verifySerial } from "../../services/inventory/verification.js";
-import { joinWaitlist, unsubscribeFromWaitlist } from "../../services/inventory/waitlist.js";
+import {
+  leaveWaitlist,
+  previewLeaveWaitlist,
+} from "../../controllers/inventory/waitlist.controller.js";
+import { joinWaitlist } from "../../services/inventory/waitlist.js";
 import { registerWarranty } from "../../services/inventory/warranty.service.js";
 import { storefrontOrganization } from "../../services/organization/storefront-key.service.js";
 import {
@@ -32,19 +36,6 @@ import { errorRef } from "../../models/common.schemas.js";
  *
  * Closed by default, and each disclosable field is opted into separately.
  */
-// Named, so the handler checks that read a route's handler can see them (F-454).
-async function previewLeaveWaitlist(_request: FastifyRequest, reply: FastifyReply) {
-  return reply.code(200).send({ ok: true, action: "unsubscribe", confirmWith: "POST" });
-}
-
-async function leaveWaitlist(
-  request: FastifyRequest<{ Params: { token: string } }>,
-  reply: FastifyReply,
-) {
-  await unsubscribeFromWaitlist(request.params.token);
-  return reply.code(200).send({ ok: true });
-}
-
 export default function serialVerificationRoutes(fastify: FastifyInstance) {
   fastify.addHook("onSend", (_request, reply, payload, done) => {
     // A verification answer is about a physical object and changes rarely, but
