@@ -30,7 +30,10 @@ export default function adminNotificationProviderRoutes(fastify: FastifyInstance
           "a number, `options` for a choice, `pattern` for a string (the source of the very " +
           "expression a save checks, with `patternMessageKey` naming the sentence for its shape) " +
           'and `labelKey` for the label. An optional field is cleared by sending `null` (or `""` ' +
-          "for text). The same declaration a channel write is validated against. Never paginated: " +
+          "for text). Each channel kind also carries `limits`: the length limits the render path " +
+          "enforces (SMS: the body cut and what one part holds; chat: buttons and button data), " +
+          "each `null` where nothing is enforced, as for push and inbox. The same declaration a " +
+          "channel write is validated against. Never paginated: " +
           "the list is the code's, and an operator cannot add to it.",
         security: [{ cookieAuth: [] }],
         response: { 200: providerCatalogueResponseSchema, 401: errorRef, 403: errorRef },

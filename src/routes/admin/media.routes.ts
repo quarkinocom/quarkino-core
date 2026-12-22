@@ -87,8 +87,19 @@ export default function adminMediaRoutes(fastify: FastifyInstance) {
         summary: "Upload media from the rich-text editor (multipart/form-data, field: file)",
         operationId: "uploadEditorMedia",
         description:
-          "Same pipeline as the media library; returns { assetId, kind, url } for the editor to " +
-          "embed. Media lives on our storage and is served via the /media proxy — no external links.",
+          "The ordinary upload (`POST /admin/media`) with a smaller answer: the same permission " +
+          "(`media.create`), the same organisation, the same pipeline (WebP renditions, SVG " +
+          "sanitising, de-duplication of identical bytes) and the same asset row, so the file " +
+          "shows up in the media library like any other. It differs only in what it returns: " +
+          "`{ assetId, kind, url }` and status 200, where the ordinary upload answers 201 with the " +
+          "whole asset. `url` is the asset's default `url` (the WebP rendition of an image), the " +
+          "address to put in an `<img src>` of a rich-text body. It does no more than that: no " +
+          "renditions are made that the ordinary upload does not make, no scope or folder is " +
+          "set, and nothing is attached or cleaned up. A body that embeds the `url` keeps the " +
+          "asset out of the orphan report and refuses its delete, because the URL carries the " +
+          "asset id. Use it when the editor needs only the address; use `POST /admin/media` when " +
+          "the screen also needs the variants, the focal point or the alt text. Media lives on " +
+          "our storage and is served via the /media proxy, never an external link.",
         security: [{ cookieAuth: [] }],
         consumes: ["multipart/form-data"],
         "x-multipart": multipartBody({
