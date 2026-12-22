@@ -50,7 +50,12 @@ async function actorWithRole(options: {
       key: options.key ?? freshKey(),
       name: "Custom",
       level: options.level,
-      capabilities: { create: options.capabilities.map((capability) => ({ capability })) },
+      capabilities: {
+        create: options.capabilities.map((raw) => {
+          const [capability, scope] = raw.split("@");
+          return { capability: capability!, ...(scope ? { scope } : {}) };
+        }),
+      },
     },
   });
   await prisma.roleAssignment.create({ data: { userId: base.id, roleId: role.id } });
@@ -86,6 +91,69 @@ describe("guard 1 — nobody grants what they do not hold (T33.1d)", () => {
     });
     expect(res.statusCode).toBe(403);
     expect(await prisma.roleCapability.count({ where: { roleId: target.id } })).toBe(0);
+  });
+
+  it("🔴 F-304: only what is ADDED is judged — a role that already holds what the actor lacks is still editable", async () => {
+    const actor = await actorWithRole({
+      level: 50,
+      capabilities: ["orders:manage", "users:manage"],
+    });
+    const target = await prisma.role.create({
+      data: {
+        key: freshKey(),
+        name: "Target",
+        level: 10,
+        capabilities: { create: [{ capability: "settings:manage" }] },
+      },
+    });
+    const put = (capabilities: string[]) =>
+      app.inject({
+        method: "PUT",
+        url: `/admin/roles/${target.id}/capabilities`,
+        headers: { cookie: actor.cookie },
+        payload: { capabilities },
+      });
+
+    // What it holds stays, and what the actor does hold is added: allowed.
+    const kept = await put(["settings:manage", "orders:manage"]);
+    expect(kept.statusCode, kept.body.slice(0, 200)).toBe(200);
+    expect(
+      (await prisma.roleCapability.findMany({ where: { roleId: target.id } }))
+        .map((r) => r.capability)
+        .sort(),
+    ).toEqual(["orders:manage", "settings:manage"]);
+
+    // Adding one the actor lacks is still refused, and nothing moved.
+    const beyond = await put(["settings:manage", "orders:manage", "shipping:manage"]);
+    expect(beyond.statusCode).toBe(403);
+    expect(await prisma.roleCapability.count({ where: { roleId: target.id } })).toBe(2);
+  });
+
+  it("🔴 F-304: a scope WIDENED on a capability the actor lacks is judged; one kept or narrowed is not", async () => {
+    const actor = await actorWithRole({ level: 50, capabilities: ["users:manage"] });
+    const target = await prisma.role.create({
+      data: {
+        key: freshKey(),
+        name: "Target",
+        level: 10,
+        capabilities: { create: [{ capability: "settings:manage" }] },
+      },
+    });
+    const put = (capabilities: string[]) =>
+      app.inject({
+        method: "PUT",
+        url: `/admin/roles/${target.id}/capabilities`,
+        headers: { cookie: actor.cookie },
+        payload: { capabilities },
+      });
+    const scope = async () =>
+      (await prisma.roleCapability.findFirstOrThrow({ where: { roleId: target.id } })).scope;
+
+    expect((await put(["settings:manage@own"])).statusCode).toBe(200);
+    expect(await scope()).toBe("own");
+    // Back out to unscoped is a widening of what the role reaches.
+    expect((await put(["settings:manage"])).statusCode).toBe(403);
+    expect(await scope()).toBe("own");
   });
 
   it("allows exactly what the actor does hold", async () => {

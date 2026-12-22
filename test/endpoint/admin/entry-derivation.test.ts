@@ -74,6 +74,9 @@ beforeEach(async () => {
   // Every scenario below is about content, so the extras change no outcome, but
   // a fixture whose actor is not what its name says is a fixture that will
   // mislead the next reader of it.
+  // F-333: a translation start asks the kill switch, so these scenarios switch it on.
+  const { setFeature } = await import("../../../src/services/features/feature-flags.service.js");
+  await setFeature("content_automation", true, { id: "system" });
   editor = await asAdminWithCapability(app, ["content:manage"]);
   outsider = await asAdminWithout(app, "content:manage");
 });

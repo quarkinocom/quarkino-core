@@ -1,5 +1,6 @@
 import { prisma } from "../../database/prisma.js";
 import { NotFoundError } from "../../utils/app-error.js";
+import { resolveMessage } from "../../i18n/message-catalog.js";
 import { AuditAction } from "../audit/audit.service.js";
 import type { ActorRef } from "../actor/actor.js";
 import { actorFromUser } from "../actor/actor.js";
@@ -100,7 +101,8 @@ export interface SupportVisitSummary {
    */
   recording: {
     actions: true;
-    reads: false;
+    /** True where this visit's reads were COUNTED (records and models, never content). */
+    reads: boolean;
     note: string;
   };
 }
@@ -121,13 +123,24 @@ export interface SupportVisitDetail {
   pageSize: number;
 }
 
-const RECORDING = {
-  actions: true,
-  reads: false,
-  note:
-    "Actions taken during the visit are recorded. What support READ is not — an empty list " +
-    "means no action was recorded, not that nothing happened.",
-} as const;
+/**
+ * What a visit's recording covers, in the request's language (F-587). Reads are
+ * COUNTED — how many records, of which kinds — and never kept as content, so
+ * `reads` is true where the counters exist and the note says exactly that.
+ */
+function recordingOf(stat: StatRow | undefined, locale: string): SupportVisitSummary["recording"] {
+  const counted = stat !== undefined;
+  return {
+    actions: true,
+    reads: counted,
+    note: resolveMessage(
+      counted
+        ? "security.support_visit.recording_counted"
+        : "security.support_visit.recording_none",
+      locale,
+    ),
+  };
+}
 
 /**
  * The sorts that are answered by the counters rather than by the audit row.
@@ -204,9 +217,15 @@ function summarise(
   close: AuditRow | undefined,
   actionCount: number,
   actors: Map<string, ActorRef>,
-  stat?: StatRow,
+  stat: StatRow | undefined,
+  locale: string,
 ): SupportVisitSummary {
-  const meta = (open.metadata ?? {}) as { kind?: string };
+  const meta = (open.metadata ?? {}) as { kind?: string; expiresAt?: unknown };
+  // A visit with no stop row ended at the expiry its start row holds, once that
+  // has passed (F-294); a token that lapsed leaves nothing else behind to say so.
+  const expiry = typeof meta.expiresAt === "string" ? new Date(meta.expiresAt) : null;
+  const expired =
+    !close && expiry !== null && !Number.isNaN(expiry.getTime()) && expiry.getTime() <= Date.now();
   return {
     visitId: open.impersonationVisitId!,
     // The START row is the operator's OWN act, so its `actorId` is the
@@ -216,15 +235,15 @@ function summarise(
     subject: actors.get(open.targetId ?? "") ?? null,
     kind: meta.kind === "readonly" ? "readonly" : "write",
     startedAt: open.createdAt.toISOString(),
-    endedAt: close ? close.createdAt.toISOString() : null,
+    endedAt: close ? close.createdAt.toISOString() : expired ? expiry.toISOString() : null,
     // AC 7 — a visit with no stop row is either still running or ended by
     // expiry. Both are "not explicitly ended", and the view says which it
     // knows: there is no stop record. It does not claim the session is alive,
     // because a stateless token that lapsed leaves nothing behind to say so.
-    live: !close,
+    live: !close && !expired,
     actionCount,
     volume: volumeOf(stat),
-    recording: RECORDING,
+    recording: recordingOf(stat, locale),
   };
 }
 
@@ -238,6 +257,7 @@ function summarise(
 export async function supportVisit(
   visitId: string,
   page: PageRequest = {},
+  locale = "en",
 ): Promise<SupportVisitDetail> {
   // The visit's own boundary markers, read whole: there are at most two of them
   // and the summary needs both.
@@ -273,7 +293,7 @@ export async function supportVisit(
   ]);
 
   return {
-    visit: summarise(open, close, total, actors, stat ?? undefined),
+    visit: summarise(open, close, total, actors, stat ?? undefined, locale),
     actions: (inside as AuditRow[]).map((r) => ({
       id: r.id,
       action: r.action,
@@ -295,6 +315,7 @@ export async function supportVisit(
  */
 export async function listSupportVisits(
   query: ListSupportVisitsQuery,
+  locale = "en",
 ): Promise<{ visits: SupportVisitSummary[]; total: number; page: number; pageSize: number }> {
   // The WHOLE query reaches the contract, never a subset the handler chose:
   // a declared `sort` or date bound that a destructuring handler dropped is a
@@ -328,6 +349,7 @@ export async function listSupportVisits(
       (query.sort ?? "").startsWith("-") ? "desc" : "asc",
       where,
       resolved,
+      locale,
     );
   }
 
@@ -341,7 +363,7 @@ export async function listSupportVisits(
     prisma.auditLog.count({ where }),
   ]);
 
-  return { visits: await hydrate(opens), ...pageMeta(total, resolved) };
+  return { visits: await hydrate(opens, locale), ...pageMeta(total, resolved) };
 }
 
 /**
@@ -392,6 +414,7 @@ async function listByVolume(
   direction: "asc" | "desc",
   where: Record<string, unknown>,
   resolved: ReturnType<typeof resolvePage>,
+  locale: string,
 ): Promise<{ visits: SupportVisitSummary[]; total: number; page: number; pageSize: number }> {
   // The same `where` the default branch uses, so "A's heaviest visits" narrows
   // to A before it orders.
@@ -430,11 +453,11 @@ async function listByVolume(
   // rather than the other way round.
   const openOf = new Map(opens.map((row) => [row.impersonationVisitId!, row]));
   const page = pageIds.map((id) => openOf.get(id)).filter((row): row is AuditRow => !!row);
-  return { visits: await hydrate(page), ...pageMeta(total, resolved) };
+  return { visits: await hydrate(page, locale), ...pageMeta(total, resolved) };
 }
 
 /** Everything a page of visits needs beyond its own start rows. */
-async function hydrate(opens: AuditRow[]): Promise<SupportVisitSummary[]> {
+async function hydrate(opens: AuditRow[], locale: string): Promise<SupportVisitSummary[]> {
   const ids = opens.map((r) => r.impersonationVisitId!).filter(Boolean);
   const [closes, counts, actors, stats] = await Promise.all([
     prisma.auditLog.findMany({
@@ -460,6 +483,7 @@ async function hydrate(opens: AuditRow[]): Promise<SupportVisitSummary[]> {
       countOf.get(open.impersonationVisitId!) ?? 0,
       actors,
       statOf.get(open.impersonationVisitId!),
+      locale,
     ),
   );
 }

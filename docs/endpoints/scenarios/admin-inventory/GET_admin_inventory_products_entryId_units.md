@@ -12,7 +12,7 @@ notes: "Reading a product's units mints its implicit one where nothing has yet: 
 
 # GET /admin/inventory/products/{entryId}/units — scenarios
 
-- **Auth:** admin · **Permission:** `inventory.view` (reachable only from `settings:manage`, #1033)
+- **Auth:** admin · **Permission:** `inventory.view` (reachable from `settings:manage` and from the tiers that read `inventory` (`orders:manage`, `order_desk:author`, see `legacy-aliases.ts`), #1033)
 - **Test:** `test/endpoint/admin/product-units.test.ts`
 
 ## A read that may write one row
@@ -31,16 +31,16 @@ same units.
 An operator of another organisation is answered 404, the same as for an entry that does not exist,
 and the refusal comes before the mint, so no unit appears in either organisation's name (S8).
 
-| #   | Given / When                                 | Then                                                                                                     | Class     |
-| --- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------- | --------- |
-| S1  | a product with its unit                      | 200; `units` holds it with `code`, `isImplicit`, `position`, `availability`, `quantity`, both thresholds | happy     |
-| S2  | an entry id that does not exist              | 404 `NOT_FOUND`                                                                                          | notfound  |
-| S3  | a guest; an admin without `settings:manage`  | 401; 403                                                                                                 | unauth    |
-| S8  | 🔒 an operator of another organisation       | 404, and no unit is minted                                                                               | ownership |
-| S9  | a product no cart has touched                | 200 with its implicit unit, minted once; a second read returns the same id                               | happy     |
-| S10 | an entry of a type that is not a product     | 404, and no unit is made                                                                                 | notfound  |
-| S11 | a unit that was retired (M79 T79.2)          | 200; it is listed with `retiredAt`, is not among the live units and cannot be reserved                   | happy     |
-| S12 | a product whose reference another unit holds | 200; its unit is minted with `code: null`, and it can be reserved                                        | happy     |
+| #   | Given / When                                                                   | Then                                                                                                     | Class     |
+| --- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- | --------- |
+| S1  | a product with its unit                                                        | 200; `units` holds it with `code`, `isImplicit`, `position`, `availability`, `quantity`, both thresholds | happy     |
+| S2  | an entry id that does not exist                                                | 404 `NOT_FOUND`                                                                                          | notfound  |
+| S3  | a guest; an admin with neither `settings:manage` nor `inventory_config:manage` | 401; 403                                                                                                 | unauth    |
+| S8  | 🔒 an operator of another organisation                                         | 404, and no unit is minted                                                                               | ownership |
+| S9  | a product no cart has touched                                                  | 200 with its implicit unit, minted once; a second read returns the same id                               | happy     |
+| S10 | an entry of a type that is not a product                                       | 404, and no unit is made                                                                                 | notfound  |
+| S11 | a unit that was retired (M79 T79.2)                                            | 200; it is listed with `retiredAt`, is not among the live units and cannot be reserved                   | happy     |
+| S12 | a product whose reference another unit holds                                   | 200; its unit is minted with `code: null`, and it can be reserved                                        | happy     |
 
 S8 to S10 sit in the file's two closing blocks, which cover this route and the thresholds route
 together.

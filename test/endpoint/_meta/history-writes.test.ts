@@ -42,6 +42,9 @@ const CORE_CAPTURING: Readonly<Record<string, string>> = {
     "captured on both. The survivor's `preferences` is the one write beside it.",
   "src/repositories/user/user.repository.ts":
     "the account: profile edits, status, email and admin-created customers.",
+  "src/repositories/account/address.repository.ts":
+    "the address book (F-280): create, edit, a default moving, promotion and delete, each " +
+    "captured on the book's own transaction, values withheld.",
   "src/repositories/settings/setting.repository.ts":
     "instance configuration: create, update, delete, and a restore from the history (T37.1d, F-035).",
   "src/repositories/content/entry.repository.ts": "editorial saves and publish-state changes.",
@@ -108,6 +111,8 @@ const CORE_CAPTURING: Readonly<Record<string, string>> = {
  * that is global: "no" without a reason is indistinguishable from an oversight.
  */
 const CORE_EXEMPT: Readonly<Record<string, string>> = {
+  "src/services/content/translation-review.service.ts":
+    "`Entry.updatedAt` alone, as the claim of the version an approval was read at (F-335): no tracked column changes, and the approval itself is the audit row `translation_review.approved`.",
   "src/repositories/user/customer-password.repository.ts":
     "`User.passwordHash`, `passwordChangedAt` and `passwordChangeRequired`, when a customer " +
     "sets, replaces or removes their own password (M81 T81.14). A credential, which the " +

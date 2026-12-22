@@ -216,7 +216,8 @@ describe("POST /admin/users/{id}/absorb — one account absorbs another", () => 
       url: `/admin/users/${from.id}`,
       headers: { cookie: admin.cookie },
     });
-    expect(gone.statusCode).toBe(404);
+    expect(gone.statusCode).toBe(410);
+    expect(gone.json().error.details).toEqual({ mergedIntoId: into.id });
   });
 
   it("S14 200 — review A3: the surviving account is told of an operator's merge too, and a second factor on it does not refuse an operator", async () => {

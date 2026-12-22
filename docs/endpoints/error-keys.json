@@ -739,6 +739,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "automation.provider_failed",
+      "unit": "kernel",
+      "statuses": [502],
+      "codes": ["BAD_GATEWAY"]
+    },
+    {
       "key": "automation.provider_incomplete",
       "unit": "kernel",
       "statuses": [422],
@@ -779,6 +785,12 @@
       "unit": "kernel",
       "statuses": [429],
       "codes": ["RATE_LIMITED"]
+    },
+    {
+      "key": "automation.run_exceeds_hourly_limit",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
     },
     {
       "key": "automation.usage_not_found",
@@ -1577,6 +1589,12 @@
       "unit": "kernel",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "common.temporarily_unavailable",
+      "unit": "kernel",
+      "statuses": [503],
+      "codes": ["SERVICE_UNAVAILABLE"]
     },
     {
       "key": "config.auto_short_link_not_boolean",
@@ -2785,6 +2803,12 @@
       "codes": ["NOT_FOUND", "VALIDATION_FAILED"]
     },
     {
+      "key": "customer_group.default_conflict",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "customer_group.default_required",
       "unit": "commerce",
       "statuses": [409],
@@ -3589,6 +3613,12 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "geo.named_by_shipping_zone",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "geo.not_found",
       "unit": "kernel",
       "statuses": [404, 422],
@@ -3629,6 +3659,12 @@
       "unit": "kernel",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "glossary.target_locale_not_enabled",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
     },
     {
       "key": "glossary.term_exists",
@@ -3793,6 +3829,12 @@
       "codes": ["FORBIDDEN"]
     },
     {
+      "key": "impersonation.subject_disabled",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "inventory.code_taken",
       "unit": "commerce",
       "statuses": [409],
@@ -3949,6 +3991,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "inventory.stock_below_zero",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "inventory.stocktake_not_found",
       "unit": "commerce",
       "statuses": [404],
@@ -3965,6 +4013,12 @@
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "inventory.stocktake_units_not_countable",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
     },
     {
       "key": "inventory.unit_concept_mismatch",
@@ -6787,6 +6841,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "settings.group_cannot_change",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "settings.image_asset_not_found",
       "unit": "kernel",
       "statuses": [422],
@@ -6794,6 +6854,30 @@
     },
     {
       "key": "settings.key_belongs_to_its_group",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "settings.locales_empty",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "settings.locales_missing_default",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "settings.locales_not_a_list",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "settings.locales_unknown",
       "unit": "kernel",
       "statuses": [422],
       "codes": ["VALIDATION_FAILED"]
@@ -8315,6 +8399,12 @@
       "unit": "kernel",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "user.merged",
+      "unit": "kernel",
+      "statuses": [410],
+      "codes": ["GONE"]
     },
     {
       "key": "user.no_self_deactivate",

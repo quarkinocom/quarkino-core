@@ -1,4 +1,6 @@
 import { prisma } from "../../database/prisma.js";
+import { isUniqueViolation } from "../../database/unique-violation.js";
+import { isRecordNotFound } from "../../database/record-not-found.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
 import { isMovementKind, MOVEMENT_KINDS } from "./movement-kinds.js";
 
@@ -76,18 +78,27 @@ export async function createStockReasonForAdmin(body: StockReasonBody): Promise<
   if (await prisma.stockReason.findUnique({ where: { key: body.key }, select: { id: true } })) {
     throw new ConflictError({ messageKey: "inventory.reason_key_taken" });
   }
-  return prisma.stockReason.create({
-    data: {
-      kind: body.kind,
-      key: body.key,
-      name: body.name,
-      sortOrder: body.sortOrder ?? 0,
-      isActive: body.isActive ?? true,
-      // Only the registry mints a system reason; an operator's is theirs.
-      isSystem: false,
-    },
-    select: SELECT,
-  });
+  try {
+    return await prisma.stockReason.create({
+      data: {
+        kind: body.kind,
+        key: body.key,
+        name: body.name,
+        sortOrder: body.sortOrder ?? 0,
+        isActive: body.isActive ?? true,
+        // Only the registry mints a system reason; an operator's is theirs.
+        isSystem: false,
+      },
+      select: SELECT,
+    });
+  } catch (error) {
+    // Of two creates of one key at the same moment the second is the 409 the
+    // check above promises, not a 500 (F-474).
+    if (isUniqueViolation(error)) {
+      throw new ConflictError({ messageKey: "inventory.reason_key_taken" });
+    }
+    throw error;
+  }
 }
 
 export async function updateStockReasonForAdmin(
@@ -135,7 +146,19 @@ export async function deleteStockReasonForAdmin(id: string): Promise<void> {
     // themselves (AC4).
     throw new ConflictError({ messageKey: "inventory.reason_in_use" });
   }
-  await prisma.stockReason.delete({ where: { id } });
+  try {
+    await prisma.stockReason.delete({ where: { id } });
+  } catch (error) {
+    // A movement that named the reason after the count above (the foreign key
+    // refuses), or a delete that got there first: both are answers (F-474).
+    if (isRecordNotFound(error)) {
+      throw new NotFoundError({ messageKey: "inventory.reason_not_found" });
+    }
+    if ((error as { code?: unknown } | null)?.code === "P2003") {
+      throw new ConflictError({ messageKey: "inventory.reason_in_use" });
+    }
+    throw error;
+  }
 }
 
 function assertKind(kind: string): void {

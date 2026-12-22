@@ -60,4 +60,38 @@ export const reportEvents: NotificationEventDefinition[] = [
         "<p>{{at}}</p>",
     },
   }),
+  defineNotificationEvent({
+    key: "report_schedule.recovered",
+    label: "A scheduled report's figure came back inside its band",
+    description:
+      "The word the anomaly alert promises: the metric that left its band is back inside it. " +
+      "Sent once, on the firing that sees it back, to the people the alert reached, and the " +
+      "alert is re-armed from that moment. Without it the quiet that follows an alert would be " +
+      "indistinguishable from a figure that is still wrong.",
+    audience: { admin: true },
+    group: "ops_platform",
+    transactional: true,
+    channels: ["EMAIL_SMTP"],
+    variables: [
+      "scheduleName",
+      "reportLabel",
+      "metric",
+      "current",
+      "baseline",
+      "percent",
+      "comparison",
+      "from",
+      "to",
+      "at",
+    ],
+    defaults: {
+      subject: "{{reportLabel}}: {{metric}} is back inside its band",
+      body:
+        "<p><strong>{{metric}}</strong> for {{from}} to {{to}} is <strong>{{current}}</strong>, " +
+        "against <strong>{{baseline}}</strong> for the {{comparison}} window — a move of " +
+        "{{percent}}%, inside the band set on the schedule <strong>{{scheduleName}}</strong>.</p>" +
+        "<p>The alert is armed again: you will hear if it leaves the band afterwards.</p>" +
+        "<p>{{at}}</p>",
+    },
+  }),
 ];

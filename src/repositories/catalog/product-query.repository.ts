@@ -1,5 +1,6 @@
 import { prisma } from "../../database/prisma.js";
 import { intKeySql } from "./price-key.js";
+import { unitOnOfferSql } from "../../utils/unit-on-offer-sql.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import {
   assertWithinBounds,
@@ -357,7 +358,7 @@ export async function facetProducts(
       axes.map(
         (key) => Prisma.sql`UNION ALL
           SELECT DISTINCT ${attributeDimension(key)}::text, unit."option_values"->>${key}
-          FROM ${liveVariantsOf(Prisma.sql`e`)} AND unit."availability" = 'in_stock' AND ${chosen}`,
+          FROM ${liveVariantsOf(Prisma.sql`e`)} AND ${unitOnOfferSql("unit")} AND ${chosen}`,
       ),
       " ",
     );

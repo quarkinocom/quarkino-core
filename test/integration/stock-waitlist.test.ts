@@ -307,7 +307,7 @@ describe("back-in-stock waitlist (M38 T38.6a)", () => {
 
     it("is silent about whether the token was real", async () => {
       const real = await app.inject({
-        method: "GET",
+        method: "POST",
         url: "/inventory/waitlist/unsubscribe/definitely-not-a-token",
       });
       // A 404 here would be a way to test tokens.

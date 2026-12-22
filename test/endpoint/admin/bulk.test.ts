@@ -440,6 +440,26 @@ describe("admin bulk actions (T30.63)", () => {
       expect((after.json() as { actions: { action: string }[] }).actions).toEqual([]);
     });
 
+    it("🔴 F-588: the menu's labels are in the request's language, not English constants", async () => {
+      const cookie = await superAdmin();
+      const get = async (lang: string) =>
+        (
+          (
+            await app.inject({
+              method: "GET",
+              url: "/admin/bulk/submissions/actions",
+              headers: { cookie, "accept-language": lang },
+            })
+          ).json() as { actions: { action: string; label: string }[] }
+        ).actions;
+      const en = await get("en");
+      const fa = await get("fa");
+      expect(en.find((a) => a.action === "mark_read")!.label).toBe("Mark read");
+      const faLabel = fa.find((a) => a.action === "mark_read")!.label;
+      expect(faLabel).not.toBe("Mark read");
+      expect(faLabel).toMatch(/[\u0600-\u06FF]/);
+    });
+
     it("S2 400 — a resource nobody declares", async () => {
       const cookie = await superAdmin();
       const res = await app.inject({

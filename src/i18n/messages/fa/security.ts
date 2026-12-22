@@ -57,4 +57,8 @@ export const faSecurity: Readonly<Record<string, string>> = {
   "security.activity.account_reactivated": "حساب دوباره فعال شد",
   "security.activity.account_deactivated": "حساب غیرفعال شد",
   "security.support_visit_not_found": "چنین بازدید پشتیبانی‌ای وجود ندارد.",
+  "security.support_visit.recording_counted":
+    "اقدامات انجام‌شده در طول بازدید ثبت می‌شوند. آنچه پشتیبان «خوانده» فقط شمارش می‌شود (چند رکورد و از چه نوع)، نه محتوا. فهرست خالی یعنی اقدامی ثبت نشده، نه اینکه هیچ اتفاقی نیفتاده.",
+  "security.support_visit.recording_none":
+    "اقدامات انجام‌شده در طول بازدید ثبت می‌شوند. برای این بازدید هیچ خواندنی شمارش نشده است. فهرست خالی یعنی اقدامی ثبت نشده، نه اینکه هیچ اتفاقی نیفتاده.",
 };

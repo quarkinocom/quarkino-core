@@ -1889,6 +1889,14 @@
     }
   },
   "stockReasons": {
+    "correction": {
+      "isActive": true,
+      "isSystem": false,
+      "key": "correction",
+      "kind": "adjustment",
+      "name": "Manual correction",
+      "sortOrder": 12
+    },
     "cost_correction": {
       "isActive": true,
       "isSystem": true,

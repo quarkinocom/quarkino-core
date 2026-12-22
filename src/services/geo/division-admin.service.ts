@@ -12,6 +12,7 @@ import {
   isNamedByPublishedPromotion,
   listDivisionsPage,
   reorderDivisions,
+  findZoneNamesNamingDivision,
   reparentDivision,
   searchDivisionsPage,
   updateDivision,
@@ -25,6 +26,7 @@ import {
 } from "../../models/geo/division.mappers.js";
 import { divisionListContract } from "../../models/geo/division.schemas.js";
 import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
+import { bustEntityTranslations } from "../../lib/cache/translation-cache.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
 import { pageMeta, resolvePage } from "../../utils/pagination.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
@@ -312,7 +314,11 @@ export async function moveDivisionForAdmin(
     });
   }
 
-  await reparentDivision(division, parent);
+  // The unique name per (parent, level) is checked by the database, so a move
+  // under a parent that already holds this name answers as a create does (F-321).
+  await translatingSiblingCollision(division.name, division.level, () =>
+    reparentDivision(division, parent),
+  );
   return getDivisionForAdmin(id);
 }
 
@@ -321,7 +327,9 @@ export async function moveDivisionForAdmin(
  *
  * Every id must already be a sibling under that parent, and the whole call is
  * refused before any write if one is not — a partially applied reorder is a set
- * whose order nobody asked for.
+ * whose order nobody asked for. The request may list only some of the siblings:
+ * those come first in the order given and the others keep theirs after them
+ * (F-322).
  */
 export async function reorderDivisionsForAdmin(
   parentId: string | null,
@@ -331,12 +339,13 @@ export async function reorderDivisionsForAdmin(
   for (const id of orderedIds) {
     if (!siblings.has(id)) throw new BadRequestError({ messageKey: "geo.reorder_siblings" });
   }
-  await reorderDivisions(parentId, orderedIds);
+  const order = await reorderDivisions(parentId, orderedIds);
+  // The whole set, in its new order: the request may have named only some of it.
   const { rows } = await listDivisionsPage({
     filter: { parentId },
     orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
     skip: 0,
-    take: orderedIds.length,
+    take: order.length,
   });
   return rows.map(toDivisionDTO);
 }
@@ -363,7 +372,19 @@ export async function deleteDivisionForAdmin(id: string): Promise<void> {
   if (await isNamedByPublishedPromotion(id)) {
     throw new BadRequestError({ messageKey: "geo.named_by_promotion" });
   }
+  // A shipping zone keeps places as bare ids, so deleting one narrows the zone
+  // and its customers are quoted as if the place had never been in it. Refused,
+  // naming the zones, and the operator edits them first (F-323).
+  const zones = await findZoneNamesNamingDivision(id);
+  if (zones.length > 0) {
+    throw new ConflictError({
+      messageKey: "geo.named_by_shipping_zone",
+      params: { zones: zones.join(", ") },
+    });
+  }
   await deleteDivision(id);
+  // Its translations went with it (F-325); a cached read of them must not outlive it.
+  await bustEntityTranslations("division", id);
 }
 
 /**

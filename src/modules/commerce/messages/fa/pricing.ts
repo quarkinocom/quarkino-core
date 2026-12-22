@@ -60,7 +60,10 @@ export const faPricing: Readonly<Record<string, string>> = {
   "customer_group.not_found": "این گروه مشتری یافت نشد.",
   "customer_group.exists": "گروه مشتری با این کلید از قبل وجود دارد.",
   "customer_group.default_required": "یک گروه پیش‌فرض لازم است — ابتدا گروه دیگری را پیش‌فرض کنید.",
-  "customer_group.in_use": "هنوز {members} مشتری و {priceLists} لیست قیمت از آن استفاده می‌کنند.",
+  "customer_group.in_use":
+    "هنوز {members} مشتری، {priceLists} لیست قیمت و {plans} طرح عضویت از آن استفاده می‌کنند.",
+  "customer_group.default_conflict":
+    "همزمان گروه دیگری پیش‌فرض شد. گروه‌ها را دوباره ببینید و دوباره تلاش کنید.",
   "customer_group.invalid_key": "کلید فقط حروف کوچک، رقم، خط تیره و زیرخط می‌پذیرد.",
   "price_list.has_prices":
     "این لیست قیمت هنوز {prices} قیمت دارد که همراه آن حذف می‌شوند. برای تأیید، با force حذف کنید.",

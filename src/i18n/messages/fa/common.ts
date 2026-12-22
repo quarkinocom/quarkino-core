@@ -2,6 +2,8 @@
 export const faCommon: Readonly<Record<string, string>> = {
   INTERNAL_SERVER_ERROR: "خطایی رخ داد.",
   SERVICE_UNAVAILABLE: "این سرویس در حال حاضر در دسترس نیست.",
+  BAD_GATEWAY:
+    "سرویسی که این درخواست به آن وابسته است با خطا روبه‌رو شد. کمی بعد دوباره تلاش کنید.",
   REQUEST_VALIDATION: "درخواست نامعتبر است. لطفاً فیلدهای مشخص‌شده را بررسی کنید.",
 
   // مرتب‌سازی و فیلتر فهرست‌ها (#544)
@@ -77,6 +79,8 @@ export const faCommon: Readonly<Record<string, string>> = {
   "service_client.key_limit":
     "هر کلاینت سرویس حداکثر {max} کلید فعال دارد. پیش از صدور کلید تازه یکی را باطل کنید.",
   "service_client.expiry_in_past": "زمان انقضای کلید باید در آینده باشد.",
+  "common.temporarily_unavailable":
+    "سرویسی که به آن وابسته‌ایم اکنون پاسخ نمی‌دهد. لطفاً کمی بعد دوباره تلاش کنید.",
   "system.queues_unavailable": "صف‌ها اکنون پاسخ نمی‌دهند. کمی بعد دوباره تلاش کنید.",
   "system.queue_not_found": "صفی با این نام وجود ندارد.",
   "system.job_not_found": "این صف چنین کاری ندارد.",

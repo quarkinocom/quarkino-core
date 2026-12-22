@@ -33,6 +33,7 @@ export const DEFAULT_ERROR_KEYS: Readonly<Record<ErrorCode, string>> = {
   [ERROR_CODES.GONE]: "error.gone",
   [ERROR_CODES.INSUFFICIENT_STOCK]: "error.insufficient_stock",
   [ERROR_CODES.SERVICE_UNAVAILABLE]: "error.service_unavailable",
+  [ERROR_CODES.BAD_GATEWAY]: "error.bad_gateway",
   [ERROR_CODES.UNSUPPORTED_MEDIA_TYPE]: "error.unsupported_media_type",
   [ERROR_CODES.PAYLOAD_TOO_LARGE]: "error.payload_too_large",
   [ERROR_CODES.URI_TOO_LONG]: "error.uri_too_long",

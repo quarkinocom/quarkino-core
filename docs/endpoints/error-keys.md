@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1446 keys.
+1458 keys.
 
-## kernel (644)
+## kernel (653)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -116,6 +116,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `automation.not_configured`                          | 400      | `BAD_REQUEST`                             |
 | `automation.provider_cannot_translate`               | 400      | `BAD_REQUEST`                             |
 | `automation.provider_credentials_missing`            | 422      | `VALIDATION_FAILED`                       |
+| `automation.provider_failed`                         | 502      | `BAD_GATEWAY`                             |
 | `automation.provider_incomplete`                     | 422      | `VALIDATION_FAILED`                       |
 | `automation.provider_key_exists`                     | 409      | `CONFLICT`                                |
 | `automation.provider_not_found`                      | 404      | `NOT_FOUND`                               |
@@ -123,6 +124,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `automation.provider_wrong_purpose`                  | 422      | `VALIDATION_FAILED`                       |
 | `automation.providers_are_the_instances`             | 403      | `FORBIDDEN`                               |
 | `automation.rate_limited`                            | 429      | `RATE_LIMITED`                            |
+| `automation.run_exceeds_hourly_limit`                | 422      | `VALIDATION_FAILED`                       |
 | `automation.usage_not_found`                         | 404      | `NOT_FOUND`                               |
 | `broadcast.asset_unknown`                            | 422      | `VALIDATION_FAILED`                       |
 | `broadcast.audience_params_invalid`                  | 422      | `VALIDATION_FAILED`                       |
@@ -150,6 +152,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `client.upgrade_required`                            | 426      | `CLIENT_UPGRADE_REQUIRED`                 |
 | `clients.invalid_versions`                           | 422      | `VALIDATION_FAILED`                       |
 | `common.changed_since_read`                          | 409      | `CONFLICT`                                |
+| `common.temporarily_unavailable`                     | 503      | `SERVICE_UNAVAILABLE`                     |
 | `contact.phone_duplicate`                            | 400      | `BAD_REQUEST`                             |
 | `contact.phone_malformed`                            | 400      | `BAD_REQUEST`                             |
 | `contact.phone_not_found`                            | 404      | `NOT_FOUND`                               |
@@ -233,6 +236,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `geo.has_children`                                   | 400      | `BAD_REQUEST`                             |
 | `geo.level_not_deeper`                               | 400      | `BAD_REQUEST`                             |
 | `geo.named_by_promotion`                             | 400      | `BAD_REQUEST`                             |
+| `geo.named_by_shipping_zone`                         | 409      | `CONFLICT`                                |
 | `geo.not_found`                                      | 404, 422 | `NOT_FOUND`, `VALIDATION_FAILED`          |
 | `geo.parent_not_found`                               | 400      | `BAD_REQUEST`                             |
 | `geo.reorder_siblings`                               | 400      | `BAD_REQUEST`                             |
@@ -240,6 +244,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `geo.too_deep`                                       | 400      | `BAD_REQUEST`                             |
 | `glossary.import_too_large`                          | 400      | `BAD_REQUEST`                             |
 | `glossary.not_found`                                 | 404      | `NOT_FOUND`                               |
+| `glossary.target_locale_not_enabled`                 | 422      | `VALIDATION_FAILED`                       |
 | `glossary.term_exists`                               | 409      | `CONFLICT`                                |
 | `glossary.term_invalid`                              | 400      | `BAD_REQUEST`                             |
 | `history.batch_not_found`                            | 404      | `NOT_FOUND`                               |
@@ -267,6 +272,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `identity.not_linked`                                | 404      | `NOT_FOUND`                               |
 | `identity.unknown_provider`                          | 400      | `BAD_REQUEST`                             |
 | `impersonation.not_permitted_against_this_account`   | 403      | `FORBIDDEN`                               |
+| `impersonation.subject_disabled`                     | 409      | `CONFLICT`                                |
 | `ip_block.already_lifted`                            | 409      | `CONFLICT`                                |
 | `ip_block.not_found`                                 | 404      | `NOT_FOUND`                               |
 | `label.bulk_requires_label`                          | 400      | `BAD_REQUEST`                             |
@@ -462,7 +468,6 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `role.still_assigned`                                | 409      | `CONFLICT`                                |
 | `role.system_role_cannot_be_deleted`                 | 409      | `CONFLICT`                                |
 | `role.system_role_cannot_be_rekeyed`                 | 409      | `CONFLICT`                                |
-| `role.system_role_edit_would_be_undone`              | 409      | `CONFLICT`                                |
 | `role.unknown_capability`                            | 422      | `VALIDATION_FAILED`                       |
 | `role.unknown_role`                                  | 422      | `VALIDATION_FAILED`                       |
 | `role.would_lock_the_instance_out`                   | 409      | `CONFLICT`                                |
@@ -473,8 +478,6 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `security.code_invalid`                              | 400      | `BAD_REQUEST`                             |
 | `security.invalid_two_factor_challenge`              | 401      | `UNAUTHORIZED`                            |
 | `security.password_incorrect`                        | 400      | `BAD_REQUEST`                             |
-| `security.second_factor_is_the_instances`            | 403      | `FORBIDDEN`                               |
-| `security.second_factor_not_your_own`                | 403      | `FORBIDDEN`                               |
 | `security.session_not_found`                         | 404      | `NOT_FOUND`                               |
 | `security.step_up_nothing_to_prove`                  | 400      | `BAD_REQUEST`                             |
 | `security.step_up_passkey_only`                      | 400      | `BAD_REQUEST`                             |
@@ -496,8 +499,13 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `service_client.scope_unknown`                       | 422      | `VALIDATION_FAILED`                       |
 | `settings.a_setting_with_that_key_already`           | 409      | `CONFLICT`                                |
 | `settings.a_value_is_required`                       | 422      | `VALIDATION_FAILED`                       |
+| `settings.group_cannot_change`                       | 422      | `VALIDATION_FAILED`                       |
 | `settings.image_asset_not_found`                     | 422      | `VALIDATION_FAILED`                       |
 | `settings.key_belongs_to_its_group`                  | 422      | `VALIDATION_FAILED`                       |
+| `settings.locales_empty`                             | 422      | `VALIDATION_FAILED`                       |
+| `settings.locales_missing_default`                   | 422      | `VALIDATION_FAILED`                       |
+| `settings.locales_not_a_list`                        | 422      | `VALIDATION_FAILED`                       |
+| `settings.locales_unknown`                           | 422      | `VALIDATION_FAILED`                       |
 | `settings.only_the_instance_may_define_settings`     | 403      | `FORBIDDEN`                               |
 | `settings.setting_not_found`                         | 404      | `NOT_FOUND`                               |
 | `settings.there_is_no_override_at_the_instance`      | 403      | `FORBIDDEN`                               |
@@ -640,6 +648,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `upload_policy.unknown_key`                          | 404, 422 | `NOT_FOUND`, `VALIDATION_FAILED`          |
 | `user.last_admin`                                    | 409      | `CONFLICT`                                |
 | `user.last_instance_admin`                           | 409      | `CONFLICT`                                |
+| `user.merged`                                        | 410      | `GONE`                                    |
 | `user.no_self_deactivate`                            | 409      | `CONFLICT`                                |
 | `user.no_self_delete`                                | 409      | `CONFLICT`                                |
 | `user.no_self_demote`                                | 409      | `CONFLICT`                                |
@@ -668,7 +677,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `chat_bots.webhook.not_configured`     | 409    | `CONFLICT`    |
 | `chat_bots.webhook.refused`            | 409    | `CONFLICT`    |
 
-## commerce (326)
+## commerce (329)
 
 | Key                                         | Status        | Code                                                     |
 | ------------------------------------------- | ------------- | -------------------------------------------------------- |
@@ -775,6 +784,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `coupon.wrong_currency`                     | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
 | `coupon.wrong_customer_group`               | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
 | `coupon.wrong_destination`                  | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          |
+| `customer_group.default_conflict`           | 409           | `CONFLICT`                                               |
 | `customer_group.default_required`           | 409           | `CONFLICT`                                               |
 | `customer_group.exists`                     | 409           | `CONFLICT`                                               |
 | `customer_group.in_use`                     | 409           | `CONFLICT`                                               |
@@ -808,9 +818,11 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `inventory.serial_in_several_organizations` | 409           | `CONFLICT`                                               |
 | `inventory.serial_not_verified`             | 404           | `NOT_FOUND`                                              |
 | `inventory.serial_taken`                    | 409           | `CONFLICT`                                               |
+| `inventory.stock_below_zero`                | 422           | `VALIDATION_FAILED`                                      |
 | `inventory.stocktake_not_found`             | 404           | `NOT_FOUND`                                              |
 | `inventory.stocktake_not_open`              | 409           | `CONFLICT`                                               |
 | `inventory.stocktake_unit_already_counted`  | 409           | `CONFLICT`                                               |
+| `inventory.stocktake_units_not_countable`   | 422           | `VALIDATION_FAILED`                                      |
 | `inventory.unit_concept_mismatch`           | 400           | `BAD_REQUEST`                                            |
 | `inventory.unit_conversion_inexact`         | 400           | `BAD_REQUEST`                                            |
 | `inventory.unit_not_a_variant`              | 409           | `CONFLICT`                                               |

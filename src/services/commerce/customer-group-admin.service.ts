@@ -1,5 +1,6 @@
 import {
   addUserToGroup,
+  createCustomerGroup,
   countCustomerGroupReferences,
   countPriceListPrices,
   createPriceList,
@@ -13,12 +14,12 @@ import {
   removeUserFromGroup,
   updateCustomerGroup,
   updatePriceList,
-  upsertCustomerGroup,
   type CustomerGroupWrite,
   type PriceListWrite,
   listCustomerGroupsPage,
   listPriceListsPage,
 } from "../../repositories/commerce/customer-group.repository.js";
+import { isUniqueViolation, isUniqueViolationOn } from "../../database/unique-violation.js";
 import { findCurrency } from "../currency/currency.service.js";
 import { findUserById } from "../../repositories/user/user.repository.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
@@ -63,6 +64,14 @@ export interface PriceListDTO {
   validTo: string | null;
   priority: number;
   isActive: boolean;
+}
+
+/** A unique violation on a group write, as the 409 it is; anything else is passed on. */
+function groupWriteConflict(error: unknown, key: string): unknown {
+  if (!isUniqueViolation(error)) return error;
+  return isUniqueViolationOn(error, "key")
+    ? new ConflictError({ messageKey: "customer_group.exists", params: { key } })
+    : new ConflictError({ messageKey: "customer_group.default_conflict" });
 }
 
 function assertKey(key: string): void {
@@ -129,7 +138,12 @@ export async function createCustomerGroupForAdmin(
   if (await findCustomerGroupByKey(key)) {
     throw new ConflictError({ messageKey: "customer_group.exists", params: { key } });
   }
-  return toGroupDTO(await upsertCustomerGroup(key, { ...body, key, name: body.name }));
+  try {
+    return toGroupDTO(await createCustomerGroup({ ...body, key, name: body.name }));
+  } catch (error) {
+    // The loser of a race is a 409, never a quiet overwrite of the winner (F-463).
+    throw groupWriteConflict(error, key);
+  }
 }
 
 export async function updateCustomerGroupForAdmin(
@@ -143,7 +157,11 @@ export async function updateCustomerGroupForAdmin(
     throw new ConflictError({ messageKey: "customer_group.default_required" });
   }
   const { key: _ignored, ...rest } = body;
-  return toGroupDTO(await updateCustomerGroup(id, rest));
+  try {
+    return toGroupDTO(await updateCustomerGroup(id, rest));
+  } catch (error) {
+    throw groupWriteConflict(error, existing.key);
+  }
 }
 
 export async function deleteCustomerGroupForAdmin(id: string): Promise<void> {
@@ -153,10 +171,10 @@ export async function deleteCustomerGroupForAdmin(id: string): Promise<void> {
     throw new ConflictError({ messageKey: "customer_group.default_required" });
 
   const refs = await countCustomerGroupReferences(id);
-  if (refs.members > 0 || refs.priceLists > 0) {
+  if (refs.members > 0 || refs.priceLists > 0 || refs.plans > 0) {
     throw new ConflictError({
       messageKey: "customer_group.in_use",
-      params: { members: refs.members, priceLists: refs.priceLists },
+      params: { members: refs.members, priceLists: refs.priceLists, plans: refs.plans },
     });
   }
   await deleteCustomerGroup(id);
@@ -233,10 +251,16 @@ export interface PriceListBody extends Omit<PriceListWrite, "validFrom" | "valid
   validTo?: string | null;
 }
 
-function readWindow(body: { validFrom?: string | null; validTo?: string | null }) {
+function readWindow(
+  body: { validFrom?: string | null; validTo?: string | null },
+  stored?: { validFrom: Date | null; validTo: Date | null },
+) {
   const validFrom = parseDate(body.validFrom, "validFrom");
   const validTo = parseDate(body.validTo, "validTo");
-  if (validFrom && validTo && validTo.getTime() <= validFrom.getTime()) {
+  // The window that will stand: what the edit says, else what is stored (F-469).
+  const from = validFrom === undefined ? (stored?.validFrom ?? null) : validFrom;
+  const to = validTo === undefined ? (stored?.validTo ?? null) : validTo;
+  if (from && to && to.getTime() <= from.getTime()) {
     throw new ValidationError({ validTo: "price_list.window_inverted" });
   }
   return { validFrom, validTo };
@@ -279,9 +303,13 @@ export async function updatePriceListForAdmin(
   id: string,
   body: Partial<PriceListBody>,
 ): Promise<PriceListDTO> {
-  if (!(await findPriceListById(id)))
-    throw new NotFoundError({ messageKey: "price_list.not_found" });
-  const { validFrom, validTo } = readWindow(body);
+  const stored = await findPriceListById(id);
+  if (!stored) throw new NotFoundError({ messageKey: "price_list.not_found" });
+  // A group that is not there is a 404 here, not the database's refusal as a 500 (F-469).
+  if (body.groupId && !(await findCustomerGroupById(body.groupId))) {
+    throw new NotFoundError({ messageKey: "customer_group.not_found" });
+  }
+  const { validFrom, validTo } = readWindow(body, stored);
   return toListDTO(
     await updatePriceList(id, {
       ...(body.name === undefined ? {} : { name: body.name }),
@@ -297,9 +325,9 @@ export async function updatePriceListForAdmin(
 export async function deletePriceListForAdmin(
   id: string,
   options: { force?: boolean } = {},
-): Promise<{ prices: number }> {
-  if (!(await findPriceListById(id)))
-    throw new NotFoundError({ messageKey: "price_list.not_found" });
+): Promise<{ prices: number; key: string }> {
+  const list = await findPriceListById(id);
+  if (!list) throw new NotFoundError({ messageKey: "price_list.not_found" });
   // The list's own prices go with it (FK cascade, on purpose); an entry's base
   // rows have a NULL price_list_id and are untouched. What was missing is the
   // warning a group in use gets (F-150): a list holding prices is refused with
@@ -309,5 +337,5 @@ export async function deletePriceListForAdmin(
     throw new ConflictError({ messageKey: "price_list.has_prices", params: { prices } });
   }
   await deletePriceList(id);
-  return { prices };
+  return { prices, key: list.key };
 }

@@ -80,13 +80,23 @@ const describe = (job: Job): FailedJob => ({
   failedAt: job.finishedOn ? new Date(job.finishedOn).toISOString() : null,
 });
 
-export async function listQueues(selection: ModuleSelection): Promise<QueueReport[]> {
+/**
+ * Run a read or a write of a queue's Redis within the bound, and answer 503
+ * `system.queues_unavailable` when Redis does not answer in it (F-329). Every
+ * call of this screen goes through it: the connections of a queue wait for a
+ * Redis that is away without end, and a request must not.
+ */
+async function withinBound<T>(work: () => Promise<T>): Promise<T> {
   try {
-    return await withTimeout(readQueues(selection), READ_TIMEOUT_MS);
+    return await withTimeout(work(), READ_TIMEOUT_MS);
   } catch (error) {
     if (!(error instanceof TimedOutError)) throw error;
     throw new ServiceUnavailableError({ messageKey: "system.queues_unavailable" });
   }
+}
+
+export function listQueues(selection: ModuleSelection): Promise<QueueReport[]> {
+  return withinBound(() => readQueues(selection));
 }
 
 function readQueues(selection: ModuleSelection): Promise<QueueReport[]> {
@@ -119,10 +129,9 @@ function readQueues(selection: ModuleSelection): Promise<QueueReport[]> {
 export async function listFailedJobs(selection: ModuleSelection, name: string, input: PageRequest) {
   const queue = queueOrNotFound(selection, name);
   const page = resolvePage(input);
-  const [jobs, total] = await Promise.all([
-    queue.getFailed(page.skip, page.skip + page.take - 1),
-    queue.getFailedCount(),
-  ]);
+  const [jobs, total] = await withinBound(() =>
+    Promise.all([queue.getFailed(page.skip, page.skip + page.take - 1), queue.getFailedCount()]),
+  );
   // A job can leave the set between the two reads, and reads back as nothing.
   return { jobs: jobs.filter(Boolean).map(describe), ...pageMeta(total, page) };
 }
@@ -131,8 +140,12 @@ export async function listFailedJobs(selection: ModuleSelection, name: string, i
  * Put one failed job back on its queue, for one more attempt: if that fails it
  * is in the list again. Answers the job as it stood, for the audit entry.
  */
-export async function retryFailedJob(selection: ModuleSelection, name: string, jobId: string) {
+export function retryFailedJob(selection: ModuleSelection, name: string, jobId: string) {
   const queue = queueOrNotFound(selection, name);
+  return withinBound(() => retryInQueue(queue, jobId));
+}
+
+async function retryInQueue(queue: Queue, jobId: string) {
   const job = (await queue.getJob(jobId)) as Job | undefined;
   if (!job) throw new NotFoundError({ messageKey: "system.job_not_found" });
   const failed = describe(job);

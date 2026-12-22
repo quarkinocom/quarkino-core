@@ -22,6 +22,8 @@ export const faMoney: Readonly<Record<string, string>> = {
   "currency.already_exists": "ارز «{code}» از قبل وجود دارد.",
   "currency.default_required":
     "نمونه به یک ارز پیش‌فرض نیاز دارد — ابتدا ارز دیگری را پیش‌فرض کنید.",
+  "currency.default_must_be_active":
+    "ارز پیش‌فرض باید فعال باشد — ابتدا آن را فعال کنید یا ارز دیگری را پیش‌فرض کنید.",
   "currency.in_use": "ارز «{code}» هنوز در استفاده است توسط: {blockers}.",
   "currency.minor_unit_locked":
     "برای «{code}» مبلغ ثبت شده است، پس واحد خردش دیگر قابل تغییر نیست.",

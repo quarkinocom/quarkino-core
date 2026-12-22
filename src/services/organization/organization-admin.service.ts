@@ -358,7 +358,11 @@ export async function deleteOrganization(id: string): Promise<{ deleted: true }>
    * what tells an operator who clicked the wrong row that they clicked the
    * wrong row.
    */
-  if (existing.status !== "SUSPENDED") {
+  //
+  // ARCHIVED is further along than SUSPENDED, and is as unreachable, so it
+  // stands where a suspension does (F-301): asking for a suspension first read
+  // backwards.
+  if (existing.status !== "SUSPENDED" && existing.status !== "ARCHIVED") {
     throw new ConflictError({
       messageKey: "organization.suspend_before_deleting",
       params: {

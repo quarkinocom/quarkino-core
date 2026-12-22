@@ -99,6 +99,7 @@ export default function adminAssistRoutes(fastify: FastifyInstance) {
           403: errorRef,
           404: errorRef,
           429: errorRef,
+          502: errorRef,
         },
       },
     },

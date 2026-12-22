@@ -43,6 +43,7 @@ import {
 import { hashOpaqueToken } from "../../utils/crypto.js";
 import { toAuthenticatedUser } from "../../utils/user-view.js";
 import { notify } from "../notifications/notify.js";
+import { linkVerifiedAddressHistory } from "../notifications/history-linking.js";
 import {
   mintTwoFactorChallenge,
   userRequiresSecondFactor,
@@ -295,6 +296,11 @@ export async function verifyOtpAndLogin(
     await recordOtp({ email: signInNameOf(user), userId: user.id }, false, "inactive");
     throw new InvalidOtpError();
   }
+
+  // The code proved the address it was sent to: whatever a guest left under it is
+  // now this account's (F-263). Before the second-factor gate, since what was
+  // proved is the address and not a session.
+  if (identifier.kind === "email") await linkVerifiedAddressHistory(user.id, identifier.value);
 
   // A brand-new account is given what the modules keep for every account right
   // away: commerce's wallets (M29 T29.17), never leaving a registered user

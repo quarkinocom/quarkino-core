@@ -40,3 +40,5 @@ Sabotaging the guard's condition reddens this scenario and nothing else.
 | 3   | 409    | the default group         | 409 — a default is required                             |
 | 4   | 404    | an id that does not exist | 404                                                     |
 | 5   | 401    | no cookie                 | 401                                                     |
+
+**Round 2 of #8.** A membership plan that gives the group refuses the delete as well (F-464): the 409 `customer_group.in_use` counts `plans` beside `members` and `priceLists`, and the plan keeps its group.

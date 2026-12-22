@@ -340,7 +340,7 @@ describe("administering the place tree (M54 T54.4)", () => {
     expect(unchanged.sortOrder).toBe(0);
   });
 
-  it("🔴 refuses a subset and a duplicate — the sixth reorder surface (#975)", async () => {
+  it("🔴 takes a subset and refuses a duplicate — the sixth reorder surface (#975, F-322)", async () => {
     // This endpoint is in NO issue's table. #975 named four surfaces and the
     // census that task asked for found six: the same one-directional membership
     // loop lives here, and it was found by deriving the population from the
@@ -358,16 +358,26 @@ describe("administering the place tree (M54 T54.4)", () => {
       parentId: country.id,
       orderedIds: [third.id, second.id, province.id],
     });
-    const before = await orderUnder(country.id);
-    expect(before).toEqual([third.id, second.id, province.id]);
+    expect(await orderUnder(country.id)).toEqual([third.id, second.id, province.id]);
 
-    // A subset. It would renumber the two it names and leave the third at
-    // whatever index it held — an order nobody authored, reported as 200.
+    // A subset (F-322): the two it names come first, the third follows. What is
+    // written is the whole set, renumbered 0..n-1, so no order is left to chance.
     const subset = await patch(admin.cookie, "/reorder", {
       parentId: country.id,
       orderedIds: [province.id, second.id],
     });
-    expect(subset.statusCode).toBe(400);
+    expect(subset.statusCode).toBe(200);
+    expect(await orderUnder(country.id)).toEqual([province.id, second.id, third.id]);
+    const stored = await prisma.division.findMany({
+      where: { parentId: country.id },
+      orderBy: { sortOrder: "asc" },
+    });
+    expect(stored.map((r) => r.sortOrder)).toEqual([0, 1, 2]);
+    await patch(admin.cookie, "/reorder", {
+      parentId: country.id,
+      orderedIds: [third.id, second.id, province.id],
+    });
+    const before = await orderUnder(country.id);
 
     // 🔴 A duplicate that does NOT shrink the set below the sibling count. This
     // is the case the two-condition guard in `reorderBlocks` accepted, and the
@@ -378,7 +388,7 @@ describe("administering the place tree (M54 T54.4)", () => {
     });
     expect(dupe.statusCode).toBe(400);
 
-    expect(await orderUnder(country.id), "neither refusal moved anything").toEqual(before);
+    expect(await orderUnder(country.id), "the refusal moved nothing").toEqual(before);
   });
 
   // --- AC 3 + AC 4: the reads ----------------------------------------------

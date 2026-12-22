@@ -509,6 +509,8 @@ export const CONTENT_MODELS: readonly ModelDeclaration[] = Object.freeze([
   }),
   defineModel({
     model: "EntryFieldOrigin",
+    merge: "stays",
+    mergeBecause: MERGE_ACTED,
     // Through the entry it describes, for the reason `TranslationJob` is: a
     // column of its own could disagree with the entry the marker is about.
     scope: scoped("Entry"),

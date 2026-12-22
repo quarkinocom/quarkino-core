@@ -315,6 +315,12 @@ export const recordCountsBodySchema = {
           productUnitId: ID,
           countedQuantity: { type: "integer", minimum: 0, maximum: 2147483647 },
           note: { type: ["string", "null"], maxLength: 2000 },
+          countedAt: {
+            type: ["string", "null"],
+            format: "date-time",
+            description:
+              "When it was counted, for a count taken offline. Not in the future and not before the stocktake opened; absent means now.",
+          },
         },
       },
     },

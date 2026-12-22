@@ -8,7 +8,7 @@ dependsOn:
 settings:
   - translation_review_required
 i18n: this is the act that makes machine-written text in another locale canon
-notes: "No body: the verdict is DERIVED from what survived untouched. Clearing the origin rows IS the release to publish."
+notes: "The verdict is DERIVED from what survived untouched; the only body is the optional `version` of the draft that was read. Clearing the origin rows IS the release to publish."
 perf:
   notBenchable: "approval consumes the rows it acts on — after the first request every other one measures the 400"
 ---
@@ -29,10 +29,17 @@ Both directions are asserted: the whole of `content:manage` is refused, and a ro
 review grant passes — which proves the permission is one an operator can actually **hold** rather than a
 catalogue row nobody can be granted.
 
-## No body, because the verdict is not the client's to claim
+## The body is the version read, never the verdict
 
 What the paying call gets recorded against it is derived server-side from what survived untouched. A
 request body saying "accepted" would be a client asserting the quality of work it did not inspect.
+
+The one thing a body may carry is `version`: the draft's `updatedAt` as the sheet (`GET
+/admin/i18n/review/{id}`) returned it (F-335). Approval releases the draft to publication on the
+strength of what the reviewer saw, so a draft rewritten since, by a job or by another person, is a
+**409 `common.changed_since_read`** that releases nothing and teaches the memory nothing; the reviewer
+reads the sheet again. Without `version` the approval still works, and the last one wins, as in the
+other forms. A malformed `version` is a 400.
 
 ## Three consequences, and the one the response cannot show
 

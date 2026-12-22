@@ -245,7 +245,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/docs": 6,
   "/documents": 1,
   "/forms": 3,
-  "/inventory": 4,
+  "/inventory": 5,
   "/me": 49,
   "/me/addresses": 5,
   "/me/cases": 10,
@@ -320,7 +320,7 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // F-154: + `POST /me/memberships/{id}/card`; F-151: + an operator recording use.
   // #93: + one zone, method or rate by its id, and a unit's movements.
   // #94: + what a shipping form is built from.
-  commerce: 242,
+  commerce: 243,
   // M76 T76.2: `/me/onboarding`'s two routes, the kernel's until the tour moved
   // into content; and content's and engagement's surfaces, which left the kernel (#1288).
   content: 194,

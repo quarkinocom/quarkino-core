@@ -95,3 +95,10 @@ What a stopping process does to these connections is `test/integration/realtime-
 - **UI:** dismissed. It does not read this route's shape.
 
 **Perf:** not benchable; see the front-matter.
+
+## A public topic beside a private one, by nobody signed in (F-327)
+
+`test/endpoint/realtime/sse.test.ts`. The 401 is for **nothing allowed**, not for the presence of a
+private topic: a visitor who asks for a public topic together with one that needs a person is served
+the public one and told `rt.denied` for the other, as a signed-in person is. Alone, the private topic
+is still a 401 to nobody and a 403 to somebody.

@@ -18,6 +18,8 @@ export const enContentAutomation: Readonly<Record<string, string>> = {
     "This entry carries machine-written fields, so it can only be published by a person who has reviewed them.",
   // --- the assist actions (T45.3) -------------------------------------------
   "assist.action_unknown": "There is no assist action by that name.",
+  "assist.value_required":
+    "This action needs a value to keep. Only alt text may be left empty (decorative).",
   "assist.suggested_term_unknown": "The suggestion names a term that does not exist: {name}.",
   "assist.provider_cannot_generate":
     "The configured provider cannot generate — it is a translation adapter. Configure a generation provider for the assist purpose.",

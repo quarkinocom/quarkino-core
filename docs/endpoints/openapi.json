@@ -2795,7 +2795,6 @@
                   },
                   "suggestion": {
                     "maxLength": 20000,
-                    "minLength": 1,
                     "type": "string"
                   },
                   "usageId": {
@@ -2805,7 +2804,6 @@
                   },
                   "value": {
                     "maxLength": 20000,
-                    "minLength": 1,
                     "type": "string"
                   }
                 },
@@ -3078,6 +3076,16 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           }
         },
         "security": [
@@ -28112,7 +28120,7 @@
         "operationId": "getDashboard",
         "parameters": [
           {
-            "description": "Day window for time-based widgets (UTC). Out-of-range clamps to 30.",
+            "description": "Day window for time-based widgets: 7, 30 or 90 days, counted in the shop's time zone (`reports_timezone`). Any other value is refused with 400.",
             "in": "query",
             "name": "range",
             "required": false,
@@ -29440,6 +29448,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "orderedIds": {
+                    "description": "Places of ONE sibling set, each once, in the order they should take. They need not be the whole set: the places left out keep their order after the ones listed. At most 500 per request, so a larger set is arranged in steps.",
                     "items": {
                       "maxLength": 64,
                       "minLength": 1,
@@ -29900,6 +29909,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -30563,6 +30582,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -41397,6 +41426,56 @@
             "application/json": {
               "schema": {
                 "additionalProperties": false,
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "cadence": {
+                          "enum": [
+                            "WEEKLY"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "cadence"
+                      ]
+                    },
+                    "then": {
+                      "properties": {
+                        "dayOfWeek": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "dayOfWeek"
+                      ]
+                    }
+                  },
+                  {
+                    "if": {
+                      "properties": {
+                        "cadence": {
+                          "enum": [
+                            "MONTHLY"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "cadence"
+                      ]
+                    },
+                    "then": {
+                      "properties": {
+                        "dayOfMonth": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "dayOfMonth"
+                      ]
+                    }
+                  }
+                ],
                 "properties": {
                   "cadence": {
                     "enum": [
@@ -43801,10 +43880,36 @@
                     "results": {
                       "items": {
                         "properties": {
+                          "details": {
+                            "additionalProperties": false,
+                            "description": "What the refusal names: `key`, and `dependents` or `dependencies` as lists.",
+                            "properties": {
+                              "dependencies": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "dependents": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "key": {
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
                           "enabled": {
                             "type": "boolean"
                           },
                           "error": {
+                            "type": "string"
+                          },
+                          "errorKey": {
+                            "description": "The registered error key of a refused row (`feature.has_active_dependents`, ...), as the single switch answers it.",
                             "type": "string"
                           },
                           "key": {
@@ -51853,6 +51958,10 @@
                     "estimate": {
                       "additionalProperties": false,
                       "properties": {
+                        "calls": {
+                          "description": "Provider calls the run needs: one per entry per target language. A start needing more than the operator's hourly allowance has left is refused 422 (F-334).",
+                          "type": "integer"
+                        },
                         "currencyCode": {
                           "type": "string"
                         },
@@ -51915,6 +52024,7 @@
                         "translatable",
                         "skipped",
                         "targetLocales",
+                        "calls",
                         "units",
                         "memoryUnits",
                         "estimatedCostMinor",
@@ -52083,6 +52193,10 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
+                    "calls": {
+                      "description": "Provider calls the run needs: one per entry per target language. A start needing more than the operator's hourly allowance has left is refused 422 (F-334).",
+                      "type": "integer"
+                    },
                     "currencyCode": {
                       "type": "string"
                     },
@@ -52145,6 +52259,7 @@
                     "translatable",
                     "skipped",
                     "targetLocales",
+                    "calls",
                     "units",
                     "memoryUnits",
                     "estimatedCostMinor",
@@ -52921,6 +53036,16 @@
             },
             "description": "Standard error envelope returned by every failing request."
           },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           }
@@ -53049,6 +53174,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
             "content": {
               "application/json": {
                 "schema": {
@@ -53309,6 +53444,16 @@
             },
             "description": "Standard error envelope returned by every failing request."
           },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           }
@@ -53391,6 +53536,19 @@
                             },
                             "type": "array"
                           },
+                          "rejectedAt": {
+                            "description": "When a reviewer refused this draft; null while nobody has (F-336).",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "rejectionReason": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "title": {
                             "type": "string"
                           },
@@ -53404,7 +53562,9 @@
                           "locale",
                           "machineFields",
                           "providerKeys",
-                          "updatedAt"
+                          "updatedAt",
+                          "rejectedAt",
+                          "rejectionReason"
                         ],
                         "type": "object"
                       },
@@ -53559,10 +53719,27 @@
                     "locale": {
                       "type": "string"
                     },
+                    "rejectedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "rejectionReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "status": {
                       "type": "string"
                     },
                     "title": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "description": "The draft as read. Send it back with the approval (F-335).",
+                      "format": "date-time",
                       "type": "string"
                     }
                   },
@@ -53571,6 +53748,9 @@
                     "locale",
                     "title",
                     "status",
+                    "version",
+                    "rejectedAt",
+                    "rejectionReason",
                     "fields"
                   ],
                   "type": "object"
@@ -53633,7 +53813,7 @@
     },
     "/admin/i18n/review/{id}/approve": {
       "post": {
-        "description": "No body: the T61.4 verdict is DERIVED from what survived untouched, never claimed (AC 2). Surviving fields whose source still matches are taught to the memory as `review`-approved units (T61.1 AC 5); the origin rows then clear, which is what lets the entry publish (AC 3).",
+        "description": "The body is optional: `version` is the sheet's, and an approval of a draft rewritten since is refused 409 `common.changed_since_read` (F-335). The T61.4 verdict is DERIVED from what survived untouched, never claimed (AC 2). Surviving fields whose source still matches are taught to the memory as `review`-approved units (T61.1 AC 5); the origin rows then clear, which is what lets the entry publish (AC 3).",
         "operationId": "approveTranslationReview",
         "parameters": [
           {
@@ -53651,6 +53831,25 @@
             "$ref": "#/components/parameters/ActingOrganization"
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "description": "The `version` the record was read at. When somebody saved it since, the change is refused with 409 `common.changed_since_read`. Without it, the last save wins.",
+                    "format": "date-time",
+                    "maxLength": 40,
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -53717,6 +53916,16 @@
             },
             "description": "Standard error envelope returned by every failing request."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           }
@@ -53741,7 +53950,7 @@
     },
     "/admin/i18n/review/{id}/reject": {
       "post": {
-        "description": "Records the discarded verdict on the paying call and clears nothing: the draft stays marked and stays unpublishable. A later re-run or a human rewrite takes it from there.",
+        "description": "Records the discarded verdict on the paying call and clears nothing: the draft stays marked and stays unpublishable. An optional `reason` is kept, and the queue and the sheet show the rejection until a fresh machine write replaces the text (F-336). A later re-run or a human rewrite takes it from there.",
         "operationId": "rejectTranslationReview",
         "parameters": [
           {
@@ -53759,6 +53968,24 @@
             "$ref": "#/components/parameters/ActingOrganization"
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "reason": {
+                    "description": "Why the machine text was refused.",
+                    "maxLength": 500,
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -58905,6 +59132,14 @@
                     "items": {
                       "additionalProperties": false,
                       "properties": {
+                        "countedAt": {
+                          "description": "When it was counted, for a count taken offline. Not in the future and not before the stocktake opened; absent means now.",
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "countedQuantity": {
                           "maximum": 2147483647,
                           "minimum": 0,
@@ -61601,6 +61836,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
             "content": {
               "application/json": {
                 "schema": {
@@ -95438,13 +95683,16 @@
         "operationId": "listProfileFields",
         "parameters": [
           {
-            "description": "Sort order. Prefix with `-` for descending. Only the values listed here are accepted; anything else is a 400.",
+            "description": "Sort order. Prefix with `-` for descending. Only the values listed here are accepted; anything else is a 400. Defaults to sortOrder, then key.",
             "in": "query",
             "name": "sort",
             "required": false,
             "schema": {
-              "default": "createdAt",
               "enum": [
+                "sortOrder",
+                "-sortOrder",
+                "key",
+                "-key",
                 "createdAt",
                 "-createdAt"
               ],
@@ -95503,6 +95751,14 @@
             }
           },
           {
+            "in": "query",
+            "name": "includeInactive",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "description": "1-based page number.",
             "in": "query",
             "name": "page",
@@ -95523,14 +95779,6 @@
               "maximum": 100,
               "minimum": 1,
               "type": "integer"
-            }
-          },
-          {
-            "in": "query",
-            "name": "includeInactive",
-            "required": false,
-            "schema": {
-              "type": "boolean"
             }
           },
           {
@@ -102735,6 +102983,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
             "content": {
               "application/json": {
                 "schema": {
@@ -122496,6 +122754,16 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           }
         },
         "security": [
@@ -122654,6 +122922,16 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           }
         },
         "security": [
@@ -132476,9 +132754,107 @@
     },
     "/admin/users/export": {
       "get": {
-        "description": "Returns a text/csv attachment of every user matching the same q/role/status filters as the list (the whole set, not a page). Columns are a safe whitelist — no password or token material.",
+        "description": "Returns a text/csv attachment of every user matching the same filters as the list (`q`, `role`, `status`, `label` and the date ranges): the whole set, not a page, so `page`, `pageSize` and `sort` are accepted and ignored. Columns are a safe whitelist — no password or token material.",
         "operationId": "exportUsers",
         "parameters": [
+          {
+            "description": "Sort order. Prefix with `-` for descending. Only the values listed here are accepted; anything else is a 400.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "-createdAt",
+              "enum": [
+                "createdAt",
+                "-createdAt",
+                "email",
+                "-email",
+                "lastLoginAt",
+                "-lastLoginAt"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows whose `id` is one of these. Comma-separated, at most 100 — more is a 400 naming the limit, never a silent truncation, and an empty set is a 400 too. Narrows what the caller may already see and never widens it: an id outside their scope yields no row, not a 403.",
+            "in": "query",
+            "name": "ids",
+            "required": false,
+            "schema": {
+              "maxLength": 6400,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows whose `id` is NOT one of these. Same limits as `ids`, and subtractive when both are given — an id named in both yields no row.",
+            "in": "query",
+            "name": "notIds",
+            "required": false,
+            "schema": {
+              "maxLength": 6400,
+              "type": "string"
+            }
+          },
+          {
+            "description": "The calendar the date-range values are expressed in. When present, every supplied `…From`/`…To` must be a date alone (YYYY-MM-DD), read as a civil day in this calendar and bounded in the instance's reporting timezone. Absent, dates are ISO 8601 exactly as documented on each parameter — never inferred from any locale.",
+            "in": "query",
+            "name": "dateCalendar",
+            "required": false,
+            "schema": {
+              "enum": [
+                "gregory",
+                "persian"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows whose `createdAt` is at or after this instant. ISO 8601 date or date-time; a date alone is UTC midnight. Inclusive.",
+            "in": "query",
+            "name": "createdFrom",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows whose `createdAt` is strictly before this instant. ISO 8601 date or date-time; a date alone is UTC midnight. **Exclusive**, so `createdTo=2026-08-25` ends at the close of 24 August. Half-open ranges tile: two adjacent ranges cover everything once and nothing twice.",
+            "in": "query",
+            "name": "createdTo",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows whose `updatedAt` is at or after this instant. ISO 8601 date or date-time; a date alone is UTC midnight. Inclusive.",
+            "in": "query",
+            "name": "updatedFrom",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows whose `updatedAt` is strictly before this instant. ISO 8601 date or date-time; a date alone is UTC midnight. **Exclusive**, so `updatedTo=2026-08-25` ends at the close of 24 August. Half-open ranges tile: two adjacent ranges cover everything once and nothing twice.",
+            "in": "query",
+            "name": "updatedTo",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "in": "query",
+            "name": "label",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
           {
             "in": "query",
             "name": "q",
@@ -132509,6 +132885,27 @@
                 "DISABLED"
               ],
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
             }
           },
           {
@@ -132675,6 +133072,7 @@
         "x-rate-limit-tier": "authenticated-write"
       },
       "get": {
+        "description": "An account absorbed by a merge answers 410 `user.merged` with `error.details.mergedIntoId`, the account it became part of; an unknown or erased id is 404.",
         "operationId": "getUser",
         "parameters": [
           {
@@ -132982,6 +133380,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "410": {
             "content": {
               "application/json": {
                 "schema": {
@@ -135358,7 +135766,7 @@
     },
     "/admin/users/{id}/impersonate": {
       "post": {
-        "description": "Replaces the caller's access cookie with a short-lived, non-renewable session that acts as the named user while remaining attributed to the operator. Requires a FRESH step-up whatever the instance's 2FA policy says. Refused against an account ranked at or above the operator, and always refused against an install-tier account. The resulting session cannot reach /admin and cannot be refreshed; end it with `POST /auth/impersonate/stop`.",
+        "description": "Replaces the caller's access cookie with a short-lived, non-renewable session that acts as the named user while remaining attributed to the operator. Requires a FRESH step-up whatever the instance's 2FA policy says. Refused against an account ranked at or above the operator, and always refused against an install-tier account. A disabled account is refused with 409 `impersonation.subject_disabled`. The resulting session cannot reach /admin and cannot be refreshed; end it with `POST /auth/impersonate/stop`.",
         "operationId": "impersonateUser",
         "parameters": [
           {
@@ -135434,6 +135842,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -135542,6 +135960,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -145525,6 +145953,17 @@
             }
           },
           {
+            "description": "Display currency; falls back to the shop's own when omitted.",
+            "in": "query",
+            "name": "currency",
+            "required": false,
+            "schema": {
+              "maxLength": 3,
+              "minLength": 3,
+              "type": "string"
+            }
+          },
+          {
             "in": "path",
             "name": "slug",
             "required": true,
@@ -145829,6 +146268,17 @@
               "maximum": 100,
               "minimum": 1,
               "type": "integer"
+            }
+          },
+          {
+            "description": "Display currency; falls back to the shop's own when omitted.",
+            "in": "query",
+            "name": "currency",
+            "required": false,
+            "schema": {
+              "maxLength": 3,
+              "minLength": 3,
+              "type": "string"
             }
           },
           {
@@ -153696,6 +154146,7 @@
         "tags": [
           "health"
         ],
+        "x-rate-limit-exempt": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -153923,6 +154374,68 @@
     },
     "/inventory/waitlist/unsubscribe/{token}": {
       "get": {
+        "description": "Opened from the link in a back-in-stock mail. Idempotent and silent about whether the token was real — a 404 on an unknown token would be a way to test tokens.",
+        "operationId": "leaveWaitlistByLink",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "summary": "Stop waiting for a product (the mail's link)",
+        "tags": [
+          "inventory"
+        ],
+        "x-rate-limit-bespoke": {
+          "max": 20,
+          "timeWindow": "1 minute"
+        },
+        "x-rate-limit-tier": "public-unauthenticated"
+      },
+      "post": {
         "description": "Idempotent and silent about whether the token was real — a 404 on an unknown token would be a way to test tokens.",
         "operationId": "leaveWaitlist",
         "parameters": [
@@ -162452,7 +162965,7 @@
     },
     "/me/organizations": {
       "get": {
-        "description": "The values a client may send in `X-Organization`. Every account is a member of the root organization, which is the default when the header is absent. `status` is the membership's own; a suspended organization makes every membership in it unusable.",
+        "description": "The values a client may send in `X-Organization`. Every account is a member of the root organization, which is the default when the header is absent. `status` is the EFFECTIVE status: that of the membership, narrowed by its end date and by the organization's — a membership in a suspended or archived organization reads `SUSPENDED` whatever the membership itself says, because that is what the acting-organization resolution will honour.",
         "operationId": "listMyOrganizations",
         "parameters": [
           {
@@ -162489,6 +163002,7 @@
                             ]
                           },
                           "status": {
+                            "description": "The EFFECTIVE status: that of the membership, narrowed by its end date and by the organization's own status.",
                             "enum": [
                               "ACTIVE",
                               "INVITED",
@@ -165502,7 +166016,7 @@
         "x-rate-limit-tier": "authenticated-read"
       },
       "patch": {
-        "description": "A new `phone` is not written: it opens a pending change, confirmed by the code sent to the new number (`POST /me/profile/phone/confirm`). Moving or removing the number requires a recent re-authentication (step-up) and is otherwise 403 `STEP_UP_REQUIRED`; every other edit, and a body that repeats the stored number, needs none. Changing the number is METERED per account (#870).",
+        "description": "A new `phone` is not written: it opens a pending change, confirmed by the code sent to the new number (`POST /me/profile/phone/confirm`). Moving or removing the number requires a recent re-authentication (step-up) and is otherwise 403 `STEP_UP_REQUIRED`; every other edit, and a body that repeats the stored number, needs none. Changing the number is METERED per account (#870). A number somebody else holds is not told: the answer is the same as for a free one. A unique profile field whose value somebody else holds is 409 `profile_field.value_taken`.",
         "operationId": "updateMyProfile",
         "parameters": [
           {
@@ -179623,6 +180137,7 @@
     "automation.not_configured",
     "automation.provider_cannot_translate",
     "automation.provider_credentials_missing",
+    "automation.provider_failed",
     "automation.provider_incomplete",
     "automation.provider_key_exists",
     "automation.provider_not_found",
@@ -179630,6 +180145,7 @@
     "automation.provider_wrong_purpose",
     "automation.providers_are_the_instances",
     "automation.rate_limited",
+    "automation.run_exceeds_hourly_limit",
     "automation.usage_not_found",
     "block.id_set_mismatch",
     "block.no_nesting",
@@ -179763,6 +180279,7 @@
     "collection.version_conflict",
     "collection.version_invalid",
     "common.changed_since_read",
+    "common.temporarily_unavailable",
     "config.auto_short_link_not_boolean",
     "config.case_awaits_customer_status_unknown",
     "config.case_doc_type_duplicate",
@@ -179964,6 +180481,7 @@
     "currency.minor_unit_locked",
     "currency.no_default",
     "currency.not_found",
+    "customer_group.default_conflict",
     "customer_group.default_required",
     "customer_group.exists",
     "customer_group.in_use",
@@ -180098,6 +180616,7 @@
     "geo.has_children",
     "geo.level_not_deeper",
     "geo.named_by_promotion",
+    "geo.named_by_shipping_zone",
     "geo.not_found",
     "geo.parent_not_found",
     "geo.reorder_siblings",
@@ -180105,6 +180624,7 @@
     "geo.too_deep",
     "glossary.import_too_large",
     "glossary.not_found",
+    "glossary.target_locale_not_enabled",
     "glossary.term_exists",
     "glossary.term_invalid",
     "history.batch_not_found",
@@ -180132,6 +180652,7 @@
     "identity.not_linked",
     "identity.unknown_provider",
     "impersonation.not_permitted_against_this_account",
+    "impersonation.subject_disabled",
     "inventory.code_taken",
     "inventory.component_cycle",
     "inventory.component_too_deep",
@@ -180158,9 +180679,11 @@
     "inventory.serial_in_several_organizations",
     "inventory.serial_not_verified",
     "inventory.serial_taken",
+    "inventory.stock_below_zero",
     "inventory.stocktake_not_found",
     "inventory.stocktake_not_open",
     "inventory.stocktake_unit_already_counted",
+    "inventory.stocktake_units_not_countable",
     "inventory.unit_concept_mismatch",
     "inventory.unit_conversion_inexact",
     "inventory.unit_not_a_variant",
@@ -180631,8 +181154,13 @@
     "service_client.scope_unknown",
     "settings.a_setting_with_that_key_already",
     "settings.a_value_is_required",
+    "settings.group_cannot_change",
     "settings.image_asset_not_found",
     "settings.key_belongs_to_its_group",
+    "settings.locales_empty",
+    "settings.locales_missing_default",
+    "settings.locales_not_a_list",
+    "settings.locales_unknown",
     "settings.only_the_instance_may_define_settings",
     "settings.setting_not_found",
     "settings.there_is_no_override_at_the_instance",
@@ -180886,6 +181414,7 @@
     "upload_policy.unknown_key",
     "user.last_admin",
     "user.last_instance_admin",
+    "user.merged",
     "user.no_self_deactivate",
     "user.no_self_delete",
     "user.no_self_demote",

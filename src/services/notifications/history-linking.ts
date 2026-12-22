@@ -1,6 +1,7 @@
 import { logger } from "../../lib/logger.js";
 import { linkAnonymousDeliveriesToUser } from "../../repositories/notifications/notification.repository.js";
 import { mergeConsentOnRegistration } from "./consent.js";
+import { addressProved } from "../auth/account-points.js";
 
 /**
  * Attaching a guest's history to the account they have just proved (M41 T41.4c).
@@ -14,8 +15,9 @@ import { mergeConsentOnRegistration } from "./consent.js";
  *
  * Linking on an address somebody merely TYPED lets anybody claim another
  * person's order history by registering with their email. So this is called
- * from exactly one place — the moment an address is proved — and it takes the
- * address from the record that proved it rather than from a request.
+ * only at the moment an address is proved — the confirm link, a sign-in code
+ * sent to it, Google vouching for it (F-263) — and it takes the address from the
+ * record that proved it rather than from a request.
  *
  * ## It is idempotent by construction
  *
@@ -36,6 +38,10 @@ export async function linkVerifiedAddressHistory(
     // a guest has agreed as an account holder, and two records of one decision
     // is how they start disagreeing.
     await mergeConsentOnRegistration(address, userId);
+    // And whatever the composed modules keep for a guest by this address: the
+    // orders placed with it (F-262, F-263). One call, so every door that proves
+    // an address attaches the same things.
+    await addressProved({ userId, address });
     return { deliveries: linked.count };
   } catch (err) {
     // Best-effort, like the notification path it belongs to: failing somebody's

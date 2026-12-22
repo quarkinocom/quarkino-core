@@ -33,8 +33,10 @@ export const enGeo: Readonly<Record<string, string>> = {
   // --- administering the tree (T54.4) ---------------------------------------
   "geo.country_unknown": "No such country. Add the country first, then the place that is in it.",
   "geo.reorder_siblings":
-    "A new order must list every place that sits in the same place, each exactly once. Reorder one " +
-    "set at a time, and list all of it.",
+    "A new order may list only places that sit in the same place, each exactly once. Reorder one " +
+    "set at a time; the places you leave out keep their order after the ones you list.",
+  "geo.named_by_shipping_zone":
+    "A shipping zone covers this place: {zones}. Remove it from the zone first — deleting it would quietly stop the zone from serving it.",
   "geo.named_by_promotion":
     "A published promotion is limited to this place. Retire or edit that promotion first — removing the place would quietly stop every code behind it from working.",
 };

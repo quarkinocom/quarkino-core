@@ -208,7 +208,10 @@ const KERNEL_TRACKED_MODELS = {
     notRestorableBecause:
       "the other half of the grant path — see `role_assignment`. Putting a capability back on a " +
       "role is a privilege change, and it has to pass the same four guards as granting one.",
-    fields: { roleId: "values", capability: "values" },
+    fields: { roleId: "values", capability: "values", scope: "values" },
+    // F-305: the scope is the half of a grant that says how far it reaches, so
+    // `@own` to unscoped is the most important widening there is, and a history
+    // without it showed no change at all.
     excluded: {},
     identify: (row) => `${String(row.roleId)}:${String(row.capability)}`,
   },
@@ -233,6 +236,36 @@ const KERNEL_TRACKED_MODELS = {
     identify: (row) => String(row.key),
     // A credential's value is never kept, in clear or in its envelope (F-038).
     withheldFor: (row) => (isSecretSetting(String(row.key)) ? ["value"] : []),
+  },
+  [HistoryTargetType.Address]: {
+    model: "Address",
+    capability: "users:manage",
+    reason:
+      "where a person's parcels go. A changed delivery address is the first step of a diverted order, so 'who changed my delivery address' has to have an answer; the account's own history does not hold it, because the address is a row of its own.",
+    // Changed, never the values: an erasure DELETES the address, and a history
+    // row that kept the street would be the copy the erasure missed. The flag
+    // is not personal and is what 'which one was the default' asks.
+    fields: {
+      label: "changed",
+      firstName: "changed",
+      lastName: "changed",
+      company: "changed",
+      address1: "changed",
+      address2: "changed",
+      city: "changed",
+      province: "changed",
+      zip: "changed",
+      countryCode: "changed",
+      phone: "changed",
+      userPhoneId: "changed",
+      divisionId: "changed",
+      isDefault: "values",
+    },
+    restorable: false,
+    notRestorableBecause:
+      "almost every tracked column of an address is recorded WITHOUT its values, so there is nothing to put back.",
+    excluded: {},
+    identify: (row) => String(row.id),
   },
 } as const satisfies Record<string, TrackedModelDefinition>;
 

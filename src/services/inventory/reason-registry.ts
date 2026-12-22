@@ -115,6 +115,16 @@ export const STOCK_REASONS = [
     isSystem: true,
     since: "M67",
   },
+  {
+    // F-473: the figure an operator corrects by hand. The system's own
+    // adjustments (a count, a reconciliation) are written by documents and are
+    // refused on a hand-written movement, so the kind needs a reason of its own.
+    key: "correction",
+    kind: "adjustment",
+    name: "Manual correction",
+    isSystem: false,
+    since: "#8",
+  },
 ] as const satisfies readonly StockReasonDefinition[];
 
 /** The reason keys code may name. */

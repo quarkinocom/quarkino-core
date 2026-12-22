@@ -49,6 +49,8 @@ export const faMembership: Readonly<Record<string, string>> = {
   "membership.quantity_must_be_one": "عضویت را باید تک‌تک خرید.",
   "membership.grant_reason_required":
     "دلیل اعطای این عضویت را بنویسید. این دلیل به مشتری نشان داده می‌شود و در سابقه می‌ماند.",
+  "membership.grant_user_deleted": "حساب این مشتری حذف شده است و عضویت نمی‌گیرد.",
+  "membership.grant_ends_in_past": "پایان عضویت باید در آینده باشد.",
   "membership.already_active_in_category":
     "شما در این دسته یک عضویت فعال دارید. پیش از گرفتن عضویت تازه، آن را تغییر دهید یا لغو کنید.",
 

@@ -68,3 +68,11 @@ draft used `forms` and got a 409; rather than working around it, the refusal bec
 | S4  | validation         | 400 — `enabled` must be a boolean                              |
 | S5  | forbidden          | 403 — nothing written                                          |
 | S6  | unauth             | 401 — nothing written                                          |
+
+## Switches are serialised and read the rows, not the cache (F-318)
+
+`test/endpoint/admin/features-switch.test.ts`. The check (a dependency on, no enabled dependent, the
+two-factor policy) and the write run in one transaction under the advisory lock
+`hashtext('features:toggle')`, on the stored rows as they are then; the cache, up to 30 s old, is
+not consulted. Two operators can no longer both pass the check on the state each saw. The bulk
+setter, and `restoreFeatureFlag`, take the same lock per key.

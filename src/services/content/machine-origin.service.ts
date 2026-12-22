@@ -86,6 +86,10 @@ export async function recordMachineFields(
       sourceHash: field.sourceHash,
       providerKey,
       usageId: field.usageId ?? null,
+      // A fresh machine write is not the text a reviewer refused (F-336).
+      rejectedAt: null,
+      rejectedById: null,
+      rejectionReason: null,
     };
     await client.entryFieldOrigin.upsert({
       where: { entryId_fieldPath: { entryId, fieldPath: field.fieldPath } },

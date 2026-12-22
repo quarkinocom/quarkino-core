@@ -10,6 +10,8 @@ import { ROOT_ORGANIZATION_ID } from "../../services/organization/constants.js";
 
 /** The glossary's admin surface (M61 T61.2). Always the operator's own organisation (AC 6). */
 
+const actorOf = (request: FastifyRequest): string | null => request.adminUser?.id ?? null;
+
 const orgOf = (request: FastifyRequest): string =>
   request.adminUser?.organization.id ?? ROOT_ORGANIZATION_ID;
 
@@ -32,6 +34,7 @@ export async function postGlossaryTerm(
 ) {
   const term = await createGlossaryTerm({
     organizationId: orgOf(request),
+    actorId: actorOf(request),
     term: request.body.term,
     targets: request.body.targets,
   });
@@ -45,7 +48,12 @@ export async function patchGlossaryTerm(
   }>,
   reply: FastifyReply,
 ) {
-  const term = await updateGlossaryTerm(request.params.id, request.body, orgOf(request));
+  const term = await updateGlossaryTerm(
+    request.params.id,
+    request.body,
+    orgOf(request),
+    actorOf(request),
+  );
   return reply.code(200).send({ term });
 }
 
@@ -53,7 +61,7 @@ export async function deleteGlossaryTermById(
   request: FastifyRequest<{ Params: { id: string } }>,
   reply: FastifyReply,
 ) {
-  await deleteGlossaryTerm(request.params.id, orgOf(request));
+  await deleteGlossaryTerm(request.params.id, orgOf(request), actorOf(request));
   return reply.code(204).send();
 }
 
@@ -63,7 +71,11 @@ export async function postGlossaryImport(
   }>,
   reply: FastifyReply,
 ) {
-  return reply
-    .code(200)
-    .send(await importGlossaryTerms({ organizationId: orgOf(request), rows: request.body.rows }));
+  return reply.code(200).send(
+    await importGlossaryTerms({
+      organizationId: orgOf(request),
+      actorId: actorOf(request),
+      rows: request.body.rows,
+    }),
+  );
 }

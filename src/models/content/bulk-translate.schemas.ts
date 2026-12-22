@@ -101,6 +101,12 @@ const estimateProperties = {
   translatable: { type: "integer" },
   skipped: skippedEntriesSchema,
   targetLocales: { type: "array", items: { type: "string" } },
+  calls: {
+    type: "integer",
+    description:
+      "Provider calls the run needs: one per entry per target language. A start needing more " +
+      "than the operator's hourly allowance has left is refused 422 (F-334).",
+  },
   units: {
     type: "integer",
     description: "Source characters that would be sent to a vendor — the memory's misses.",
@@ -125,6 +131,7 @@ export const bulkEstimateResponseSchema = {
     "translatable",
     "skipped",
     "targetLocales",
+    "calls",
     "units",
     "memoryUnits",
     "estimatedCostMinor",

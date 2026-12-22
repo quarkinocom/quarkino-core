@@ -10,7 +10,7 @@
 ## What was wrong
 
 Before M49, limits were added where somebody had thought of them: **917 endpoints, every
-one keyed by IP, 62 with a limit of their own, and no per-actor
+one keyed by IP, 63 with a limit of their own, and no per-actor
 limiting anywhere.**
 Per-IP-only is simultaneously too strict and too loose — an office behind one NAT shares a bucket, so
 one colleague's bulk edit throttles everybody, while one authenticated account can spend the whole
@@ -22,9 +22,9 @@ instance's quota from a handful of addresses.
 
 | Tier | Limit | Keyed by | Endpoints | Why |
 | --- | --- | --- | --- | --- |
-| `public-unauthenticated` | `RATE_LIMIT_MAX` / 1 minute | ip | 108 | No identity to key against, so the address is all there is. 100/minute is today's ceiling, unchanged. |
+| `public-unauthenticated` | `RATE_LIMIT_MAX` / 1 minute | ip | 109 | No identity to key against, so the address is all there is. 100/minute is today's ceiling, unchanged. |
 | `authenticated-read` | `RATE_LIMIT_MAX` / 1 minute | actor | 323 | Enumeration is the risk and the actor is the right unit for it. Same number as today, keyed per account instead of per address. |
-| `authenticated-write` | `RATE_LIMIT_MAX` / 1 minute | actor | 458 | Deliberately equal to the read tier for now: this milestone changes keys, not numbers. Separate so a future tightening is one line here. |
+| `authenticated-write` | `RATE_LIMIT_MAX` / 1 minute | actor | 457 | Deliberately equal to the read tier for now: this milestone changes keys, not numbers. Separate so a future tightening is one line here. |
 | `metered` | 30 / 1 hour | actor | 22 | Each call spends money or a provider quota. Strict by design: the cost of being wrong here is a bill, not a slow page. |
 | `webhook` | `RATE_LIMIT_MAX` / 1 minute | ip | 6 | A provider retries, and dropping a retry loses an event we were paid for. Keyed by address because the signature is not verifiable before the body is parsed. |
 | `service` | 300 / 1 minute | client | 0 | A machine calls faster than a person and is one known party. Keyed by the client its key proved; an operator sets a client's own number. |
@@ -42,7 +42,7 @@ asserts — an endpoint cannot be added without one.
 
 A route may set its own `config.rateLimit`. The effective limit is the **stricter** of the two,
 compared as a rate rather than as a raw `max` — `5 / 10 minutes` and `10 / minute` cannot be
-compared by their first number. These 56 are kept because they are stricter than the
+compared by their first number. These 57 are kept because they are stricter than the
 tier they sit in; a tier that overwrote them would silently loosen exactly the endpoints somebody had
 already thought hardest about.
 
@@ -71,6 +71,7 @@ already thought hardest about.
 | `GET /inventory/verify/{serial}` | `public-unauthenticated` | 20 / 1 minute | 20.00 |
 | `POST /inventory/waitlist` | `public-unauthenticated` | 10 / 1 minute | 10.00 |
 | `GET /inventory/waitlist/unsubscribe/{token}` | `public-unauthenticated` | 20 / 1 minute | 20.00 |
+| `POST /inventory/waitlist/unsubscribe/{token}` | `public-unauthenticated` | 20 / 1 minute | 20.00 |
 | `POST /inventory/warranty/register` | `public-unauthenticated` | 10 / 10 minutes | 1.00 |
 | `POST /me/data-export` | `metered` | 5 / 1 hour | 0.08 |
 | `GET /me/data-export/{token}/download` | `authenticated-read` | 20 / 1 hour | 0.33 |
@@ -223,6 +224,7 @@ rather than derived, because nothing in a route's shape says it calls Stripe.
 | `GET /inventory/verify/{serial}` | public | `public-unauthenticated` | ip | 20 / 1 minute (bespoke) | yes |  |
 | `POST /inventory/waitlist` | public | `public-unauthenticated` | ip | 10 / 1 minute (bespoke) |  |  |
 | `GET /inventory/waitlist/unsubscribe/{token}` | public | `public-unauthenticated` | ip | 20 / 1 minute (bespoke) | yes |  |
+| `POST /inventory/waitlist/unsubscribe/{token}` | public | `public-unauthenticated` | ip | 20 / 1 minute (bespoke) |  |  |
 | `POST /inventory/warranty/register` | public | `public-unauthenticated` | ip | 10 / 10 minutes (bespoke) |  |  |
 | `GET /me/addresses/` | user | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `POST /me/addresses/` | user | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
@@ -1023,7 +1025,6 @@ rather than derived, because nothing in a route's shape says it calls Stripe.
 | `GET /admin/users/{id}/roles` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `PUT /admin/users/{id}/roles` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `PATCH /admin/users/{id}/roles/{roleId}` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
-| `DELETE /admin/users/{id}/second-factor` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `GET /admin/users/{id}/sessions` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `DELETE /admin/users/{id}/sessions/{sessionId}` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `POST /admin/users/{id}/sessions/revoke-all` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |

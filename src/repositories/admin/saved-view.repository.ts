@@ -194,11 +194,26 @@ export function createView(data: {
   return prisma.savedView.create({ data, select: selectView });
 }
 
+/**
+ * Update a view. A change of SCOPE moves the view to another audience, and if
+ * it is a default it arrives there as one: the other defaults of that audience
+ * are cleared in the same transaction, so an audience never has two (F-307).
+ */
 export function updateView(
   id: string,
   data: { name?: string; query?: Prisma.InputJsonValue; scope?: SavedViewScope },
+  roleIds: readonly string[] = [],
 ): Promise<SavedViewRow> {
-  return prisma.savedView.update({ where: { id }, data, select: selectView });
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.savedView.update({ where: { id }, data, select: selectView });
+    if (data.scope !== undefined && updated.isDefault) {
+      await tx.savedView.updateMany({
+        where: { ...audienceOf(updated, roleIds), id: { not: id }, isDefault: true },
+        data: { isDefault: false },
+      });
+    }
+    return updated;
+  });
 }
 
 export function deleteView(id: string): Promise<unknown> {
@@ -214,29 +229,31 @@ export async function setDefaultView(
   view: SavedViewRow,
   roleIds: readonly string[],
 ): Promise<void> {
-  const siblings: Prisma.SavedViewWhereInput =
-    view.scope === "PRIVATE"
-      ? // A PRIVATE view always has an owner: the erasure path deletes them
-        // rather than orphaning them, so `ownerId` is null only for a view that
-        // was already shared (#689).
-        { ownerId: view.ownerId, resource: view.resource, scope: "PRIVATE" }
-      : view.scope === "ALL"
-        ? { resource: view.resource, scope: "ALL" }
-        : {
-            resource: view.resource,
-            scope: "ROLE",
-            owner: {
-              // An expired assignment is not a role they hold (#150), so a view
-              // shared with a role stops reaching a lapsed contractor.
-              roleAssignments: { some: { roleId: { in: [...roleIds] }, ...liveGrantFilter() } },
-            },
-          };
-
   await prisma.$transaction([
     prisma.savedView.updateMany({
-      where: { ...siblings, id: { not: view.id }, isDefault: true },
+      where: { ...audienceOf(view, roleIds), id: { not: view.id }, isDefault: true },
       data: { isDefault: false },
     }),
     prisma.savedView.update({ where: { id: view.id }, data: { isDefault: true } }),
   ]);
+}
+
+/** The views that share an audience, and so a default, with this one. */
+function audienceOf(view: SavedViewRow, roleIds: readonly string[]): Prisma.SavedViewWhereInput {
+  return view.scope === "PRIVATE"
+    ? // A PRIVATE view always has an owner: the erasure path deletes them
+      // rather than orphaning them, so `ownerId` is null only for a view that
+      // was already shared (#689).
+      { ownerId: view.ownerId, resource: view.resource, scope: "PRIVATE" }
+    : view.scope === "ALL"
+      ? { resource: view.resource, scope: "ALL" }
+      : {
+          resource: view.resource,
+          scope: "ROLE",
+          owner: {
+            // An expired assignment is not a role they hold (#150), so a view
+            // shared with a role stops reaching a lapsed contractor.
+            roleAssignments: { some: { roleId: { in: [...roleIds] }, ...liveGrantFilter() } },
+          },
+        };
 }

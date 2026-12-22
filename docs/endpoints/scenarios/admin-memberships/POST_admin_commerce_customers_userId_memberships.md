@@ -50,3 +50,5 @@ block, S1).
 **Not applicable:** `conflict` (a second grant of the same plan is a second membership, as a second
 purchase is), `feature-gate`, `locale`, `list`, `pii` (the response is the subscription, which
 carries no contact detail of the customer).
+
+**Round 2 of #8.** A deleted customer is refused `422` `userId`, `membership.grant_user_deleted`, and an `endsAt` that is not in the future `422` `endsAt`, `membership.grant_ends_in_past` (F-467). The plan's group is applied once, inside the grant's transaction (F-468).

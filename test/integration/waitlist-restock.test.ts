@@ -295,7 +295,7 @@ describe("a waiter who leaves and comes back, and the mail they get", () => {
       where: { email: "again@example.test" },
     });
     const left = await app.inject({
-      method: "GET",
+      method: "POST",
       url: `/inventory/waitlist/unsubscribe/${row.unsubscribeToken}`,
     });
     expect(left.statusCode).toBe(200);

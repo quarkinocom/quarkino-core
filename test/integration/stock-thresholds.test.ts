@@ -130,7 +130,7 @@ describe("stock thresholds (M38 T38.4a)", () => {
       const { unit } = await product("quiet");
       await prisma.productUnit.update({
         where: { id: unit.id },
-        data: { quantity: 1, lowStockThreshold: 5 },
+        data: { quantity: 1, lowStockThreshold: 5, tracksQuantity: true },
       });
       expect((await runCommerceOpsAlerts()).lowStock).toBe(0);
       expect(lowCalls()).toHaveLength(0);
@@ -141,7 +141,7 @@ describe("stock thresholds (M38 T38.4a)", () => {
       const { unit } = await product("popular");
       await prisma.productUnit.update({
         where: { id: unit.id },
-        data: { quantity: 2, lowStockThreshold: 5 },
+        data: { quantity: 2, lowStockThreshold: 5, tracksQuantity: true },
       });
 
       // Several sweeps in one day — standing in for the several orders that
@@ -161,7 +161,7 @@ describe("stock thresholds (M38 T38.4a)", () => {
       const { unit } = await product("yoyo");
       await prisma.productUnit.update({
         where: { id: unit.id },
-        data: { quantity: 2, lowStockThreshold: 5 },
+        data: { quantity: 2, lowStockThreshold: 5, tracksQuantity: true },
       });
 
       await runCommerceOpsAlerts(new Date("2026-08-30T09:00:00.000Z"));
@@ -183,7 +183,7 @@ describe("stock thresholds (M38 T38.4a)", () => {
       const { unit } = await product("shared");
       await prisma.productUnit.update({
         where: { id: unit.id },
-        data: { quantity: 0, lowStockThreshold: 1, code: "LOW-1" },
+        data: { quantity: 0, lowStockThreshold: 1, tracksQuantity: true, code: "LOW-1" },
       });
 
       // The same sweep that carries the stale-rate and expiring-tax checks, and
@@ -198,12 +198,23 @@ describe("stock thresholds (M38 T38.4a)", () => {
       expect(lowCalls()[0]?.[2]?.dedupeKey).toContain("stock-low:");
     });
 
+    it("🔴 F-472: says nothing about a unit that does not track a quantity, however low its figure", async () => {
+      await enableAlert();
+      const { unit } = await product("uncounted");
+      await prisma.productUnit.update({
+        where: { id: unit.id },
+        data: { quantity: 0, lowStockThreshold: 5, tracksQuantity: false },
+      });
+      expect((await runCommerceOpsAlerts()).lowStock).toBe(0);
+      expect(lowCalls()).toHaveLength(0);
+    });
+
     it("says nothing about a unit still above its threshold", async () => {
       await enableAlert();
       const { unit } = await product("healthy");
       await prisma.productUnit.update({
         where: { id: unit.id },
-        data: { quantity: 10, lowStockThreshold: 5 },
+        data: { quantity: 10, lowStockThreshold: 5, tracksQuantity: true },
       });
       expect((await runCommerceOpsAlerts()).lowStock).toBe(0);
     });

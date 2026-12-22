@@ -136,3 +136,7 @@ are `docs/api-contract-standards.md` §9; the scenarios are in
 - `X-Device-Id` (8 to 128 of letters, digits, `.`, `_`, `:`, `-`) is stored on the session; a value
   that is not one is ignored, never refused.
 - **Trusted device: not available.** The `trusted_device` cookie is neither read nor set.
+
+## Guest orders (F-262, F-263)
+
+When this proves the account's address, guest orders placed with that exact address and owned by nobody become the account's, with the guest's deliveries and consent; an order that already has an owner is never moved. Held by `test/endpoint/auth/guest-orders-link.test.ts`.

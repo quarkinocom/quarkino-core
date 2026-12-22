@@ -1,4 +1,4 @@
-import { paginationQuerySchema } from "../common.schemas.js";
+import { expectedVersionSchema, paginationQuerySchema } from "../common.schemas.js";
 
 /**
  * The translation-review surface (M61 T61.7, #453).
@@ -20,7 +20,16 @@ export const reviewQueueResponseSchema = {
       type: "array",
       items: {
         type: "object",
-        required: ["id", "title", "locale", "machineFields", "providerKeys", "updatedAt"],
+        required: [
+          "id",
+          "title",
+          "locale",
+          "machineFields",
+          "providerKeys",
+          "updatedAt",
+          "rejectedAt",
+          "rejectionReason",
+        ],
         additionalProperties: false,
         properties: {
           id: { type: "string" },
@@ -29,6 +38,11 @@ export const reviewQueueResponseSchema = {
           machineFields: { type: "integer" },
           providerKeys: { type: "array", items: { type: "string" } },
           updatedAt: { type: "string" },
+          rejectedAt: {
+            type: ["string", "null"],
+            description: "When a reviewer refused this draft; null while nobody has (F-336).",
+          },
+          rejectionReason: { type: ["string", "null"] },
         },
       },
     },
@@ -40,13 +54,29 @@ export const reviewQueueResponseSchema = {
 
 export const reviewDetailResponseSchema = {
   type: "object",
-  required: ["entryId", "locale", "title", "status", "fields"],
+  required: [
+    "entryId",
+    "locale",
+    "title",
+    "status",
+    "version",
+    "rejectedAt",
+    "rejectionReason",
+    "fields",
+  ],
   additionalProperties: false,
   properties: {
     entryId: { type: "string" },
     locale: { type: "string" },
     title: { type: "string" },
     status: { type: "string" },
+    version: {
+      type: "string",
+      format: "date-time",
+      description: "The draft as read. Send it back with the approval (F-335).",
+    },
+    rejectedAt: { type: ["string", "null"] },
+    rejectionReason: { type: ["string", "null"] },
     fields: {
       type: "array",
       items: {
@@ -95,5 +125,21 @@ export const reviewRejectResponseSchema = {
   additionalProperties: false,
   properties: {
     rejected: { type: "integer" },
+  },
+} as const;
+
+/** The approval's optional body: the version of the draft the reviewer read (F-335). */
+export const reviewApproveBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: { version: expectedVersionSchema },
+} as const;
+
+/** The rejection's optional body: why (F-336). */
+export const reviewRejectBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    reason: { type: "string", maxLength: 500, description: "Why the machine text was refused." },
   },
 } as const;
