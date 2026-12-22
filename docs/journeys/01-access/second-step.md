@@ -59,7 +59,7 @@ flowchart TD
 | Account disabled meanwhile                              | the same 401                                | The same                              | **Dead end** by design                                                           |
 | Neither `code` nor `webauthn`                           | 401 `security.invalid_two_factor_challenge` | "Not right"                           | Type one                                                                         |
 | Lost phone, has recovery codes                          | 200; the code is gone                       | Signed in; a notice arrives           | Make new codes ([J3 there](authenticator-and-recovery.md))                       |
-| Lost phone, no codes, no passkey                        | none                                        | **Dead end**: no way out here         | An operator; see question 4                                                      |
+| Lost phone, no codes, no passkey                        | none                                        | **Dead end**: no way out here         | An operator ([J5 there](authenticator-and-recovery.md))                          |
 | Page reloaded in between                                | the token is gone                           | First step again                      | Sign in again; by code this needs a new code, since the first was spent          |
 | Second click                                            | 401 for the second                          | Ignore once the first succeeded       | Button disabled                                                                  |
 | Lost network after success                              | none; the repeat is 401                     | "Not right"                           | Read the profile first: cookies may have arrived                                 |
@@ -172,10 +172,9 @@ this browser.
    challenged with nothing to present (:216-222).
 3. **Fixed (F-024):** an administrator's sign-in finished by `POST /auth/2fa` sends `admin.login.succeeded`, as a password one does.
    A customer's sends none.
-4. **Found:** src/services/security/two-factor.service.ts:238. `clearTwoFactor` is called only from the
-   owner's own "disable", which needs a factor. No operator operation removes somebody's second step, so
-   a person who lost the phone and the codes is out for good without a database edit. Open question:
-   should an operator be able to, with a reason, a notice and an audit line?
+4. **Fixed (F-277):** an operator holding `second_factor_reset:manage` removes a lost second step with
+   `DELETE /admin/users/{id}/second-factor`, behind a fresh step-up, with an audit row and a notice
+   to the person ([J5 there](authenticator-and-recovery.md)).
 5. Password change and password reset keep remembered browsers (checked in code: neither revokes
    trusted devices). After a theft the stolen browser still skips the second step.
 6. One generic 401 for expired, used, locked and wrong is safe and unhelpful: a person locked out keeps

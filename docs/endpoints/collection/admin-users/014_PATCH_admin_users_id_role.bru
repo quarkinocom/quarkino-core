@@ -1,11 +1,11 @@
 meta {
-  name: Start a support session as this user
+  name: Promote or demote a user (ADMIN ↔ CUSTOMER)
   type: http
-  seq: 18
+  seq: 14
 }
 
-post {
-  url: {{baseUrl}}/admin/users/:id/impersonate
+patch {
+  url: {{baseUrl}}/admin/users/:id/role
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /admin/users/{id}/impersonate
+  PATCH /admin/users/{id}/role
   Tier: authenticated-write · Auth: admin
 }

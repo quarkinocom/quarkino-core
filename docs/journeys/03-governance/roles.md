@@ -155,8 +155,9 @@ answer 403.
 (`instance:administrators`), so two people removing the last two grants cannot both succeed.
 A change saved while a holder is in the middle of a long form is met at their _Save_.
 
-**For a system role** the panel answers 200, and the next reference-data sync puts the grants back to the
-role's specification [src/services/authz/reference-data.ts]. Nothing in the answer says so.
+**For a system role** a set other than the one it has is refused, 409 `role.system_role_edit_would_be_undone`
+(F-303): the next reference-data sync would put the grants back to the role's specification
+[src/services/authz/reference-data.ts]. The set it already has is accepted and changes nothing.
 
 **Can it be taken back.** By another `PUT`. The history shows what stood before; history refuses to
 restore grants (409 `history.not_restorable`), on purpose: a restore would walk around the four guards.
@@ -177,7 +178,7 @@ restore grants (409 `history.not_restorable`), on purpose: a restore would walk 
 | Empty body                                   | 400                                                  | The save button should have been off | Change something                   |
 | The role is at or above the operator's level | 403 `role.cannot_act_on_role_at_or_above_your_level` | Read only                            | A superior does it                 |
 | The **new** level is at or above it          | same 403                                             | The level marked                     | Choose lower                       |
-| A system role's level or order               | 200, and back at the next sync                       | It seems to work                     | Only its name and description stay |
+| A system role's level or order, changed      | 409 `role.system_role_edit_would_be_undone`          | "Set by the instance"                | Only its name and description stay |
 
 **What else changes.** An audit row naming the fields, not the values. Holders' caches are dropped,
 because the level decides who may act on whom: promoting a role lets its holders act on roles they
@@ -233,9 +234,9 @@ which entries were restricted to it is not kept as a list. The audit row says on
 4. **Found (checked):** src/services/authz/role-admin.service.ts:438 and the foreign keys of `Membership.roleId`
    and `OrganizationInvitation.roleId` (set null) — `role.still_assigned` counts direct assignments only, so
    deleting a role used inside organisations silently takes their people's access.
-5. **Found (checked):** src/services/authz/reference-data.ts:147 — `grants`, `level` and `sortOrder` of the five
-   roles converge on the next sync, while `PUT` and `PATCH` answer 200. The panel should say "this change
-   lasts until the next deploy", or the API should refuse.
+5. **Fixed (F-303):** `grants`, `level` and `sortOrder` of the five roles converge on the next sync
+   (src/services/authz/reference-data.ts:147), so `PUT` and `PATCH` refuse a change of them with 409
+   `role.system_role_edit_would_be_undone`. The name and the description stay editable.
 6. **Fixed (F-233):** `grantableCapabilities` in `src/models/admin/role.schemas.ts` reads every capability a registered unit declares, so a module's capability is accepted by the body schema.
 7. **Found (checked):** src/services/authz/guards.ts:125 as called at role-admin.service.ts:322 — the whole
    requested set is judged, not what is being added. An operator cannot edit a role that holds one thing

@@ -14,6 +14,8 @@ notes: "Editing the match dimensions of a zone changes which destinations resolv
 - **Tier:** 3 · **Auth:** admin (`tax.edit` ← `settings:manage`)
 - **Test:** `test/endpoint/admin/tax.test.ts`
 
+> A zone belongs to the instance (#97): changing one as an operator acting for a single organisation is a 403 `tax.zones_are_the_instances`, as on delete. Proved in `test/endpoint/admin/tax-reads-and-zone-delete.test.ts`.
+
 ## Widening a zone is a pricing change with no other announcement
 
 Adding a country code to a zone silently re-prices every future order to that destination, because the

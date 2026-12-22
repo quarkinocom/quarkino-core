@@ -79,7 +79,7 @@ flowchart TD
 | A name with a typing mistake              | 201, no mention                          | Nothing at all                            | The panel should link only known handles             |
 | The colleague lost the right in between   | 403                                      | A note in the inbox that cannot be opened | Ask                                                  |
 | Remark deleted                            | 404 `remark.not_found`                   | "That remark does not exist"              | Open the record: the rest of the thread may be there |
-| The thread's first note was deleted       | 200                                      | Replies with no beginning                 | Draw "a removed note"                                |
+| The thread's first note was deleted       | 404 for it; its answers went with it     | The whole thread is gone                  | —                                                    |
 | Four hundred replies                      | 200, all of them                         | A long answer, no pages                   | —                                                    |
 | Acting in an organisation other than root | 201, everybody in `mentionsNotDelivered` | Nobody can be called                      | See Found 2                                          |
 
@@ -95,7 +95,7 @@ flowchart TD
 
 1. _Edit_ → `PATCH /admin/remarks/{id}` `{ body }` → 200. Only handles the edit **adds** are told.
 2. _Pin_ / _Unpin_ → `PATCH /admin/remarks/{id}` `{ isPinned }` → 200, by anybody who may read the record.
-3. _Delete_ → `DELETE /admin/remarks/{id}` → done; replies stay.
+3. _Delete_ → `DELETE /admin/remarks/{id}` → done; every answer under it goes too, at any depth.
 
 **Result.** As said. An edited note shows a later `updatedAt` and not what it said before.
 
@@ -110,7 +110,7 @@ flowchart TD
 | Gone                                                                | 404 `remark.not_found` | Reload                                              | —                                        |
 | Somebody else pinned it at the same moment                          | 200                    | Same end                                            | No second audit row when nothing moved   |
 
-**What else changes.** Pinning and unpinning are audited (`remark.pin`, `remark.unpin`) with the record and the author. Editing and deleting are not.
+**What else changes.** Pinning and unpinning are audited (`remark.pin`, `remark.unpin`) with the record and the author. Deleting is audited (`remark.delete`) with the record and how many answers went with it; editing is not.
 
 **Order and time.** Last edit wins. **Can it be taken back.** An edit or a deletion: no. A pin: yes.
 

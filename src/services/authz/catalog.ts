@@ -181,6 +181,11 @@ export const RESOURCES: readonly ResourceDef[] = [
   // `create`, because a confirmation IS a record: who vouched, when, and with
   // what note.
   { key: "users.tax_confirm", group: "people", actions: ["create"] },
+  // REMOVING SOMEBODY'S LOST SECOND STEP (F-277). Its own three-segment
+  // sub-resource on the `users.tax_confirm` precedent, so `users.*` cannot cover
+  // it by shape: whoever may edit a profile may not thereby open an account that
+  // asked for more than a password. `destroy`, because what is done is a removal.
+  { key: "users.second_factor", group: "people", actions: ["destroy"] },
   // MINTING STORE CREDIT (#942). Its own sub-resource on the `users.tax_confirm`
   // precedent immediately above, and for a sharper version of the same reason.
   //

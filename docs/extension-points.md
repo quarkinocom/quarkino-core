@@ -457,6 +457,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `account.password_changed`                 | kernel     |
 | `account.password_removed`                 | kernel     |
 | `account.email_changed_by_support`         | kernel     |
+| `account.second_factor_removed_by_support` | kernel     |
 | `account.phone_changed_by_support`         | kernel     |
 | `account.session_revoked`                  | kernel     |
 | `account.absorbed_another`                 | kernel     |
@@ -755,6 +756,7 @@ No entries yet.
 | `notifications:author`          | kernel     |
 | `impersonation:manage`          | kernel     |
 | `users:merge`                   | kernel     |
+| `second_factor_reset:manage`    | kernel     |
 | `service_clients:manage`        | kernel     |
 | `realtime:view`                 | kernel     |
 | `broadcasts:manage`             | kernel     |
@@ -1436,6 +1438,8 @@ No entries yet.
 | `glossary_term.update`                 | kernel |
 | `glossary_term.delete`                 | kernel |
 | `glossary_term.import`                 | kernel |
+| `user.second_factor_remove`            | kernel |
+| `remark.delete`                        | kernel |
 
 ## `clientScopes`
 

@@ -1,14 +1,17 @@
 import { prisma } from "../../database/prisma.js";
 import {
   deleteFeatureFlag,
+  listFeatureFlags,
   upsertFeatureFlag,
+  withFeatureLock,
 } from "../../repositories/features/feature-flag.repository.js";
 import { bustFeatureStatesCache } from "../../lib/cache/feature-flags-cache.js";
 import { bustSaleRulesCache } from "../../lib/cache/sale-rules-cache.js";
 import { recordAudit } from "../audit/audit.service.js";
 import { notify } from "../notifications/notify.js";
 import { resolvePolicyFor } from "../security/two-factor-policy.js";
-import { ConflictError, NotFoundError } from "../../utils/app-error.js";
+import { AppError, ConflictError, NotFoundError } from "../../utils/app-error.js";
+import { errorKeyOf } from "../../i18n/error-keys.js";
 import {
   allFeatures,
   defaultFeatureStates,
@@ -38,7 +41,7 @@ import type { FeatureDefinition, FeatureView } from "./types.js";
  * demand a second factor too, and the enum could never have known about it.
  */
 
-import { getFeatureStates } from "./feature-state.js";
+import { getFeatureStates, statesFromStored } from "./feature-state.js";
 
 export { assertFeatureEnabled, getFeatureStates, isFeatureEnabled } from "./feature-state.js";
 
@@ -69,11 +72,16 @@ export async function setFeature(
   const def = getFeature(key);
   if (!def) throw new NotFoundError({ messageKey: "feature.unknown", params: { key } });
 
-  const states = await getFeatureStates();
-  await assertToggleAllowed(def, key, enabled, states);
-
-  // A no-op toggle (already in the target state) is fine but still idempotent.
-  await upsertFeatureFlag(key, enabled, actor.id);
+  // The check and the write are one step under one lock, on the rows as they are
+  // now and not on the cache (F-318): the cache is up to 30 s old, and two
+  // operators who each saw a state that allowed their switch could otherwise
+  // both write one that no longer holds together (a dependent on, its
+  // dependency off).
+  await withFeatureLock(async (tx) => {
+    await assertToggleAllowed(def, key, enabled, await storedStates(tx));
+    // A no-op toggle (already in the target state) is fine but still idempotent.
+    await upsertFeatureFlag(key, enabled, actor.id, tx);
+  });
   await bustFeatureStatesCache();
   // A toggled module changes which sale rules exist at all (M29 T29.3), so no
   // cached bundle may survive it.
@@ -90,6 +98,15 @@ export async function setFeature(
     { dedupeKey: `feature-${key}-${enabled ? "on" : "off"}-${Date.now()}` },
   );
   return { key, enabled };
+}
+
+/** The flag map as the rows stand now, read inside the lock's transaction. */
+async function storedStates(
+  tx: Parameters<Parameters<typeof withFeatureLock>[0]>[0],
+): Promise<Record<string, boolean>> {
+  const stored: Record<string, boolean> = {};
+  for (const row of await listFeatureFlags(tx)) stored[row.key] = row.enabled;
+  return statesFromStored(stored);
 }
 
 /** The rules a feature's state is held to, whoever moves it: 409 on each. */
@@ -155,18 +172,20 @@ export async function restoreFeatureFlag(
   if (!knownFeatureKeys().includes(key)) {
     throw new NotFoundError({ messageKey: "feature.unknown", params: { key } });
   }
-  if (stored === null) {
-    const running = getFeature(key);
-    if (running) {
-      // Back to the default, held to what a toggle to that state is held to.
-      const target = defaultFeatureStates()[key] ?? false;
-      const states = await getFeatureStates();
-      if (states[key] !== target) await assertToggleAllowed(running, key, target, states);
+  await withFeatureLock(async (tx) => {
+    if (stored === null) {
+      const running = getFeature(key);
+      if (running) {
+        // Back to the default, held to what a toggle to that state is held to.
+        const target = defaultFeatureStates()[key] ?? false;
+        const states = await storedStates(tx);
+        if (states[key] !== target) await assertToggleAllowed(running, key, target, states);
+      }
+      await deleteFeatureFlag(key, tx);
+    } else {
+      await upsertFeatureFlag(key, stored, actor.id, tx);
     }
-    await deleteFeatureFlag(key);
-  } else {
-    await upsertFeatureFlag(key, stored, actor.id);
-  }
+  });
   await bustFeatureStatesCache();
   await bustSaleRulesCache();
   const state = stored ?? defaultFeatureStates()[key] ?? false;
@@ -179,6 +198,16 @@ export async function restoreFeatureFlag(
   });
 }
 
+/** One row of the bulk answer, before the controller localises its message. */
+export interface BulkFeatureResult {
+  key: string;
+  ok: boolean;
+  enabled?: boolean;
+  error?: string;
+  errorKey?: string;
+  params?: Record<string, string | number>;
+}
+
 /**
  * Apply many toggles in dependency order with per-key partial success (T23.3
  * bulk). Each key is validated against the state *resulting* from the prior keys,
@@ -187,7 +216,7 @@ export async function restoreFeatureFlag(
 export async function setFeatures(
   changes: Record<string, boolean>,
   actor: ToggleActor,
-): Promise<{ key: string; ok: boolean; enabled?: boolean; error?: string }[]> {
+): Promise<BulkFeatureResult[]> {
   // Enables applied shallow→deep (a dependency before its dependent), then
   // disables deep→shallow (a dependent before its dependency) — a safe order for
   // interdependent batches. Unknown keys sort last (they'll fail per-key).
@@ -197,7 +226,7 @@ export async function setFeatures(
     ...entries.filter(([, v]) => v).sort(([a], [b]) => rank(a) - rank(b)),
     ...entries.filter(([, v]) => !v).sort(([a], [b]) => rank(b) - rank(a)),
   ];
-  const results: { key: string; ok: boolean; enabled?: boolean; error?: string }[] = [];
+  const results: BulkFeatureResult[] = [];
   for (const [key, enabled] of ordered) {
     if (typeof enabled !== "boolean") {
       results.push({ key, ok: false, error: "Value must be a boolean." });
@@ -207,7 +236,21 @@ export async function setFeatures(
       const res = await setFeature(key, enabled, actor);
       results.push({ key, ok: true, enabled: res.enabled });
     } catch (err) {
-      results.push({ key, ok: false, error: err instanceof Error ? err.message : "Failed." });
+      // A refusal keeps what the single switch answers with: its registered key
+      // and the values its message is made of (F-317), so the caller can name
+      // the dependents and the controller can write the message in the
+      // caller's language.
+      if (err instanceof AppError) {
+        results.push({
+          key,
+          ok: false,
+          error: err.message,
+          errorKey: errorKeyOf(err),
+          ...(err.messageParams ? { params: err.messageParams } : {}),
+        });
+      } else {
+        results.push({ key, ok: false, error: err instanceof Error ? err.message : "Failed." });
+      }
     }
   }
   return results;

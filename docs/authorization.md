@@ -1279,6 +1279,21 @@ the step-up guard's own description always claimed ("a fresh login or a
 `POST /me/security/step-up` within the window"). Branches that hand back a 2FA
 challenge open nothing: nobody has authenticated yet.
 
+## Three rules the maintainer confirmed (#97)
+
+Each was the code's behaviour found while mapping admin-panel screens to permissions; each is now a
+decision, with a test.
+
+- **Restoring a payment method needs the right that trashing it needs**, `payment_methods.destroy`,
+  not `payment_methods.create`. Whoever may trash one may undo it
+  (`test/endpoint/admin/payments.test.ts`).
+- **Creating, changing and deleting a tax zone are for the instance's operators only.** An operator
+  acting for one organisation gets `403` `tax.zones_are_the_instances` on all three; a zone is
+  what every organisation's prices resolve against
+  (`test/endpoint/admin/tax-reads-and-zone-delete.test.ts`).
+- **`stocktake_review:manage` expands to `stocktake.view` and `stocktake.process`.** The person who
+  closes a count can look at it (`test/endpoint/admin/stocktakes.test.ts`).
+
 ## Where the rules are enforced
 
 | Rule                                                             | Enforced by                                                               |

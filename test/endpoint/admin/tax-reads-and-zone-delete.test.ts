@@ -158,6 +158,30 @@ describe("DELETE /admin/tax/zones/{id}", () => {
     expect(await prisma.taxZone.findUnique({ where: { id: zone.id } })).not.toBeNull();
   });
 
+  it("🔴 #97 (2): creating and changing a zone are the instance's too — a company's operator is refused", async () => {
+    const zone = await aZone();
+    const org = await prisma.organization.create({ data: { key: "org-y", name: "Y" } });
+    const outsider = await asOperatorIn(app, org, ["settings:manage"]);
+    const post = await app.inject({
+      method: "POST",
+      url: "/admin/tax/zones",
+      headers: outsider.headers,
+      payload: { key: "fr", name: "France", countryCodes: ["FR"] },
+    });
+    expect(expectError(post, 403).key).toBe("tax.zones_are_the_instances");
+    expect(await prisma.taxZone.findUnique({ where: { key: "fr" } })).toBeNull();
+    const patch = await app.inject({
+      method: "PATCH",
+      url: `/admin/tax/zones/${zone.id}`,
+      headers: outsider.headers,
+      payload: { name: "Renamed" },
+    });
+    expect(expectError(patch, 403).key).toBe("tax.zones_are_the_instances");
+    expect((await prisma.taxZone.findUniqueOrThrow({ where: { id: zone.id } })).name).toBe(
+      "Germany",
+    );
+  });
+
   it("S6b an operator acting in another organisation is refused, and the zone stays", async () => {
     const zone = await aZone();
     const org = await prisma.organization.create({ data: { key: "org-x", name: "X" } });

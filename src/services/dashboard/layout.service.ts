@@ -3,6 +3,7 @@ import { type CapabilitySet } from "../authz/capabilities.js";
 import { hasCapability } from "../authz/capabilities.js";
 import { BadRequestError, ForbiddenError, ValidationError } from "../../utils/app-error.js";
 import {
+  EMPTY_LAYOUT_MARKER,
   listWidgetsForAdmin,
   replaceLayoutForAdmin,
   type DashboardWidgetInput,
@@ -167,7 +168,14 @@ export async function saveLayout(
     validated.push(validateItem(admin, item, features));
   }
 
-  await replaceLayoutForAdmin(admin.id, validated);
+  // A tile whose feature is off is not in the request (it was hidden from the
+  // operator) and its row stays, so switching the feature back on restores it.
+  // The features are read before the lock: a switch that lands in between can
+  // only keep or drop a tile the operator never saw.
+  await replaceLayoutForAdmin(admin.id, validated, (widgetKey) => {
+    const def = getWidget(widgetKey);
+    return def !== undefined && !widgetFeatureOn(def, features);
+  });
   return getLayout(admin);
 }
 
@@ -203,9 +211,12 @@ export async function getLayout(admin: ActingAdmin): Promise<ResolvedPlacement[]
 
 /** `getLayout`, with the saved tiles this instance cannot show. */
 export async function readLayout(admin: ActingAdmin): Promise<ReadLayout> {
-  const rows = await listWidgetsForAdmin(admin.id);
+  const stored = await listWidgetsForAdmin(admin.id);
+  const rows = stored.filter((row) => row.widgetKey !== EMPTY_LAYOUT_MARKER);
   const features = await getFeatureStates();
-  if (rows.length === 0) {
+  // Nothing saved at all reads as the role default; an empty save (F-315) is a
+  // marker row and reads as empty.
+  if (stored.length === 0) {
     return { placements: defaultLayoutFor(admin.capabilities, features), unavailable: [] };
   }
 

@@ -14,6 +14,7 @@
       "POST /admin/security/ip-blocks/{id}/lift",
       "GET /admin/security/login-attempts",
       "GET /admin/security/sensitive-actions",
+      "DELETE /admin/users/{id}/second-factor",
       "POST /auth/2fa",
       "POST /auth/2fa/webauthn/options",
       "GET /auth/config",

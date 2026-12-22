@@ -9101,6 +9101,16 @@ endpoints:
     dependsOn:
       - PUT /admin/users/{id}/roles
     settings: []
+  - id: DELETE /admin/users/{id}/second-factor
+    method: DELETE
+    path: /admin/users/{id}/second-factor
+    tier: 4
+    area: admin-users
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/users/{id}
+    settings: []
   - id: GET /admin/users/{id}/sessions
     method: GET
     path: /admin/users/{id}/sessions

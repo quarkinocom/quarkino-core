@@ -15,6 +15,8 @@ notes: "A wholesale replace, so it has to be checked on both edges in one sequen
 
 - **Auth:** admin, `roles.permit` · **Test:** `test/endpoint/roles/role-endpoints.test.ts`
 
+> A system role's grants converge on the next reference-data sync, so a change of them is a 409 `role.system_role_edit_would_be_undone` (F-303), and a value the role already has is no edit. Proved in `test/endpoint/roles/system-role-converging-edits.test.ts`.
+
 ## Scenarios
 
 | #   | class                          | actor          | expectation                                                                            |

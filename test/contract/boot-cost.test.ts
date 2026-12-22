@@ -135,7 +135,8 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   // B7 of #1467: + `/metrics`.
   "": 5,
   // M81 T81.12: + one account absorbing another (`/admin/users/:id/absorb`).
-  "/admin": 35,
+  // F-277: + removing a lost second step (`/admin/users/:id/second-factor`).
+  "/admin": 36,
   "/admin/assist": 4,
   "/admin/audit-logs": 2,
   "/admin/auth": 6,
@@ -342,7 +343,8 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // B7 of #1467: + `/metrics`.
   // F-231: + recording a step on a timeline.
   // #133: + the labels on one record, and a label's rename.
-  kernel: 360,
+  // F-277: + removing a person's second step.
+  kernel: 361,
   // M81 T81.8: + the four from commerce, the receipt's read at the desk, and
   // the eight a payer calls (`/payments`, `/me/payments`).
   payments: 20,

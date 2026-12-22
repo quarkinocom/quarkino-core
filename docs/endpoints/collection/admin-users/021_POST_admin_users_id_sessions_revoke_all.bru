@@ -1,11 +1,11 @@
 meta {
-  name: Deactivate a user (DISABLED + revoke all their sessions)
+  name: End every session this account has
   type: http
-  seq: 17
+  seq: 21
 }
 
 post {
-  url: {{baseUrl}}/admin/users/:id/deactivate
+  url: {{baseUrl}}/admin/users/:id/sessions/revoke-all
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /admin/users/{id}/deactivate
+  POST /admin/users/{id}/sessions/revoke-all
   Tier: authenticated-write · Auth: admin
 }

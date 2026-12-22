@@ -1,12 +1,12 @@
 meta {
-  name: Reactivate a user (status → ACTIVE)
+  name: Remove this account's lost second sign-in step
   type: http
-  seq: 16
+  seq: 4
 }
 
-post {
-  url: {{baseUrl}}/admin/users/:id/activate
-  body: json
+delete {
+  url: {{baseUrl}}/admin/users/:id/second-factor
+  body: none
   auth: none
 }
 
@@ -18,11 +18,7 @@ headers {
   Cookie: access_token={{adminToken}}
 }
 
-body:json {
-  {}
-}
-
 docs {
-  POST /admin/users/{id}/activate
+  DELETE /admin/users/{id}/second-factor
   Tier: authenticated-write · Auth: admin
 }

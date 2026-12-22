@@ -1,11 +1,11 @@
 meta {
-  name: Start a READ-ONLY support session as this user
+  name: Deactivate a user (DISABLED + revoke all their sessions)
   type: http
-  seq: 19
+  seq: 18
 }
 
 post {
-  url: {{baseUrl}}/admin/users/:id/impersonate/readonly
+  url: {{baseUrl}}/admin/users/:id/deactivate
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /admin/users/{id}/impersonate/readonly
+  POST /admin/users/{id}/deactivate
   Tier: authenticated-write · Auth: admin
 }

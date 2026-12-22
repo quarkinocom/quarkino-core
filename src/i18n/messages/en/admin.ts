@@ -32,6 +32,8 @@ export const enAdmin: Readonly<Record<string, string>> = {
     "This role is still held by {count} account(s). Pass `reassignTo` to move them to another role first.",
   "role.system_role_cannot_be_deleted":
     "A system role cannot be deleted — it is provisioned by the instance.",
+  "role.system_role_edit_would_be_undone":
+    "The {fields} of a system role are set by the instance, and the next update would restore them. Make a role of your own to change them.",
   "role.reassignment_target_not_found": "The role to reassign holders to was not found.",
   "role.cannot_reassign_to_itself": "A role cannot be reassigned to itself.",
   "role.cannot_grant_capability_you_lack":

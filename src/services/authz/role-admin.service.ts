@@ -283,6 +283,20 @@ function claimRole(tx: Prisma.TransactionClient, id: string, expected: Date): Pr
   );
 }
 
+/**
+ * Refuse an edit of what the reference data converges (F-303): a system role's
+ * `grants`, `level` and `sortOrder` are written back by the next sync, so an
+ * answer of 200 would have been a change that lasts until the next deploy.
+ * Name and description are the operator's once written, and are not here.
+ */
+function assertEditSurvivesSync(fields: readonly string[]): void {
+  if (fields.length === 0) return;
+  throw new ConflictError({
+    messageKey: "role.system_role_edit_would_be_undone",
+    params: { fields: fields.join(", ") },
+  });
+}
+
 export async function updateRoleForAdmin(
   id: string,
   body: RoleBody,
@@ -290,12 +304,21 @@ export async function updateRoleForAdmin(
 ): Promise<{ role: RoleView }> {
   const existing = await prisma.role.findUnique({
     where: { id },
-    select: { id: true, key: true, level: true, isSystem: true },
+    select: { id: true, key: true, level: true, sortOrder: true, isSystem: true },
   });
   if (!existing) throw new NotFoundError({ messageKey: "role.not_found" });
 
   const actor = await resolveActorAuthority(actorId);
   assertOutranks(actor, existing.level, existing.key);
+  if (existing.isSystem) {
+    const undone = [
+      ...(body.level !== undefined && body.level !== existing.level ? ["level"] : []),
+      ...(body.sortOrder !== undefined && body.sortOrder !== existing.sortOrder
+        ? ["sortOrder"]
+        : []),
+    ];
+    assertEditSurvivesSync(undone);
+  }
   // Promoting a role above the actor would hand them a ladder.
   if (body.level !== undefined) assertOutranks(actor, body.level, existing.key);
   // The route schema has no `key`, so reaching this means a service caller —
@@ -339,6 +362,7 @@ export async function setRoleCapabilities(
       id: true,
       key: true,
       level: true,
+      isSystem: true,
       capabilities: { select: { capability: true, scope: true } },
     },
   });
@@ -363,6 +387,11 @@ export async function setRoleCapabilities(
     .filter((c) => !isKeptCapability(c.capability))
     .map((c) => (c.scope ? `${c.capability}@${c.scope}` : c.capability))
     .sort();
+  // A system role's grants are its spec's, written back by the next sync of the
+  // reference data (F-303): a set other than the one it has would be undone.
+  if (existing.isSystem && [...new Set(capabilities)].sort().join("\n") !== before.join("\n")) {
+    assertEditSurvivesSync(["grants"]);
+  }
   const wanted = [...new Set(capabilities)].map((raw) => parseScopedCapability(raw));
   // Keyed by the BARE name, because that is the primary key: a row whose only
   // change is its scope must be replaced, not left standing beside itself.

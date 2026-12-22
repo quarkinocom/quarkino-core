@@ -134,6 +134,8 @@ export const reorderDivisionsBodySchema = {
       type: "array",
       minItems: 1,
       maxItems: 500,
+      description:
+        "Places of ONE sibling set, each once, in the order they should take. They need not be the whole set: the places left out keep their order after the ones listed. At most 500 per request, so a larger set is arranged in steps.",
       items: { type: "string", minLength: 1, maxLength: 64 },
     },
   },

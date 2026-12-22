@@ -1,11 +1,11 @@
 meta {
-  name: End every session this account has
+  name: Start a support session as this user
   type: http
-  seq: 20
+  seq: 19
 }
 
 post {
-  url: {{baseUrl}}/admin/users/:id/sessions/revoke-all
+  url: {{baseUrl}}/admin/users/:id/impersonate
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /admin/users/{id}/sessions/revoke-all
+  POST /admin/users/{id}/impersonate
   Tier: authenticated-write · Auth: admin
 }

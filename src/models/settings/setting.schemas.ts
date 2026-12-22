@@ -158,6 +158,16 @@ export const listSettingsQuerySchema = {
 // --- the public bootstrap (M23 T23.5, closed for #922) ----------------------
 
 /**
+ * group → key → value, for a public read (#1096). A white-label instance
+ * defines its own groups and keys, so the KEYS are free; each value is a
+ * setting value, and says so.
+ */
+export const publicSettingsMapSchema = {
+  type: "object",
+  additionalProperties: { type: "object", additionalProperties: settingValueSchema },
+} as const;
+
+/**
  * `GET /config` — the storefront's boot call.
  *
  * 🔴 Two things were true here at once and neither was visible: the root was
@@ -172,16 +182,6 @@ export const listSettingsQuerySchema = {
  * instance defines its own setting groups and keys, so there is no key set to
  * pin. Everything ABOVE it is fixed by `PublicConfig` and is pinned here.
  */
-/**
- * group → key → value, for a public read (#1096). A white-label instance
- * defines its own groups and keys, so the KEYS are free; each value is a
- * setting value, and says so.
- */
-export const publicSettingsMapSchema = {
-  type: "object",
-  additionalProperties: { type: "object", additionalProperties: settingValueSchema },
-} as const;
-
 export const publicConfigResponseSchema = {
   type: "object",
   required: ["features", "branding", "commerce", "push", "settings", "client", "maintenance"],

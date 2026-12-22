@@ -1,11 +1,11 @@
 meta {
-  name: Change a user's email (with re-verification)
+  name: Edit a user's profile (name/phone/locale/consent; email is immutable)
   type: http
   seq: 12
 }
 
 patch {
-  url: {{baseUrl}}/admin/users/:id/email
+  url: {{baseUrl}}/admin/users/:id
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  PATCH /admin/users/{id}/email
-  Tier: metered · Auth: admin
+  PATCH /admin/users/{id}
+  Tier: authenticated-write · Auth: admin
 }
