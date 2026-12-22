@@ -11,12 +11,18 @@ lifecycle safe.
 ## The seeded graph
 
 This is the default an instance starts with. It is a deliberate parity artifact:
-the eight states are the eight values of the `OrderStatus` enum it replaced, and
-each transition runs exactly what the hand-written order services used to run.
+the eight states below are the eight values of the `OrderStatus` enum it replaced,
+and each transition runs exactly what the hand-written order services used to run.
+The ninth, `draft`, is the second way into the graph and is described after the
+table.
 
 ```mermaid
 stateDiagram-v2
     [*] --> pending_payment
+    [*] --> draft: an operator builds an order
+
+    draft --> pending_payment: finalise_draft
+    draft --> cancelled: abandon_draft
 
     pending_payment --> paid: settle_payment
     pending_payment --> cancelled: cancel_unpaid
@@ -44,6 +50,30 @@ stateDiagram-v2
 | `delivered`         | COMPLETED  | ✓    | ✓         | terminal; starts the 14-day withdrawal    |
 | `cancelled`         | CANCELLED  |      |           | terminal                                  |
 | `refunded`          | REFUNDED   |      |           | terminal                                  |
+
+### The draft state (M39 T39.1b)
+
+`draft` is where an operator **builds** an order on a customer's behalf, in the
+order desk. It is a state in the graph and not a second machine beside it: it is
+flagged `isEntry`, which makes it a second way **into** the graph rather than a
+second beginning (`pending_payment` stays the one initial state). Its category is
+`PENDING`, it is invisible to the customer (`customerVisible: false`), and it
+holds no committed stock: its pieces are **reserved**, not sold, with an expiry.
+
+| transition       | from → to                   | who may run it                                                      | what it does                                                                                                                                   |
+| ---------------- | --------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `finalise_draft` | `draft` → `pending_payment` | an operator with `order_desk:manage`; never the customer or system  | no effects of its own: the desk service composes the order, numbers it and books the slot in one transaction first. Not offered as a "move"    |
+| `abandon_draft`  | `draft` → `cancelled`       | an operator with `order_desk:manage`, and the system (expiry sweep) | releases the reservations and records the cancellation (`effect.release_reservations`, `effect.record_cancellation`); the customer is not told |
+
+Both are reached from the order desk routes, `POST /admin/orders/drafts/{id}/finalise`
+(the desk's `process` permission) and `POST /admin/orders/drafts/{id}/abandon` (its
+`edit` permission), and not as a status move: the order detail's `availableMoves`
+leaves `finalise_draft` out, because finalising a draft is its own act with its own
+composition. A draft whose expiry has passed is abandoned by the scheduled sweep
+(`expireStaleDrafts`) through the same `abandon_draft` edge, so the release is the
+effect a cancelled checkout runs and not a second implementation of it. A draft's
+coupon codes are not claimed until finalisation, so `abandon_draft` has no coupon
+effect to run.
 
 **Nothing reads a state KEY to make a decision.** Reports group by `category`;
 "can this still be cancelled?" reads the `fulfilled` flag; "is this payable?"
