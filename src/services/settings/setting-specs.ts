@@ -934,6 +934,18 @@ export function settingSpecs(): SettingSpec[] {
     },
     // Read by code and offered nowhere until F-217; last, so no setting above moves.
     ...readSettingSpecs(),
+    // F-522, last for the same reason: which document a checkout agrees to. The
+    // order records the
+    // document's current version and the buyer's acceptance of it; empty means
+    // none, and the typed `consent_doc_version` above is all an order carries.
+    {
+      key: "checkout_terms_document",
+      group: "legal",
+      label: "Document a checkout agrees to (key; empty for none)",
+      type: "TEXT",
+      value: "terms",
+      isPublic: false,
+    },
   ];
   return declared.map((spec, sortOrder) => ({ ...spec, sortOrder }));
 }

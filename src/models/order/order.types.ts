@@ -73,6 +73,17 @@ export interface OrderDTO {
   expiresAt: string | null;
   /** How consent was obtained — `customer_accepted` or `operator_recorded`. */
   consentMethod: string | null;
+  /**
+   * The terms the order was placed under (F-522): the document, its version
+   * number and id, and when that version took effect. Null when the checkout
+   * agreed to no document, and on orders placed before it could.
+   */
+  agreedTerms: {
+    key: string;
+    version: number;
+    versionId: string;
+    effectiveAt: string | null;
+  } | null;
   /** The operator who built this order, when one did (M39 T39.1g). */
   createdByAdminId: string | null;
   /** The discretionary slice of `discountCents` (M39 T39.3a). */
