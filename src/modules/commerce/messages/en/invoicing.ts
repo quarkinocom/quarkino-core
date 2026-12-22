@@ -68,6 +68,8 @@ export const enInvoicing: Readonly<Record<string, string>> = {
   "claim.window_closed": "The {days}-day window for a “{reason}” return has closed for this order.",
   "claim.not_eligible": "This order cannot be returned under that reason.",
   "claim.decisions_closed": "This return is {state}, so its items can no longer be decided.",
+  "claim.move_rejection_reason_required":
+    "Say why the return is rejected: add a note, or give a reason on the item.",
   "claim.cancel_must_confirm": "Withdrawing a return has to be confirmed explicitly.",
   "claim.capability_required": "You do not have permission to work the returns queue.",
   "claim.transition_not_yours": "That is not a step a customer can take on a return.",

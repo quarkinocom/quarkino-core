@@ -231,6 +231,7 @@ export const ERROR_KEYS: readonly string[] = [
   "claim.item_not_found",
   "claim.item_undecided",
   "claim.line_not_on_order",
+  "claim.move_rejection_reason_required",
   "claim.no_initial_state",
   "claim.not_delivered",
   "claim.not_eligible",

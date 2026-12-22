@@ -253,6 +253,24 @@ define({
     ),
 });
 
+define({
+  key: "guard.rejection_reason_given",
+  kind: "guard",
+  description:
+    "A rejection says why: the move carries a note, or an item on the claim carries the reason it was refused.",
+  run: (ctx) => {
+    const noted = Boolean(ctx.input.note?.trim());
+    const itemReason = ctx.claim.items.some(
+      (item) => item.outcome === "REJECTED" && Boolean(item.rejectedReason?.trim()),
+    );
+    return Promise.resolve(
+      noted || itemReason
+        ? { ok: true }
+        : { ok: false, reasonKey: "claim.move_rejection_reason_required" },
+    );
+  },
+});
+
 // --- pre-transaction (the outside world) ------------------------------------
 
 define({
@@ -565,9 +583,16 @@ define({
     // a return is about that order.
     if (ctx.claim.order.notificationsSuppressed) return;
 
-    const rejected = ctx.claim.items
-      .filter((item) => item.outcome === "REJECTED" && item.rejectedReason)
-      .map((item) => `${item.orderLine.title}: ${item.rejectedReason ?? ""}`)
+    // What the operator wrote with the move comes first (F-521): it is the reason for the whole
+    // rejection, and the per-item reasons follow it. A message that said nothing was the worst
+    // thing to send on a refusal.
+    const rejected = [
+      ctx.input.note?.trim() ?? "",
+      ...ctx.claim.items
+        .filter((item) => item.outcome === "REJECTED" && item.rejectedReason)
+        .map((item) => `${item.orderLine.title}: ${item.rejectedReason ?? ""}`),
+    ]
+      .filter((part) => part.length > 0)
       .join("; ");
 
     await notify(

@@ -56,6 +56,8 @@ export const faInvoicing: Readonly<Record<string, string>> = {
   "claim.window_closed": "مهلت {days} روزهٔ مرجوعی «{reason}» برای این سفارش گذشته است.",
   "claim.not_eligible": "این سفارش با آن دلیل مرجوع نمی‌شود.",
   "claim.decisions_closed": "این مرجوعی در وضعیت {state} است و اقلام آن دیگر تعیین تکلیف نمی‌شوند.",
+  "claim.move_rejection_reason_required":
+    "دلیل رد مرجوعی را بنویسید: یادداشتی اضافه کنید یا برای کالا دلیل ثبت کنید.",
   "claim.cancel_must_confirm": "انصراف از مرجوعی باید صریحاً تأیید شود.",
   "claim.capability_required": "شما اجازهٔ کار با صف مرجوعی‌ها را ندارید.",
   "claim.transition_not_yours": "این گام را مشتری روی مرجوعی انجام نمی‌دهد.",

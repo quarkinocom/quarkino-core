@@ -1375,6 +1375,12 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "claim.move_rejection_reason_required",
+      "unit": "commerce",
+      "statuses": [409, 422],
+      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+    },
+    {
       "key": "claim.no_initial_state",
       "unit": "commerce",
       "statuses": [404],

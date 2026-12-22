@@ -703,6 +703,8 @@ export const AuditAction = {
   UserSecondFactorRemove: "user.second_factor_remove",
   /** An operator deleted a remark with the answers under it: how many, never the words. */
   RemarkDelete: "remark.delete",
+  /** A claim moved from one state to another: who moved it, the two states, and the note given (F-520). */
+  ClaimMoved: "claim.moved",
 } as const;
 
 /**

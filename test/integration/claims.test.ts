@@ -588,7 +588,12 @@ describe("raising, viewing and cancelling a return (M40 T40.1c)", () => {
     });
 
     // A refused return gives its pair back.
-    await transitionClaim(first.id, "rejected", { kind: "system", reason: "t" }, {});
+    await transitionClaim(
+      first.id,
+      "rejected",
+      { kind: "system", reason: "t" },
+      { note: "Not eligible" },
+    );
     const third = await ask(2);
     expect(new Set([first.id, second.id, third.id]).size).toBe(3);
     await expect(ask(1)).rejects.toMatchObject({ messageKey: "claim.item_already_claimed" });
