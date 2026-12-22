@@ -152,4 +152,8 @@ export const faNotification: Readonly<Record<string, string>> = {
   "notification.test_template_refused": "قالب برای این کانال پذیرفته نمی‌شود: {reason}",
   "notification.pattern_last_of_pattern_event":
     "این رویداد به‌صورت الگو فرستاده می‌شود و این آخرین الگوی آن است: حذفش پیام را متوقف می‌کند.",
+  "notification.template_audience_not_of_event":
+    "رویداد {event} برای مخاطب {audience} فرستاده نمی‌شود، پس متنی برای آن هرگز خوانده نمی‌شود.",
+  "notification.template_needs_unsubscribe":
+    "این پیام به رضایت نیاز دارد، پس متن آن باید راه انصراف را داشته باشد: متغیر {variable} را میان دو آکولاد در متن بگذارید.",
 };

@@ -862,6 +862,8 @@ export const ERROR_KEYS: readonly string[] = [
   "notification.smtp_password_empty",
   "notification.smtp_starttls_required",
   "notification.smtp_user_empty",
+  "notification.template_audience_not_of_event",
+  "notification.template_needs_unsubscribe",
   "notification.template_undeclared_vars",
   "notification.test_no_chat_identity",
   "notification.test_send_email_unverified",

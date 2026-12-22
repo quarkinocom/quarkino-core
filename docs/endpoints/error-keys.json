@@ -5161,6 +5161,18 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "notification.template_audience_not_of_event",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "notification.template_needs_unsubscribe",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "notification.template_undeclared_vars",
       "unit": "kernel",
       "statuses": [400],

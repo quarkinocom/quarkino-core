@@ -166,4 +166,8 @@ export const enNotification: Readonly<Record<string, string>> = {
   "notification.test_template_refused": "The template is refused for this channel: {reason}",
   "notification.pattern_last_of_pattern_event":
     "This event is sent as a pattern, and this is its last one: removing it would stop the message.",
+  "notification.template_audience_not_of_event":
+    "The event {event} is not sent to the {audience} audience, so a text for it would never be read.",
+  "notification.template_needs_unsubscribe":
+    "This message needs consent, so its text must carry the way out: put the variable {variable}, in double curly braces, in the body.",
 };
