@@ -26,6 +26,7 @@ import {
   idParamsSchema,
   keyParamsSchema,
   reorderBodySchema,
+  specFormAdminDetailResponseSchema,
   specFormDetailResponseSchema,
   specFormListResponseSchema,
   specFormResponseSchema,
@@ -125,7 +126,7 @@ export default function adminSpecRoutes(fastify: FastifyInstance) {
         security: sec,
         params: idParamsSchema,
         response: {
-          200: withLabelsOnDetail(specFormDetailResponseSchema),
+          200: withLabelsOnDetail(specFormAdminDetailResponseSchema),
           401: errorRef,
           403: errorRef,
           404: errorRef,

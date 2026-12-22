@@ -4876,6 +4876,16 @@ endpoints:
       - GET /forms/{slug}
       - POST /forms/{slug}/submissions
     settings: []
+  - id: GET /admin/form-fields/{id}/forms
+    method: GET
+    path: /admin/form-fields/{id}/forms
+    tier: 4
+    area: admin
+    auth: admin
+    featureFlag: forms
+    dependsOn:
+      - POST /admin/form-fields/
+    settings: []
   - id: GET /admin/forms/
     method: GET
     path: /admin/forms/

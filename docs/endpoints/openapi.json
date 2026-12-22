@@ -49317,6 +49317,132 @@
         "x-rate-limit-tier": "authenticated-write"
       }
     },
+    "/admin/form-fields/{id}/forms": {
+      "get": {
+        "description": "Asked before a question is changed or deleted: the forms of the caller's organisation that carry it, with each form's status and whether it makes the question required. `total` is the real number; `forms` is bounded at 200. The question is the instance's and the forms are an organisation's, so a company's operator reads only its own.",
+        "operationId": "listFormFieldForms",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "forms": {
+                      "items": {
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "required": {
+                            "type": "boolean"
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "sortOrder": {
+                            "type": "integer"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "slug",
+                          "title",
+                          "status",
+                          "required",
+                          "sortOrder"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "total": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "forms",
+                    "total"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Which forms use this question",
+        "tags": [
+          "admin"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "forms.view",
+        "x-rate-limit-tier": "authenticated-read"
+      }
+    },
     "/admin/forms/": {
       "get": {
         "operationId": "listForms",
@@ -117882,6 +118008,15 @@
                                     "label": {
                                       "type": "string"
                                     },
+                                    "optionLabels": {
+                                      "additionalProperties": {
+                                        "additionalProperties": {
+                                          "type": "string"
+                                        },
+                                        "type": "object"
+                                      },
+                                      "type": "object"
+                                    },
                                     "options": {
                                       "items": {
                                         "type": "string"
@@ -117890,6 +118025,15 @@
                                     },
                                     "sortOrder": {
                                       "type": "integer"
+                                    },
+                                    "translations": {
+                                      "additionalProperties": {
+                                        "additionalProperties": {
+                                          "type": "string"
+                                        },
+                                        "type": "object"
+                                      },
+                                      "type": "object"
                                     },
                                     "type": {
                                       "enum": [
@@ -117918,7 +118062,9 @@
                                     "options",
                                     "config",
                                     "sortOrder",
-                                    "isActive"
+                                    "isActive",
+                                    "translations",
+                                    "optionLabels"
                                   ],
                                   "type": "object"
                                 },
@@ -117929,6 +118075,15 @@
                               },
                               "sortOrder": {
                                 "type": "integer"
+                              },
+                              "translations": {
+                                "additionalProperties": {
+                                  "additionalProperties": {
+                                    "type": "string"
+                                  },
+                                  "type": "object"
+                                },
+                                "type": "object"
                               }
                             },
                             "required": [
@@ -117936,7 +118091,8 @@
                               "name",
                               "sortOrder",
                               "isActive",
-                              "keys"
+                              "keys",
+                              "translations"
                             ],
                             "type": "object"
                           },
@@ -117954,6 +118110,15 @@
                         "name": {
                           "type": "string"
                         },
+                        "translations": {
+                          "additionalProperties": {
+                            "additionalProperties": {
+                              "type": "string"
+                            },
+                            "type": "object"
+                          },
+                          "type": "object"
+                        },
                         "updatedAt": {
                           "format": "date-time",
                           "type": "string"
@@ -117964,7 +118129,8 @@
                         "key",
                         "name",
                         "isActive",
-                        "groups"
+                        "groups",
+                        "translations"
                       ],
                       "type": "object"
                     },

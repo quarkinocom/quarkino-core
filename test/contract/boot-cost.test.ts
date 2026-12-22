@@ -166,7 +166,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/field-metadata": 5,
   "/admin/field-sets": 5,
   "/admin/fiscal-documents": 4,
-  "/admin/form-fields": 5,
+  "/admin/form-fields": 6,
   "/admin/forms": 6,
   "/admin/history": 3,
   "/admin/i18n": 3,
@@ -325,7 +325,7 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // into content; and content's and engagement's surfaces, which left the kernel (#1288).
   content: 194,
   // F-246: + the case documents waiting for review.
-  engagement: 73,
+  engagement: 74,
   // M81 T81.12: + the operator's merge of two accounts.
   // M81 T81.13: + the six of the service clients' desk.
   // M81 T81.17: + the eight of a broadcast.
