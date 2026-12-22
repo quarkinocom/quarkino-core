@@ -132,7 +132,7 @@ export default function adminNotificationChannelRoutes(fastify: FastifyInstance)
       onRequest: can_destroy,
       schema: {
         tags: [tag],
-        summary: "Delete a channel (blocked while it is the default)",
+        summary: "Delete a channel (blocked while it is the only route of an event)",
         operationId: "deleteNotificationChannel",
         security: sec,
         params: idParamsSchema,
