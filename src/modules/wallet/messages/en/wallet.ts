@@ -1,5 +1,7 @@
 /** English catalog — customer wallet / store credit (M29 T29.17). */
 export const enWallet: Readonly<Record<string, string>> = {
+  "wallet.code_taken_other_currency":
+    "This customer already has a wallet with the code “{code}” in {currency}, not in the currency asked for.",
   "wallet.not_found": "Wallet not found.",
   "wallet.hold_not_found": "That wallet hold was not found.",
   "wallet.hold_not_active": "That wallet hold is no longer active.",

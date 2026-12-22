@@ -952,12 +952,23 @@ export interface CreateWalletInput {
  * from a registration hook AND a backfill without ever making a duplicate.
  */
 export async function ensureWallet(input: CreateWalletInput): Promise<Wallet> {
+  return (await ensureWalletReporting(input)).wallet;
+}
+
+/**
+ * {@link ensureWallet}, saying whether THIS call made the row (F-534): a caller
+ * that audits or answers "created" must not do so for one that was already
+ * there, or that a concurrent call made first.
+ */
+export async function ensureWalletReporting(
+  input: CreateWalletInput,
+): Promise<{ wallet: Wallet; created: boolean }> {
   const existing = await prisma.wallet.findUnique({
     where: { ownerUserId_code: { ownerUserId: input.ownerUserId, code: input.code } },
   });
-  if (existing) return existing;
+  if (existing) return { wallet: existing, created: false };
   try {
-    return await prisma.wallet.create({
+    const wallet = await prisma.wallet.create({
       data: {
         ownerType: "USER",
         ownerUserId: input.ownerUserId,
@@ -968,13 +979,14 @@ export async function ensureWallet(input: CreateWalletInput): Promise<Wallet> {
         isDefault: input.isDefault ?? false,
       },
     });
+    return { wallet, created: true };
   } catch (error) {
     // A concurrent create raced us to the unique key — return the winner.
     if (isUniqueViolation(error)) {
       const row = await prisma.wallet.findUnique({
         where: { ownerUserId_code: { ownerUserId: input.ownerUserId, code: input.code } },
       });
-      if (row) return row;
+      if (row) return { wallet: row, created: false };
     }
     throw error;
   }

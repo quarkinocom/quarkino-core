@@ -99,10 +99,16 @@ export default function adminWalletRoutes(fastify: FastifyInstance) {
         body: adminWalletCreateBodySchema,
         response: {
           201: walletSingleResponseSchema,
+          // The owner already has a wallet under that code, in that currency: it is
+          // answered as it is, and nothing was created (F-534).
+          200: walletSingleResponseSchema,
           400: errorRef,
           401: errorRef,
           403: errorRef,
+          // An `ownerUserId` that is nobody (F-535).
           404: errorRef,
+          // The code is taken by a wallet of another currency (F-534).
+          409: errorRef,
           // A `currencyCode` the instance does not hold (#859).
           422: errorRef,
         },

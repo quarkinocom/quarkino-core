@@ -5953,6 +5953,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "payment.offline_provider_mismatch",
+      "unit": "payments",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "payment.outgoing_not_confirmable",
       "unit": "payments",
       "statuses": [409],
@@ -8465,6 +8471,12 @@
       "unit": "wallet",
       "statuses": [503],
       "codes": ["SERVICE_UNAVAILABLE"]
+    },
+    {
+      "key": "wallet.code_taken_other_currency",
+      "unit": "wallet",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "wallet.currency_mismatch",

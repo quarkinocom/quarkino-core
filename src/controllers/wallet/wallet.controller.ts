@@ -129,7 +129,12 @@ export async function adminGetUserWallets(
   reply: FastifyReply,
 ) {
   return reply.send(
-    walletsToDto(await listWalletsForCustomer(request.query.userId, request.query, request.log)),
+    walletsToDto(
+      // Staff reading does not provision (F-536).
+      await listWalletsForCustomer(request.query.userId, request.query, request.log, {
+        provision: false,
+      }),
+    ),
   );
 }
 
@@ -147,7 +152,7 @@ export async function adminPostCreateWallet(
   }>,
   reply: FastifyReply,
 ) {
-  const summary = await adminCreateWallet(
+  const { summary, created } = await adminCreateWallet(
     {
       ownerUserId: request.body.ownerUserId,
       currencyCode: request.body.currencyCode,
@@ -159,7 +164,8 @@ export async function adminPostCreateWallet(
     request.user.userId,
     request.log,
   );
-  return reply.code(201).send({ wallet: toDto(summary) });
+  // 201 for the wallet this call made, 200 for the one that was already there.
+  return reply.code(created ? 201 : 200).send({ wallet: toDto(summary) });
 }
 
 /** GET /admin/wallets/:id — one wallet with its recent history (admin view). */

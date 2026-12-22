@@ -56,6 +56,10 @@ afterAll(async () => app.close());
 beforeEach(async () => {
   await resetDatabase();
   await setFeature("wallet", true);
+  // A product's currencies are the instance's own (F-533).
+  await prisma.currency.create({
+    data: { code: "EUR", name: "Euro", symbol: "€", minorUnit: 2, isDefault: true },
+  });
   admin = await asAdmin(app);
 });
 
