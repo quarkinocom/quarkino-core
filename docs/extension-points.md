@@ -475,6 +475,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `admin.bulk_action`                        | kernel     |
 | `admin.feature_toggled`                    | kernel     |
 | `admin.developer_role_changed`             | kernel     |
+| `admin.storage_window_alert`               | kernel     |
 | `admin.secrets_provisioned`                | kernel     |
 | `media.regeneration_completed`             | kernel     |
 | `notification.channel_down`                | kernel     |

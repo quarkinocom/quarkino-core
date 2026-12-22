@@ -254,6 +254,15 @@
       "label": "Instance secrets provisioned (ops)",
       "smsForm": "either"
     },
+    "admin.storage_window_alert": {
+      "audienceAdmin": true,
+      "audienceUser": false,
+      "description": "A file missing at its storage location was read from the fallback location, or the mirror location refused a write (#158 B). Sent at most once an hour per location and kind.",
+      "isEnabled": true,
+      "key": "admin.storage_window_alert",
+      "label": "Storage fallback or mirror used (ops)",
+      "smsForm": "either"
+    },
     "auth.2fa_disabled": {
       "audienceAdmin": false,
       "audienceUser": true,
@@ -1607,6 +1616,14 @@
       "channel": null,
       "channelKind": "email",
       "eventKey": "admin.secrets_provisioned",
+      "isEnabled": true,
+      "position": 0
+    },
+    "admin.storage_window_alert:email:ADMIN:0": {
+      "audience": "ADMIN",
+      "channel": null,
+      "channelKind": "email",
+      "eventKey": "admin.storage_window_alert",
       "isEnabled": true,
       "position": 0
     },
@@ -3075,6 +3092,18 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "Instance secrets provisioned ({{count}})"
+    },
+    "admin.storage_window_alert:email:ADMIN:en": {
+      "audience": "ADMIN",
+      "body": "<p>Storage location <strong>{{location}}</strong>: {{kind}} through <strong>{{other}}</strong>, first for <code>{{key}}</code>.</p><p>A fallback read means a file is missing where its row says it is. A mirror failure means the mirror is behind. The counters on <code>/metrics</code> say how often; this message is sent at most once an hour.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "admin.storage_window_alert",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Storage {{kind}} used for {{location}} — {{siteName}}"
     },
     "auth.2fa_disabled:email:USER:en": {
       "audience": "USER",

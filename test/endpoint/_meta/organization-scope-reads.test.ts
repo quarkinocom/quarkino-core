@@ -43,6 +43,9 @@ const FIXTURES = join(import.meta.dirname, "__fixtures__");
  * than silently carrying the exemption along.
  */
 const DELIBERATELY_UNSCOPED: Record<string, string> = {
+  "src/repositories/media/asset.repository.ts → updateAssetAt":
+    "a conditional write (#158 C) on an asset the caller has already read through the scoped " +
+    "`getMedia`; the read after it is of the row just written, by id, to hand it back.",
   "src/repositories/media/asset.repository.ts → findAssetForPrivateLink":
     "a private link (#158 E) reads the asset by id and then compares its organisation with the " +
     "operator's reach for the permission the file's own content asks, which is only known once " +

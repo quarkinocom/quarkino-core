@@ -6,7 +6,7 @@
 
 import { cursorPageSchema, cursorQueryProperties } from "../../utils/cursor.js";
 
-const NAME = { type: "string", pattern: "^[a-z][a-z0-9_]{0,30}$" } as const;
+const NAME = { type: "string", maxLength: 31, pattern: "^[a-z][a-z0-9_]{0,30}$" } as const;
 const URL_FIELD = { type: "string", minLength: 8, maxLength: 512 } as const;
 
 export const storageLocationNameParamsSchema = {
@@ -105,7 +105,7 @@ export const updateStorageLocationBodySchema = {
   required: ["revision"],
   minProperties: 2,
   properties: {
-    revision: { type: "integer", minimum: 1 },
+    revision: { type: "integer", minimum: 1, maximum: 2147483647 },
     endpoint: URL_FIELD,
     region: { type: "string", minLength: 1, maxLength: 64 },
     bucket: { type: "string", minLength: 1, maxLength: 255 },
@@ -325,7 +325,8 @@ export const storageMigrationIdParamsSchema = {
   type: "object",
   additionalProperties: false,
   required: ["id"],
-  properties: { id: { type: "string", minLength: 1, maxLength: 64 } },
+  // Unbounded on purpose: the router caps a segment at 512, and an id nothing has is a 404.
+  properties: { id: { type: "string", minLength: 1 } },
 } as const;
 
 export const startStorageMigrationBodySchema = {

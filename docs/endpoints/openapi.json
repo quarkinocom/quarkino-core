@@ -71852,6 +71852,16 @@
             },
             "description": "Standard error envelope returned by every failing request."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
           "422": {
             "content": {
               "application/json": {
@@ -124405,6 +124415,7 @@
                   "location": {
                     "anyOf": [
                       {
+                        "maxLength": 31,
                         "pattern": "^[a-z][a-z0-9_]{0,30}$",
                         "type": "string"
                       },
@@ -124946,6 +124957,7 @@
                     "type": "boolean"
                   },
                   "name": {
+                    "maxLength": 31,
                     "pattern": "^[a-z][a-z0-9_]{0,30}$",
                     "type": "string"
                   },
@@ -125294,6 +125306,7 @@
                     "type": "string"
                   },
                   "revision": {
+                    "maximum": 2147483647,
                     "minimum": 1,
                     "type": "integer"
                   },
@@ -125953,11 +125966,13 @@
                   },
                   "source": {
                     "description": "The location the files are in now.",
+                    "maxLength": 31,
                     "pattern": "^[a-z][a-z0-9_]{0,30}$",
                     "type": "string"
                   },
                   "target": {
                     "description": "The location they move to.",
+                    "maxLength": 31,
                     "pattern": "^[a-z][a-z0-9_]{0,30}$",
                     "type": "string"
                   }
@@ -126220,7 +126235,6 @@
             "name": "id",
             "required": true,
             "schema": {
-              "maxLength": 64,
               "minLength": 1,
               "type": "string"
             }
@@ -126460,7 +126474,6 @@
             "name": "id",
             "required": true,
             "schema": {
-              "maxLength": 64,
               "minLength": 1,
               "type": "string"
             }
@@ -126710,7 +126723,6 @@
             "name": "id",
             "required": true,
             "schema": {
-              "maxLength": 64,
               "minLength": 1,
               "type": "string"
             }
@@ -126971,6 +126983,7 @@
                   "location": {
                     "anyOf": [
                       {
+                        "maxLength": 31,
                         "pattern": "^[a-z][a-z0-9_]{0,30}$",
                         "type": "string"
                       },
@@ -127348,6 +127361,7 @@
                   "location": {
                     "anyOf": [
                       {
+                        "maxLength": 31,
                         "pattern": "^[a-z][a-z0-9_]{0,30}$",
                         "type": "string"
                       },
@@ -183351,7 +183365,6 @@
             "name": "token",
             "required": true,
             "schema": {
-              "maxLength": 1024,
               "minLength": 1,
               "type": "string"
             }
@@ -189712,6 +189725,7 @@
     "list.invalid_sort",
     "list.page_too_far",
     "locale.not_enabled",
+    "media.asset_moving",
     "media.asset_not_found",
     "media.could_not_read_image_dimensions",
     "media.expected_multipart",
@@ -190222,6 +190236,8 @@
     "storage.location_name_taken",
     "storage.location_not_found",
     "storage.location_receives_private_files",
+    "storage.migration_activate_not_active",
+    "storage.migration_activate_public",
     "storage.migration_in_progress",
     "storage.migration_not_completed",
     "storage.migration_not_found",
@@ -190229,6 +190245,7 @@
     "storage.migration_private_to_public",
     "storage.migration_same_store",
     "storage.migration_unknown_table",
+    "storage.migration_unrecorded",
     "storage.mirror_public",
     "storage.not_initialised",
     "storage.private_location_public",
