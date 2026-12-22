@@ -56,7 +56,8 @@ export function sanitizeTemplateBody(html: string): string {
       a: ["href", "title", "target", "rel"],
       "*": ["style"],
     },
-    allowedSchemes: ["http", "https", "mailto"],
+    // `tel:` as in the rich-text sanitiser: mail clients hand a number to the dialler (#155).
+    allowedSchemes: ["http", "https", "mailto", "tel"],
     // Drop disallowed tags entirely (with their content for script/style).
     disallowedTagsMode: "discard",
     // Keep inline styles conservative — no url()/expression() vectors.

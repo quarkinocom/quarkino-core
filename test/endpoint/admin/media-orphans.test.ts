@@ -11,6 +11,7 @@ const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
 const { asAdmin, asAdminWithout, asUser } = await import("../../helpers/actors.js");
 const { expectError } = await import("../../helpers/contract.js");
+const { mediaPath } = await import("../../../src/lib/storage/keys.js");
 
 /**
  * Assets nothing references (M56 T56.4, #212).
@@ -193,6 +194,34 @@ describe("GET /admin/media/orphans", () => {
     // that called this an orphan would disagree with the code that refuses to
     // delete it.
     expect(await idsIn(admin.cookie)).toEqual([]);
+  });
+
+  it("#155: an image used only inside a rich-text body is not reported, and its delete is refused", async () => {
+    const asset = await makeAsset();
+    const type = await prisma.contentType.create({
+      data: { key: `article-rt-${Date.now()}`, name: "Article", kind: "COLLECTION" },
+    });
+    // What the editor stores: the URL the editor upload returned, not the id.
+    // That URL is built by `mediaPath(asset.id, "webp")`, so it carries the id.
+    const url = `https://example.test${mediaPath(asset.id, "webp")}`;
+    await prisma.entry.create({
+      data: {
+        contentTypeId: type.id,
+        slug: `rt-${Date.now()}`,
+        title: "A piece",
+        data: { body: `<p>Text</p><img src="${url}" alt="x">` },
+      },
+    });
+    const admin = await asAdmin(app, ["media:manage"]);
+
+    expect(await idsIn(admin.cookie)).toEqual([]);
+    const refused = await app.inject({
+      method: "DELETE",
+      url: `/admin/media/${asset.id}`,
+      headers: { cookie: admin.cookie },
+    });
+    expect(refused.statusCode).toBe(409);
+    expect(await prisma.asset.count({ where: { id: asset.id } })).toBe(1);
   });
 
   it("does NOT report an asset referenced only by a public profile's avatar", async () => {
