@@ -15,6 +15,7 @@ import { enMedia } from "./en/media.js";
 import { enAdmin } from "./en/admin.js";
 import { enSettings } from "./en/settings.js";
 import { enNotification } from "./en/notification.js";
+import { enNotificationVariable } from "./en/notification-variable.js";
 import { enFeature } from "./en/feature.js";
 import { enDashboard } from "./en/dashboard.js";
 import { enLocale } from "./en/locale.js";
@@ -50,6 +51,7 @@ import { faMedia } from "./fa/media.js";
 import { faAdmin } from "./fa/admin.js";
 import { faSettings } from "./fa/settings.js";
 import { faNotification } from "./fa/notification.js";
+import { faNotificationVariable } from "./fa/notification-variable.js";
 import { faFeature } from "./fa/feature.js";
 import { faDashboard } from "./fa/dashboard.js";
 import { faLocale } from "./fa/locale.js";
@@ -115,6 +117,7 @@ export const KERNEL_CATALOGUES: readonly MessageCatalogue[] = Object.freeze([
       enGlossary,
       enTransfer,
       enNotificationPreferences,
+      enNotificationVariable,
       enContact,
       enGeo,
       enIpBlock,
@@ -156,6 +159,7 @@ export const KERNEL_CATALOGUES: readonly MessageCatalogue[] = Object.freeze([
       faGlossary,
       faTransfer,
       faNotificationPreferences,
+      faNotificationVariable,
       faContact,
       faGeo,
       faIpBlock,
