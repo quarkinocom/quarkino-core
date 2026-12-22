@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1448 keys.
+1451 keys.
 
-## kernel (643)
+## kernel (646)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -116,6 +116,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `automation.not_configured`                          | 400      | `BAD_REQUEST`                             |
 | `automation.provider_cannot_translate`               | 400      | `BAD_REQUEST`                             |
 | `automation.provider_credentials_missing`            | 422      | `VALIDATION_FAILED`                       |
+| `automation.provider_failed`                         | 502      | `BAD_GATEWAY`                             |
 | `automation.provider_incomplete`                     | 422      | `VALIDATION_FAILED`                       |
 | `automation.provider_key_exists`                     | 409      | `CONFLICT`                                |
 | `automation.provider_not_found`                      | 404      | `NOT_FOUND`                               |
@@ -123,6 +124,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `automation.provider_wrong_purpose`                  | 422      | `VALIDATION_FAILED`                       |
 | `automation.providers_are_the_instances`             | 403      | `FORBIDDEN`                               |
 | `automation.rate_limited`                            | 429      | `RATE_LIMITED`                            |
+| `automation.run_exceeds_hourly_limit`                | 422      | `VALIDATION_FAILED`                       |
 | `automation.usage_not_found`                         | 404      | `NOT_FOUND`                               |
 | `broadcast.asset_unknown`                            | 422      | `VALIDATION_FAILED`                       |
 | `broadcast.audience_params_invalid`                  | 422      | `VALIDATION_FAILED`                       |
@@ -240,6 +242,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `geo.too_deep`                                       | 400      | `BAD_REQUEST`                             |
 | `glossary.import_too_large`                          | 400      | `BAD_REQUEST`                             |
 | `glossary.not_found`                                 | 404      | `NOT_FOUND`                               |
+| `glossary.target_locale_not_enabled`                 | 422      | `VALIDATION_FAILED`                       |
 | `glossary.term_exists`                               | 409      | `CONFLICT`                                |
 | `glossary.term_invalid`                              | 400      | `BAD_REQUEST`                             |
 | `history.batch_not_found`                            | 404      | `NOT_FOUND`                               |
