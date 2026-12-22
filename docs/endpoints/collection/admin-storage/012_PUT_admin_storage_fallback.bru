@@ -1,0 +1,24 @@
+meta {
+  name: Choose where a read goes when a file is missing at its location
+  type: http
+  seq: 12
+}
+
+put {
+  url: {{baseUrl}}/admin/storage/fallback
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PUT /admin/storage/fallback
+  Tier: authenticated-write · Auth: admin
+}

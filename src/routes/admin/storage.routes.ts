@@ -400,7 +400,7 @@ export default function adminStorageRoutes(fastify: FastifyInstance) {
       schema: {
         tags,
         summary: "Remove a completed migration's copies at the source",
-        operationId: "deleteStorageMigrationSource",
+        operationId: "clearStorageMigrationSource",
         description:
           "#158 C. The separate, explicit step. Queues a job that removes at the source only the " +
           "keys this migration copied or found already at the target, only where no row at the " +

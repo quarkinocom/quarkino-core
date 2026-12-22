@@ -7,14 +7,14 @@ What each unit owns, read off its manifest. What a module is, and how to add one
 
 | Unit         | Depends on                      | Features | Route groups | Workers | Schedules |
 | ------------ | ------------------------------- | -------- | ------------ | ------- | --------- |
-| `kernel`     | —                               | 17       | 81           | 16      | 12        |
+| `kernel`     | —                               | 17       | 81           | 17      | 12        |
 | `content`    | —                               | 6        | 30           | 5       | 3         |
 | `wallet`     | —                               | 1        | 5            | 0       | 3         |
 | `payments`   | `wallet`                        | 1        | 6            | 0       | 0         |
 | `commerce`   | `content`, `wallet`, `payments` | 5        | 35           | 6       | 10        |
 | `engagement` | `content`                       | 6        | 19           | 0       | 0         |
 | `chat_bots`  | `payments`                      | 1        | 2            | 1       | 0         |
-| **all**      |                                 | 37       | 178          | 28      | 28        |
+| **all**      |                                 | 37       | 178          | 29      | 28        |
 
 ### `kernel` — The kernel
 
@@ -109,7 +109,7 @@ Identity, access, settings, languages, media, notifications, audit, fields, priv
 | public | `/documents`                      | —                   | `documentRoutes`                  |
 | me     | `/me`                             | —                   | `meDocumentRoutes`                |
 
-**Workers (16)**
+**Workers (17)**
 
 - `notification-delivery` (`startNotificationDeliveryWorker`)
 - `broadcast-fan-out` (`startBroadcastFanOutWorker`)
@@ -122,6 +122,7 @@ Identity, access, settings, languages, media, notifications, audit, fields, priv
 - `notification-reminder` (`startNotificationReminderWorker`)
 - `transfer-run` (`startTransferRunWorker`)
 - `upload-grant-sweep` (`startUploadGrantSweepWorker`)
+- `storage-migration` (`startStorageMigrationWorker`)
 - `deferred-erasure` (`startDeferredErasureWorker`)
 - `media-scan` (`startMediaScanWorker`)
 - `exchange-rate` (`startExchangeRateWorker`)

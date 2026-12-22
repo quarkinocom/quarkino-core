@@ -98,6 +98,8 @@ const WORKERS_BEFORE = [
   "webhooks",
   // B8: the sweep of postponed erasures.
   "deferred-erasure",
+  // #158 C: migrations between storage locations, and clearing a migration's source.
+  "storage-migration",
 ];
 
 /**

@@ -496,7 +496,7 @@ describe("POST /admin/storage/migrations — M8, activation", () => {
   });
 });
 
-describe("POST /admin/storage/migrations/:id/cancel — M9", () => {
+describe("POST /admin/storage/migrations/{id}/cancel — M9", () => {
   it("stops before the next row; a finished migration is 409", async () => {
     const admin = await asAdmin(app);
     await anImage("alpha");
@@ -577,6 +577,14 @@ describe("GET /admin/storage/migrations — the list and one migration", () => {
       `${BASE}/migrations?limit=1&cursor=${encodeURIComponent(page.json().nextCursor)}`,
     );
     expect(next.json().items[0].id).toBe(run.id);
+  });
+});
+
+describe("GET /admin/storage/migrations/{id} — one migration", () => {
+  it("reads one with its progress, and the status read shows the latest", async () => {
+    const admin = await asAdmin(app);
+    const run = await migrate(admin.cookie, { source: "alpha", target: "beta", dryRun: true });
+    await migrate(admin.cookie, { source: "beta", target: "alpha", dryRun: true });
 
     const one = await send(admin.cookie, "GET", `${BASE}/migrations/${run.id}`);
     expect(one.statusCode).toBe(200);
@@ -588,7 +596,7 @@ describe("GET /admin/storage/migrations — the list and one migration", () => {
   });
 });
 
-describe("POST /admin/storage/migrations/:id/delete-source — M10", () => {
+describe("POST /admin/storage/migrations/{id}/delete-source — M10", () => {
   it("🔴 is refused until the migration completed and nothing points at the source", async () => {
     const admin = await asAdmin(app);
     await anImage("alpha");

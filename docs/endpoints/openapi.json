@@ -3773,6 +3773,7 @@
                               "realtime:view",
                               "storage:status",
                               "storage:configure",
+                              "storage:migrate",
                               "media:private_link",
                               "broadcasts:manage",
                               "webhooks:manage",
@@ -4146,6 +4147,7 @@
                               "realtime:view",
                               "storage:status",
                               "storage:configure",
+                              "storage:migrate",
                               "media:private_link",
                               "broadcasts:manage",
                               "webhooks:manage",
@@ -4484,6 +4486,7 @@
                               "realtime:view",
                               "storage:status",
                               "storage:configure",
+                              "storage:migrate",
                               "media:private_link",
                               "broadcasts:manage",
                               "webhooks:manage",
@@ -108898,6 +108901,7 @@
                         "realtime:view",
                         "storage:status",
                         "storage:configure",
+                        "storage:migrate",
                         "media:private_link",
                         "broadcasts:manage",
                         "webhooks:manage",
@@ -108967,6 +108971,7 @@
                         "realtime:view@own",
                         "storage:status@own",
                         "storage:configure@own",
+                        "storage:migrate@own",
                         "media:private_link@own",
                         "broadcasts:manage@own",
                         "webhooks:manage@own",
@@ -109036,6 +109041,7 @@
                         "realtime:view@all_orgs",
                         "storage:status@all_orgs",
                         "storage:configure@all_orgs",
+                        "storage:migrate@all_orgs",
                         "media:private_link@all_orgs",
                         "broadcasts:manage@all_orgs",
                         "webhooks:manage@all_orgs",
@@ -109057,7 +109063,7 @@
                       ],
                       "type": "string"
                     },
-                    "maxItems": 69,
+                    "maxItems": 70,
                     "type": "array"
                   },
                   "description": {
@@ -109970,6 +109976,7 @@
                         "realtime:view",
                         "storage:status",
                         "storage:configure",
+                        "storage:migrate",
                         "media:private_link",
                         "broadcasts:manage",
                         "webhooks:manage",
@@ -110039,6 +110046,7 @@
                         "realtime:view@own",
                         "storage:status@own",
                         "storage:configure@own",
+                        "storage:migrate@own",
                         "media:private_link@own",
                         "broadcasts:manage@own",
                         "webhooks:manage@own",
@@ -110108,6 +110116,7 @@
                         "realtime:view@all_orgs",
                         "storage:status@all_orgs",
                         "storage:configure@all_orgs",
+                        "storage:migrate@all_orgs",
                         "media:private_link@all_orgs",
                         "broadcasts:manage@all_orgs",
                         "webhooks:manage@all_orgs",
@@ -110129,7 +110138,7 @@
                       ],
                       "type": "string"
                     },
-                    "maxItems": 69,
+                    "maxItems": 70,
                     "type": "array"
                   },
                   "version": {
@@ -124375,6 +124384,383 @@
         "x-rate-limit-tier": "authenticated-write"
       }
     },
+    "/admin/storage/fallback": {
+      "put": {
+        "description": "#158 B. For a migration's window: a read whose row's location answers that the object is not there (and only that: a refusal or a timeout is reported as it is) is answered from this location instead. Every such read is counted in `quarkino_storage_fallback_reads_total` and logged; alert on any increase. Null turns it off. The active location is refused (409 `storage.window_location_invalid`). Answers the status read. Audited.",
+        "operationId": "setStorageFallbackLocation",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "location": {
+                    "anyOf": [
+                      {
+                        "pattern": "^[a-z][a-z0-9_]{0,30}$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "A configured location other than the active one; null to turn it off."
+                  }
+                },
+                "required": [
+                  "location"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "activeLocation": {
+                      "description": "Where new public files go.",
+                      "type": "string"
+                    },
+                    "environmentLocation": {
+                      "description": "The location `MEDIA_STORAGE_MODE` names: where a row naming none lives.",
+                      "type": "string"
+                    },
+                    "fallbackLocation": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "locations": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "isPublic": {
+                            "type": "boolean"
+                          },
+                          "kind": {
+                            "enum": [
+                              "disk",
+                              "s3"
+                            ],
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "objects": {
+                            "additionalProperties": {
+                              "type": "integer"
+                            },
+                            "description": "Stored objects per kind, by table: assets, upload_grants, transfer_jobs, ...",
+                            "type": "object"
+                          },
+                          "reachable": {
+                            "description": "A canary object answered within three seconds.",
+                            "type": "boolean"
+                          },
+                          "source": {
+                            "enum": [
+                              "panel",
+                              "environment"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "source",
+                          "kind",
+                          "isPublic",
+                          "reachable",
+                          "objects"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "migration": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "activate": {
+                              "description": "Makes the target the active location once nothing is left at the source.",
+                              "type": "boolean"
+                            },
+                            "bytesCopied": {
+                              "description": "Bytes written to the target, as a decimal string (it can pass 2^53).",
+                              "pattern": "^[0-9]+$",
+                              "type": "string"
+                            },
+                            "cancelRequested": {
+                              "type": "boolean"
+                            },
+                            "createdAt": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "dryRun": {
+                              "description": "Counted what would move; moved nothing.",
+                              "type": "boolean"
+                            },
+                            "finishedAt": {
+                              "format": "date-time",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "id": {
+                              "type": "string"
+                            },
+                            "lastError": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "objectsCopied": {
+                              "type": "integer"
+                            },
+                            "rowsFailed": {
+                              "description": "Rows whose files could not be moved by the last pass; they stay at the source.",
+                              "type": "integer"
+                            },
+                            "rowsMoved": {
+                              "type": "integer"
+                            },
+                            "rowsSkipped": {
+                              "description": "Rows that changed while their files copied; each was taken again.",
+                              "type": "integer"
+                            },
+                            "rowsTotal": {
+                              "description": "Rows that named the source when the migration started.",
+                              "type": "integer"
+                            },
+                            "source": {
+                              "type": "string"
+                            },
+                            "sourceDeleteRequestedAt": {
+                              "format": "date-time",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "sourceDeletedAt": {
+                              "format": "date-time",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "sourceObjectsDeleted": {
+                              "type": "integer"
+                            },
+                            "startedAt": {
+                              "format": "date-time",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "startedById": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "status": {
+                              "enum": [
+                                "QUEUED",
+                                "RUNNING",
+                                "COMPLETED",
+                                "FAILED",
+                                "CANCELLED"
+                              ],
+                              "type": "string"
+                            },
+                            "tables": {
+                              "additionalProperties": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "private": {
+                                    "type": "integer"
+                                  },
+                                  "rows": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "rows",
+                                  "private"
+                                ],
+                                "type": "object"
+                              },
+                              "description": "Per kind (SQL table): rows at the source when it started, and how many were private.",
+                              "type": "object"
+                            },
+                            "target": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "source",
+                            "target",
+                            "dryRun",
+                            "activate",
+                            "status",
+                            "cancelRequested",
+                            "rowsTotal",
+                            "rowsMoved",
+                            "rowsSkipped",
+                            "rowsFailed",
+                            "objectsCopied",
+                            "bytesCopied",
+                            "tables",
+                            "lastError",
+                            "startedById",
+                            "createdAt",
+                            "startedAt",
+                            "finishedAt",
+                            "sourceDeleteRequestedAt",
+                            "sourceDeletedAt",
+                            "sourceObjectsDeleted"
+                          ],
+                          "type": "object"
+                        }
+                      ],
+                      "description": "The latest migration between locations; null when none was ever asked for."
+                    },
+                    "mirrorLocation": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "privateLocation": {
+                      "description": "Where private uploads and generated documents go.",
+                      "type": "string"
+                    },
+                    "privateLocationSet": {
+                      "description": "False when the private location follows the active one.",
+                      "type": "boolean"
+                    },
+                    "unrecorded": {
+                      "additionalProperties": {
+                        "type": "integer"
+                      },
+                      "description": "Rows that name no location yet, per kind. Zero after an upgrade.",
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "activeLocation",
+                    "privateLocation",
+                    "privateLocationSet",
+                    "environmentLocation",
+                    "fallbackLocation",
+                    "mirrorLocation",
+                    "locations",
+                    "unrecorded",
+                    "migration"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Choose where a read goes when a file is missing at its location",
+        "tags": [
+          "admin-storage"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "storage.config",
+        "x-rate-limit-tier": "authenticated-write"
+      }
+    },
     "/admin/storage/locations": {
       "get": {
         "description": "Locations set here replace the environment's of the same name; a name the panel does not set is the environment's (`local`, `s3`, `MEDIA_TARGET_<NAME>_*`), listed by the status read. Never a credential: each carries a fingerprint of its access key id.",
@@ -125270,6 +125656,1677 @@
         "x-rate-limit-tier": "authenticated-write"
       }
     },
+    "/admin/storage/migrations": {
+      "get": {
+        "description": "#158 C. Every migration and dry run, with its progress counters, by cursor. Not cached.",
+        "operationId": "listStorageMigrations",
+        "parameters": [
+          {
+            "description": "Where the previous page ended: the `nextCursor` it answered with, sent back unchanged. Opaque. Omit it for the first page.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Rows per page (1–100). Asking for more is refused, not clamped.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "activate": {
+                            "description": "Makes the target the active location once nothing is left at the source.",
+                            "type": "boolean"
+                          },
+                          "bytesCopied": {
+                            "description": "Bytes written to the target, as a decimal string (it can pass 2^53).",
+                            "pattern": "^[0-9]+$",
+                            "type": "string"
+                          },
+                          "cancelRequested": {
+                            "type": "boolean"
+                          },
+                          "createdAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "dryRun": {
+                            "description": "Counted what would move; moved nothing.",
+                            "type": "boolean"
+                          },
+                          "finishedAt": {
+                            "format": "date-time",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "lastError": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "objectsCopied": {
+                            "type": "integer"
+                          },
+                          "rowsFailed": {
+                            "description": "Rows whose files could not be moved by the last pass; they stay at the source.",
+                            "type": "integer"
+                          },
+                          "rowsMoved": {
+                            "type": "integer"
+                          },
+                          "rowsSkipped": {
+                            "description": "Rows that changed while their files copied; each was taken again.",
+                            "type": "integer"
+                          },
+                          "rowsTotal": {
+                            "description": "Rows that named the source when the migration started.",
+                            "type": "integer"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "sourceDeleteRequestedAt": {
+                            "format": "date-time",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "sourceDeletedAt": {
+                            "format": "date-time",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "sourceObjectsDeleted": {
+                            "type": "integer"
+                          },
+                          "startedAt": {
+                            "format": "date-time",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "startedById": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "status": {
+                            "enum": [
+                              "QUEUED",
+                              "RUNNING",
+                              "COMPLETED",
+                              "FAILED",
+                              "CANCELLED"
+                            ],
+                            "type": "string"
+                          },
+                          "tables": {
+                            "additionalProperties": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "private": {
+                                  "type": "integer"
+                                },
+                                "rows": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "rows",
+                                "private"
+                              ],
+                              "type": "object"
+                            },
+                            "description": "Per kind (SQL table): rows at the source when it started, and how many were private.",
+                            "type": "object"
+                          },
+                          "target": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "source",
+                          "target",
+                          "dryRun",
+                          "activate",
+                          "status",
+                          "cancelRequested",
+                          "rowsTotal",
+                          "rowsMoved",
+                          "rowsSkipped",
+                          "rowsFailed",
+                          "objectsCopied",
+                          "bytesCopied",
+                          "tables",
+                          "lastError",
+                          "startedById",
+                          "createdAt",
+                          "startedAt",
+                          "finishedAt",
+                          "sourceDeleteRequestedAt",
+                          "sourceDeletedAt",
+                          "sourceObjectsDeleted"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "limit": {
+                      "description": "The page size that was applied.",
+                      "type": "integer"
+                    },
+                    "nextCursor": {
+                      "description": "Send as `cursor` to read the next page. `null` when this was the last.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor",
+                    "limit"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Migrations between locations, newest first",
+        "tags": [
+          "admin-storage"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "storage.view",
+        "x-rate-limit-tier": "authenticated-read"
+      },
+      "post": {
+        "description": "#158 C. Queues a migration the worker runs: every file of every kind whose row names the source (originals, renditions, upload staging objects, exports, imports, personal-data exports, legal documents) is copied to the target, read back and compared by SHA-256, and only then is its row moved. A row that changes while its files copy is taken again. Resumable: a restarted job finds only what is left. `dryRun` counts per kind and moves nothing. `activate` makes the target the active location once nothing is left (after a wait for every process to see it, and a last sweep). The source is never deleted here. One migration at a time (409 `storage.migration_in_progress`); two names for one store are refused (409 `storage.migration_same_store`), as is a public target while the source holds private files (409 `storage.migration_private_to_public`). 202 with the migration. Audited, and its end is audited in the name of whoever started it.",
+        "operationId": "startStorageMigration",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "activate": {
+                    "default": false,
+                    "description": "Once nothing is left at the source, make the target the active location (and the private location, and the target of each upload rule, where those named the source).",
+                    "type": "boolean"
+                  },
+                  "dryRun": {
+                    "default": false,
+                    "description": "Count what would move, per kind, and move nothing.",
+                    "type": "boolean"
+                  },
+                  "source": {
+                    "description": "The location the files are in now.",
+                    "pattern": "^[a-z][a-z0-9_]{0,30}$",
+                    "type": "string"
+                  },
+                  "target": {
+                    "description": "The location they move to.",
+                    "pattern": "^[a-z][a-z0-9_]{0,30}$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "source",
+                  "target"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "migration": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "activate": {
+                          "description": "Makes the target the active location once nothing is left at the source.",
+                          "type": "boolean"
+                        },
+                        "bytesCopied": {
+                          "description": "Bytes written to the target, as a decimal string (it can pass 2^53).",
+                          "pattern": "^[0-9]+$",
+                          "type": "string"
+                        },
+                        "cancelRequested": {
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "dryRun": {
+                          "description": "Counted what would move; moved nothing.",
+                          "type": "boolean"
+                        },
+                        "finishedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "lastError": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "objectsCopied": {
+                          "type": "integer"
+                        },
+                        "rowsFailed": {
+                          "description": "Rows whose files could not be moved by the last pass; they stay at the source.",
+                          "type": "integer"
+                        },
+                        "rowsMoved": {
+                          "type": "integer"
+                        },
+                        "rowsSkipped": {
+                          "description": "Rows that changed while their files copied; each was taken again.",
+                          "type": "integer"
+                        },
+                        "rowsTotal": {
+                          "description": "Rows that named the source when the migration started.",
+                          "type": "integer"
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "sourceDeleteRequestedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "sourceDeletedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "sourceObjectsDeleted": {
+                          "type": "integer"
+                        },
+                        "startedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "startedById": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "status": {
+                          "enum": [
+                            "QUEUED",
+                            "RUNNING",
+                            "COMPLETED",
+                            "FAILED",
+                            "CANCELLED"
+                          ],
+                          "type": "string"
+                        },
+                        "tables": {
+                          "additionalProperties": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "private": {
+                                "type": "integer"
+                              },
+                              "rows": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "rows",
+                              "private"
+                            ],
+                            "type": "object"
+                          },
+                          "description": "Per kind (SQL table): rows at the source when it started, and how many were private.",
+                          "type": "object"
+                        },
+                        "target": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "source",
+                        "target",
+                        "dryRun",
+                        "activate",
+                        "status",
+                        "cancelRequested",
+                        "rowsTotal",
+                        "rowsMoved",
+                        "rowsSkipped",
+                        "rowsFailed",
+                        "objectsCopied",
+                        "bytesCopied",
+                        "tables",
+                        "lastError",
+                        "startedById",
+                        "createdAt",
+                        "startedAt",
+                        "finishedAt",
+                        "sourceDeleteRequestedAt",
+                        "sourceDeletedAt",
+                        "sourceObjectsDeleted"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "migration"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Move every stored file from one location to another",
+        "tags": [
+          "admin-storage"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "storage.process",
+        "x-rate-limit-tier": "authenticated-write"
+      }
+    },
+    "/admin/storage/migrations/{id}": {
+      "get": {
+        "description": "#158 C. Rows found, moved, taken again and failed; objects and bytes copied; per kind for a dry run; and the source deletion step. The panel polls it. Not cached.",
+        "operationId": "getStorageMigration",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "migration": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "activate": {
+                          "description": "Makes the target the active location once nothing is left at the source.",
+                          "type": "boolean"
+                        },
+                        "bytesCopied": {
+                          "description": "Bytes written to the target, as a decimal string (it can pass 2^53).",
+                          "pattern": "^[0-9]+$",
+                          "type": "string"
+                        },
+                        "cancelRequested": {
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "dryRun": {
+                          "description": "Counted what would move; moved nothing.",
+                          "type": "boolean"
+                        },
+                        "finishedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "lastError": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "objectsCopied": {
+                          "type": "integer"
+                        },
+                        "rowsFailed": {
+                          "description": "Rows whose files could not be moved by the last pass; they stay at the source.",
+                          "type": "integer"
+                        },
+                        "rowsMoved": {
+                          "type": "integer"
+                        },
+                        "rowsSkipped": {
+                          "description": "Rows that changed while their files copied; each was taken again.",
+                          "type": "integer"
+                        },
+                        "rowsTotal": {
+                          "description": "Rows that named the source when the migration started.",
+                          "type": "integer"
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "sourceDeleteRequestedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "sourceDeletedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "sourceObjectsDeleted": {
+                          "type": "integer"
+                        },
+                        "startedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "startedById": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "status": {
+                          "enum": [
+                            "QUEUED",
+                            "RUNNING",
+                            "COMPLETED",
+                            "FAILED",
+                            "CANCELLED"
+                          ],
+                          "type": "string"
+                        },
+                        "tables": {
+                          "additionalProperties": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "private": {
+                                "type": "integer"
+                              },
+                              "rows": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "rows",
+                              "private"
+                            ],
+                            "type": "object"
+                          },
+                          "description": "Per kind (SQL table): rows at the source when it started, and how many were private.",
+                          "type": "object"
+                        },
+                        "target": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "source",
+                        "target",
+                        "dryRun",
+                        "activate",
+                        "status",
+                        "cancelRequested",
+                        "rowsTotal",
+                        "rowsMoved",
+                        "rowsSkipped",
+                        "rowsFailed",
+                        "objectsCopied",
+                        "bytesCopied",
+                        "tables",
+                        "lastError",
+                        "startedById",
+                        "createdAt",
+                        "startedAt",
+                        "finishedAt",
+                        "sourceDeleteRequestedAt",
+                        "sourceDeletedAt",
+                        "sourceObjectsDeleted"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "migration"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "One migration and its progress",
+        "tags": [
+          "admin-storage"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "storage.view",
+        "x-rate-limit-tier": "authenticated-read"
+      }
+    },
+    "/admin/storage/migrations/{id}/cancel": {
+      "post": {
+        "description": "#158 C. The worker stops before its next row; every row already moved stays moved and its files stay at both locations. A migration that is not queued or running is 409 `storage.migration_not_running`. Audited.",
+        "operationId": "cancelStorageMigration",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "migration": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "activate": {
+                          "description": "Makes the target the active location once nothing is left at the source.",
+                          "type": "boolean"
+                        },
+                        "bytesCopied": {
+                          "description": "Bytes written to the target, as a decimal string (it can pass 2^53).",
+                          "pattern": "^[0-9]+$",
+                          "type": "string"
+                        },
+                        "cancelRequested": {
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "dryRun": {
+                          "description": "Counted what would move; moved nothing.",
+                          "type": "boolean"
+                        },
+                        "finishedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "lastError": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "objectsCopied": {
+                          "type": "integer"
+                        },
+                        "rowsFailed": {
+                          "description": "Rows whose files could not be moved by the last pass; they stay at the source.",
+                          "type": "integer"
+                        },
+                        "rowsMoved": {
+                          "type": "integer"
+                        },
+                        "rowsSkipped": {
+                          "description": "Rows that changed while their files copied; each was taken again.",
+                          "type": "integer"
+                        },
+                        "rowsTotal": {
+                          "description": "Rows that named the source when the migration started.",
+                          "type": "integer"
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "sourceDeleteRequestedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "sourceDeletedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "sourceObjectsDeleted": {
+                          "type": "integer"
+                        },
+                        "startedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "startedById": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "status": {
+                          "enum": [
+                            "QUEUED",
+                            "RUNNING",
+                            "COMPLETED",
+                            "FAILED",
+                            "CANCELLED"
+                          ],
+                          "type": "string"
+                        },
+                        "tables": {
+                          "additionalProperties": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "private": {
+                                "type": "integer"
+                              },
+                              "rows": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "rows",
+                              "private"
+                            ],
+                            "type": "object"
+                          },
+                          "description": "Per kind (SQL table): rows at the source when it started, and how many were private.",
+                          "type": "object"
+                        },
+                        "target": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "source",
+                        "target",
+                        "dryRun",
+                        "activate",
+                        "status",
+                        "cancelRequested",
+                        "rowsTotal",
+                        "rowsMoved",
+                        "rowsSkipped",
+                        "rowsFailed",
+                        "objectsCopied",
+                        "bytesCopied",
+                        "tables",
+                        "lastError",
+                        "startedById",
+                        "createdAt",
+                        "startedAt",
+                        "finishedAt",
+                        "sourceDeleteRequestedAt",
+                        "sourceDeletedAt",
+                        "sourceObjectsDeleted"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "migration"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Stop a migration between rows",
+        "tags": [
+          "admin-storage"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "storage.process",
+        "x-rate-limit-tier": "authenticated-write"
+      }
+    },
+    "/admin/storage/migrations/{id}/delete-source": {
+      "post": {
+        "description": "#158 C. The separate, explicit step. Queues a job that removes at the source only the keys this migration copied or found already at the target, only where no row at the source still names the key, and only after checking the target still holds it. Refused unless the migration completed and was not a dry run (409 `storage.migration_not_completed`), once asked (409 `storage.source_deletion_requested`), and while the source is still the active, private, fallback or mirror location or an upload rule's target (409 `storage.source_in_use`). 202. Audited when asked and when done.",
+        "operationId": "clearStorageMigrationSource",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "migration": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "activate": {
+                          "description": "Makes the target the active location once nothing is left at the source.",
+                          "type": "boolean"
+                        },
+                        "bytesCopied": {
+                          "description": "Bytes written to the target, as a decimal string (it can pass 2^53).",
+                          "pattern": "^[0-9]+$",
+                          "type": "string"
+                        },
+                        "cancelRequested": {
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "dryRun": {
+                          "description": "Counted what would move; moved nothing.",
+                          "type": "boolean"
+                        },
+                        "finishedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "lastError": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "objectsCopied": {
+                          "type": "integer"
+                        },
+                        "rowsFailed": {
+                          "description": "Rows whose files could not be moved by the last pass; they stay at the source.",
+                          "type": "integer"
+                        },
+                        "rowsMoved": {
+                          "type": "integer"
+                        },
+                        "rowsSkipped": {
+                          "description": "Rows that changed while their files copied; each was taken again.",
+                          "type": "integer"
+                        },
+                        "rowsTotal": {
+                          "description": "Rows that named the source when the migration started.",
+                          "type": "integer"
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "sourceDeleteRequestedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "sourceDeletedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "sourceObjectsDeleted": {
+                          "type": "integer"
+                        },
+                        "startedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "startedById": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "status": {
+                          "enum": [
+                            "QUEUED",
+                            "RUNNING",
+                            "COMPLETED",
+                            "FAILED",
+                            "CANCELLED"
+                          ],
+                          "type": "string"
+                        },
+                        "tables": {
+                          "additionalProperties": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "private": {
+                                "type": "integer"
+                              },
+                              "rows": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "rows",
+                              "private"
+                            ],
+                            "type": "object"
+                          },
+                          "description": "Per kind (SQL table): rows at the source when it started, and how many were private.",
+                          "type": "object"
+                        },
+                        "target": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "source",
+                        "target",
+                        "dryRun",
+                        "activate",
+                        "status",
+                        "cancelRequested",
+                        "rowsTotal",
+                        "rowsMoved",
+                        "rowsSkipped",
+                        "rowsFailed",
+                        "objectsCopied",
+                        "bytesCopied",
+                        "tables",
+                        "lastError",
+                        "startedById",
+                        "createdAt",
+                        "startedAt",
+                        "finishedAt",
+                        "sourceDeleteRequestedAt",
+                        "sourceDeletedAt",
+                        "sourceObjectsDeleted"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "migration"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Remove a completed migration's copies at the source",
+        "tags": [
+          "admin-storage"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "storage.destroy",
+        "x-rate-limit-tier": "authenticated-write"
+      }
+    },
+    "/admin/storage/mirror": {
+      "put": {
+        "description": "#158 B. Every object written from now on (an upload, a rendition, a generated document, a confirmed direct upload) is written here too, and every delete is repeated, so an erased file does not survive in the mirror. The primary write is the one that counts: a mirror that refuses is counted in `quarkino_storage_mirror_failures_total` and logged, never failing the write. Copies nothing written before it was set. A public location is refused (409 `storage.mirror_public`), as is the active location. Null turns it off. Answers the status read. Audited.",
+        "operationId": "setStorageMirrorLocation",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "location": {
+                    "anyOf": [
+                      {
+                        "pattern": "^[a-z][a-z0-9_]{0,30}$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "A configured location other than the active one; null to turn it off."
+                  }
+                },
+                "required": [
+                  "location"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "activeLocation": {
+                      "description": "Where new public files go.",
+                      "type": "string"
+                    },
+                    "environmentLocation": {
+                      "description": "The location `MEDIA_STORAGE_MODE` names: where a row naming none lives.",
+                      "type": "string"
+                    },
+                    "fallbackLocation": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "locations": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "isPublic": {
+                            "type": "boolean"
+                          },
+                          "kind": {
+                            "enum": [
+                              "disk",
+                              "s3"
+                            ],
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "objects": {
+                            "additionalProperties": {
+                              "type": "integer"
+                            },
+                            "description": "Stored objects per kind, by table: assets, upload_grants, transfer_jobs, ...",
+                            "type": "object"
+                          },
+                          "reachable": {
+                            "description": "A canary object answered within three seconds.",
+                            "type": "boolean"
+                          },
+                          "source": {
+                            "enum": [
+                              "panel",
+                              "environment"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "source",
+                          "kind",
+                          "isPublic",
+                          "reachable",
+                          "objects"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "migration": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "activate": {
+                              "description": "Makes the target the active location once nothing is left at the source.",
+                              "type": "boolean"
+                            },
+                            "bytesCopied": {
+                              "description": "Bytes written to the target, as a decimal string (it can pass 2^53).",
+                              "pattern": "^[0-9]+$",
+                              "type": "string"
+                            },
+                            "cancelRequested": {
+                              "type": "boolean"
+                            },
+                            "createdAt": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "dryRun": {
+                              "description": "Counted what would move; moved nothing.",
+                              "type": "boolean"
+                            },
+                            "finishedAt": {
+                              "format": "date-time",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "id": {
+                              "type": "string"
+                            },
+                            "lastError": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "objectsCopied": {
+                              "type": "integer"
+                            },
+                            "rowsFailed": {
+                              "description": "Rows whose files could not be moved by the last pass; they stay at the source.",
+                              "type": "integer"
+                            },
+                            "rowsMoved": {
+                              "type": "integer"
+                            },
+                            "rowsSkipped": {
+                              "description": "Rows that changed while their files copied; each was taken again.",
+                              "type": "integer"
+                            },
+                            "rowsTotal": {
+                              "description": "Rows that named the source when the migration started.",
+                              "type": "integer"
+                            },
+                            "source": {
+                              "type": "string"
+                            },
+                            "sourceDeleteRequestedAt": {
+                              "format": "date-time",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "sourceDeletedAt": {
+                              "format": "date-time",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "sourceObjectsDeleted": {
+                              "type": "integer"
+                            },
+                            "startedAt": {
+                              "format": "date-time",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "startedById": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "status": {
+                              "enum": [
+                                "QUEUED",
+                                "RUNNING",
+                                "COMPLETED",
+                                "FAILED",
+                                "CANCELLED"
+                              ],
+                              "type": "string"
+                            },
+                            "tables": {
+                              "additionalProperties": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "private": {
+                                    "type": "integer"
+                                  },
+                                  "rows": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "rows",
+                                  "private"
+                                ],
+                                "type": "object"
+                              },
+                              "description": "Per kind (SQL table): rows at the source when it started, and how many were private.",
+                              "type": "object"
+                            },
+                            "target": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "source",
+                            "target",
+                            "dryRun",
+                            "activate",
+                            "status",
+                            "cancelRequested",
+                            "rowsTotal",
+                            "rowsMoved",
+                            "rowsSkipped",
+                            "rowsFailed",
+                            "objectsCopied",
+                            "bytesCopied",
+                            "tables",
+                            "lastError",
+                            "startedById",
+                            "createdAt",
+                            "startedAt",
+                            "finishedAt",
+                            "sourceDeleteRequestedAt",
+                            "sourceDeletedAt",
+                            "sourceObjectsDeleted"
+                          ],
+                          "type": "object"
+                        }
+                      ],
+                      "description": "The latest migration between locations; null when none was ever asked for."
+                    },
+                    "mirrorLocation": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "privateLocation": {
+                      "description": "Where private uploads and generated documents go.",
+                      "type": "string"
+                    },
+                    "privateLocationSet": {
+                      "description": "False when the private location follows the active one.",
+                      "type": "boolean"
+                    },
+                    "unrecorded": {
+                      "additionalProperties": {
+                        "type": "integer"
+                      },
+                      "description": "Rows that name no location yet, per kind. Zero after an upgrade.",
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "activeLocation",
+                    "privateLocation",
+                    "privateLocationSet",
+                    "environmentLocation",
+                    "fallbackLocation",
+                    "mirrorLocation",
+                    "locations",
+                    "unrecorded",
+                    "migration"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Choose where every write and delete is repeated",
+        "tags": [
+          "admin-storage"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "storage.config",
+        "x-rate-limit-tier": "authenticated-write"
+      }
+    },
     "/admin/storage/private-location": {
       "put": {
         "description": "Private uploads with no target in their rule, and every invoice, export, import and personal-data export, go here; null follows the active location. A public location is refused (409 `storage.private_location_public`). Moves nothing: every row keeps the location it was written to. Answers the status read. Audited.",
@@ -125380,12 +127437,162 @@
                       "type": "array"
                     },
                     "migration": {
-                      "additionalProperties": true,
-                      "description": "The migration between locations, when one exists.",
-                      "type": [
-                        "object",
-                        "null"
-                      ]
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "activate": {
+                              "description": "Makes the target the active location once nothing is left at the source.",
+                              "type": "boolean"
+                            },
+                            "bytesCopied": {
+                              "description": "Bytes written to the target, as a decimal string (it can pass 2^53).",
+                              "pattern": "^[0-9]+$",
+                              "type": "string"
+                            },
+                            "cancelRequested": {
+                              "type": "boolean"
+                            },
+                            "createdAt": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "dryRun": {
+                              "description": "Counted what would move; moved nothing.",
+                              "type": "boolean"
+                            },
+                            "finishedAt": {
+                              "format": "date-time",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "id": {
+                              "type": "string"
+                            },
+                            "lastError": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "objectsCopied": {
+                              "type": "integer"
+                            },
+                            "rowsFailed": {
+                              "description": "Rows whose files could not be moved by the last pass; they stay at the source.",
+                              "type": "integer"
+                            },
+                            "rowsMoved": {
+                              "type": "integer"
+                            },
+                            "rowsSkipped": {
+                              "description": "Rows that changed while their files copied; each was taken again.",
+                              "type": "integer"
+                            },
+                            "rowsTotal": {
+                              "description": "Rows that named the source when the migration started.",
+                              "type": "integer"
+                            },
+                            "source": {
+                              "type": "string"
+                            },
+                            "sourceDeleteRequestedAt": {
+                              "format": "date-time",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "sourceDeletedAt": {
+                              "format": "date-time",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "sourceObjectsDeleted": {
+                              "type": "integer"
+                            },
+                            "startedAt": {
+                              "format": "date-time",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "startedById": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "status": {
+                              "enum": [
+                                "QUEUED",
+                                "RUNNING",
+                                "COMPLETED",
+                                "FAILED",
+                                "CANCELLED"
+                              ],
+                              "type": "string"
+                            },
+                            "tables": {
+                              "additionalProperties": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "private": {
+                                    "type": "integer"
+                                  },
+                                  "rows": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "rows",
+                                  "private"
+                                ],
+                                "type": "object"
+                              },
+                              "description": "Per kind (SQL table): rows at the source when it started, and how many were private.",
+                              "type": "object"
+                            },
+                            "target": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "source",
+                            "target",
+                            "dryRun",
+                            "activate",
+                            "status",
+                            "cancelRequested",
+                            "rowsTotal",
+                            "rowsMoved",
+                            "rowsSkipped",
+                            "rowsFailed",
+                            "objectsCopied",
+                            "bytesCopied",
+                            "tables",
+                            "lastError",
+                            "startedById",
+                            "createdAt",
+                            "startedAt",
+                            "finishedAt",
+                            "sourceDeleteRequestedAt",
+                            "sourceDeletedAt",
+                            "sourceObjectsDeleted"
+                          ],
+                          "type": "object"
+                        }
+                      ],
+                      "description": "The latest migration between locations; null when none was ever asked for."
                     },
                     "mirrorLocation": {
                       "type": [
@@ -125579,12 +127786,162 @@
                       "type": "array"
                     },
                     "migration": {
-                      "additionalProperties": true,
-                      "description": "The migration between locations, when one exists.",
-                      "type": [
-                        "object",
-                        "null"
-                      ]
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "activate": {
+                              "description": "Makes the target the active location once nothing is left at the source.",
+                              "type": "boolean"
+                            },
+                            "bytesCopied": {
+                              "description": "Bytes written to the target, as a decimal string (it can pass 2^53).",
+                              "pattern": "^[0-9]+$",
+                              "type": "string"
+                            },
+                            "cancelRequested": {
+                              "type": "boolean"
+                            },
+                            "createdAt": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "dryRun": {
+                              "description": "Counted what would move; moved nothing.",
+                              "type": "boolean"
+                            },
+                            "finishedAt": {
+                              "format": "date-time",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "id": {
+                              "type": "string"
+                            },
+                            "lastError": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "objectsCopied": {
+                              "type": "integer"
+                            },
+                            "rowsFailed": {
+                              "description": "Rows whose files could not be moved by the last pass; they stay at the source.",
+                              "type": "integer"
+                            },
+                            "rowsMoved": {
+                              "type": "integer"
+                            },
+                            "rowsSkipped": {
+                              "description": "Rows that changed while their files copied; each was taken again.",
+                              "type": "integer"
+                            },
+                            "rowsTotal": {
+                              "description": "Rows that named the source when the migration started.",
+                              "type": "integer"
+                            },
+                            "source": {
+                              "type": "string"
+                            },
+                            "sourceDeleteRequestedAt": {
+                              "format": "date-time",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "sourceDeletedAt": {
+                              "format": "date-time",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "sourceObjectsDeleted": {
+                              "type": "integer"
+                            },
+                            "startedAt": {
+                              "format": "date-time",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "startedById": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "status": {
+                              "enum": [
+                                "QUEUED",
+                                "RUNNING",
+                                "COMPLETED",
+                                "FAILED",
+                                "CANCELLED"
+                              ],
+                              "type": "string"
+                            },
+                            "tables": {
+                              "additionalProperties": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "private": {
+                                    "type": "integer"
+                                  },
+                                  "rows": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "rows",
+                                  "private"
+                                ],
+                                "type": "object"
+                              },
+                              "description": "Per kind (SQL table): rows at the source when it started, and how many were private.",
+                              "type": "object"
+                            },
+                            "target": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "source",
+                            "target",
+                            "dryRun",
+                            "activate",
+                            "status",
+                            "cancelRequested",
+                            "rowsTotal",
+                            "rowsMoved",
+                            "rowsSkipped",
+                            "rowsFailed",
+                            "objectsCopied",
+                            "bytesCopied",
+                            "tables",
+                            "lastError",
+                            "startedById",
+                            "createdAt",
+                            "startedAt",
+                            "finishedAt",
+                            "sourceDeleteRequestedAt",
+                            "sourceDeletedAt",
+                            "sourceObjectsDeleted"
+                          ],
+                          "type": "object"
+                        }
+                      ],
+                      "description": "The latest migration between locations; null when none was ever asked for."
                     },
                     "mirrorLocation": {
                       "type": [
@@ -187865,8 +190222,19 @@
     "storage.location_name_taken",
     "storage.location_not_found",
     "storage.location_receives_private_files",
+    "storage.migration_in_progress",
+    "storage.migration_not_completed",
+    "storage.migration_not_found",
+    "storage.migration_not_running",
+    "storage.migration_private_to_public",
+    "storage.migration_same_store",
+    "storage.migration_unknown_table",
+    "storage.mirror_public",
     "storage.not_initialised",
     "storage.private_location_public",
+    "storage.source_deletion_requested",
+    "storage.source_in_use",
+    "storage.window_location_invalid",
     "storefront.unknown_key",
     "system.job_not_failed",
     "system.job_not_found",

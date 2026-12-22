@@ -171,27 +171,37 @@ export async function setPrivateLocationHandler(
 
 // --- #158 B: the fallback and mirror locations --------------------------------
 
-function windowHandler(role: "fallback" | "mirror") {
-  return async function (
-    request: FastifyRequest<{ Body: { location: string | null } }>,
-    reply: FastifyReply,
-  ) {
-    forTheInstance(request, "storage.config");
-    const { from, to } = await chooseWindowLocation(role, request.body.location);
-    await audit(
-      request,
-      role === "fallback" ? AuditAction.StorageFallbackSet : AuditAction.StorageMirrorSet,
-      AuditTargetType.Storage,
-      "instance",
-      { from, to },
-    );
-    reply.header("cache-control", "no-store");
-    return reply.code(200).send(await storageStatus());
-  };
+async function setWindowLocation(
+  request: FastifyRequest<{ Body: { location: string | null } }>,
+  reply: FastifyReply,
+  role: "fallback" | "mirror",
+) {
+  forTheInstance(request, "storage.config");
+  const { from, to } = await chooseWindowLocation(role, request.body.location);
+  await audit(
+    request,
+    role === "fallback" ? AuditAction.StorageFallbackSet : AuditAction.StorageMirrorSet,
+    AuditTargetType.Storage,
+    "instance",
+    { from, to },
+  );
+  reply.header("cache-control", "no-store");
+  return reply.code(200).send(await storageStatus());
 }
 
-export const setFallbackLocationHandler = windowHandler("fallback");
-export const setMirrorLocationHandler = windowHandler("mirror");
+export function setFallbackLocationHandler(
+  request: FastifyRequest<{ Body: { location: string | null } }>,
+  reply: FastifyReply,
+) {
+  return setWindowLocation(request, reply, "fallback");
+}
+
+export function setMirrorLocationHandler(
+  request: FastifyRequest<{ Body: { location: string | null } }>,
+  reply: FastifyReply,
+) {
+  return setWindowLocation(request, reply, "mirror");
+}
 
 // --- #158 C: migrations between locations -------------------------------------
 

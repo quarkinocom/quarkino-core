@@ -50,12 +50,15 @@ function panel(name: string, isPublicBucket: boolean): PanelLocation {
   };
 }
 
-async function counted(counter: typeof storageFallbackReads, labels: Record<string, string>) {
+async function counted(
+  counter: { get(): Promise<{ values: { labels: object; value: number }[] }> },
+  labels: Record<string, string>,
+): Promise<number> {
   const metric = await counter.get();
-  return (
-    metric.values.find((v) => Object.entries(labels).every(([k, x]) => v.labels[k] === x))?.value ??
-    0
+  const found = metric.values.find((v) =>
+    Object.entries(labels).every(([k, x]) => (v.labels as Record<string, unknown>)[k] === x),
   );
+  return found?.value ?? 0;
 }
 
 beforeEach(() => {

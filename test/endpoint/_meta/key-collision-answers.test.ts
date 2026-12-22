@@ -100,6 +100,13 @@ const S = "src/services/";
  * resolves in the caller's favour, or a table nothing writes at runtime.
  */
 const CORE_ANSWERS: Record<string, Row> = {
+  "StorageMigrationItem[migrationId+tableName+rowId+key]": {
+    answers: "upsert",
+    why:
+      "`recordMigrationItem` upserts: one object of one row has one manifest line per migration, " +
+      "and a later pass that takes the row again rewrites it with what that pass found; no caller " +
+      "supplies the key",
+  },
   "StorageLocation[name]": {
     answers: "409",
     decidedIn: `${S}storage/storage-admin.service.ts`,

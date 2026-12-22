@@ -1,11 +1,11 @@
 meta {
-  name: Test a storage location: write, look up and delete a canary object
+  name: Change a storage location
   type: http
   seq: 6
 }
 
-post {
-  url: {{baseUrl}}/admin/storage/locations/:name/test
+patch {
+  url: {{baseUrl}}/admin/storage/locations/:name
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /admin/storage/locations/{name}/test
+  PATCH /admin/storage/locations/{name}
   Tier: authenticated-write · Auth: admin
 }

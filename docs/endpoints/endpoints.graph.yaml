@@ -8451,6 +8451,16 @@ endpoints:
     settings:
       - i18n_active_locales
       - i18n_default_locale
+  - id: PUT /admin/storage/fallback
+    method: PUT
+    path: /admin/storage/fallback
+    tier: 4
+    area: admin-storage
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/storage/locations
+    settings: []
   - id: GET /admin/storage/locations
     method: GET
     path: /admin/storage/locations
@@ -8498,6 +8508,65 @@ endpoints:
     auth: admin
     featureFlag: —
     dependsOn: []
+    settings: []
+  - id: GET /admin/storage/migrations
+    method: GET
+    path: /admin/storage/migrations
+    tier: 4
+    area: admin-storage
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/storage/migrations
+    settings: []
+  - id: POST /admin/storage/migrations
+    method: POST
+    path: /admin/storage/migrations
+    tier: 4
+    area: admin-storage
+    auth: admin
+    featureFlag: —
+    dependsOn: []
+    settings: []
+  - id: GET /admin/storage/migrations/{id}
+    method: GET
+    path: /admin/storage/migrations/{id}
+    tier: 4
+    area: admin-storage
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/storage/migrations
+    settings: []
+  - id: POST /admin/storage/migrations/{id}/cancel
+    method: POST
+    path: /admin/storage/migrations/{id}/cancel
+    tier: 4
+    area: admin-storage
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/storage/migrations
+    settings: []
+  - id: POST /admin/storage/migrations/{id}/delete-source
+    method: POST
+    path: /admin/storage/migrations/{id}/delete-source
+    tier: 4
+    area: admin-storage
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/storage/migrations
+    settings: []
+  - id: PUT /admin/storage/mirror
+    method: PUT
+    path: /admin/storage/mirror
+    tier: 4
+    area: admin-storage
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/storage/locations
     settings: []
   - id: PUT /admin/storage/private-location
     method: PUT

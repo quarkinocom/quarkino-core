@@ -63,6 +63,12 @@ const REPO = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "
 type Row = AuthoredUrlRow;
 
 const CORE_SUBJECTS: Record<string, Row> = {
+  "StorageMigration.target": {
+    trust: "not-authored",
+    reason:
+      "#158 C — a storage location's NAME (`[a-z][a-z0-9_]{0,30}`), not a URL: the schema's " +
+      "pattern refuses anything else, and it reaches a client as a label.",
+  },
   "StorageLocation.publicBaseUrl": {
     trust: "navigable",
     reason:

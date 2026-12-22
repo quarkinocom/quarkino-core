@@ -1,11 +1,11 @@
 meta {
-  name: Configure an S3-compatible storage location
+  name: Move every stored file from one location to another
   type: http
-  seq: 5
+  seq: 9
 }
 
 post {
-  url: {{baseUrl}}/admin/storage/locations
+  url: {{baseUrl}}/admin/storage/migrations
   body: json
   auth: none
 }
@@ -19,6 +19,6 @@ body:json {
 }
 
 docs {
-  POST /admin/storage/locations
+  POST /admin/storage/migrations
   Tier: authenticated-write · Auth: admin
 }

@@ -169,6 +169,9 @@ export const KERNEL_MERGE: Readonly<Record<string, ModelMerge>> = Object.freeze(
   // --- the back office ----------------------------------------------------------
 
   DashboardWidget: stays(DESK),
+  StorageMigration: stays(
+    "who started a migration between storage locations, and who asked for its source to be cleared: an operator's act on the instance's files, recorded as it happened.",
+  ),
   AdminNavPref: stays(DESK),
   SavedView: stays(DESK),
   ExportColumnPreset: stays(DESK),
