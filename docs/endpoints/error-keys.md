@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1444 keys.
+1445 keys.
 
-## kernel (642)
+## kernel (643)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -462,6 +462,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `role.still_assigned`                                | 409      | `CONFLICT`                                |
 | `role.system_role_cannot_be_deleted`                 | 409      | `CONFLICT`                                |
 | `role.system_role_cannot_be_rekeyed`                 | 409      | `CONFLICT`                                |
+| `role.system_role_edit_would_be_undone`              | 409      | `CONFLICT`                                |
 | `role.unknown_capability`                            | 422      | `VALIDATION_FAILED`                       |
 | `role.unknown_role`                                  | 422      | `VALIDATION_FAILED`                       |
 | `role.would_lock_the_instance_out`                   | 409      | `CONFLICT`                                |

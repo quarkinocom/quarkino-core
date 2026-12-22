@@ -6541,6 +6541,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "role.system_role_edit_would_be_undone",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "role.unknown_capability",
       "unit": "kernel",
       "statuses": [422],

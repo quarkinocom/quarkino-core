@@ -1092,6 +1092,7 @@ export const ERROR_KEYS: readonly string[] = [
   "role.still_assigned",
   "role.system_role_cannot_be_deleted",
   "role.system_role_cannot_be_rekeyed",
+  "role.system_role_edit_would_be_undone",
   "role.unknown_capability",
   "role.unknown_role",
   "role.would_lock_the_instance_out",
