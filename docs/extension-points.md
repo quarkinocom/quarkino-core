@@ -1444,6 +1444,8 @@ No entries yet.
 | `stock.transfer`                       | kernel |
 | `claim.moved`                          | kernel |
 | `content.field_widened`                | kernel |
+| `entry_block.write`                    | kernel |
+| `entry_row.write`                      | kernel |
 
 ## `clientScopes`
 

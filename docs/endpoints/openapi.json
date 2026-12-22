@@ -34925,7 +34925,7 @@
           "admin-content"
         ],
         "x-authorization": "permission",
-        "x-permission": "content_types.edit",
+        "x-permission": "content.*.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
     },
@@ -35160,7 +35160,7 @@
           "admin-content"
         ],
         "x-authorization": "permission",
-        "x-permission": "content_types.edit",
+        "x-permission": "content.*.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
     },
@@ -36086,7 +36086,7 @@
           "admin-content"
         ],
         "x-authorization": "permission",
-        "x-permission": "content_types.view",
+        "x-permission": "content.*.view",
         "x-rate-limit-tier": "authenticated-read"
       },
       "put": {
@@ -36319,7 +36319,7 @@
           "admin-content"
         ],
         "x-authorization": "permission",
-        "x-permission": "content_types.edit",
+        "x-permission": "content.*.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
     },
@@ -36423,7 +36423,7 @@
           "admin-content"
         ],
         "x-authorization": "permission",
-        "x-permission": "content_types.destroy",
+        "x-permission": "content.*.destroy",
         "x-rate-limit-tier": "authenticated-write"
       }
     },
@@ -36992,7 +36992,7 @@
           "admin-content"
         ],
         "x-authorization": "permission",
-        "x-permission": "content_types.view",
+        "x-permission": "content.*.view",
         "x-rate-limit-tier": "authenticated-read"
       },
       "post": {
@@ -37191,7 +37191,7 @@
           "admin-content"
         ],
         "x-authorization": "permission",
-        "x-permission": "content_types.create",
+        "x-permission": "content.*.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
     },
@@ -37357,7 +37357,7 @@
           "admin-content"
         ],
         "x-authorization": "permission",
-        "x-permission": "content_types.edit",
+        "x-permission": "content.*.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
     },
@@ -37580,7 +37580,7 @@
           "admin-content"
         ],
         "x-authorization": "permission",
-        "x-permission": "content_types.edit",
+        "x-permission": "content.*.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
     },
@@ -37683,7 +37683,7 @@
           "admin-content"
         ],
         "x-authorization": "permission",
-        "x-permission": "content_types.destroy",
+        "x-permission": "content.*.destroy",
         "x-rate-limit-tier": "authenticated-write"
       },
       "patch": {
@@ -37886,7 +37886,7 @@
           "admin-content"
         ],
         "x-authorization": "permission",
-        "x-permission": "content_types.edit",
+        "x-permission": "content.*.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
     },
@@ -37985,6 +37985,26 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
             "content": {
               "application/json": {
                 "schema": {
@@ -151865,6 +151885,16 @@
         "operationId": "getContentSingleton",
         "parameters": [
           {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "maxLength": 10,
+              "minLength": 2,
+              "type": "string"
+            }
+          },
+          {
             "in": "path",
             "name": "key",
             "required": true,
@@ -151887,6 +151917,16 @@
               }
             },
             "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           },
           "404": {
             "content": {
@@ -152778,6 +152818,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
             "content": {
               "application/json": {
                 "schema": {
@@ -154499,6 +154549,15 @@
             "name": "token",
             "required": false,
             "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "at",
+            "required": false,
+            "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -183324,6 +183383,7 @@
     "album.link_invalid",
     "album.link_network_bound",
     "album.link_required",
+    "album.link_revoked",
     "album.link_used",
     "album.not_found",
     "album.not_lead_gated",
@@ -183801,6 +183861,7 @@
     "entry.pinning_not_enabled",
     "entry.purge_in_use",
     "entry.purge_needs_trash",
+    "entry.schedule_already_published",
     "entry.schedule_invalid_datetime",
     "entry.schedule_must_be_future",
     "entry.seo_fields_invalid",
