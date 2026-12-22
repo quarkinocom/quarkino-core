@@ -175,10 +175,15 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
     "/",
     {
       onRequest: list,
-      // #560 — naming somebody other than yourself in `?createdBy=` or
-      // `?ownerId=` needs the supervisory permission. A preHandler, so it reads
-      // the validated query rather than the raw one.
-      preHandler: fastify.requireSupervisionToNameAnother("GET /admin/orders"),
+      // #560 — naming a colleague other than yourself in `?createdBy=` needs the
+      // supervisory permission. A preHandler, so it reads the validated query
+      // rather than the raw one. `?ownerId=` is the CUSTOMER here (F-517), and
+      // "everything this customer bought" is the ordinary support question:
+      // whoever may list orders may ask it, and the scope still decides which
+      // of that customer's orders they see.
+      preHandler: fastify.requireSupervisionToNameAnother("GET /admin/orders", {
+        freeToNameOthers: ["ownerId"],
+      }),
       schema: {
         tags: [tag],
         summary:

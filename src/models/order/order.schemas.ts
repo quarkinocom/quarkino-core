@@ -1157,6 +1157,17 @@ export const orderAdminListQuerySchema = {
   type: "object",
   properties: {
     ...orderListContract.queryProperties,
+    // On orders the owner is the CUSTOMER (F-517), and asking for one customer's
+    // orders needs no supervision: it narrows what the caller may already see.
+    ownerId: {
+      type: "string",
+      maxLength: 64,
+      description:
+        "Only orders belonging to this customer (the user id the order was placed for). Open to " +
+        "whoever may list orders, whoever the customer is: it narrows what the caller may already " +
+        "see and never widens it. Not the operator who keyed the order in; that is `createdBy`, " +
+        "which needs the supervisory permission to name anybody but yourself.",
+    },
     label: labelFilterQueryProperty,
     status: STATE_KEY,
     ...paginationQueryProperties,
