@@ -1,9 +1,11 @@
 /**
  * Broadcasts at the desk (M81 T81.17): `/admin/broadcasts`.
  *
- * One rule shapes the request schemas: `class` has no default. Whether an
- * announcement is a service message or marketing is the operator's legal
- * question (Q81.4), and a draft that was never asked it cannot exist.
+ * One rule shapes the request schemas: whether an announcement is a service
+ * message or marketing is the operator's legal question (Q81.4). The more
+ * comfortable choice is marketing, the one that asks consent and carries the
+ * way out, so it is the default (F-540); `service` is chosen on purpose, and
+ * says so with `confirmService: true`.
  */
 import {
   actorSchema,
@@ -138,7 +140,16 @@ const bodyProperties = {
     description:
       "`service`: about the service a person already uses; no consent is asked. " +
       "`marketing`: reaches only a person whose marketing consent is recorded, and carries " +
-      "the link that withdraws it. There is no default: the operator chooses.",
+      "the link that withdraws it. The default. `service` is accepted only with " +
+      "`confirmService: true` (422 otherwise) and answers to nothing but the rules of a " +
+      "transactional message: it asks no consent and carries no way out, so it is never an " +
+      "advertisement.",
+  },
+  confirmService: {
+    type: "boolean",
+    description:
+      'The operator\'s answer to "does this message sell anything?": `true` says it does ' +
+      "not, and is required whenever `class` is `service`. Not stored.",
   },
   content: contentSchema,
   scheduledAt: {
@@ -152,7 +163,7 @@ export const createBroadcastBodySchema = {
   type: "object",
   additionalProperties: false,
   properties: bodyProperties,
-  required: ["title", "channelId", "audience", "class", "content"],
+  required: ["title", "channelId", "audience", "content"],
 } as const;
 
 export const updateBroadcastBodySchema = {

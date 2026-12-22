@@ -2,7 +2,7 @@ import { expandAlias } from "./legacy-aliases.js";
 import { permissionGranted } from "./catalog.js";
 import { parseScopedCapability, resolveScopedCapabilities } from "./capability-resolver.js";
 import { withScope } from "./actions.js";
-import { isCoreCapability, type AnyCapability } from "./capabilities.js";
+import { CAPABILITIES, isCoreCapability, type AnyCapability } from "./capabilities.js";
 
 /**
  * A user's permissions, during the migration (M33 T33.2b).
@@ -74,4 +74,21 @@ export async function resolvePermissions(userId: string): Promise<string[]> {
 /** Whether this user holds a permission. The question a route asks. */
 export async function userHasPermission(userId: string, wanted: string): Promise<boolean> {
   return permissionGranted(await resolvePermissions(userId), wanted);
+}
+
+/**
+ * Does a capability set hold ANY capability that delivers this permission?
+ *
+ * The admin panel's search and bulk actions were gated by one coarse capability
+ * while the single-record routes ask for a permission (F-408): a writer who
+ * may delete one file at a time, or a reader who may list them, was refused
+ * there. Asking for the route's own permission answers both with the same
+ * fact the route reads.
+ */
+export function capabilitiesHoldPermission(
+  capabilities: Iterable<AnyCapability>,
+  permission: string,
+): boolean {
+  const held = new Set(capabilities);
+  return CAPABILITIES.some((c) => held.has(c) && expandAlias(c).includes(permission));
 }

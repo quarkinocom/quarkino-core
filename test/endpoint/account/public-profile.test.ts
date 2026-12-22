@@ -229,16 +229,17 @@ describe("GET /profiles/{handle} — the public directory read", () => {
         config: {},
       },
     });
-    const entry = await prisma.entry.create({
-      data: {
-        contentTypeId: type.id,
-        title: "A bag",
-        slug: "a-bag",
-        status: "PUBLISHED",
-        data: {},
-      },
-    });
+    // Three entries: one account holds one live review of an entry (F-376).
     for (const n of [1, 2, 3]) {
+      const entry = await prisma.entry.create({
+        data: {
+          contentTypeId: type.id,
+          title: `A bag ${n}`,
+          slug: `a-bag-${n}`,
+          status: "PUBLISHED",
+          data: {},
+        },
+      });
       await prisma.ugcPost.create({
         data: {
           kind: "REVIEW",

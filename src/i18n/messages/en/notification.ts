@@ -139,6 +139,18 @@ export const enNotification: Readonly<Record<string, string>> = {
   "notification.config.vapid_subject": "VAPID contact (mailto: or https:)",
   "notification.config.vapid_public_key": "VAPID public key",
   "notification.config.vapid_private_key": "VAPID private key",
+  "notification.config.pattern.fcm_project_id":
+    "Lowercase letters, digits and hyphens, 6 to 30 characters, starting with a letter (the project_id of the key file).",
+  "notification.config.pattern.fcm_client_email":
+    "A service account address ending in .iam.gserviceaccount.com.",
+  "notification.config.pattern.vapid_subject": "Must start with mailto: or https://.",
+  "notification.config.pattern.ippanel_from_number":
+    "A plus sign, the country code, then letters or digits, as the gateway lists the line.",
+  "notification.config.pattern.currency_code":
+    "A three-letter uppercase currency code, such as EUR.",
+  "notification.config.pattern.twilio_account_sid": "AC followed by 32 hexadecimal characters.",
+  "notification.config.pattern.e164_number":
+    "An E.164 number: a plus sign, the country code and the number, 7 to 15 digits in all.",
   "notification.inbox_group_invalid":
     'An inbox group filter is an event-key prefix such as "order" or "case".',
   "notification.inbox_item_not_found": "Notification not found.",
@@ -155,4 +167,19 @@ export const enNotification: Readonly<Record<string, string>> = {
   "notification.delivery_instance_only":
     "The delivery log is the whole instance's. Act in the instance's own organisation to read it.",
   "notification.digest.subject_many": "{count} updates from {siteName}",
+  "notification.event_mandatory_cannot_switch_off":
+    "This event is mandatory: switching it off would silence a message people must get ({event}).",
+  "notification.event_last_route_cannot_switch_off":
+    "This is the last enabled route of a mandatory event ({event}); switching it off would leave the event unreachable.",
+  "notification.route_changed_concurrently":
+    "The route was changed by someone else at the same moment. Reload it and try again.",
+  "notification.route_order_duplicate_step": "A step is listed more than once in the new order.",
+  "notification.test_event_disabled": "This event is switched off, so nothing would be sent.",
+  "notification.test_template_refused": "The template is refused for this channel: {reason}",
+  "notification.pattern_last_of_pattern_event":
+    "This event is sent as a pattern, and this is its last one: removing it would stop the message.",
+  "notification.template_audience_not_of_event":
+    "The event {event} is not sent to the {audience} audience, so a text for it would never be read.",
+  "notification.template_needs_unsubscribe":
+    "This message needs consent, so its text must carry the way out: put the variable {variable}, in double curly braces, in the body.",
 };

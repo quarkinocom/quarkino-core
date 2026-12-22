@@ -1,3 +1,4 @@
+import { requestSitemapRegeneration } from "../seo/sitemap/shards.js";
 import { randomUUID } from "node:crypto";
 import { prisma } from "../../database/prisma.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
@@ -14,6 +15,9 @@ import { getEntryForAdmin } from "./entry-admin.service.js";
 import { ancestorIdsIn, hierarchyFor, pathFor } from "./entry-hierarchy.service.js";
 import { snapshotEntry } from "./entry-version.service.js";
 import { syncEntryReferences } from "./reference.service.js";
+import { claimSharedValues, sharedFieldsOf } from "./shared-fields.js";
+import { findContentTypeById } from "../../repositories/content/content-type.repository.js";
+import { resolveFields } from "./entry-mappers.js";
 
 /**
  * Putting a soft-deleted entry back (#1103).
@@ -151,6 +155,19 @@ export async function restoreEntryForAdmin(
           select: { id: true },
         });
 
+        const restoredGroupId = sister ? randomUUID() : before.translationGroupId;
+        // The codes this piece wore are claimed again for the group it comes back in (F-403): the
+        // trash released them, and somebody may hold one now, which is a 409 and nothing restored.
+        const type = await findContentTypeById(before.contentTypeId);
+        if (type) {
+          await claimSharedValues(tx, {
+            organizationId: before.organizationId,
+            fields: sharedFieldsOf(resolveFields(type)),
+            data: (before.data ?? {}) as Record<string, unknown>,
+            translationGroupId: restoredGroupId,
+          });
+        }
+
         // The precondition is in the WRITE (idiom A, `docs/concurrency-contract.md`).
         // The re-read above is the ordinary answer to a restore that already
         // happened; this is the answer to one happening NOW — two restores that
@@ -169,7 +186,7 @@ export async function restoreEntryForAdmin(
             parentId: parent?.id ?? null,
             path: pathFor(parent?.path ?? null, id),
             depth: parent ? parent.depth + 1 : 0,
-            ...(sister ? { translationGroupId: randomUUID() } : {}),
+            ...(sister ? { translationGroupId: restoredGroupId } : {}),
           },
         });
         if (count === 0) throw new ConflictError({ messageKey: "entry.not_deleted" });
@@ -180,6 +197,8 @@ export async function restoreEntryForAdmin(
         return { before, after, detached: sister !== null };
       });
 
+      // A restored page is back in the sitemap (F-417).
+      requestSitemapRegeneration();
       const { before, after, detached } = outcome;
       await syncEntryReferences(id);
       await syncEntryAttachments(id);

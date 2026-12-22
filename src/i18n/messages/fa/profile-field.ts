@@ -9,6 +9,8 @@ export const faProfileField: Readonly<Record<string, string>> = {
     "{count} حساب هنوز به {label} پاسخ داده‌اند. به‌جای حذف، آن را بازنشسته کنید تا پاسخ‌ها بمانند.",
   "profile_field.config_invalid": "تنظیمات این فیلد باید یک شیء باشد.",
   "profile_field.config_not_supported": "فیلد «{type}» تنظیمات اضافه نمی‌پذیرد.",
+  "profile_field.pattern_invalid":
+    "الگو باید یک عبارت منظم معتبر با حداکثر ۲۰۰ نویسه باشد و فقط فیلد متن یا متن بلند آن را می‌پذیرد.",
   "profile_field.config_invalid_at": "تنظیمات این فیلد در {at} معتبر نیست.",
   "profile_field.config_presentation_key":
     "تنظیمات فیلد می‌گوید چه چیزی پرسیده می‌شود، نه اینکه چگونه دیده شود. این‌ها را بردارید: {keys}.",

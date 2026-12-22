@@ -124,7 +124,7 @@ export async function getPreviewPage(
   typeKey: string,
   slug: string,
   token: string | undefined,
-  opts: { locale?: string } = {},
+  opts: { locale?: string; at?: Date } = {},
   baseUrl = "",
   webUrl = "",
 ): Promise<ContentPage> {
@@ -140,7 +140,16 @@ export async function getPreviewPage(
   if (!type) throw new NotFoundError({ messageKey: "content.not_found" });
 
   // Throws 404 for a missing/soft-deleted entry (any status otherwise).
-  const entry = await getEntryForPreview(typeKey, slug, opts.locale, baseUrl, webUrl);
+  const entry = await getEntryForPreview(
+    typeKey,
+    slug,
+    opts.locale,
+    baseUrl,
+    webUrl,
+    null,
+    null,
+    opts.at,
+  );
   if (entry.id !== claims.entryId) {
     throw new UnauthorizedError({ messageKey: "content.preview_token_mismatch" });
   }

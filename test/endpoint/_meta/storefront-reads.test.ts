@@ -327,8 +327,12 @@ describe("a public route that reaches an organisation's rows answers per storefr
   it("keeps the account and back-office surfaces out of the population", () => {
     // The plugin does not consult the key there, so the census must not
     // either (AC5). `/me/orders` is the case: it shares a file with `/orders`.
-    const leaked = [...m.population].filter((key) =>
-      /^\w+ \/(me|admin|auth|webhooks)(\/|$)/.test(key),
+    // One declared exception (F-445): running a kept search lists entries and
+    // narrows to the shop it is run on (`ACCOUNT_READS_ON_A_STOREFRONT`).
+    const leaked = [...m.population].filter(
+      (key) =>
+        /^\w+ \/(me|admin|auth|webhooks)(\/|$)/.test(key) &&
+        key !== "GET /me/saved-searches/:id/run",
     );
     expect(leaked).toEqual([]);
     expect(m.population.has("POST /orders/lookup")).toBe(true);

@@ -87,3 +87,9 @@ verifies the guard directly, with two real overlapping transactions rather than 
 
 **Not applicable:** `list`, `ownership` and `feature-gate` (instance-wide, unflagged, no owner
 column), `pii`, `ratelimit` (admin default).
+
+## `weekdays` (#145)
+
+A slot takes `weekdays` (ISO: 1 Monday to 7 Sunday; empty is every day). A booking on another day is
+`400 checkout.delivery_slot_not_that_day`, and the day's `remaining` leaves the slot out. Test:
+`test/endpoint/admin/delivery-slot-weekdays.test.ts`.

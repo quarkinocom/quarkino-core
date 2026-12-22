@@ -255,7 +255,9 @@ async function resolveTarget(input: ShortLinkInput, publicWebUrl: string, organi
     // entry id to every operator in A, which is the disclosure this narrowing
     // exists to prevent. A supervisor linking B's content acts IN B.
     const entry = await prisma.entry.findFirst({
-      where: { id: targetEntryId, ...whereForOrg("own_org", organizationId) },
+      // …and outside the trash (F-424): a trashed page keeps its status, and
+      // is not a destination anybody may choose.
+      where: { id: targetEntryId, deletedAt: null, ...whereForOrg("own_org", organizationId) },
       select: { status: true },
     });
     if (!entry) throw new ValidationError({ targetEntryId: "short_link.target_entry_missing" });
@@ -282,11 +284,20 @@ async function resolveTarget(input: ShortLinkInput, publicWebUrl: string, organi
   }
 }
 
-function parseExpiry(value: string | Date | null | undefined): Date | null {
+function parseExpiry(
+  value: string | Date | null | undefined,
+  /** The expiry the link already has: re-sending it unchanged is not a new decision. */
+  current?: Date | null,
+): Date | null {
   if (value === undefined || value === null || value === "") return null;
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime()))
     throw new ValidationError({ expiresAt: "short_link.bad_expiry" });
+  // An end in the past is a link that never works (F-425). Refused when it is
+  // written; an expiry that merely LAPSED later is not touched by this.
+  if (date.getTime() <= Date.now() && current?.getTime() !== date.getTime()) {
+    throw new ValidationError({ expiresAt: "short_link.expiry_in_past" });
+  }
   return date;
 }
 
@@ -438,7 +449,7 @@ export async function updateShortLink(
       ? { connect: { id: target.targetEntryId } }
       : { disconnect: true };
   }
-  if (input.expiresAt !== undefined) data.expiresAt = parseExpiry(input.expiresAt);
+  if (input.expiresAt !== undefined) data.expiresAt = parseExpiry(input.expiresAt, row.expiresAt);
   if (input.enabled !== undefined) data.enabled = input.enabled;
   if (input.note !== undefined) data.note = input.note;
 
@@ -647,7 +658,19 @@ export async function shortLinkQrCode(
 
   const url = shortLinkPublicUrl(await storefrontUrlOf(link.organizationId), link.key);
   const code = qrSvgFor(url, options);
-  return { ...code, url, key: link.key, live: !inactive };
+  // Live means it answers: an entry target that is a draft or in the trash
+  // answers 404 whatever the link says (F-425).
+  let targetAnswers = true;
+  if (link.targetType === "ENTRY") {
+    const target = link.targetEntryId
+      ? await prisma.entry.findFirst({
+          where: { id: link.targetEntryId, deletedAt: null },
+          select: { status: true },
+        })
+      : null;
+    targetAnswers = target?.status === "PUBLISHED";
+  }
+  return { ...code, url, key: link.key, live: !inactive && targetAnswers };
 }
 
 /**

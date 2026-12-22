@@ -707,3 +707,24 @@ describe("POST /webhooks/chat/{channelId}/{proof} — the route's log line", () 
     expect(JSON.stringify(line)).not.toContain("the-secret-segment");
   });
 });
+
+describe("F-546 — an update nobody is composed to take", () => {
+  it("🔴 F-546: it is UNHANDLED with the reason, not HANDLED", async () => {
+    const channel = await bot("telegram");
+    expect(
+      (await app.inject(delivery("telegram", channel, UPDATES.text("telegram", 31, 5001, "hi"))))
+        .statusCode,
+    ).toBe(200);
+    // The instance without the module that carries the chat's handler.
+    const WITHOUT = composeUnits(selectModules(["wallet", "payments", "chat_bots"]).units);
+    await runInComposition(WITHOUT, () =>
+      processChatTurnJob({ channelId: channel.id, chatId: "5001" }),
+    );
+    expect((await rows())[0]).toMatchObject({
+      status: "UNHANDLED",
+      attempts: 1,
+      reason: "no handler is composed for this messenger",
+    });
+    expect(greeter.turns).toEqual([]);
+  });
+});

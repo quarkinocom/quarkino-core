@@ -102,3 +102,34 @@ export const metadataResponses = {
   403: errorRef,
   404: errorRef,
 } as const;
+
+/** One list a choice field may take its options from (#146): what `config.optionsFrom` names. */
+export const optionSourceListSchema = {
+  type: "object",
+  required: ["items"],
+  additionalProperties: false,
+  properties: {
+    items: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["key", "labelKey", "description", "since"],
+        additionalProperties: false,
+        properties: {
+          key: {
+            type: "string",
+            description: "The value `config.optionsFrom` takes, as `commerce.order.lineKind`.",
+          },
+          labelKey: {
+            type: ["string", "null"],
+            description:
+              "The catalogue key of the list's name; null for a list that declares none, " +
+              "where `description` is the only text.",
+          },
+          description: { type: "string" },
+          since: { type: "string" },
+        },
+      },
+    },
+  },
+} as const;

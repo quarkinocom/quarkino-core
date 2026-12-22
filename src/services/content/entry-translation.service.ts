@@ -23,13 +23,13 @@ import { toEntryDTO } from "./entry-mappers.js";
 import { recordAudit, AuditAction } from "../audit/audit.service.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
 import type { EntryDTO } from "../../models/content/content-entry.types.js";
-import { inheritSharedValues, sharedFieldsOf } from "./shared-fields.js";
+import { inheritSharedValues, moveClaims, sharedFieldsOf } from "./shared-fields.js";
 import { resolveFields } from "./entry-mappers.js";
 import { findContentTypeById } from "../../repositories/content/content-type.repository.js";
 import { resolveAdminActors } from "../actor/actor.js";
 import { machineFieldsWithStaleness } from "./machine-origin.service.js";
 import { withheldFieldsForActor } from "./entry-field-access.js";
-import { isUniqueViolation } from "../../database/unique-violation.js";
+import { isUniqueViolation, isUniqueViolationOn } from "../../database/unique-violation.js";
 
 /**
  * Entry translation management (M28 T28.4). An entry's sisters are the same
@@ -95,6 +95,9 @@ async function requireEntry(id: string, access: AdminAccess) {
   if (!entry) throw new NotFoundError({ messageKey: "entry.not_found" });
   return entry;
 }
+
+/** The index that holds one live entry per translation group and language (F-402). */
+const GROUP_LOCALE_INDEX = "entries_translation_group_locale_live";
 
 /**
  * Create a translation of `sourceId` in `locale`, joining its sisterhood group
@@ -175,6 +178,12 @@ export async function createTranslation(
     await recordTranslationCreated(source, created.id, input.locale, mode, actorId);
     return getEntryForAdmin(created.id, access);
   } catch (error) {
+    if (isUniqueViolationOn(error, GROUP_LOCALE_INDEX)) {
+      throw new ConflictError({
+        messageKey: "entry.translation_locale_exists",
+        params: { locale: input.locale },
+      });
+    }
     if (isUniqueViolation(error)) {
       throw new ConflictError({ messageKey: "entry.slug_exists" });
     }
@@ -244,10 +253,30 @@ export async function linkAsSisters(
     });
   }
 
-  await prisma.entry.updateMany({
-    where: { translationGroupId: b.translationGroupId },
-    data: { translationGroupId: a.translationGroupId },
-  });
+  try {
+    await prisma.$transaction(async (tx) => {
+      await tx.entry.updateMany({
+        where: { translationGroupId: b.translationGroupId },
+        data: { translationGroupId: a.translationGroupId },
+      });
+      // The codes the entries of the group that went had claimed are the merged group's now, so
+      // their next save finds them held (F-401).
+      await moveClaims(tx, {
+        organizationId: b.organizationId,
+        fromGroupId: b.translationGroupId,
+        toGroupId: a.translationGroupId,
+      });
+    });
+  } catch (error) {
+    // Two links, or a link and a new sister, that met in one language at once (F-402).
+    if (isUniqueViolationOn(error, GROUP_LOCALE_INDEX)) {
+      throw new ConflictError({
+        messageKey: "entry.translation_locale_exists",
+        params: { locale: b.locale },
+      });
+    }
+    throw error;
+  }
   // Every page of both groups lists its languages, and each has gained the
   // other group's (#1311).
   for (const sister of [...aSisters, ...bSisters]) await bustContentPagesForEntry(sister.id);
@@ -274,7 +303,20 @@ export async function unlinkTranslation(
   const entry = await requireEntry(id, access);
   const newGroupId = randomUUID();
   const sisters = await findSisters(entry.translationGroupId);
-  await prisma.entry.update({ where: { id }, data: { translationGroupId: newGroupId } });
+  await prisma.$transaction(async (tx) => {
+    await tx.entry.update({ where: { id }, data: { translationGroupId: newGroupId } });
+    // When nobody else of the group is live, the codes it claimed go with the entry. Otherwise the
+    // sisters keep them: the entry is another thing now, and its next save claims a code of its
+    // own, refused if it is still the sisters' (F-401).
+    const others = sisters.filter((sister) => sister.id !== id).length;
+    if (others === 0) {
+      await moveClaims(tx, {
+        organizationId: entry.organizationId,
+        fromGroupId: entry.translationGroupId,
+        toGroupId: newGroupId,
+      });
+    }
+  });
   // The entry's page loses its sisters' languages, and each of theirs loses
   // this one (#1311). `sisters` was read before the write, and holds the entry.
   for (const sister of sisters) await bustContentPagesForEntry(sister.id);

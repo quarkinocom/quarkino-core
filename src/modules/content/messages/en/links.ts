@@ -83,6 +83,7 @@ export const enLinks: Readonly<Record<string, string>> = {
   "short_link.target_ambiguous":
     "Send one target or say which kind you mean — an entry and a URL together is two answers.",
   "short_link.target_entry_missing": "That content does not exist.",
+  "short_link.expiry_in_past": "The end of a short link has to be in the future.",
   "short_link.bad_expiry": "That is not a valid expiry date.",
   // 🔒 Printed material outlives the link (M65 T65.4). Each refusal names WHICH
   // state it is, because the two need different decisions: a paused campaign is
@@ -95,5 +96,14 @@ export const enLinks: Readonly<Record<string, string>> = {
     "This short link has expired, so a code for it would point at a page that does not answer. " +
     "Extend the expiry, or ask again with \u201cinclude inactive\u201d if you are reprinting " +
     "something that already carries this code.",
+  "redirect.path_taken_by_rule":
+    "A redirect written by hand already starts at {path}, so the page cannot move there. " +
+    "Delete or change that redirect first.",
   "link_check.not_found": "That link check does not exist.",
+  "link_check.coverage":
+    "Entry bodies only. Menus, layout blocks, taxonomy descriptions and settings are not checked. " +
+    "Links to this instance's configured storefront address are reported as internal and not " +
+    "fetched; an instance serving more than one storefront sees only the configured one as its own.",
+  "link_check.stalled":
+    "The check stopped before it finished (its worker went away) and was closed by the sweep.",
 };

@@ -67,6 +67,9 @@ const realSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(reso
  * job that never runs leaves evidence of having been asked for.
  */
 export async function startLinkCheck(context: LinkCheckContext): Promise<{ id: string }> {
+  // A run whose worker went away would otherwise stay RUNNING for ever (F-405);
+  // asking for a new one is the natural moment to close what stopped.
+  await sweepStaleLinkChecks();
   const run = await prisma.linkCheckRun.create({
     data: {
       organizationId: context.organizationId,
@@ -86,6 +89,27 @@ export async function startLinkCheck(context: LinkCheckContext): Promise<{ id: s
 
   await scheduleLinkCheck(run.id);
   return run;
+}
+
+/** How long a run may stay RUNNING before the sweep calls it stalled (F-405). */
+export const STALE_RUN_AFTER_MS = 2 * 60 * 60 * 1000;
+
+/**
+ * Close the runs whose worker stopped (F-405).
+ *
+ * A worker that is killed mid-run leaves the row `RUNNING`, and the claim in
+ * `checkOneRun` (PENDING only) means nothing would ever pick it up again, so
+ * the operator's screen would show a check in progress for ever. A run past the
+ * limit is marked FAILED with a reason and logged; the operator asks again.
+ */
+export async function sweepStaleLinkChecks(now: Date = new Date()): Promise<number> {
+  const cutoff = new Date(now.getTime() - STALE_RUN_AFTER_MS);
+  const closed = await prisma.linkCheckRun.updateMany({
+    where: { status: "RUNNING", startedAt: { lt: cutoff } },
+    data: { status: "FAILED", finishedAt: now, failureReason: "link_check.stalled" },
+  });
+  if (closed.count > 0) logger.warn({ count: closed.count }, "link check runs closed as stalled");
+  return closed.count;
 }
 
 /**

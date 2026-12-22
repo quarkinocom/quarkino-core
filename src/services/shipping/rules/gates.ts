@@ -137,7 +137,7 @@ shippingRule({
   type: "category_allow",
   kind: "gate",
   fields: ruleFields("category_allow", [
-    { key: "collections", type: "string_list", required: true },
+    { key: "collections", type: "string_list", required: true, list: "entries" },
   ]),
   validate: (c) => (readStringArray(c, "collections") ? null : requiredInConfig("collections")),
   evaluate: (config, ctx) => {
@@ -151,7 +151,7 @@ shippingRule({
   type: "category_deny",
   kind: "gate",
   fields: ruleFields("category_deny", [
-    { key: "collections", type: "string_list", required: true },
+    { key: "collections", type: "string_list", required: true, list: "entries" },
   ]),
   validate: (c) => (readStringArray(c, "collections") ? null : requiredInConfig("collections")),
   evaluate: (config, ctx) => {
@@ -164,7 +164,9 @@ shippingRule({
 shippingRule({
   type: "product_kind",
   kind: "gate",
-  fields: ruleFields("product_kind", [{ key: "kinds", type: "string_list", required: true }]),
+  fields: ruleFields("product_kind", [
+    { key: "kinds", type: "string_list", required: true, list: "productKinds" },
+  ]),
   validate: (c) => (readStringArray(c, "kinds") ? null : requiredInConfig("kinds")),
   evaluate: (config, ctx) => {
     const kinds = readStringArray(config, "kinds")?.map((s) => s.toUpperCase()) ?? [];

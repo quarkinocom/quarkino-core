@@ -52,6 +52,22 @@ const renditionSetSchema = {
     properties: {
       width: { type: "integer", minimum: 1, maximum: 8000 },
       height: { type: "integer", minimum: 1, maximum: 8000 },
+      fit: {
+        type: "string",
+        enum: ["cover", "contain"],
+        description:
+          "How a width AND a height fill the box. `cover` (the default, and what a rendition with " +
+          "a height has always done) fills it and crops the overflow around the asset's focal " +
+          "point; `contain` fits the whole image inside it, aspect kept, nothing cropped or " +
+          "padded, so one side may be shorter than the box. With no height the two are the same.",
+      },
+      format: {
+        type: "string",
+        enum: ["webp", "avif", "jpeg", "png"],
+        description:
+          "The encoding. `webp` is the default, and what every rendition was before this was " +
+          "settable. Not allowed with `fromVideoAtSec`.",
+      },
       fromVideoAtSec: { type: "integer", minimum: 0, maximum: 3600 },
     },
   },

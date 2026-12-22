@@ -71,7 +71,8 @@ export async function markFeedRead(
 ): Promise<{ unreadCount: number }> {
   await markNotificationsRead(userId, ids);
   // M81 T81.5: the person's other devices drop their badge. After the write.
-  await publishNotificationsRead(userId, ids);
+  // Nothing was chosen, nothing changed: there is nothing to tell them (F-553).
+  if (ids === undefined || ids.length > 0) await publishNotificationsRead(userId, ids);
   return { unreadCount: await countUnreadNotifications(userId) };
 }
 

@@ -192,6 +192,7 @@ export async function getPublicCollection(
     // `?locale=` can only ever produce the default (M27 T27.2).
     await resolveRequestLocale(request),
     storefrontReadScope(request),
+    request.server.config.PUBLIC_APP_URL,
   );
   return reply.code(200).send({ collection, items, ...pageMeta(total, page) });
 }

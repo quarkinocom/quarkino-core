@@ -29,6 +29,14 @@ export const SITEMAP_INDEX_ROUTE = "/sitemap.xml";
 /** One shard's route, relative to the prefix. */
 export const SITEMAP_SHARD_ROUTE = "/sitemap-:locale-:index.xml";
 
+/** The human-readable sitemap's route, relative to the prefix. */
+export const SITEMAP_HTML_ROUTE = "/sitemap.html";
+
+/** The public path of the plain page, where it is SERVED (F-622). */
+export function sitemapHtmlPath(): string {
+  return `${SITEMAP_ROUTE_PREFIX}${SITEMAP_HTML_ROUTE}`;
+}
+
 /** The public path of the sitemap index, as a crawler must ask for it. */
 export function sitemapIndexPath(): string {
   return `${SITEMAP_ROUTE_PREFIX}${SITEMAP_INDEX_ROUTE}`;

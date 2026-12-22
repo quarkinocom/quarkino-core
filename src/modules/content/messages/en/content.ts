@@ -136,6 +136,10 @@ export const enContent: Readonly<Record<string, string>> = {
   "entry.unpublish_after_publish": "unpublishAt must be after publishAt.",
   "entry.seo_fields_invalid": "Some SEO fields need your attention.",
   "entry.schedule_invalid_datetime": "{label} must be a valid ISO date-time.",
+  "entry.schedule_template":
+    "This is a template and can never be published, so it cannot be scheduled.",
+  "entry.schedule_already_published":
+    "This entry is already published; schedule its unpublishing instead.",
   "entry.schedule_must_be_future": "{label} must be in the future.",
   "entry.translation_source_not_found": "The source entry to translate was not found.",
   "entry.translation_locale_exists": 'A "{locale}" translation already exists in this group.',
@@ -162,6 +166,7 @@ export const enContent: Readonly<Record<string, string>> = {
   "album.link_invalid": "This download link is invalid.",
   "album.link_expired": "This download link has expired.",
   "album.link_used": "This download link has already been used.",
+  "album.link_revoked": "This download link has been withdrawn.",
   "album.link_network_bound": "This download link is bound to a different network.",
   "album.signin_required": "Sign in to download this file.",
   // ── reference integrity ────────────────────────────────────────────────

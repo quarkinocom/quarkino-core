@@ -8,6 +8,7 @@ import {
   createEntry,
   findEntryInOrganization,
   findSisterInLocale,
+  findSisters,
   listEntries,
   listUrlEncodesForType,
   publishEntry,
@@ -55,13 +56,15 @@ import {
   resolveInheritanceBreakdown,
   type InheritContext,
 } from "./content-inherit.service.js";
-import { bustContentPagesForEntry } from "./content-page.service.js";
+import { bustContentPagesForEntry, bustPageDependency } from "./content-page.service.js";
 import { alertIfMissingDefaultLocale } from "./content-i18n-alert.service.js";
 import { snapshotEntry } from "./entry-version.service.js";
 import { findVersionById } from "../../repositories/content/entry-version.repository.js";
 import { readContentTypeConfig } from "../../models/content/content-relations.config.js";
 import { pinningEnabledFor } from "./entry-pin.service.js";
 import { reparentChildrenToGrandparent } from "./entry-hierarchy.service.js";
+import { bustRedirects } from "../../lib/cache/redirect-cache.js";
+import { bustSubtreePages } from "./entry-move.service.js";
 import {
   BadRequestError,
   ConflictError,
@@ -90,15 +93,16 @@ import {
 } from "./machine-origin.service.js";
 import {
   claimSharedValues,
+  releaseGroupClaims,
   mirrorSharedValues,
   releaseStaleClaims,
   sharedFieldsOf,
   type SharedFieldSpec,
 } from "./shared-fields.js";
 import { resolveSlugTransliteration, slugify } from "./entry-slug.js";
-import { isUniqueViolation } from "../../database/unique-violation.js";
+import { isUniqueViolation, isUniqueViolationOn } from "../../database/unique-violation.js";
 import { listDateContext } from "../settings/report-settings.js";
-import { localeOrDefault } from "../i18n/locale-settings.js";
+import { assertEnabledLocale, localeOrDefault } from "../i18n/locale-settings.js";
 
 /**
  * The validation context, bound to the acting organisation (M33 T33.5b).
@@ -402,6 +406,8 @@ export async function createEntryForAdmin(
   if (generatedCode !== null) dataRecord.reference = generatedCode;
   const slug = slugify(body.slug, await resolveSlugTransliteration());
   const locale = await localeOrDefault(body.locale);
+  // A language this instance has not enabled is refused, as a translation's is (F-383).
+  await assertEnabledLocale(locale, "locale");
   // Optionally create this entry directly into an existing entry's sisterhood
   // group (link-at-creation, D4): same content type, and no sister already in
   // this locale.
@@ -453,6 +459,13 @@ export async function createEntryForAdmin(
     await bustContentPagesForEntry(created.id);
     return getEntryForAdmin(created.id, access, await fieldAccessForActor(authorId));
   } catch (error) {
+    // A sister of this language joined the group between the check and the write (F-402).
+    if (isUniqueViolationOn(error, "entries_translation_group_locale_live")) {
+      throw new ConflictError({
+        messageKey: "entry.translation_locale_exists",
+        params: { locale },
+      });
+    }
     if (isUniqueViolation(error)) {
       throw new ConflictError({ messageKey: "entry.slug_exists" });
     }
@@ -604,6 +617,10 @@ export async function updateEntryForAdmin(
     }
     await snapshotEntry(updated, "SAVE", actorId);
     await bustContentPagesForEntry(updated.id);
+    // A renamed ancestor changes the trail and the address of every page below it (F-379).
+    if (updated.slug !== existing.slug || updated.title !== existing.title) {
+      await bustSubtreePages(updated.id);
+    }
     return getEntryForAdmin(updated.id, access, await fieldAccessForActor(actorId));
   } catch (error) {
     if (isUniqueViolation(error)) {
@@ -733,6 +750,19 @@ export async function setEntryScheduleForAdmin(
     return date;
   };
 
+  // A schedule that publishes has to be able to fire (F-390): a live entry has nothing to
+  // publish, and a template can never go live.
+  if (input.publishAt !== undefined && input.publishAt !== null) {
+    if (existing.isTemplate) {
+      throw new ValidationError(
+        { publishAt: "entry.schedule_template" },
+        { messageKey: "entry.template_cannot_publish" },
+      );
+    }
+    if (existing.status === "PUBLISHED") {
+      throw new ConflictError({ messageKey: "entry.schedule_already_published" });
+    }
+  }
   const scheduledPublishAt = parse(input.publishAt, "publishAt");
   const scheduledUnpublishAt = parse(input.unpublishAt, "unpublishAt");
   const effPublish =
@@ -878,30 +908,45 @@ export async function purgeDeletedEntry(id: string, access: AdminAccess): Promis
   await purgeDeletedEntryRow(id);
 }
 
-/** The refusals of a delete, without the write (see {@link checkPublishEntry}). */
-export async function checkDeleteEntry(id: string, access: AdminAccess): Promise<void> {
+/**
+ * The refusals of a delete, without the write (see {@link checkPublishEntry}).
+ * Returns the entry, which the delete reads its group from (F-403).
+ */
+export async function checkDeleteEntry(id: string, access: AdminAccess) {
   const existing = await findEntryInOrganization(id, { ...access, includeDeleted: true });
   if (!existing) {
     throw new NotFoundError({ messageKey: "entry.not_found" });
   }
   await assertNoIncomingReferences(id);
+  return existing;
 }
 
 export async function deleteEntryForAdmin(
   id: string,
   access: AdminAccess,
 ): Promise<DeleteEntryResult> {
-  await checkDeleteEntry(id, access);
+  const existing = await checkDeleteEntry(id, access);
   // D44.2 — the children are LIFTED to the grandparent before the row goes.
   // Not a cascade (one confirm would destroy an invisible amount of work) and
   // not a refusal (an operator with a deep tree could then delete nothing).
   // A root's children become roots. The count comes back so the response and
   // the audit row can say how many nodes moved — an operator who did not
   // expect to restructure the tree finds out here rather than from the site.
-  const { reparented } = await reparentChildrenToGrandparent(id);
+  const { reparented, redirects, affectedIds } = await reparentChildrenToGrandparent(id);
+  if (redirects) await bustRedirects();
+  // Every page that was below it now has a trail without it (F-385).
+  for (const below of affectedIds ?? []) await bustPageDependency("entry", below);
   // Bust while the outgoing edges still exist, so the targets' pages refresh.
   await bustContentPagesForEntry(id);
   await softDeleteEntry(id);
+  // The last live entry of a group no longer wears the codes it claimed: its trash does not
+  // hold them, and a new product may use them (F-403). Restoring claims them again.
+  if ((await findSisters(existing.translationGroupId)).length === 0) {
+    await releaseGroupClaims(prisma, {
+      organizationId: existing.organizationId,
+      translationGroupId: existing.translationGroupId,
+    });
+  }
   // And again once the row is gone (F-185): a reader arriving between the bust
   // above and this delete re-caches the page, and nothing else would clear it
   // before the TTL. The first bust is still needed, for the edges the removal

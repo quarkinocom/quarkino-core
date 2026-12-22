@@ -69,9 +69,9 @@ Generated from the manifests by `npm run gen:modules`; the gate fails when it is
 | `wallet`     | —                               | 1        | 5            | 0       | 3         |
 | `payments`   | `wallet`                        | 1        | 6            | 0       | 0         |
 | `commerce`   | `content`, `wallet`, `payments` | 5        | 35           | 6       | 10        |
-| `engagement` | `content`                       | 6        | 17           | 0       | 0         |
+| `engagement` | `content`                       | 6        | 19           | 0       | 0         |
 | `chat_bots`  | `payments`                      | 1        | 2            | 1       | 0         |
-| **all**      |                                 | 37       | 175          | 28      | 27        |
+| **all**      |                                 | 37       | 177          | 28      | 27        |
 
 Every route group, worker, schedule and feature, per unit: [the inventory](modules-inventory.md).
 

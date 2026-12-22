@@ -5,12 +5,11 @@ import { findEntryInOrganization } from "../../repositories/content/entry.reposi
 import type { AdminAccess } from "../authz/admin-access.js";
 import {
   defaultHierarchyConfig,
-  readContentTypeConfig,
   type HierarchyTypeConfig,
 } from "../../models/content/content-relations.config.js";
 import { BadRequestError, NotFoundError } from "../../utils/app-error.js";
+import { ancestorIdsIn, hierarchyConfigFor, composedPath } from "../seo/composed-address.js";
 import { recordPathMoves } from "../seo/entry-redirect.service.js";
-import { normalisePath } from "../seo/url-path.js";
 
 /**
  * The parent edge, its integrity guards, and the materialised path they
@@ -41,15 +40,9 @@ export function pathFor(parentPath: string | null, id: string): string {
   return `${parentPath ?? "/"}${id}/`;
 }
 
-/** The ancestor ids in a path, root first, EXCLUDING the row's own id. */
-export function ancestorIdsIn(path: string, selfId: string): string[] {
-  return path.split("/").filter((segment) => segment && segment !== selfId);
-}
-
-/** The hierarchy settings for a content type, defaulting to flat. */
-export function hierarchyConfigFor(config: unknown): HierarchyTypeConfig {
-  return readContentTypeConfig(config).hierarchy ?? defaultHierarchyConfig();
-}
+// Defined in `composed-address.ts`, a leaf the sitemap can import without
+// pulling the entry repository back in (a runtime cycle otherwise).
+export { ancestorIdsIn, hierarchyConfigFor, composedPath };
 
 /** The hierarchy settings for a content type, by id. */
 export async function hierarchyFor(contentTypeId: string): Promise<HierarchyTypeConfig> {
@@ -174,17 +167,6 @@ export interface MoveResult {
   depth: number;
   /** Redirects written for descendants whose composed URL changed (T44.5b AC4). */
   redirects: number;
-}
-
-/**
- * The public URL of an entry whose type composes from the chain (T44.5b).
- *
- * `/hub/section/piece` — every published ancestor's slug, then the entry's own.
- * A type that does NOT opt in keeps `/{slug}`, which is what
- * `entry-redirect.service.ts` and the sitemap already agree on.
- */
-export function composedPath(ancestorSlugs: readonly string[], slug: string): string {
-  return normalisePath(`/${[...ancestorSlugs, slug].join("/")}`) ?? `/${slug}`;
 }
 
 interface PathRow {
@@ -373,6 +355,10 @@ export interface ReparentResult {
   reparented: number;
   /** How many rows below them had their path rewritten. */
   pathsRewritten: number;
+  /** The redirects written for the addresses the lift changed (F-385). */
+  redirects?: number;
+  /** Every live row that was below the node, so the caller can refresh their pages (F-385). */
+  affectedIds?: string[];
 }
 
 /**
@@ -406,11 +392,20 @@ export async function reparentChildrenToGrandparent(entryId: string): Promise<Re
     // root's children therefore become roots at depth 0 rather than sitting at
     // depth 1 under nothing.
     const childDepth = node.depth;
+    const config = await hierarchyFor(node.contentTypeId);
 
     let pathsRewritten = 0;
+    const moves: { from: string; to: string }[] = [];
+    const affected = await tx.entry.findMany({
+      where: { path: { startsWith: node.path }, id: { not: node.id }, deletedAt: null },
+      select: { id: true },
+    });
     for (const child of children) {
       const newPath = `${grandparentPath}${child.id}/`;
       const shift = childDepth - child.depth;
+      // Worked out BEFORE the paths change, as a move does: the address the child's subtree is
+      // leaving no longer carries the deleted node's name, and a link to it must still land (F-385).
+      if (config.composedUrls) moves.push(...(await composedMovesFor(tx, child.path, newPath)));
       await tx.entry.update({
         where: { id: child.id },
         data: { parentId: node.parentId, path: newPath, depth: childDepth },
@@ -425,7 +420,13 @@ export async function reparentChildrenToGrandparent(entryId: string): Promise<Re
         WHERE path LIKE ${`${child.path}%`} AND id <> ${child.id} AND deleted_at IS NULL
       `);
     }
-    return { reparented: children.length, pathsRewritten };
+    const redirects = moves.length > 0 ? await recordPathMoves(tx, moves) : 0;
+    return {
+      reparented: children.length,
+      pathsRewritten,
+      redirects,
+      affectedIds: affected.map((row) => row.id),
+    };
   });
 }
 

@@ -170,7 +170,7 @@ const NO_FILTERS: Readonly<Record<string, string>> = {
     "sortable columns of somebody's own notifications. The two questions a person asks of that " +
     "table, unread-only and by group, ARE declared \u2014 on `inboxQuerySchema`, at the inbox " +
     "route, which is the surface built to ask them. This one is the dashboard's summary strip.",
-  "account/me-dashboard.routes.ts \u2192 /saved-articles":
+  "account/me-saved-articles.routes.ts \u2192 /saved-articles":
     "one person's own bookmarks (M22 T22.5), newest saved first. The order is the only one that " +
     "means anything \u2014 a reading list sorted by title is a different product \u2014 and a " +
     "contract would publish sortable columns of a join table whose rows are `entryId` and " +

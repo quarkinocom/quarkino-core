@@ -1,3 +1,5 @@
+import type { ChannelConfigField } from "../../notifications/providers/types.js";
+
 /**
  * The carrier provider seam (M29 T29.23) — the ONE place a third-party shipping
  * integration would plug in, in the notification-provider registry's handwriting.
@@ -102,6 +104,25 @@ export interface ShippingCredentialField {
   required: boolean;
 }
 
+/**
+ * One non-secret setting of a carrier provider, declared the way a notification
+ * provider declares a config field (#135, #145): the panel draws a form from it
+ * rather than offering typed key/value rows, and a save is checked against it.
+ * Credentials stay in `credentialFields`; nothing declared here is a secret.
+ */
+export type ShippingSettingField = Pick<
+  ChannelConfigField,
+  | "name"
+  | "labelKey"
+  | "type"
+  | "required"
+  | "pattern"
+  | "patternMessageKey"
+  | "min"
+  | "max"
+  | "options"
+>;
+
 export interface ShippingProvider {
   readonly key: string;
   /**
@@ -115,6 +136,13 @@ export interface ShippingProvider {
    * answers `null`.
    */
   readonly credentialFields?: readonly ShippingCredentialField[];
+  /**
+   * The settings a carrier of this provider takes (`ShippingCarrier.settings`).
+   * An empty list says it takes none (`manual`); leaving it out says nothing,
+   * and the admin API answers `null`, with the settings an open object. Once
+   * declared, a save is checked against it: a key it does not name is refused.
+   */
+  readonly configFields?: readonly ShippingSettingField[];
   quote(carrier: ResolvedCarrier, request: CarrierQuoteRequest): Promise<CarrierQuote[]>;
   createShipment(
     carrier: ResolvedCarrier,

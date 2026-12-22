@@ -12,6 +12,10 @@ enum ChatBotUpdateStatus {
   FAILED
   /// Nothing could be done with it and nothing will be: a payment notice that names no open transaction. Kept for an operator.
   KEPT
+  /// Nothing is composed to handle it: the messenger's update was received by nobody. Not a failure, and not a success.
+  UNHANDLED
+  /// An operator looked at a FAILED or KEPT update and closed it. It stays on the row for the audit.
+  SETTLED
 
   @@map("chat_bots_update_status")
 }

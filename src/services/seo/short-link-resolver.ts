@@ -1,5 +1,6 @@
 import { prisma } from "../../database/prisma.js";
 import { logger } from "../../lib/logger.js";
+import { encodeUrlNonAscii } from "../../utils/http-encoding.js";
 import { entryPublicPath } from "./entry-redirect.service.js";
 import {
   appendUtmParams,
@@ -89,7 +90,7 @@ export async function resolveShortLink(
       expiresAt: true,
       targetType: true,
       targetUrl: true,
-      targetEntry: { select: { slug: true, seo: true, status: true } },
+      targetEntry: { select: { slug: true, seo: true, status: true, deletedAt: true } },
     },
   });
 
@@ -107,14 +108,19 @@ export async function resolveShortLink(
   // parameter, in which case its value stands.
   const utm = readUtmParams(query);
   countClick(link.id, normaliseCampaign(utm.utm_campaign));
-  return { target: appendUtmParams(target, utm), statusCode: SHORT_LINK_STATUS };
+  // Percent-encoded where a header cannot carry the raw characters (F-411): a
+  // link to a Persian slug is a 302, not an error from Node.
+  return {
+    target: encodeUrlNonAscii(appendUtmParams(target, utm)),
+    statusCode: SHORT_LINK_STATUS,
+  };
 }
 
 /** Where the link points, resolved fresh so a renamed entry still works. */
 function destinationOf(link: {
   targetType: string;
   targetUrl: string | null;
-  targetEntry: { slug: string; seo: unknown; status: string } | null;
+  targetEntry: { slug: string; seo: unknown; status: string; deletedAt: Date | null } | null;
 }): string | null {
   if (link.targetType === "URL") return link.targetUrl;
   // The entry was deleted (the foreign key is SET NULL), or is no longer
@@ -127,7 +133,12 @@ function destinationOf(link: {
   // `null` as an unknown key, so the key tells a guesser nothing while the
   // entry is a draft. Letting a non-PUBLISHED entry through turns that into a
   // short, enumerable key on unpublished content — `short-links.test.ts` pins it.
-  if (!link.targetEntry || link.targetEntry.status !== "PUBLISHED") return null;
+  //
+  // …and not in the trash (F-424): trashing keeps the status, so a trashed page
+  // went on resolving.
+  if (!link.targetEntry || link.targetEntry.status !== "PUBLISHED" || link.targetEntry.deletedAt) {
+    return null;
+  }
   return entryPublicPath({
     slug: link.targetEntry.slug,
     seo: link.targetEntry.seo as never,

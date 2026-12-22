@@ -61,3 +61,9 @@ fields must read `details.fields` in both cases, and only the 422 carries the do
 **Not applicable:** `conflict` (no unique key on a slot — two identical bands are a legitimate pair of
 capacity pools), `list`, `ownership`, `feature-gate` (instance-wide, unflagged), `pii`, `ratelimit`
 (admin default).
+
+## `weekdays` (#145)
+
+A slot takes `weekdays` (ISO: 1 Monday to 7 Sunday; empty is every day). A booking on another day is
+`400 checkout.delivery_slot_not_that_day`, and the day's `remaining` leaves the slot out. Test:
+`test/endpoint/admin/delivery-slot-weekdays.test.ts`.

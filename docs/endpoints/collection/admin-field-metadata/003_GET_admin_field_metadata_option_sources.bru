@@ -1,0 +1,20 @@
+meta {
+  name: The lists a choice field may take its options from
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/admin/field-metadata/option-sources
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/field-metadata/option-sources
+  Tier: authenticated-read · Auth: admin
+}

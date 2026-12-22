@@ -229,6 +229,10 @@ model FormSubmission {
   ipAddress String? @map("ip_address")
   userAgent String? @map("user_agent")
 
+  /// The language the submitter wrote in (the request's locale at submit time),
+  /// so a reply is mailed in it (F-448). Null on rows from before the column.
+  locale String?
+
   createdAt DateTime @default(now()) @map("created_at")
 
   replies FormSubmissionReply[]

@@ -454,9 +454,14 @@ describe("GET /content/{typeKey}/{slug}/reviews — the list, and the aggregate 
   });
 
   it("S3 200 🔴 — a held, a rejected and a private review reach neither the list NOR the aggregate (AC1)", async () => {
+    // Four authors: one account holds one live review of an entry (F-376).
     const author = await asUser(app);
     const { typeKey, slug, entry } = await ugcEntry(SCALE_TEN);
-    await seedReview(entry.id, { bodySource: "approved-one", rating: 6, userId: author.id });
+    await seedReview(entry.id, {
+      bodySource: "approved-one",
+      rating: 6,
+      userId: (await asUser(app)).id,
+    });
     await seedReview(entry.id, {
       bodySource: "held-one",
       rating: 10,
@@ -467,13 +472,13 @@ describe("GET /content/{typeKey}/{slug}/reviews — the list, and the aggregate 
       bodySource: "rejected-one",
       rating: 10,
       status: "REJECTED",
-      userId: author.id,
+      userId: (await asUser(app)).id,
     });
     await seedReview(entry.id, {
       bodySource: "private-one",
       rating: 10,
       isPrivate: true,
-      userId: author.id,
+      userId: (await asUser(app)).id,
     });
 
     const res = await read(typeKey, slug);
@@ -495,7 +500,8 @@ describe("GET /content/{typeKey}/{slug}/reviews — the list, and the aggregate 
       url: "/me/ugc/",
       headers: { cookie: author.cookie },
     });
-    expect(mine.json().items).toHaveLength(4);
+    // The author of the held review still sees it among their own.
+    expect(mine.json().items).toHaveLength(1);
   });
 
   it("S4 400 — the query bounds are the schema's, and each names its field", async () => {

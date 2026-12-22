@@ -12,7 +12,7 @@ import sharp, { type Sharp } from "sharp";
 import { MediaTooLargeError, UnsupportedMediaError } from "../../utils/app-error.js";
 import { sha256Hex, variantKey } from "../../lib/storage/keys.js";
 import type { MediaStorage } from "../../lib/storage/media-storage.js";
-import type { RenditionSet, RenditionSpec } from "./upload-policy.js";
+import type { RenditionFormat, RenditionSet, RenditionSpec } from "./upload-policy.js";
 
 /** Image types we accept for upload. SVG is intentionally excluded (script risk). */
 const ALLOWED_IMAGE_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -47,7 +47,19 @@ export interface ImageVariant {
   url: string;
   width: number;
   height: number;
+  /** The encoding (#145). Absent on a variant made before it was settable: webp. */
+  format?: RenditionFormat;
 }
+
+/** The file extension a format is stored under, and the quality it is encoded at. */
+const EXTENSION: Record<RenditionFormat, string> = {
+  webp: "webp",
+  avif: "avif",
+  jpeg: "jpg",
+  png: "png",
+};
+const AVIF_QUALITY = 55;
+const JPEG_QUALITY = 82;
 
 export interface ProcessedImage {
   /** Content-addressed key of the stored original. */
@@ -90,6 +102,8 @@ export async function processImage(
      * variant keys stay derived from the checksum the row already carries.
      */
     stored?: { storageKey: string; checksum: string };
+    /** Whose cuts these are (F-413): the organisation and the policy that made them. */
+    scope?: { organizationId: string; policyId: string | null };
   },
   storage: MediaStorage,
 ): Promise<ProcessedImage> {
@@ -161,6 +175,7 @@ export async function processImage(
         { width: meta.width, height: meta.height },
         spec,
         input.focal,
+        input.scope,
       );
       variants[name] = variant;
       written.push(variant.key);
@@ -273,6 +288,7 @@ async function renderVariant(
   original: { width: number; height: number },
   spec: RenditionSpec,
   focal: FocalPoint | undefined,
+  scope?: { organizationId: string; policyId: string | null },
 ): Promise<ImageVariant> {
   const width = Math.min(spec.width ?? original.width, original.width);
 
@@ -300,13 +316,21 @@ async function renderVariant(
   const resize =
     spec.height === undefined
       ? { width, withoutEnlargement: true }
-      : {
-          width,
-          height: Math.min(spec.height, original.height),
-          fit: "cover" as const,
-          position: gravityFor(focal ?? CENTRE),
-          withoutEnlargement: true,
-        };
+      : spec.fit === "contain"
+        ? // The whole image inside the box (#145): no crop, so no focal point to spend.
+          {
+            width,
+            height: spec.height,
+            fit: "inside" as const,
+            withoutEnlargement: true,
+          }
+        : {
+            width,
+            height: Math.min(spec.height, original.height),
+            fit: "cover" as const,
+            position: gravityFor(focal ?? CENTRE),
+            withoutEnlargement: true,
+          };
 
   // Clone so each rendition starts from the shared, already-rotated pipeline.
   //
@@ -315,19 +339,38 @@ async function renderVariant(
   // `metadata()` all pass — and runs out of bytes here, which answered 500. A
   // storage outage on the next line is a server fault and must stay one: a
   // `catch` that gave every error a client status is the defect #968 was.
+  const format: RenditionFormat = spec.format ?? "webp";
   let data: Buffer;
   let info: { width: number; height: number };
   try {
-    ({ data, info } = await base
-      .clone()
-      .resize(resize)
-      .webp({ quality: WEBP_QUALITY })
-      .toBuffer({ resolveWithObject: true }));
+    const sized = base.clone().resize(resize);
+    ({ data, info } = await encode(sized, format).toBuffer({ resolveWithObject: true }));
   } catch {
     throw new UnsupportedMediaError({ messageKey: "media.image_undecodable" });
   }
 
-  const key = variantKey(checksum, name, "webp");
-  const url = storage.publicUrl(await storage.put({ body: data, contentType: "image/webp", key }));
-  return { key, url, width: info.width, height: info.height };
+  const key = variantKey(checksum, name, EXTENSION[format], scope);
+  const url = storage.publicUrl(
+    await storage.put({ body: data, contentType: `image/${format}`, key }),
+  );
+  return { key, url, width: info.width, height: info.height, format };
+}
+
+/**
+ * The encoder for a rendition's format (#145). WebP is called exactly as it
+ * always was, so a rendition that names no format is byte-identical to before.
+ * A JPEG has no alpha, so a transparent source is laid on white rather than on
+ * the black the encoder would otherwise pick.
+ */
+function encode(image: Sharp, format: RenditionFormat): Sharp {
+  switch (format) {
+    case "webp":
+      return image.webp({ quality: WEBP_QUALITY });
+    case "avif":
+      return image.avif({ quality: AVIF_QUALITY });
+    case "jpeg":
+      return image.flatten({ background: "#ffffff" }).jpeg({ quality: JPEG_QUALITY });
+    case "png":
+      return image.png();
+  }
 }

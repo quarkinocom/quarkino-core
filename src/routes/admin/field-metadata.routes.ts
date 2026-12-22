@@ -1,12 +1,15 @@
 import type { FastifyInstance } from "fastify";
 import {
+  getOptionSources,
   getProfileFieldMetadata,
   getSettingFieldMetadata,
 } from "../../controllers/fields/metadata.controller.js";
 import {
   metadataKeyParamsSchema,
   metadataResponses,
+  optionSourceListSchema,
 } from "../../models/fields/metadata.schemas.js";
+import { errorRef } from "../../models/common.schemas.js";
 
 /**
  * What a resource's fields ARE, in one shape (M35 T35.3a).
@@ -60,5 +63,24 @@ export default function adminFieldMetadataRoutes(fastify: FastifyInstance) {
       },
     },
     getProfileFieldMetadata,
+  );
+
+  fastify.get(
+    "/option-sources",
+    {
+      schema: {
+        tags: ["admin-field-metadata"],
+        summary: "The lists a choice field may take its options from",
+        operationId: "listFieldOptionSources",
+        description:
+          "Every source an enabled module offers for a choice field's `config.optionsFrom`, " +
+          "with `labelKey` for its name. A source of a module that is off is not listed, and a " +
+          "field naming it offers no options. Any signed-in operator may read it: it holds " +
+          "names, not data. Never paginated: the list is the code's.",
+        security: [{ cookieAuth: [] }],
+        response: { 200: optionSourceListSchema, 401: errorRef, 403: errorRef },
+      },
+    },
+    getOptionSources,
   );
 }
