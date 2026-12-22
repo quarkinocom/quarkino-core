@@ -117,7 +117,7 @@ export async function patchAdminOrderStatus(
     // One order, named in the address, moved by a person: that is the
     // confirmation a cancel asks for (F-199). The reason comes with it.
     { ...request.body, confirm: true },
-    reach(request, "orders.process"),
+    reach(request, "orders.edit"),
     // The NAMED actor (#930). Without one the service defaults to
     // `{ kind: "system" }`, and `permitted()` returns null on that branch
     // before it ever reads the transition's `requiredCapability` — so the
@@ -189,7 +189,7 @@ export async function postAdminOrderClose(
   const closed = await closeOrder(
     request.params.id,
     request.user.userId,
-    reach(request, "orders.close.create"),
+    reach(request, "orders.process"),
   );
   const order = toOrderDTO(closed);
   await recordAudit(
@@ -247,7 +247,7 @@ export async function postAdminOrderHandover(
     request.params.id,
     request.body,
     request.user.userId,
-    reach(request, "order_desk.edit"),
+    reach(request, "orders.process"),
   );
   const order = toAdminOrderDTO(updated);
   await recordAudit(
@@ -435,7 +435,7 @@ export async function getAdminDraftOrder(
   request: FastifyRequest<{ Params: { id: string } }>,
   reply: FastifyReply,
 ) {
-  const order = await recomputeDraft(request.params.id, reach(request, "order_desk.edit"));
+  const order = await recomputeDraft(request.params.id, reach(request, "order_desk.view"));
   return sendDraft(request, reply, order);
 }
 
@@ -589,7 +589,7 @@ export async function postAdminFinaliseDraftOrder(
     request.params.id,
     { kind: "admin", adminUserId: admin.id, capabilities: admin.capabilities },
     request.body,
-    reach(request, "order_desk.edit"),
+    reach(request, "order_desk.process"),
     expectedVersionOf(request),
   );
   await recordAudit(
@@ -1009,7 +1009,7 @@ export async function getAdminOrderEditPolicy(
 ) {
   const { order, policy } = await loadEditableOrder(
     request.params.id,
-    reach(request, "orders.edit"),
+    reach(request, "orders.view"),
   );
   return reply.code(200).send({ policy, settlement: settlementOf(order) });
 }
