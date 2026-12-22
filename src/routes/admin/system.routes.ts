@@ -341,6 +341,8 @@ export default function adminSystemRoutes(fastify: FastifyInstance) {
           401: errorRef,
           403: errorRef,
           404: errorRef,
+          // Redis does not answer within the bound (F-329).
+          503: errorRef,
         },
       },
     },
@@ -377,6 +379,8 @@ export default function adminSystemRoutes(fastify: FastifyInstance) {
           403: errorRef,
           404: errorRef,
           409: errorRef,
+          // Redis does not answer within the bound (F-329).
+          503: errorRef,
         },
       },
     },
