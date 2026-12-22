@@ -1443,6 +1443,7 @@ No entries yet.
 | `retention.purge_now`                  | kernel |
 | `stock.transfer`                       | kernel |
 | `claim.moved`                          | kernel |
+| `content.field_widened`                | kernel |
 
 ## `clientScopes`
 
