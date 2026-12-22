@@ -1440,6 +1440,7 @@ No entries yet.
 | `glossary_term.import`                 | kernel |
 | `user.second_factor_remove`            | kernel |
 | `remark.delete`                        | kernel |
+| `retention.purge_now`                  | kernel |
 
 ## `clientScopes`
 

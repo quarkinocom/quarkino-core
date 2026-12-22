@@ -960,7 +960,7 @@ declared frozen for M31.
 
 ## Phases 1–3 — the bundles
 
-**151 bundles · 923 endpoints · 7 lanes.**
+**151 bundles · 926 endpoints · 7 lanes.**
 Every bundle inherits § _The bundle contract_ and § _Parallel execution policy_.
 
 | Lane                    | Phase(s) | Bundles | Endpoints |
@@ -971,7 +971,7 @@ Every bundle inherits § _The bundle contract_ and § _Parallel execution policy
 | L4 member-services      | 2, 3     | 8       | 38        |
 | L5 content-back-office  | 3        | 22      | 147       |
 | L6 commerce-back-office | 3        | 39      | 250       |
-| L7 platform-back-office | 3        | 53      | 325       |
+| L7 platform-back-office | 3        | 53      | 327       |
 
 ---
 
@@ -1989,7 +1989,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-## Phase 3 bundles — 130 bundles, 770 endpoints
+## Phase 3 bundles — 130 bundles, 773 endpoints
 
 ### T30.29 — Admin content fields `effort:S` · deps: T30.6
 
