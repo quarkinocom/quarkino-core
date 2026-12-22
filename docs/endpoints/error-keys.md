@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1516 keys.
+1527 keys.
 
-## kernel (692)
+## kernel (703)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -552,8 +552,19 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `storage.location_name_taken`                        | 409      | `CONFLICT`                                |
 | `storage.location_not_found`                         | 404      | `NOT_FOUND`                               |
 | `storage.location_receives_private_files`            | 409      | `CONFLICT`                                |
+| `storage.migration_in_progress`                      | 409      | `CONFLICT`                                |
+| `storage.migration_not_completed`                    | 409      | `CONFLICT`                                |
+| `storage.migration_not_found`                        | 404      | `NOT_FOUND`                               |
+| `storage.migration_not_running`                      | 409      | `CONFLICT`                                |
+| `storage.migration_private_to_public`                | 409      | `CONFLICT`                                |
+| `storage.migration_same_store`                       | 409      | `CONFLICT`                                |
+| `storage.migration_unknown_table`                    | 409      | `CONFLICT`                                |
+| `storage.mirror_public`                              | 409      | `CONFLICT`                                |
 | `storage.not_initialised`                            | 409      | `CONFLICT`                                |
 | `storage.private_location_public`                    | 409      | `CONFLICT`                                |
+| `storage.source_deletion_requested`                  | 409      | `CONFLICT`                                |
+| `storage.source_in_use`                              | 409      | `CONFLICT`                                |
+| `storage.window_location_invalid`                    | 409      | `CONFLICT`                                |
 | `storefront.unknown_key`                             | 400      | `BAD_REQUEST`                             |
 | `system.job_not_failed`                              | 409      | `CONFLICT`                                |
 | `system.job_not_found`                               | 404      | `NOT_FOUND`                               |

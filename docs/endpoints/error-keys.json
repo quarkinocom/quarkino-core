@@ -7513,6 +7513,54 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "storage.migration_in_progress",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "storage.migration_not_completed",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "storage.migration_not_found",
+      "unit": "kernel",
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "storage.migration_not_running",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "storage.migration_private_to_public",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "storage.migration_same_store",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "storage.migration_unknown_table",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "storage.mirror_public",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "storage.not_initialised",
       "unit": "kernel",
       "statuses": [409],
@@ -7520,6 +7568,24 @@
     },
     {
       "key": "storage.private_location_public",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "storage.source_deletion_requested",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "storage.source_in_use",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "storage.window_location_invalid",
       "unit": "kernel",
       "statuses": [409],
       "codes": ["CONFLICT"]

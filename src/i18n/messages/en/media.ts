@@ -33,6 +33,25 @@ export const enMedia: Readonly<Record<string, string>> = {
   "storage.credentials_pair": "Send the access key id and the secret access key together.",
   "storage.not_initialised":
     "The storage state has not been written yet. Run the upgrade (quarkino upgrade) once.",
+  "storage.migration_same_store":
+    "The source and the target are the same store (one directory, or one endpoint and bucket). Nothing would move, and removing the source afterwards would delete the only copy.",
+  "storage.migration_private_to_public":
+    '"{name}" is publicly readable, and the source holds private files. Choose a private target.',
+  "storage.migration_in_progress":
+    "A migration between storage locations is already queued or running. Wait for it to end, or cancel it.",
+  "storage.migration_unknown_table":
+    "Files are recorded in tables the migration does not know how to move ({tables}). Nothing was started.",
+  "storage.migration_not_found": "No storage migration with that id.",
+  "storage.migration_not_running": "This migration is not queued or running (it is {status}).",
+  "storage.migration_not_completed":
+    "Only a completed migration that moved files can have its source cleared (this one is {status}).",
+  "storage.source_deletion_requested":
+    "Removing this migration's source copies has already been asked for.",
+  "storage.source_in_use":
+    '"{name}" still receives or serves files ({by}). Point those elsewhere before removing its copies.',
+  "storage.window_location_invalid":
+    '"{name}" cannot be the {role} location: it is the active location.',
+  "storage.mirror_public": '"{name}" is publicly readable, so it cannot mirror private files.',
   "storage.private_location_public":
     '"{name}" is publicly readable, so it cannot hold private files and generated documents.',
   "media.private_on_public_location":

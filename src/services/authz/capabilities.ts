@@ -312,6 +312,10 @@ export const CAPABILITIES = [
   // operational role holds either; an instance grants them to a role of its own.
   "storage:status",
   "storage:configure",
+  // #158 C: moving every file to another location, and afterwards removing the
+  // source's copies. Its own right, because it is the only one that deletes
+  // files at a location wholesale.
+  "storage:migrate",
   // #158 E: a signed, short-lived link to one private file. Its own right,
   // because it lets bytes leave the panel; it opens nothing by itself, since a
   // link to a file also asks for the permission of the content the file is in.

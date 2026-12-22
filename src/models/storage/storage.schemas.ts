@@ -4,6 +4,8 @@
  * fingerprint of its access key id.
  */
 
+import { cursorPageSchema, cursorQueryProperties } from "../../utils/cursor.js";
+
 const NAME = { type: "string", pattern: "^[a-z][a-z0-9_]{0,30}$" } as const;
 const URL_FIELD = { type: "string", minLength: 8, maxLength: 512 } as const;
 
@@ -154,6 +156,88 @@ export const setPrivateLocationBodySchema = {
   },
 } as const;
 
+const MIGRATION_STATUS = ["QUEUED", "RUNNING", "COMPLETED", "FAILED", "CANCELLED"] as const;
+
+/** One migration between two locations (#158 C), as the panel reads its progress. */
+export const storageMigrationSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: [
+    "id",
+    "source",
+    "target",
+    "dryRun",
+    "activate",
+    "status",
+    "cancelRequested",
+    "rowsTotal",
+    "rowsMoved",
+    "rowsSkipped",
+    "rowsFailed",
+    "objectsCopied",
+    "bytesCopied",
+    "tables",
+    "lastError",
+    "startedById",
+    "createdAt",
+    "startedAt",
+    "finishedAt",
+    "sourceDeleteRequestedAt",
+    "sourceDeletedAt",
+    "sourceObjectsDeleted",
+  ],
+  properties: {
+    id: { type: "string" },
+    source: { type: "string" },
+    target: { type: "string" },
+    dryRun: { type: "boolean", description: "Counted what would move; moved nothing." },
+    activate: {
+      type: "boolean",
+      description: "Makes the target the active location once nothing is left at the source.",
+    },
+    status: { type: "string", enum: [...MIGRATION_STATUS] },
+    cancelRequested: { type: "boolean" },
+    rowsTotal: {
+      type: "integer",
+      description: "Rows that named the source when the migration started.",
+    },
+    rowsMoved: { type: "integer" },
+    rowsSkipped: {
+      type: "integer",
+      description: "Rows that changed while their files copied; each was taken again.",
+    },
+    rowsFailed: {
+      type: "integer",
+      description: "Rows whose files could not be moved by the last pass; they stay at the source.",
+    },
+    objectsCopied: { type: "integer" },
+    bytesCopied: {
+      type: "string",
+      pattern: "^[0-9]+$",
+      description: "Bytes written to the target, as a decimal string (it can pass 2^53).",
+    },
+    tables: {
+      type: "object",
+      additionalProperties: {
+        type: "object",
+        additionalProperties: false,
+        required: ["rows", "private"],
+        properties: { rows: { type: "integer" }, private: { type: "integer" } },
+      },
+      description:
+        "Per kind (SQL table): rows at the source when it started, and how many were private.",
+    },
+    lastError: { type: ["string", "null"] },
+    startedById: { type: ["string", "null"] },
+    createdAt: { type: "string", format: "date-time" },
+    startedAt: { type: ["string", "null"], format: "date-time" },
+    finishedAt: { type: ["string", "null"], format: "date-time" },
+    sourceDeleteRequestedAt: { type: ["string", "null"], format: "date-time" },
+    sourceDeletedAt: { type: ["string", "null"], format: "date-time" },
+    sourceObjectsDeleted: { type: "integer" },
+  },
+} as const;
+
 const countsSchema = {
   type: "object",
   additionalProperties: { type: "integer" },
@@ -214,9 +298,66 @@ export const storageStatusResponseSchema = {
       description: "Rows that name no location yet, per kind. Zero after an upgrade.",
     },
     migration: {
-      type: ["object", "null"],
-      additionalProperties: true,
-      description: "The migration between locations, when one exists.",
+      anyOf: [{ type: "null" }, storageMigrationSchema],
+      description: "The latest migration between locations; null when none was ever asked for.",
+    },
+  },
+} as const;
+
+export const storageMigrationResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["migration"],
+  properties: { migration: storageMigrationSchema },
+} as const;
+
+export const storageMigrationListResponseSchema = {
+  ...cursorPageSchema(storageMigrationSchema),
+} as const;
+
+export const storageMigrationListQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: { ...cursorQueryProperties },
+} as const;
+
+export const storageMigrationIdParamsSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["id"],
+  properties: { id: { type: "string", minLength: 1, maxLength: 64 } },
+} as const;
+
+export const startStorageMigrationBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["source", "target"],
+  properties: {
+    source: { ...NAME, description: "The location the files are in now." },
+    target: { ...NAME, description: "The location they move to." },
+    dryRun: {
+      type: "boolean",
+      default: false,
+      description: "Count what would move, per kind, and move nothing.",
+    },
+    activate: {
+      type: "boolean",
+      default: false,
+      description:
+        "Once nothing is left at the source, make the target the active location (and the " +
+        "private location, and the target of each upload rule, where those named the source).",
+    },
+  },
+} as const;
+
+export const setWindowLocationBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["location"],
+  properties: {
+    location: {
+      anyOf: [NAME, { type: "null" }],
+      description: "A configured location other than the active one; null to turn it off.",
     },
   },
 } as const;

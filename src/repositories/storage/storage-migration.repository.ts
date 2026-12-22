@@ -1,0 +1,294 @@
+import type {
+  Prisma,
+  StorageMigration,
+  StorageMigrationItemStatus,
+} from "../../generated/prisma/client.js";
+import { prisma } from "../../database/prisma.js";
+import { isUniqueViolation } from "../../database/unique-violation.js";
+import { STORAGE_CONFIG_ID } from "./storage-config.repository.js";
+import { cursorOrderBy, cursorWhere, type CursorPosition } from "../../utils/cursor.js";
+
+/**
+ * The migration's reads and writes (#158 C): its own two tables through the
+ * client, and the tables that record a location through SQL, because which
+ * tables those are is read from the schema and some belong to modules the
+ * kernel does not import.
+ */
+
+/**
+ * Where each table that records a location keeps its object keys, and when its
+ * row is private (a SQL expression over the alias `t`).
+ *
+ * Every table with a `storage_target` column must be here (a contract test
+ * holds the two lists together): a table the migration does not know is a
+ * table whose objects it would leave behind while moving its rows. A table
+ * missing from here makes a migration refuse to start rather than do that.
+ */
+export interface StoredObjectTable {
+  /** Columns holding one object key each (null when the row has none yet). */
+  keyColumns: readonly string[];
+  /** Whether a `variants` JSON of `{ name: { key } }` holds more keys. */
+  variants: boolean;
+  /** True for a row whose objects must never be in a public location. */
+  isPrivate: string;
+}
+
+export const STORED_OBJECT_TABLES: Readonly<Record<string, StoredObjectTable>> = {
+  assets: { keyColumns: ["storage_key"], variants: true, isPrivate: "t.is_private" },
+  // A staging object: private when its rule is, and private when the rule is gone.
+  upload_grants: {
+    keyColumns: ["storage_key"],
+    variants: false,
+    isPrivate:
+      "COALESCE((SELECT p.is_private FROM upload_policies p WHERE p.id = t.upload_policy_id), true)",
+  },
+  // Generated files: exports and imports, personal-data exports, legal documents.
+  transfer_jobs: {
+    keyColumns: ["object_key", "input_object_key"],
+    variants: false,
+    isPrivate: "true",
+  },
+  data_export_requests: { keyColumns: ["object_key"], variants: false, isPrivate: "true" },
+  legal_document_renders: { keyColumns: ["storage_key"], variants: false, isPrivate: "true" },
+};
+
+/** A row at the source, as the migration reads it. */
+export interface SourceRow {
+  id: string;
+  /** A digest of the whole row: a row that changes while its objects copy is not moved. */
+  fingerprint: string;
+  isPrivate: boolean;
+  keys: string[];
+}
+
+function spec(table: string): StoredObjectTable {
+  const found = STORED_OBJECT_TABLES[table];
+  if (!found) throw new Error(`no object keys are registered for the table "${table}"`);
+  return found;
+}
+
+const VARIANT_KEYS =
+  "COALESCE((SELECT array_agg(v.value->>'key') FROM jsonb_each(CASE WHEN jsonb_typeof(t.variants::jsonb) = 'object' THEN t.variants::jsonb ELSE '{}'::jsonb END) v WHERE v.value->>'key' IS NOT NULL), ARRAY[]::text[])";
+
+/** The next rows of one table at a location, after a cursor, in id order. */
+export async function rowsAt(
+  table: string,
+  location: string,
+  after: string,
+  limit: number,
+): Promise<SourceRow[]> {
+  const s = spec(table);
+  const columns = s.keyColumns.map((c) => `t."${c}"`).join(", ");
+  const keys = s.variants ? `array_cat(ARRAY[${columns}], ${VARIANT_KEYS})` : `ARRAY[${columns}]`;
+  const rows = await prisma.$queryRawUnsafe<
+    { id: string; fingerprint: string; is_private: boolean; keys: (string | null)[] }[]
+  >(
+    `SELECT t.id::text AS id, md5(t::text) AS fingerprint, (${s.isPrivate}) AS is_private,
+            ${keys} AS keys
+       FROM "${table}" t
+      WHERE t.storage_target = $1 AND t.id::text > $2
+      ORDER BY t.id::text
+      LIMIT $3`,
+    location,
+    after,
+    limit,
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    fingerprint: row.fingerprint,
+    isPrivate: row.is_private,
+    keys: [...new Set(row.keys.filter((key): key is string => Boolean(key)))],
+  }));
+}
+
+/** How many rows of each table name a location, and how many of them are private. */
+export async function countRowsAt(
+  tables: readonly string[],
+  location: string,
+): Promise<Record<string, { rows: number; private: number }>> {
+  const out: Record<string, { rows: number; private: number }> = {};
+  for (const table of tables) {
+    const s = spec(table);
+    const [row] = await prisma.$queryRawUnsafe<{ rows: bigint; private: bigint }[]>(
+      `SELECT count(*) AS rows, count(*) FILTER (WHERE ${s.isPrivate}) AS private
+         FROM "${table}" t WHERE t.storage_target = $1`,
+      location,
+    );
+    out[table] = { rows: Number(row?.rows ?? 0), private: Number(row?.private ?? 0) };
+  }
+  return out;
+}
+
+/**
+ * Move one row to the target, only if it is still at the source and still the
+ * row whose objects were copied. False: it changed (or went) in between.
+ */
+export async function moveRow(
+  table: string,
+  id: string,
+  source: string,
+  target: string,
+  fingerprint: string,
+): Promise<boolean> {
+  spec(table);
+  const count = await prisma.$executeRawUnsafe(
+    `UPDATE "${table}" t SET storage_target = $1
+      WHERE t.id::text = $2 AND t.storage_target = $3 AND md5(t::text) = $4`,
+    target,
+    id,
+    source,
+    fingerprint,
+  );
+  return count === 1;
+}
+
+/** Whether any row at a location still names this object key, in any table. */
+export async function keyReferencedAt(
+  tables: readonly string[],
+  location: string,
+  key: string,
+): Promise<boolean> {
+  for (const table of tables) {
+    const s = spec(table);
+    const direct = s.keyColumns.map((c) => `t."${c}" = $2`);
+    if (s.variants) {
+      direct.push(
+        "EXISTS (SELECT 1 FROM jsonb_each(CASE WHEN jsonb_typeof(t.variants::jsonb) = 'object' " +
+          "THEN t.variants::jsonb ELSE '{}'::jsonb END) v WHERE v.value->>'key' = $2)",
+      );
+    }
+    const rows = await prisma.$queryRawUnsafe<{ one: number }[]>(
+      `SELECT 1 AS one FROM "${table}" t WHERE t.storage_target = $1 AND (${direct.join(" OR ")}) LIMIT 1`,
+      location,
+      key,
+    );
+    if (rows.length > 0) return true;
+  }
+  return false;
+}
+
+// --- the migration's own rows ------------------------------------------------
+
+/** Ask for a migration. Null: one is already queued or running (the partial unique index). */
+export async function createStorageMigration(data: {
+  source: string;
+  target: string;
+  dryRun: boolean;
+  activate: boolean;
+  startedById: string;
+}): Promise<StorageMigration | null> {
+  try {
+    return await prisma.storageMigration.create({ data });
+  } catch (error) {
+    if (isUniqueViolation(error)) return null;
+    throw error;
+  }
+}
+
+export function findStorageMigration(id: string): Promise<StorageMigration | null> {
+  return prisma.storageMigration.findUnique({ where: { id } });
+}
+
+export function latestStorageMigration(): Promise<StorageMigration | null> {
+  return prisma.storageMigration.findFirst({ orderBy: [{ createdAt: "desc" }, { id: "desc" }] });
+}
+
+/** Migrations, newest first, after a cursor position; `take` is one more than the page. */
+export function listStorageMigrations(after: CursorPosition | null, take: number) {
+  return prisma.storageMigration.findMany({
+    where: cursorWhere(after, { key: "createdAt" }),
+    orderBy: cursorOrderBy({ key: "createdAt" }),
+    take,
+  });
+}
+
+export function updateStorageMigration(
+  id: string,
+  data: Prisma.StorageMigrationUpdateInput,
+): Promise<StorageMigration> {
+  return prisma.storageMigration.update({ where: { id }, data });
+}
+
+/** Move a migration from one status to another; false when it was not in `from`. */
+export async function transitionStorageMigration(
+  id: string,
+  from: readonly StorageMigration["status"][],
+  data: Prisma.StorageMigrationUpdateManyMutationInput,
+): Promise<boolean> {
+  const { count } = await prisma.storageMigration.updateMany({
+    where: { id, status: { in: [...from] } },
+    data,
+  });
+  return count === 1;
+}
+
+export async function cancelRequested(id: string): Promise<boolean> {
+  const row = await prisma.storageMigration.findUnique({
+    where: { id },
+    select: { cancelRequested: true },
+  });
+  return row?.cancelRequested ?? true;
+}
+
+export function recordMigrationItem(data: {
+  migrationId: string;
+  tableName: string;
+  rowId: string;
+  key: string;
+  status: StorageMigrationItemStatus;
+  bytes?: bigint | null;
+  sha256?: string | null;
+  wroteTarget?: boolean;
+  error?: string | null;
+}) {
+  const { migrationId, tableName, rowId, key, ...rest } = data;
+  return prisma.storageMigrationItem.upsert({
+    where: { migrationId_tableName_rowId_key: { migrationId, tableName, rowId, key } },
+    create: data,
+    update: rest,
+  });
+}
+
+/** The keys a migration copied or found present, which its delete step may remove at the source. */
+export async function deletableKeys(migrationId: string): Promise<string[]> {
+  const rows = await prisma.storageMigrationItem.findMany({
+    where: { migrationId, status: { in: ["COPIED", "PRESENT"] } },
+    select: { key: true },
+    distinct: ["key"],
+    orderBy: { key: "asc" },
+  });
+  return rows.map((row) => row.key);
+}
+
+export function markSourceDeleted(migrationId: string, key: string) {
+  return prisma.storageMigrationItem.updateMany({
+    where: { migrationId, key, status: { in: ["COPIED", "PRESENT"] } },
+    data: { status: "SOURCE_DELETED" },
+  });
+}
+
+/** Repoint the upload rules that send files to `from`; how many changed. */
+export async function repointPolicies(from: string, to: string): Promise<number> {
+  const { count } = await prisma.uploadPolicy.updateMany({
+    where: { storageTarget: from },
+    data: { storageTarget: to },
+  });
+  return count;
+}
+
+export function setActiveAndPrivateLocation(active: string, privateLocation: string | null) {
+  return prisma.storageConfig.update({
+    where: { id: STORAGE_CONFIG_ID },
+    data: { activeLocation: active, privateLocation },
+  });
+}
+
+export function setWindowLocation(
+  field: "fallbackLocation" | "mirrorLocation",
+  value: string | null,
+) {
+  return prisma.storageConfig.update({
+    where: { id: STORAGE_CONFIG_ID },
+    data: { [field]: value },
+  });
+}

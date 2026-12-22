@@ -80,6 +80,7 @@ export const KERNEL_DOMAIN = {
     // #158: where files are stored, read and configured.
     "storage:status",
     "storage:configure",
+    "storage:migrate",
     // #158 E: a link to a private file.
     "media:private_link",
     // M81 T81.17: one message to an audience, drafted, sent and stopped.

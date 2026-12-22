@@ -18,6 +18,17 @@ import {
   type LocationInput,
   type LocationPatch,
 } from "../../services/storage/storage-admin.service.js";
+import {
+  cancelMigration,
+  chooseWindowLocation,
+  getMigration,
+  listMigrations,
+  requestSourceDeletion,
+  startMigration,
+  toMigrationDto,
+  type StartMigrationInput,
+} from "../../services/storage/storage-migration.service.js";
+import type { CursorRequest } from "../../utils/cursor.js";
 
 /**
  * The panel's storage surface (#158, decisions A, F and G).
@@ -156,4 +167,104 @@ export async function setPrivateLocationHandler(
   });
   reply.header("cache-control", "no-store");
   return reply.code(200).send(await storageStatus());
+}
+
+// --- #158 B: the fallback and mirror locations --------------------------------
+
+function windowHandler(role: "fallback" | "mirror") {
+  return async function (
+    request: FastifyRequest<{ Body: { location: string | null } }>,
+    reply: FastifyReply,
+  ) {
+    forTheInstance(request, "storage.config");
+    const { from, to } = await chooseWindowLocation(role, request.body.location);
+    await audit(
+      request,
+      role === "fallback" ? AuditAction.StorageFallbackSet : AuditAction.StorageMirrorSet,
+      AuditTargetType.Storage,
+      "instance",
+      { from, to },
+    );
+    reply.header("cache-control", "no-store");
+    return reply.code(200).send(await storageStatus());
+  };
+}
+
+export const setFallbackLocationHandler = windowHandler("fallback");
+export const setMirrorLocationHandler = windowHandler("mirror");
+
+// --- #158 C: migrations between locations -------------------------------------
+
+export async function startStorageMigrationHandler(
+  request: FastifyRequest<{ Body: StartMigrationInput }>,
+  reply: FastifyReply,
+) {
+  forTheInstance(request, "storage.process");
+  const migration = await startMigration(request.body, request.user.userId);
+  await audit(
+    request,
+    AuditAction.StorageMigrationStarted,
+    AuditTargetType.StorageMigration,
+    migration.id,
+    {
+      source: migration.source,
+      target: migration.target,
+      dryRun: migration.dryRun,
+      activate: migration.activate,
+    },
+  );
+  reply.header("cache-control", "no-store");
+  return reply.code(202).send({ migration: toMigrationDto(migration) });
+}
+
+export async function listStorageMigrationsHandler(
+  request: FastifyRequest<{ Querystring: CursorRequest }>,
+  reply: FastifyReply,
+) {
+  forTheInstance(request, "storage.view");
+  reply.header("cache-control", "no-store");
+  return reply.send(await listMigrations(request.query));
+}
+
+export async function getStorageMigrationHandler(
+  request: FastifyRequest<{ Params: { id: string } }>,
+  reply: FastifyReply,
+) {
+  forTheInstance(request, "storage.view");
+  reply.header("cache-control", "no-store");
+  return reply.send({ migration: await getMigration(request.params.id) });
+}
+
+export async function cancelStorageMigrationHandler(
+  request: FastifyRequest<{ Params: { id: string } }>,
+  reply: FastifyReply,
+) {
+  forTheInstance(request, "storage.process");
+  const migration = await cancelMigration(request.params.id);
+  await audit(
+    request,
+    AuditAction.StorageMigrationCancelled,
+    AuditTargetType.StorageMigration,
+    migration.id,
+    { status: migration.status },
+  );
+  reply.header("cache-control", "no-store");
+  return reply.send({ migration: toMigrationDto(migration) });
+}
+
+export async function deleteMigrationSourceHandler(
+  request: FastifyRequest<{ Params: { id: string } }>,
+  reply: FastifyReply,
+) {
+  forTheInstance(request, "storage.destroy");
+  const migration = await requestSourceDeletion(request.params.id, request.user.userId);
+  await audit(
+    request,
+    AuditAction.StorageSourceDeletionRequested,
+    AuditTargetType.StorageMigration,
+    migration.id,
+    { source: migration.source, target: migration.target },
+  );
+  reply.header("cache-control", "no-store");
+  return reply.code(202).send({ migration: toMigrationDto(migration) });
 }

@@ -30,27 +30,27 @@ enum PaymentTransactionStatus {
 /// which is how a verification finds its way back without the payment layer
 /// knowing anything about carts or wallets.
 model PaymentTransaction {
-  id             String                   @id @default(cuid())
-  providerKey    String                   @map("provider_key")
-  direction      PaymentDirection         @default(IN)
-  amountMinor    Int                      @map("amount_minor")
-  currencyCode   String                   @map("currency_code")
-  status         PaymentTransactionStatus @default(PENDING)
+  id               String                   @id @default(cuid())
+  providerKey      String                   @map("provider_key")
+  direction        PaymentDirection         @default(IN)
+  amountMinor      Int                      @map("amount_minor")
+  currencyCode     String                   @map("currency_code")
+  status           PaymentTransactionStatus @default(PENDING)
   /// The gateway's own id for this payment (Stripe PaymentIntent id, bank token).
-  providerRef    String?                  @unique @map("provider_ref")
+  providerRef      String?                  @unique @map("provider_ref")
   /// The bank/gateway tracking or reference number from a verification receipt.
-  bankRef        String?                  @map("bank_ref")
+  bankRef          String?                  @map("bank_ref")
   /// The gateway's own id of the CHARGE that paid this attempt, where the
   /// gateway names one apart from the attempt's reference (review P3): a
   /// messenger's `telegram_payment_charge_id`, which Bale is asked about before
   /// anything is settled. Written with the confirmation and unique per provider,
   /// so one charge pays one attempt. Not `bankRef`, which also holds what a
   /// payer typed on a receipt and an operator's reason for refusing one.
-  providerChargeId String?                @map("provider_charge_id")
+  providerChargeId String?                  @map("provider_charge_id")
   /// Human, unguessable code (`PAY-<year>-<seq>`) for receipts and the admin grid.
-  trackingCode   String?                  @unique @map("tracking_code")
+  trackingCode     String?                  @unique @map("tracking_code")
   /// An offline receipt image the customer submitted (M29 T29.25); never public.
-  receiptAssetId String?                  @map("receipt_asset_id")
+  receiptAssetId   String?                  @map("receipt_asset_id")
 
   /// What the payment is FOR (polymorphic): "order" | "wallet_deposit" | …
   relatedType String? @map("related_type")

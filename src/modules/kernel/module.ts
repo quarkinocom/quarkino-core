@@ -39,6 +39,7 @@ import { startNotificationReminderWorker } from "../../lib/queue/workers/notific
 import { startTransferRunWorker } from "../../lib/queue/workers/transfer-run.worker.js";
 import { startDeferredErasureWorker } from "../../lib/queue/workers/deferred-erasure.worker.js";
 import { startUploadGrantSweepWorker } from "../../lib/queue/workers/upload-grant-sweep.worker.js";
+import { startStorageMigrationWorker } from "../../lib/queue/workers/storage-migration.worker.js";
 import { startMediaScanWorker } from "../../lib/queue/workers/media-scan.worker.js";
 import { startExchangeRateWorker } from "../../lib/queue/workers/exchange-rate.worker.js";
 import { startDomainEventWorker } from "../../lib/queue/workers/domain-event.worker.js";
@@ -322,6 +323,7 @@ export const KERNEL = defineKernel({
     { queue: QueueName.NotificationReminder, start: startNotificationReminderWorker },
     { queue: QueueName.TransferRun, start: startTransferRunWorker },
     { queue: QueueName.UploadGrantSweep, start: startUploadGrantSweepWorker },
+    { queue: QueueName.StorageMigration, start: startStorageMigrationWorker },
     { queue: QueueName.DeferredErasure, start: startDeferredErasureWorker },
     { queue: QueueName.MediaScan, start: startMediaScanWorker },
     // M76 T76.2: the exchange-rate refresh, the kernel's with the currencies (IDEA-76.4).

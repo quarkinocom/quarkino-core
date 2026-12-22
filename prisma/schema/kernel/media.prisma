@@ -73,8 +73,8 @@ model Asset {
   /// The label an operator filed this asset under, or null for the library's
   /// root. A plain label and not a tree: nothing is nested and no folder row
   /// exists to delete, so a folder is as many assets as carry its name.
-  folder String?
-  checksum     String // sha256 hex of the original bytes; dedupe key
+  folder   String?
+  checksum String // sha256 hex of the original bytes; dedupe key
 
   // Private assets (e.g. M22 case documents) are NEVER served by the public
   // /media proxy — only via their own access-checked, signed-token endpoint.
@@ -241,6 +241,10 @@ model Asset {
   /// the same row again. Empty (no intent) collides with empty, so every
   /// pre-existing path dedupes exactly as it did.
   @@unique([checksum, uploadPolicyId, organizationId, uploadIntent], map: "assets_bytes_policy_org_intent_key")
+  /// The composite-key target (M73 T73.4, D-004 rule 7): a tenant-scoped module
+  /// row points at `(organization_id, id)`, and the database refuses one joining
+  /// two organisations.
+  @@unique([organizationId, id])
   @@index([kind, createdAt])
   @@index([checksum])
   @@index([storageKey])
@@ -250,10 +254,6 @@ model Asset {
   /// Created by 20260907160000 and never declared, so `migrate diff` dropped it
   /// (M73 T73.3, db:check invariant 2).
   @@index([storageTarget], map: "assets_storage_target_idx")
-  /// The composite-key target (M73 T73.4, D-004 rule 7): a tenant-scoped module
-  /// row points at `(organization_id, id)`, and the database refuses one joining
-  /// two organisations.
-  @@unique([organizationId, id])
   @@map("assets")
 }
 
@@ -432,7 +432,7 @@ model UploadGrant {
   /// Where the object will land. Derived by the server, never by the client,
   /// and UNIQUE — two grants pointing at one key would make "whose object is
   /// this" unanswerable exactly when the sweep needs to know.
-  storageKey String @unique @map("storage_key")
+  storageKey    String  @unique @map("storage_key")
   /// The storage location the object of this grant is posted to; the confirm and the sweep look there,
   /// not at whatever the policy names by then (#158):
   /// `local`, `s3`, or a named target. Recorded when the row is written, never

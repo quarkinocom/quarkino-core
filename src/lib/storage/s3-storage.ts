@@ -19,6 +19,9 @@ import { requireEnv } from "../../config/load-env.js";
 import { contentKey, extFromMimeSafe, joinPublicUrl } from "./keys.js";
 import { createLocalStorage, readLocalConfigFromEnv } from "./local-storage.js";
 import { resolveStorageMode } from "./storage-mode.js";
+import { resolve as resolvePath } from "node:path";
+import { logger } from "../logger.js";
+import { storageFallbackReads, storageMirrorFailures } from "../metrics/storage-counters.js";
 import { findStorageTarget, TARGET_ENV_PREFIX } from "./targets.js";
 import {
   IMMUTABLE_CACHE_CONTROL,
@@ -338,6 +341,13 @@ export interface StorageRuntime {
   /** Where new PRIVATE objects go when no rule names a target. Null: the active location. */
   privateLocation: string | null;
   /**
+   * Where a READ goes when the row's location answers "no such object" (#158 B):
+   * the source of a migration, for its window. Null: no fallback, ever.
+   */
+  fallbackLocation: string | null;
+  /** Where every write and delete is repeated (#158 B). Null: nowhere. Never public. */
+  mirrorLocation: string | null;
+  /**
    * S3 locations configured in the panel, by name. A name here replaces the
    * environment's configuration of the same name (`s3`, or a named target).
    */
@@ -356,6 +366,8 @@ export interface PanelLocation {
 let runtime: StorageRuntime = {
   activeLocation: null,
   privateLocation: null,
+  fallbackLocation: null,
+  mirrorLocation: null,
   panelLocations: new Map(),
 };
 
@@ -443,7 +455,7 @@ export function isPublicLocation(name: string): boolean {
  * later finds it wherever the active location has moved since.
  */
 export function getMediaStorage(): MediaStorage {
-  return driverFor(activeLocation());
+  return withWindow(activeLocation());
 }
 
 /** Drivers by location name, built once each. See {@link driverFor}. */
@@ -486,7 +498,138 @@ const builtFrom = new Map<string, string>();
  * bucket, quietly, which is the failure this whole layer exists to prevent.
  */
 export function storageForTarget(target: string | null | undefined): MediaStorage {
-  return driverFor(target || envBaseLocation());
+  return withWindow(target || envBaseLocation());
+}
+
+/**
+ * The driver of one location, without the fallback and the mirror: for the
+ * migration job and the connection test, which must see one store as it is.
+ */
+export function rawStorageFor(name: string): MediaStorage {
+  return driverFor(name);
+}
+
+/**
+ * Where a location's objects physically are: the directory, or the endpoint and
+ * bucket. Two names with the same identity are one store, and a migration
+ * between them would delete the only copy when its source is cleared.
+ */
+export function locationIdentity(name: string): string {
+  if (name === LOCAL_LOCATION) return `disk:${resolvePath(readLocalConfigFromEnv().root)}`;
+  const config =
+    runtime.panelLocations.get(name)?.config ??
+    (name === S3_LOCATION ? readS3ConfigFromEnv() : findStorageTarget(name)?.config);
+  if (!config) return `unconfigured:${name}`;
+  return `s3:${config.endpoint.replace(/\/+$/, "").toLowerCase()}/${config.bucket}`;
+}
+
+/**
+ * A location's driver with the migration window around it (#158 B, ADR D-010):
+ * the configured fallback for reads, and the configured mirror for writes and
+ * deletes. With neither configured it is the driver itself.
+ *
+ * ## The fallback answers "no such object", and nothing else
+ *
+ * A read that failed is retried at the fallback only when the row's location,
+ * asked again, says the object is not there. Denied, timed out, unreachable:
+ * those are the location's failures and are reported as such, because reading
+ * around them would hide a broken store behind a working one. Every read the
+ * fallback answers is counted (`quarkino_storage_fallback_reads_total`) and
+ * logged, so the window is visible and its end can be proven.
+ *
+ * ## The mirror never fails a write
+ *
+ * The primary write is the one the row records. The mirror's copy is repeated
+ * after it, and a mirror that refuses is counted
+ * (`quarkino_storage_mirror_failures_total`) and logged, not thrown: an outage
+ * of the second store must not stop uploads to the first.
+ */
+export function withWindow(
+  name: string,
+  driverOf: (location: string) => MediaStorage = driverFor,
+): MediaStorage {
+  const primary = driverOf(name);
+  const fallback =
+    runtime.fallbackLocation && runtime.fallbackLocation !== name ? runtime.fallbackLocation : null;
+  const mirror =
+    runtime.mirrorLocation && runtime.mirrorLocation !== name ? runtime.mirrorLocation : null;
+  if (!fallback && !mirror) return primary;
+
+  const fellBack = (key: string, to: string) => {
+    storageFallbackReads.inc({ location: name, fallback: to });
+    logger.warn(
+      { location: name, fallback: to, key },
+      "storage: an object missing at its location was read from the fallback location",
+    );
+  };
+  const mirrorFailed = (operation: string, key: string, err: unknown) => {
+    storageMirrorFailures.inc({ mirror: mirror ?? "", operation });
+    logger.warn(
+      { err, mirror, operation, key },
+      "storage: the mirror location did not take a write",
+    );
+  };
+  const toMirror = async (
+    operation: string,
+    key: string,
+    run: (m: MediaStorage) => Promise<unknown>,
+  ) => {
+    if (!mirror) return;
+    if (isPublicLocation(mirror)) {
+      // Refused when it is set; re-checked here because a location can be redeclared public.
+      mirrorFailed(operation, key, new Error(`mirror location "${mirror}" is public`));
+      return;
+    }
+    await run(driverOf(mirror)).catch((err: unknown) => mirrorFailed(operation, key, err));
+  };
+
+  return {
+    async put(input) {
+      const key = await primary.put(input);
+      await toMirror("put", key, (m) => m.put({ ...input, key }));
+      return key;
+    },
+    async putStream(input) {
+      const key = await primary.putStream(input);
+      // A stream is read once; the mirror's copy is read back from the primary.
+      await toMirror("put", key, (m) => copyObject(primary, m, key));
+      return key;
+    },
+    async getObject(key) {
+      if (!fallback) return primary.getObject(key);
+      return primary.getObject(key).catch(async (err: unknown) => {
+        const head = await primary.headObject(key).catch(() => undefined);
+        if (head !== null) throw err;
+        const found = await driverOf(fallback).getObject(key);
+        fellBack(key, fallback);
+        return found;
+      });
+    },
+    async headObject(key) {
+      const head = await primary.headObject(key);
+      if (head !== null || !fallback) return head;
+      const found = await driverOf(fallback).headObject(key);
+      if (found) fellBack(key, fallback);
+      return found;
+    },
+    async delete(key) {
+      await primary.delete(key);
+      await toMirror("delete", key, (m) => m.delete(key));
+    },
+    publicUrl: (key) => primary.publicUrl(key),
+    createUploadGrant: (input) => primary.createUploadGrant(input),
+  };
+}
+
+/** Copy one object between two stores, streamed. */
+async function copyObject(from: MediaStorage, to: MediaStorage, key: string): Promise<void> {
+  const object = await from.getObject(key);
+  await to.putStream({
+    body: object.body,
+    key,
+    contentType: object.contentType ?? "application/octet-stream",
+    ...(object.contentLength !== undefined ? { contentLength: object.contentLength } : {}),
+  });
 }
 
 /**
@@ -535,5 +678,11 @@ function driverFor(name: string): MediaStorage {
 export function resetMediaStorage(): void {
   byTarget.clear();
   builtFrom.clear();
-  runtime = { activeLocation: null, privateLocation: null, panelLocations: new Map() };
+  runtime = {
+    activeLocation: null,
+    privateLocation: null,
+    fallbackLocation: null,
+    mirrorLocation: null,
+    panelLocations: new Map(),
+  };
 }

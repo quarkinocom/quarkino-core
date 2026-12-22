@@ -75,3 +75,105 @@ model StorageLocation {
 
   @@map("storage_locations")
 }
+
+/// Where a migration between two locations stands (#158 C).
+enum StorageMigrationStatus {
+  /// Asked for; the worker has not taken it yet.
+  QUEUED
+  /// The worker is copying objects and moving rows.
+  RUNNING
+  /// Nothing is left at the source that could be moved.
+  COMPLETED
+  /// Stopped with objects that could not be moved; the source still holds them.
+  FAILED
+  /// An operator stopped it; every row already moved stays moved.
+  CANCELLED
+}
+
+/// What happened to one stored object of one row (#158 C).
+enum StorageMigrationItemStatus {
+  /// Copied to the target and read back with the same SHA-256.
+  COPIED
+  /// The target already held the same bytes; nothing was written.
+  PRESENT
+  /// No object at the source under this key; the row moved without one.
+  ABSENT
+  /// Not moved: the row stays at the source. `error` says why.
+  FAILED
+  /// Removed from the source by the separate, audited delete step.
+  SOURCE_DELETED
+}
+
+// A migration of every stored object from one location to another (#158 C,
+// ADR D-010). Run by the worker, one at a time: a partial unique index refuses
+// a second while one is queued or running. Resumable by construction: a row
+// that moved names the target, so a pass that starts again finds only what is
+// left. The source is never deleted by the migration itself; that is a
+// separate step an operator asks for, audited, and it works from the items.
+model StorageMigration {
+  id       String  @id @default(cuid())
+  source   String
+  target   String
+  /// Counts what would move and moves nothing.
+  dryRun   Boolean @default(false) @map("dry_run")
+  /// Make the target the active location once nothing is left at the source.
+  activate Boolean @default(false)
+
+  status          StorageMigrationStatus @default(QUEUED)
+  cancelRequested Boolean                @default(false) @map("cancel_requested")
+
+  /// Rows found at the source by the first pass (a dry run: rows that would move).
+  rowsTotal     Int     @default(0) @map("rows_total")
+  rowsMoved     Int     @default(0) @map("rows_moved")
+  /// Rows that changed while their objects were copied; taken again by the next pass.
+  rowsSkipped   Int     @default(0) @map("rows_skipped")
+  rowsFailed    Int     @default(0) @map("rows_failed")
+  objectsCopied Int     @default(0) @map("objects_copied")
+  bytesCopied   BigInt  @default(0) @map("bytes_copied")
+  /// Per table, rows found at the source: what a dry run reports.
+  tables        Json    @default("{}")
+  lastError     String? @map("last_error")
+
+  startedById String?   @map("started_by_id")
+  startedAt   DateTime? @map("started_at")
+  finishedAt  DateTime? @map("finished_at")
+
+  /// The separate delete step: when it ran, who asked, how many objects it removed.
+  sourceDeleteRequestedAt DateTime? @map("source_delete_requested_at")
+  sourceDeletedById       String?   @map("source_deleted_by_id")
+  sourceDeletedAt         DateTime? @map("source_deleted_at")
+  sourceObjectsDeleted    Int       @default(0) @map("source_objects_deleted")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  items StorageMigrationItem[]
+
+  @@index([createdAt])
+  @@map("storage_migrations")
+}
+
+// One stored object of one row, as a migration found it: the manifest the
+// delete step works from, because once a row has moved nothing else remembers
+// which keys it had at the source.
+model StorageMigrationItem {
+  id          String                     @id @default(cuid())
+  migrationId String                     @map("migration_id")
+  migration   StorageMigration           @relation(fields: [migrationId], references: [id], onDelete: Cascade)
+  /// The SQL table of the row, and its id.
+  tableName   String                     @map("table_name")
+  rowId       String                     @map("row_id")
+  key         String
+  status      StorageMigrationItemStatus
+  bytes       BigInt?
+  sha256      String?
+  /// Whether this migration wrote the object at the target (and so may remove it again).
+  wroteTarget Boolean                    @default(false) @map("wrote_target")
+  error       String?
+  createdAt   DateTime                   @default(now()) @map("created_at")
+  updatedAt   DateTime                   @updatedAt @map("updated_at")
+
+  @@unique([migrationId, tableName, rowId, key])
+  @@index([migrationId, status])
+  @@map("storage_migration_items")
+}

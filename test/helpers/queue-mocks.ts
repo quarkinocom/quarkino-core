@@ -97,6 +97,10 @@ export function makeQueueMocks() {
     scheduleStaleScanSweep: vi.fn(),
     STALE_SCAN_SWEEP_JOB: "requeue-stale",
     ORPHAN_PURGE_JOB: "orphan-purge",
+    storageMigrationQueue: { add: vi.fn(), upsertJobScheduler: vi.fn() },
+    enqueueStorageMigration: vi.fn(),
+    STORAGE_MIGRATE_JOB: "migrate",
+    STORAGE_DELETE_SOURCE_JOB: "delete-source",
     scheduleRelatedEntries: vi.fn(),
     unscheduleJob: vi.fn(),
   };

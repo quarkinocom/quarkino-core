@@ -365,6 +365,13 @@ export const KERNEL_TABLE_SCOPE: Readonly<Record<string, TableScope>> = {
     "the instance's one storage state (where new objects go, the migration-window options): " +
       "objects of every organisation live in the same locations (#158)",
   ),
+  StorageMigration: global_(
+    "a migration of the instance's stored objects between two locations: every organisation's " +
+      "objects move together (#158 C)",
+  ),
+  StorageMigrationItem: global_(
+    "one stored object a migration moved, of any organisation; read only through its migration (#158 C)",
+  ),
   StorageLocation: global_(
     "an S3 location an operator configured for the instance: objects of every organisation " +
       "live in the same locations (#158)",

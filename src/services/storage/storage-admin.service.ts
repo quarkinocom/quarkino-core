@@ -34,6 +34,7 @@ import { isUniqueViolation } from "../../database/unique-violation.js";
 import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
 import { LOCATION_RULE_TABLES, tablesRecordingLocation } from "./storage-backfill.service.js";
 import { loadStorageRuntime } from "./storage-runtime.service.js";
+import { latestMigration, type StorageMigrationDto } from "./storage-migration.service.js";
 import { navigableLink } from "../../lib/navigable-link.js";
 import { probeLocation } from "../health/storage-probe.js";
 
@@ -496,7 +497,7 @@ export interface StorageStatus {
   /** Rows that still name no location (zero after an upgrade), per kind. */
   unrecorded: Record<string, number>;
   /** The migration between locations, when one exists (filled by the migration job). */
-  migration: null | Record<string, unknown>;
+  migration: StorageMigrationDto | null;
 }
 
 async function reachable(name: string): Promise<boolean> {
@@ -556,6 +557,6 @@ export async function storageStatus(): Promise<StorageStatus> {
       objects: byLocation.get(name) ?? {},
     })),
     unrecorded,
-    migration: null,
+    migration: await latestMigration(),
   };
 }

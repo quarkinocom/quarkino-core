@@ -21,7 +21,7 @@ model TermsDocument {
   title String
 
   /// A route guarded by `requiresAcceptance(key)` refuses until the current version is accepted. When false the guard lets everybody through, and `/me/documents` does not list it as owed.
-  isRequired Boolean @default(true) @map("is_required")
+  isRequired             Boolean @default(true) @map("is_required")
   /// An account cannot be created without accepting the current version (#1377): every sign-in door that makes one takes the acceptance in its body and writes it with the user. An existing account is never refused at sign-in for it; the guard is what asks.
   requiredAtRegistration Boolean @default(false) @map("required_at_registration")
 

@@ -348,8 +348,8 @@ model LegalDocumentRender {
 
   /// Where the PDF lives once READY; nulled by the sweep when the artefact is
   /// purged ahead of its row.
-  storageKey String? @map("storage_key")
-  sizeBytes  Int?    @map("size_bytes")
+  storageKey    String? @map("storage_key")
+  sizeBytes     Int?    @map("size_bytes")
   /// The storage location the object(s) of this row were written to (#158):
   /// `local`, `s3`, or a named target. Recorded when the row is written, never
   /// derived later — the active location moves when a migration completes, and

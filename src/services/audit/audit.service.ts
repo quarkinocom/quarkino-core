@@ -741,6 +741,20 @@ export const AuditAction = {
   MediaPrivateLinkDownloaded: "media.private_link_downloaded",
   /** An operator opened a customer's payment receipt (#158 E). */
   PaymentReceiptOpened: "payment_receipt.opened",
+  /** An operator asked for a migration between storage locations (#158 C): source, target, dry run, activate. */
+  StorageMigrationStarted: "storage_migration.started",
+  /** An operator asked a migration to stop (#158 C). */
+  StorageMigrationCancelled: "storage_migration.cancelled",
+  /** A migration ended (#158 C), in the name of whoever started it: its status, its counts, what it activated. */
+  StorageMigrationFinished: "storage_migration.finished",
+  /** An operator asked for the source's copies of a completed migration to be removed (#158 C). */
+  StorageSourceDeletionRequested: "storage_migration.source_deletion_requested",
+  /** The source's copies were removed (#158 C): how many, and how many were kept because a row still names them. */
+  StorageSourceDeleted: "storage_migration.source_deleted",
+  /** An operator chose where reads go when an object is missing at its location (#158 B): before and after. */
+  StorageFallbackSet: "storage.fallback_set",
+  /** An operator chose where writes are repeated (#158 B): before and after. */
+  StorageMirrorSet: "storage.mirror_set",
 } as const;
 
 /**
@@ -947,6 +961,7 @@ export const AuditTargetType = {
   /// #158 — a storage location, by its name; and the instance's storage state.
   StorageLocation: "storage_location",
   Storage: "storage",
+  StorageMigration: "storage_migration",
 } as const;
 
 export interface RecordAuditEntry {

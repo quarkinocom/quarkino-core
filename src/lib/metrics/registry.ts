@@ -2,6 +2,7 @@ import { Gauge, Histogram, Registry, collectDefaultMetrics } from "prom-client";
 import { QueueName } from "../queue/queue-names.js";
 import { queueNamed } from "../queue/queues.js";
 import { withTimeout } from "../../utils/with-timeout.js";
+import { storageFallbackReads, storageMirrorFailures } from "./storage-counters.js";
 
 /**
  * The process's metrics (B7), in Prometheus' text format, served by
@@ -81,6 +82,8 @@ export function installMetrics(
   if (installed) return;
   installed = true;
   collectDefaultMetrics({ register: registry });
+  registry.registerMetric(storageFallbackReads);
+  registry.registerMetric(storageMirrorFailures);
   const queues =
     options.queues ??
     (() =>

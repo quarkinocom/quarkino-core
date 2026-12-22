@@ -26,6 +26,25 @@ export const faMedia: Readonly<Record<string, string>> = {
   "storage.credentials_pair": "شناسهٔ کلید دسترسی و کلید مخفی را با هم بفرستید.",
   "storage.not_initialised":
     "وضعیت ذخیره‌سازی هنوز نوشته نشده است. یک بار ارتقا (quarkino upgrade) را اجرا کنید.",
+  "storage.migration_same_store":
+    "مبدأ و مقصد یک فضای ذخیره‌سازی‌اند (یک پوشه، یا یک نشانی و یک باکت). چیزی جابه‌جا نمی‌شود و پاک‌کردن مبدأ پس از آن تنها نسخه را پاک می‌کند.",
+  "storage.migration_private_to_public":
+    "«{name}» برای همه خواندنی است و مبدأ فایل‌های خصوصی دارد. مقصدی خصوصی انتخاب کنید.",
+  "storage.migration_in_progress":
+    "یک جابه‌جایی میان محل‌های ذخیره‌سازی در صف یا در حال اجراست. تا پایانش صبر کنید یا آن را لغو کنید.",
+  "storage.migration_unknown_table":
+    "فایل‌ها در جدول‌هایی ثبت شده‌اند که جابه‌جایی راه جابه‌جا کردنشان را نمی‌داند ({tables}). چیزی آغاز نشد.",
+  "storage.migration_not_found": "جابه‌جایی ذخیره‌سازی با این شناسه وجود ندارد.",
+  "storage.migration_not_running": "این جابه‌جایی در صف یا در حال اجرا نیست (وضعیتش {status} است).",
+  "storage.migration_not_completed":
+    "تنها مبدأ جابه‌جایی‌ای که کامل شده و فایل جابه‌جا کرده پاک می‌شود (وضعیت این یکی {status} است).",
+  "storage.source_deletion_requested":
+    "پاک‌کردن نسخه‌های مبدأ این جابه‌جایی پیش‌تر درخواست شده است.",
+  "storage.source_in_use":
+    "«{name}» هنوز فایل می‌گیرد یا می‌دهد ({by}). پیش از پاک‌کردن نسخه‌هایش آن‌ها را به جای دیگری بفرستید.",
+  "storage.window_location_invalid": "«{name}» نمی‌تواند محل {role} باشد: محل فعال است.",
+  "storage.mirror_public":
+    "«{name}» برای همه خواندنی است و نمی‌تواند نسخهٔ دوم فایل‌های خصوصی باشد.",
   "storage.private_location_public":
     "«{name}» به‌صورت عمومی خواندنی است؛ پس نمی‌تواند فایل‌های خصوصی و اسناد تولیدشده را نگه دارد.",
   "media.private_on_public_location":

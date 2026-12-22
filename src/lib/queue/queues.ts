@@ -526,6 +526,33 @@ export async function scheduleOrphanPurge(everyMs: number): Promise<void> {
   );
 }
 
+// --- #158 C: migrations between storage locations ---------------------------
+//
+// Its own queue: it copies and deletes objects of every kind, runs for as long
+// as a library takes to copy, and one at a time (`concurrency: 1`; the table
+// refuses a second migration in flight). A job that stalls is taken again, and
+// a migration taken again resumes: every row already moved names the target.
+export const storageMigrationQueue = defineQueue(QueueName.StorageMigration);
+/** The two steps: the migration itself, and the separate removal of the source's copies. */
+export const STORAGE_MIGRATE_JOB = "migrate";
+export const STORAGE_DELETE_SOURCE_JOB = "delete-source";
+
+/** Queue one step of a migration; one job per step and migration. */
+export async function enqueueStorageMigration(
+  step: typeof STORAGE_MIGRATE_JOB | typeof STORAGE_DELETE_SOURCE_JOB,
+  migrationId: string,
+): Promise<void> {
+  await storageMigrationQueue.add(
+    step,
+    { migrationId },
+    {
+      jobId: `${step}-${migrationId}`,
+      attempts: 3,
+      backoff: { type: "exponential", delay: 30_000 },
+    },
+  );
+}
+
 // --- B8: the postponed erasures ----------------------------------------------
 //
 // Its own queue: it deletes fiscal documents, the one thing in the system that

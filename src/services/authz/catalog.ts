@@ -449,9 +449,11 @@ export const RESOURCES: readonly ResourceDef[] = [
   // it is not the same right as changing a currency symbol.
   { key: "export_destinations", group: "system", actions: [...CRUD] },
   // Where the instance's files are stored (#158, ADR D-010): `view` reads the
-  // status, `config` changes the locations, their credentials and the private
-  // location. Two verbs, because that is all the surface does.
-  { key: "storage", group: "system", actions: ["view", "config"] },
+  // status, `config` changes the locations, their credentials and the private,
+  // fallback and mirror locations, `process` starts and stops a migration
+  // between locations, and `destroy` removes a completed migration's source
+  // copies: the one action on this surface that deletes files.
+  { key: "storage", group: "system", actions: ["view", "config", "process", "destroy"] },
   // A signed, short-lived link to one private file (#158 E). `create` mints
   // one; the file's own content decides, as well, whether this operator may.
   { key: "private_links", group: "content", actions: ["create"] },

@@ -26,6 +26,8 @@ export async function loadStorageRuntime(): Promise<void> {
   setStorageRuntime({
     activeLocation: config?.activeLocation ?? null,
     privateLocation: config?.privateLocation ?? null,
+    fallbackLocation: config?.fallbackLocation ?? null,
+    mirrorLocation: config?.mirrorLocation ?? null,
     panelLocations: new Map(locations.map((row) => [row.name, toPanelLocation(row)])),
   });
 }
