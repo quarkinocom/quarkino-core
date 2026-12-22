@@ -19,6 +19,7 @@ const { prisma } = await import("../../../helpers/db.js");
 const { asAdmin } = await import("../../../helpers/actors.js");
 const money = await import("../../../../src/services/payments/providers/iran/money.js");
 const { mintOrderId } = await import("../../../../src/services/payments/providers/iran/attempt.js");
+const { queryValue } = await import("../../../../src/services/payments/providers/iran/gateway.js");
 const { listCheckoutPaymentMethods } =
   await import("../../../../src/services/payments/payment-method.service.js");
 const { addTestPaymentProvider, removeTestPaymentProvider, definePaymentProvider } =
@@ -29,6 +30,16 @@ const { addTestPaymentProvider, removeTestPaymentProvider, definePaymentProvider
  * configured" rule, the descriptor the panel builds a form from, the POST
  * return and the page that posts a payer to a bank.
  */
+
+describe("a field the bank sent back", () => {
+  it("is read under any casing of its name, an exact spelling first", () => {
+    expect(queryValue({ RESCODE: "0" }, "ResCode", "resCode")).toBe("0");
+    expect(queryValue({ token: " t1 " }, "Token")).toBe("t1");
+    expect(queryValue({ Token: "exact", token: "other" }, "Token")).toBe("exact");
+    expect(queryValue({ Token: "", TOKEN: "later" }, "Token")).toBe("later");
+    expect(queryValue({ other: "x" }, "Token")).toBe("");
+  });
+});
 
 describe("rials and tomans", () => {
   it("converts both ways on numbers that are not round", () => {
