@@ -89,7 +89,7 @@ describe("POST /me/addresses/{id}/default — F-279: one default under concurren
       data: { userId: user.id, ...row(1), isDefault: true },
     });
     const b = await prisma.address.create({ data: { userId: user.id, ...row(2) } });
-    let pending!: ReturnType<typeof app.inject>;
+    let pending!: Promise<Awaited<ReturnType<typeof app.inject>>>;
     await prisma.$transaction(
       async (tx) => {
         await tx.$queryRaw`SELECT id FROM users WHERE id = ${user.id} FOR NO KEY UPDATE`;

@@ -16,13 +16,11 @@ vi.mock("../../../src/services/notifications/notify.js", () => ({ notify: vi.fn(
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
-const { asUser, asBareAdmin, giveSystemRole } = await import("../../helpers/actors.js");
+const { asUser, asBareAdmin } = await import("../../helpers/actors.js");
 const { invalidateUser } = await import("../../../src/services/authz/capability-resolver.js");
 const { mintStepUpToken } = await import("../../../src/services/security/step-up.service.js");
 const { issueTokenPair } = await import("../../../src/services/auth/token.service.js");
-const { expectError, expectValidationError, expectNoPii } =
-  await import("../../helpers/contract.js");
-const { ERROR_CODES } = await import("../../../src/i18n/error-codes.js");
+const { expectError } = await import("../../helpers/contract.js");
 
 let app: FastifyInstance;
 
@@ -37,17 +35,6 @@ beforeEach(async () => {
 });
 
 const unique = () => Math.random().toString(36).slice(2, 10);
-
-/** Read a Set-Cookie value back off a reply. */
-function cookieValue(res: { headers: Record<string, unknown> }, name: string): string | null {
-  const raw = res.headers["set-cookie"];
-  const all = Array.isArray(raw) ? raw : typeof raw === "string" ? [raw] : [];
-  for (const line of all) {
-    const match = new RegExp(`(?:^|;\\s*)${name}=([^;]*)`).exec(line);
-    if (match) return match[1]!;
-  }
-  return null;
-}
 
 /**
  * An operator who may impersonate, with a real refresh token and a fresh

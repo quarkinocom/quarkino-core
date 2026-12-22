@@ -12,7 +12,6 @@ import {
   deleteUserAddressForAdmin,
   deleteUserForAdmin,
   exportUsersCsv,
-  getUserForAdmin,
   readUserForAdmin,
   listUserAddressesForAdmin,
   listUsersForAdmin,
