@@ -1,11 +1,11 @@
 meta {
-  name: One tax rate
+  name: One newsletter subscriber
   type: http
-  seq: 7
+  seq: 2
 }
 
 get {
-  url: {{baseUrl}}/admin/tax/rates/:id
+  url: {{baseUrl}}/admin/newsletter/subscribers/:id
   body: none
   auth: none
 }
@@ -19,6 +19,6 @@ headers {
 }
 
 docs {
-  GET /admin/tax/rates/{id}
+  GET /admin/newsletter/subscribers/{id}
   Tier: authenticated-read · Auth: admin
 }

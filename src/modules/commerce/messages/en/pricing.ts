@@ -28,6 +28,10 @@ export const enPricing: Readonly<Record<string, string>> = {
   "tax.rate_not_found": "That tax rate was not found.",
   "tax.rate_overlap":
     "Another active rate ({name}) already covers part of this period — one moment must have exactly one rate.",
+  "tax.class_in_use": "Tax class “{key}” is still named by: {blockers}.",
+  "tax.classes_are_the_instances":
+    "The tax classes belong to the instance. Act in its main organisation to delete one.",
+  "tax.class_inactive": "That tax class is retired and cannot be chosen for a new product.",
   "tax.still_referenced": "Still referenced by {count} rate(s).",
   "tax.invalid_key": "A key is lower-case letters, digits, dashes or underscores.",
   "tax.invalid_date": "That is not a valid date.",

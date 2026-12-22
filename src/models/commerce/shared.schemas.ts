@@ -4,6 +4,7 @@ import {
   priceCampaignComponentSchema,
   priceComponentSchema,
 } from "./price.schemas.js";
+import { productUnitComponentSchema } from "../inventory/inventory.schemas.js";
 import { cartComponentSchema } from "../cart/cart.schemas.js";
 import {
   adminOrderComponentSchema,
@@ -33,4 +34,5 @@ export const COMMERCE_SHARED_SCHEMAS: readonly SharedSchema[] = [
   moneyCurrencyComponentSchema,
   priceCampaignComponentSchema,
   cartComponentSchema,
+  productUnitComponentSchema,
 ];

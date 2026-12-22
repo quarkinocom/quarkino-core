@@ -16,7 +16,11 @@ import { buildCartView } from "../cart/cart.service.js";
 import { hashOpaqueToken } from "../../utils/crypto.js";
 import { claimCouponRedemption } from "../coupon/redemption.service.js";
 import { bookSlotAtomic } from "../../repositories/shipping/slot.repository.js";
-import { getCheckoutConfig } from "../commerce/commerce-settings.js";
+import {
+  getCheckoutConfig,
+  resolveCheckoutTermsDocumentKey,
+} from "../commerce/commerce-settings.js";
+import { currentVersionOf, recordAcceptanceIn } from "../documents/terms.service.js";
 import { getReservationConfig } from "../commerce/commerce-settings.js";
 import { PRODUCT_TYPE_KEY } from "../catalog/catalog-read.service.js";
 import { composeOrder, type AddressSnapshot } from "../order/order-composition.js";
@@ -143,6 +147,12 @@ export async function createOrderFromCart(
    * locale is one: a fact about the request, never a field a client fills in.
    */
   ipCountry?: string | null,
+  /**
+   * Where the acceptance came from (F-522): a fact about the request, like the
+   * locale, and absent for an operator acting as the buyer, whose click is not
+   * the buyer's own act.
+   */
+  acceptance?: { ipAddress?: string | null; deviceId?: string | null; personal: boolean } | null,
 ): Promise<OrderWithDetail> {
   const config = await getCheckoutConfig();
 
@@ -356,9 +366,22 @@ export async function createOrderFromCart(
   }
   const cartHoldIds = held.map((hold) => hold.id);
 
+  // The document this checkout agrees to, at its current version (F-522). Read
+  // once, here, so the version on the order and the acceptance written beside
+  // it are the same one even if a newer version takes effect mid-request. Null
+  // when none is configured or none is in force: the typed setting stands.
+  const termsDocumentKey = await resolveCheckoutTermsDocumentKey();
+  const terms = termsDocumentKey ? await currentVersionOf(termsDocumentKey) : null;
+
   const booking = shipping.delivery?.booking ?? null;
   const hooks = {
     afterCreate: async (tx: Prisma.TransactionClient, order: OrderWithDetail) => {
+      // A signed-in buyer who ticked the box has accepted that version: written
+      // with the order, so neither exists without the other. A guest has no
+      // account to hold it, and the order's own version is their record.
+      if (terms && userId && acceptance?.personal) {
+        await recordAcceptanceIn(tx, userId, terms, acceptance);
+      }
       // From here the order's workflow settles or releases the hold, on the
       // order's clock: an unpaid order may wait for days, and the sweep must
       // not touch it. A hold the sweep already gave back refuses, and the
@@ -526,6 +549,7 @@ export async function createOrderFromCart(
         ...(shipping.shipTo ? { shipTo: shipping.shipTo as unknown as Prisma.InputJsonValue } : {}),
         consentAcceptedAt: new Date(),
         consentDocVersion: config.consentDocVersion,
+        termsVersionId: terms?.versionId ?? null,
         ...(shipping.delivery?.formAnswers
           ? {
               deliveryFormAnswers: shipping.delivery

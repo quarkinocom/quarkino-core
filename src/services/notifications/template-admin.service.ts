@@ -1,3 +1,4 @@
+import { describeVariables, type VariableMeta } from "./events/variable-meta.js";
 import type { NotificationAudience } from "../../generated/prisma/enums.js";
 import { patchedValue } from "../../utils/patch.js";
 import {
@@ -58,6 +59,8 @@ export interface TemplateDTO {
    */
   fallsBack: boolean;
   variables: string[];
+  /** The same variables, each with its label key and an example (#155). */
+  variableInfo: VariableMeta[];
 }
 
 type TemplateRow = {
@@ -150,6 +153,7 @@ function toDTO(
     isCustomized: row.isCustomized,
     fallsBack,
     variables,
+    variableInfo: describeVariables(variables),
   };
 }
 

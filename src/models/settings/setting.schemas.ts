@@ -90,16 +90,22 @@ export const settingSchema = {
   },
 } as const;
 
+/** A setting: the `Setting` component (#20). Every admin read and write of one answers with it. */
+export const settingComponentSchema = { $id: "Setting", ...settingSchema } as const;
+
+/** A setting, by reference to the `Setting` component. */
+const settingRef = { $ref: "Setting#" } as const;
+
 export const settingResponseSchema = {
   type: "object",
   required: ["setting"],
-  properties: { setting: settingSchema },
+  properties: { setting: settingRef },
 } as const;
 
 export const settingListResponseSchema = {
   type: "object",
   required: ["settings", "total", "page", "pageSize"],
-  properties: { settings: { type: "array", items: settingSchema }, ...paginationMetaProperties },
+  properties: { settings: { type: "array", items: settingRef }, ...paginationMetaProperties },
 } as const;
 
 // A machine key: lowercase, digits, underscores.

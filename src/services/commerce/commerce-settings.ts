@@ -56,6 +56,20 @@ export const SHIPPING_VAT_INCLUSIVE_KEY = "shipping_vat_inclusive";
 export const CHECKOUT_AUTO_RESERVE_KEY = "checkout_auto_reserve";
 export const CONSENT_DOC_VERSION_KEY = "consent_doc_version";
 
+/**
+ * The document a checkout agrees to (F-522): its key, `terms` until the
+ * operator names another, or null when the setting is emptied. The order
+ * records that document's current version, when it has one.
+ */
+export const CHECKOUT_TERMS_DOCUMENT_KEY = "checkout_terms_document";
+export const DEFAULT_CHECKOUT_TERMS_DOCUMENT = "terms";
+
+export async function resolveCheckoutTermsDocumentKey(): Promise<string | null> {
+  const value = await resolveSettingValue(CHECKOUT_TERMS_DOCUMENT_KEY);
+  if (typeof value !== "string") return DEFAULT_CHECKOUT_TERMS_DOCUMENT;
+  return value.trim() === "" ? null : value.trim();
+}
+
 export interface CheckoutConfig {
   guestEnabled: boolean;
   shippingVatInclusive: boolean;

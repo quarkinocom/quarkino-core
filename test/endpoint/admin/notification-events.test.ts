@@ -243,6 +243,26 @@ describe("admin notification events (T30.60)", () => {
       expect(body.channels.length).toBeGreaterThan(0);
     });
 
+    it("🔴 #155: each variable carries a label key and an example", async () => {
+      const actor = await admin();
+      const res = await app.inject({
+        method: "GET",
+        url: `${ROOT}/${KEY}`,
+        headers: { cookie: actor.cookie! },
+      });
+      const body = res.json() as {
+        variables: string[];
+        variableInfo: { name: string; labelKey: string; example: string | null }[];
+      };
+      expect(body.variableInfo.map((v) => v.name)).toEqual(body.variables);
+      const first = body.variableInfo.find((v) => v.name === "firstName");
+      expect(first).toEqual({
+        name: "firstName",
+        labelKey: "notification.variable.firstName",
+        example: "Sara",
+      });
+    });
+
     it("S2 404 — an event key nobody declares", async () => {
       const actor = await admin();
       const res = await app.inject({

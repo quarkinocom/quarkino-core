@@ -8,6 +8,7 @@ import type { ModuleDefinition } from "../../src/modules/types.js";
  */
 
 const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../helpers/db.js");
+const { orderInclude } = await import("../../src/repositories/order/order.repository.js");
 const { logger } = await import("../../src/lib/logger.js");
 const { composeUnits } = await import("../../src/modules/composition.js");
 const { runInComposition } = await import("../../src/modules/composed.js");
@@ -310,7 +311,7 @@ describe("a kind whose module is off (AC3)", () => {
     const order = await makeOrder(["PROBE_PASS", "SERVICE"]);
     const read = await prisma.order.findUniqueOrThrow({
       where: { id: order.id },
-      include: { lines: { orderBy: { id: "asc" } }, events: true, coupons: true },
+      include: orderInclude,
     });
     const off = await moduleOff(() => Promise.resolve(toOrderDTO(read)));
     const on = await composed(() => Promise.resolve(toOrderDTO(read)));

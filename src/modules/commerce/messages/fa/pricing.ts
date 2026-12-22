@@ -24,6 +24,10 @@ export const faPricing: Readonly<Record<string, string>> = {
   "tax.rate_not_found": "این نرخ مالیات یافت نشد.",
   "tax.rate_overlap":
     "نرخ فعال دیگری ({name}) بخشی از این بازه را پوشش می‌دهد — هر لحظه باید دقیقاً یک نرخ داشته باشد.",
+  "tax.class_in_use": "دسته مالیاتی «{key}» هنوز استفاده می‌شود: {blockers}.",
+  "tax.classes_are_the_instances":
+    "دسته‌های مالیاتی متعلق به کل سامانه‌اند. برای حذف، در سازمان اصلی کار کنید.",
+  "tax.class_inactive": "این دسته مالیاتی بازنشسته شده و برای محصول تازه قابل انتخاب نیست.",
   "tax.still_referenced": "هنوز {count} نرخ به آن ارجاع می‌دهد.",
   "tax.invalid_key": "کلید فقط حروف کوچک، رقم، خط تیره و زیرخط می‌پذیرد.",
   "tax.invalid_date": "تاریخ معتبر نیست.",

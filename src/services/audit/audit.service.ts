@@ -725,6 +725,17 @@ export const AuditAction = {
   EntryBlockWrite: "entry_block.write",
   /** A row of an entry's layout was removed (F-398): the entry, the row and how many blocks went with it. */
   EntryRowWrite: "entry_row.write",
+  /** An operator made, changed, published or deleted a form, or a question of its vocabulary (#20). */
+  FormCreate: "form.create",
+  FormUpdate: "form.update",
+  /** A form's status moved to PUBLISHED: the one change that opens it to the public. Before and after in the metadata. */
+  FormPublish: "form.publish",
+  FormDelete: "form.delete",
+  FormFieldCreate: "form_field.create",
+  FormFieldUpdate: "form_field.update",
+  FormFieldDelete: "form_field.delete",
+  /** An operator deleted a tax class nothing named (#20). */
+  TaxClassDelete: "tax_class.delete",
 } as const;
 
 /**
@@ -928,6 +939,9 @@ export const AuditTargetType = {
   FieldSet: "field_set",
   /// F-545 — one update a messenger posted to a bot.
   ChatBotUpdate: "chat_bot_update",
+  /// #20 — a form, and a question of the form vocabulary.
+  Form: "form",
+  FormField: "form_field",
 } as const;
 
 export interface RecordAuditEntry {
