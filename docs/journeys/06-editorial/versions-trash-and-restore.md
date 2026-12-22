@@ -60,7 +60,7 @@ Blocks, rows, directly set terms, specs, prices: as they are now.
 page taken off the cache and the storefront told. If the slug changed on a published entry, a redirect
 is written to a page that is now a draft. Marks of machine text stay as they were.
 
-**Order and time.** Somebody saving at the same moment: the last write wins, both are in the history.
+**Order and time.** Somebody saving at the same moment: an edit that sends the `version` it read is refused with 409 `common.changed_since_read` when the other saved first (#95); without it the last write wins. Both are in the history.
 **Can it be taken back.** Yes: the state before has a version of its own if it was saved; then publish.
 
 ### J2. Delete something nobody needs

@@ -10,12 +10,14 @@ import {
   updatePhone,
 } from "../../repositories/account/user-phone.repository.js";
 import { BadRequestError, NotFoundError } from "../../utils/app-error.js";
-import { normalisePhoneNumber } from "../../utils/phone.js";
+import { completePhoneNumber } from "../../utils/phone.js";
 import type { UserPhoneBody, UserPhoneDTO } from "../../models/account/user-phone.types.js";
 import { pageMeta } from "../../utils/pagination.js";
 import { userPhoneListContract } from "../../models/account/user-phone.schemas.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
 import { listDateContext } from "../settings/report-settings.js";
+import { otpPolicy } from "../settings/auth-settings.js";
+import { isUniqueViolation } from "../../database/unique-violation.js";
 
 /**
  * A person's contact numbers (M54 T54.1, D54.4).
@@ -48,8 +50,11 @@ function toPhoneDTO(row: PhoneRecord): UserPhoneDTO {
  * number the way their own phone shows it, without a country code, and the one
  * thing they need to be told is to add one.
  */
-function normaliseOrRefuse(raw: string): string {
-  const number = normalisePhoneNumber(raw);
+async function normaliseOrRefuse(raw: string): Promise<string> {
+  // Completed the way the sign-in door completes it (F-270): a national number
+  // is good here exactly where it is good there, with the instance's own
+  // `auth_default_calling_code`, and with none it is still refused.
+  const number = completePhoneNumber(raw, (await otpPolicy()).defaultCallingCode);
   if (!number) {
     throw new BadRequestError({ messageKey: "contact.phone_malformed" });
   }
@@ -70,7 +75,7 @@ export async function listPhones(userId: string, query: ListQueryInput = {}) {
 }
 
 export async function addPhone(userId: string, body: UserPhoneBody): Promise<UserPhoneDTO> {
-  const number = normaliseOrRefuse(body.number as string);
+  const number = await normaliseOrRefuse(body.number as string);
 
   // Asked rather than caught. The `@@unique([userId, number])` violation would
   // surface as a 500 with a constraint name in it, and this person's actual
@@ -84,7 +89,17 @@ export async function addPhone(userId: string, body: UserPhoneBody): Promise<Use
   // and a list of one has only one candidate.
   const makePrimary = body.isPrimary === true || (await countPhonesForUser(userId)) === 0;
 
-  return toPhoneDTO(await createPhone(userId, { number, label: body.label }, makePrimary));
+  try {
+    return toPhoneDTO(await createPhone(userId, { number, label: body.label }, makePrimary));
+  } catch (error) {
+    // Two adds of one number at the same moment both pass the question above;
+    // the second reaches the unique index and is answered as the duplicate it
+    // is, not as a server error (F-269).
+    if (isUniqueViolation(error)) {
+      throw new BadRequestError({ messageKey: "contact.phone_duplicate" });
+    }
+    throw error;
+  }
 }
 
 export async function editPhone(
@@ -97,7 +112,7 @@ export async function editPhone(
     throw new NotFoundError({ messageKey: "contact.phone_not_found" });
   }
 
-  const number = body.number !== undefined ? normaliseOrRefuse(body.number) : undefined;
+  const number = body.number !== undefined ? await normaliseOrRefuse(body.number) : undefined;
   if (number !== undefined && number !== existing.number) {
     const clash = await findPhoneByNumber(userId, number);
     if (clash) {
@@ -105,10 +120,18 @@ export async function editPhone(
     }
   }
 
-  const updated = await updatePhone(id, {
-    ...(number !== undefined ? { number } : {}),
-    ...(body.label !== undefined ? { label: body.label } : {}),
-  });
+  let updated;
+  try {
+    updated = await updatePhone(id, {
+      ...(number !== undefined ? { number } : {}),
+      ...(body.label !== undefined ? { label: body.label } : {}),
+    });
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      throw new BadRequestError({ messageKey: "contact.phone_duplicate" });
+    }
+    throw error;
+  }
 
   // A separate statement rather than a field on the update, because making one
   // number primary is a statement about ALL of this person's rows — see the
@@ -136,7 +159,11 @@ export async function removePhone(userId: string, id: string): Promise<void> {
   }
   // Any address pointing at it keeps its `SetNull` reference — the delete
   // reaches the number and nothing else (AC 7).
-  await deletePhone(id);
+  // Two deletes at once both found the row above; the second deletes nothing
+  // and is answered as the missing number it now is (F-269).
+  if ((await deletePhone(id)) === 0) {
+    throw new NotFoundError({ messageKey: "contact.phone_not_found" });
+  }
   if (existing.isPrimary) {
     await promoteOldestPhoneToPrimary(userId);
   }

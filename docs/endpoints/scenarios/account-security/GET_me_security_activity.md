@@ -21,6 +21,9 @@ notes: "carries NO email address — not even the caller's own (M34 T34.3a)"
 That merge is the reason it exists — a person asking "what happened to my account" should not have to
 read two screens and interleave them by hand.
 
+**Whose act it is.** An operator's act on a customer (`user.*`, `impersonation.*`) appears in the
+customer's feed, where it names the operator, and not in the operator's own (F-267).
+
 🔴 **It carries no email address at all — not even the caller's own** (M34 T34.3a). S5 asserts it over
 the whole serialised body rather than key by key, because the failure available here is a _new_ key
 rather than a known-bad one, and a key-by-key check passes the day somebody adds `actorEmail` to an

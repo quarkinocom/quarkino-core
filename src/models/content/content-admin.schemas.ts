@@ -1,3 +1,4 @@
+import { expectedVersionSchema, recordVersionSchema } from "../common.schemas.js";
 import {
   OPEN_REASON,
   openResponse,
@@ -226,6 +227,7 @@ export const updateContentTypeBodySchema = {
       description: "Include this type's entries in the unified public /search (M17).",
     },
     config: typeConfigSchema,
+    version: expectedVersionSchema,
   },
 } as const;
 
@@ -270,6 +272,8 @@ const contentTypeSchema = {
     // own section of this and validates it on write (#1096).
     config: openResponse(OPEN_REASON.featureConfig),
     fields: { type: "array", items: contentTypeFieldSchema },
+    /** Moves with the type's own settings, its sale rules included (#95). */
+    version: recordVersionSchema,
   },
 } as const;
 

@@ -311,9 +311,12 @@ export async function projectToSisters(
     : states.has("reserved")
       ? "reserved"
       : "sold";
+  // The version moves too (#95): an edit form read before the sale still says
+  // "in stock", and saving it would put the sold piece back on offer.
   await tx.$executeRaw`
     UPDATE "entries"
-    SET data = jsonb_set(data, '{availability}', ${`"${projected}"`}::jsonb)
+    SET data = jsonb_set(data, '{availability}', ${`"${projected}"`}::jsonb),
+        updated_at = NOW()
     WHERE translation_group_id = ${translationGroupId}
       AND data->>'availability' IS DISTINCT FROM ${projected}`;
 }

@@ -1,3 +1,4 @@
+import { refusingStale } from "../../utils/stale-write.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { findEntryInOrganization } from "../../repositories/content/entry.repository.js";
 import type { AdminAccess } from "../authz/admin-access.js";
@@ -46,6 +47,7 @@ export interface EntrySpecView {
   values: Record<string, unknown>;
   disabledGroupIds: string[];
   disabledKeyIds: string[];
+  version: string | null;
 }
 
 /** The editor's fill view: resolved (active-only) form + current values + disable lists. */
@@ -67,10 +69,13 @@ export async function getEntrySpecForAdmin(
     values,
     disabledGroupIds: spec?.disabledGroupIds ?? [],
     disabledKeyIds: spec?.disabledKeyIds ?? [],
+    version: spec?.updatedAt.toISOString() ?? null,
   };
 }
 
 export interface PutEntrySpecBody {
+  /** The version the change is based on: null for a sheet never saved (#95). */
+  version?: string | null;
   values?: Record<string, unknown>;
   disabledGroupIds?: string[];
   disabledKeyIds?: string[];
@@ -158,17 +163,22 @@ export async function putEntrySpecForAdmin(
     throw new ValidationError(errors, { messageKey: "spec.values_invalid" });
   }
 
-  await replaceEntrySpecValues({
-    entryId,
-    specFormId: form.id,
-    disabledGroupIds: [...new Set(disabledGroupIds)],
-    disabledKeyIds: [...new Set(disabledKeyIds)],
-    currentKeyIds: [...activeKeyIds],
-    values: Object.entries(values).map(([specKeyId, value]) => ({
-      specKeyId,
-      value: value as Prisma.InputJsonValue,
-    })),
-  });
+  await refusingStale(
+    replaceEntrySpecValues({
+      entryId,
+      specFormId: form.id,
+      disabledGroupIds: [...new Set(disabledGroupIds)],
+      disabledKeyIds: [...new Set(disabledKeyIds)],
+      currentKeyIds: [...activeKeyIds],
+      values: Object.entries(values).map(([specKeyId, value]) => ({
+        specKeyId,
+        value: value as Prisma.InputJsonValue,
+      })),
+      ...(body.version === undefined
+        ? {}
+        : { expected: body.version === null ? null : new Date(body.version) }),
+    }),
+  );
   await bustContentPagesForEntry(entryId);
 
   return getEntrySpecForAdmin(entryId, access);

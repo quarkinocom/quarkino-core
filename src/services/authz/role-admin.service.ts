@@ -1,3 +1,5 @@
+import { claimed } from "../../database/record-version.js";
+import { refusingStale, versionRead } from "../../utils/stale-write.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { captureChanges } from "../history/capture.js";
 import { prisma } from "../../database/prisma.js";
@@ -49,6 +51,8 @@ import { listDateContext } from "../settings/report-settings.js";
  */
 
 export interface RoleBody {
+  /** The version the change is based on (#95). */
+  version?: string;
   key?: string;
   name?: string;
   description?: string | null;
@@ -67,9 +71,11 @@ export interface RoleView {
   sortOrder: number;
   capabilities: string[];
   userCount: number;
+  version: string;
 }
 
 const ROLE_SELECT = {
+  updatedAt: true,
   id: true,
   key: true,
   name: true,
@@ -104,6 +110,7 @@ function toView(row: RoleRow): RoleView {
       .map((c) => (c.scope ? `${c.capability}@${c.scope}` : c.capability))
       .sort(),
     userCount: row._count.assignments,
+    version: row.updatedAt.toISOString(),
   };
 }
 
@@ -266,6 +273,16 @@ export async function createRoleForAdmin(
   return { role: toView(created) };
 }
 
+/** Take the role at the version the caller read, or find it moved (#95). */
+function claimRole(tx: Prisma.TransactionClient, id: string, expected: Date): Promise<void> {
+  return claimed(
+    tx.role.updateMany({
+      where: { id, updatedAt: expected },
+      data: { updatedAt: new Date() },
+    }),
+  );
+}
+
 export async function updateRoleForAdmin(
   id: string,
   body: RoleBody,
@@ -287,16 +304,22 @@ export async function updateRoleForAdmin(
     assertNotSystemRole(true, "rekey");
   }
 
-  const updated = await prisma.role.update({
-    where: { id },
-    data: {
-      ...(body.name !== undefined ? { name: body.name } : {}),
-      ...(body.description !== undefined ? { description: body.description } : {}),
-      ...(body.level !== undefined ? { level: body.level } : {}),
-      ...(body.sortOrder !== undefined ? { sortOrder: body.sortOrder } : {}),
-    },
-    select: ROLE_SELECT,
-  });
+  const expected = versionRead(body.version);
+  const updated = await refusingStale(
+    prisma.$transaction(async (tx) => {
+      if (expected) await claimRole(tx, id, expected);
+      return tx.role.update({
+        where: { id },
+        data: {
+          ...(body.name !== undefined ? { name: body.name } : {}),
+          ...(body.description !== undefined ? { description: body.description } : {}),
+          ...(body.level !== undefined ? { level: body.level } : {}),
+          ...(body.sortOrder !== undefined ? { sortOrder: body.sortOrder } : {}),
+        },
+        select: ROLE_SELECT,
+      });
+    }),
+  );
   // `level` is part of the answer to "may A act on B", so an edit can change
   // what a holder may do even when no grant moved.
   await invalidateRole(id);
@@ -308,6 +331,7 @@ export async function setRoleCapabilities(
   id: string,
   capabilities: readonly string[],
   actorId: string,
+  version?: string,
 ): Promise<{ role: RoleView; before: string[]; after: string[] }> {
   const existing = await prisma.role.findUnique({
     where: { id },
@@ -350,61 +374,73 @@ export async function setRoleCapabilities(
     .map((c) => c.capability)
     .filter((capability) => isKeptCapability(capability));
   const wantedNames = [...wanted.map((w) => w.capability), ...kept];
-  await administratorFloorTransaction(async (tx) => {
-    // #1078. The lock first, then the before-count INSIDE the transaction it
-    // belongs to. Counted outside, `holdersBefore` is a number about a moment
-    // that has already passed, and `assertFloorSurvives` compares it against a
-    // count that cannot see another transaction's uncommitted removal — so two
-    // callers revoking the last two grants each saw the other's holder still
-    // standing and both committed.
-    await lockAdministratorFloor(tx);
-    const holdersBefore = await countFloorHolders(tx);
-    const removed = await tx.roleCapability.findMany({
-      where: { roleId: id, capability: { notIn: wantedNames } },
-    });
-    const held = new Map(
-      (await tx.roleCapability.findMany({ where: { roleId: id } })).map((row) => [
-        row.capability,
-        row.scope,
-      ]),
-    );
-    await tx.roleCapability.deleteMany({
-      where: { roleId: id, capability: { notIn: wantedNames } },
-    });
-    // 🔴 `createMany` with `skipDuplicates` cannot change an EXISTING row's
-    // scope (#989), and the primary key is the capability alone — so a grant
-    // moving from unscoped to `@own` would be skipped as a duplicate and the
-    // wider grant would stand. The rows whose scope actually moves are updated
-    // by name; the rest are created.
-    const changed = wanted.filter(
-      (w) => held.has(w.capability) && held.get(w.capability) !== w.scope,
-    );
-    for (const row of changed) {
-      await tx.roleCapability.update({
-        where: { roleId_capability: { roleId: id, capability: row.capability } },
-        data: { scope: row.scope },
+  const expected = versionRead(version);
+  await refusingStale(
+    administratorFloorTransaction(async (tx) => {
+      // #1078. The lock first, then the before-count INSIDE the transaction it
+      // belongs to. Counted outside, `holdersBefore` is a number about a moment
+      // that has already passed, and `assertFloorSurvives` compares it against a
+      // count that cannot see another transaction's uncommitted removal — so two
+      // callers revoking the last two grants each saw the other's holder still
+      // standing and both committed.
+      await lockAdministratorFloor(tx);
+      // After the floor's lock, which every writer of grants takes first. The
+      // grants are rows of their own, so the role's version is moved by hand:
+      // whoever read the old grants must find that it did (#95).
+      if (expected) await claimRole(tx, id, expected);
+      else await tx.role.update({ where: { id }, data: { updatedAt: new Date() } });
+      const holdersBefore = await countFloorHolders(tx);
+      const removed = await tx.roleCapability.findMany({
+        where: { roleId: id, capability: { notIn: wantedNames } },
       });
-    }
-    await tx.roleCapability.createMany({
-      data: wanted.map((row) => ({ roleId: id, ...row })),
-      skipDuplicates: true,
-    });
-    // The other half of the grant path (M37 T37.1b). A scope change is a grant
-    // change and is captured as one: `before` carries the old scope.
-    await captureChanges(tx, "role_capability", [
-      ...removed.map((row) => ({ before: { ...row }, after: null })),
-      ...changed.map((row) => ({
-        before: { roleId: id, capability: row.capability, scope: held.get(row.capability) ?? null },
-        after: { roleId: id, capability: row.capability, scope: row.scope },
-      })),
-      ...wanted
-        .filter((row) => !held.has(row.capability))
-        .map((row) => ({ before: null, after: { roleId: id, ...row } })),
-    ]);
-    // Checked after the write, inside the transaction: a simulation would have
-    // to model every way the last holder can vanish and would one day miss one.
-    await assertFloorSurvives(tx, holdersBefore);
-  });
+      const held = new Map(
+        (await tx.roleCapability.findMany({ where: { roleId: id } })).map((row) => [
+          row.capability,
+          row.scope,
+        ]),
+      );
+      await tx.roleCapability.deleteMany({
+        where: { roleId: id, capability: { notIn: wantedNames } },
+      });
+      // 🔴 `createMany` with `skipDuplicates` cannot change an EXISTING row's
+      // scope (#989), and the primary key is the capability alone — so a grant
+      // moving from unscoped to `@own` would be skipped as a duplicate and the
+      // wider grant would stand. The rows whose scope actually moves are updated
+      // by name; the rest are created.
+      const changed = wanted.filter(
+        (w) => held.has(w.capability) && held.get(w.capability) !== w.scope,
+      );
+      for (const row of changed) {
+        await tx.roleCapability.update({
+          where: { roleId_capability: { roleId: id, capability: row.capability } },
+          data: { scope: row.scope },
+        });
+      }
+      await tx.roleCapability.createMany({
+        data: wanted.map((row) => ({ roleId: id, ...row })),
+        skipDuplicates: true,
+      });
+      // The other half of the grant path (M37 T37.1b). A scope change is a grant
+      // change and is captured as one: `before` carries the old scope.
+      await captureChanges(tx, "role_capability", [
+        ...removed.map((row) => ({ before: { ...row }, after: null })),
+        ...changed.map((row) => ({
+          before: {
+            roleId: id,
+            capability: row.capability,
+            scope: held.get(row.capability) ?? null,
+          },
+          after: { roleId: id, capability: row.capability, scope: row.scope },
+        })),
+        ...wanted
+          .filter((row) => !held.has(row.capability))
+          .map((row) => ({ before: null, after: { roleId: id, ...row } })),
+      ]);
+      // Checked after the write, inside the transaction: a simulation would have
+      // to model every way the last holder can vanish and would one day miss one.
+      await assertFloorSurvives(tx, holdersBefore);
+    }),
+  );
   await invalidateRole(id);
 
   const { role } = await getRoleForAdmin(id);

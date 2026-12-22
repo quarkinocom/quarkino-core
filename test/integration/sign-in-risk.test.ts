@@ -140,6 +140,54 @@ const signIn = (identifier: string, over: Partial<{ ipAddress: string; userAgent
     userAgent: over.userAgent ?? HOME_UA,
   });
 
+/* --- F-276: a challenge nobody can answer ---------------------------------- */
+
+describe("🔴 F-276: a code that was not sent is not asked for", () => {
+  it("🔴 F-276: where the code could not be sent, the sign-in is refused as a code that cannot be sent, and recorded as challenged", async () => {
+    await setLevel("customer", "CHALLENGE");
+    const user = await customer();
+    await failureRun(user.id, user.email!);
+    notifyMock.notify.mockRejectedValueOnce(new Error("the mail provider is down"));
+
+    await expect(
+      signIn(user.email!, { ipAddress: HOME_IP }),
+      "the person was told to type a code that was never sent",
+    ).rejects.toMatchObject({ statusCode: 503, messageKey: "auth.otp.channel_unavailable" });
+
+    expect(
+      await prisma.loginAttempt.count({
+        where: { userId: user.id, failureReason: "risk_challenged" },
+      }),
+    ).toBe(1);
+  });
+
+  it("🔴 F-276: an account with no email address to send to gets the same refusal, not a prompt with nothing to answer it", async () => {
+    await setLevel("customer", "CHALLENGE");
+    const user = await customer();
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { email: null, username: "no-mail-person" },
+    });
+    await prisma.setting.upsert({
+      where: { key: "auth_identifiers" },
+      update: { value: "email,username" },
+      create: {
+        key: "auth_identifiers",
+        group: "auth",
+        label: "auth_identifiers",
+        type: "TEXT",
+        value: "email,username",
+      },
+    });
+    await failureRun(user.id, user.email!);
+
+    await expect(signIn("no-mail-person", { ipAddress: HOME_IP })).rejects.toMatchObject({
+      statusCode: 503,
+      messageKey: "auth.otp.channel_unavailable",
+    });
+  });
+});
+
 /* --- 🔒 AC 5: the door that must stay open ------------------------------- */
 
 describe("🔴 a challenged user with no second factor can still get in (AC 5)", () => {
