@@ -188,12 +188,11 @@ describe("the kernel's registry, through the slot", () => {
     // #134: + `retention.purge_now`, appended. The 310 before it are held to the
     // digest the glossary pinned.
     //
+    // #132: + `stock.transfer`, appended. The 311 before it are held to the digest
+    // `retention.purge_now` pinned.
     //
     // F-520 of #12: + `claim.moved`, appended. The 312 before it are held to the digest the
-    // two of F-277 and remarks pinned.
-    const values = Object.values(AuditAction);
-    expect(values).toHaveLength(311);
-    expect(new Set(values).size).toBe(311);
+    // transfer pinned.
     const values = Object.values(AuditAction);
     expect(values).toHaveLength(313);
     expect(new Set(values).size).toBe(313);
