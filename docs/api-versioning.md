@@ -8482,3 +8482,9 @@ Additive unless a row says fix. A fix changes an answer that was a defect; nothi
 | `GET /admin/i18n/review/{id}`                                               | additive  | Carries `version`, `rejectedAt` and `rejectionReason` (F-335, F-336)                                                                                                                                                                                                          |
 | `POST /admin/i18n/review/{id}/reject` and `GET /admin/i18n/review/`         | additive  | The rejection takes an optional `reason` (up to 500 characters), is recorded on the machine marks (new columns `rejected_at`, `rejected_by_id`, `rejection_reason`) and shown as `rejectedAt` / `rejectionReason` on every queue row; a fresh machine write clears it (F-336) |
 | `PATCH /admin/entries/{id}` with `seo`, and `PUT /admin/entries/{id}/terms` | behaviour | A person's change of the search strings clears the entry's `seo` machine mark, and a change of the term assignment clears its `terms` mark, as an edit of a field has always cleared its own. A write that changes nothing leaves the mark (F-337)                            |
+
+### Behaviour: exports, reports and the notification catalogue (#128, #134, #135, panel lane)
+
+| Surface                                          | Change    | Detail                                                                                                                                        |
+| ------------------------------------------------ | --------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/newsletter/subscribers/export`       | behaviour | The document declares the 200 as `text/csv` (it was `application/json`); the body was always the CSV file (#128)                              |
