@@ -144,7 +144,7 @@ export async function postAdminCaseDocumentToken(
 ) {
   const admin = request.adminUser!;
   const grant = await mintDownloadToken(
-    { id: admin.id, isCaseAdmin: true, reach: adminAccess(admin, "cases.process") },
+    { id: admin.id, isCaseAdmin: true, reach: adminAccess(admin, "cases.edit") },
     request.params.docId,
     request.ip,
     request.params.id,

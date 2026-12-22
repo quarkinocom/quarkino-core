@@ -626,6 +626,26 @@ describe("POST /admin/cases/{id}/documents/{docId}/download-token — minting th
     expect(byMinter.headers["content-disposition"]).toContain("attachment");
   });
 
+  it("🔴 F-563 — whoever may decide on a document may open it: a `cases:author` mints and downloads", async () => {
+    const author = await asAdminWithCapability(app, ["cases:author"], {
+      emailVerifiedAt: new Date(),
+    });
+    const H = { cookie: author.cookie! };
+    const cust = await customer();
+    const kase = await aCase(cust.id);
+    const docId = await aDocument(cust, kase.id);
+
+    // Deciding was already theirs; opening is the same capability now.
+    const grant = await post(H, `${docUrl(kase.id, docId)}/download-token`);
+    expect(grant.statusCode, grant.body.slice(0, 160)).toBe(201);
+    const bytes = await get(H, `${docUrl(kase.id, docId)}/download?token=${grant.json().token}`);
+    expect(bytes.statusCode).toBe(200);
+    const decided = await patch(H, `${docUrl(kase.id, docId)}/review`, { status: "approved" });
+    expect(decided.statusCode, decided.body.slice(0, 160)).toBe(200);
+    // The supervisor's half is still not theirs.
+    expectError(await patch(H, `/admin/cases/${kase.id}/status`, { status: "submitted" }), 403);
+  });
+
   it("🔴 F-562 — an infected document is refused BEFORE the token is spent and no download row is written", async () => {
     const staff = await officer();
     const cust = await customer();
