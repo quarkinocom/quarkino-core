@@ -29,10 +29,7 @@ report that silently omits a surface reads as a surface with no broken links, an
 say which surfaces those were. It is built in the controller rather than stored, so it cannot go stale
 against the code that decides what a run reads.
 
-🔴 **Known gap, recorded rather than fixed:** that sentence is English in the controller, so an
-operator working in `fa` reads an English coverage line in an otherwise translated panel. Moving it
-into the message catalogue touches `src/i18n/messages/*`, which a QA bundle may not edit, so it is
-written down here instead of worked around.
+The sentence comes from the message catalogue (`link_check.coverage`) in the request's locale (F-619).
 
 ## The findings are deliberately not here
 
