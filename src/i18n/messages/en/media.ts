@@ -9,6 +9,9 @@ export const enMedia: Readonly<Record<string, string>> = {
   "media.media_variant_not_found": "Media variant not found.",
   "media.expected_multipart": "Expected a file upload (multipart/form-data).",
   "media.file_too_large": "The uploaded file is too large.",
+  // Storage locations (#158).
+  "media.private_on_public_location":
+    'This file is private, and the storage location "{location}" is publicly readable: anyone holding an object URL could read it without signing in. Point this upload rule at a private location, or declare the bucket private.',
   // Dynamic (interpolated) media messages (M27 T27.9b).
   "media.unsupported_image_type": "Unsupported image type: {type}",
   "media.image_too_large": "Image exceeds the {mb}MB limit.",

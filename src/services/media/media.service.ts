@@ -31,7 +31,11 @@ import { bustKernelInput } from "../../lib/cache/content-page-cache.js";
 import { sha256Hex } from "../../lib/storage/keys.js";
 import type { ImageVariant } from "./image-pipeline.js";
 import type { MediaStorage } from "../../lib/storage/media-storage.js";
-import { storageForTarget } from "../../lib/storage/s3-storage.js";
+import {
+  isPublicLocation,
+  locationForWrite,
+  storageForTarget,
+} from "../../lib/storage/s3-storage.js";
 import {
   BadRequestError,
   ConflictError,
@@ -158,8 +162,20 @@ async function storeAccepted(
   verdict: EnforcementResult,
   policy: ResolvedUploadPolicy,
   storage: MediaStorage,
+  location: string,
 ): Promise<Asset> {
-  return queueScanFor(await persistAccepted(input, verdict, policy, storage));
+  // 🔒 The second line of the private-on-public guard (#158, finding 4). The
+  // policy write refuses the pair first; this catches what changed since —
+  // the active location moved, or a bucket was declared public afterwards —
+  // and it covers the default bucket, which the policy check used to skip
+  // whenever a policy named no target.
+  if (verdict.isPrivate && isPublicLocation(location)) {
+    throw new ConflictError({
+      messageKey: "media.private_on_public_location",
+      params: { location },
+    });
+  }
+  return queueScanFor(await persistAccepted(input, verdict, policy, storage, location));
 }
 
 /**
@@ -194,6 +210,7 @@ async function persistAccepted(
   verdict: EnforcementResult,
   policy: ResolvedUploadPolicy,
   storage: MediaStorage,
+  location: string,
 ): Promise<Asset> {
   const { body, originalName, createdById, organizationId } = input;
   const common = {
@@ -207,7 +224,11 @@ async function persistAccepted(
     // bucket after this asset was accepted, and the delete path that trusted
     // the policy would then look in a bucket the object was never in — find
     // nothing, report success, and leave the bytes behind for ever.
-    storageTarget: policy.storageTarget,
+    //
+    // The CONCRETE location since #158, never null: a policy with no target
+    // writes to the active location, and the row has to say which one that was
+    // — the active location moves when a migration completes.
+    storageTarget: location,
     // The scan verdict the row starts with (M60 T60.6). `PENDING` when this
     // instance has a scanner and will ask it, `SKIPPED` when it has none —
     // never `CLEAN`, which only a scanner's answer may write.
@@ -235,7 +256,7 @@ async function persistAccepted(
     // Another policy may already hold these exact bytes. The key is
     // content-addressed, so the object is reused rather than written again
     // (#739) — a second row over one object, with its own privacy.
-    const storedSvg = await findStoredObjectByChecksum(svgChecksum, policy.storageTarget);
+    const storedSvg = await findStoredObjectByChecksum(svgChecksum, location);
     const storageKey =
       storedSvg?.storageKey ??
       (await storage.put({ body: sanitized, contentType: "image/svg+xml" }));
@@ -266,7 +287,7 @@ async function persistAccepted(
   // where this one would (#739). Reusing the key is what lets two policies
   // hold the same file without a second upload — and without sharing the row
   // that decides who may read it.
-  const stored = await findStoredObjectByChecksum(checksum, policy.storageTarget);
+  const stored = await findStoredObjectByChecksum(checksum, location);
 
   if (verdict.kind === "IMAGE") {
     const processed = await processImage(
@@ -350,13 +371,20 @@ export function acceptUploadWithPolicy(
    * every test's in-memory fake working.
    */
   storage?: MediaStorage,
+  /**
+   * Where the bytes go, when the caller already knows: a confirmed grant's
+   * object is in the location the grant was minted against. Otherwise the
+   * policy's target, or the active location — resolved ONCE, here, and used
+   * for the driver, the dedupe and the row alike (#158).
+   */
+  location: string = locationForWrite(policy.storageTarget),
 ): Promise<Asset> {
   const verdict = enforcePolicy(policy, {
     declaredMime: input.contentType,
     bytes: input.body,
     originalName: input.originalName,
   });
-  return storeAccepted(input, verdict, policy, storage ?? storageForTarget(policy.storageTarget));
+  return storeAccepted(input, verdict, policy, storage ?? storageForTarget(location), location);
 }
 
 /** Process (image) or store (video/document) a media-library upload. */

@@ -1,4 +1,5 @@
-import type { Readable } from "node:stream";
+import { createHash } from "node:crypto";
+import { Readable } from "node:stream";
 import type { MediaStorage, PutStreamInput } from "../../src/lib/storage/media-storage.js";
 
 /**
@@ -49,5 +50,45 @@ export function memoryHeadObject(objects: Map<string, Buffer>): MediaStorage["he
   return (key: string) => {
     const bytes = objects.get(key);
     return Promise.resolve(bytes ? { contentLength: bytes.length } : null);
+  };
+}
+
+/**
+ * A whole in-memory `MediaStorage` (#158), for suites that need a working
+ * location rather than one method of one: the location layer, the migration
+ * between locations, the private links. `objects` is exposed so a test can
+ * look at what landed, plant a missing key, or corrupt one.
+ */
+export function memoryStorage(
+  name = "memory",
+  objects: Map<string, Buffer> = new Map(),
+): MediaStorage & { objects: Map<string, Buffer>; deleted: string[] } {
+  const deleted: string[] = [];
+  return {
+    objects,
+    deleted,
+    async put({ body, key, contentType }) {
+      const objectKey = key ?? `media/${createHash("sha256").update(body).digest("hex")}.${contentType.split("/")[1] ?? "bin"}`;
+      objects.set(objectKey, Buffer.from(body));
+      return objectKey;
+    },
+    putStream: memoryPutStream(objects),
+    async getObject(key) {
+      const bytes = objects.get(key);
+      if (!bytes) {
+        throw Object.assign(new Error(`NoSuchKey: ${key}`), {
+          name: "NoSuchKey",
+          $metadata: { httpStatusCode: 404 },
+        });
+      }
+      return { body: Readable.from([bytes]), contentLength: bytes.length };
+    },
+    async delete(key) {
+      deleted.push(key);
+      objects.delete(key);
+    },
+    publicUrl: (key) => `memory://${name}/${key}`,
+    createUploadGrant: grantNotOnThisPath(),
+    headObject: memoryHeadObject(objects),
   };
 }

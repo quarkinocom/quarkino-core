@@ -39,6 +39,10 @@ const { expectError } = await import("../helpers/contract.js");
 const { storageForTarget, resetMediaStorage } = await import("../../src/lib/storage/s3-storage.js");
 const { TARGET_ENV_PREFIX } = await import("../../src/lib/storage/targets.js");
 const { normalizeUploadPolicy } = await import("../../src/services/media/upload-policy.js");
+const { setStorageRuntime } = await import("../../src/lib/storage/s3-storage.js");
+const { acceptUpload } = await import("../../src/services/media/media.service.js");
+const { memoryStorage } = await import("../helpers/storage.js");
+const PDF = Buffer.from("%PDF-1.4\n%\xe2\xe3\xcf\xd3\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n", "latin1");
 
 let app: FastifyInstance;
 
@@ -137,7 +141,7 @@ describe("a policy names where its objects live (T60.9)", () => {
     // here means the deployment lost a target that rows still point at.
     // Returning the default instead would put a private document in a public
     // bucket, silently — the exact failure this task exists to prevent.
-    expect(() => storageForTarget("vanished")).toThrow(/No storage target named "vanished"/);
+    expect(() => storageForTarget("vanished")).toThrow(/No storage location named "vanished"/);
     expect(() => storageForTarget("vanished")).toThrow(/MEDIA_TARGET_VANISHED_/);
   });
 
@@ -236,5 +240,66 @@ describe("a policy names where its objects live (T60.9)", () => {
     ).toThrow();
     // Neither half alone is a refusal.
     expect(() => normalizeUploadPolicy({ storageTarget: "cdn", maxBytes: 1 })).not.toThrow();
+  });
+});
+
+describe("the default bucket is guarded too, and a row names a real location (#158)", () => {
+  afterEach(() => {
+    delete process.env.S3_PUBLIC;
+  });
+
+  it("🔒 a private policy with NO target is refused when the default bucket is public", async () => {
+    // Finding 4 of the storage audit: the check used to run only when a target
+    // was named, so a private policy on a public-read default bucket passed.
+    process.env.S3_PUBLIC = "true";
+    const response = await createPolicy({ isPrivate: true });
+    const envelope = expectError(response, 422, "VALIDATION_FAILED");
+    expect(envelope.details).toMatchObject({ fields: { storageTarget: expect.any(String) } });
+    expect(response.body).toMatch(/s3/);
+    // Naming a private place is the way out.
+    expect((await createPolicy({ isPrivate: true, storageTarget: "docs" })).statusCode).toBe(201);
+    // And without the declaration nothing changes for anybody.
+    delete process.env.S3_PUBLIC;
+    expect((await createPolicy({ isPrivate: true })).statusCode).toBe(201);
+  });
+
+  it("🔒 an upload under a private policy is refused when its location became public since", async () => {
+    // The second line: the policy was accepted while the bucket was private,
+    // then the bucket was declared public. Nothing private may land there.
+    const storage = memoryStorage();
+    process.env.S3_PUBLIC = "true";
+    await expect(
+      acceptUpload(
+        {
+          organizationId: "org_root",
+          body: PDF,
+          contentType: "application/pdf",
+          originalName: "passport.pdf",
+          policyKey: "form_file",
+        },
+        storage,
+      ),
+    ).rejects.toMatchObject({ messageKey: "media.private_on_public_location" });
+    expect(storage.objects.size).toBe(0);
+  });
+
+  it("🔴 an accepted upload records the concrete location, never null", async () => {
+    setStorageRuntime({ activeLocation: "s3" });
+    const asset = await acceptUpload(
+      {
+        organizationId: "org_root",
+        body: PDF,
+        contentType: "application/pdf",
+        originalName: "brochure.pdf",
+      },
+      memoryStorage(),
+    );
+    expect(asset.storageTarget).toBe("s3");
+  });
+
+  it("a policy may name a built-in location: private files on the disk, public ones in a bucket", async () => {
+    const response = await createPolicy({ isPrivate: true, storageTarget: "local" });
+    expect(response.statusCode).toBe(201);
+    expect(response.json().policy.storageTarget).toBe("local");
   });
 });

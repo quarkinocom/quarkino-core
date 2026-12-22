@@ -7,6 +7,7 @@ import {
   updateUploadGrant,
 } from "../../repositories/media/upload-grant.repository.js";
 import { storageForTarget } from "../../lib/storage/s3-storage.js";
+import { grantLocation } from "./upload-grant.service.js";
 import type { MediaStorage } from "../../lib/storage/media-storage.js";
 import { notify } from "../notifications/notify.js";
 import { logger } from "../../lib/logger.js";
@@ -168,7 +169,7 @@ export async function runUploadGrantSweep(
     }
 
     try {
-      await (storage ?? storageForTarget(grant.uploadPolicy.storageTarget)).delete(
+      await (storage ?? storageForTarget(grantLocation(grant))).delete(
         grant.storageKey,
       );
     } catch (error) {
@@ -194,7 +195,7 @@ export async function runUploadGrantSweep(
   // the grant is closed as rejected, which is what it is.
   for (const grant of await findStalledConfirmedGrants(cutoff, BATCH_SIZE)) {
     try {
-      const driver = storage ?? storageForTarget(grant.uploadPolicy.storageTarget);
+      const driver = storage ?? storageForTarget(grantLocation(grant));
       if (await assetHoldsStorageKey(grant.storageKey)) continue;
       if (!(await driver.headObject(grant.storageKey))) continue;
       await driver.delete(grant.storageKey);

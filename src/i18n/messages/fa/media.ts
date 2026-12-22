@@ -6,6 +6,9 @@ export const faMedia: Readonly<Record<string, string>> = {
   "media.could_not_read_image_dimensions": "ابعاد تصویر خوانده نشد.",
   "media.file_required": "یک فایل الزامی است.",
   "media.media_not_found": "رسانه یافت نشد.",
+  // Storage locations (#158).
+  "media.private_on_public_location":
+    "این فایل خصوصی است و محل ذخیره‌سازی «{location}» به‌صورت عمومی خواندنی است: هر کسی که نشانی فایل را داشته باشد، بدون ورود به حساب آن را می‌خواند. این قاعدهٔ بارگذاری را به محلی خصوصی بفرستید یا باکت را خصوصی اعلام کنید.",
   "media.media_variant_not_found": "نسخهٔ رسانه یافت نشد.",
   "media.expected_multipart": "انتظار بارگذاری فایل (multipart/form-data) می‌رفت.",
   "media.file_too_large": "فایل بارگذاری‌شده بیش از حد بزرگ است.",

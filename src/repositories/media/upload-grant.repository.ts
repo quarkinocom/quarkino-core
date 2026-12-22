@@ -17,6 +17,8 @@ export interface CreateUploadGrantInput {
   uploadPolicyId: string;
   requestedById?: string | null;
   storageKey: string;
+  /** The location the object is posted to (#158). */
+  storageTarget: string;
   originalName: string;
   declaredMimeType: string;
   declaredSizeBytes: number;
