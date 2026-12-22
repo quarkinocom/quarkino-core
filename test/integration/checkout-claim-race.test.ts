@@ -30,9 +30,8 @@ vi.mock("../../src/lib/queue/queues.js", () => mockQueues);
 
 const { buildApp } = await import("../../src/app.js");
 const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../helpers/db.js");
-const { seedShop, setSetting, guestCartWith, ADDRESS } = await import(
-  "../endpoint/checkout/_fixtures.js"
-);
+const { seedShop, setSetting, guestCartWith, ADDRESS } =
+  await import("../endpoint/checkout/_fixtures.js");
 
 describe("POST /checkout — #126: concurrent checkouts of one cart never run the pool dry", () => {
   let app: FastifyInstance;
