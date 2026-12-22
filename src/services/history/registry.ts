@@ -208,7 +208,10 @@ const KERNEL_TRACKED_MODELS = {
     notRestorableBecause:
       "the other half of the grant path — see `role_assignment`. Putting a capability back on a " +
       "role is a privilege change, and it has to pass the same four guards as granting one.",
-    fields: { roleId: "values", capability: "values" },
+    fields: { roleId: "values", capability: "values", scope: "values" },
+    // F-305: the scope is the half of a grant that says how far it reaches, so
+    // `@own` to unscoped is the most important widening there is, and a history
+    // without it showed no change at all.
     excluded: {},
     identify: (row) => `${String(row.roleId)}:${String(row.capability)}`,
   },

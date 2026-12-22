@@ -39,7 +39,10 @@ export default function meOrganizationRoutes(fastify: FastifyInstance) {
         description:
           "The values a client may send in `X-Organization`. Every account is a member of the " +
           "root organization, which is the default when the header is absent. `status` is the " +
-          "membership's own; a suspended organization makes every membership in it unusable.",
+          "EFFECTIVE status: that of the membership, narrowed by its end date and by the " +
+          "organization's — a membership in a suspended or archived organization reads " +
+          "`SUSPENDED` whatever the membership itself says, because that is what the " +
+          "acting-organization resolution will honour.",
         security: sec,
         response: { 200: myOrganizationsResponseSchema, 401: errorRef },
       },

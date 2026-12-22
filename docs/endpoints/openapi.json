@@ -61607,6 +61607,16 @@
             },
             "description": "Standard error envelope returned by every failing request."
           },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
           "409": {
             "content": {
               "application/json": {
@@ -162303,7 +162313,7 @@
     },
     "/me/organizations": {
       "get": {
-        "description": "The values a client may send in `X-Organization`. Every account is a member of the root organization, which is the default when the header is absent. `status` is the membership's own; a suspended organization makes every membership in it unusable.",
+        "description": "The values a client may send in `X-Organization`. Every account is a member of the root organization, which is the default when the header is absent. `status` is the EFFECTIVE status: that of the membership, narrowed by its end date and by the organization's — a membership in a suspended or archived organization reads `SUSPENDED` whatever the membership itself says, because that is what the acting-organization resolution will honour.",
         "operationId": "listMyOrganizations",
         "parameters": [
           {
@@ -162340,6 +162350,7 @@
                             ]
                           },
                           "status": {
+                            "description": "The EFFECTIVE status: that of the membership, narrowed by its end date and by the organization's own status.",
                             "enum": [
                               "ACTIVE",
                               "INVITED",

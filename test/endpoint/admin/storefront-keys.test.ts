@@ -247,6 +247,21 @@ describe("DELETE /admin/organizations/{id}/storefront-keys/{keyId}", () => {
     expect(res.json().storefrontKey.revokedAt).toBe(revokedAt.toISOString());
   });
 
+  it("🔴 F-310: revoking a revoked key writes no second audit row", async () => {
+    const admin = await platform();
+    const shop = await organization();
+    const key = await keyFor(shop.id);
+    const revoke = () =>
+      app.inject({
+        method: "DELETE",
+        url: `/admin/organizations/${shop.id}/storefront-keys/${key.id}`,
+        headers: { cookie: admin.cookie },
+      });
+    expect((await revoke()).statusCode).toBe(200);
+    expect((await revoke()).statusCode).toBe(200);
+    expect(await prisma.auditLog.count({ where: { action: "storefront_key.revoke" } })).toBe(1);
+  });
+
   it("S3 🔒 404 — the caller's own organisation in the path, another's key in the second segment", async () => {
     const mine = await organization();
     const theirs = await organization();

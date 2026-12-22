@@ -4,6 +4,8 @@ import { hasCapability, type CapabilitySet } from "../authz/capabilities.js";
 import { getFeatureStates, isFeatureEnabled } from "../features/feature-flags.service.js";
 import { recordAudit } from "../audit/audit.service.js";
 import { logger } from "../../lib/logger.js";
+import { resolveMessage } from "../../i18n/message-catalog.js";
+import { FALLBACK_LOCALE } from "../../i18n/locales.js";
 import { notify } from "../notifications/notify.js";
 import { assertResourceAllowed } from "./admin-resources.js";
 import { bulkActionsForAdmin, getBulkAction } from "../admin-bulk/registry.js";
@@ -206,10 +208,18 @@ export async function runBulkAction(
 export async function listBulkActions(
   actor: BulkActor,
   resource: string,
+  locale: string = FALLBACK_LOCALE,
 ): Promise<BulkActionInfo[]> {
   assertResourceAllowed(resource, actor.capabilities);
   const states = await getFeatureStates();
   return bulkActionsForAdmin(resource, [...actor.capabilities])
     .filter((def) => !def.feature || states[def.feature] !== false)
-    .map((def) => ({ action: def.action, label: def.label }));
+    .map((def) => ({
+      action: def.action,
+      // The catalogue first, in the request's language (F-588); an action a
+      // module adds without a catalogue entry keeps the label it declared.
+      label: resolveMessage(`admin.bulk_label.${def.resource}.${def.action}`, locale, {
+        fallback: def.label,
+      }),
+    }));
 }
