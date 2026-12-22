@@ -41,6 +41,7 @@ const TODAY: Record<string, readonly string[]> = {
     "nextpay",
     "offline",
     "payping",
+    "sadad",
     "saman",
     "stripe",
     "vandar",
