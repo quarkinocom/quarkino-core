@@ -33,7 +33,7 @@ const callback = (paymentRefId: string | null, status = "1", code = CODE) => ({
   }),
 });
 
-describe("PayPing", () => {
+describe("POST /payments/return/{providerKey} — PayPing, start to return", () => {
   let app: FastifyInstance;
 
   beforeAll(async () => {

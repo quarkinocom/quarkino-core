@@ -26,7 +26,7 @@ const verified = (amount: number, result = 100) => ({
   body: { result, amount, status: 1, refNumber: 99887766, message: "success" },
 });
 
-describe("Zibal", () => {
+describe("GET /payments/return/{providerKey} — Zibal, start to return", () => {
   let app: FastifyInstance;
 
   beforeAll(async () => {

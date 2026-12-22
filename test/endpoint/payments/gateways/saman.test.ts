@@ -38,7 +38,7 @@ const verified = (amount: number, refNum = "RN-1", code = 0) => ({
   },
 });
 
-describe("Saman (SEP)", () => {
+describe("POST /payments/return/{providerKey} — Saman (SEP), start to return", () => {
   let app: FastifyInstance;
 
   beforeAll(async () => {
@@ -97,6 +97,12 @@ describe("Saman (SEP)", () => {
     expect(calls[0]!.json).toEqual({ RefNum: "RN-1", TerminalNumber: Number(TERMINAL) });
     expect(await gw.attemptStatus(deposit.transactionId)).toBe("CONFIRMED");
     expect(await gw.balanceOf(deposit.walletId)).toBe(125_000);
+    // The bank's receipt is the charge, and its RRN the reference an operator quotes.
+    const { prisma } = await import("../../../helpers/db.js");
+    const row = await prisma.paymentTransaction.findUniqueOrThrow({
+      where: { id: deposit.transactionId },
+    });
+    expect(row).toMatchObject({ providerChargeId: "RN-1", bankRef: "77001" });
   });
 
   it("a payer who cancels is not verified and nothing is credited", async () => {
