@@ -119,7 +119,7 @@ that is a squash of one change is its commit's subject.
 
 ## How it was proved
 <Per item: the test that was seen failing first, with the message that named the problem, and the
- fix that turned it green. typecheck · lint · format · test counts · the gate group's last line.
+ fix that turned it green. The checks you ran and their test counts, and the last line of each gate group.
  Be concrete with numbers; never report as passed what was not run.>
 
 ## Behaviour / compatibility
