@@ -325,11 +325,11 @@ function realDay(value: string): Date | null {
  * of the chosen grouping in the report's own calendar (F-570). A note that
  * fails any of these is stored under a key no window ever reads.
  */
-async function assertPeriod(input: {
+function assertPeriod(input: {
   granularity: Granularity;
   periodStart: string;
   periodEnd: string;
-}): Promise<void> {
+}): void {
   const start = realDay(input.periodStart);
   const end = realDay(input.periodEnd);
   const invalid: Record<string, string> = {};
@@ -369,7 +369,7 @@ export async function createReportAnnotation(
       params: { granularity: input.granularity },
     });
   }
-  await assertPeriod(input);
+  assertPeriod(input);
   const targetId = reportPeriodKey({
     reportKey: input.reportKey,
     organizationScope,
