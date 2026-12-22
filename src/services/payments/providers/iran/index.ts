@@ -1,0 +1,11 @@
+import { samanPaymentProvider } from "../saman.provider.js";
+import type { PaymentProvider } from "../types.js";
+
+/**
+ * The Iranian gateways the core ships beside ZarinPal (#157), in one list the
+ * registry and the payments module both read. Each is declared in every
+ * instance and connected only where a payment method holds its credentials.
+ */
+export const IRANIAN_GATEWAYS: readonly PaymentProvider[] = [
+  samanPaymentProvider,
+];
