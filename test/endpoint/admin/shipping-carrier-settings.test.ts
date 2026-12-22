@@ -94,7 +94,8 @@ describe("GET /admin/shipping/descriptors — #145: the settings a carrier provi
       key: string;
       configFields: Record<string, unknown>[] | null;
     }[];
-    expect(providers.find((p) => p.key === "manual")!.configFields).toEqual([]);
+    // `manual` declares nothing, so its settings stay free-form (#906): null, not [].
+    expect(providers.find((p) => p.key === "manual")!.configFields).toBeNull();
     expect(providers.find((p) => p.key === "declared_carrier")!.configFields).toEqual([
       {
         name: "accountNumber",
