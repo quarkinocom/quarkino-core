@@ -1,6 +1,13 @@
 import { resolveSettingValue } from "../settings/setting-resolution.js";
 import { isFeatureEnabled } from "../features/feature-state.js";
 import { CHANNEL_KIND_FEATURE, isMeteredKind, type ChannelKind } from "./channels/kinds.js";
+import {
+  CHANNEL_LIMIT_KEYS,
+  MAX_ATTEMPTS_KEY,
+  RATE_PER_WINDOW_KEY,
+  RATE_WINDOW_SECONDS_KEY,
+  limitKeyForKind,
+} from "./limit-keys.js";
 
 /**
  * The controls around a METERED channel, and the shape they take (M41 T41.1g).
@@ -91,10 +98,8 @@ export const RATE_ALERT_WINDOW_KEY = "notifications_rate_alert_window_minutes";
  * on a dashboard, so it is what {@link SPEND_ALERT_KEY} is denominated in.
  */
 export const USAGE_CURRENCY_KEY = "notifications_usage_currency";
-/** Per-channel overrides of a plugin's declared limits. */
-export const RATE_PER_WINDOW_KEY = "notifications_channel_rate_per_window";
-export const RATE_WINDOW_SECONDS_KEY = "notifications_channel_rate_window_seconds";
-export const MAX_ATTEMPTS_KEY = "notifications_channel_max_attempts";
+/** Overrides of a plugin's declared limits: for every kind, and per kind (`limit-keys.ts`). */
+export { RATE_PER_WINDOW_KEY, RATE_WINDOW_SECONDS_KEY, MAX_ATTEMPTS_KEY };
 /** Consecutive classified outages that open a channel's breaker (T41.2c). */
 export const BREAKER_THRESHOLD_KEY = "notifications_breaker_threshold";
 export const BREAKER_COOLDOWN_KEY = "notifications_breaker_cooldown_seconds";
@@ -242,12 +247,15 @@ export interface EffectiveChannelLimits {
  */
 export async function effectiveLimitsFor(
   declared: EffectiveChannelLimits,
-  _kind: ChannelKind,
+  kind: ChannelKind,
 ): Promise<EffectiveChannelLimits> {
+  // The kind's own override first (F-543), then the one for every kind.
+  const overridden = async (key: (typeof CHANNEL_LIMIT_KEYS)[number]) =>
+    (await optionalNumberSetting(limitKeyForKind(key, kind))) ?? (await optionalNumberSetting(key));
   const [maxAttempts, ratePerWindow, windowSeconds] = await Promise.all([
-    optionalNumberSetting(MAX_ATTEMPTS_KEY),
-    optionalNumberSetting(RATE_PER_WINDOW_KEY),
-    optionalNumberSetting(RATE_WINDOW_SECONDS_KEY),
+    overridden(MAX_ATTEMPTS_KEY),
+    overridden(RATE_PER_WINDOW_KEY),
+    overridden(RATE_WINDOW_SECONDS_KEY),
   ]);
   return {
     maxAttempts: Math.max(1, maxAttempts ?? declared.maxAttempts),

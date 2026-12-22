@@ -63,6 +63,7 @@
  * path would go on serving them. Re-classifying is a code change here, never a
  * data migration.
  */
+import { KIND_LIMIT_KEYS } from "../notifications/limit-keys.js";
 
 /**
  * Whole groups the instance keeps. Each entry states why, because a denial
@@ -296,6 +297,7 @@ export const INSTANCE_ONLY_KEYS: Readonly<Record<string, string>> = {
       "notifications_channel_rate_per_window",
       "notifications_channel_rate_window_seconds",
       "notifications_channel_max_attempts",
+      ...KIND_LIMIT_KEYS,
       "notifications_breaker_threshold",
       "notifications_breaker_cooldown_seconds",
     ].map((key) => [
