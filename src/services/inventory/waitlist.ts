@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { prisma } from "../../database/prisma.js";
+import { isUniqueViolation } from "../../database/unique-violation.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { NotFoundError } from "../../utils/app-error.js";
 import { reportsChanged } from "../reports/invalidation.js";
@@ -161,15 +162,23 @@ export async function joinWaitlist(input: JoinWaitlistInput): Promise<void> {
     return;
   }
 
-  await prisma.stockWaitlistEntry.create({
-    data: {
-      productUnitId: unit.id,
-      email,
-      userId: input.userId ?? null,
-      locale: input.locale ?? "en",
-      unsubscribeToken: randomBytes(24).toString("base64url"),
-    },
-  });
+  try {
+    await prisma.stockWaitlistEntry.create({
+      data: {
+        productUnitId: unit.id,
+        email,
+        userId: input.userId ?? null,
+        locale: input.locale ?? "en",
+        unsubscribeToken: randomBytes(24).toString("base64url"),
+      },
+    });
+  } catch (error) {
+    // A double press: the other request made the row between the look above and
+    // this create, on the unique pair. The promise is the same, and so is the
+    // answer (F-452).
+    if (isUniqueViolation(error)) return;
+    throw error;
+  }
   await reportsChanged(unit.organizationId, "inventory");
 }
 
@@ -256,10 +265,19 @@ export async function notifyWaitlistForUnit(
       code: true,
       translationGroupId: true,
       organizationId: true,
+      retiredAt: true,
     },
   });
-  const available = unit ? forSale(unit) : 0;
-  if (!unit || available <= 0) return 0;
+  // A retired unit is off sale and a product that is not published cannot be
+  // bought: telling a waiter would send them to a page that says no (F-451).
+  if (!unit || unit.retiredAt !== null) return 0;
+  const available = forSale(unit);
+  if (available <= 0) return 0;
+  const product = await prisma.entry.findFirst({
+    where: { translationGroupId: unit.translationGroupId, ...publishedProductWhere() },
+    select: { id: true },
+  });
+  if (!product) return 0;
 
   const windowStart = new Date(now.getTime() - (await claimWindowHours()) * HOUR_MS);
 
@@ -363,7 +381,7 @@ export async function runWaitlistSweep(now: Date = new Date()): Promise<number> 
       unsubscribedAt: null,
       notifiedAt: null,
       // Only where there is anything to offer: on almost every run, nothing.
-      productUnit: { availability: "in_stock", quantity: { gt: 0 } },
+      productUnit: { availability: "in_stock", quantity: { gt: 0 }, retiredAt: null },
     },
     distinct: ["productUnitId"],
     select: { productUnitId: true },
