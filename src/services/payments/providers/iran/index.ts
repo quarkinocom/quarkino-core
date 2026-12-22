@@ -1,3 +1,4 @@
+import { paypingPaymentProvider } from "../payping.provider.js";
 import { samanPaymentProvider } from "../saman.provider.js";
 import { zibalPaymentProvider } from "../zibal.provider.js";
 import type { PaymentProvider } from "../types.js";
@@ -10,4 +11,5 @@ import type { PaymentProvider } from "../types.js";
 export const IRANIAN_GATEWAYS: readonly PaymentProvider[] = [
   samanPaymentProvider,
   zibalPaymentProvider,
+  paypingPaymentProvider,
 ];

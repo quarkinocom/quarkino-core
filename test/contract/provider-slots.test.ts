@@ -34,7 +34,7 @@ import * as shippingRules from "../../src/services/shipping/rules/registry.js";
 
 /** What each registry held before this task, read from the code on 2026-09-28. */
 const TODAY: Record<string, readonly string[]> = {
-  paymentProviders: ["offline", "saman", "stripe", "zarinpal", "zibal"],
+  paymentProviders: ["offline", "payping", "saman", "stripe", "zarinpal", "zibal"],
   shippingProviders: ["manual"],
   shippingRules: [
     "category_allow",
