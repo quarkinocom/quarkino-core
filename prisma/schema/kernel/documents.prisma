@@ -35,6 +35,7 @@ model TermsDocument {
 }
 
 model TermsDocumentVersion {
+  /// @contract The key a module's record of the text it was made under points at: an order's terms version.
   id String @id @default(cuid())
 
   documentId String        @map("document_id")
@@ -55,6 +56,8 @@ model TermsDocumentVersion {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   acceptances TermsAcceptance[]
+  /// The orders placed under this version (F-522).
+  orders      Order[]
 
   @@unique([documentId, version])
   @@index([documentId, publishedAt, effectiveAt])

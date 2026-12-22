@@ -45,7 +45,7 @@ and its own documentation calls it a transition aid, not a copy tool.
   `MEDIA_TARGET_LOCAL_*` and `MEDIA_TARGET_S3_*` are refused at boot.
 - Every kind of stored object carries `storage_target`: assets, upload grants, rendered legal
   documents (invoices), transfer jobs (exports and imports, both the input and the output), and
-  data-export bundles. Migration `20270108110002_storage_locations` adds the column to the four
+  data-export bundles. Migration `20270110100000_storage_locations` adds the column to the four
   that lacked it.
 - **A null resolves to the location the environment named at boot** (`direct` → `s3`,
   `in_process` → `local`), never to the stored active location. A row written before #158 was

@@ -1,5 +1,5 @@
 ---
-description: Take one M30 endpoint bundle from its issue to a reviewed merge request in its own worktree. Built for parallel QA sessions; the unit is a bundle, not a milestone.
+description: Take one bundle of work (a group of checklist items, or an endpoint bundle) from its issue to a pull request in its own worktree. Built for parallel sessions on GitHub; the unit is a bundle, not a milestone.
 argument-hint: <issue-iid> <worktree-number> (e.g. 622 1)
 ---
 
@@ -9,7 +9,7 @@ argument-hint: <issue-iid> <worktree-number> (e.g. 622 1)
 > order. If those two look swapped or identical, stop: see § 1.
 
 You are one of several sessions running endpoint QA on this repository at the same time. You take
-**one bundle** — the issue you were given (written `<ISSUE>` below) — from its acceptance criteria to a merge request the coordinator can
+**one bundle** — the issue you were given (written `<ISSUE>` below) — from its acceptance criteria to a pull request the coordinator can
 merge without redoing your work. Then you take the next bundle in your lane.
 
 This is not `do-milestone`. That command claims **every** issue in a milestone; M30 has more than a
@@ -21,12 +21,14 @@ Read this whole file before your first tool call.
 
 ## 0. Orientation
 
-**Every Bash call needs `export PATH="$HOME/.nvm/versions/node/v26.13.0/bin:$PATH"` in front of it.**
-Your shell is not a login shell, `node`/`npm`/`npx` are not on PATH, and it does not persist between
-calls — each Bash invocation is a fresh shell. This is the first thing that bites, every time.
+**Every Bash call starts with `source ~/.nvm/nvm.sh >/dev/null && nvm use 26 >/dev/null`.** The
+shell's default Node is old and nothing persists between calls: each Bash invocation is a fresh
+shell. This is the first thing that bites, every time.
 
-`glab` and everything under `scripts/gitlab/` are the exception: they need **v22.14.0**, and `glab`
-must run from inside the repository directory.
+> **GitHub, not GitLab.** Work is tracked on GitHub with `gh` (`issue-tracking`) and lands as a pull
+> request through the merge queue (`merge-request`). `glab`, `scripts/gitlab/*` and `.gitlab-ci.yml`
+> are the retired flow, kept in the tree for now and **never run**. The M30 round documents below are
+> history: they explain the method and its traps, and the lane you are in is the one you were given.
 
 Read these five, in this order, before writing anything:
 
@@ -38,9 +40,7 @@ Read these five, in this order, before writing anything:
 3. **Your issue in full, including its comments** — the endpoint checklist and the bundle's own
    acceptance criteria.
    ```bash
-   export PATH="$HOME/.nvm/versions/node/v22.14.0/bin:$PATH"
-   glab api "projects/689/issues/<ISSUE>" | python3 -c "import sys,json;d=json.load(sys.stdin);print(d['title']);print(d['description'])"
-   glab api "projects/689/issues/<ISSUE>/notes?sort=asc&per_page=100"
+   gh issue view <ISSUE> --comments
    ```
 4. **`docs/milestones/M30-endpoint-qa-performance.md`** § _The scenario contract_ and § _The bundle
    contract_. Your issue inherits both and does not repeat them.
@@ -60,7 +60,7 @@ it updates is keyed to your worktree's path, so your notes go somewhere nothing 
 rather than conflict, which is worse — and `tools/project-mcp/knowledge/99-notes.md` is a tracked
 file that several lanes appending to produce a genuine multi-way conflict.
 
-Your durable places are **the commit**, **`docs/mr/<branch>.md`**, and **the GitLab issue**. Only the
+Your durable places are **the commit**, **`docs/mr/<branch>.md`**, and **the GitHub issue**. Only the
 last survives the merge. A finding you are right not to fix still has to be *filed*.
 
 **Leave auto-compact on**, and commit before you compact. With a clean tree the worst case is "where
@@ -71,35 +71,28 @@ was I", which the running report answers.
 ## 1. Claim it — before the worktree, before the first edit
 
 🔴 **Confirm the issue number before you claim it, and do not trust this file's rendering of it.**
-A round in September 2026 saw the placeholders in this command render the WORKTREE number where the
-issue number belonged, so a session was told to claim `#5` — a closed, out-of-scope issue. Nothing
-would have refused it: `issue-status.mjs` succeeds loudly on any issue that exists, and a success on
-the wrong one reads exactly like a success on the right one.
-
-So the number comes from a source you can read, not from this sentence. Both must agree:
+Once the placeholders in this command rendered the WORKTREE number where the issue number belonged,
+and a session was told to claim `#5`, a closed, out-of-scope issue. A comment on the wrong issue
+succeeds loudly and reads exactly like one on the right issue, so the number comes from a source you
+can read, and both must agree:
 
 ```bash
-export PATH="$HOME/.nvm/versions/node/v22.14.0/bin:$PATH"
-glab api "projects/689/issues/<ISSUE>" \
-  | python3 -c "import sys,json;d=json.load(sys.stdin);print(d['iid'],'|',d['state'],'|',d['title'])"
+gh issue view <ISSUE> --json number,state,title --jq '"\(.number) | \(.state) | \(.title)"'
 ```
 
-The title must begin with a `T30.` id and the state must be `opened`. Then find that same id in
-`docs/milestones/M30-parallel-round.md` and check it sits in the lane you were given. If either
-check fails, stop and ask the coordinator — you have been handed the wrong number.
+The state must be `OPEN` and the title or the checklist line must be the work you were given (check
+it against the round document and the lane you were handed). If either check fails, stop and ask the
+coordinator: you have been handed the wrong number.
 
-Only then:
+Then check nobody holds it and claim it:
 
 ```bash
-node scripts/gitlab/issue-status.mjs doing '#<ISSUE>'
+gh issue view <ISSUE> --comments | grep -i "taking\|claimed" || true
+gh issue comment <ISSUE> --body "Taking <the bundle or the items>: (branch <branch>)"
 ```
 
-The `#` is required and is not decoration: the command refuses a bare integer, because a target with
-no local source of truth is the one that gets guessed. That guard protects the *shape* of the target,
-not its value — the check above is what protects the value.
-
-**If it refuses because the issue is already `status::in-progress`, stop and report it.** Another
-session may hold it. Do not assume the label is stale.
+**If someone already claimed it and the branch exists, stop and report it.** Another session may
+hold it. Do not assume the claim is stale.
 
 ---
 
@@ -109,7 +102,7 @@ Other sessions are working in this repository right now. A git checkout has one 
 sharing it corrupts both.
 
 ```bash
-export PATH="$HOME/.nvm/versions/node/v26.13.0/bin:$PATH"
+source ~/.nvm/nvm.sh >/dev/null && nvm use 26 >/dev/null
 cd <repo>
 scripts/worktree/new.sh $2 <ISSUE> <bundle-slug>      # e.g. scripts/worktree/new.sh 1 622 t30.53
 ```
@@ -199,7 +192,7 @@ the problem, restore it. Two things about that, both of which have cost real tim
   of the two layers is the real guard, and file it.
 
 **Never change product behaviour to make a test pass.** A missing `await` or a wrong status constant
-may ride in your MR **with** a `type::bug` issue opened and linked. Anything touching a contract, a
+may ride in your pull request **with** a `bug` issue opened and linked. Anything touching a contract, a
 schema, shared logic or money: file the issue, `skip` the scenario with a comment linking it, and say
 so in the report. A skipped scenario with an issue is honest. A scenario rewritten until it passes is
 a lie that gets believed for months.
@@ -213,7 +206,7 @@ survives a compaction. Stage explicit paths — never `git add -A`.
 ## 4. The fast check — and not the gate
 
 ```bash
-export PATH="$HOME/.nvm/versions/node/v26.13.0/bin:$PATH"
+source ~/.nvm/nvm.sh >/dev/null && nvm use 26 >/dev/null
 npm run typecheck \
   && npx vitest run test/endpoint/<area> \
   && npx vitest run test/endpoint/_meta/ \
@@ -254,29 +247,29 @@ Report what the commands printed — file and test counts per run — not the wo
 
 ---
 
-## 5. Push, open the MR, report
+## 5. Push, open the pull request, report
 
 ```bash
 git push -u origin <branch>
-export PATH="$HOME/.nvm/versions/node/v22.14.0/bin:$PATH"
-glab mr create --source-branch <branch> --target-branch main \
-  --title "T30.x — <bundle title>" --description "$(cat docs/mr/<branch>.md)" --yes
-node scripts/gitlab/issue-status.mjs review '#<ISSUE>' "MR !<n> open"
+gh pr create --base main --title "<type>(<scope>): <bundle title>" --body-file docs/mr/<branch>.md
+gh issue comment <ISSUE> --body "Pull request #<pr> is open for this bundle."
 ```
 
-**Push, never merge**, and never push to `main`. Give the issue its own `Closes #<ISSUE>` line in a commit
-message — GitLab drops the tail of a long closing list, and the description's reach is only four.
+**Push, never enqueue**, and never push to `main`. Link the issue in the description: `Closes #<ISSUE>`
+for a stand-alone issue, `Refs #<ISSUE>` for items of a checklist (the items are ticked by hand
+after the merge), and give each item a commit of its own ending in `Refs #<ISSUE>`.
 
-Then tell the coordinator, in one message: the MR number, the counts from §4, every issue you filed,
-and everything you skipped and why. **Do not close your issue** — it closes when the MR merges.
+Then tell the coordinator, in one message: the pull request number, the counts from §4, every issue
+you filed, and everything you skipped and why. **Do not close your issue or tick its list**; that
+follows the merge.
 
-Then start the next bundle in your lane without waiting for the merge. The coordinator batches merges
-and will tell you when to rebase:
+Then start the next bundle in your lane without waiting for the merge. The coordinator batches the
+queue and will tell you when to bring `main` in:
 
 ```bash
-git fetch origin && git rebase origin/main
-npx vitest run test/endpoint/<area>     # prove the rebase did not break your lane
-git push --force-with-lease             # never bare --force
+git fetch origin && git merge origin/main
+npx vitest run test/endpoint/<area>     # prove the merge did not break your lane
+git push                                # never --force on a pushed branch
 ```
 
 ---
@@ -286,30 +279,29 @@ git push --force-with-lease             # never bare --force
 That is the point of the programme, not an interruption.
 
 1. Write the failing scenario first, so it is reproducible from the repository.
-2. Open a `type::bug` issue with the reproduction, the expected behaviour and the impact; label its
-   area, persona and priority (`issue-tracking` skill).
-3. Decide by §3 whether the fix rides in your MR or the scenario is skipped with a link.
-4. Say so in the MR description **and on the issue**. A defect recorded only in an MR body is
+2. Open a `bug` issue with the reproduction, the expected behaviour and the impact; label its
+   area, severity and size (`issue-tracking` skill).
+3. Decide by §3 whether the fix rides in your pull request or the scenario is skipped with a link.
+4. Say so in the pull request description **and on the issue**. A defect recorded only in a pull request body is
    recorded somewhere that stops being read the day the branch is gone.
 
 ---
 
 ## 7. If work stops
 
-Hand it back rather than leaving the claim standing — `status::in-progress` on a bundle nobody is
-touching reads as *someone has this* and stops the next session picking it up.
+Hand it back rather than leaving the claim standing: a claim on a bundle nobody is touching reads as
+*someone has this* and stops the next session picking it up.
 
 ```bash
-export PATH="$HOME/.nvm/versions/node/v22.14.0/bin:$PATH"
-node scripts/gitlab/issue-status.mjs ready '#<ISSUE>' "stopped at <endpoint> — <where and why>"
-node scripts/gitlab/issue-status.mjs blocked '#<ISSUE>' "<what external thing holds it>"
+gh issue comment <ISSUE> --body "Stopped at <endpoint>: <where and why>. Free to take (branch <branch>)."
+gh issue comment <ISSUE> --body "Blocked: <what external thing holds it>."
 ```
 
 ---
 
 ## Standing rules
 
-- **No AI or assistant attribution anywhere** — commits, code, comments, issues, MR descriptions. The
+- **No AI or assistant attribution anywhere** — commits, code, comments, issues, pull request descriptions. The
   author is the owner.
 - Never commit anything under `.claude/` except `skills/` and `commands/`, and never
   `tools/project-mcp/knowledge/99-notes.md`.

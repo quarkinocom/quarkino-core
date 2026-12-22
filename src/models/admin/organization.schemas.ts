@@ -90,11 +90,17 @@ const organizationSchema = {
   required: ["id", "key", "name", "status", "isRoot", "memberCount", "createdAt"],
 } as const;
 
+/** An organisation: the `Organisation` component (#20). */
+export const organizationComponentSchema = { $id: "Organisation", ...organizationSchema } as const;
+
+/** An organisation, by reference to the `Organisation` component. */
+const organizationRef = { $ref: "Organisation#" } as const;
+
 export const organizationListResponseSchema = {
   type: "object",
   additionalProperties: false,
   properties: {
-    organizations: { type: "array", items: organizationSchema },
+    organizations: { type: "array", items: organizationRef },
     ...paginationMetaProperties,
   },
   required: ["organizations", "total", "page", "pageSize"],
@@ -103,7 +109,7 @@ export const organizationListResponseSchema = {
 export const organizationResponseSchema = {
   type: "object",
   additionalProperties: false,
-  properties: { organization: organizationSchema },
+  properties: { organization: organizationRef },
   required: ["organization"],
 } as const;
 

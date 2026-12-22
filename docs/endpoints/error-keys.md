@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1531 keys.
+1534 keys.
 
 ## kernel (707)
 
@@ -734,7 +734,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `chat_bots.webhook.not_configured`     | 409    | `CONFLICT`    |
 | `chat_bots.webhook.refused`            | 502    | `BAD_GATEWAY` |
 
-## commerce (336)
+## commerce (338)
 
 | Key                                         | Status        | Code                                                     |
 | ------------------------------------------- | ------------- | -------------------------------------------------------- |
@@ -1059,8 +1059,10 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `shipping.zone_not_found`                   | 404           | `NOT_FOUND`                                              |
 | `tax.class_exists`                          | 409           | `CONFLICT`                                               |
 | `tax.class_filter_unknown`                  | 422           | `VALIDATION_FAILED`                                      |
+| `tax.class_in_use`                          | 409           | `CONFLICT`                                               |
 | `tax.class_not_found`                       | 404           | `NOT_FOUND`                                              |
 | `tax.class_still_charges`                   | 409           | `CONFLICT`                                               |
+| `tax.classes_are_the_instances`             | 403           | `FORBIDDEN`                                              |
 | `tax.default_class_required`                | 409           | `CONFLICT`                                               |
 | `tax.default_zone_changed`                  | 409           | `CONFLICT`                                               |
 | `tax.default_zone_required`                 | 409           | `CONFLICT`                                               |
@@ -1420,7 +1422,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `term.too_many`                                        | 400      | `BAD_REQUEST`                      |
 | `term.unknown`                                         | 400      | `BAD_REQUEST`                      |
 
-## engagement (66)
+## engagement (67)
 
 | Key                                             | Status   | Code                      |
 | ----------------------------------------------- | -------- | ------------------------- |
@@ -1461,6 +1463,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `form.submission_file_not_found`                | 404      | `NOT_FOUND`               |
 | `form.submission_not_found`                     | 404      | `NOT_FOUND`               |
 | `form.this_form_has_no_such_file`               | 400      | `BAD_REQUEST`             |
+| `newsletter.subscriber_not_found`               | 404      | `NOT_FOUND`               |
 | `ugc.a_moderation_decision_must_be_approved`    | 400      | `BAD_REQUEST`             |
 | `ugc.a_reply_body_is_required`                  | 400      | `BAD_REQUEST`             |
 | `ugc.attachment_type_not_allowed`               | 422      | `MEDIA_UNSUPPORTED`       |

@@ -1016,6 +1016,11 @@ No entries yet.
 | `Actor`               | kernel   |
 | `Asset`               | kernel   |
 | `fieldComputation`    | kernel   |
+| `User`                | kernel   |
+| `Role`                | kernel   |
+| `Organisation`        | kernel   |
+| `Setting`             | kernel   |
+| `Currency`            | kernel   |
 | `Entry`               | content  |
 | `EntryBlock`          | content  |
 | `EntrySeo`            | content  |
@@ -1026,6 +1031,8 @@ No entries yet.
 | `PublicMenuItem`      | content  |
 | `TermNode`            | content  |
 | `PublicTermNode`      | content  |
+| `Wallet`              | wallet   |
+| `Transaction`         | payments |
 | `Order`               | commerce |
 | `AdminOrder`          | commerce |
 | `CustomerOrder`       | commerce |
@@ -1037,6 +1044,7 @@ No entries yet.
 | `MoneyCurrency`       | commerce |
 | `PriceCampaign`       | commerce |
 | `Cart`                | commerce |
+| `ProductUnit`         | commerce |
 
 ## `translatables`
 
@@ -1457,6 +1465,14 @@ No entries yet.
 | `media.poster_set`                            | kernel |
 | `entry_block.write`                           | kernel |
 | `entry_row.write`                             | kernel |
+| `form.create`                                 | kernel |
+| `form.update`                                 | kernel |
+| `form.publish`                                | kernel |
+| `form.delete`                                 | kernel |
+| `form_field.create`                           | kernel |
+| `form_field.update`                           | kernel |
+| `form_field.delete`                           | kernel |
+| `tax_class.delete`                            | kernel |
 | `storage_location.created`                    | kernel |
 | `storage_location.updated`                    | kernel |
 | `storage_location.deleted`                    | kernel |

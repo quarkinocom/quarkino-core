@@ -5484,6 +5484,16 @@
       "type": "NUMBER",
       "value": null
     },
+    "checkout_terms_document": {
+      "config": null,
+      "group": "legal",
+      "isPublic": false,
+      "key": "checkout_terms_document",
+      "label": "Document a checkout agrees to (key; empty for none)",
+      "sortOrder": 184,
+      "type": "TEXT",
+      "value": "terms"
+    },
     "client_versions": {
       "config": null,
       "group": "clients",

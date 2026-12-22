@@ -1,6 +1,7 @@
 import Fastify from "fastify";
 import { describe, expect, it } from "vitest";
 import adminUserRoutes from "../../src/routes/admin/users.routes.js";
+import { userComponentSchema } from "../../src/models/user/admin-user.schemas.js";
 
 /**
  * Which permissions the two status routes ask for (M81 T81.20), read off the
@@ -23,6 +24,8 @@ async function declaredPermissions(): Promise<Map<string, string[]>> {
   const app = Fastify();
   const seen = new Map<string, string[]>();
   app.addSchema({ $id: "ErrorResponse", type: "object", additionalProperties: true });
+  // The routes name the user by `$ref`; `buildApp` registers the component, so this app does too.
+  app.addSchema(userComponentSchema);
   app.decorate("authenticateAdmin", (async () => {}) as never);
   app.decorate("requirePermission", ((permission: string) =>
     Object.assign(async () => {}, { asked: permission })) as never);

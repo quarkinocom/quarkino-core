@@ -3,7 +3,7 @@ kind: migration
 action: none
 ---
 
-`20270108110004_storage_migrations` adds two empty tables. `storage_migrations` records each
+`20270110100020_storage_migrations` adds two empty tables. `storage_migrations` records each
 migration of stored files between two locations (System, Storage). `storage_migration_items` lists
 the objects each migration moved, which is what its separate "remove the source's copies" step
 works from. A partial unique index allows one migration in flight at a time. Nothing moves until an
