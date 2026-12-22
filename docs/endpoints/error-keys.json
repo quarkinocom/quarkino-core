@@ -4555,6 +4555,12 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "media.private_on_public_location",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "media.svg_too_large",
       "unit": "kernel",
       "statuses": [422],

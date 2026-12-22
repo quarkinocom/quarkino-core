@@ -33,8 +33,11 @@ export interface StampReport {
   location: string;
   /** The active location stored after this run (the seed, or what was already there). */
   activeLocation: string;
-  /** Rows stamped, per table. All zero on a second run. */
-  stamped: Record<"assets" | "uploadGrants" | "documentRenders" | "transferJobs" | "dataExports", number>;
+  /**
+   * Rows stamped, per table (its SQL name). All zero on a second run. Every
+   * table with a `storage_target` column is here, a module's included.
+   */
+  stamped: Record<string, number>;
 }
 
 export class StorageStampRefused extends Error {
@@ -88,36 +91,52 @@ export async function stampStorageLocations(
   }
 
   const config = await seedStorageConfig(location, client);
-  const [assets, uploadGrants, documentRenders, transferJobs, dataExports] = await Promise.all([
-    client.asset.updateMany({
+  const stamped: Record<string, number> = {};
+  stamped.assets = (
+    await client.asset.updateMany({
       where: { storageTarget: null, NOT: { checksum: { startsWith: "seed-" } } },
       data: { storageTarget: location },
-    }),
-    // A grant in flight was minted against its policy's target, or the default.
-    client.$executeRaw`
-      UPDATE upload_grants g
-         SET storage_target = COALESCE(p.storage_target, ${location})
-        FROM upload_policies p
-       WHERE g.upload_policy_id = p.id AND g.storage_target IS NULL`,
-    client.legalDocumentRender.updateMany({
-      where: { storageTarget: null },
-      data: { storageTarget: location },
-    }),
-    client.transferJob.updateMany({ where: { storageTarget: null }, data: { storageTarget: location } }),
-    client.dataExportRequest.updateMany({
-      where: { storageTarget: null },
-      data: { storageTarget: location },
-    }),
-  ]);
-  return {
-    location,
-    activeLocation: config.activeLocation,
-    stamped: {
-      assets: assets.count,
-      uploadGrants,
-      documentRenders: documentRenders.count,
-      transferJobs: transferJobs.count,
-      dataExports: dataExports.count,
-    },
-  };
+    })
+  ).count;
+  // A grant in flight was minted against its policy's target, or the default.
+  stamped.upload_grants = await client.$executeRaw`
+    UPDATE upload_grants g
+       SET storage_target = COALESCE(p.storage_target, ${location})
+      FROM upload_policies p
+     WHERE g.upload_policy_id = p.id AND g.storage_target IS NULL`;
+  // Every other table that records a location, found in the SCHEMA rather than
+  // listed here: a module's table (an invoice's rendering is commerce's) is
+  // stamped without the kernel naming it, and a table a later release adds is
+  // stamped without anybody remembering to add it. The rule is the same for
+  // all of them: a null was written where the environment pointed.
+  for (const table of await tablesRecordingLocation(client)) {
+    if (table === "assets" || table === "upload_grants") continue;
+    if (LOCATION_RULE_TABLES.has(table)) continue;
+    stamped[table] = await client.$executeRawUnsafe(
+      `UPDATE "${table}" SET storage_target = $1 WHERE storage_target IS NULL`,
+      location,
+    );
+  }
+  return { location, activeLocation: config.activeLocation, stamped };
+}
+
+const TABLE_NAME = /^[a-z][a-z0-9_]*$/;
+
+/**
+ * Tables whose `storage_target` is a RULE (where new files should go), not a
+ * record of where one is: there a null means "no rule", and stamping it would
+ * invent one. `test/integration/storage-stamp.test.ts` pins the set of tables
+ * the stamp writes, so a new table with the column makes its author choose.
+ */
+export const LOCATION_RULE_TABLES: ReadonlySet<string> = new Set(["upload_policies"]);
+
+/** The tables of this schema with a `storage_target` column, by their SQL names. */
+export async function tablesRecordingLocation(client: PrismaClient): Promise<string[]> {
+  const rows = await client.$queryRaw<{ table_name: string }[]>`
+    SELECT table_name FROM information_schema.columns
+     WHERE table_schema = current_schema() AND column_name = 'storage_target'
+     ORDER BY table_name`;
+  // Names come from the catalogue, not from a caller; the check still refuses
+  // anything that is not a plain identifier before it reaches the statement.
+  return rows.map((row) => row.table_name).filter((name) => TABLE_NAME.test(name));
 }

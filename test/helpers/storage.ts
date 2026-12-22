@@ -68,7 +68,9 @@ export function memoryStorage(
     objects,
     deleted,
     async put({ body, key, contentType }) {
-      const objectKey = key ?? `media/${createHash("sha256").update(body).digest("hex")}.${contentType.split("/")[1] ?? "bin"}`;
+      const objectKey =
+        key ??
+        `media/${createHash("sha256").update(body).digest("hex")}.${contentType.split("/")[1] ?? "bin"}`;
       objects.set(objectKey, Buffer.from(body));
       return objectKey;
     },

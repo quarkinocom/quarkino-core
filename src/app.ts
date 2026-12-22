@@ -310,7 +310,10 @@ export async function buildApp(options: BuildAppOptions = {}) {
   app.addHook("onReady", async () => {
     stopStorageRuntime = await startStorageRuntime(app.log);
   });
-  app.addHook("onClose", async () => stopStorageRuntime?.());
+  app.addHook("onClose", (_instance, done) => {
+    stopStorageRuntime?.();
+    done();
+  });
 
   // Each enabled module's own start and stop: the SEO flushers are content's.
   composeLifecycles(app, selection, options.verifyStoredData ? composition : undefined);

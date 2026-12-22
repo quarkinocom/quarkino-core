@@ -7,14 +7,14 @@ What each unit owns, read off its manifest. What a module is, and how to add one
 
 | Unit         | Depends on                      | Features | Route groups | Workers | Schedules |
 | ------------ | ------------------------------- | -------- | ------------ | ------- | --------- |
-| `kernel`     | —                               | 17       | 80           | 16      | 11        |
+| `kernel`     | —                               | 17       | 80           | 16      | 12        |
 | `content`    | —                               | 6        | 30           | 5       | 3         |
 | `wallet`     | —                               | 1        | 5            | 0       | 3         |
 | `payments`   | `wallet`                        | 1        | 6            | 0       | 0         |
 | `commerce`   | `content`, `wallet`, `payments` | 5        | 35           | 6       | 10        |
 | `engagement` | `content`                       | 6        | 19           | 0       | 0         |
 | `chat_bots`  | `payments`                      | 1        | 2            | 1       | 0         |
-| **all**      |                                 | 37       | 177          | 28      | 27        |
+| **all**      |                                 | 37       | 177          | 28      | 28        |
 
 ### `kernel` — The kernel
 
@@ -127,10 +127,11 @@ Identity, access, settings, languages, media, notifications, audit, fields, priv
 - `domain-events` (`startDomainEventWorker`)
 - `webhooks` (`startWebhookWorker`)
 
-**Schedules (11)**
+**Schedules (12)**
 
 - `security-retention` on the `security-retention` queue
 - `upload-grant-sweep` on the `upload-grant-sweep` queue
+- `orphan-asset-purge` on the `upload-grant-sweep` queue
 - `media-scan-requeue` on the `media-scan` queue
 - `deferred-erasure` on the `deferred-erasure` queue
 - `grant-expiry` on the `grant-expiry` queue

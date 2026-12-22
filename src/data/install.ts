@@ -47,13 +47,7 @@ export {
  */
 
 export type InstallPhase =
-  | "schema"
-  | "adopt"
-  | "bootstrap"
-  | "sync"
-  | "secrets"
-  | "storage"
-  | `recipe:${string}`;
+  "schema" | "adopt" | "bootstrap" | "sync" | "secrets" | "storage" | `recipe:${string}`;
 
 export class InstallFailedError extends Error {
   constructor(

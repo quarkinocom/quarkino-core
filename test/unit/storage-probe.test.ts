@@ -9,7 +9,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  *   P3. a missing canary is written once; after that a poll is one HEAD.
  *   P4. an outage answers false and never throws.
  */
-const calls = vi.hoisted(() => ({ head: 0, put: 0, down: false, objects: new Map<string, Buffer>() }));
+const calls = vi.hoisted(() => ({
+  head: 0,
+  put: 0,
+  down: false,
+  objects: new Map<string, Buffer>(),
+}));
 vi.mock("../../src/lib/storage/s3-storage.js", async (importOriginal) => {
   const { memoryStorage } = await import("../helpers/storage.js");
   const fake = memoryStorage("probe", calls.objects);

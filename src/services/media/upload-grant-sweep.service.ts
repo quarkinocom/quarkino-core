@@ -169,9 +169,7 @@ export async function runUploadGrantSweep(
     }
 
     try {
-      await (storage ?? storageForTarget(grantLocation(grant))).delete(
-        grant.storageKey,
-      );
+      await (storage ?? storageForTarget(grantLocation(grant))).delete(grant.storageKey);
     } catch (error) {
       // One object's failure never stops the others (AC 5). The grant stays
       // `PENDING` so the next run retries it, which is why this is not simply

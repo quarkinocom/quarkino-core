@@ -43,7 +43,9 @@ export function findUploadGrantById(
   id: string,
   orgScope: OrgScope,
   organizationId: string,
-): Promise<(UploadGrant & { uploadPolicy: { storageTarget: string | null; isPrivate: boolean } }) | null> {
+): Promise<
+  (UploadGrant & { uploadPolicy: { storageTarget: string | null; isPrivate: boolean } }) | null
+> {
   return prisma.uploadGrant.findFirst({
     // The target the grant's objects were written to (M60 T60.9). Included at
     // the lookup rather than fetched later because confirm needs a driver
@@ -124,7 +126,9 @@ export async function claimPendingGrant(
 export function findSweepableGrants(
   cutoff: Date,
   take: number,
-): Promise<(UploadGrant & { uploadPolicy: { storageTarget: string | null; isPrivate: boolean } })[]> {
+): Promise<
+  (UploadGrant & { uploadPolicy: { storageTarget: string | null; isPrivate: boolean } })[]
+> {
   return prisma.uploadGrant.findMany({
     // The policy's target, because the sweep must delete from the bucket the
     // object was written to (M60 T60.9). There is no asset to ask — the whole
@@ -147,7 +151,9 @@ export function findSweepableGrants(
 export function findStalledConfirmedGrants(
   cutoff: Date,
   take: number,
-): Promise<(UploadGrant & { uploadPolicy: { storageTarget: string | null; isPrivate: boolean } })[]> {
+): Promise<
+  (UploadGrant & { uploadPolicy: { storageTarget: string | null; isPrivate: boolean } })[]
+> {
   return prisma.uploadGrant.findMany({
     include: { uploadPolicy: { select: { storageTarget: true, isPrivate: true } } },
     where: { status: "CONFIRMED", assetId: null, confirmedAt: { lt: cutoff } },

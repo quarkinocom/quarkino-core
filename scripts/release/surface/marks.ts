@@ -237,6 +237,7 @@ export const ENV: Readonly<Record<string, Mark>> = {
   S3_SECRET_ACCESS_KEY: stable("object storage"),
   S3_FORCE_PATH_STYLE: stable("object storage"),
   S3_PUBLIC_BASE_URL: stable("where stored files are read from"),
+  S3_PUBLIC: stable("whether the bucket is readable by anybody with a URL"),
   S3_UPLOAD_URL: stable("where browsers upload to"),
   MEDIA_STORAGE_MODE: stable("object storage or the local disk"),
   MEDIA_LOCAL_ROOT: stable("the local disk's directory"),

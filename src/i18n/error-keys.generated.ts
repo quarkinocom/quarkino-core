@@ -761,6 +761,7 @@ export const ERROR_KEYS: readonly string[] = [
   "media.poster_not_image",
   "media.poster_not_video",
   "media.poster_visibility",
+  "media.private_on_public_location",
   "media.svg_too_large",
   "media.svg_with_a_doctype_or_entity",
   "media.unsupported_image_type",

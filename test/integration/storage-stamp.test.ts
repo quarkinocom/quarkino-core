@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { prisma, resetDatabase } from "../helpers/db.js";
 import { anAssetIn } from "../helpers/assets.js";
 import {
+  LOCATION_RULE_TABLES,
   STAMP_SAMPLE_SIZE,
+  tablesRecordingLocation,
   StorageStampRefused,
   stampStorageLocations,
 } from "../../src/services/storage/storage-backfill.service.js";
@@ -37,9 +39,9 @@ describe("ST1/ST2 — stamping, once", () => {
     expect(report.activeLocation).toBe("local");
     expect(report.stamped.assets).toBe(1);
     expect((await prisma.asset.findUniqueOrThrow({ where: { id } })).storageTarget).toBe("local");
-    expect((await prisma.storageConfig.findUniqueOrThrow({ where: { id: "instance" } })).activeLocation).toBe(
-      "local",
-    );
+    expect(
+      (await prisma.storageConfig.findUniqueOrThrow({ where: { id: "instance" } })).activeLocation,
+    ).toBe("local");
   });
 
   it("🔴 a second run under another mode moves nothing", async () => {
@@ -111,5 +113,31 @@ describe("ST5 — placeholders", () => {
     // Not stamped either: it has no object, so no location to record.
     expect(report.stamped.assets).toBe(0);
     expect((await prisma.asset.findUniqueOrThrow({ where: { id } })).storageTarget).toBeNull();
+  });
+});
+
+describe("ST6 — every table that records a location, a module's included", () => {
+  it("🔴 the stamp writes exactly these tables, and never a rule", async () => {
+    const tables = await tablesRecordingLocation(prisma);
+    const stamped = tables.filter((t) => !LOCATION_RULE_TABLES.has(t));
+    // A new table with a `storage_target` column fails here until its author
+    // says whether its null means "where the environment pointed" or "no rule".
+    expect(stamped).toEqual([
+      "assets",
+      "data_export_requests",
+      "legal_document_renders",
+      "transfer_jobs",
+      "upload_grants",
+    ]);
+    const report = await stampStorageLocations(prisma, { env: DIRECT, exists: everywhere });
+    expect(Object.keys(report.stamped).sort()).toEqual(stamped);
+  });
+
+  it("🔴 a policy with no target keeps none", async () => {
+    const policy = await prisma.uploadPolicy.findFirstOrThrow({ where: { storageTarget: null } });
+    await stampStorageLocations(prisma, { env: DIRECT, exists: everywhere });
+    expect(
+      (await prisma.uploadPolicy.findUniqueOrThrow({ where: { id: policy.id } })).storageTarget,
+    ).toBeNull();
   });
 });

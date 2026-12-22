@@ -5824,6 +5824,16 @@
       "type": "TEXT",
       "value": ""
     },
+    "media_orphan_purge_enabled": {
+      "config": null,
+      "group": "media",
+      "isPublic": false,
+      "key": "media_orphan_purge_enabled",
+      "label": "Delete unused public files past the orphan grace period, a batch a day",
+      "sortOrder": 182,
+      "type": "BOOLEAN",
+      "value": false
+    },
     "media_scan_enabled": {
       "config": null,
       "group": "media",
