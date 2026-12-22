@@ -62,6 +62,12 @@ export const PAGE_DEPENDENCY_KINDS = {
     // stale-while-revalidate exists for.
     invalidation: "stale",
   },
+  spec_form: {
+    reason:
+      "the spec sheet's structure (form, groups, keys, units, options and their translations), by form key",
+    // Wide by construction: every entry the form applies to.
+    invalidation: "stale",
+  },
   content_type: {
     reason: "the content type, whose config decides which sections the payload even has",
     // Wide by construction: every entry of the type.

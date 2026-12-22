@@ -11,14 +11,13 @@ import {
   findContentFieldById,
   followFieldKeyRename,
   listContentFieldsPage,
-  listTypeIdsAttachingField,
   renameFieldKeyInEntries,
   updateContentField,
 } from "../../repositories/content/content-field.repository.js";
 import { migrateFieldValuesInEntries } from "../../repositories/content/content-field.repository.js";
 import { widening, type Widening } from "./field-widening.js";
 import { assertSurfaceAllows } from "../fields/guard.js";
-import { applyFieldSetToConfig } from "./field-set.service.js";
+import { applyFieldSetToConfig, itemSlotFor } from "./field-set.service.js";
 import { assertFieldTargetsExist } from "./field-targets.js";
 import { assertRangePossible, validateFieldConfig } from "./config-validation.js";
 import { parseConfig, toContentFieldDTO } from "./mappers.js";
@@ -42,7 +41,7 @@ import { listDateContext } from "../settings/report-settings.js";
 import { bustPageDependency } from "./content-page.service.js";
 import { bustSaleRulesCache } from "../../lib/cache/sale-rules-cache.js";
 import { findContentTypeById } from "../../repositories/content/content-type.repository.js";
-import { bustCatalogFacets } from "../../lib/cache/catalog-facets-cache.js";
+import { bustTypesAttaching } from "./field-cache.js";
 
 function asJson(config: ContentFieldConfig | null): Prisma.InputJsonValue | null {
   return config ? (config as unknown as Prisma.InputJsonValue) : null;
@@ -470,7 +469,12 @@ export async function editContentFieldDef(
           placeholder: body.placeholder,
           helpText: body.helpText,
           config: config === undefined ? undefined : asJson(config),
-          fieldSetKey: body.fieldSetKey,
+          // F-349: a definition retyped away from GROUP, ALBUM or GALLERY holds
+          // no members, so it stops following its set.
+          fieldSetKey:
+            body.fieldSetKey === undefined && existing.fieldSetKey && !itemSlotFor(effectiveType)
+              ? null
+              : body.fieldSetKey,
           requiredByDefault: body.requiredByDefault,
           minLength: body.minLength,
           maxLength: body.maxLength,
@@ -561,26 +565,6 @@ export async function editContentFieldDef(
     }
     throw error;
   }
-}
-
-/**
- * Drop what was composed from a definition that has just changed (#1422).
- *
- * Every page of a type that attaches the field renders its label, its config
- * and the values stored under its key, and a forced rename or a widening
- * rewrites those values in every entry that holds one. The storefront's facet
- * counts read the same three: a facet is a single choice, and widening it to a
- * multiple one changes every bucket. Nothing here called a bust until #1422:
- * the scanner the cache registry reads had attributed the widening's entry
- * writes to its `migrate` parameter, so the rule never saw this function write
- * an entry, and the pages went stale for their TTL (an hour), the counts for
- * theirs (60 s).
- */
-async function bustTypesAttaching(fieldId: string): Promise<void> {
-  for (const typeId of await listTypeIdsAttachingField(fieldId)) {
-    await bustPageDependency("content_type", typeId);
-  }
-  await bustCatalogFacets();
 }
 
 /**

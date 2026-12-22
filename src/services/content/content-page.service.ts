@@ -215,6 +215,9 @@ async function assembleAndCache(
     "block",
     entry.blocks.map((block) => block.id),
   );
+  // F-359: the sheet's structure is part of the page, so a write to the form, its
+  // groups, keys or translations has to reach it.
+  deps.add("spec_form", specs.formKey);
   deps.addMany("term", collectTermTokens(entry));
   deps.addMany("reference", collectReferenceTargets(reverse));
   deps.addMany("asset", collectAssetIds(entry));

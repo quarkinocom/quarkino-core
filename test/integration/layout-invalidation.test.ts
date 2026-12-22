@@ -128,6 +128,7 @@ describe("composed-page invalidation", () => {
       term: "topic:travel",
       content_type: landingTypeId,
       asset: "any-asset",
+      spec_form: "any-form",
       setting: "seo_default_title",
     };
 
@@ -141,10 +142,11 @@ describe("composed-page invalidation", () => {
 
       const fanOut = await bustPageDependency(kind, ids[kind]!);
       const after = await cache.getCachedPage("landing", "home", "en");
-      // The kinds this fixture's page actually names. `reference` and `asset`
-      // do not apply to a page with no references and no media, and saying so
-      // by name is what stops the loop being silently vacuous for them.
-      if (!["reference", "asset"].includes(kind)) {
+      // The kinds this fixture's page actually names. `reference`, `asset` and
+      // `spec_form` do not apply to a page with no references, no media and no spec
+      // sheet (the sheet's own writes are proved in content-r2-spec.test.ts), and
+      // saying so by name is what stops the loop being silently vacuous for them.
+      if (!["reference", "asset", "spec_form"].includes(kind)) {
         expect(fanOut, `${kind} must reach this page`).toBeGreaterThanOrEqual(1);
         // How it invalidates is DECLARED beside the kind: the narrow inputs
         // drop the body, the wide ones keep it and mark it.

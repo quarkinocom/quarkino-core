@@ -906,6 +906,8 @@ export const AuditTargetType = {
   LegalDocument: "legal_document",
   /// F-631 — a price list, which is not a customer group.
   PriceList: "price_list",
+  /// F-348 — a named shape of members, as opposed to the fields that follow it.
+  FieldSet: "field_set",
 } as const;
 
 export interface RecordAuditEntry {

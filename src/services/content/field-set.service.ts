@@ -18,6 +18,7 @@ import {
   countDefinitionsUsingSet,
   findContentFieldsUsingSet,
   findSpecKeysUsingSet,
+  formKeysOfSpecKeys,
 } from "../../repositories/content/field-set-usage.repository.js";
 import { countSpecValuesHoldingItemMember } from "../../repositories/spec/spec.repository.js";
 import { countEntriesHoldingItemField } from "../../repositories/content/content-field.repository.js";
@@ -38,6 +39,11 @@ import {
 import type { Prisma } from "../../generated/prisma/client.js";
 import type { FieldSurface } from "../fields/types.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
+import { bustTypesAttaching } from "./field-cache.js";
+import { refreshSpecForm } from "../spec/spec-refresh.js";
+import { validateFieldConfig } from "./config-validation.js";
+import { assertFieldTargetsExist } from "./field-targets.js";
+import type { ContentFieldType } from "../../generated/prisma/enums.js";
 import { assertSpeaksForTheInstance, type OrgReach } from "../authz/org-reach.js";
 
 /**
@@ -145,6 +151,7 @@ export async function createFieldSetForAdmin(
   assertSpeaksForTheInstance(reach, FIELD_SETS_ARE_THE_INSTANCES);
   const members = parseFieldSetMembers(body.members ?? []);
   assertMembersWellFormed(members);
+  await assertMembersConfigValid(members);
   try {
     const created = await createFieldSet({
       key: body.key,
@@ -181,6 +188,7 @@ export async function updateFieldSetForAdmin(
   const before = parseFieldSetMembers(existing.members);
   const after = body.members === undefined ? before : parseFieldSetMembers(body.members);
   assertMembersWellFormed(after);
+  if (body.members !== undefined) await assertMembersConfigValid(after);
 
   const change = diffFieldSetMembers(before, after);
   // 🔴 AC 4 first, and with no force path. A retype leaves the values reachable
@@ -285,7 +293,17 @@ export async function updateFieldSetForAdmin(
       });
       for (const owner of owners) {
         const slot = itemSlotFor(owner.type);
-        if (!slot) continue;
+        if (!slot) {
+          // F-349: retyped away from GROUP, ALBUM or GALLERY, it holds no
+          // members and has nothing to follow. Its pointer is cleared, so it
+          // does not name a key that is about to stop existing, nor block the
+          // set's deletion.
+          await tx.contentFieldDefinition.update({
+            where: { id: owner.id },
+            data: { fieldSetKey: null },
+          });
+          continue;
+        }
         const config = { ...(asRecord(owner.config) ?? {}) };
         config[slot] = membersAsItemFields(after);
         await tx.contentFieldDefinition.update({
@@ -320,15 +338,41 @@ export async function updateFieldSetForAdmin(
     await recordAudit({
       actorId,
       action: AuditAction.ContentItemFieldRemoved,
-      targetType: AuditTargetType.ContentField,
+      // F-348: the set is what changed, so the set is the target.
+      targetType: AuditTargetType.FieldSet,
       targetId: updated.id,
       metadata: { fieldSetKey: updated.key, removed: destructive, forced: true },
     });
+  }
+  // F-347: every page and facet composed from a field that follows the set
+  // shows its members, as an edit to the field itself would have refreshed.
+  for (const owner of owners) await bustTypesAttaching(owner.id);
+  for (const formKey of await formKeysOfSpecKeys(specKeys.map((k) => k.id))) {
+    await refreshSpecForm(formKey);
   }
   return toDTO(updated);
 }
 
 /** The refusal for a set a declared attachment group binds, naming the groups. */
+/**
+ * Each member is held to the config rules a hand-written definition meets
+ * (F-350): the loop that writes a set's members into its owners never called
+ * `validateFieldConfig`, and creating a set checked keys only, so a SELECT with
+ * no options was stored and then copied into every field that applies the set.
+ */
+async function assertMembersConfigValid(members: readonly FieldSetMember[]): Promise<void> {
+  for (const [index, member] of members.entries()) {
+    const at = `members[${index}].config`;
+    const config = validateFieldConfig(
+      member.type as ContentFieldType,
+      member.config ?? null,
+      2,
+      at,
+    );
+    await assertFieldTargetsExist(config, at);
+  }
+}
+
 function boundToGroups(bound: readonly { type: string; group: string }[]): ConflictError {
   return new ConflictError({
     messageKey: "field_set.bound_to_group",
