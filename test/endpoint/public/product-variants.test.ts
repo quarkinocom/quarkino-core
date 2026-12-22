@@ -567,6 +567,42 @@ describe("GET /catalog/products and /catalog/facets — a variant option as a fa
     expect(await slugs("attribute=size:l")).toEqual([]);
   });
 
+  it("🔴 F-458 V11 200 — a size at its stop-sell threshold reads sold, as a sale of it is refused (the card, the page and the filter)", async () => {
+    await axesAreFacets();
+    const { l, s } = await shirt();
+    await stock(s, 2);
+    const threshold = (unitId: string, stopSellThreshold: number) =>
+      app.inject({
+        method: "PATCH",
+        url: `/admin/inventory/units/${unitId}/thresholds`,
+        headers: { cookie: operator },
+        payload: { stopSellThreshold },
+      });
+    // L holds 3: a threshold of 3 stops its sale, while S (3 held, no threshold) is open.
+    expect((await threshold(l, 3)).statusCode).toBe(200);
+
+    const body = (await get("/catalog/products/shirt")).json() as Body;
+    expect(body.variants!.map((v) => [v.options.size, v.availability])).toEqual([
+      ["s", "in_stock"],
+      ["m", "sold"],
+      ["l", "sold"],
+    ]);
+    expect(body.options![0]!.values.map((v) => [v.value, v.available])).toEqual([
+      ["s", true],
+      ["m", false],
+      ["l", false],
+    ]);
+    expect(await slugs("attribute=size:l")).toEqual([]);
+    expect(await slugs("attribute=size:s")).toEqual(["shirt"]);
+
+    // Every variant at its threshold: the card says sold, not in stock.
+    expect((await threshold(s, 3)).statusCode).toBe(200);
+    expect((await get("/catalog/products")).json().products[0].availability).toBe("sold");
+    // Lowering the threshold puts it back on offer.
+    expect((await threshold(l, 2)).statusCode).toBe(200);
+    expect((await get("/catalog/products")).json().products[0].availability).toBe("in_stock");
+  });
+
   it("F2 200 — two options are one variant's: a black M, not an M in one colour and a black in another size", async () => {
     await axesAreFacets();
     const coat = await publishedProduct(ids, { slug: "coat", title: "Coat", priceCents: 9000 });

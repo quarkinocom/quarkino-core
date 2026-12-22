@@ -98,14 +98,26 @@ export async function performStepUp(
     if (input.code && (await consumeRecoveryCode(user.id, hashRecoveryCode(input.code)))) {
       return mintStepUpToken(fastify, userId);
     }
+    // A person whose second step is a passkey has no authenticator code to
+    // give: a recovery code is what they can present here, and "that code is
+    // invalid" would send them looking for an app they do not have (F-275).
+    const passkeyOnly = !user.twoFactorSecret;
     throw await proof.failed(
       "twofa_failed",
       "totp",
-      () => new BadRequestError({ messageKey: "security.code_invalid" }),
+      () =>
+        new BadRequestError({
+          messageKey: passkeyOnly ? "security.step_up_passkey_only" : "security.code_invalid",
+        }),
     );
   }
 
-  // Non-2FA admin — the account password is the step-up proof.
+  // Non-2FA — the account password is the step-up proof. An account that has
+  // none (a customer who signs in by code) has nothing to give: say so, rather
+  // than that a password nobody has is incorrect, and count nothing (F-275).
+  if (!user.passwordHash) {
+    throw new BadRequestError({ messageKey: "security.step_up_nothing_to_prove" });
+  }
   const ok = await verifyPassword(user.passwordHash, input.password ?? "");
   if (!ok) {
     throw await proof.failed(

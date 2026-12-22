@@ -619,7 +619,7 @@ describe("POST /admin/inventory/units/{id}/movements (M79 T79.4)", () => {
     expect(emptied.json().unit).toMatchObject({ quantity: 0, availability: "sold" });
     // M still has its piece.
     expect(await availability(entryId)).toBe("in_stock");
-    await move(m.id, { quantity: -1, reasonKey: "stocktake" }, cookie);
+    await move(m.id, { quantity: -1, reasonKey: "correction" }, cookie);
     expect(await availability(entryId)).toBe("sold");
   });
 
@@ -630,7 +630,7 @@ describe("POST /admin/inventory/units/{id}/movements (M79 T79.4)", () => {
     expect(held.json().unit).toMatchObject({ quantity: 4, availability: "reserved" });
 
     await retire(l.id, cookie);
-    const retired = await move(l.id, { quantity: 2, reasonKey: "stocktake" }, cookie);
+    const retired = await move(l.id, { quantity: 2, reasonKey: "correction" }, cookie);
     expect(retired.statusCode).toBe(201);
     expect(retired.json().unit).toMatchObject({ quantity: 2, availability: "sold" });
     expect(await availability(entryId)).toBe("reserved");
@@ -659,7 +659,7 @@ describe("POST /admin/inventory/units/{id}/movements (M79 T79.4)", () => {
       "quantity",
     );
     expectFieldValidationError(
-      await move(l.id, { quantity: 0, reasonKey: "stocktake" }, cookie),
+      await move(l.id, { quantity: 0, reasonKey: "correction" }, cookie),
       "quantity",
     );
     // L has none: taking one out is refused, and leaves no movement behind.
@@ -701,7 +701,7 @@ describe("POST /admin/inventory/units/{id}/movements (M79 T79.4)", () => {
   it("S6 — the low-stock alert counts each size on its own, and not a retired one (AC5)", async () => {
     const { cookie, m, l } = await sizes();
     await move(l.id, { quantity: 9, reasonKey: "delivery" }, cookie);
-    await prisma.productUnit.updateMany({ data: { lowStockThreshold: 2 } });
+    await prisma.productUnit.updateMany({ data: { lowStockThreshold: 2, tracksQuantity: true } });
     await prisma.setting.upsert({
       where: { key: STOCK_LOW_ALERT_KEY },
       update: { value: true },

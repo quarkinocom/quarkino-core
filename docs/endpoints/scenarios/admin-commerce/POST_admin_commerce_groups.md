@@ -41,3 +41,5 @@ which is the failure this invariant exists to prevent. Sabotaging the demotion (
 | 8   | 200 🔴 | a second group claims the default | **one** default in the table afterwards           |
 | 9   | 403 🔴 | `users:manage`                    | 403, and no row written                           |
 | 10  | 401    | no cookie                         | 401                                               |
+
+**Round 2 of #8.** A create is a plain create (F-463): of two creates of one key at the same moment the second is a `409` `customer_group.exists`, never an overwrite of the first. A database index holds at most one default group; the loser of two defaults at once is a `409` `customer_group.default_conflict`.

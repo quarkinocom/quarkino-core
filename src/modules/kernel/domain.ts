@@ -14,7 +14,7 @@ import { remarkEvents } from "../../services/notifications/events/remark.events.
 import { reportEvents } from "../../services/notifications/events/report.events.js";
 import { timelineEvents } from "../../services/notifications/events/timeline.events.js";
 import { HTTP_NOT_FOUND } from "./public/not-found.js";
-import { ACCOUNT_PROVISION, SIGN_IN_COMPLETE } from "./public/accounts.js";
+import { ACCOUNT_PROVISION, ADDRESS_PROVED, SIGN_IN_COMPLETE } from "./public/accounts.js";
 import { MARKETING_CONSENT } from "./public/marketing-consent.js";
 import { noConsentRecord } from "../../services/notifications/consent.js";
 import { FORM_STORE } from "./public/form-store.js";
@@ -95,7 +95,13 @@ export const KERNEL_DOMAIN = {
   // account's way in, which the modules wrap: what a new account is given
   // (commerce's wallets), and what else a sign-in that issued a session does
   // (content's visit merge). Both stay synchronous (D76.11).
-  decoratables: [HTTP_NOT_FOUND, SETTING_INVALIDATE, ACCOUNT_PROVISION, SIGN_IN_COMPLETE],
+  decoratables: [
+    HTTP_NOT_FOUND,
+    SETTING_INVALIDATE,
+    ACCOUNT_PROVISION,
+    SIGN_IN_COMPLETE,
+    ADDRESS_PROVED,
+  ],
   // M76 T76.3: the facts the kernel states, for a module to react to after the commit.
   // M81 T81.12: and that two accounts became one.
   domainEvents: [USER_REGISTERED, USER_ABSORBED],

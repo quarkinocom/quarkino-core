@@ -112,7 +112,7 @@ describe("a route declares the statuses its handler chain can throw", () => {
     // nothing else in the repository would say so — this is what says so.
     const inline = routes.filter((route) => !route.handler).length;
     const unresolved = routes.length - resolved.length - inline;
-    expect(inline, "a new inline handler is a route this rule cannot see").toBeLessThanOrEqual(68);
+    expect(inline, "a new inline handler is a route this rule cannot see").toBeLessThanOrEqual(69); // 69: F-299 — the member PATCH was always inline; its `getMember(id, userId);` had been read as a handler named `userId`
     expect(unresolved, "a handler the scan cannot resolve").toBeLessThanOrEqual(2);
   });
 

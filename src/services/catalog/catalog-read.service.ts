@@ -223,6 +223,9 @@ export async function getCollection(
   paging: Paging = {},
   baseUrl = "",
   storefront: string | null = null,
+  currency: string | null = null,
+  userId: string | null = null,
+  locale?: string,
 ) {
   const collection = await getPublishedEntry(
     "collection",
@@ -237,9 +240,10 @@ export async function getCollection(
   const { products, total, page, pageSize } = await listProductCards(
     { collectionId: collection.id, ...paging },
     baseUrl,
-    null,
-    null,
+    currency,
+    userId,
     storefront,
+    locale,
   );
   return { collection, products, total, page, pageSize };
 }
@@ -274,6 +278,9 @@ export async function getBrand(
   paging: Paging = {},
   baseUrl = "",
   storefront: string | null = null,
+  currency: string | null = null,
+  userId: string | null = null,
+  locale?: string,
 ) {
   const brand = await getPublishedEntry(
     "brand",
@@ -288,9 +295,10 @@ export async function getBrand(
   const { products, total, page, pageSize } = await listProductCards(
     { brand: brand.id, ...paging },
     baseUrl,
-    null,
-    null,
+    currency,
+    userId,
     storefront,
+    locale,
   );
   return { brand, products, total, page, pageSize };
 }

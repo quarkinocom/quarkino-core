@@ -2,6 +2,7 @@ import type { Prisma, PrismaClient } from "../../generated/prisma/client.js";
 import { prisma } from "../../database/prisma.js";
 import { ConflictError, ForbiddenError, ServiceUnavailableError } from "../../utils/app-error.js";
 import { resolveCapabilities } from "./capability-resolver.js";
+import { widestScope, type GrantScope } from "./actions.js";
 import {
   isDeveloperCapability,
   UNASSIGNED_BY_DEFAULT,
@@ -146,6 +147,41 @@ export function assertMayGrant(actor: ActorAuthority, requested: readonly string
       params: { capabilities: beyond.join(", ") },
     });
   }
+}
+
+/**
+ * Guard 1, for a role whose grants are being REPLACED (F-304).
+ *
+ * Judges what the change ADDS, not the whole body. A role that already holds a
+ * capability the operator lacks keeps it through their edit, because keeping
+ * is not granting: judging the whole set meant such a role could not be edited
+ * at all by anyone who did not hold everything in it, and the edit that was
+ * refused was often one that added nothing they lacked.
+ *
+ * Two things are granted by a change: a capability the role did not hold, and
+ * a scope WIDER than the one it held. Both are judged as `assertMayGrant`
+ * judges a grant, by the capability's name: authority is about what a role may
+ * do, never how far it reaches (#989), so the operator is asked to hold the
+ * capability, not a particular scope of it. A scope that stays or narrows is
+ * not judged.
+ *
+ * `held` is what the role has now, by bare capability name.
+ */
+export function assertMayChangeGrants(
+  actor: ActorAuthority,
+  held: ReadonlyMap<string, GrantScope | null>,
+  requested: readonly { capability: string; scope: GrantScope | null }[],
+): void {
+  const judged = requested.filter(
+    ({ capability, scope }) =>
+      !held.has(capability) ||
+      (scope !== (held.get(capability) ?? null) &&
+        widestScope(scope, held.get(capability)) === scope),
+  );
+  assertMayGrant(
+    actor,
+    judged.map(({ capability }) => capability),
+  );
 }
 
 /**

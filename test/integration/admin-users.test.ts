@@ -175,14 +175,14 @@ describe("admin users API", () => {
       firstName: "Sofia G.",
       phone: "+393401234567",
       // Body field is `preferredLocale` (M27 T27.10); the detail DTO exposes `locale`.
-      preferredLocale: "it",
+      preferredLocale: "fa",
       marketingConsent: true,
     });
     expect(res.statusCode).toBe(200);
     expect(res.json().user).toMatchObject({
       firstName: "Sofia G.",
       phone: "+393401234567",
-      locale: "it",
+      locale: "fa",
       marketingConsent: true,
       email: "sofia.rossi@example.com",
     });

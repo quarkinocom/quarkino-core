@@ -785,7 +785,12 @@ async function evaluateAndAlert(opts: {
     return "METRIC_MISSING";
   }
 
-  if (evaluation.outcome !== "ALERTED") return evaluation.outcome;
+  if (evaluation.outcome !== "ALERTED" && evaluation.outcome !== "RECOVERED") {
+    return evaluation.outcome;
+  }
+  // The alert promises "you will hear next when it comes back inside": the
+  // recovery is sent, once, to the same audience the alert reached (F-573).
+  const recovered = evaluation.outcome === "RECOVERED";
 
   const band =
     evaluation.direction === "below"
@@ -812,27 +817,26 @@ async function evaluateAndAlert(opts: {
       grants,
     };
     if (!reachesCreatorsFigure(def, creatorActor, recipientActor)) continue;
+    const figures = {
+      scheduleName: schedule.name,
+      reportLabel: def.label,
+      metric: rule.metric,
+      current: String(evaluation.current ?? ""),
+      baseline: String(evaluation.baseline ?? ""),
+      percent: String(evaluation.percent ?? ""),
+      comparison: rule.comparison,
+      from: opts.window.from,
+      to: opts.window.to,
+      at: now.toISOString(),
+    };
     await safeNotify(
-      "report_schedule.anomaly",
-      {
-        scheduleName: schedule.name,
-        reportLabel: def.label,
-        metric: rule.metric,
-        current: String(evaluation.current ?? ""),
-        baseline: String(evaluation.baseline ?? ""),
-        percent: String(evaluation.percent ?? ""),
-        direction: evaluation.direction ?? "",
-        band,
-        comparison: rule.comparison,
-        from: opts.window.from,
-        to: opts.window.to,
-        at: now.toISOString(),
-      },
+      recovered ? "report_schedule.recovered" : "report_schedule.anomaly",
+      recovered ? figures : { ...figures, direction: evaluation.direction ?? "", band },
       {
         admin: contactAddressOf(recipient.user),
         // One per (run, recipient): a redelivered job must not alert twice, and
         // the run is the unit an alert belongs to.
-        dedupeKey: `report-anomaly:${runId}:${recipient.userId}`,
+        dedupeKey: `${recovered ? "report-recovered" : "report-anomaly"}:${runId}:${recipient.userId}`,
         ...(recipient.user.locale ? { locale: recipient.user.locale } : {}),
       },
     );

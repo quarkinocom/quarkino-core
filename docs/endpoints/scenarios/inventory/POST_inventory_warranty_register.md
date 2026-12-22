@@ -111,3 +111,5 @@ looked at the status could not tell whether the budget fired or the serial was s
 separates them is that the budget's refusal happens **before the lookup**, so the assertion is made
 against a serial that WOULD have succeeded: exhaust the prefix budget, then submit a valid serial with
 its real order and watch it be refused anyway. That is the only formulation that distinguishes the two.
+
+**Round 2 of #8.** A double submit at the same moment is answered as a repeat: the same buyer gets the first's cover, anybody else the common refusal, never a `500` (F-471).

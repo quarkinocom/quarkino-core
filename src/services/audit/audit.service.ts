@@ -692,6 +692,8 @@ export const AuditAction = {
   TimelineNodeRecord: "timeline_node.record",
   /** An operator recorded use of a member's allowance (F-151): amount, reason and key. */
   MembershipUsageRecorded: "subscription.usage",
+  /** An operator deleted a report note, with the answers under it (F-572): how many, never the words. */
+  ReportAnnotationDelete: "report_annotation.delete",
   /** An operator added a glossary term (F-319): the revision it moved from and to. */
   GlossaryTermCreate: "glossary_term.create",
   GlossaryTermUpdate: "glossary_term.update",
@@ -894,6 +896,8 @@ export const AuditTargetType = {
   ClaimReason: "claim_reason",
   /// #1470 — an invoice or a credit note.
   LegalDocument: "legal_document",
+  /// F-631 — a price list, which is not a customer group.
+  PriceList: "price_list",
 } as const;
 
 export interface RecordAuditEntry {

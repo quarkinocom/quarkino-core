@@ -13,6 +13,8 @@ export interface AppErrorInit {
   messageKey?: string;
   /** Interpolation values for the resolved message (`{param}` placeholders). */
   params?: Record<string, string | number>;
+  /** Structured extras for the client, serialised under `error.details` (only where a class passes them on). */
+  details?: Record<string, unknown>;
 }
 
 /** What each field's own message interpolates, by field name. */
@@ -283,11 +285,11 @@ export class UpgradeRequiredError extends AppError {
   }
 }
 
-/** A one-time resource (e.g. a single-use download link) that has been consumed. */
+/** A one-time resource (e.g. a single-use download link) that has been consumed, or a record that was absorbed into another. */
 export class GoneError extends AppError {
   constructor(init?: string | AppErrorInit) {
     const o = toInit(init, "This link is no longer available.");
-    super(410, ERROR_CODES.GONE, o.message!, undefined, o.messageKey, o.params);
+    super(410, ERROR_CODES.GONE, o.message!, o.details, o.messageKey, o.params);
   }
 }
 

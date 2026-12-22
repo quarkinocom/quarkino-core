@@ -29,3 +29,5 @@ What was found. A recount replaces the figure. The body is recorded whole or not
 | S7  | 🔒 an operator of another organisation               | 404 `inventory.stocktake_not_found`, and nothing is written           | ownership  |
 
 **Not applicable:** `locale`.
+
+**Round 2 of #8.** A count line may carry `countedAt`: not in the future and not before the stocktake opened, else `422` `inventory.stocktake_counted_at_out_of_range`; absent means now (F-477).

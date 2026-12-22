@@ -47,6 +47,8 @@ export const faInventory: Readonly<Record<string, string>> = {
     "جابه‌جایی از این نوع نمی‌تواند موجودی را در آن جهت تغییر دهد.",
   "inventory.reason_not_declared": "این دلیل از دلایل تعریف‌شدهٔ این فروشگاه نیست.",
   "inventory.reason_kind_mismatch": "این دلیل به نوع دیگری از جابه‌جایی تعلق دارد.",
+  "inventory.reason_written_by_documents":
+    "این دلیل را شمارش، مغایرت‌گیری یا موجودی افتتاحیه همراه سند خود ثبت می‌کند. برای اصلاح دستی عدد، دلیل دیگری انتخاب کنید.",
   "inventory.reason_not_an_operators":
     "این دلیل را فروش یا مرجوعی همراه با سفارش خودش ثبت می‌کند. برای اصلاح موجودی از دلیلِ «اصلاح» استفاده کنید.",
   "inventory.stock_below_zero": "این مقدار بیش از موجودی این واحد را خارج می‌کند.",
@@ -102,6 +104,10 @@ export const faInventory: Readonly<Record<string, string>> = {
 
   // --- stocktake (M67 T67.4) -------------------------------------------------
   "inventory.stocktake_nothing_to_count": "چیزی برای شمارش وجود ندارد.",
+  "inventory.stocktake_units_not_countable":
+    "برخی از این واحدها قابل شمارش نیستند: وجود ندارند، موجودی را پیگیری نمی‌کنند یا بازنشسته‌اند. فهرست آن‌ها در پاسخ آمده است.",
+  "inventory.stocktake_counted_at_out_of_range":
+    "زمان شمارش نمی‌تواند در آینده یا پیش از گشودن شمارش باشد.",
   "inventory.stocktake_too_many": "یک شمارش حداکثر ۵۰۰۰ واحد دارد. در چند بخش بشمارید.",
   "inventory.stocktake_unit_already_counted":
     "برخی از این واحدها در یک شمارش باز دیگر هستند ({stocktakeId}). ابتدا آن را ببندید یا رها کنید، یا واحدهای دیگری را بشمارید.",

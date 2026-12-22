@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import {
   listSupportVisits,
   supportVisit,
@@ -24,7 +25,9 @@ export async function getSupportVisits(
   // `request.query` whole, never a destructured subset: the contract declares
   // a sort and a date range, and a handler that picked out three fields would
   // advertise both and honour neither.
-  return reply.code(200).send(await listSupportVisits(request.query));
+  return reply
+    .code(200)
+    .send(await listSupportVisits(request.query, await resolveRequestLocale(request)));
 }
 
 export async function getSupportVisit(
@@ -34,5 +37,13 @@ export async function getSupportVisit(
   }>,
   reply: FastifyReply,
 ) {
-  return reply.code(200).send(await supportVisit(request.params.visitId, request.query));
+  return reply
+    .code(200)
+    .send(
+      await supportVisit(
+        request.params.visitId,
+        request.query,
+        await resolveRequestLocale(request),
+      ),
+    );
 }

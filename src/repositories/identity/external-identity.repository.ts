@@ -86,6 +86,17 @@ export function createIdentity(userId: string, identity: NewIdentity) {
   });
 }
 
+/**
+ * Which ways of signing in with an email address or a phone number are switched
+ * on, which is for the caller to say: a repository reads no settings.
+ */
+export interface SignInDoors {
+  emailCode: boolean;
+  phoneCode: boolean;
+  emailPassword: boolean;
+  phonePassword: boolean;
+}
+
 export type UnlinkOutcome = "unlinked" | "not_linked" | "last_identifier";
 
 /**
@@ -96,11 +107,15 @@ export type UnlinkOutcome = "unlinked" | "not_linked" | "last_identifier";
  * identities are decided one after the other: the second counts what the first
  * left.
  */
-export function unlinkIdentityIfNotLast(userId: string, provider: string): Promise<UnlinkOutcome> {
+export function unlinkIdentityIfNotLast(
+  userId: string,
+  provider: string,
+  doors: SignInDoors,
+): Promise<UnlinkOutcome> {
   return prisma.$transaction(async (tx) => {
     const [account] = await tx.$queryRaw<
-      { email: string | null; phone: string | null }[]
-    >`SELECT "email", "phone" FROM "users" WHERE "id" = ${userId} FOR UPDATE`;
+      { email: string | null; phone: string | null; password_hash: string | null }[]
+    >`SELECT "email", "phone", "password_hash" FROM "users" WHERE "id" = ${userId} FOR UPDATE`;
     if (!account) return "not_linked";
     const identities = await tx.externalIdentity.findMany({
       where: { userId },
@@ -108,7 +123,16 @@ export function unlinkIdentityIfNotLast(userId: string, provider: string): Promi
     });
     const identity = identities.find((row) => row.provider === provider);
     if (!identity) return "not_linked";
-    if (!account.email && !account.phone && identities.length === 1) return "last_identifier";
+    // An address or a number is a way in only where the door it opens is on
+    // (F-271): counting one whose door is shut let a person disconnect into an
+    // account they could not open. A password is a way in only to a person who
+    // has one.
+    const hasPassword = account.password_hash !== null;
+    const byEmail =
+      Boolean(account.email) && (doors.emailCode || (hasPassword && doors.emailPassword));
+    const byPhone =
+      Boolean(account.phone) && (doors.phoneCode || (hasPassword && doors.phonePassword));
+    if (!byEmail && !byPhone && identities.length === 1) return "last_identifier";
     await tx.externalIdentity.deleteMany({ where: { id: identity.id } });
     // M81 T81.22: and the copy the release before this one reads, or a
     // rollback would sign the person in through a link they removed.

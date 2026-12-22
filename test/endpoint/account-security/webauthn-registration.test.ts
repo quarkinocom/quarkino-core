@@ -34,6 +34,8 @@ const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
 const { asUser } = await import("../../helpers/actors.js");
 const { expectPersisted } = await import("../../helpers/round-trip.js");
+const { replaceRecoveryCodes } =
+  await import("../../../src/repositories/security/two-factor.repository.js");
 const { expectError, expectValidationError, expectNoPii } =
   await import("../../helpers/contract.js");
 
@@ -62,6 +64,18 @@ beforeEach(async () => {
 });
 
 const { asCookieUser } = await import("../../helpers/step-up.js");
+
+const attested = (id: string) => ({
+  verified: true,
+  registrationInfo: {
+    credential: {
+      id,
+      publicKey: new Uint8Array([1, 2, 3]),
+      counter: 0,
+      transports: ["internal"],
+    },
+  },
+});
 
 /**
  * Enrolling a passkey on an account that already has a second factor needs a
@@ -326,11 +340,104 @@ describe("POST /me/security/webauthn/register/verify — finish passkey enrolmen
     const one = await verify(user.cookie, { token: first.token, response: { id: "cred-a" } });
     expect((one.json() as { recoveryCodes?: string[] }).recoveryCodes?.length).toBeGreaterThan(0);
 
+    // A fresh challenge, as the library makes one each time: a constant one
+    // would give the same token twice, and that token is spent.
+    mockWebauthn.generateRegistrationOptions.mockResolvedValueOnce({ challenge: "reg-chal-2" });
     const second = await begin(user.cookie);
+    mockWebauthn.verifyRegistrationResponse.mockResolvedValueOnce(attested("cred-b"));
     const two = await verify(user.cookie, { token: second.token, response: { id: "cred-b" } });
+    expect(two.statusCode, "the second enrolment must be a real one").toBe(200);
     expect(
       (two.json() as { recoveryCodes?: string[] }).recoveryCodes,
       "the second enrolment mints nothing",
     ).toBeUndefined();
+  });
+});
+
+describe("POST /me/security/webauthn/register/verify — F-272, F-273, F-274: the library throws, a token is spent once, stale codes", () => {
+  const begin = async (cookie: string) => (await options(cookie)).json() as { token: string };
+
+  it("🔴 F-272: the library throwing for a wrong origin or challenge is the verify refusal, not a 500", async () => {
+    const user = await asUser(app);
+    const { token } = await begin(user.cookie);
+    mockWebauthn.verifyRegistrationResponse.mockRejectedValueOnce(
+      new Error("Unexpected registration response origin"),
+    );
+
+    const res = await verify(user.cookie, { token, response: { id: "cred-new" } });
+
+    expect(expectError(res, 400).key).toBe("security.webauthn_verify_failed");
+    expect(await prisma.webAuthnCredential.count({ where: { userId: user.id } })).toBe(0);
+  });
+
+  it("🔴 F-273: a registration token is single-use, and a replay with another credential is refused", async () => {
+    const user = await asUser(app);
+    const { token } = await begin(user.cookie);
+    const first = await verify(user.cookie, { token, response: { id: "cred-a" } });
+    expect(first.statusCode).toBe(200);
+
+    mockWebauthn.verifyRegistrationResponse.mockResolvedValueOnce(attested("cred-other"));
+    const replay = await verify(user.cookie, { token, response: { id: "cred-other" } });
+
+    expect(replay.statusCode, "the same token enrolled a second credential").toBe(400);
+    expect(expectError(replay, 400).key).toBe("security.webauthn_challenge_used");
+    expect(await prisma.webAuthnCredential.count({ where: { userId: user.id } })).toBe(1);
+  });
+
+  it("🔴 F-273: replaying the very same attestation is a named 4xx, not a server error", async () => {
+    const user = await asUser(app);
+    const { token } = await begin(user.cookie);
+    expect((await verify(user.cookie, { token, response: { id: "cred-new" } })).statusCode).toBe(
+      200,
+    );
+    const replay = await verify(user.cookie, { token, response: { id: "cred-new" } });
+    expect(expectError(replay, 400).key).toBe("security.webauthn_challenge_used");
+  });
+
+  it("F-273: two at once with one token enrol one credential", async () => {
+    const user = await asUser(app);
+    const { token } = await begin(user.cookie);
+    mockWebauthn.verifyRegistrationResponse
+      .mockResolvedValueOnce(attested("cred-x"))
+      .mockResolvedValueOnce(attested("cred-y"));
+    const both = await Promise.all([
+      verify(user.cookie, { token, response: { id: "cred-x" } }),
+      verify(user.cookie, { token, response: { id: "cred-y" } }),
+    ]);
+    expect(both.map((r) => r.statusCode).sort()).toEqual([200, 400]);
+    expect(await prisma.webAuthnCredential.count({ where: { userId: user.id } })).toBe(1);
+  });
+
+  it("🔴 F-274: a first passkey after only stale codes issues a fresh set", async () => {
+    const user = await asUser(app);
+    // Codes left from keys removed long ago: unused, and nothing else to use.
+    await replaceRecoveryCodes(user.id, ["stale-hash-1", "stale-hash-2"]);
+
+    const { token } = await begin(user.cookie);
+    const res = await verify(user.cookie, { token, response: { id: "cred-new" } });
+
+    expect(res.statusCode).toBe(200);
+    expect(
+      (res.json() as { recoveryCodes?: string[] }).recoveryCodes?.length,
+      "stale codes stopped a new set from being issued",
+    ).toBeGreaterThan(0);
+    expect(await prisma.recoveryCode.count({ where: { userId: user.id, usedAt: null } })).toBe(
+      (res.json() as { recoveryCodes: string[] }).recoveryCodes.length,
+    );
+  });
+
+  it("F-274: a second passkey beside codes still in use is not given a second set", async () => {
+    const user = await asUser(app);
+    const first = await begin(user.cookie);
+    await verify(user.cookie, { token: first.token, response: { id: "cred-a" } });
+    // A fresh challenge, as the library makes one each time: a constant one
+    // would give the same token twice, and that token is spent.
+    mockWebauthn.generateRegistrationOptions.mockResolvedValueOnce({ challenge: "reg-chal-2" });
+    mockWebauthn.generateRegistrationOptions.mockResolvedValueOnce({ challenge: "reg-chal-2" });
+    const second = await begin(user.cookie);
+    mockWebauthn.verifyRegistrationResponse.mockResolvedValueOnce(attested("cred-b"));
+    const res = await verify(user.cookie, { token: second.token, response: { id: "cred-b" } });
+    expect(res.statusCode).toBe(200);
+    expect((res.json() as { recoveryCodes?: string[] }).recoveryCodes).toBeUndefined();
   });
 });

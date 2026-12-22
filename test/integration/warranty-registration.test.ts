@@ -399,4 +399,44 @@ describe("warranty registration (T67.6)", () => {
     }
     expect(results.filter((m) => m.includes("Too many")).length).toBeGreaterThan(0);
   });
+
+  it("🔴 F-471: a double submit of one registration answers the first's cover, not a 500", async () => {
+    const { item, order } = await soldPiece({ serial: "WR-RACE-1" });
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    // The first submission has written its row and not yet committed.
+    const first = prisma.$transaction(async (tx) => {
+      await tx.warrantyRegistration.create({
+        data: {
+          organizationId: ROOT_ORGANIZATION_ID,
+          inventoryItemId: item.id,
+          orderId: order.id,
+          email: "buyer@example.com",
+          startsAt: new Date("2026-02-01T00:00:00Z"),
+          endsAt: new Date("2028-02-01T00:00:00Z"),
+          months: 24,
+        },
+      });
+      await held;
+    });
+    await new Promise((r) => setTimeout(r, 200));
+    const second = registerWarranty({
+      organizationId: ROOT_ORGANIZATION_ID,
+      serial: "WR-RACE-1",
+      orderReference: order.orderNumber,
+      email: "buyer@example.com",
+    }).then(
+      (value) => value,
+      (error: Error) => error,
+    );
+    await new Promise((r) => setTimeout(r, 300));
+    release();
+    await first;
+    const answer = await second;
+    expect(answer, "the second submission must be answered").not.toBeInstanceOf(Error);
+    expect(answer).toMatchObject({ serial: "WR-RACE-1", months: 24 });
+    expect(await prisma.warrantyRegistration.count({ where: { inventoryItemId: item.id } })).toBe(
+      1,
+    );
+  });
 });

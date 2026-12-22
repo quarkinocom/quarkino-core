@@ -80,6 +80,15 @@ export async function listProfileFieldsPage(
   return { rows, total };
 }
 
+/**
+ * Every definition that is unique, ACTIVE OR NOT (F-290). Deactivating a field
+ * keeps its index, so the answers still collide in the database; the check for a
+ * taken value has to look at the same set the index does.
+ */
+export async function listUniqueProfileFields() {
+  return prisma.profileFieldDefinition.findMany({ where: { isUnique: true } });
+}
+
 /** Every ACTIVE definition, in the author's order. The value path reads this. */
 export async function listActiveProfileFields() {
   return prisma.profileFieldDefinition.findMany({
@@ -141,7 +150,10 @@ export async function findUserHoldingProfileValue(
 }
 
 export async function countUsersHoldingProfileValue(key: string): Promise<number> {
-  return prisma.user.count({
-    where: { deletedAt: null, metadata: { path: [key], not: Prisma.DbNull } },
-  });
+  // `->>` is NULL for a missing key AND for a JSON null, which is how a cleared
+  // answer is stored (F-292); a path filter counts the latter as an answer.
+  const rows = await prisma.$queryRaw<{ n: number }[]>`
+    SELECT count(*)::int AS n FROM users
+    WHERE deleted_at IS NULL AND metadata ->> ${key} IS NOT NULL`;
+  return rows[0]?.n ?? 0;
 }

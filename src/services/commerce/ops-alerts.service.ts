@@ -160,7 +160,8 @@ async function sweepStockDrift(now: Date): Promise<number> {
  *
  * Deduped per unit per day, which is the entire point: an alert per ORDER is
  * noise, and noise gets muted — so the one time it matters, nobody is reading
- * it. A unit that recovers above the threshold and falls again crosses a new
+ * it. A unit nobody counts (`tracks_quantity` false) has no balance to be low
+ * (F-472). A unit that recovers above the threshold and falls again crosses a new
  * day's key and is announced afresh (AC4).
  */
 async function sweepLowStock(now: Date): Promise<number> {
@@ -173,6 +174,7 @@ async function sweepLowStock(now: Date): Promise<number> {
        FROM "product_units"
       WHERE "low_stock_threshold" IS NOT NULL
         AND "retired_at" IS NULL
+        AND "tracks_quantity" = true
         AND "quantity" <= "low_stock_threshold"`,
   );
 

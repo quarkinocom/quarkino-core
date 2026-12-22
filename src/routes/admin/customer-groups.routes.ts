@@ -229,7 +229,13 @@ export default function adminCustomerGroupRoutes(fastify: FastifyInstance) {
     },
     async (request, reply) => {
       const priceList = await createPriceListForAdmin(request.body);
-      await audit(request, AuditAction.PriceListWrite, priceList.id, { key: priceList.key });
+      await audit(
+        request,
+        AuditAction.PriceListWrite,
+        priceList.id,
+        { key: priceList.key },
+        AuditTargetType.PriceList,
+      );
       return reply.code(201).send({ priceList });
     },
   );
@@ -250,7 +256,13 @@ export default function adminCustomerGroupRoutes(fastify: FastifyInstance) {
     },
     async (request, reply) => {
       const priceList = await updatePriceListForAdmin(request.params.id, request.body);
-      await audit(request, AuditAction.PriceListWrite, priceList.id, { key: priceList.key });
+      await audit(
+        request,
+        AuditAction.PriceListWrite,
+        priceList.id,
+        { key: priceList.key },
+        AuditTargetType.PriceList,
+      );
       return reply.code(200).send({ priceList });
     },
   );
@@ -278,13 +290,16 @@ export default function adminCustomerGroupRoutes(fastify: FastifyInstance) {
       },
     },
     async (request, reply) => {
-      const { prices } = await deletePriceListForAdmin(request.params.id, {
+      const { prices, key } = await deletePriceListForAdmin(request.params.id, {
         force: request.query.force === true,
       });
-      await audit(request, AuditAction.PriceListWrite, request.params.id, {
-        deleted: true,
-        prices,
-      });
+      await audit(
+        request,
+        AuditAction.PriceListWrite,
+        request.params.id,
+        { key, deleted: true, prices },
+        AuditTargetType.PriceList,
+      );
       return reply.code(204).send();
     },
   );
@@ -294,12 +309,13 @@ export default function adminCustomerGroupRoutes(fastify: FastifyInstance) {
     action: AuditActionValue,
     targetId: string,
     metadata: Record<string, string | number | boolean>,
+    targetType: (typeof AuditTargetType)[keyof typeof AuditTargetType] = AuditTargetType.CustomerGroup,
   ) {
     await recordAudit(
       {
         actorId: request.user.userId,
         action,
-        targetType: AuditTargetType.CustomerGroup,
+        targetType,
         targetId,
         metadata,
       },

@@ -136,3 +136,7 @@ are `docs/api-contract-standards.md` §9; the scenarios are in
 
 - The answer carries the token fields beside `user` and `isNewUser`, and sets **no** cookie.
 - **Trusted device: not available**, as on the other sign-in paths.
+
+## Guest orders (F-262, F-263)
+
+When this proves the account's address, guest orders placed with that exact address and owned by nobody become the account's, with the guest's deliveries and consent; an order that already has an owner is never moved. Held by `test/endpoint/auth/guest-orders-link.test.ts`.
