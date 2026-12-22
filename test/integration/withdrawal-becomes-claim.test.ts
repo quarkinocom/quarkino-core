@@ -8,7 +8,7 @@ vi.mock("../../src/services/notifications/notify.js", () => ({ notify: vi.fn() }
 const { prisma, resetDatabase, seedClaimWorkflowForTest, seedOrderWorkflowForTest } =
   await import("../helpers/db.js");
 const { makeFiscalOrder, seedSellerIdentity } = await import("../helpers/fiscal.js");
-const { requestWithdrawal, cancelMyOrder, WITHDRAWAL_NOTES } =
+const { requestWithdrawal, cancelMyOrder } =
   await import("../../src/services/order/order-cancel.service.js");
 const { findOrderById } = await import("../../src/repositories/order/order.repository.js");
 
@@ -49,6 +49,23 @@ describe("withdrawal becomes a claim (M40 T40.1f)", () => {
     return { user, order: (await findOrderById(order.id))! };
   }
 
+  it("🔴 F-642: the notes come from the message catalogue in the order's language, worded for any shop", async () => {
+    const { user, order } = await delivered("ORD-H642");
+    const en = (await requestWithdrawal(user.id, order.id, null)).withdrawal.notes;
+    // The notes named a provenance seal, an "unworn" piece and an authenticity guarantee: one
+    // shop's trade, written into the core.
+    for (const note of en) {
+      expect(note).not.toMatch(/provenance|piece|authenticity|unworn|atelier/i);
+    }
+
+    const { user: other, order: persian } = await delivered("ORD-H643");
+    await prisma.order.update({ where: { id: persian.id }, data: { locale: "fa" } });
+    const fa = (await requestWithdrawal(other.id, persian.id, null)).withdrawal.notes;
+    expect(fa).toHaveLength(3);
+    expect(fa).not.toEqual(en);
+    expect(fa.join(" ")).toMatch(/[\u0600-\u06FF]/);
+  });
+
   // --- AC1: the response is still valid for existing consumers --------------
 
   it("creates a claim and returns the shape the storefront already reads", async () => {
@@ -58,7 +75,7 @@ describe("withdrawal becomes a claim (M40 T40.1f)", () => {
 
     expect(Object.keys(result).sort()).toEqual(["order", "withdrawal"]);
     expect(Object.keys(result.withdrawal).sort()).toEqual(["deadline", "notes"]);
-    expect(result.withdrawal.notes).toEqual(WITHDRAWAL_NOTES);
+    expect(result.withdrawal.notes).toHaveLength(3);
     expect(new Date(result.withdrawal.deadline).getTime()).toBeGreaterThan(Date.now());
     expect(result.order.id).toBe(order.id);
 

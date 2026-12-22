@@ -124,25 +124,52 @@ export function selectCampaigns(
   return matching.filter((campaign) => campaign.stackable);
 }
 
-/** One campaign's effect on an amount, in minor units (never below zero). */
-function reduce(amountMinor: number, campaign: ResolvedCampaign, currency: MoneyCurrency): number {
+/**
+ * One campaign's effect on an amount, in minor units.
+ *
+ * Stacked campaigns combine **multiplicatively**: each per-cent campaign takes its share of what the
+ * previous ones left, so two 60% sales leave 16% of the price (84% off), never 120% off. Every step
+ * is clamped to `[0, amount]`, so no combination can push a price above where it started or below
+ * zero (F-481, F-482). `overshot` is true when a fixed sum or a per-cent figure over 100% would have
+ * gone below zero; `skipped` is true when an override would not lower the price.
+ */
+function reduce(
+  amountMinor: number,
+  campaign: ResolvedCampaign,
+  currency: MoneyCurrency,
+): { amountMinor: number; overshot: boolean; skipped: boolean } {
   const amount = Money.of(amountMinor, currency);
   switch (campaign.discountKind) {
     case "PERCENT": {
       // Basis points keep a 12.5% campaign exact without touching a float.
       const off = amount.times(campaign.value).dividedBy(BASIS_POINTS);
-      return Math.max(0, amountMinor - off.amountMinor);
+      return {
+        amountMinor: Math.max(0, amountMinor - off.amountMinor),
+        overshot: off.amountMinor > amountMinor,
+        skipped: false,
+      };
     }
     case "FIXED":
-      return Math.max(0, amountMinor - campaign.value);
+      return {
+        amountMinor: Math.max(0, amountMinor - campaign.value),
+        overshot: campaign.value > amountMinor,
+        skipped: false,
+      };
     case "PRICE_OVERRIDE":
-      return Math.max(0, campaign.value);
+      // An override that does not undercut the price is no sale: it must not raise a price or wear
+      // a badge (F-481).
+      if (campaign.value >= amountMinor) return { amountMinor, overshot: false, skipped: true };
+      return { amountMinor: Math.max(0, campaign.value), overshot: false, skipped: false };
   }
 }
 
 /**
  * Apply the selected campaigns to a price. Returns null when none apply, so a
  * caller can tell "no sale" from "a sale that happens to change nothing".
+ *
+ * A campaign that would go below zero (a fixed sum larger than the price) is not a "free" sale: it
+ * leaves the price alone and wears no badge. Only a sale that lands exactly on zero (100%, an
+ * override of 0, a sum equal to the price) is a free one, and it says so by doing it on purpose.
  */
 export function applyCampaigns(
   amountMinor: number,
@@ -152,11 +179,17 @@ export function applyCampaigns(
   at: Date,
 ): CampaignEffect | null {
   const selected = selectCampaigns(campaigns, subject, currency, at);
-  const leader = selected[0];
-  if (!leader) return null;
 
   let current = amountMinor;
-  for (const campaign of selected) current = reduce(current, campaign, currency);
+  const applied: ResolvedCampaign[] = [];
+  for (const campaign of selected) {
+    const step = reduce(current, campaign, currency);
+    if (step.skipped || step.overshot) continue;
+    current = Math.min(current, step.amountMinor);
+    applied.push(campaign);
+  }
+  const leader = applied[0];
+  if (!leader) return null;
 
   return {
     campaignId: leader.id,
@@ -166,7 +199,7 @@ export function applyCampaigns(
     amountMinor: current,
     endsAt: leader.endsAt,
     clamped: current === 0 && amountMinor > 0,
-    appliedKeys: selected.map((campaign) => campaign.key),
+    appliedKeys: applied.map((campaign) => campaign.key),
   };
 }
 

@@ -1,4 +1,5 @@
 import { logger } from "../../../lib/logger.js";
+import { formatAmountForMessage } from "../../currency/format-amount.js";
 import { notify } from "../../notifications/notify.js";
 import {
   returnUnitToShelf,
@@ -250,6 +251,24 @@ define({
         ? { ok: true }
         : { ok: false, reasonKey: "claim.cancel_must_confirm" },
     ),
+});
+
+define({
+  key: "guard.rejection_reason_given",
+  kind: "guard",
+  description:
+    "A rejection says why: the move carries a note, or an item on the claim carries the reason it was refused.",
+  run: (ctx) => {
+    const noted = Boolean(ctx.input.note?.trim());
+    const itemReason = ctx.claim.items.some(
+      (item) => item.outcome === "REJECTED" && Boolean(item.rejectedReason?.trim()),
+    );
+    return Promise.resolve(
+      noted || itemReason
+        ? { ok: true }
+        : { ok: false, reasonKey: "claim.move_rejection_reason_required" },
+    );
+  },
 });
 
 // --- pre-transaction (the outside world) ------------------------------------
@@ -564,9 +583,16 @@ define({
     // a return is about that order.
     if (ctx.claim.order.notificationsSuppressed) return;
 
-    const rejected = ctx.claim.items
-      .filter((item) => item.outcome === "REJECTED" && item.rejectedReason)
-      .map((item) => `${item.orderLine.title}: ${item.rejectedReason ?? ""}`)
+    // What the operator wrote with the move comes first (F-521): it is the reason for the whole
+    // rejection, and the per-item reasons follow it. A message that said nothing was the worst
+    // thing to send on a refusal.
+    const rejected = [
+      ctx.input.note?.trim() ?? "",
+      ...ctx.claim.items
+        .filter((item) => item.outcome === "REJECTED" && item.rejectedReason)
+        .map((item) => `${item.orderLine.title}: ${item.rejectedReason ?? ""}`),
+    ]
+      .filter((part) => part.length > 0)
       .join("; ");
 
     await notify(
@@ -580,7 +606,10 @@ define({
         rejectionReason: rejected,
         // What the claim recorded as given back (#9: F-098), not what was
         // accepted: the customer is told what reached them.
-        formattedRefund: `${ctx.claim.order.currency} ${(ctx.claim.refundedMinor / 100).toFixed(2)}`,
+        formattedRefund: await formatAmountForMessage(
+          ctx.claim.refundedMinor,
+          ctx.claim.order.currency,
+        ),
       },
       {
         user: ctx.claim.email,

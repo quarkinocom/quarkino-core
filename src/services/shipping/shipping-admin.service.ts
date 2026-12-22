@@ -57,6 +57,8 @@ import { listTaxClasses } from "../../repositories/commerce/tax.repository.js";
 import { getDefaultCurrency, isActiveCurrency } from "../currency/currency.service.js";
 import { findInstanceAsset, findInstanceForm } from "../organization/instance-references.js";
 import { findLatestExchangeRate } from "../../repositories/currency/currency.repository.js";
+import { previewRules } from "./rate-preview.js";
+import type { ShippingRule } from "./rules/types.js";
 import { listDateContext } from "../settings/report-settings.js";
 
 const HH_MM = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -295,7 +297,16 @@ export async function getShippingMethod(id: string, now: Date = new Date()) {
     countRates({ methodId: id }),
     todayAtMethod(id, now).then((today) => countSlotsAndBookings(id, today)),
   ]);
-  return { method: { ...method, taxClassResolved, ...references }, uses: { rates, ...slots } };
+  const currency = await getDefaultCurrency().catch(() => null);
+  return {
+    method: { ...method, taxClassResolved, ...references },
+    uses: { rates, ...slots },
+    // The fee after each rule for a sample parcel, so the order of the list can be read (F-496).
+    rulesPreview: previewRules(
+      Array.isArray(method.rules) ? (method.rules as unknown as ShippingRule[]) : [],
+      currency ?? { code: "EUR", minorUnit: 2 },
+    ),
+  };
 }
 
 /**

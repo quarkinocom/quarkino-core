@@ -854,6 +854,21 @@ describe("PATCH /admin/coupons/{id} — changing a live promotion", () => {
     expect(await discountFor(created.id)).toBe(500);
   });
 
+  it("🔴 F-486 — an edit of an unpublished code changes its promotion's draft too", async () => {
+    const admin = await asAdmin(app, ["coupons:manage"]);
+    const created = await makeCoupon(admin.cookie, {
+      rules: [{ type: "PERCENTAGE", config: { percent: 50 } }],
+    });
+    const next = [{ type: "PERCENTAGE", config: { percent: 5 } }];
+    expect(
+      (await patch(`/admin/coupons/${created.id}`, admin.cookie, { rules: next })).statusCode,
+    ).toBe(200);
+    const rulebook = await prisma.couponRulebook.findUniqueOrThrow({
+      where: { id: created.rulebookId },
+    });
+    expect(rulebook.draftRules, "a publish now would freeze the old rules").toEqual(next);
+  });
+
   it("S11c tells the two regimes apart from the coupons API alone (#830)", async () => {
     /*
      * AC4. Two coupons with identical DTOs behaved differently and nothing in

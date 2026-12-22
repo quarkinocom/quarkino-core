@@ -6,6 +6,8 @@ import { resolveOrderState } from "./workflow/workflow.service.js";
 import { ConflictError } from "../../utils/app-error.js";
 import { loadMyOrder } from "./order-read.service.js";
 import { raiseClaim } from "./claim/claim.service.js";
+import { resolveMessage } from "../../i18n/message-catalog.js";
+import { localeOrDefault } from "../i18n/locale-settings.js";
 
 /**
  * What a customer may do to their own order.
@@ -27,14 +29,22 @@ import { raiseClaim } from "./claim/claim.service.js";
 const WITHDRAWAL_REASON_KEY = "withdrawal";
 
 /**
- * The provenance/authenticity notes surfaced with a withdrawal request. Kept as
- * data so the API response and the email stay in lockstep.
+ * The notes surfaced with a withdrawal request, from the message catalogue in the order's language
+ * (F-642). They were three English sentences about a provenance seal and an authenticity guarantee:
+ * one shop's trade, written into every shop's response and its email. What is kept is the keys, so
+ * the response and the email stay in lockstep.
  */
-export const WITHDRAWAL_NOTES = [
-  "Return the piece with its provenance seal intact to preserve your full refund.",
-  "The piece must be in its original, unworn condition and presentation.",
-  "Your 2-year conformity rights and our authenticity guarantee are unaffected.",
+const WITHDRAWAL_NOTE_KEYS = [
+  "withdrawal.note_condition",
+  "withdrawal.note_packaging",
+  "withdrawal.note_rights",
 ];
+
+/** The withdrawal notes, resolved in `locale` (the shop's default where the order has none). */
+export async function withdrawalNotes(locale?: string | null): Promise<string[]> {
+  const language = await localeOrDefault(locale);
+  return WITHDRAWAL_NOTE_KEYS.map((key) => resolveMessage(key, language));
+}
 
 export interface CancelOrderInput {
   confirm: boolean;
@@ -173,7 +183,7 @@ export async function requestWithdrawal(
       // From the CLAIM's own frozen deadline rather than recomputed, so the
       // figure the customer is shown is the one the claim was accepted under.
       deadline: (claim.deadlineAt ?? new Date()).toISOString(),
-      notes: WITHDRAWAL_NOTES,
+      notes: await withdrawalNotes(order.locale),
     },
   };
 }

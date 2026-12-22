@@ -3,6 +3,7 @@ import {
   findContentTypeByKey,
   mergeContentTypeSale,
 } from "../../../repositories/content/content-type.repository.js";
+import { isDeepStrictEqual } from "node:util";
 import { readContentTypeConfig } from "../../../models/content/content-relations.config.js";
 import { hasCapability, type CapabilitySet } from "../../authz/capabilities.js";
 import { getFeatureStates } from "../../features/feature-flags.service.js";
@@ -143,7 +144,7 @@ export async function saveSaleRulesForAdmin(
   body: SaveSaleRulesBody,
   actor: SaleRulesActor,
   reach: OrgReach,
-): Promise<{ view: SaleRulesView; changes: SaleRuleChange[] }> {
+): Promise<{ view: SaleRulesView; changes: SaleRuleChange[]; typeId: string }> {
   assertSpeaksForTheInstance(reach, SALE_RULES_ARE_THE_INSTANCES);
   const type = await requireType(typeKey);
 
@@ -169,13 +170,28 @@ export async function saveSaleRulesForAdmin(
   const config = readContentTypeConfig(type.config);
   const stored = config.sale ?? { enabled: false, values: {} };
 
+  // F-356: a `null` in the patch takes the type's own value away; what the rule
+  // then inherits is what the change says it becomes.
+  const unset = Object.keys(patch).filter((key) => patch[key] === null);
+  const inherited = unset.length
+    ? await resolveSaleRules(typeKey, { withoutTypeValues: unset })
+    : null;
+  const toOf = (key: string, value: SaleValue): SaleValue =>
+    value === null ? (inherited?.values[key] ?? null) : value;
   const changes: SaleRuleChange[] = Object.entries(patch)
-    .filter(([key, value]) => resolved.values[key] !== value)
+    // F-604: lists are compared by what they hold, not by identity, so a list
+    // sent back unchanged is not a change (nor an audit row's claim of one).
+    .filter(([key, value]) =>
+      value === null
+        ? resolved.source[key] === "type" &&
+          !isDeepStrictEqual(resolved.values[key], toOf(key, value))
+        : !isDeepStrictEqual(resolved.values[key], value),
+    )
     .map(([key, value]) => ({
       key,
       panel: panelKeyOf(key),
       from: resolved.values[key] ?? null,
-      to: value,
+      to: toOf(key, value),
     }));
   // Switching the type into or out of being a shop is the largest change this
   // endpoint makes, so it is in the audit diff and the alert like any value
@@ -190,14 +206,15 @@ export async function saveSaleRulesForAdmin(
   // that landed since the read above is neither lost nor undone.
   const updated = await mergeContentTypeSale(type.id, {
     ...(body.enabled !== undefined ? { enabled: body.enabled } : {}),
-    values: patch,
+    values: Object.fromEntries(Object.entries(patch).filter(([, value]) => value !== null)),
+    unset,
     ...(body.updatedAt ? { expectedUpdatedAt: body.updatedAt } : {}),
   });
   if (updated === "stale") throw new ConflictError({ messageKey: "sale_rules.stale_write" });
   if (updated === null) throw new NotFoundError({ messageKey: "content.type_not_found" });
   await bustSaleRulesCache(updated.key);
 
-  return { view: await getSaleRulesForAdmin(typeKey, actor), changes };
+  return { view: await getSaleRulesForAdmin(typeKey, actor), changes, typeId: updated.id };
 }
 
 /**
@@ -224,8 +241,22 @@ export async function previewSaleRulesForAdmin(
   const afterValues: Record<string, SaleValue> = { ...resolved.values };
   const afterSource: Record<string, SaleRuleSource> = { ...resolved.source };
   const changes: SaleRuleChange[] = [];
+  const unset = Object.keys(patch).filter((key) => patch[key] === null);
+  const inherited = unset.length
+    ? await resolveSaleRules(typeKey, { withoutTypeValues: unset })
+    : null;
   for (const [key, value] of Object.entries(patch)) {
-    if (resolved.values[key] !== value) {
+    if (value === null) {
+      // The same answer a save of it would leave (F-356).
+      const to = inherited?.values[key] ?? null;
+      if (resolved.source[key] === "type" && !isDeepStrictEqual(resolved.values[key], to)) {
+        changes.push({ key, panel: panelKeyOf(key), from: resolved.values[key] ?? null, to });
+      }
+      afterValues[key] = to;
+      afterSource[key] = inherited?.source[key] ?? "default";
+      continue;
+    }
+    if (!isDeepStrictEqual(resolved.values[key], value)) {
       changes.push({ key, panel: panelKeyOf(key), from: resolved.values[key] ?? null, to: value });
     }
     afterValues[key] = value;

@@ -1,6 +1,6 @@
 import { prisma } from "../../database/prisma.js";
 import { assertPermutation, nextSortOrder } from "../../utils/ordering.js";
-import type { Prisma, Term } from "../../generated/prisma/client.js";
+import type { Prisma, Taxonomy, Term } from "../../generated/prisma/client.js";
 import { PUBLIC_VIEWER, whereFor } from "../../services/authz/visibility.js";
 import {
   ancestorIdsFromPath,
@@ -114,6 +114,32 @@ export function updateTaxonomy(id: string, data: TaxonomyScalarData) {
   return prisma.taxonomy.update({ where: { id }, data: toTaxonomyWrite(data) });
 }
 
+/**
+ * What still names a vocabulary (F-364): the content fields whose config points
+ * at its key (nested in groups too), and the entries holding any of its terms.
+ */
+export async function countTaxonomyDependents(
+  id: string,
+  key: string,
+): Promise<{ fields: number; entries: number }> {
+  const [fields, entries] = await Promise.all([
+    prisma.$queryRaw<{ n: bigint }[]>`
+      SELECT COUNT(*)::bigint AS n
+      FROM "content_field_definitions" f
+      WHERE f."config" IS NOT NULL
+        AND jsonb_path_exists(f."config", '$.** ? (@.taxonomyKey == $key)', jsonb_build_object('key', ${key}::text))
+    `,
+    prisma.entryTerm
+      .findMany({
+        where: { term: { taxonomyId: id } },
+        select: { entryId: true },
+        distinct: ["entryId"],
+      })
+      .then((rows) => rows.length),
+  ]);
+  return { fields: Number(fields[0]?.n ?? 0), entries };
+}
+
 export function deleteTaxonomy(id: string) {
   return prisma.taxonomy.delete({ where: { id } });
 }
@@ -173,6 +199,9 @@ export async function createTerm(
   // written beside them (#881): a delete committing between the two would leave
   // the new term above a gap it could have filled.
   return prisma.$transaction(async (tx) => {
+    // F-369: under the same lock a move takes, so a child is not given its path
+    // from a parent that is being moved out from under it.
+    await lockTaxonomyTree(tx, data.taxonomyId);
     const parent = parentId ? await tx.term.findUnique({ where: { id: parentId } }) : null;
     const { path, depth } = childPathDepth(parent);
     return tx.term.create({
@@ -262,32 +291,101 @@ export async function reparentTerm(
   const descendants = await prisma.term.findMany({
     where: { taxonomyId: term.taxonomyId, path: { startsWith: descendantPrefix(term) } },
   });
+  return prisma.$transaction((tx) => writeReparent(tx, term, newParent, descendants));
+}
 
-  // The path and depth arithmetic is the shared one (M54 T54.3); this function
-  // decides only which rows to read and how to write them. Every descendant is
-  // rewritten, not just the moved term — and the depth moves by one delta.
+/**
+ * The path and depth arithmetic is the shared one (M54 T54.3); this decides only
+ * how to write the rows. Every descendant is rewritten, not just the moved
+ * term, and the depth moves by one delta.
+ */
+async function writeReparent(
+  tx: Prisma.TransactionClient,
+  term: Pick<Term, "id" | "path" | "depth" | "taxonomyId">,
+  newParent: Pick<Term, "id" | "path" | "depth"> | null,
+  descendants: Term[],
+) {
   const writes = reparentWrites(term, newParent, descendants);
-
-  return prisma.$transaction(async (tx) => {
-    // The term still holds its OLD parentId here, so it is not among the rows
-    // this aggregate sees. The service only reaches this function when the
-    // parent actually changes, which is what makes that true.
-    const sortOrder = await nextSortOrder(tx, tx.term, {
-      taxonomyId: term.taxonomyId,
+  // The term still holds its OLD parentId here, so it is not among the rows
+  // this aggregate sees. Callers only get here when the parent actually changes,
+  // which is what makes that true.
+  const sortOrder = await nextSortOrder(tx, tx.term, {
+    taxonomyId: term.taxonomyId,
+    parentId: writes.node.parentId,
+  });
+  await tx.term.update({
+    where: { id: writes.node.id },
+    data: {
       parentId: writes.node.parentId,
-    });
-    await tx.term.update({
-      where: { id: writes.node.id },
-      data: {
-        parentId: writes.node.parentId,
-        path: writes.node.path,
-        depth: writes.node.depth,
-        sortOrder,
-      },
-    });
-    for (const d of writes.descendants) {
-      await tx.term.update({ where: { id: d.id }, data: { path: d.path, depth: d.depth } });
+      path: writes.node.path,
+      depth: writes.node.depth,
+      sortOrder,
+    },
+  });
+  for (const d of writes.descendants) {
+    await tx.term.update({ where: { id: d.id }, data: { path: d.path, depth: d.depth } });
+  }
+}
+
+/** Take the taxonomy's row for the rest of the transaction: its tree is judged and written under it. */
+async function lockTaxonomyTree(tx: Prisma.TransactionClient, taxonomyId: string) {
+  const rows = await tx.$queryRaw<{ id: string }[]>`
+    SELECT "id" FROM "taxonomies" WHERE "id" = ${taxonomyId} FOR UPDATE
+  `;
+  return rows.length > 0;
+}
+
+export interface TermTreeState {
+  taxonomy: Taxonomy;
+  term: Term;
+  newParent: Term | null;
+  descendants: Term[];
+}
+
+/**
+ * A term's move and its other changes as ONE write, judged under the taxonomy's
+ * lock (F-368, F-369).
+ *
+ * The move used to commit first, in a transaction of its own, and the scalar
+ * update after it: a slug that collided left the term moved with nothing said and
+ * nothing busted. And the circle, depth and hierarchy were judged on rows read
+ * before the transaction, so two moves at once could each be legal against the
+ * tree as it was and a circle against the tree as it became. Now the taxonomy
+ * row is taken first (`FOR UPDATE`), the term, its new parent and its subtree are
+ * read under it, `check` judges that state and throws a refusal, and anything
+ * thrown rolls the whole write back.
+ *
+ * `null` when the term is not in the taxonomy.
+ */
+export function updateTermInTree(
+  taxonomyId: string,
+  termId: string,
+  plan: {
+    /** `undefined`: no move was asked for. `null`: to the root. */
+    newParentId: string | null | undefined;
+    scalar: TermScalarData;
+    check: (state: TermTreeState) => void;
+  },
+): Promise<Term | null> {
+  return prisma.$transaction(async (tx) => {
+    if (!(await lockTaxonomyTree(tx, taxonomyId))) return null;
+    const taxonomy = await tx.taxonomy.findUniqueOrThrow({ where: { id: taxonomyId } });
+    const term = await tx.term.findUnique({ where: { id: termId } });
+    if (!term || term.taxonomyId !== taxonomyId) return null;
+
+    const wantsMove =
+      plan.newParentId !== undefined && (plan.newParentId ?? null) !== term.parentId;
+    if (wantsMove) {
+      const newParent = plan.newParentId
+        ? await tx.term.findUnique({ where: { id: plan.newParentId } })
+        : null;
+      const descendants = await tx.term.findMany({
+        where: { taxonomyId, path: { startsWith: descendantPrefix(term) } },
+      });
+      plan.check({ taxonomy, term, newParent, descendants });
+      await writeReparent(tx, term, newParent, descendants);
     }
+    return tx.term.update({ where: { id: termId }, data: toTermWrite(plan.scalar) });
   });
 }
 

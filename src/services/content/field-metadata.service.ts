@@ -67,6 +67,9 @@ export async function contentFieldMetadata(
             key: field.key,
             type: field.type,
             label: field.label,
+            // F-346: the definition's help text, so the localiser has a value
+            // to replace when a translation of `helpText` exists.
+            help: type.fields[index]?.field.helpText ?? null,
             required: field.required,
             surface: "content",
             visibleWhen: field.visibleWhen,

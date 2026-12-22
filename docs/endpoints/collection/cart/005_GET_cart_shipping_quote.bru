@@ -1,0 +1,16 @@
+meta {
+  name: Quote shipping for the current cart to a destination
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/cart/shipping-quote
+  body: none
+  auth: none
+}
+
+docs {
+  GET /cart/shipping-quote
+  Tier: public-unauthenticated · Auth: public
+}

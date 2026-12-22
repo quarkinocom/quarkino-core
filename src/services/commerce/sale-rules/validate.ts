@@ -50,11 +50,23 @@ export function validateSaleValues(input: ValidateSaleValuesInput): Record<strin
   // controlling flag on and setting its dependent field in one request works.
   const effective: Record<string, SaleValue> = {
     ...current,
-    ...(input.values as Record<string, SaleValue>),
+    // An unset (`null`) leaves what is inherited, so it does not change the state
+    // another field depends on here.
+    ...(Object.fromEntries(
+      Object.entries(input.values).filter(([, value]) => value !== null),
+    ) as Record<string, SaleValue>),
   };
 
   const fieldErrors: Record<string, string> = {};
   const forbidden: string[] = [];
+
+  // F-357: what a panel withholds from this reader on a read it does not let
+  // them write either. A reader who cannot see a field would otherwise be able to
+  // overwrite it blind, and the write is the way a withheld value is probed.
+  const withheld = new Set<string>();
+  for (const panel of panels) {
+    if (panelPermitted(panel, ctx)) for (const key of panel.redact?.(ctx) ?? []) withheld.add(key);
+  }
 
   for (const [key, value] of Object.entries(input.values)) {
     const field = fieldOf.get(key);
@@ -63,8 +75,15 @@ export function validateSaleValues(input: ValidateSaleValuesInput): Record<strin
       fieldErrors[key] = "sale_rules.field_unknown";
       continue;
     }
-    if (!panelPermitted(panel, ctx)) {
+    if (!panelPermitted(panel, ctx) || withheld.has(key)) {
       forbidden.push(key);
+      continue;
+    }
+    // F-356: `null` is not a value to store but the instruction to take the
+    // type's own value away, so the rule is inherited again. Only the right to
+    // write the field is judged; there is no value to check.
+    if (value === null) {
+      if (!panelFeatureEnabled(panel, ctx)) fieldErrors[key] = "sale_rules.panel_unavailable";
       continue;
     }
     if (!panelFeatureEnabled(panel, ctx)) {
@@ -89,7 +108,15 @@ export function validateSaleValues(input: ValidateSaleValuesInput): Record<strin
     throw new ValidationError(fieldErrors, { messageKey: "validation.failed" });
   }
 
-  return normalizeSaleValues(input.values as Record<string, SaleValue>, current, panels, owner);
+  // The unsets pass through untouched, as `null`: a normalizer judges values.
+  const unset = Object.keys(input.values).filter((key) => input.values[key] === null);
+  const setting = Object.fromEntries(
+    Object.entries(input.values).filter(([, value]) => value !== null),
+  ) as Record<string, SaleValue>;
+  return {
+    ...normalizeSaleValues(setting, current, panels, owner),
+    ...Object.fromEntries(unset.map((key) => [key, null as SaleValue])),
+  };
 }
 
 /**
