@@ -43,8 +43,9 @@ way to bring it back.
 
 - **round-trip** — a read.
 - **conflict**, **feature-gate**, **ratelimit**, **pii** — no create, no flag, no limiter, no user.
-- **locale** — a form's name is translatable, but nothing renders the translation (#886); this list
-  shows the base record. Error messages only.
+- **locale** — a form's name is translatable, and the public spec sheet now serves the translated
+  name and description in the locale asked for (#886, repaired). This admin list is the editor's
+  view and shows the base record, whatever the locale. Error messages only.
 
 ## Scenarios
 
