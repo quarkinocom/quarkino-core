@@ -492,21 +492,45 @@ export function setUgcPostStatus(
   });
 }
 
-/** Edit an author's own post body (marks `editedAt`). */
-export function updateUgcPostBody(
+/**
+ * Edit an author's own post body (marks `editedAt`) — only if the post is STILL
+ * in the state the edit was decided on (F-441).
+ *
+ * The service reads the post, checks it is editable and then writes; without the
+ * condition repeated in the write, an edit lands on a post a moderator approved
+ * in between. `null` is a lost race. The condition is the status read, an
+ * undeleted row, and the edit window.
+ */
+export async function updateUgcPostBody(
   id: string,
-  data: { bodySource: string; bodyHtml: string; bodyFormat?: string; title?: string | null },
+  data: {
+    bodySource: string;
+    bodyHtml: string;
+    bodyFormat?: string;
+    title?: string | null;
+    /** Set when the edit is itself caught as spam (F-440). */
+    status?: "SPAM";
+  },
+  guard: { status: UgcStatus; windowStart: Date },
 ) {
-  return prisma.ugcPost.update({
-    where: { id },
+  const claimed = await prisma.ugcPost.updateMany({
+    where: {
+      id,
+      status: guard.status,
+      deletedAt: null,
+      createdAt: { gte: guard.windowStart },
+    },
     data: {
       bodySource: data.bodySource,
       bodyHtml: data.bodyHtml,
       ...(data.bodyFormat ? { bodyFormat: data.bodyFormat } : {}),
       ...(data.title !== undefined ? { title: data.title } : {}),
+      ...(data.status ? { status: data.status } : {}),
       editedAt: new Date(),
     },
   });
+  if (claimed.count !== 1) return null;
+  return prisma.ugcPost.findUnique({ where: { id } });
 }
 
 /** Soft-delete a post (keeps the row for thread integrity + audit). */

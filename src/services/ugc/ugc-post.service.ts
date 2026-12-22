@@ -478,9 +478,9 @@ export async function editOwnPost(
    * post in THIS configuration would have been makes both settings answer the
    * same way, and the config is already on hand for the window check.
    *
-   * It does not launder the post past moderation. `updateUgcPostBody` never
-   * writes `status`, so a SPAM post its author edits is still SPAM, still out
-   * of every public read, and still SPAM in the moderator's queue.
+   * It does not launder the post past moderation. `updateUgcPostBody` only ever
+   * writes `SPAM` to `status` (F-440), so a SPAM post its author edits is still
+   * SPAM, still out of every public read, and still SPAM in the moderator's queue.
    *
    * AC5, said rather than assumed: this closes the CONTENT oracle. A spam post
    * reaches the same answer by a different path and may take a different amount
@@ -501,12 +501,28 @@ export async function editOwnPost(
     throw new ValidationError({ text: "validation.required" }, { messageKey: "validation.failed" });
   const { bodyHtml, bodyFormat } = renderBody(bodySource, input.bodyFormat);
 
-  const updated = await updateUgcPostBody(id, {
-    bodySource,
-    bodyHtml,
-    bodyFormat,
-    ...(input.title !== undefined ? { title: input.title.trim() || null } : {}),
-  });
+  // The edit is screened like a new post (F-440): a clean first text can become
+  // links within the window, in a post that already passed the screen. A hit is
+  // SPAM, out of every public read and, as at creation, not told to the author.
+  // The duplicate check is not repeated: the post would be its own duplicate.
+  const title = input.title !== undefined ? input.title.trim() || null : (post.title ?? null);
+  const antiAbuse = await getUgcAntiAbuseConfig(organizationById(post.organizationId));
+  const spam = screenBody(`${title ?? ""} ${bodySource}`, antiAbuse).spam;
+
+  // The write repeats the state the edit was decided on (F-441): a post decided
+  // in between is a 409, not an edit that lands on it.
+  const updated = await updateUgcPostBody(
+    id,
+    {
+      bodySource,
+      bodyHtml,
+      bodyFormat,
+      ...(input.title !== undefined ? { title } : {}),
+      ...(spam ? { status: "SPAM" as const } : {}),
+    },
+    { status: post.status, windowStart: new Date(Date.now() - windowMs) },
+  );
+  if (!updated) throw new ConflictError({ messageKey: "ugc.this_post_can_no_longer_be" });
   await recordAudit({
     actorId: userId,
     action: AuditAction.UgcEdited,
