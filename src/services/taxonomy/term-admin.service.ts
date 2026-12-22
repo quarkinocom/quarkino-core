@@ -1,4 +1,4 @@
-import type { Prisma } from "../../generated/prisma/client.js";
+import type { Prisma, Term } from "../../generated/prisma/client.js";
 import { findInstanceAsset } from "../organization/instance-references.js";
 import { findFormById } from "../../repositories/spec/spec.repository.js";
 import {
@@ -11,11 +11,11 @@ import {
   findTermById,
   listTerms,
   reorderTerms,
-  reparentTerm,
-  updateTerm,
+  updateTermInTree,
   type TermScalarData,
 } from "../../repositories/taxonomy/taxonomy.repository.js";
 import {
+  buildTermTree,
   toTaxonomyDetail,
   toTermNode,
   type TaxonomyDetail,
@@ -101,6 +101,22 @@ function toScalarWrite(input: UpdateTermInput): TermScalarData {
   };
 }
 
+/**
+ * The term as the admin sees it after a write, with the children it really has
+ * (F-611): `children: []` was a statement that a term with a subtree had none.
+ */
+async function termWithChildren(taxonomyId: string, term: Term): Promise<TermNode> {
+  const find = (nodes: TermNode[]): TermNode | null => {
+    for (const node of nodes) {
+      if (node.id === term.id) return node;
+      const inside = find(node.children);
+      if (inside) return inside;
+    }
+    return null;
+  };
+  return find(buildTermTree(await listTerms(taxonomyId))) ?? toTermNode(term);
+}
+
 export async function createTermForAdmin(
   taxonomyId: string,
   input: CreateTermInput,
@@ -157,34 +173,38 @@ export async function updateTermForAdmin(
 
   // Reparenting (a parentId change) re-validates hierarchy/cycle/depth and
   // rebuilds the whole subtree's materialized path.
-  const wantsReparent = input.parentId !== undefined && (input.parentId ?? null) !== term.parentId;
-  if (wantsReparent) {
-    const newParentId = input.parentId ?? null;
-    const newParent = newParentId ? await findTermById(newParentId) : null;
-    if (newParentId && !newParent) throw new BadRequestError({ messageKey: "term.parent_unknown" });
-    assertHierarchy(taxonomy.hierarchical, newParentId);
-    if (newParent) {
-      assertSameTaxonomy(newParent.taxonomyId, taxonomyId);
-      if (isWithinSubtree({ id: newParent.id, path: newParent.path }, term)) {
-        throw new BadRequestError({ messageKey: "term.move_into_descendant" });
-      }
-    }
-    // The deepest descendant must still fit under MAX_TERM_DEPTH at the new spot.
-    const descendants = await descendantsOf(term);
-    const subtreeHeight =
-      descendants.reduce((m, d) => Math.max(m, d.depth), term.depth) - term.depth;
-    const newOwnDepth = childPathDepth(newParent).depth;
-    if (newOwnDepth + subtreeHeight > MAX_TERM_DEPTH) {
-      throw new BadRequestError({
-        messageKey: "term.too_deep",
-        params: { max: MAX_TERM_DEPTH + 1 },
-      });
-    }
-    await reparentTerm(term, newParent);
-  }
-
   try {
-    const updated = await updateTerm(termId, toScalarWrite(input));
+    // F-368, F-369: the move and the other changes are one write, and the move is
+    // judged on the tree as it is under the taxonomy's lock, not as it was when
+    // this request started.
+    const updated = await updateTermInTree(taxonomyId, termId, {
+      newParentId: input.parentId,
+      scalar: toScalarWrite(input),
+      check: ({ taxonomy: locked, term: fresh, newParent, descendants }) => {
+        const newParentId = input.parentId ?? null;
+        if (newParentId && !newParent) {
+          throw new BadRequestError({ messageKey: "term.parent_unknown" });
+        }
+        assertHierarchy(locked.hierarchical, newParentId);
+        if (newParent) {
+          assertSameTaxonomy(newParent.taxonomyId, taxonomyId);
+          if (isWithinSubtree({ id: newParent.id, path: newParent.path }, fresh)) {
+            throw new BadRequestError({ messageKey: "term.move_into_descendant" });
+          }
+        }
+        // The deepest descendant must still fit under MAX_TERM_DEPTH at the new spot.
+        const subtreeHeight =
+          descendants.reduce((m, d) => Math.max(m, d.depth), fresh.depth) - fresh.depth;
+        const newOwnDepth = childPathDepth(newParent).depth;
+        if (newOwnDepth + subtreeHeight > MAX_TERM_DEPTH) {
+          throw new BadRequestError({
+            messageKey: "term.too_deep",
+            params: { max: MAX_TERM_DEPTH + 1 },
+          });
+        }
+      },
+    });
+    if (!updated) throw new NotFoundError({ messageKey: "term.not_found" });
     await bustTaxonomy(taxonomy.key);
     // Pages SHOW a term's name and slug, so renaming one makes every page
     // carrying it wrong (M46 T46.3b AC3). Both addresses are busted because a
@@ -194,7 +214,7 @@ export async function updateTermForAdmin(
     if (updated.slug !== term.slug) {
       await bustPageDependency("term", `${taxonomy.key}:${updated.slug}`);
     }
-    return toTermNode(updated);
+    return await termWithChildren(taxonomyId, updated);
   } catch (error) {
     if (isUniqueViolation(error)) throw new ConflictError({ messageKey: "term.slug_exists" });
     throw error;
@@ -232,8 +252,14 @@ export async function deleteTermForAdmin(
   assertSpeaksForTheInstance(reach, VOCABULARIES_ARE_THE_INSTANCES);
   const taxonomy = await loadTaxonomy(taxonomyId);
   const term = await loadTermInTaxonomy(taxonomyId, termId);
+  // Read before the delete: the cascade takes the descendants with it, and the
+  // pages that show any of them are as stale as the ones that show the term.
+  const descendants = await descendantsOf(term);
   await deleteTerm(termId); // cascades the subtree + EntryTerm rows
   await bustTaxonomy(taxonomy.key);
+  for (const gone of descendants) {
+    await bustPageDependency("term", `${taxonomy.key}:${gone.slug}`);
+  }
   // …and the composed pages that rendered it, which the RENAME path beside this
   // one already busts (found by W8.4's census). A page holding a term that no
   // longer exists is the same staleness a rename leaves, with less to go on:
@@ -281,5 +307,8 @@ export async function translateTermForAdmin(
     });
   }
   await bustTaxonomy(taxonomy.key);
-  return toTermNode(term);
+  // F-371: a page shows a term's name, so a translation of it is as much a
+  // change to the page as a rename is.
+  await bustPageDependency("term", `${taxonomy.key}:${term.slug}`);
+  return termWithChildren(taxonomyId, term);
 }

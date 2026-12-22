@@ -62,6 +62,11 @@ export const PAGE_DEPENDENCY_KINDS = {
     // stale-while-revalidate exists for.
     invalidation: "stale",
   },
+  taxonomy: {
+    reason:
+      "a vocabulary a classified entry's terms belong to: its own settings and its removal, which the terms alone do not say",
+    invalidation: "stale",
+  },
   spec_form: {
     reason:
       "the spec sheet's structure (form, groups, keys, units, options and their translations), by form key",

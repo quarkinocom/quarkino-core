@@ -129,6 +129,7 @@ describe("composed-page invalidation", () => {
       content_type: landingTypeId,
       asset: "any-asset",
       spec_form: "any-form",
+      taxonomy: "topic",
       setting: "seo_default_title",
     };
 

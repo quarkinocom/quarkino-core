@@ -4,6 +4,8 @@ export const enTaxonomy: Readonly<Record<string, string>> = {
     "Vocabularies and their terms are shared by every organisation, so only the instance's own team (the root organisation), or a holder of the permission with `:all_orgs`, can create, change, reorder, translate or delete them.",
   "taxonomy.not_found": "Taxonomy not found.",
   "taxonomy.key_exists": "A taxonomy with that key already exists.",
+  "taxonomy.in_use":
+    'The taxonomy "{key}" is still in use, so it stays. Fields naming it: {fields}. Entries holding its terms: {entries}.',
   "term.not_found": "Term not found.",
   "term.image_asset_unknown": "imageAssetId does not reference a known asset.",
   "term.spec_form_unknown": "specFormId does not reference a real active spec form.",
