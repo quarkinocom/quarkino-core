@@ -1,3 +1,4 @@
+import { claimed } from "../../database/record-version.js";
 import { prisma } from "../../database/prisma.js";
 import { captureChange } from "../../services/history/capture.js";
 import { Prisma } from "../../generated/prisma/client.js";
@@ -154,11 +155,21 @@ export function updateSetting(
   key: string,
   data: SettingWriteData,
   operation: "UPDATE" | "RESTORE" = "UPDATE",
+  /** The version the change is based on; a row that has moved since is not written (#95). */
+  expected?: Date,
 ) {
   return prisma.$transaction(async (tx) => {
     // Read inside the transaction, so the "before" is the row this write
     // actually replaced rather than whatever it looked like a moment earlier.
     const before = await tx.setting.findUnique({ where: { key } });
+    if (expected) {
+      await claimed(
+        tx.setting.updateMany({
+          where: { key, updatedAt: expected },
+          data: { updatedAt: new Date() },
+        }),
+      );
+    }
     const after = await tx.setting.update({ where: { key }, data: toWrite(data) });
     await captureChange(tx, "setting", { before, after, operation });
     return after;

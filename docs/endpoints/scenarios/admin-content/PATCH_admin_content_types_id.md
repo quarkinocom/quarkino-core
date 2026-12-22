@@ -94,3 +94,13 @@ each rule against the panel registry, the caller's capabilities and its range. H
 from the stored one is **422** `content.sale_rules_have_their_own_endpoint` on `config.sale`, and the row
 is unchanged. Sent back exactly as read, it is accepted, so a panel can save the whole config. A config
 without `sale`, or `config: null`, keeps the stored sale rules instead of erasing them.
+
+## Two people with it open (#95)
+
+The read answers a `version`; a change may send it back. When somebody saved since, the change is
+refused with 409 `common.changed_since_read` and their save stands; the form reloads. Without
+`version` the last save wins, as before. Two saves of one version at the same moment are one save
+and one 409: the write is a claim on the id and the version, so the row lock lets one through.
+Test: `test/integration/stale-saves.test.ts`.
+
+The sale rules are part of the type, so a sale-rules save moves the version too.

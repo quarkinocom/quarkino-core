@@ -1,3 +1,5 @@
+import { refusingStale, versionRead } from "../../utils/stale-write.js";
+import type { SettingOverride } from "../../models/settings/setting.mappers.js";
 import {
   AUTH_PASSWORD_MAX_LENGTH_KEY,
   AUTH_PASSWORD_MIN_LENGTH_KEY,
@@ -34,6 +36,7 @@ import {
   deleteOverride,
   findOverrides,
   upsertOverride,
+  writeOverrideAt,
 } from "../../repositories/settings/organization-setting.repository.js";
 import { validateSettingValue } from "./setting-value.js";
 import { CLIENT_VERSIONS_KEY, parseClientVersions } from "../clients/client-versions.js";
@@ -92,6 +95,8 @@ export interface CreateSettingBody {
 }
 
 export interface UpdateSettingBody {
+  /** The version the change is based on (#95). */
+  version?: string;
   group?: string;
   label?: string;
   type?: SettingType;
@@ -290,14 +295,18 @@ export async function listSettingsForAdmin(
 async function overridesFor(
   organization: OrganizationContext | null | undefined,
   keys: readonly string[],
-): Promise<Map<string, SettingValue>> {
+): Promise<Map<string, SettingOverride>> {
   if (!organization || organization.isRoot || keys.length === 0) return new Map();
   const rows = await findSettingsByKeys([...keys]);
   const allowed = new Set(rows.filter((r) => isOverridable(r.key, r.group)).map((r) => r.key));
-  const out = new Map<string, SettingValue>();
+  const out = new Map<string, SettingOverride>();
   if (allowed.size === 0) return out;
   for (const row of await findOverrides(organization.id, [...allowed])) {
-    if (allowed.has(row.key)) out.set(row.key, (row.value ?? null) as SettingValue);
+    if (!allowed.has(row.key)) continue;
+    out.set(row.key, {
+      value: (row.value ?? null) as SettingValue,
+      version: row.updatedAt.toISOString(),
+    });
   }
   return out;
 }
@@ -543,7 +552,12 @@ export async function updateSettingForAdmin(
       (existing.config ?? null) as SettingConfig | null,
       organization.id,
     );
-    await upsertOverride(organization.id, key, overrideValue);
+    const expected = versionRead(body.version);
+    const override = await refusingStale(
+      expected
+        ? writeOverrideAt(organization.id, key, overrideValue, expected, existing.updatedAt)
+        : upsertOverride(organization.id, key, overrideValue),
+    );
     // The same busts the instance-level branch does below, and BOTH were
     // missing on the override paths (found by W8.4's census — the root #935 and
     // #958 are two sightings of). An override changes the EFFECTIVE value a
@@ -555,7 +569,10 @@ export async function updateSettingForAdmin(
     // covered. A branch is not a function.
     await bustSettingGroupCaches(existing.group);
     await invalidateSetting({ key, level: "organization" });
-    return withOverride(toSettingDTO(existing), overrideValue);
+    return withOverride(toSettingDTO(existing), {
+      value: overrideValue,
+      version: override.updatedAt.toISOString(),
+    });
   }
 
   // Writing into an install-level group is an authorization error (403), not a
@@ -593,20 +610,23 @@ export async function updateSettingForAdmin(
     value = storedSettingValue(key, validated, existing.value);
   }
 
-  const setting = await updateSetting(
-    key,
-    {
-      ...(body.group !== undefined ? { group: body.group } : {}),
-      ...(body.label !== undefined ? { label: body.label } : {}),
-      ...(body.type !== undefined ? { type: body.type } : {}),
-      ...(value !== undefined ? { value } : {}),
-      ...(body.config !== undefined
-        ? { config: (body.config ?? null) as Prisma.InputJsonValue | null }
-        : {}),
-      ...(body.isPublic !== undefined ? { isPublic: body.isPublic } : {}),
-      ...(body.sortOrder !== undefined ? { sortOrder: body.sortOrder } : {}),
-    },
-    operation,
+  const setting = await refusingStale(
+    updateSetting(
+      key,
+      {
+        ...(body.group !== undefined ? { group: body.group } : {}),
+        ...(body.label !== undefined ? { label: body.label } : {}),
+        ...(body.type !== undefined ? { type: body.type } : {}),
+        ...(value !== undefined ? { value } : {}),
+        ...(body.config !== undefined
+          ? { config: (body.config ?? null) as Prisma.InputJsonValue | null }
+          : {}),
+        ...(body.isPublic !== undefined ? { isPublic: body.isPublic } : {}),
+        ...(body.sortOrder !== undefined ? { sortOrder: body.sortOrder } : {}),
+      },
+      operation,
+      versionRead(body.version),
+    ),
   );
   await bustSettingGroupCaches(existing.group, body.group);
   // A setting can be BAKED INTO a composed page — the SEO defaults are the

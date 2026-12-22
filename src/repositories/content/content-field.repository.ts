@@ -154,10 +154,12 @@ export async function renameFieldKeyInEntries(
   // F-173: the trash is rewritten too. The count that guards a rename leaves it
   // out on purpose (a trashed entry is no reason to refuse an operator), but the
   // rewrite is another matter: an entry restored from the trash would otherwise
-  // come back holding values at an address nothing claims.
+  // come back holding values at an address nothing claims. The version moves, so
+  // a form that still names the old field is refused (#95).
   const entries = await tx.$executeRaw`
     UPDATE "entries"
-    SET "data" = ("data" - ${oldKey}) || jsonb_build_object(${newKey}::text, "data" -> ${oldKey})
+    SET "data" = ("data" - ${oldKey}) || jsonb_build_object(${newKey}::text, "data" -> ${oldKey}),
+        "updated_at" = NOW()
     WHERE "data" ? ${oldKey}
   `;
   await tx.$executeRaw`

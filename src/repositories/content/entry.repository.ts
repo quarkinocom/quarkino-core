@@ -1,3 +1,4 @@
+import { claimed } from "../../database/record-version.js";
 import { emit } from "../../services/events/emit.js";
 import { ENTRY_PUBLISHED } from "../../modules/content/public/events.js";
 import { whereForOrg, type OrgScope, type ScopedQuery } from "../../services/authz/scope.js";
@@ -327,9 +328,19 @@ export async function findPublishedGroupIdByUrlEncode(
 export async function updateEntry(
   id: string,
   data: EntryScalarData,
+  /** The version the edit is based on; an entry that has moved since is not written (#95). */
+  expected?: Date,
 ): Promise<EntryWithComposition> {
   let pathMoved = false;
   const after = await prisma.$transaction(async (tx) => {
+    if (expected) {
+      await claimed(
+        tx.entry.updateMany({
+          where: { id, updatedAt: expected },
+          data: { updatedAt: new Date() },
+        }),
+      );
+    }
     const before = await tx.entry.findUnique({ where: { id } });
     const after = await tx.entry.update({
       where: { id },

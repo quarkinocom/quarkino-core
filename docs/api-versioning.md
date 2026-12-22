@@ -8285,6 +8285,17 @@ have handed the channel out to every holder of it.
 | `GET /admin/tax/rates/{id}`    | additive | New, experimental: one rate in its list row's shape, with its class and zone keys                                             |
 | `DELETE /admin/tax/zones/{id}` | additive | New, experimental: 204; a zone a rate names or the default zone is a 409. Guarded by `tax.edit`; audited as `tax_zone.delete` |
 
+### Additive: a save over somebody else's is refused (#95)
+
+| Surface                                                         | Change   | Detail                                                                                                              |
+| --------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------- |
+| `PATCH /admin/settings/{key}`                                   | additive | Answers `version`, of the override where there is one; takes it back, 409 `common.changed_since_read` when it moved |
+| `PATCH /admin/roles/{id}`, `PUT /admin/roles/{id}/capabilities` | additive | The same; a change of the grants moves the role's version                                                           |
+| `PATCH /admin/entries/{id}`                                     | additive | The same; a sale that changes the entry's availability and a renamed field move it too                              |
+| `PATCH /admin/content-types/{id}`                               | additive | The same                                                                                                            |
+| `PUT /admin/entries/{id}/specs`                                 | additive | The sheet's own `version`, null before its first save                                                               |
+| Without `version`                                               | none     | The last save wins, as before                                                                                       |
+
 ### Additive: the rest of what the panel lacked (#1470 D5, D6, D9, D11, D12, D13)
 
 | Surface                                          | Change   | Detail                                                                                           |

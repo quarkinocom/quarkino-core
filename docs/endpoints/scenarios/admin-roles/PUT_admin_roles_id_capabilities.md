@@ -40,6 +40,17 @@ answers swap. A single-edge assertion would have passed against an append.
 Sabotage 1 removed the `invalidateRole` call and sabotage 3 made the replace append instead of
 replacing. Both reddened S1, and nothing else.
 
+## Two people with it open (#95)
+
+The read answers a `version`; a change may send it back. When somebody saved since, the change is
+refused with 409 `common.changed_since_read` and their save stands; the form reloads. Without
+`version` the last save wins, as before. Two saves of one version at the same moment are one save
+and one 409: the write is a claim on the id and the version, so the row lock lets one through.
+Test: `test/integration/stale-saves.test.ts`.
+
+The grants are rows of their own, so a change of them moves the role's version by hand, after the
+lock every writer of grants takes first. A `PATCH` based on the old grants is refused too.
+
 ## Referenced, not repeated
 
 `role-guards.test.ts` covers `assertMayGrant` on this route — a capability the actor does not hold is

@@ -224,6 +224,12 @@ Offer a filter or a sort only where the operation declares it.
 - `PATCH` sends what changed, at least one field.
 - **Order drafts** need `If-Match` with the draft's `version` on every write, and so does converting a
   reservation to one, which the document does not show (422 without it).
+- **Two people with one form open.** A setting (and an organisation's answer to it), a role, an
+  entry, a content type and an entry's spec sheet answer a `version`. Send it back with every change:
+  when somebody saved since, the change is 409 `common.changed_since_read`; reload and show what they
+  saved. A spec sheet never saved has `version: null`; send that. A change of a role's grants moves
+  the role's version. Layout, collections and sale rules already worked this way under their own
+  names. Without `version` the last save wins (#95).
 - **Sending a broadcast** needs an `Idempotency-Key` (a UUID per attempt), and **recording a stock movement**
   takes one: send it always, and repeat after a timeout with the same key. No other admin operation takes the
   header today, so never repeat another write after a timeout: reload first.

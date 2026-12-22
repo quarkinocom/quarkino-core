@@ -41,6 +41,7 @@ export function toContentTypeDTO(type: ContentTypeWithFields): ContentTypeDTO {
     isActive: type.isActive,
     searchable: type.searchable,
     config: readContentTypeConfig(type.config),
+    version: type.updatedAt.toISOString(),
     fields: type.fields.map((a) => ({
       id: a.id,
       fieldId: a.fieldId,

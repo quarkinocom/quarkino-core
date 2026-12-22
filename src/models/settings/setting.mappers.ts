@@ -25,8 +25,15 @@ export function toSettingDTO(s: Setting): SettingDTO {
     overridable: isOverridable(s.key, s.group),
     publishable: isPubliclyReadable(s.key),
     overridden: false,
+    version: s.updatedAt.toISOString(),
     instanceValue: value,
   };
+}
+
+/** An organisation's answer, and the version it was read at. */
+export interface SettingOverride {
+  value: SettingValue;
+  version: string;
 }
 
 /**
@@ -36,6 +43,6 @@ export function toSettingDTO(s: Setting): SettingDTO {
  * what the instance says has no way to render "clear this override" as anything
  * other than a leap of faith.
  */
-export function withOverride(dto: SettingDTO, override: SettingValue): SettingDTO {
-  return { ...dto, value: override, overridden: true };
+export function withOverride(dto: SettingDTO, override: SettingOverride): SettingDTO {
+  return { ...dto, value: override.value, overridden: true, version: override.version };
 }

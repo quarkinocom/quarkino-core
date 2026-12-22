@@ -1,3 +1,4 @@
+import { expectedVersionSchema, recordVersionSchema } from "../common.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { labelFilterQueryProperty } from "../labels/label.schemas.js";
 import { paginationQueryProperties } from "../common.schemas.js";
@@ -217,6 +218,7 @@ export const updateEntryBodySchema = {
     data: jsonObject,
     seo: nullableJsonObject,
     sortOrder: { type: "integer", minimum: 0 },
+    version: expectedVersionSchema,
     /**
      * Mark this entry as a TEMPLATE — a starting point to duplicate from, never
      * content (M52 T52.8).
@@ -326,6 +328,8 @@ export const entryComponentSchema = {
     references: { type: "array", items: { $ref: "EntryReference#" } },
     createdAt: { type: "string" },
     updatedAt: { type: "string" },
+    /** Moves with every change of the entry, its layout included (#95). */
+    version: recordVersionSchema,
   },
 } as const;
 
