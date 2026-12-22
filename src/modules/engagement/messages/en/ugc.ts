@@ -31,6 +31,7 @@ export const enUgc: Readonly<Record<string, string>> = {
   "ugc.the_edit_window_for_this_post": "The edit window for this post has closed.",
   "ugc.rating_out_of_range": "Rating must be an integer from 1 to {max}.",
   "ugc.rating_required": "A rating is required.",
+  "ugc.rating_not_accepted": "A rating is not accepted here.",
   "ugc.attachment_required": "An attachment is required.",
   "ugc.posting_requires_account": "Posting here requires an account.",
   "ugc.posting_closed": "Posting is closed for this content.",

@@ -100,8 +100,17 @@ export function stagingKey(policyKey: string, token: string, ext: string): strin
  * under the original's hash so an asset's objects live together:
  * `media/<originalChecksum>/<variant>.<ext>`.
  */
-export function variantKey(originalChecksum: string, variant: string, ext: string): string {
-  return `media/${originalChecksum}/${variant}.${ext}`;
+export function variantKey(
+  originalChecksum: string,
+  variant: string,
+  ext: string,
+  scope?: { organizationId: string; policyId: string | null },
+): string {
+  // The same bytes in two organisations, or under two policies, are two sets of
+  // cuts (F-413): a focal point or a different rendition width on one must not
+  // move the other's files. Without a scope the key is the one older rows hold.
+  const owner = scope ? `${scope.organizationId}/${scope.policyId ?? "default"}/` : "";
+  return `media/${originalChecksum}/${owner}${variant}.${ext}`;
 }
 
 /** Join the public base URL and an object key with exactly one slash between. */

@@ -54,6 +54,7 @@ const CONFIG_FIELDS: readonly ChannelConfigField[] = [
     // The push service requires a contact it can reach if the instance
     // misbehaves. A URL or a mailto:, per RFC 8292.
     pattern: /^(mailto:|https?:\/\/)/,
+    patternMessageKey: "notification.config.pattern.vapid_subject",
   },
   {
     name: "publicKey",

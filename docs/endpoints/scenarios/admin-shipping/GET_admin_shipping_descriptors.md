@@ -27,3 +27,13 @@ The answer is `{ ruleTypes, carrierProviders }`, in the order the registries hol
 | S4  | no cookie; a customer; an admin without `shipping:manage` | 401; 403; 403                                                                                                            | 🔒 authz  |
 
 **Not applicable:** `validation` (no input), `notfound`, `conflict`, `list` (bounded by the build, never paginated), `ownership` (the registries are the instance's, not an organisation's).
+
+## Lists, currency and carrier settings (#145)
+
+- `lists.productKinds` and `lists.timeZones` are the values a `product_kind` rule and a window's
+  `timezone` take; a rule field names its list in `list` (`productKinds` or `entries`).
+- An amount field says `currency: "order"`: it is read in the currency the cart is priced in.
+- `carrierProviders[].configFields` describes the settings a provider takes, in the notification
+  providers' shape; once declared, a carrier's `settings` is checked against it (422 at `settings.<name>`).
+
+Test: `test/endpoint/admin/shipping-carrier-settings.test.ts`.

@@ -31,6 +31,7 @@ export const ROUTE_AUTHORIZATION: Readonly<Record<string, Undeclared>> = {
   "/admin/me": "session",
   "/admin/navigation": "session",
   "/admin/dashboard": "session",
+  "/admin/field-metadata/option-sources": "session",
   "/admin/search": "session",
   "/admin/saved-views": "session",
   "/admin/assist": "target",

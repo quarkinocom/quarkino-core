@@ -14,7 +14,7 @@ perf:
 
 # POST /admin/cases/{id}/documents/{docId}/download-token — scenarios
 
-- **Auth:** admin · **Permission:** `cases.process` · **Feature:** `cases`
+- **Auth:** admin · **Permission:** `cases.edit` · **Feature:** `cases`
 - **Depends on:** `GET /admin/cases/{id}`
 - **Test:** `test/endpoint/admin/cases-and-documents.test.ts`
 

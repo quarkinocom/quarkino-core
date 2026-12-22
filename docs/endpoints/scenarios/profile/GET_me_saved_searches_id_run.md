@@ -7,7 +7,7 @@ dependsOn:
   - POST /me/saved-searches/
   - GET /content/{typeKey}
 settings: []
-i18n: entries are read through the ordinary public list path and follow its locale rules
+i18n: entries are read through the ordinary public list path, in the request's negotiated language only (F-446)
 notes: "No permission snapshot and no cached result set — the stored question is handed to the same public list path the storefront uses."
 ---
 
@@ -48,6 +48,13 @@ both S9 and S10 red, and what they would otherwise have returned is the unfilter
 
 S10 uses `price_min`, a **real** registry filter that declares `surfaces: ["catalog_list"]`, so the
 "no longer available here" case is exercised with a genuine key rather than an invented one.
+
+## The run is made where the person is reading (F-445, F-446)
+
+The run passes the storefront the request named (`x-storefront-key`, one of the few `/me` reads that
+consults it) and the negotiated language: on an organisation's site it lists that organisation's
+entries, in the language being read, with that site's links. Without a key it reads the whole
+instance, as the public list does.
 
 ## There is no second vocabulary at the moment of running
 

@@ -146,6 +146,14 @@ export interface CouponRuleHandler {
    */
   config: ConfigSpec;
   /**
+   * The rule is kept for rules already stored and a new one is refused (#144):
+   * the descriptor says so, and a coupon that carries one unchanged still saves.
+   */
+  legacy?: boolean;
+  /** Catalogue keys for the type's name and a sentence on what it does; derived from the type when absent. */
+  labelKey?: string;
+  descriptionKey?: string;
+  /**
    * Cross-key checks the declaration cannot express — an inverted window, a
    * tier list, "at least one of these". Runs after `config` has been checked,
    * so it can assume every key it reads is present and of the right type.

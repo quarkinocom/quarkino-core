@@ -169,11 +169,34 @@ export function findCollectionItem(
   return prisma.collectionItem.findFirst({ where: { id: itemId, collectionId } });
 }
 
-/** Is this member already in this collection? Asked per typed column. */
+/**
+ * Is this member already in this collection? Asked per typed column; an entry
+ * counts as held when any of its sisters is.
+ */
 export async function collectionHoldsMember(
   collectionId: string,
   member: MemberRef,
+  /** The collection's own organisation: its entries are read inside it. */
+  organizationId: string,
 ): Promise<boolean> {
+  // An entry is one PIECE in several languages (F-434): its sisters share a
+  // translation group, and a rail holding the English one already holds the
+  // piece. Without this the Persian sister could be added too, and the rail
+  // showed the piece twice in the reader's language, each member resolving to
+  // the same sister.
+  if ("entryId" in member) {
+    const entry = await prisma.entry.findFirst({
+      where: { id: member.entryId, ...whereForOrg("own_org", organizationId) },
+      select: { translationGroupId: true },
+    });
+    if (entry) {
+      const sister = await prisma.collectionItem.findFirst({
+        where: { collectionId, entry: { translationGroupId: entry.translationGroupId } },
+        select: { id: true },
+      });
+      return sister !== null;
+    }
+  }
   const existing = await prisma.collectionItem.findFirst({
     where: { collectionId, ...member },
     select: { id: true },
@@ -271,11 +294,24 @@ export function isPositionCollision(error: unknown): boolean {
  */
 export async function removeCollectionItem(item: CollectionItem): Promise<void> {
   await prisma.$transaction(async (tx) => {
+    // The collection's row, FIRST (F-435): a reorder claims the same row for its
+    // whole transaction, so a removal beside one waits for it instead of
+    // closing a gap at a place the member no longer occupies. Locking the item
+    // alone would not do: a reorder holds its rows in an order of its own, and
+    // two writers taking them in different orders is how a deadlock starts.
+    await tx.$queryRaw`SELECT "id" FROM "collections" WHERE "id" = ${item.collectionId} FOR UPDATE`;
+    // The position NOW, under the lock, and not the one the caller read before
+    // the transaction began. A member somebody else already removed is gone.
+    const current = await tx.collectionItem.findFirst({
+      where: { id: item.id, collectionId: item.collectionId },
+      select: { position: true },
+    });
+    if (!current) return;
     await tx.collectionItem.delete({ where: { id: item.id } });
     const offset = await liftOffset(tx, item.collectionId);
     await tx.$executeRaw`
       UPDATE "collection_items" SET "position" = "position" + ${offset}
-      WHERE "collection_id" = ${item.collectionId} AND "position" > ${item.position}`;
+      WHERE "collection_id" = ${item.collectionId} AND "position" > ${current.position}`;
     await tx.$executeRaw`
       UPDATE "collection_items" SET "position" = "position" - ${offset} - 1
       WHERE "collection_id" = ${item.collectionId} AND "position" > ${offset}`;

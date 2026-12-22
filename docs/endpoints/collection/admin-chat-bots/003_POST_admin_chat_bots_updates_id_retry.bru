@@ -1,11 +1,11 @@
 meta {
-  name: Mint several codes behind this rulebook, all or none
+  name: Give a failed or kept update another go
   type: http
-  seq: 9
+  seq: 3
 }
 
 post {
-  url: {{baseUrl}}/admin/coupon-rulebooks/:id/coupons
+  url: {{baseUrl}}/admin/chat-bots/updates/:id/retry
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /admin/coupon-rulebooks/{id}/coupons
+  POST /admin/chat-bots/updates/{id}/retry
   Tier: authenticated-write · Auth: admin
 }

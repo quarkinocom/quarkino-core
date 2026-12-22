@@ -194,16 +194,43 @@ describe("POST /admin/chat-bots/channels/{channelId}/webhook", () => {
     expect(api.calls("setWebhook")).toHaveLength(0);
   });
 
-  it("S7: a messenger that refuses is 409, and the channel is as it was", async () => {
+  it("S7: a messenger that refuses is 502, and the channel is as it was", async () => {
     const id = await bot();
     const before = await prisma.notificationChannel.findUniqueOrThrow({ where: { id } });
     api.reply("setWebhook", ANSWERS.unauthorised());
 
     const res = await register(id);
 
-    expect(expectError(res, 409).key).toBe("chat_bots.webhook.refused");
+    expect(expectError(res, 502).key).toBe("chat_bots.webhook.refused");
     const after = await prisma.notificationChannel.findUniqueOrThrow({ where: { id } });
     expect(after.config).toEqual(before.config);
+  });
+
+  it("🔴 F-547: the secret is stored before the messenger is told, and a refusal puts the OLD secret back", async () => {
+    const id = await bot();
+    api.reply("setWebhook", ANSWERS.done());
+    expect((await register(id)).statusCode).toBe(200);
+    const settled = await prisma.notificationChannel.findUniqueOrThrow({ where: { id } });
+
+    // What the channel holds at the moment the messenger is called.
+    let heldWhenTold: unknown;
+    setChatBotTransportForTests(async (request) => {
+      if (request.method.toLowerCase() === "setwebhook") {
+        const row = await prisma.notificationChannel.findUniqueOrThrow({ where: { id } });
+        heldWhenTold = (row.config as Record<string, unknown>).webhookSecret;
+      }
+      return api.transport(request);
+    });
+    api.reply("setWebhook", ANSWERS.unauthorised());
+    const res = await register(id);
+
+    expect(expectError(res, 502).key).toBe("chat_bots.webhook.refused");
+    // The new secret was already stored when the messenger was asked...
+    expect(heldWhenTold).toBeTruthy();
+    expect(heldWhenTold).not.toEqual((settled.config as Record<string, unknown>).webhookSecret);
+    // ...and the refusal put the previous one back.
+    const after = await prisma.notificationChannel.findUniqueOrThrow({ where: { id } });
+    expect(after.config).toEqual(settled.config);
   });
 
   it("S8: 403 without the permission and 401 with no session, and the messenger is not called", async () => {
@@ -212,5 +239,62 @@ describe("POST /admin/chat-bots/channels/{channelId}/webhook", () => {
     expectError(await register(id, { cookie: weak.cookie }), 403);
     expectError(await register(id, {}), 401);
     expect(api.calls("setWebhook")).toHaveLength(0);
+  });
+});
+
+describe("POST /admin/chat-bots/updates/{id}/retry and /settle — F-545", () => {
+  const act = (action: "retry" | "settle", id: string, headers: { cookie?: string } = H) =>
+    app.inject({ method: "POST", url: `/admin/chat-bots/updates/${id}/${action}`, headers });
+  const auditOf = (action: string) => prisma.auditLog.findMany({ where: { action } });
+
+  it("🔴 F-545: a FAILED update is tried again, from nothing, and audited", async () => {
+    const id = await bot();
+    const row = await update(id, { status: "FAILED", reason: "HandlerTimeoutError" });
+    await prisma.chatBotUpdate.update({ where: { id: row.id }, data: { attempts: 5 } });
+
+    const res = await act("retry", row.id);
+
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json()).toMatchObject({ update: { id: row.id, status: "PENDING", attempts: 0 } });
+    const stored = await prisma.chatBotUpdate.findUniqueOrThrow({ where: { id: row.id } });
+    expect(stored).toMatchObject({ status: "PENDING", attempts: 0, handledAt: null });
+    const audit = await auditOf(AuditAction.ChatBotUpdateRetried);
+    expect(audit).toHaveLength(1);
+    expect(audit[0]).toMatchObject({ targetId: row.id, metadata: { from: "FAILED" } });
+    // Asked again: it is waiting now, and is not queued twice.
+    expectError(await act("retry", row.id), 409);
+    expect(await auditOf(AuditAction.ChatBotUpdateRetried)).toHaveLength(1);
+  });
+
+  it("🔴 F-545: a KEPT update is settled, once, audited, and then is not looked at again", async () => {
+    const id = await bot();
+    const row = await update(id, { status: "KEPT", reason: "no transaction" });
+
+    const res = await act("settle", row.id);
+
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json()).toMatchObject({ update: { id: row.id, status: "SETTLED" } });
+    expect(await auditOf(AuditAction.ChatBotUpdateSettled)).toHaveLength(1);
+    expect(expectError(await act("settle", row.id), 409).key).toBe(
+      "chat_bots.update.not_settleable",
+    );
+    expect(expectError(await act("retry", row.id), 409).key).toBe("chat_bots.update.not_retryable");
+    const listed = (await list("?status=KEPT")).json() as { updates: unknown[] };
+    expect(listed.updates).toHaveLength(0);
+  });
+
+  it("only a failed or kept update: a handled one is 409, a stranger's id 404, and the permission is held", async () => {
+    const id = await bot();
+    const handled = await update(id, { status: "HANDLED" });
+    expectError(await act("retry", handled.id), 409);
+    expectError(await act("settle", handled.id), 409);
+    expectError(await act("retry", "nobody-has-this"), 404);
+    const weak = await asAdminWithout(app, "notifications:manage");
+    const kept = await update(id, { status: "KEPT" });
+    expectError(await act("settle", kept.id, { cookie: weak.cookie }), 403);
+    expectError(await act("settle", kept.id, {}), 401);
+    expect((await prisma.chatBotUpdate.findUniqueOrThrow({ where: { id: kept.id } })).status).toBe(
+      "KEPT",
+    );
   });
 });

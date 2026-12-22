@@ -9,6 +9,7 @@ import {
   type CreateCouponBody,
   type UpdateCouponBody,
 } from "../../services/coupon/coupon-admin.service.js";
+import { describeCouponRuleTypes } from "../../services/coupon/rule-descriptors.js";
 import {
   AuditAction,
   AuditTargetType,
@@ -27,6 +28,11 @@ function auditCoupon(request: FastifyRequest, action: AuditActionValue, couponId
     },
     request.log,
   );
+}
+
+/** The rule types and the typed settings each takes (#144). Read from the registry the write is checked against. */
+export function getCouponRuleTypes(_request: FastifyRequest, reply: FastifyReply) {
+  return reply.code(200).send({ items: describeCouponRuleTypes() });
 }
 
 export async function getCoupons(

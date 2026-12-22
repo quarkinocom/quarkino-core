@@ -13,6 +13,8 @@ export interface AssetVariantDto {
   url: string;
   width: number;
   height: number;
+  /** The encoding; absent means webp, as every variant was before it was settable (#145). */
+  format?: string;
 }
 
 /**
@@ -98,6 +100,7 @@ function renditionsOf(
       url: baseUrl + mediaPath(asset.id, name),
       width: variant.width,
       height: variant.height,
+      ...(variant.format ? { format: variant.format } : {}),
     };
   }
   const defaultVariant = asset.kind === "IMAGE" && raw.webp ? "webp" : undefined;

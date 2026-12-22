@@ -153,11 +153,11 @@ describe("admin media API + /media proxy", () => {
     expect(asset.variants.card.url).toBe(`http://localhost:4000/media/${asset.id}/card`);
     expect(asset.url).not.toContain("s3.test");
 
-    // proxy streams the webp variant with an immutable cache
+    // proxy streams the webp variant, revalidated rather than promised for a year (F-410)
     const webp = await app.inject({ method: "GET", url: `/media/${asset.id}/webp` });
     expect(webp.statusCode).toBe(200);
     expect(webp.headers["content-type"]).toContain("image/webp");
-    expect(webp.headers["cache-control"]).toContain("immutable");
+    expect(webp.headers["cache-control"]).toBe("public, max-age=0, must-revalidate");
     expect(webp.rawPayload.length).toBeGreaterThan(0);
 
     // original streams too

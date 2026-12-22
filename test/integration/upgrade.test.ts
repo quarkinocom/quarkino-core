@@ -30,6 +30,7 @@ vi.mock("../../src/services/notifications/providers/registry.js", () => ({
   resolveProvider: () => fakeProvider,
   findProvider: () => fakeProvider,
   typesOfKind: () => ["EMAIL_SMTP"],
+  transportTypeForKind: () => "EMAIL_SMTP",
   kindForType: () => "email",
   registeredProviders: () => [fakeProvider],
 }));

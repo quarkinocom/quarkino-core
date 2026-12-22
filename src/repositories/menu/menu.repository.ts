@@ -153,14 +153,20 @@ export function createMenuItem(data: MenuItemScalarData & { menuId: string; labe
  * parent can never be set by two different statements that disagree about which
  * siblings it has.
  */
-export function moveMenuItem(itemId: string, menuId: string, newParentId: string | null) {
+export function moveMenuItem(
+  itemId: string,
+  menuId: string,
+  newParentId: string | null,
+  /** The other fields of the same patch: written in the same transaction (F-409). */
+  fields: MenuItemScalarData = {},
+) {
   return prisma.$transaction(async (tx) => {
     // The row still holds its OLD parentId, so it is not among the siblings this
     // aggregate sees. The service only calls this when the parent changes.
     const sortOrder = await nextSortOrder(tx, tx.menuItem, { menuId, parentId: newParentId });
     return tx.menuItem.update({
       where: { id: itemId },
-      data: { parentId: newParentId, sortOrder },
+      data: { ...toMenuItemWrite(fields), parentId: newParentId, sortOrder },
     });
   });
 }

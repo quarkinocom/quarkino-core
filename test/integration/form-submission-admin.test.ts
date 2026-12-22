@@ -119,7 +119,7 @@ describe("admin submissions", () => {
     expect(unread.json().submissions[0].contactEmail).toBe("a@example.com");
   });
 
-  it("filters by form slug and returns an empty page for an unknown form", async () => {
+  it("filters by form slug and answers 404 for an unknown form (F-449)", async () => {
     await makeSubmission("a@example.com");
     const byForm = await app.inject({
       method: "GET",
@@ -133,8 +133,7 @@ describe("admin submissions", () => {
       url: "/admin/submissions?formSlug=does-not-exist",
       headers: H(),
     });
-    expect(unknown.statusCode).toBe(200);
-    expect(unknown.json().total).toBe(0);
+    expect(unknown.statusCode).toBe(404);
   });
 
   it("gets a submission with its values, and 404s an unknown id", async () => {

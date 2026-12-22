@@ -1,6 +1,10 @@
 import { isChannelKind, kindOfType } from "../channels/kinds.js";
 import { RENDER_CONTRACTS } from "../render/contracts.js";
-import { RECEIPT_SUPPORTS, type NotificationChannelProvider } from "./types.js";
+import {
+  RECEIPT_SUPPORTS,
+  type ChannelConfigField,
+  type NotificationChannelProvider,
+} from "./types.js";
 
 /**
  * A channel provider, held to its contract before a channel can name it
@@ -109,26 +113,7 @@ export function assertChannelProvider(provider: NotificationChannelProvider): vo
   // criterion warns about — the config blob already holds secrets, so adding a
   // non-secret beside them invites boxing it "for consistency".
   for (const field of provider.configFields ?? []) {
-    // #135: a range belongs to a number, a choice to a string, and a range that
-    // admits nothing is a field no operator could ever fill in.
-    if (
-      (field.min !== undefined || field.max !== undefined) &&
-      (field.type !== "number" || (field.min ?? -Infinity) > (field.max ?? Infinity))
-    ) {
-      throw new Error(
-        `Notification provider "${provider.type}" declares a range on "${field.name}" that is ` +
-          "not a number field's, or whose minimum is above its maximum (#135).",
-      );
-    }
-    if (
-      field.options !== undefined &&
-      (field.type !== "string" || field.options.length === 0 || field.secret)
-    ) {
-      throw new Error(
-        `Notification provider "${provider.type}" declares options on "${field.name}", which is ` +
-          "not a non-secret string field, or lists none (#135).",
-      );
-    }
+    assertConfigFieldShape(`Notification provider "${provider.type}"`, field);
     if (field.identity && field.secret) {
       throw new Error(
         `Notification provider "${provider.type}" declares "${field.name}" as both a secret and ` +
@@ -158,6 +143,47 @@ export function assertChannelProvider(provider: NotificationChannelProvider): vo
           "(#918).",
       );
     }
+  }
+}
+
+/**
+ * The shape rules every declared config field follows (#135, #146): a range
+ * belongs to a number, a choice to a non-secret string, a pattern to a string
+ * with the words for its shape. Shared by the notification providers and the
+ * carrier providers, whose settings are described to a form the same way.
+ */
+export function assertConfigFieldShape(owner: string, field: ChannelConfigField): void {
+  // #135: a range belongs to a number, a choice to a string, and a range that
+  // admits nothing is a field no operator could ever fill in.
+  if (
+    (field.min !== undefined || field.max !== undefined) &&
+    (field.type !== "number" || (field.min ?? -Infinity) > (field.max ?? Infinity))
+  ) {
+    throw new Error(
+      `${owner} declares a range on "${field.name}" that is ` +
+        "not a number field's, or whose minimum is above its maximum (#135).",
+    );
+  }
+  if (
+    field.options !== undefined &&
+    (field.type !== "string" || field.options.length === 0 || field.secret)
+  ) {
+    throw new Error(
+      `${owner} declares options on "${field.name}", which is ` +
+        "not a non-secret string field, or lists none (#135).",
+    );
+  }
+  if (field.pattern && (field.type !== "string" || field.secret || !field.patternMessageKey)) {
+    throw new Error(
+      `${owner} declares a pattern on "${field.name}" that is ` +
+        "not on a non-secret string field, or names no `patternMessageKey` to say what shape " +
+        "it asks for (#146).",
+    );
+  }
+  if (field.patternMessageKey && !field.pattern) {
+    throw new Error(
+      `${owner} declares a patternMessageKey on ` + `"${field.name}" with no pattern (#146).`,
+    );
   }
 }
 

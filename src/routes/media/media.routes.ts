@@ -27,13 +27,26 @@ export default function mediaRoutes(fastify: FastifyInstance) {
   fastify.get<{ Params: { assetId: string; variant?: string } }>(
     "/:assetId",
     // One schema, two operations: each spread names its own (#1132).
-    { schema: { ...schema, operationId: "streamMedia" } },
+    {
+      schema: {
+        ...schema,
+        operationId: "streamMedia",
+        // 304: a variant revalidates by its ETag.
+        response: { ...schema.response, 304: { type: "null" } },
+      },
+    },
     streamAsset,
   );
   fastify.get<{ Params: { assetId: string; variant?: string } }>(
     "/:assetId/:variant",
     {
-      schema: { ...schema, operationId: "streamMediaVariant", params: mediaVariantParamsSchema },
+      schema: {
+        ...schema,
+        operationId: "streamMediaVariant",
+        params: mediaVariantParamsSchema,
+        // 304: a variant revalidates by its ETag.
+        response: { ...schema.response, 304: { type: "null" } },
+      },
     },
     streamAsset,
   );

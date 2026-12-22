@@ -164,7 +164,7 @@ export async function registerPushDevice(
     endpoint,
     p256dh: isApp ? null : encryptSecret(input.keys!.p256dh),
     auth: isApp ? null : encryptSecret(input.keys!.auth),
-    label: input.label?.slice(0, 120) ?? null,
+    ...(input.label !== undefined ? { label: input.label.slice(0, 120) } : {}),
     sessionId,
   });
   return { id: row.id };

@@ -45,6 +45,8 @@ import {
   UnauthorizedError,
   ValidationError,
 } from "../../utils/app-error.js";
+import { isUniqueViolationOn } from "../../database/unique-violation.js";
+import { bustContentPagesForEntry } from "../../modules/content/public/pages.js";
 import { listDateContext } from "../settings/report-settings.js";
 import { localeOrDefault } from "../i18n/locale-settings.js";
 
@@ -291,12 +293,20 @@ export async function createPost(ctx: CreateContext, actor: UgcActor, input: Cre
 
   // Rating: required for a review, optional for a comment; validated when present.
   let rating: number | null = null;
+  // A rating is only taken where the type counts one: not on a comment, not where
+  // `rating.enabled` is off (F-377).
+  if (input.rating !== undefined && (ctx.kind !== "REVIEW" || !config.rating.enabled)) {
+    throw new ValidationError(
+      { rating: "ugc.rating_not_accepted" },
+      { messageKey: "validation.failed" },
+    );
+  }
   if (typeof input.rating === "number") {
     assertRatingInRange(input.rating, config);
     rating = input.rating;
   }
   if (ctx.kind === "REVIEW") {
-    if (rating === null && config.rating.required) {
+    if (rating === null && config.rating.enabled && config.rating.required) {
       throw new ValidationError(
         { rating: "ugc.rating_required" },
         { messageKey: "validation.failed" },
@@ -393,6 +403,12 @@ export async function createPost(ctx: CreateContext, actor: UgcActor, input: Cre
     status,
     ip: actor.ip ?? null,
     userAgent: actor.userAgent ?? null,
+  }).catch((error: unknown) => {
+    // Two reviews by one account at once: the database rule holds the second (F-376).
+    if (isUniqueViolationOn(error, "ugc_posts_one_review_per_user")) {
+      throw new ConflictError({ messageKey: "ugc.you_have_already_reviewed_this" });
+    }
+    throw error;
   });
 
   // The attachment's intent is spent (#910), after the post exists rather than
@@ -402,6 +418,9 @@ export async function createPost(ctx: CreateContext, actor: UgcActor, input: Cre
   if (attachmentAssetId) {
     await markAssetIntentsUsed([attachmentAssetId]);
   }
+
+  // The composed page counts posts: refresh it as moderation does (F-375).
+  await bustContentPagesForEntry(entry.id);
 
   await recordAudit({
     actorId: actor.userId ?? undefined,
@@ -478,9 +497,9 @@ export async function editOwnPost(
    * post in THIS configuration would have been makes both settings answer the
    * same way, and the config is already on hand for the window check.
    *
-   * It does not launder the post past moderation. `updateUgcPostBody` never
-   * writes `status`, so a SPAM post its author edits is still SPAM, still out
-   * of every public read, and still SPAM in the moderator's queue.
+   * It does not launder the post past moderation. `updateUgcPostBody` only ever
+   * writes `SPAM` to `status` (F-440), so a SPAM post its author edits is still
+   * SPAM, still out of every public read, and still SPAM in the moderator's queue.
    *
    * AC5, said rather than assumed: this closes the CONTENT oracle. A spam post
    * reaches the same answer by a different path and may take a different amount
@@ -501,12 +520,32 @@ export async function editOwnPost(
     throw new ValidationError({ text: "validation.required" }, { messageKey: "validation.failed" });
   const { bodyHtml, bodyFormat } = renderBody(bodySource, input.bodyFormat);
 
-  const updated = await updateUgcPostBody(id, {
-    bodySource,
-    bodyHtml,
-    bodyFormat,
-    ...(input.title !== undefined ? { title: input.title.trim() || null } : {}),
-  });
+  // The edit is screened like a new post (F-440): a clean first text can become
+  // links within the window, in a post that already passed the screen. A hit is
+  // SPAM, out of every public read and, as at creation, not told to the author.
+  // The duplicate check is not repeated: the post would be its own duplicate.
+  const title = input.title !== undefined ? input.title.trim() || null : (post.title ?? null);
+  const antiAbuse = await getUgcAntiAbuseConfig(organizationById(post.organizationId));
+  const spam = screenBody(`${title ?? ""} ${bodySource}`, antiAbuse).spam;
+
+  // The write repeats the state the edit was decided on (F-441): a post decided
+  // in between is a 409, not an edit that lands on it.
+  const updated = await updateUgcPostBody(
+    id,
+    {
+      bodySource,
+      bodyHtml,
+      bodyFormat,
+      ...(input.title !== undefined ? { title } : {}),
+      ...(spam ? { status: "SPAM" as const } : {}),
+    },
+    {
+      status: post.status,
+      windowStart: new Date(Date.now() - windowMs),
+      organizationId: post.organizationId,
+    },
+  );
+  if (!updated) throw new ConflictError({ messageKey: "ugc.this_post_can_no_longer_be" });
   await recordAudit({
     actorId: userId,
     action: AuditAction.UgcEdited,
@@ -521,6 +560,7 @@ export async function deleteOwnPost(userId: string, id: string): Promise<void> {
   const post = await findUgcPostForUser(id, userId);
   if (!post) throw new NotFoundError({ messageKey: "ugc.post_not_found" });
   await softDeleteUgcPost(id);
+  await bustContentPagesForEntry(post.entryId);
   await recordAudit({
     actorId: userId,
     action: AuditAction.UgcDeleted,

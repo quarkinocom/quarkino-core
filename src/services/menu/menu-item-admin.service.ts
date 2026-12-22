@@ -130,18 +130,20 @@ export async function updateItemForAdmin(
 
   // Reparenting (a parentId change) re-validates cycles + depth, and then moves
   // the item in ONE place: `moveMenuItem` writes the new parent together with
-  // the position it earns under it (#936). The scalar write below no longer
-  // carries `parentId`, so a move cannot be half-applied by two statements that
-  // disagree about which siblings the item has.
-  if (input.parentId !== undefined && input.parentId !== item.parentId) {
-    const newParentId = input.parentId;
+  // the position it earns under it (#936), and now with the patch's other fields
+  // (F-409). The scalar data below never carries `parentId`.
+  const moveTo =
+    input.parentId !== undefined && input.parentId !== item.parentId
+      ? { parentId: input.parentId }
+      : null;
+  if (moveTo) {
+    const newParentId = moveTo.parentId;
     if (newParentId === itemId)
       throw new BadRequestError({ messageKey: "menu.an_item_cannot_be_its_own" });
     if (newParentId && isDescendant(items, newParentId, itemId)) {
       throw new BadRequestError({ messageKey: "menu.cannot_move_an_item_under_its" });
     }
     assertPlacement(items, newParentId, subtreeHeight(items, itemId));
-    await moveMenuItem(itemId, menuId, newParentId);
   }
 
   const data: MenuItemScalarData = {
@@ -158,7 +160,13 @@ export async function updateItemForAdmin(
     ...(input.config !== undefined ? { config: input.config as Prisma.InputJsonValue } : {}),
     ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
   };
-  const updated = toMenuItemNode(await updateMenuItem(itemId, data));
+  // One write: the move and the other fields of this patch land in one
+  // transaction (F-409), so a failing field cannot leave the item moved.
+  const updated = toMenuItemNode(
+    moveTo
+      ? await moveMenuItem(itemId, menuId, moveTo.parentId, data)
+      : await updateMenuItem(itemId, data),
+  );
   await bustMenu(menu.slug);
   return updated;
 }

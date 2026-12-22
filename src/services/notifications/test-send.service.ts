@@ -15,7 +15,8 @@ import { getEventDefinition } from "./events/registry.js";
 import { kindStoppedBecause } from "./limits.js";
 import { eventFeatureOff } from "./event-feature.js";
 import { deliveryJobIdFor, type NotificationDeliveryJobData } from "./notify.js";
-import { findProvider } from "./providers/registry.js";
+import { findProvider, transportTypeForKind } from "./providers/registry.js";
+import { patternsForRoute } from "./patterns/resolve.js";
 import type { ChannelMessage, RenderContract } from "./render/contracts.js";
 import { renderForContract, RenderContractError } from "./render/for-contract.js";
 import { resolveTemplateForSend } from "./render/resolve-template.js";
@@ -129,7 +130,7 @@ export async function testSendTemplateForAdmin(
   const skip = async (error: string): Promise<TestSendResult> => {
     await createDelivery({
       eventKey,
-      channelType: "EMAIL_SMTP",
+      channelType: transportTypeForKind(channelKind),
       channelKind,
       channelId: null,
       audience,
@@ -219,6 +220,21 @@ export async function testSendTemplateForAdmin(
     to,
     locale,
     rendered,
+    // F-538: what the real send carries. A pattern's code is the channel's, so
+    // an event sent as a pattern is tested as one, in the form the event has.
+    ...(channelKind === "sms"
+      ? {
+          patterns: await patternsForRoute({
+            eventKey,
+            audience,
+            locales: [...new Set([locale, await getDefaultLocale()])],
+            channels,
+            to,
+            context,
+            template,
+          }),
+        }
+      : {}),
   };
   await notificationDeliveryQueue.add("deliver", jobData, { jobId: deliveryJobIdFor(dedupeKey) });
 

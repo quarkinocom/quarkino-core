@@ -1,6 +1,6 @@
 import type {} from "../../generated/prisma/enums.js";
 import { AppError, BadRequestError, ForbiddenError } from "../../utils/app-error.js";
-import { hasCapability, type CapabilitySet } from "../authz/capabilities.js";
+import { type CapabilitySet } from "../authz/capabilities.js";
 import { getFeatureStates, isFeatureEnabled } from "../features/feature-flags.service.js";
 import { recordAudit } from "../audit/audit.service.js";
 import { logger } from "../../lib/logger.js";
@@ -8,7 +8,7 @@ import { resolveMessage } from "../../i18n/message-catalog.js";
 import { FALLBACK_LOCALE } from "../../i18n/locales.js";
 import { notify } from "../notifications/notify.js";
 import { assertResourceAllowed } from "./admin-resources.js";
-import { bulkActionsForAdmin, getBulkAction } from "../admin-bulk/registry.js";
+import { bulkActionAllowed, bulkActionsForAdmin, getBulkAction } from "../admin-bulk/registry.js";
 import { assertSelectionVisible } from "../admin-bulk/selection-visibility.js";
 import type { Viewer } from "../authz/visibility.js";
 import type { BulkActionInfo, BulkResultItem, BulkRunResult } from "../admin-bulk/types.js";
@@ -85,7 +85,7 @@ export async function runBulkAction(
       params: { action: input.action, resource },
     });
   }
-  if (!hasCapability(actor.capabilities, def.capability)) {
+  if (!bulkActionAllowed(actor.capabilities, def)) {
     throw new ForbiddenError({
       messageKey: "admin.missing_capability_action",
       params: { action: input.action },

@@ -2,7 +2,7 @@ import { Worker, type Job } from "bullmq";
 import { createRedisConnection } from "../connection.js";
 import { QueueName } from "../queue-names.js";
 import { logger } from "../../logger.js";
-import { checkOneRun } from "../../../services/seo/link-check.service.js";
+import { checkOneRun, sweepStaleLinkChecks } from "../../../services/seo/link-check.service.js";
 
 /**
  * The operator-triggered outbound link check (M65 T65.5, #503).
@@ -15,6 +15,7 @@ import { checkOneRun } from "../../../services/seo/link-check.service.js";
  * together.
  */
 export async function processLinkCheck(job: Job<{ runId: string }>): Promise<void> {
+  await sweepStaleLinkChecks();
   await checkOneRun(job.data.runId);
 }
 

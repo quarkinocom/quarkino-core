@@ -36,10 +36,12 @@ export interface PreferenceWrite {
 export async function savePreferences(
   userId: string,
   writes: readonly PreferenceWrite[],
+  /** The tracking choice saved with them (F-554): both or neither. */
+  trackingOptOut?: boolean,
 ): Promise<void> {
-  if (writes.length === 0) return;
-  await prisma.$transaction(
-    writes.map((write) =>
+  if (writes.length === 0 && trackingOptOut === undefined) return;
+  await prisma.$transaction([
+    ...writes.map((write) =>
       prisma.notificationPreference.upsert({
         where: {
           userId_groupKey_channelKind: {
@@ -52,5 +54,8 @@ export async function savePreferences(
         update: { enabled: write.enabled, cadence: write.cadence },
       }),
     ),
-  );
+    ...(trackingOptOut === undefined
+      ? []
+      : [prisma.user.update({ where: { id: userId }, data: { trackingOptOut } })]),
+  ]);
 }

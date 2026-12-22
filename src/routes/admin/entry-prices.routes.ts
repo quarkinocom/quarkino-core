@@ -15,12 +15,11 @@ import {
 import { entryIdParamsSchema } from "../../models/content/content-entry.schemas.js";
 import { errorRef } from "../../models/common.schemas.js";
 import type { PageRequest } from "../../utils/pagination.js";
-import { AuditAction, AuditTargetType, recordAudit } from "../../services/audit/audit.service.js";
 import { entryPriceListQuerySchema } from "../../models/catalog/entry-price.schemas.js";
 
 /**
  * Authored per-currency prices for an entry (M29 T29.9), under `/admin/entries`
- * and the same `content:manage` capability as the entry itself — a price is
+ * and the entry's own `content.*` grants — a price is
  * part of the piece, not a separate resource with its own permission.
  *
  * PUT is idempotent per (entry, currency, price list): re-sending replaces the
@@ -28,9 +27,11 @@ import { entryPriceListQuerySchema } from "../../models/catalog/entry-price.sche
  */
 export default function adminEntryPriceRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticateAdmin);
-  const can_view = fastify.requirePermission("content_types.view", "content_types.view");
-  const can_edit = fastify.requirePermission("content_types.edit", "content_types.edit");
-  const can_destroy = fastify.requirePermission("content_types.destroy", "content_types.destroy");
+  // A price belongs to the entry (F-380): the entry's family of grants, so a role made of
+  // `content.*` grants that may write a product may also price it.
+  const can_view = fastify.requirePermission("content.*.view", "content.*.view");
+  const can_edit = fastify.requirePermission("content.*.edit", "content.*.edit");
+  const can_destroy = fastify.requirePermission("content.*.destroy", "content.*.destroy");
 
   const tag = "admin-content";
   const sec = [{ cookieAuth: [] }];
@@ -56,7 +57,7 @@ export default function adminEntryPriceRoutes(fastify: FastifyInstance) {
         .send(
           await listEntryPricesForAdmin(
             request.params.id,
-            adminAccess(request.adminUser!, "content.view"),
+            adminAccess(request.adminUser!, "content.*.view"),
             request.query,
           ),
         ),
@@ -84,17 +85,8 @@ export default function adminEntryPriceRoutes(fastify: FastifyInstance) {
       const price = await saveEntryPriceForAdmin(
         request.params.id,
         request.body,
-        adminAccess(request.adminUser!, "content.manage"),
-      );
-      await recordAudit(
-        {
-          actorId: request.user.userId,
-          action: AuditAction.EntryPriceWrite,
-          targetType: AuditTargetType.Entry,
-          targetId: request.params.id,
-          metadata: { currencyCode: price.currencyCode, amountMinor: price.amountMinor },
-        },
-        request.log,
+        adminAccess(request.adminUser!, "content.*.edit"),
+        request.user.userId,
       );
       return reply.code(200).send({ price });
     },
@@ -117,17 +109,8 @@ export default function adminEntryPriceRoutes(fastify: FastifyInstance) {
       await deleteEntryPriceForAdmin(
         request.params.id,
         request.params.priceId,
-        adminAccess(request.adminUser!, "content.manage"),
-      );
-      await recordAudit(
-        {
-          actorId: request.user.userId,
-          action: AuditAction.EntryPriceWrite,
-          targetType: AuditTargetType.Entry,
-          targetId: request.params.id,
-          metadata: { deleted: request.params.priceId },
-        },
-        request.log,
+        adminAccess(request.adminUser!, "content.*.destroy"),
+        request.user.userId,
       );
       return reply.code(204).send();
     },

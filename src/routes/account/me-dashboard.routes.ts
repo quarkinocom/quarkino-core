@@ -5,23 +5,19 @@ import {
   notificationFeedSchema,
   notificationsReadResultSchema,
   profileCompletionSchema,
-  savedArticleListSchema,
 } from "../../models/account/me-dashboard.schemas.js";
 import {
-  deleteSavedArticle,
   getDashboard,
   getNotifications,
   getProfileCompletionHandler,
-  getSavedArticles,
   postNotificationsRead,
-  postSavedArticle,
 } from "../../controllers/case/me-dashboard.controller.js";
 import { serveInboxSocket } from "../../services/notifications/inbox-stream.js";
 import { checkHandshakeOrigin, requireHub } from "../../services/realtime/ws.js";
 
 /**
  * The signed-in customer's dashboard surface (M22 T22.5): the in-app
- * notification feed (REST + a live WebSocket stream), saved articles, profile
+ * notification feed (REST + a live WebSocket stream), profile
  * completion, and a one-call `/dashboard` composite. Registered under `/me`.
  */
 const pageQuerySchema = {
@@ -94,56 +90,6 @@ export default function meDashboardRoutes(fastify: FastifyInstance) {
       schema: { hide: true },
     },
     serveInboxSocket,
-  );
-
-  // --- Saved articles -------------------------------------------------------
-  fastify.get<{ Querystring: { page?: number; pageSize?: number } }>(
-    "/saved-articles",
-    {
-      schema: {
-        tags: ["cases"],
-        summary: "List my saved articles",
-        operationId: "listMySavedArticles",
-        security: [{ cookieAuth: [] }],
-        querystring: pageQuerySchema,
-        response: { 200: savedArticleListSchema, 400: errorRef, 401: errorRef },
-      },
-    },
-    getSavedArticles,
-  );
-
-  fastify.post<{ Body: { entryId: string } }>(
-    "/saved-articles",
-    {
-      schema: {
-        tags: ["cases"],
-        summary: "Save an article (idempotent)",
-        operationId: "saveMyArticle",
-        security: [{ cookieAuth: [] }],
-        body: {
-          type: "object",
-          required: ["entryId"],
-          properties: { entryId: { type: "string" } },
-          additionalProperties: false,
-        },
-        response: { 204: { type: "null" }, 400: errorRef, 401: errorRef },
-      },
-    },
-    postSavedArticle,
-  );
-
-  fastify.delete<{ Params: { entryId: string } }>(
-    "/saved-articles/:entryId",
-    {
-      schema: {
-        tags: ["cases"],
-        summary: "Remove a saved article",
-        operationId: "deleteMySavedArticle",
-        security: [{ cookieAuth: [] }],
-        response: { 204: { type: "null" }, 401: errorRef },
-      },
-    },
-    deleteSavedArticle,
   );
 
   // --- Profile completion + dashboard composite ----------------------------

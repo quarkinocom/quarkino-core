@@ -37,6 +37,13 @@ export interface MarketingConsentRecord {
    * API's own address), or undefined where the record holds nothing to withdraw.
    */
   unsubscribeUrl(address: string, baseUrl: string): Promise<string | undefined>;
+  /**
+   * A link of the same kind `unsubscribeUrl` mints, for no one: what a preview
+   * of a marketing message shows (F-541). Following it withdraws nothing.
+   * Optional: a record without one leaves the preview with the operator's own
+   * account-level way out.
+   */
+  sampleUnsubscribeUrl?(baseUrl: string): string | undefined;
   /** Project an address's consent onto the account it has just become (T41.4b AC5). */
   mergeOnRegistration(address: string, userId: string): Promise<void>;
   /**

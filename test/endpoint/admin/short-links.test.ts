@@ -251,10 +251,16 @@ describe("short links", () => {
     const admin = await asAdmin(app);
     const entry = await makeEntry("live-piece");
 
+    // An end in the past is refused on write now (F-425), so the link lapses
+    // after it was made, which is the case this is about.
     const expired = await post(admin.cookie, {
       targetType: "ENTRY",
       targetEntryId: entry.id,
-      expiresAt: new Date(Date.now() - 60_000).toISOString(),
+      expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+    });
+    await prisma.shortLink.update({
+      where: { id: expired.json().id },
+      data: { expiresAt: new Date(Date.now() - 60_000) },
     });
     const disabled = await post(admin.cookie, {
       targetType: "ENTRY",
