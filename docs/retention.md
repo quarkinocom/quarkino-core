@@ -140,11 +140,12 @@ values are absent from the **serialised response**, not that the select clause l
 The report carries a `notCovered` list, and it is there for the reason the dashes are: a
 complete-looking report about a delete loop will be read as complete.
 
-| not counted                   | why                                                                                                                                                                                         |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| generated export files        | `services/export/retention.ts` deletes storage **objects** on its own clock and keeps its rows, because that a bulk disclosure happened outlives the data. It is not a registered job.      |
-| count-bounded tables          | their cap is applied by the code that writes them, so no clock deletes them and there is no cutoff to report.                                                                               |
-| cascades into unpurged tables | deleting a counted row can take rows in other tables with it by foreign key. Where that table has **no** purge of its own, the true number a sweep removes is **at least** the total shown. |
+| not counted                   | why                                                                                                                                                                                                                                                                                          |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| generated export files        | `services/export/retention.ts` deletes storage **objects** on its own clock and keeps its rows, because that a bulk disclosure happened outlives the data. It is not a registered job.                                                                                                       |
+| a migration's source copies   | a migration between storage locations (#158 C) leaves every file at its source until an operator removes the source's copies, a separate step. Until then an erased file's copy at the source is not counted here or anywhere: remove the source's copies, or the source, after a migration. |
+| count-bounded tables          | their cap is applied by the code that writes them, so no clock deletes them and there is no cutoff to report.                                                                                                                                                                                |
+| cascades into unpurged tables | deleting a counted row can take rows in other tables with it by foreign key. Where that table has **no** purge of its own, the true number a sweep removes is **at least** the total shown.                                                                                                  |
 
 A cascade into a table that **does** have a purge is counted (#1044). The job declares the earlier jobs
 whose deletes reach it (`cascadesFrom`, held to `schema.prisma` both ways by a test, and refused at boot

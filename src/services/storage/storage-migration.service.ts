@@ -367,10 +367,11 @@ async function onePass(
   for (const table of tables) {
     let after = "";
     for (;;) {
-      if (await cancelRequested(migration.id)) return { ...counts, cancelled: true };
       const rows = await rowsAt(table, migration.source, after, MIGRATION_BATCH);
       if (rows.length === 0) break;
       for (const row of rows) {
+        // Checked before every row: a cancel takes effect within one row's copy.
+        if (await cancelRequested(migration.id)) return { ...counts, cancelled: true };
         after = row.id;
         const base = { migrationId: migration.id, tableName: table, rowId: row.id };
         if (row.isPrivate && targetIsPublic) {

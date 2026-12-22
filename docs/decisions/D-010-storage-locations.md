@@ -131,6 +131,121 @@ As built (PR 3):
   A customer reading their own file is not audited. Whether it should be is a question for the
   maintainer, not a decision taken here.
 
+### A: locations configured in the panel
+
+- An S3-compatible location can be configured in the panel (`/admin/storage/locations`, PR 2):
+  endpoint, region, bucket, path style, public base URL, upload URL, whether it is publicly
+  readable, and its credentials. The credentials are sealed in the secret box and never returned;
+  a read shows a fingerprint of the access key id. A connection test puts, heads and deletes a
+  canary object and says which step failed.
+- The environment stays the fallback: a name the panel does not configure is read from the
+  environment, and a panel location of the same name replaces it.
+- Every process reloads the stored configuration every 15 seconds (`startStorageRuntime`). A stale
+  snapshot is safe, because every row records the location it was written to.
+- The active location is never set directly. It moves when a migration with `activate` completes
+  (C).
+
+### B: the window around a migration — a fallback for reads, a mirror for writes
+
+As built (PR 4):
+
+- **The fallback** (`PUT /admin/storage/fallback`) is a location a read goes to when the row's
+  location answers that the object **is not there**. The read is retried only after the row's
+  location, asked again with a `HEAD`, confirms the object is missing. A refusal, a timeout or an
+  unreachable store is reported as it is: reading around it would hide a broken store behind a
+  working one. Every read the fallback answers is counted in
+  `quarkino_storage_fallback_reads_total{location,fallback}` and logged at `warn`. The production
+  checklist says to alert on any increase. During a window, set it to the migration's source; once
+  the counter stays flat, turn it off.
+- **The mirror** (`PUT /admin/storage/mirror`) is a location where every write and every delete is
+  repeated. That covers uploads, renditions, generated documents and confirmed direct uploads (the
+  confirm writes the asset through the same driver). Deletes are repeated so an erased file does
+  not survive in the mirror. The primary write is the one the row records. A mirror that refuses is
+  counted in `quarkino_storage_mirror_failures_total{mirror,operation}` and logged, and never fails
+  the write. A public location can never be the mirror: it receives private files. It is refused
+  when set and skipped (and counted) if it is later redeclared public. Mirroring copies nothing
+  written before it was set; a migration does that.
+- Both are a wrapper around a location's driver (`withWindow` in `s3-storage.ts`), outside
+  `driverFor`, which still contains no `try` and no `catch`. With neither set, the wrapper is the
+  driver itself.
+- **Trade-off.** Rails' `MirrorService` [1] mirrors every write synchronously, and its own
+  documentation calls it a transition aid. The mirror here does the same, so a slow mirror slows
+  uploads while it is set. The alternative, an asynchronous copy queue, would add a second record
+  of pending copies that can fall behind silently. The counter makes the synchronous cost visible
+  instead.
+
+### C: the migration between two locations
+
+As built (PR 4). It is a BullMQ job on its own queue (`storage-migration`, concurrency 1), asked for
+with `POST /admin/storage/migrations` and read with `GET …/migrations[/:id]`. Each migration has a
+row in `storage_migrations` and one row per moved object in `storage_migration_items`.
+
+- **Which objects.** Every table with a `storage_target` column, except a rule table, is moved. The
+  keys of each table are registered in `STORED_OBJECT_TABLES`:
+  - `assets`: the original and every rendition in `variants`;
+  - `upload_grants`: the staging object;
+  - `transfer_jobs`: the output and the input;
+  - `data_export_requests`: the bundle;
+  - `legal_document_renders`: the PDF.
+
+  A contract test holds that registry to the schema. A table that records a location but is
+  missing from the registry makes a migration refuse to start, rather than move rows and leave
+  their objects behind.
+
+- **One row's move.**
+  1. Read the row, a digest of the whole row (`md5(row::text)`), and whether it is private.
+  2. Copy each key while hashing it (SHA-256), then read the target's copy back and hash it again.
+     A mismatch removes the copy and fails the row. An ETag is not a checksum, and the asset's
+     `checksum` column is not one for every row, so neither is trusted.
+  3. If an object is already at the target, it is kept only when its bytes are the same. A
+     different object is never overwritten: the row fails and stays at the source.
+  4. Flip the row with
+     `UPDATE … SET storage_target = target WHERE id = … AND storage_target = source AND md5(row) = digest`.
+     A row that changed or went in between is not flipped. The copies this pass wrote for it are
+     removed (unless another row at the target now names them), and the next pass takes the row
+     as it is now. A test proves this with a rendezvous between the copy and the flip, for a
+     re-cut rendition and for a delete.
+- **Private files** never go to a public location. This is refused at the start when the source
+  holds any, and checked again per row, because a file can become private during the run.
+- **Passes, resumable.** A pass walks every table in id order. A moved row names the target, so a
+  job that is taken again (worker restart, stalled job, retry) finds only what is left. Passes
+  repeat until one moves nothing, up to ten. Progress counters are written after every batch of
+  100 rows, for the panel to poll. Cancel is checked before every batch.
+- **What fails.** A row whose object is missing at the source fails and stays (a staging upload
+  whose object the sweep or the confirm already removed is the exception: it moves). So does a
+  row whose copy does not verify, or whose key holds a different object at the target. A
+  migration with failed rows ends `FAILED`, names how many in `lastError`, and does not activate.
+- **Dry run.** It counts the rows per kind, and how many are private, and moves nothing. A test
+  holds the stores and the rows byte-identical before and after.
+- **Activation drains first.** With `activate`, once nothing movable is left:
+  - the target becomes the active location;
+  - the private location moves to the target too, where it was the source;
+  - so does every upload rule that named the source.
+
+  Other processes learn this within one refresh. The job waits two refresh periods, then sweeps
+  again for rows written to the source in between, and only then completes.
+
+- **One at a time.** A partial unique index (`storage_migrations_one_in_flight`) refuses a second
+  migration while one is queued or running. Two names for one store (the same directory, or the
+  same endpoint and bucket) are refused, because clearing the "source" would delete the only copy.
+- **The source is never deleted by the migration.**
+  `POST /admin/storage/migrations/:id/delete-source` is the separate step and is audited twice:
+  when asked for, and when done with its counts. It is refused unless the migration completed and
+  was not a dry run. It is also refused while the source is still the active, private, fallback or
+  mirror location, or the target of an upload rule. The job removes only keys this migration copied
+  or found present, and only where:
+  - no row at the source still names the key (a failed row, a row written since, a twin sharing
+    content-addressed renditions);
+  - the target still holds the object.
+- **Audited:** the start, the cancel, the end (in the name of whoever started it, with its counts
+  and what activation changed), the deletion request and the deletion.
+- **Known limit.** A writer that resolved a row's location before the flip and writes after it
+  (a regeneration pass, or a focal point set during the migration) writes the new renditions to
+  the source while the row now names the target. The digest catches a change between read and
+  flip, not a write that lands after the flip. Run a migration when no regeneration is running,
+  and regenerate a policy afterwards if one did. Closing this fully means making those writers
+  conditional on the row's location. That is recorded in #158 as a follow-up.
+
 ### F: who may do what
 
 The super admin always may. Four capabilities, held by the super admin and the developer and by
@@ -139,8 +254,8 @@ no other role until an instance grants them:
 | Capability           | Permits                                                                                                                                                 |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `storage:status`     | the storage status read                                                                                                                                 |
-| `storage:configure`  | creating, changing and testing locations, choosing the private location                                                                                 |
-| `storage:migrate`    | starting, cancelling and approving a migration, and deleting a migration source                                                                         |
+| `storage:configure`  | creating, changing and testing locations, choosing the private, fallback and mirror locations                                                           |
+| `storage:migrate`    | starting and cancelling a migration (`storage.process`), and removing a completed migration's source copies (`storage.destroy`)                         |
 | `media:private_link` | minting a private link, within the caller's organisation and only together with the content's own permission (a form's files need the forms permission) |
 
 Every setting change, connection test, migration step and private download writes an audit row.

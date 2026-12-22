@@ -520,6 +520,45 @@ describe("POST /admin/storage/migrations/:id/cancel — M9", () => {
     expect(again.json().error.key).toBe("storage.migration_not_running");
     expectError(await send(admin.cookie, "POST", `${BASE}/migrations/nope/cancel`), 404);
   });
+
+  it("🔴 a cancel that arrives mid-run stops before the next row", async () => {
+    const admin = await asAdmin(app);
+    const first = await anImage("alpha");
+    const second = await anImage("alpha");
+    const res = await send(admin.cookie, "POST", `${BASE}/migrations`, {
+      source: "alpha",
+      target: "beta",
+    });
+    const id = res.json().migration.id as string;
+    migration.setBetweenCopyAndFlipForTests(async (_table, row) => {
+      if (row.id === first.id) {
+        expect(
+          (await send(admin.cookie, "POST", `${BASE}/migrations/${id}/cancel`)).statusCode,
+        ).toBe(200);
+      }
+    });
+
+    await migration.runMigration(id);
+
+    expect((await prisma.storageMigration.findUniqueOrThrow({ where: { id } })).status).toBe(
+      "CANCELLED",
+    );
+    expect((await prisma.asset.findUniqueOrThrow({ where: { id: first.id } })).storageTarget).toBe(
+      "beta",
+    );
+    expect((await prisma.asset.findUniqueOrThrow({ where: { id: second.id } })).storageTarget).toBe(
+      "alpha",
+    );
+  });
+
+  it("is 409 once finished, and 404 for an unknown migration", async () => {
+    const admin = await asAdmin(app);
+    const run = await migrate(admin.cookie, { source: "alpha", target: "beta", dryRun: true });
+    const again = await send(admin.cookie, "POST", `${BASE}/migrations/${run.id}/cancel`);
+    expectError(again, 409);
+    expect(again.json().error.key).toBe("storage.migration_not_running");
+    expectError(await send(admin.cookie, "POST", `${BASE}/migrations/nope/cancel`), 404);
+  });
 });
 
 describe("GET /admin/storage/migrations — the list and one migration", () => {

@@ -151,6 +151,21 @@ location or null (follow the active one). The active location has no control her
 migration between locations completes. Only an operator acting for the instance reaches this screen
 (`storage.instance_only` otherwise). Design: [D-010](../decisions/D-010-storage-locations.md).
 
+**Fallback** and **Mirror** (`storage.config`) each take a location other than the active one, or null.
+Say what each does next to it: the fallback answers reads a location is missing (counted, logged), and
+the mirror repeats every write and delete (never a public location). **Migrations** (`storage.process`,
+from `storage:migrate`): a form with source, target, "count only" (`dryRun`) and "switch to the target
+when done" (`activate`). Offer the dry run first and show its per-kind counts (`tables`). Poll
+`GET /admin/storage/migrations/{id}` while it is `QUEUED` or `RUNNING`, and show:
+
+- rows moved of `rowsTotal`;
+- rows taken again (`rowsSkipped`), rows failed (`rowsFailed`) and `lastError`;
+- objects and bytes copied (`bytesCopied` is a decimal string).
+
+**Cancel** stops between rows. **Remove the source's copies** (`storage.destroy`) appears only on a
+`COMPLETED` migration that was not a dry run and has no `sourceDeleteRequestedAt`. Confirm it by
+typing the source's name. A 409 `storage.source_in_use` names what still points at the source.
+
 ### `currencies`
 
 **Nav** `system.currencies`. Currencies and rates. A minor unit does not change while amounts depend on it.
