@@ -256,6 +256,21 @@ export const joinWaitlistResponseSchema = {
   additionalProperties: false,
 } as const;
 
+/**
+ * What a GET of the unsubscribe link answers: what the POST of the same path
+ * would do, the same for every token (F-454).
+ */
+export const leaveWaitlistPreviewResponseSchema = {
+  type: "object",
+  properties: {
+    ok: { type: "boolean" },
+    action: { type: "string", enum: ["unsubscribe"] },
+    confirmWith: { type: "string", enum: ["POST"] },
+  },
+  required: ["ok", "action", "confirmWith"],
+  additionalProperties: false,
+} as const;
+
 export const unsubscribeParamsSchema = {
   type: "object",
   additionalProperties: false,

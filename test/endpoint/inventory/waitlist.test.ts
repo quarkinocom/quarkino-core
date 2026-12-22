@@ -97,7 +97,7 @@ const join = (
 
 const unsubscribe = (token: string, address = testAddress) =>
   app.inject({
-    method: "GET",
+    method: "POST",
     url: `/inventory/waitlist/unsubscribe/${encodeURIComponent(token)}`,
     remoteAddress: address,
   });
@@ -476,7 +476,7 @@ describe("POST /inventory/waitlist — by the product a page shows (#1278)", () 
   });
 });
 
-describe("GET /inventory/waitlist/unsubscribe/{token} — stop waiting", () => {
+describe("POST /inventory/waitlist/unsubscribe/{token} — stop waiting", () => {
   async function waiting(email = "waiter@example.com") {
     const productUnit = await unit();
     await join({ productUnitId: productUnit.id, email, consent: true });
@@ -565,5 +565,27 @@ describe("GET /inventory/waitlist/unsubscribe/{token} — stop waiting", () => {
       if ((await unsubscribe(`token-${n}`, address)).statusCode === 429) refusedAt = n;
     }
     expect(refusedAt, "20 a minute, so the 21st is the first refusal").toBe(20);
+  });
+});
+
+describe("GET /inventory/waitlist/unsubscribe/{token} — what leaving would do (F-454)", () => {
+  it("🔴 F-454 S1 200 — a link followed by a scanner changes nothing, and answers the same for any token", async () => {
+    const productUnit = await unit();
+    await join({ productUnitId: productUnit.id, email: "scanned@example.com", consent: true });
+    const row = await prisma.stockWaitlistEntry.findFirstOrThrow({
+      where: { email: "scanned@example.com" },
+    });
+    const get = (token: string) =>
+      app.inject({
+        method: "GET",
+        url: `/inventory/waitlist/unsubscribe/${encodeURIComponent(token)}`,
+        remoteAddress: testAddress,
+      });
+    const real = await get(row.unsubscribeToken);
+    const garbage = await get("not-a-token-anybody-issued");
+    expect(real.statusCode).toBe(200);
+    expect(real.json()).toEqual({ ok: true, action: "unsubscribe", confirmWith: "POST" });
+    expect(garbage.json()).toEqual(real.json());
+    await expectPersisted("stockWaitlistEntry", { id: row.id }, { unsubscribedAt: null });
   });
 });

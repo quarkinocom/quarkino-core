@@ -7,6 +7,7 @@ import { storefrontOrganization } from "../../services/organization/storefront-k
 import {
   joinWaitlistBodySchema,
   joinWaitlistResponseSchema,
+  leaveWaitlistPreviewResponseSchema,
   serialParamsSchema,
   serialVerificationResponseSchema,
   unsubscribeParamsSchema,
@@ -133,7 +134,31 @@ export default function serialVerificationRoutes(fastify: FastifyInstance) {
     },
   );
 
+  // The link in the mail. It READS and writes nothing (F-454): a mail scanner or
+  // a link preview follows every link, and a GET that unsubscribed would take
+  // people off a list they never left. The page the link opens calls the POST
+  // below when the person confirms.
   fastify.get<{ Params: { token: string } }>(
+    "/waitlist/unsubscribe/:token",
+    {
+      config: { rateLimit: { max: 20, timeWindow: "1 minute" } },
+      schema: {
+        tags: ["inventory"],
+        summary: "What leaving the waitlist would do",
+        operationId: "previewLeaveWaitlist",
+        description:
+          "Changes nothing. Answers what the same path does when POSTed, and answers the same for " +
+          "a token that was never issued, so it is no way to test tokens.",
+        params: unsubscribeParamsSchema,
+        response: { 200: leaveWaitlistPreviewResponseSchema, 400: errorRef, 429: errorRef },
+      },
+    },
+    async (_request, reply) => {
+      return reply.code(200).send({ ok: true, action: "unsubscribe", confirmWith: "POST" });
+    },
+  );
+
+  fastify.post<{ Params: { token: string } }>(
     "/waitlist/unsubscribe/:token",
     {
       config: { rateLimit: { max: 20, timeWindow: "1 minute" } },
