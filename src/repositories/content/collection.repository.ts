@@ -169,11 +169,32 @@ export function findCollectionItem(
   return prisma.collectionItem.findFirst({ where: { id: itemId, collectionId } });
 }
 
-/** Is this member already in this collection? Asked per typed column. */
+/**
+ * Is this member already in this collection? Asked per typed column; an entry
+ * counts as held when any of its sisters is.
+ */
 export async function collectionHoldsMember(
   collectionId: string,
   member: MemberRef,
 ): Promise<boolean> {
+  // An entry is one PIECE in several languages (F-434): its sisters share a
+  // translation group, and a rail holding the English one already holds the
+  // piece. Without this the Persian sister could be added too, and the rail
+  // showed the piece twice in the reader's language, each member resolving to
+  // the same sister.
+  if ("entryId" in member) {
+    const entry = await prisma.entry.findUnique({
+      where: { id: member.entryId },
+      select: { translationGroupId: true },
+    });
+    if (entry) {
+      const sister = await prisma.collectionItem.findFirst({
+        where: { collectionId, entry: { translationGroupId: entry.translationGroupId } },
+        select: { id: true },
+      });
+      return sister !== null;
+    }
+  }
   const existing = await prisma.collectionItem.findFirst({
     where: { collectionId, ...member },
     select: { id: true },
