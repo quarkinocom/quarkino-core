@@ -57,6 +57,12 @@ interface MirroredIssue {
  * or that no document holds, fails as stale.
  */
 const CARRIED_ELSEWHERE: Readonly<Record<string, { by: string; reason: string }>> = {
+  "T30.230": {
+    by: "T60.9",
+    reason:
+      "the storage locations' endpoints (ADR D-010) continue the per-policy storage backend; " +
+      "the work was tracked on the new tracker's issue #158, which carries their checklist.",
+  },
   "T30.229": {
     by: "T30.47",
     reason:
