@@ -23,8 +23,8 @@ instance's quota from a handful of addresses.
 | Tier | Limit | Keyed by | Endpoints | Why |
 | --- | --- | --- | --- | --- |
 | `public-unauthenticated` | `RATE_LIMIT_MAX` / 1 minute | ip | 110 | No identity to key against, so the address is all there is. 100/minute is today's ceiling, unchanged. |
-| `authenticated-read` | `RATE_LIMIT_MAX` / 1 minute | actor | 331 | Enumeration is the risk and the actor is the right unit for it. Same number as today, keyed per account instead of per address. |
-| `authenticated-write` | `RATE_LIMIT_MAX` / 1 minute | actor | 462 | Deliberately equal to the read tier for now: this milestone changes keys, not numbers. Separate so a future tightening is one line here. |
+| `authenticated-read` | `RATE_LIMIT_MAX` / 1 minute | actor | 329 | Enumeration is the risk and the actor is the right unit for it. Same number as today, keyed per account instead of per address. |
+| `authenticated-write` | `RATE_LIMIT_MAX` / 1 minute | actor | 464 | Deliberately equal to the read tier for now: this milestone changes keys, not numbers. Separate so a future tightening is one line here. |
 | `metered` | 30 / 1 hour | actor | 22 | Each call spends money or a provider quota. Strict by design: the cost of being wrong here is a bill, not a slow page. |
 | `webhook` | `RATE_LIMIT_MAX` / 1 minute | ip | 6 | A provider retries, and dropping a retry loses an event we were paid for. Keyed by address because the signature is not verifiable before the body is parsed. |
 | `service` | 300 / 1 minute | client | 0 | A machine calls faster than a person and is one known party. Keyed by the client its key proved; an operator sets a client's own number. |
@@ -433,6 +433,8 @@ rather than derived, because nothing in a route's shape says it calls Stripe.
 | `GET /admin/cases/documents` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `POST /admin/chat-bots/channels/{channelId}/webhook` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `GET /admin/chat-bots/updates` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
+| `POST /admin/chat-bots/updates/{id}/retry` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
+| `POST /admin/chat-bots/updates/{id}/settle` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `GET /admin/claims/` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `POST /admin/claims/` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `GET /admin/claims/{id}` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
@@ -496,7 +498,6 @@ rather than derived, because nothing in a route's shape says it calls Stripe.
 | `GET /admin/coupons/{id}` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `PATCH /admin/coupons/{id}` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `DELETE /admin/coupons/{id}` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
-| `GET /admin/coupons/rule-types` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `GET /admin/currencies/` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `POST /admin/currencies/` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `GET /admin/currencies/{code}` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
@@ -598,7 +599,6 @@ rather than derived, because nothing in a route's shape says it calls Stripe.
 | `PATCH /admin/features/{key}` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `GET /admin/field-metadata/content/{key}` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `GET /admin/field-metadata/form/{key}` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
-| `GET /admin/field-metadata/option-sources` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `GET /admin/field-metadata/profile` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `GET /admin/field-metadata/setting/{key}` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `GET /admin/field-metadata/spec/{key}` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |

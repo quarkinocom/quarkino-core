@@ -1,6 +1,8 @@
+import { TERM_PATH_PATTERN_KEY } from "../term-path.js";
 import { defineDecorator } from "../../decoration/define.js";
 import { SETTING_INVALIDATE } from "../../settings/setting-invalidation.js";
 import { STOREFRONT_URL_KEY } from "../../settings/storefront-url.js";
+import { ROBOTS_DISALLOW_KEY } from "./robots-keys.js";
 import { requestSitemapRegeneration } from "./shards.js";
 
 /**
@@ -27,7 +29,14 @@ export const sitemapFollowsTheAddress = defineDecorator(SETTING_INVALIDATE, {
   order: 100,
   decorate: (inner) => async (change) => {
     await inner(change);
-    if (change.level === "instance" && change.key === STOREFRONT_URL_KEY) {
+    // …and its disallow list: a disallowed path is left out of every format
+    // (F-417), so changing the list changes the documents.
+    if (
+      change.level === "instance" &&
+      (change.key === STOREFRONT_URL_KEY ||
+        change.key === ROBOTS_DISALLOW_KEY ||
+        change.key === TERM_PATH_PATTERN_KEY)
+    ) {
       requestSitemapRegeneration();
     }
   },

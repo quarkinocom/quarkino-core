@@ -270,44 +270,16 @@ export async function getSitemapShard(
   });
   if (populated) return null;
 
-  const built = await buildSingleShard(format, locale, shardIndex, await addressFor(webUrl));
-  if (!built) return null;
-  await storeShard(format, locale, shardIndex, built.body, built.urlCount);
-  logger.info({ format, locale, shardIndex }, "built a missing sitemap shard on demand");
-  return { ...built, builtAt: new Date() };
-}
-
-/** Assemble, take the one slice that was asked for, and render it. */
-async function buildSingleShard(
-  format: SitemapFormat,
-  locale: string,
-  shardIndex: number,
-  webUrl: string,
-): Promise<{ body: string; urlCount: number } | null> {
-  const assembled = await assembleSitemapUrls();
-
-  if (format === "html") {
-    if (shardIndex !== 0 || locale !== NO_LOCALE) return null;
-    return {
-      body: renderSitemapHtml(webUrl, assembled.urls),
-      urlCount: assembled.urls.length,
-    };
-  }
-
-  if (format === "json") {
-    if (locale !== NO_LOCALE) return null;
-    const page = shardUrls(assembled.urls)[shardIndex];
-    if (!page) return null;
-    return { body: renderSitemapJson(page, assembled.urls.length), urlCount: page.length };
-  }
-
-  const urls = byLocale(assembled.urls).get(locale);
-  if (!urls) return null;
-  const shard = shardUrls(urls)[shardIndex];
-  // An index nobody has: a crawler guessing shard numbers gets a 404, which is
-  // the correct answer and not an error.
-  if (!shard) return null;
-  return { body: renderSitemapXml(webUrl, shard), urlCount: shard.length };
+  // An empty store is a cold instance, and a cold instance gets ALL of it
+  // (F-418). Storing the one shard that was asked for left the store "not
+  // empty", so the index then listed that part alone and the other locales
+  // answered 404 until the debounced job ran.
+  await regenerateSitemap(webUrl);
+  const filled = await prisma.sitemapShard.findUnique({
+    where: { format_locale_shardIndex: { format, locale, shardIndex } },
+  });
+  logger.info({ format, locale, shardIndex }, "built the sitemap on demand: the store was empty");
+  return filled ? { body: filled.body, builtAt: filled.builtAt, urlCount: filled.urlCount } : null;
 }
 
 /**

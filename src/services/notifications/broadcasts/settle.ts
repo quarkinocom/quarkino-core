@@ -6,7 +6,7 @@ import {
   keepBroadcastCounts,
 } from "../../../repositories/notifications/broadcast.repository.js";
 import { findUserById } from "../../../repositories/user/user.repository.js";
-import { BROADCAST_FINISHED_EVENT } from "../events/broadcast.events.js";
+import { BROADCAST_FAILED_EVENT, BROADCAST_FINISHED_EVENT } from "../events/broadcast.events.js";
 import { notify } from "../notify.js";
 
 /**
@@ -61,5 +61,40 @@ export async function settleBroadcast(
   } catch (err) {
     logger.error({ broadcastId, err }, "could not finish a broadcast");
     return false;
+  }
+}
+
+/**
+ * Tell the operator who sent a broadcast that its fan-out gave up (F-539).
+ *
+ * The broadcast is `FAILED` by then, and nobody is watching a worker's log. Keyed
+ * by the broadcast, so a job that fails twice tells once. Never throws.
+ */
+export async function notifyBroadcastFailed(broadcastId: string): Promise<void> {
+  try {
+    const broadcast = await findBroadcast(broadcastId);
+    if (!broadcast) return;
+    const operatorId = broadcast.sentById ?? broadcast.createdById;
+    const operator = operatorId ? await findUserById(operatorId) : null;
+    if (!operator?.email) return;
+    const counts = await countBroadcastDeliveries(broadcastId);
+    await notify(
+      BROADCAST_FAILED_EVENT,
+      {
+        title: broadcast.title,
+        total: String(counts.total),
+        sent: String(counts.sent),
+        failed: String(counts.failed),
+        skipped: String(counts.skipped),
+        broadcastId,
+      },
+      {
+        admin: operator.email,
+        dedupeKey: `broadcast-failed:${broadcastId}`,
+        origin: { type: "broadcast", id: broadcastId },
+      },
+    );
+  } catch (err) {
+    logger.error({ broadcastId, err }, "could not tell the sender that a broadcast failed");
   }
 }

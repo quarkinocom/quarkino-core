@@ -3,7 +3,6 @@ export const enMedia: Readonly<Record<string, string>> = {
   "media.file_is_not_a_valid_svg": "File is not a valid SVG.",
   "media.svg_with_a_doctype_or_entity": "SVG with a DOCTYPE or ENTITY declaration is not allowed.",
   "media.asset_not_found": "Asset not found.",
-  "media.this_media_is_in_use_by": "This media is in use by content and cannot be deleted.",
   "media.could_not_read_image_dimensions": "Could not read image dimensions.",
   "media.file_required": "A file is required.",
   "media.media_not_found": "Media not found.",

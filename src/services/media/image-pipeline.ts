@@ -102,6 +102,8 @@ export async function processImage(
      * variant keys stay derived from the checksum the row already carries.
      */
     stored?: { storageKey: string; checksum: string };
+    /** Whose cuts these are (F-413): the organisation and the policy that made them. */
+    scope?: { organizationId: string; policyId: string | null };
   },
   storage: MediaStorage,
 ): Promise<ProcessedImage> {
@@ -173,6 +175,7 @@ export async function processImage(
         { width: meta.width, height: meta.height },
         spec,
         input.focal,
+        input.scope,
       );
       variants[name] = variant;
       written.push(variant.key);
@@ -285,6 +288,7 @@ async function renderVariant(
   original: { width: number; height: number },
   spec: RenditionSpec,
   focal: FocalPoint | undefined,
+  scope?: { organizationId: string; policyId: string | null },
 ): Promise<ImageVariant> {
   const width = Math.min(spec.width ?? original.width, original.width);
 
@@ -345,7 +349,7 @@ async function renderVariant(
     throw new UnsupportedMediaError({ messageKey: "media.image_undecodable" });
   }
 
-  const key = variantKey(checksum, name, EXTENSION[format]);
+  const key = variantKey(checksum, name, EXTENSION[format], scope);
   const url = storage.publicUrl(
     await storage.put({ body: data, contentType: `image/${format}`, key }),
   );

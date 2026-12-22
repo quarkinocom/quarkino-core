@@ -6304,12 +6304,16 @@
                     "type": "string"
                   },
                   "class": {
-                    "description": "`service`: about the service a person already uses; no consent is asked. `marketing`: reaches only a person whose marketing consent is recorded, and carries the link that withdraws it. There is no default: the operator chooses.",
+                    "description": "`service`: about the service a person already uses; no consent is asked. `marketing`: reaches only a person whose marketing consent is recorded, and carries the link that withdraws it. The default. `service` is accepted only with `confirmService: true` (422 otherwise) and answers to nothing but the rules of a transactional message: it asks no consent and carries no way out, so it is never an advertisement.",
                     "enum": [
                       "service",
                       "marketing"
                     ],
                     "type": "string"
+                  },
+                  "confirmService": {
+                    "description": "The operator's answer to \"does this message sell anything?\": `true` says it does not, and is required whenever `class` is `service`. Not stored.",
+                    "type": "boolean"
                   },
                   "content": {
                     "additionalProperties": {
@@ -6395,7 +6399,6 @@
                   "title",
                   "channelId",
                   "audience",
-                  "class",
                   "content"
                 ],
                 "type": "object"
@@ -7177,12 +7180,16 @@
                     "type": "string"
                   },
                   "class": {
-                    "description": "`service`: about the service a person already uses; no consent is asked. `marketing`: reaches only a person whose marketing consent is recorded, and carries the link that withdraws it. There is no default: the operator chooses.",
+                    "description": "`service`: about the service a person already uses; no consent is asked. `marketing`: reaches only a person whose marketing consent is recorded, and carries the link that withdraws it. The default. `service` is accepted only with `confirmService: true` (422 otherwise) and answers to nothing but the rules of a transactional message: it asks no consent and carries no way out, so it is never an advertisement.",
                     "enum": [
                       "service",
                       "marketing"
                     ],
                     "type": "string"
+                  },
+                  "confirmService": {
+                    "description": "The operator's answer to \"does this message sell anything?\": `true` says it does not, and is required whenever `class` is `service`. Not stored.",
+                    "type": "boolean"
                   },
                   "content": {
                     "additionalProperties": {
@@ -11540,7 +11547,7 @@
           "admin-cases"
         ],
         "x-authorization": "permission",
-        "x-permission": "cases.process",
+        "x-permission": "cases.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
     },
@@ -11976,6 +11983,16 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           }
         },
         "security": [
@@ -12081,7 +12098,7 @@
             }
           },
           {
-            "description": "`KEPT`: nothing could be done with it, such as a payment notice that names no open transaction. `FAILED`: its handler failed on every try.",
+            "description": "`KEPT`: nothing could be done with it, such as a payment notice that names no open transaction. `FAILED`: its handler failed on every try. `UNHANDLED`: no handler is composed for the messenger, so nobody received it. `SETTLED`: an operator looked at a failed or kept one and closed it.",
             "in": "query",
             "name": "status",
             "required": false,
@@ -12295,6 +12312,446 @@
         "x-authorization": "permission",
         "x-permission": "notifications.list",
         "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      }
+    },
+    "/admin/chat-bots/updates/{id}/retry": {
+      "post": {
+        "description": "A `FAILED` or `KEPT` update goes back to `PENDING` with no attempts, and its chat's turn is asked for: it is handled again, in the chat's order. 409 for any other status (so asked twice, it is queued once). Audited.",
+        "operationId": "retryChatBotUpdate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "update": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "attempts": {
+                          "type": "integer"
+                        },
+                        "channelId": {
+                          "type": "string"
+                        },
+                        "detail": {
+                          "additionalProperties": false,
+                          "description": "Of a kept payment notice: what it says was paid, and its references.",
+                          "properties": {
+                            "amountMinor": {
+                              "maximum": 2147483647,
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "chargeId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "currencyCode": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "providerChargeId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "reference": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
+                        "handledAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "description": "Why it failed or was kept, in the module's words.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "receivedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "status": {
+                          "enum": [
+                            "PENDING",
+                            "HANDLED",
+                            "FAILED",
+                            "KEPT"
+                          ],
+                          "type": "string"
+                        },
+                        "updateId": {
+                          "description": "The messenger's own id for it.",
+                          "type": "string"
+                        },
+                        "userId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "channelId",
+                        "updateId",
+                        "kind",
+                        "status",
+                        "attempts",
+                        "reason",
+                        "detail",
+                        "userId",
+                        "receivedAt",
+                        "handledAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "update"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Give a failed or kept update another go",
+        "tags": [
+          "admin-chat-bots"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "notifications.edit",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
+    "/admin/chat-bots/updates/{id}/settle": {
+      "post": {
+        "description": "A `FAILED` or `KEPT` update becomes `SETTLED`, so the next operator does not look at it again. The row stays for thirty days like any other. 409 for any other status. Audited.",
+        "operationId": "settleChatBotUpdate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "update": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "attempts": {
+                          "type": "integer"
+                        },
+                        "channelId": {
+                          "type": "string"
+                        },
+                        "detail": {
+                          "additionalProperties": false,
+                          "description": "Of a kept payment notice: what it says was paid, and its references.",
+                          "properties": {
+                            "amountMinor": {
+                              "maximum": 2147483647,
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "chargeId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "currencyCode": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "providerChargeId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "reference": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
+                        "handledAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "description": "Why it failed or was kept, in the module's words.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "receivedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "status": {
+                          "enum": [
+                            "PENDING",
+                            "HANDLED",
+                            "FAILED",
+                            "KEPT"
+                          ],
+                          "type": "string"
+                        },
+                        "updateId": {
+                          "description": "The messenger's own id for it.",
+                          "type": "string"
+                        },
+                        "userId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "channelId",
+                        "updateId",
+                        "kind",
+                        "status",
+                        "attempts",
+                        "reason",
+                        "detail",
+                        "userId",
+                        "receivedAt",
+                        "handledAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "update"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Close a failed or kept update as looked at",
+        "tags": [
+          "admin-chat-bots"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "notifications.edit",
+        "x-rate-limit-tier": "authenticated-write",
         "x-stability": "experimental"
       }
     },
@@ -35502,6 +35959,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -69449,6 +69916,9 @@
             },
             "description": "An SVG document."
           },
+          "304": {
+            "description": "Default Response"
+          },
           "400": {
             "content": {
               "application/json": {
@@ -77121,7 +77591,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Delete a channel (blocked while it is the default)",
+        "summary": "Delete a channel (blocked while it is the only route of an event)",
         "tags": [
           "admin-notifications"
         ],
@@ -78331,6 +78801,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -80019,6 +80499,16 @@
             },
             "description": "Standard error envelope returned by every failing request."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           }
@@ -80265,6 +80755,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -80524,6 +81024,16 @@
             },
             "description": "Standard error envelope returned by every failing request."
           },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           }
@@ -80761,6 +81271,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -82308,6 +82828,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
             "content": {
               "application/json": {
                 "schema": {
@@ -123292,7 +123822,7 @@
             }
           },
           {
-            "description": "Only rows belonging to this actor — ownership, which on some resources is a different person from whoever created the row. Same scope and capability rules as `createdBy`.",
+            "description": "Only leads sent by this account (the user id the form was submitted under; a guest's lead belongs to nobody). Open to whoever may list leads, whoever the sender is: it narrows what the caller may already see and never widens it. It is not a colleague's workload: leads have no assignee.",
             "in": "query",
             "name": "ownerId",
             "required": false,
@@ -133010,6 +133540,12 @@
                             ]
                           },
                           "reporterId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "resolvedAt": {
                             "type": [
                               "string",
                               "null"
@@ -152213,12 +152749,6 @@
                         "key": {
                           "type": "string"
                         },
-                        "purpose": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
                         "title": {
                           "type": "string"
                         }
@@ -152237,7 +152767,20 @@
                               "id": {
                                 "type": "string"
                               },
+                              "image": {
+                                "oneOf": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/Asset"
+                                  }
+                                ]
+                              },
                               "locale": {
+                                "type": "string"
+                              },
+                              "path": {
                                 "type": "string"
                               },
                               "slug": {
@@ -152245,13 +152788,19 @@
                               },
                               "title": {
                                 "type": "string"
+                              },
+                              "typeKey": {
+                                "type": "string"
                               }
                             },
                             "required": [
                               "id",
                               "title",
                               "slug",
-                              "locale"
+                              "locale",
+                              "typeKey",
+                              "path",
+                              "image"
                             ],
                             "type": "object"
                           },
@@ -157706,10 +158255,7 @@
                 "schema": {
                   "properties": {
                     "id": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
+                      "type": "string"
                     },
                     "message": {
                       "type": "string"
@@ -178590,6 +179136,9 @@
             },
             "description": "The asset's bytes, under its own type."
           },
+          "304": {
+            "description": "Default Response"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -178664,6 +179213,9 @@
               }
             },
             "description": "The asset's bytes, under its own type."
+          },
+          "304": {
+            "description": "Default Response"
           },
           "404": {
             "content": {
@@ -184185,6 +184737,7 @@
     "broadcast.not_found",
     "broadcast.queue_unavailable",
     "broadcast.schedule_invalid",
+    "broadcast.service_needs_confirmation",
     "broadcast.subject_required",
     "broadcast.text_required",
     "campaign.exists",
@@ -184227,6 +184780,9 @@
     "case.this_content_type_is_not_a",
     "chat_bots.bots_are_the_instances",
     "chat_bots.invoice.refund_unsupported",
+    "chat_bots.update.not_found",
+    "chat_bots.update.not_retryable",
+    "chat_bots.update.not_settleable",
     "chat_bots.webhook.busy",
     "chat_bots.webhook.not_configured",
     "chat_bots.webhook.refused",
@@ -184784,7 +185340,6 @@
     "media.poster_visibility",
     "media.svg_too_large",
     "media.svg_with_a_doctype_or_entity",
-    "media.this_media_is_in_use_by",
     "media.unsupported_image_type",
     "media.unsupported_video_type",
     "media.video_too_large",
@@ -184854,6 +185409,8 @@
     "notification.delivery_not_found",
     "notification.destination_match_invalid",
     "notification.event_channel_unsupported",
+    "notification.event_last_route_cannot_switch_off",
+    "notification.event_mandatory_cannot_switch_off",
     "notification.inbox_group_invalid",
     "notification.inbox_item_not_found",
     "notification.no_route_for_audience",
@@ -184863,6 +185420,7 @@
     "notification.pattern_args_undeclared",
     "notification.pattern_audience_not_of_event",
     "notification.pattern_event_has_no_sms",
+    "notification.pattern_last_of_pattern_event",
     "notification.pattern_locale_not_enabled",
     "notification.pattern_not_supported_for_kind",
     "notification.pattern_params_mismatch",
@@ -184875,6 +185433,8 @@
     "notification.push_subscription_not_found",
     "notification.push_subscription_not_yours",
     "notification.reminder_not_found",
+    "notification.route_changed_concurrently",
+    "notification.route_order_duplicate_step",
     "notification.route_order_must_list_every_step",
     "notification.route_primary_not_removable",
     "notification.route_step_already_present",
@@ -184885,11 +185445,14 @@
     "notification.smtp_password_empty",
     "notification.smtp_starttls_required",
     "notification.smtp_user_empty",
+    "notification.template_audience_not_of_event",
+    "notification.template_needs_unsubscribe",
     "notification.template_undeclared_vars",
     "notification.test_no_chat_identity",
     "notification.test_send_email_unverified",
     "notification.test_send_no_push_device",
     "notification.test_send_phone_unverified",
+    "notification.test_template_refused",
     "notification.the_acting_admin_has_no_email",
     "notification.the_chosen_channel_does_not_exist",
     "numbering.period_closed",
@@ -185082,6 +185645,7 @@
     "realtime.unknown_kind",
     "realtime.websocket_expected",
     "redirect.not_found",
+    "redirect.path_taken_by_rule",
     "redirect.pattern_self_match",
     "redirect.source_exists",
     "redirect.would_loop",
@@ -185193,6 +185757,9 @@
     "settings.locales_unknown",
     "settings.only_the_instance_may_define_settings",
     "settings.setting_not_found",
+    "settings.term_path_needs_slug",
+    "settings.term_path_not_a_pattern",
+    "settings.term_path_unknown_placeholder",
     "settings.there_is_no_override_at_the_instance",
     "settings.this_organization_has_no_override",
     "settings.this_setting_belongs_to_the_instance",

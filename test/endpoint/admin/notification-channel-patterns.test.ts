@@ -287,6 +287,18 @@ describe("DELETE /admin/notifications/channels/{id}/patterns/{patternId} — unb
     const other = await gateway("SMS_IPPANEL", "other");
     gatewayKnows();
     const { pattern } = (await bind(admin.cookie, channel.id)).json();
+    // The event is sent as a pattern, so the LAST binding is not removable
+    // (F-537): another channel holds a second one.
+    await prisma.notificationChannelPattern.create({
+      data: {
+        channelId: other.id,
+        eventKey: EVENT,
+        audience: "USER",
+        locale: "en",
+        patternRef: "other-code",
+        params: [],
+      },
+    });
     const remove = (channelId: string) =>
       app.inject({
         method: "DELETE",
@@ -296,11 +308,11 @@ describe("DELETE /admin/notifications/channels/{id}/patterns/{patternId} — unb
 
     // An id is not a way into another channel's configuration.
     expect((await remove(other.id)).statusCode).toBe(404);
-    expect(await prisma.notificationChannelPattern.count()).toBe(1);
+    expect(await prisma.notificationChannelPattern.count()).toBe(2);
 
     expect((await remove(channel.id)).statusCode).toBe(204);
     expect((await remove(channel.id)).statusCode).toBe(404);
-    expect(await prisma.notificationChannelPattern.count()).toBe(0);
+    expect(await prisma.notificationChannelPattern.count()).toBe(1);
   });
 
   it("S3 401 / 403", async () => {
@@ -350,10 +362,11 @@ describe("PATCH /admin/notifications/events/{key} — the form an event's text t
 
   it("still takes `isEnabled` alone, and refuses an empty body and an unknown form", async () => {
     const admin = await operator();
-    expect((await patch(admin.cookie, EVENT, { isEnabled: false })).json()).toMatchObject({
-      isEnabled: false,
-      smsForm: "pattern",
-    });
+    // An event of a group nobody may switch off is refused (F-552), so this
+    // one is an ordinary event.
+    expect(
+      (await patch(admin.cookie, "account.welcome", { isEnabled: false })).json(),
+    ).toMatchObject({ isEnabled: false, smsForm: "either" });
     expect((await patch(admin.cookie, EVENT, {})).statusCode).toBe(400);
     expect((await patch(admin.cookie, EVENT, { smsForm: "voice" })).statusCode).toBe(400);
   });

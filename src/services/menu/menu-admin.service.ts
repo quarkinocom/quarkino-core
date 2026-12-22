@@ -66,8 +66,10 @@ export async function updateMenuForAdmin(id: string, data: MenuScalarData): Prom
   return toMenuSummary(menu);
 }
 
-export async function deleteMenuForAdmin(id: string): Promise<void> {
+/** Returns the name and slug it had, for the audit row (F-621). */
+export async function deleteMenuForAdmin(id: string): Promise<{ slug: string; name: string }> {
   const menu = await loadMenu(id);
   await deleteMenu(id);
   await bustMenu(menu.slug);
+  return { slug: menu.slug, name: menu.name };
 }

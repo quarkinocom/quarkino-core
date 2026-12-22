@@ -56,21 +56,50 @@ export interface RegenerationCounts {
 /** How many assets one job pass pulls at a time. A library is not a page. */
 const BATCH_SIZE = 50;
 
-/** Does this asset already carry exactly the variants the policy declares? */
+/** Whose cuts an asset's renditions are (F-413). */
+function scopeOf(asset: Asset): { organizationId: string; policyId: string | null } {
+  return { organizationId: asset.organizationId, policyId: asset.uploadPolicyId };
+}
+
+/**
+ * Does this asset already carry exactly the variants the policy declares?
+ *
+ * The names AND the sizes (F-428). Comparing names alone said "already right"
+ * to a policy whose `thumb` had changed from 200 to 400 pixels, and nothing
+ * was rebuilt. A stored cut's width is what the pipeline wrote:
+ * `min(declared width, the original's width)`; a cropping rendition's height
+ * likewise. `original` is the asset's own size, absent when the row never
+ * recorded one (then a cut can only be called wrong when it is larger than
+ * the declaration allows).
+ */
 export function variantsMatch(
   variants: Record<string, unknown>,
   declared: Record<string, unknown>,
+  original?: { width: number | null; height: number | null },
 ): boolean {
   const have = Object.keys(variants).sort();
   const want = Object.keys(declared).sort();
   if (have.length !== want.length || !have.every((name, index) => name === want[index])) {
     return false;
   }
-  // A rendition kept under its name but encoded otherwise (#145) is not the one declared.
   return want.every((name) => {
+    // A rendition kept under its name but encoded otherwise (#145) is not the one declared.
     const made = (variants[name] as { format?: string } | undefined)?.format ?? "webp";
     const asked = (declared[name] as { format?: string } | undefined)?.format ?? "webp";
-    return made === asked;
+    if (made !== asked) return false;
+    // F-428: nor is one cut to another size.
+    const cut = variants[name] as { width?: unknown; height?: unknown } | null;
+    const spec = declared[name] as { width?: number; height?: number } | null;
+    if (!cut || !spec) return true;
+    if (typeof spec.width === "number" && typeof cut.width === "number") {
+      const expected = original?.width ? Math.min(spec.width, original.width) : null;
+      if (expected !== null ? cut.width !== expected : cut.width > spec.width) return false;
+    }
+    if (typeof spec.height === "number" && typeof cut.height === "number") {
+      const expected = original?.height ? Math.min(spec.height, original.height) : null;
+      if (expected !== null ? cut.height !== expected : cut.height > spec.height) return false;
+    }
+    return true;
   });
 }
 
@@ -107,6 +136,7 @@ export async function rebuildRenditions(
       contentType: asset.mimeType,
       renditions,
       stored: { storageKey: asset.storageKey, checksum: asset.checksum },
+      scope: scopeOf(asset),
       ...(focal ? { focal } : {}),
     },
     storage,
@@ -146,7 +176,12 @@ export async function regeneratePolicyRenditions(
 
     for (const asset of batch) {
       const existing = (asset.variants ?? {}) as unknown as Record<string, ImageVariant>;
-      if (variantsMatch(existing, policy.renditionSet)) {
+      if (
+        variantsMatch(existing, policy.renditionSet, {
+          width: asset.width,
+          height: asset.height,
+        })
+      ) {
         counts.skipped += 1;
         continue;
       }
@@ -168,6 +203,7 @@ export async function regeneratePolicyRenditions(
             // re-hash and a full upload per asset for an object it does not
             // change.
             stored: { storageKey: asset.storageKey, checksum: asset.checksum },
+            scope: scopeOf(asset),
             // The asset's OWN hotspot (M60 T60.8). A regeneration that dropped
             // it would re-derive every cropping rendition anchored at the
             // centre — silently undoing an editor's decision on a pass whose

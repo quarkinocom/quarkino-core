@@ -118,6 +118,8 @@ export const EXPERIMENTAL_ENDPOINTS: Readonly<Record<string, string>> = {
     "no carrier is wired to it yet; the first real provider decides its payload",
   "GET /admin/chat-bots/updates": CHAT_BOTS,
   "POST /admin/chat-bots/channels/{channelId}/webhook": CHAT_BOTS,
+  "POST /admin/chat-bots/updates/{id}/retry": CHAT_BOTS,
+  "POST /admin/chat-bots/updates/{id}/settle": CHAT_BOTS,
   "POST /webhooks/chat/{channelId}": CHAT_BOTS,
   "POST /webhooks/chat/{channelId}/{proof}": CHAT_BOTS,
   "POST /auth/handoff": IDENTITY,

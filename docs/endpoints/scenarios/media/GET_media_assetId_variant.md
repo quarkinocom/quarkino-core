@@ -60,15 +60,15 @@ scenario now carries an ABSOLUTE assertion as well (a PNG is `image/png`, a PDF 
 `round-trip`, `conflict`, `unauth`/`forbidden`/`ownership`, `list`, `feature-gate`, `locale`,
 `ratelimit` — same reasons as the un-variant route one file over.
 
-| #   | Given / When                                                  | Then                                                                                   | Class    |
-| --- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------- | -------- |
-| S1  | `thumb` and `full` of one image                               | 200 each, `image/webp`, the immutable cache, and not the same bytes as each other      | happy    |
-| S2  | 🔴 `ghost`, `webp2`, `ORIGINAL`, `thumbnail`                  | 404 each, and the body is NOT the original's bytes — no quiet fall back                | notfound |
-| S3  | 🔴 `original`, against the un-variant route and against a PDF | the raw file, the asset's own content type, and the same answer from both URLs         | happy    |
-| S4  | 🔴 `..`, `../original`, an encoded traversal                  | refused, and never the immutable cache — the name is a map key, not a path             | notfound |
-| S5  | a RAW document asked for `thumb`                              | 404 (its variant map is empty), while the same asset without a variant still streams   | notfound |
-| S6  | an unknown asset id with a REAL variant name                  | 404 — the asset is resolved first, so a valid rendition name buys nothing              | notfound |
-| S7  | 🔴 every rendition of an asset marked INFECTED                | 404 for all of them and for the original — the verdict is on the ASSET, not per object | notfound |
+| #   | Given / When                                                  | Then                                                                                                                                           | Class    |
+| --- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| S1  | `thumb` and `full` of one image                               | 200 each, `image/webp`, `max-age=0, must-revalidate` with an ETag (a variant is rebuilt in place, F-410), and not the same bytes as each other | happy    |
+| S2  | 🔴 `ghost`, `webp2`, `ORIGINAL`, `thumbnail`                  | 404 each, and the body is NOT the original's bytes — no quiet fall back                                                                        | notfound |
+| S3  | 🔴 `original`, against the un-variant route and against a PDF | the raw file, the asset's own content type, and the same answer from both URLs                                                                 | happy    |
+| S4  | 🔴 `..`, `../original`, an encoded traversal                  | refused, and never the immutable cache — the name is a map key, not a path                                                                     | notfound |
+| S5  | a RAW document asked for `thumb`                              | 404 (its variant map is empty), while the same asset without a variant still streams                                                           | notfound |
+| S6  | an unknown asset id with a REAL variant name                  | 404 — the asset is resolved first, so a valid rendition name buys nothing                                                                      | notfound |
+| S7  | 🔴 every rendition of an asset marked INFECTED                | 404 for all of them and for the original — the verdict is on the ASSET, not per object                                                         | notfound |
 
 ## Sabotage
 

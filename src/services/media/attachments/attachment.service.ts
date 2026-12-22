@@ -185,14 +185,22 @@ export async function usagesOf(assetId: string): Promise<AssetUsage[]> {
     listAttachmentsForAsset(assetId),
     assetRelationUsages(assetId),
   ]);
+  const attached = attachments.map((row) => ({
+    ownerType: row.ownerType,
+    ownerId: row.ownerId,
+    group: row.group,
+    sortOrder: row.sortOrder,
+  }));
+  // An entry that holds the asset as an attachment usually names it in its
+  // text as well: that is one place, not two (F-407).
+  const attachedEntries = new Set(
+    attached.filter((u) => u.ownerType === "entry").map((u) => u.ownerId),
+  );
   return [
-    ...attachments.map((row) => ({
-      ownerType: row.ownerType,
-      ownerId: row.ownerId,
-      group: row.group,
-      sortOrder: row.sortOrder,
-    })),
-    ...relations,
+    ...attached,
+    ...relations.filter(
+      (u) => !(u.ownerType === "entry" && u.group === "body" && attachedEntries.has(u.ownerId)),
+    ),
   ];
 }
 

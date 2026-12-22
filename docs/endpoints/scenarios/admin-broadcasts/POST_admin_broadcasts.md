@@ -7,7 +7,7 @@ test: test/endpoint/admin/broadcasts.test.ts
 dependsOn: []
 settings: []
 i18n: n/a
-notes: "A draft reaches nobody. `class` has no default; the audience is a key a composed module declares, checked here and again at the send."
+notes: "A draft reaches nobody. `class` defaults to `marketing`, and `service` needs `confirmService: true`; the audience is a key a composed module declares, checked here and again at the send."
 ---
 
 # POST /admin/broadcasts/ — scenarios
@@ -18,12 +18,14 @@ notes: "A draft reaches nobody. `class` has no default; the audience is a key a 
 
 A draft broadcast (M81 T81.17): what is said, to which audience, through which channel, as which class.
 
-## `class` has no default, and that is the request's one rule
+## `class` defaults to marketing, and `service` is confirmed (F-540)
 
 Whether an announcement is a service message or marketing is the operator's legal question
 (Q81.4), not the engine's: `marketing` asks each person's consent and carries the way out,
 `service` asks nothing. A default would answer it for somebody who never read the question, in one
-direction or the other, so the schema requires the field and offers two values.
+direction or the other. So the safe answer is the default: `marketing` (consent asked, the way out
+carried). `service` asks nothing, so it is taken only with `confirmService: true`, else 422
+`broadcast.service_needs_confirmation`, and it respects only the transactional rules.
 
 ## What is checked, and against what
 
@@ -54,7 +56,7 @@ Every one of these is checked AGAIN at the send, because the instance changes be
 | --- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------- |
 | S1  | a draft of class `marketing`                                                                        | 201; `status: DRAFT`; the row holds the class, the channel, the audience's key and parameters, and who made it | happy      |
 | S2  | the same request                                                                                    | no delivery is written, nothing is enqueued, and `broadcast.created` is audited once                           | round-trip |
-| S3  | no `class`; `class: transactional`                                                                  | 400 `REQUEST_VALIDATION` naming `class`; nothing written                                                       | validation |
+| S3  | no `class` (marketing); `class: service` without `confirmService`; `class: transactional`           | 201 as marketing; 422 `broadcast.service_needs_confirmation`; 400 naming `class`; nothing written on a refusal | validation |
 | S4  | 🔒 an audience key no composed module declares                                                      | 422 `broadcast.audience_unknown` on `audience.key`; nothing written                                            | validation |
 | S5  | parameters the audience refuses                                                                     | 422 `broadcast.audience_params_invalid` on `audience.params.list`                                              | validation |
 | S6  | a channel nobody has; one switched off                                                              | 422 `broadcast.channel_unusable` on `channelId`                                                                | validation |

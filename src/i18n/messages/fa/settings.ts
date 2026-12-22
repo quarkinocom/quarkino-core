@@ -5,6 +5,11 @@ export const faSettings: Readonly<Record<string, string>> = {
     "یک تنظیم در همان گروهی می‌ماند که ساخته شده: گروه تعیین می‌کند چه کسی می‌تواند آن را بنویسد. به‌جای آن، تنظیم تازه‌ای در گروه دیگر بسازید.",
   "settings.locales_not_a_list":
     'زبان‌های فعال باید فهرستی JSON از کدهای زبان باشند، برای نمونه ["en", "fa"].',
+  "settings.term_path_not_a_pattern":
+    "مسیر صفحه‌ی واژه باید با / شروع شود و فاصله، ? یا # نداشته باشد.",
+  "settings.term_path_needs_slug": "مسیر صفحه‌ی واژه باید جانشین slug را داشته باشد.",
+  "settings.term_path_unknown_placeholder":
+    "مسیر صفحه‌ی واژه فقط می‌تواند از جانشین‌های key و slug استفاده کند.",
   "settings.locales_empty": "دست‌کم یک زبان باید فعال بماند.",
   "settings.locales_unknown": "این‌ها زبان‌هایی نیستند که سامانه بشناسد: {codes}.",
   "settings.locales_missing_default":

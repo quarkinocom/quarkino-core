@@ -15,6 +15,11 @@ import {
   type MemberVisibility,
   type VisibleMemberRow,
 } from "../../repositories/content/collection-read.repository.js";
+import { findAssetsByIdsForOrg } from "../../repositories/media/asset.repository.js";
+import { withPosters } from "../media/posters.js";
+import { toAssetDto, type AssetDto } from "../../models/media/media-view.js";
+import { declaredCanonicalPathOf } from "../seo/canonical-url.js";
+import { validateSeo } from "./seo/seo-validation.js";
 import type { CollectionMemberType } from "../../models/content/collection.schemas.js";
 
 /**
@@ -92,15 +97,29 @@ export interface PublicCollectionItem {
   /** Place in the visible order, 1-based and contiguous across pages. */
   ordinal: number;
   memberType: CollectionMemberType;
-  entry?: { id: string; title: string; slug: string; locale: string };
+  entry?: {
+    id: string;
+    title: string;
+    slug: string;
+    locale: string;
+    /** The content type's key, so a client can ask for the entry or route by type (F-432). */
+    typeKey: string;
+    /** Where the entry lives on the site: its declared canonical path, else `/{slug}`. */
+    path: string;
+    /** The entry's own picture (its social image), or null when it has none. */
+    image: AssetDto | null;
+  };
   term?: { id: string; name: string; slug: string; taxonomyKey: string };
   user?: ActorRef;
 }
 
+/**
+ * `purpose` is the editor's note and is NOT here (F-433): it is written for the
+ * people who curate the shelf and was published to everybody.
+ */
 export interface PublicCollection {
   key: string;
   title: string;
-  purpose: string | null;
 }
 
 export interface PublicCollectionRead {
@@ -159,6 +178,7 @@ export function visitorVisibility(collection: { organizationId: string }): Membe
 async function hydrate(
   rows: readonly VisibleMemberRow[],
   organizationId: string,
+  baseUrl: string,
 ): Promise<PublicCollectionItem[]> {
   const entryIds = rows.map((r) => r.entryId).filter((id): id is string => id !== null);
   const termIds = rows.map((r) => r.termId).filter((id): id is string => id !== null);
@@ -175,7 +195,14 @@ async function hydrate(
           // "the ids are safe because of where they came from" is an argument
           // that survives exactly until somebody changes where they come from.
           where: { id: { in: entryIds }, ...whereForOrg("own_org", organizationId) },
-          select: { id: true, title: true, slug: true, locale: true },
+          select: {
+            id: true,
+            title: true,
+            slug: true,
+            locale: true,
+            seo: true,
+            contentType: { select: { key: true } },
+          },
         }),
     termIds.length === 0
       ? []
@@ -186,7 +213,36 @@ async function hydrate(
     userIds.length === 0 ? new Map<string, ActorRef>() : resolvePublicActors(userIds),
   ]);
 
-  const entryById = new Map(entries.map((e) => [e.id, e]));
+  const imageIds = [
+    ...new Set(
+      entries
+        .map((e) => validateSeo(e.seo).value?.ogImage)
+        .filter((id): id is string => typeof id === "string" && id !== ""),
+    ),
+  ];
+  const images = new Map(
+    (await withPosters(await findAssetsByIdsForOrg(imageIds, organizationId))).map((asset) => [
+      asset.id,
+      toAssetDto(asset, baseUrl),
+    ]),
+  );
+  const entryById = new Map(
+    entries.map((e) => {
+      const imageId = validateSeo(e.seo).value?.ogImage;
+      return [
+        e.id,
+        {
+          id: e.id,
+          title: e.title,
+          slug: e.slug,
+          locale: e.locale,
+          typeKey: e.contentType.key,
+          path: declaredCanonicalPathOf(e),
+          image: (imageId ? images.get(imageId) : undefined) ?? null,
+        },
+      ] as const;
+    }),
+  );
   const termById = new Map(terms.map((t) => [t.id, t]));
 
   const items: PublicCollectionItem[] = [];
@@ -236,6 +292,8 @@ export async function readPublicCollection(
    * a shop reads its own rail by it; with no storefront, the root's, as before.
    */
   storefront: string | null = null,
+  /** The origin asset URLs are made absolute against (F-432). */
+  baseUrl = "",
 ): Promise<PublicCollectionRead> {
   const collection = await findCollectionByKey(key, {
     organizationId: storefront ?? ROOT_ORGANIZATION_ID,
@@ -250,7 +308,7 @@ export async function readPublicCollection(
 
   return {
     collection: toPublicCollection(collection),
-    items: await hydrate(rows, collection.organizationId),
+    items: await hydrate(rows, collection.organizationId, baseUrl),
     total,
   };
 }
@@ -259,5 +317,5 @@ function toPublicCollection(collection: CollectionWithCount): PublicCollection {
   // `itemCount` is NOT carried over from the admin shape: it counts every
   // member, which is precisely the number this surface must not disclose. The
   // caller's count is the `total` beside the page, over the visible set.
-  return { key: collection.key, title: collection.title, purpose: collection.purpose };
+  return { key: collection.key, title: collection.title };
 }

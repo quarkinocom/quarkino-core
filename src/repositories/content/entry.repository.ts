@@ -807,7 +807,7 @@ export async function findEntriesByIds(ids: string[]): Promise<EntryWithComposit
  * saying the same thing.
  */
 export async function softDeleteEntry(id: string) {
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     // Read inside the transaction, and BEFORE the write. `deletedAt` is tracked
     // with its values (#756), and deleting a content entry left no change
     // record at all — so "who took this page down, and when" had no answer.
@@ -825,6 +825,9 @@ export async function softDeleteEntry(id: string) {
     }
     return result;
   });
+  // A trashed page leaves the sitemap (F-417).
+  if (result.count > 0) requestSitemapRegeneration();
+  return result;
 }
 
 /**
@@ -974,13 +977,21 @@ function writeEntryTracked(
     before: { publishedAt: Date | null } | null,
   ) => Promise<void>,
 ): Promise<EntryWithComposition> {
-  return prisma.$transaction(async (tx) => {
-    const before = await tx.entry.findUnique({ where: { id } });
-    const after = await tx.entry.update({ where: { id }, data, include: entryDetailInclude });
-    await captureChange(tx, "entry", { before, after });
-    if (alsoInTransaction) await alsoInTransaction(tx, after, before);
-    return after;
-  });
+  return prisma
+    .$transaction(async (tx) => {
+      const before = await tx.entry.findUnique({ where: { id } });
+      const after = await tx.entry.update({ where: { id }, data, include: entryDetailInclude });
+      await captureChange(tx, "entry", { before, after });
+      if (alsoInTransaction) await alsoInTransaction(tx, after, before);
+      return after;
+    })
+    .then((after) => {
+      // Publishing and unpublishing change what the sitemap lists (F-417).
+      // After the commit, debounced, never awaited: a status change must not
+      // wait for a sitemap.
+      requestSitemapRegeneration();
+      return after;
+    });
 }
 
 // --- scheduling (M16) -------------------------------------------------------

@@ -137,6 +137,29 @@ export function findSweepableGrants(
 }
 
 /**
+ * Grants that were claimed and never finished (F-429): `CONFIRMED` with no
+ * asset, claimed before the cutoff. A confirm that dies between claiming the
+ * grant and writing the file leaves exactly this, and every later confirm
+ * answers 410 while the bytes stay in the bucket.
+ */
+export function findStalledConfirmedGrants(
+  cutoff: Date,
+  take: number,
+): Promise<(UploadGrant & { uploadPolicy: { storageTarget: string | null } })[]> {
+  return prisma.uploadGrant.findMany({
+    include: { uploadPolicy: { select: { storageTarget: true } } },
+    where: { status: "CONFIRMED", assetId: null, confirmedAt: { lt: cutoff } },
+    orderBy: { confirmedAt: "asc" },
+    take,
+  });
+}
+
+/** Does any asset hold this storage key? (Not counting grants.) */
+export async function assetHoldsStorageKey(storageKey: string): Promise<boolean> {
+  return (await prisma.asset.findFirst({ where: { storageKey }, select: { id: true } })) !== null;
+}
+
+/**
  * Whether any live asset holds this exact storage key (T60.5 AC 3).
  *
  * The dangerous case, and the reason the sweep cannot delete bytes on the

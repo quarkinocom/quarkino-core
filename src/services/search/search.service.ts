@@ -1,3 +1,4 @@
+import { getTermPathPattern } from "../seo/term-path.js";
 import { BadRequestError } from "../../utils/app-error.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import { resolveEntitlements } from "../membership/entitlement.service.js";
@@ -59,6 +60,7 @@ const postgres: SearchProvider = {
         Prisma.raw(`e."requires_entitlement"`),
       ),
       storefront: query.storefront,
+      termPathPattern: await getTermPathPattern(),
     });
     return {
       hits: rows.map((row) => ({

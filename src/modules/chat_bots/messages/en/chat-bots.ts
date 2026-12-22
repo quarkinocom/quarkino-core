@@ -17,4 +17,9 @@ export const enChatBots: Readonly<Record<string, string>> = {
   "chat_bots.webhook.not_configured": "The bot has no messenger or no token yet.",
   "chat_bots.webhook.refused":
     "The messenger did not accept the webhook (code {code}). Nothing was changed.",
+  "chat_bots.update.not_found": "No such update.",
+  "chat_bots.update.not_retryable":
+    "Only a failed or kept update can be tried again (this one is {status}).",
+  "chat_bots.update.not_settleable":
+    "Only a failed or kept update can be settled (this one is {status}).",
 };

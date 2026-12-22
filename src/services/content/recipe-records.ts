@@ -119,7 +119,9 @@ export const CONTENT_RECIPE_RECORDS: readonly RecordSpec[] = [
       );
       return added > 0 ? `holds ${added} items the recipe is not removing` : null;
     },
-    remove: (id) => deleteMenuForAdmin(id),
+    remove: async (id) => {
+      await deleteMenuForAdmin(id);
+    },
   }),
   defineRecordSpec({
     model: "MenuItem",

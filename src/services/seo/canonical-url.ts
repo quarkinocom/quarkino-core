@@ -51,6 +51,12 @@ import { normalisePath } from "./url-path.js";
 export interface CanonicalSubject {
   slug: string;
   seo: Prisma.JsonValue | null;
+  /**
+   * The address a type that composes its URLs gives the entry, `/hub/piece`
+   * (F-419). Set by the readers that know the hierarchy; absent means `/{slug}`.
+   * A declared `canonicalPath` still wins over it.
+   */
+  composedPath?: string | null;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -58,7 +64,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * The rule itself, before normalisation: the declared path, or `/{slug}`.
+ * The rule itself, before normalisation: the declared path, else the composed
+ * address when the type composes one, else `/{slug}`.
  *
  * Exported for exactly two callers — `canonicalPathOf` below, and the test that
  * holds `CANONICAL_PATH_SQL` to the same answer. It is the half the SQL can
@@ -70,7 +77,7 @@ export function declaredCanonicalPathOf(entry: CanonicalSubject): string {
     isRecord(entry.seo) && typeof entry.seo.canonicalPath === "string"
       ? entry.seo.canonicalPath
       : null;
-  return declared ?? `/${entry.slug}`;
+  return declared ?? entry.composedPath ?? `/${entry.slug}`;
 }
 
 /**

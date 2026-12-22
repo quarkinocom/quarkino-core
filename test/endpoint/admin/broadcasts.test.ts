@@ -105,6 +105,7 @@ const draftBody = (changes: Record<string, unknown> = {}) => ({
   channelId,
   audience: { key: FIXTURE_AUDIENCE_KEY, params: { list: "everybody" } },
   class: "service",
+  confirmService: true,
   content: { en: { subject: "A notice", text: "We are moving." } },
   ...changes,
 });
@@ -302,15 +303,38 @@ describe("POST /admin/broadcasts/ — a draft is made", () => {
     });
   });
 
-  it("has no default class: a draft that does not say is refused by the schema", async () => {
+  it("🔴 F-540: marketing is the default class, and `service` needs `confirmService: true`", async () => {
     const admin = await operator();
-    const { class: _class, ...withoutClass } = draftBody();
-    expectValidationError(await call("POST", BASE, admin.stale, withoutClass), "class");
+    const { class: _class, confirmService: _confirm, ...withoutClass } = draftBody();
+    const made = await call("POST", BASE, admin.stale, withoutClass);
+    expect(made.statusCode, made.body).toBe(201);
+    expect(made.json().broadcast.class).toBe("marketing");
+
+    // Said without the answer: refused, and nothing is written.
+    const before = await prisma.broadcast.count();
+    const { confirmService: _c, ...unconfirmed } = draftBody({ class: "service" });
+    const refused = await call("POST", BASE, admin.stale, unconfirmed);
+    expect(expectError(refused, 422).key).toBe("broadcast.service_needs_confirmation");
+    const no = await call("POST", BASE, admin.stale, draftBody({ confirmService: false }));
+    expect(expectError(no, 422).key).toBe("broadcast.service_needs_confirmation");
+    expect(await prisma.broadcast.count()).toBe(before);
+
+    // A change of class to service is asked the same.
+    const patchRefused = await call("PATCH", `${BASE}/${made.json().broadcast.id}`, admin.stale, {
+      class: "service",
+    });
+    expect(expectError(patchRefused, 422).key).toBe("broadcast.service_needs_confirmation");
+    const ok = await call("PATCH", `${BASE}/${made.json().broadcast.id}`, admin.stale, {
+      class: "service",
+      confirmService: true,
+    });
+    expect(ok.statusCode, ok.body).toBe(200);
+    expect(ok.json().broadcast.class).toBe("service");
+
     expectValidationError(
       await call("POST", BASE, admin.stale, draftBody({ class: "transactional" })),
       "class",
     );
-    expect(await prisma.broadcast.count()).toBe(0);
   });
 
   it("AC9: an audience key no composed module declares cannot be saved", async () => {

@@ -169,7 +169,7 @@ function asChatUpdate(channelId: string, update: ReadUpdate, raw: unknown): Chat
 }
 
 interface Handled {
-  status: "HANDLED" | "KEPT";
+  status: "HANDLED" | "KEPT" | "UNHANDLED";
   reason: string | null;
   detail?: Prisma.InputJsonValue;
   userId: string | null;
@@ -215,7 +215,9 @@ async function handleUpdate(
       .catch(() => undefined);
   }
   return {
-    status: "HANDLED",
+    // F-546: an update nobody was composed to take is "received by nobody",
+    // which is neither a success nor a failure, and an operator can filter it.
+    status: given && !handler ? "UNHANDLED" : "HANDLED",
     reason: given
       ? handler
         ? null

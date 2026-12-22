@@ -44,22 +44,21 @@ takes a list, so it would confirm one id out of many.
 S3 sends a stranger's id **beside the caller's own** and asserts the caller's was marked, the
 stranger's was not, and the whole call was a 200.
 
-## No ids means all, and an empty list means all too
+## No ids means all, and an empty list means none
 
-The repository narrows only when the array is non-empty, so `{ ids: [] }` falls through to
-"everything". The opposite reading — an empty list marks nothing — is equally plausible, which is
-why it has a scenario: a client that sends the user's current filter would otherwise discover the
-answer in production.
+Only an omitted `ids` is "everything". `{ ids: [] }` is a choice of nothing (F-553): a client that
+sends the user's current filter, and finds it empty, must not mark the whole feed read. It marks
+nothing, answers the same unread count, and tells no other device.
 
-| #   | Given / When                                      | Then                                                             | Class      |
-| --- | ------------------------------------------------- | ---------------------------------------------------------------- | ---------- |
-| S1  | one of two ids                                    | 200 `{ unreadCount: 1 }`; the other row is untouched             | round-trip |
-| S2  | 🔴 the same id again (AC 1)                       | 200, and `readAt` is **the same instant** as before              | round-trip |
-| S3  | 🔴 a stranger's id beside the caller's own (AC 1) | 200; the caller's is marked, the stranger's is still unread      | ownership  |
-| S4  | a **different** input: no ids at all              | the whole feed is marked                                         | round-trip |
-| S5  | `ids: []`                                         | the same as no ids — asserted, because the opposite is plausible | round-trip |
-| S6  | an unknown property in the body                   | 400 — the body is closed                                         | validation |
-| S7  | no credentials, whatever the body                 | 401 and **no** `details.fields`                                  | unauth     |
+| #   | Given / When                                      | Then                                                        | Class      |
+| --- | ------------------------------------------------- | ----------------------------------------------------------- | ---------- |
+| S1  | one of two ids                                    | 200 `{ unreadCount: 1 }`; the other row is untouched        | round-trip |
+| S2  | 🔴 the same id again (AC 1)                       | 200, and `readAt` is **the same instant** as before         | round-trip |
+| S3  | 🔴 a stranger's id beside the caller's own (AC 1) | 200; the caller's is marked, the stranger's is still unread | ownership  |
+| S4  | a **different** input: no ids at all              | the whole feed is marked                                    | round-trip |
+| S5  | 🔴 `ids: []` (F-553)                              | nothing is marked; the same unread count as before          | round-trip |
+| S6  | an unknown property in the body                   | 400 — the body is closed                                    | validation |
+| S7  | no credentials, whatever the body                 | 401 and **no** `details.fields`                             | unauth     |
 
 **Not applicable:** `forbidden`, `notfound` (a foreign or unknown id is ignored — see above),
 `conflict`, `feature-gate`, `locale`, `list`, `pii` (the answer is one integer), `ratelimit`

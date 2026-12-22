@@ -711,6 +711,16 @@ export const AuditAction = {
   ClaimMoved: "claim.moved",
   /** An operator widened a content field's type (F-343): from, to, and how many entries and versions were rewritten. */
   ContentFieldWidened: "content.field_widened",
+  /** An operator put a failed or kept messenger update back in its chat's queue (F-545). */
+  ChatBotUpdateRetried: "chat_bot.update_retried",
+  /** An operator closed a failed or kept messenger update as settled (F-545). */
+  ChatBotUpdateSettled: "chat_bot.update_settled",
+  /** An operator deleted a file from the library (F-406): its name, and whether it was forced. */
+  MediaDeleted: "media.deleted",
+  /** An operator moved or cleared an image's focal point (F-412): before and after. */
+  MediaFocalPointSet: "media.focal_point_set",
+  /** An operator set or cleared a video's poster (F-412): before and after. */
+  MediaPosterSet: "media.poster_set",
 } as const;
 
 /**
@@ -912,6 +922,8 @@ export const AuditTargetType = {
   PriceList: "price_list",
   /// F-348 — a named shape of members, as opposed to the fields that follow it.
   FieldSet: "field_set",
+  /// F-545 — one update a messenger posted to a bot.
+  ChatBotUpdate: "chat_bot_update",
 } as const;
 
 export interface RecordAuditEntry {

@@ -1,3 +1,5 @@
+import { getTermPathPattern, termPathOf } from "../term-path.js";
+import { withComposedPaths } from "../composed-address.js";
 import type { Prisma } from "../../../generated/prisma/client.js";
 import { prisma } from "../../../database/prisma.js";
 import { logger } from "../../../lib/logger.js";
@@ -30,8 +32,8 @@ function isRecord(v: unknown): v is Record<string, unknown> {
  * twice. `null` for an entry whose declared path is not a path, which is
  * skipped rather than published.
  */
-function entryPath(slug: string, seo: unknown): string | null {
-  return canonicalPathOf({ slug, seo: seo as Prisma.JsonValue });
+function entryPath(slug: string, seo: unknown, composedPath?: string | null): string | null {
+  return canonicalPathOf({ slug, seo: seo as Prisma.JsonValue, composedPath });
 }
 
 /** One locale's address within a sister group. */
@@ -136,7 +138,7 @@ export const entriesContributor: SitemapContributor = defineSitemapContributor({
   label: "Content entries",
   group: "Content",
   urls: async () => {
-    const rows = await prisma.entry.findMany({
+    const found = await prisma.entry.findMany({
       where: {
         status: "PUBLISHED",
         deletedAt: null,
@@ -144,6 +146,8 @@ export const entriesContributor: SitemapContributor = defineSitemapContributor({
       },
       select: {
         id: true,
+        contentTypeId: true,
+        path: true,
         title: true,
         slug: true,
         locale: true,
@@ -158,6 +162,9 @@ export const entriesContributor: SitemapContributor = defineSitemapContributor({
       },
       orderBy: { updatedAt: "desc" },
     });
+    // The composed address where the type has one (F-419): what moving a page
+    // writes its redirects to, so the sitemap cannot list a URL that redirects.
+    const rows = await withComposedPaths(found);
 
     // Sisters, so each locale's URL can carry alternates to the others
     // (T47.4b AC2). Built from the rows already read rather than by a second
@@ -165,7 +172,7 @@ export const entriesContributor: SitemapContributor = defineSitemapContributor({
     // one query and fifty thousand.
     const byGroup = new Map<string, { locale: string; path: string }[]>();
     for (const row of rows) {
-      const path = entryPath(row.slug, row.seo);
+      const path = entryPath(row.slug, row.seo, row.composedPath);
       if (!path) continue;
       const list = byGroup.get(row.translationGroupId) ?? [];
       list.push({ locale: row.locale, path });
@@ -175,7 +182,7 @@ export const entriesContributor: SitemapContributor = defineSitemapContributor({
     const emitted = new Set<string>();
 
     return rows.flatMap((row): SitemapUrl[] => {
-      const path = entryPath(row.slug, row.seo);
+      const path = entryPath(row.slug, row.seo, row.composedPath);
       // An entry whose declared `canonicalPath` is not a path at all publishes
       // nothing rather than a guessed URL. It was previously published verbatim
       // — a sitemap entry a crawler cannot resolve.
@@ -258,6 +265,7 @@ export const taxonomyContributor: SitemapContributor = defineSitemapContributor(
   label: "Taxonomy terms",
   group: "Categories",
   urls: async () => {
+    const pattern = await getTermPathPattern();
     const rows = await prisma.term.findMany({
       where: { isActive: true, taxonomy: { isActive: true } },
       select: {
@@ -269,7 +277,7 @@ export const taxonomyContributor: SitemapContributor = defineSitemapContributor(
       orderBy: { updatedAt: "desc" },
     });
     return rows.map((row): SitemapUrl => ({
-      path: `/taxonomies/${row.taxonomy.key}/${row.slug}`,
+      path: termPathOf(pattern, row.taxonomy.key, row.slug),
       lastModified: row.updatedAt,
       // A browse page changes when its members do, which is more often than
       // an article and less often than a listing.

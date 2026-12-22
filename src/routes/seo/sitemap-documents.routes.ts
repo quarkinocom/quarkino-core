@@ -1,3 +1,6 @@
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
+import { localeDirection } from "../../i18n/locales.js";
+import { withDocumentLanguage } from "../../services/seo/sitemap/render.js";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { SITEMAP_INDEX_ROUTE, SITEMAP_SHARD_ROUTE } from "../../services/seo/sitemap/paths.js";
 import { getSitemapIndex, getSitemapShard } from "../../services/seo/sitemap/shards.js";
@@ -88,10 +91,14 @@ export default function sitemapDocumentRoutes(fastify: FastifyInstance) {
         response: { 200: { type: "string" }, 404: errorRef },
       },
     },
-    async (_request: FastifyRequest, reply: FastifyReply) => {
+    async (request: FastifyRequest, reply: FastifyReply) => {
       const shard = await getSitemapShard("html", NO_LOCALE, 0, await webUrl());
       if (!shard) return reply.callNotFound();
-      return reply.type("text/html; charset=utf-8").send(shard.body);
+      // The page's language and direction are the request's (F-622).
+      const locale = await resolveRequestLocale(request);
+      return reply
+        .type("text/html; charset=utf-8")
+        .send(withDocumentLanguage(shard.body, locale, localeDirection(locale)));
     },
   );
 }

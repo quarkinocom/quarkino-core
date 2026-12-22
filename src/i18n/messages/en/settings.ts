@@ -5,6 +5,11 @@ export const enSettings: Readonly<Record<string, string>> = {
     "A setting stays in the group it was created in: the group decides who may write it. Create a new setting in the other group instead.",
   "settings.locales_not_a_list":
     'The active languages must be a JSON list of language codes, for example ["en", "fa"].',
+  "settings.term_path_not_a_pattern":
+    "The term path must start with / and contain no spaces, ? or #.",
+  "settings.term_path_needs_slug": "The term path must contain the slug placeholder.",
+  "settings.term_path_unknown_placeholder":
+    "The term path may use only the key and slug placeholders.",
   "settings.locales_empty": "At least one language must stay active.",
   "settings.locales_unknown": "These are not languages this system knows: {codes}.",
   "settings.locales_missing_default":
