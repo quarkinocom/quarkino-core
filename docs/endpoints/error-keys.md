@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1488 keys.
+1491 keys.
 
-## kernel (668)
+## kernel (670)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -316,7 +316,6 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `media.poster_visibility`                            | 400      | `BAD_REQUEST`                             |
 | `media.svg_too_large`                                | 422      | `MEDIA_TOO_LARGE`                         |
 | `media.svg_with_a_doctype_or_entity`                 | 400      | `BAD_REQUEST`                             |
-| `media.this_media_is_in_use_by`                      | 409      | `CONFLICT`                                |
 | `media.unsupported_image_type`                       | 422      | `MEDIA_UNSUPPORTED`                       |
 | `media.unsupported_video_type`                       | 422      | `MEDIA_UNSUPPORTED`                       |
 | `media.video_too_large`                              | 422      | `MEDIA_TOO_LARGE`                         |
@@ -523,6 +522,9 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `settings.locales_unknown`                           | 422      | `VALIDATION_FAILED`                       |
 | `settings.only_the_instance_may_define_settings`     | 403      | `FORBIDDEN`                               |
 | `settings.setting_not_found`                         | 404      | `NOT_FOUND`                               |
+| `settings.term_path_needs_slug`                      | 422      | `VALIDATION_FAILED`                       |
+| `settings.term_path_not_a_pattern`                   | 422      | `VALIDATION_FAILED`                       |
+| `settings.term_path_unknown_placeholder`             | 422      | `VALIDATION_FAILED`                       |
 | `settings.there_is_no_override_at_the_instance`      | 403      | `FORBIDDEN`                               |
 | `settings.this_organization_has_no_override`         | 404      | `NOT_FOUND`                               |
 | `settings.this_setting_belongs_to_the_instance`      | 403      | `FORBIDDEN`                               |
@@ -629,7 +631,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `upload.type_not_allowed`                            | 422      | `MEDIA_UNSUPPORTED`                       |
 | `upload_grant.condition_refused`                     | 403      | `FORBIDDEN`                               |
 | `upload_grant.confirm_in_flight`                     | 409      | `CONFLICT`                                |
-| `upload_grant.content_rejected`                      | 409      | `CONFLICT`                                |
+| `upload_grant.content_rejected`                      | 409, 410 | `CONFLICT`, `GONE`                        |
 | `upload_grant.expired`                               | 410      | `GONE`                                    |
 | `upload_grant.not_found`                             | 404      | `NOT_FOUND`                               |
 | `upload_grant.object_missing`                        | 409      | `CONFLICT`                                |
@@ -1035,7 +1037,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `tax.zone_not_found`                        | 404           | `NOT_FOUND`                                              |
 | `tax.zones_are_the_instances`               | 403           | `FORBIDDEN`                                              |
 
-## content (337)
+## content (338)
 
 | Key                                                    | Status   | Code                               |
 | ------------------------------------------------------ | -------- | ---------------------------------- |
@@ -1313,6 +1315,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `menu.too_many_slugs`                                  | 400      | `BAD_REQUEST`                      |
 | `onboarding.step_unknown`                              | 404      | `NOT_FOUND`                        |
 | `redirect.not_found`                                   | 404      | `NOT_FOUND`                        |
+| `redirect.path_taken_by_rule`                          | 409      | `CONFLICT`                         |
 | `redirect.pattern_self_match`                          | 409      | `CONFLICT`                         |
 | `redirect.source_exists`                               | 409      | `CONFLICT`                         |
 | `redirect.would_loop`                                  | 409      | `CONFLICT`                         |

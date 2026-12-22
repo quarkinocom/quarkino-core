@@ -1447,6 +1447,9 @@ No entries yet.
 | `content.field_widened`                | kernel |
 | `chat_bot.update_retried`              | kernel |
 | `chat_bot.update_settled`              | kernel |
+| `media.deleted`                        | kernel |
+| `media.focal_point_set`                | kernel |
+| `media.poster_set`                     | kernel |
 
 ## `clientScopes`
 
