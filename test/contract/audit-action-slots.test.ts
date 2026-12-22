@@ -182,14 +182,8 @@ describe("the kernel's registry, through the slot", () => {
     // `.delete`, `.import`), appended. The 304 before them are held to the digest
     // F-572 pinned.
     //
-    // F-277: + `user.second_factor_remove`, appended. The 308 before it are held to the
-    // digest before it pinned.
-    //
-    // Remarks: + `remark.delete`, appended. The 308 before it are held to the digest F-277
-    // pinned.
-    const values = Object.values(AuditAction);
-    expect(values).toHaveLength(305);
-    expect(new Set(values).size).toBe(305);
+    // F-277 and remarks: + `user.second_factor_remove` and `remark.delete`, appended.
+    // The 308 before them are held to the digest F-319 pinned.
     const values = Object.values(AuditAction);
     expect(values).toHaveLength(310);
     expect(new Set(values).size).toBe(310);
