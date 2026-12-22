@@ -195,7 +195,8 @@ describe("auth routes", () => {
       });
       expect(res.json().isNewUser).toBe(false);
       expect(await prisma.user.count()).toBe(1);
-      expect(await prisma.googleIdentity.count()).toBe(1);
+      expect(await prisma.externalIdentity.count({ where: { provider: "google" } })).toBe(1);
+      expect(await prisma.googleIdentity.count()).toBe(0);
     });
 
     it("returns 401 for an invalid Google credential", async () => {
