@@ -38088,6 +38088,12 @@
                                       "description": "Open by design — a field's config follows its field type, whose own schema validates it on write",
                                       "type": "object"
                                     },
+                                    "fieldSetKey": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
                                     "id": {
                                       "type": "string"
                                     },
@@ -38385,6 +38391,12 @@
                                       "additionalProperties": true,
                                       "description": "Open by design — a field's config follows its field type, whose own schema validates it on write",
                                       "type": "object"
+                                    },
+                                    "fieldSetKey": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
                                     },
                                     "id": {
                                       "type": "string"
@@ -63975,6 +63987,7 @@
                   "key": {
                     "maxLength": 64,
                     "minLength": 1,
+                    "pattern": "^[a-z][a-z0-9_-]*$",
                     "type": "string"
                   },
                   "name": {
@@ -64310,6 +64323,7 @@
                   "key": {
                     "maxLength": 64,
                     "minLength": 1,
+                    "pattern": "^[a-z][a-z0-9_-]*$",
                     "type": "string"
                   },
                   "name": {
@@ -119048,6 +119062,12 @@
                                       "description": "Open by design — a field's config follows its field type, whose own schema validates it on write",
                                       "type": "object"
                                     },
+                                    "fieldSetKey": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
                                     "id": {
                                       "type": "string"
                                     },
@@ -119514,6 +119534,12 @@
                                 "description": "Open by design — a field's config follows its field type, whose own schema validates it on write",
                                 "type": "object"
                               },
+                              "fieldSetKey": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
                               "id": {
                                 "type": "string"
                               },
@@ -119737,6 +119763,12 @@
                                       "additionalProperties": true,
                                       "description": "Open by design — a field's config follows its field type, whose own schema validates it on write",
                                       "type": "object"
+                                    },
+                                    "fieldSetKey": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
                                     },
                                     "id": {
                                       "type": "string"
@@ -120068,6 +120100,12 @@
                                 "description": "Open by design — a field's config follows its field type, whose own schema validates it on write",
                                 "type": "object"
                               },
+                              "fieldSetKey": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
                               "id": {
                                 "type": "string"
                               },
@@ -120377,6 +120415,12 @@
                           "description": "Open by design — a field's config follows its field type, whose own schema validates it on write",
                           "type": "object"
                         },
+                        "fieldSetKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "id": {
                           "type": "string"
                         },
@@ -120597,6 +120641,12 @@
                                 "additionalProperties": true,
                                 "description": "Open by design — a field's config follows its field type, whose own schema validates it on write",
                                 "type": "object"
+                              },
+                              "fieldSetKey": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               },
                               "id": {
                                 "type": "string"
@@ -120929,6 +120979,14 @@
                     },
                     "type": "object"
                   },
+                  "fieldSetKey": {
+                    "maxLength": 80,
+                    "pattern": "^[a-z][a-z0-9_]*$",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
                   "isActive": {
                     "type": "boolean"
                   },
@@ -120971,6 +121029,12 @@
                           "additionalProperties": true,
                           "description": "Open by design — a field's config follows its field type, whose own schema validates it on write",
                           "type": "object"
+                        },
+                        "fieldSetKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "id": {
                           "type": "string"
@@ -121199,6 +121263,12 @@
                           "description": "Open by design — a field's config follows its field type, whose own schema validates it on write",
                           "type": "object"
                         },
+                        "fieldSetKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "id": {
                           "type": "string"
                         },
@@ -121415,6 +121485,12 @@
                                 "additionalProperties": true,
                                 "description": "Open by design — a field's config follows its field type, whose own schema validates it on write",
                                 "type": "object"
+                              },
+                              "fieldSetKey": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               },
                               "id": {
                                 "type": "string"
@@ -182174,6 +182250,8 @@
     "content.field_options_with_source",
     "content.field_range_impossible",
     "content.field_reference_requires_type",
+    "content.field_reference_unknown",
+    "content.field_referenced_by_type",
     "content.field_reorder_not_a_permutation",
     "content.field_requires_option",
     "content.field_shared_nested",
@@ -183035,6 +183113,7 @@
     "tax.zone_exists",
     "tax.zone_not_found",
     "tax.zones_are_the_instances",
+    "taxonomy.in_use",
     "taxonomy.key_exists",
     "taxonomy.not_found",
     "taxonomy.unknown_content_type_keys",

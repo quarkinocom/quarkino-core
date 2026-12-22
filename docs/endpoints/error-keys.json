@@ -2197,6 +2197,18 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "content.field_reference_unknown",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "content.field_referenced_by_type",
+      "unit": "content",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "content.field_reorder_not_a_permutation",
       "unit": "content",
       "statuses": [400],
@@ -4203,8 +4215,8 @@
     {
       "key": "layout.not_enabled",
       "unit": "content",
-      "statuses": [400],
-      "codes": ["BAD_REQUEST"]
+      "statuses": [400, 422],
+      "codes": ["BAD_REQUEST", "VALIDATION_FAILED"]
     },
     {
       "key": "layout.rearrangement_conflict",
@@ -7361,6 +7373,12 @@
       "unit": "commerce",
       "statuses": [403],
       "codes": ["FORBIDDEN"]
+    },
+    {
+      "key": "taxonomy.in_use",
+      "unit": "content",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "taxonomy.key_exists",
