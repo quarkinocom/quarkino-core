@@ -69708,7 +69708,7 @@
     },
     "/admin/media/editor": {
       "post": {
-        "description": "Same pipeline as the media library; returns { assetId, kind, url } for the editor to embed. Media lives on our storage and is served via the /media proxy — no external links.",
+        "description": "The ordinary upload (`POST /admin/media`) with a smaller answer: the same permission (`media.create`), the same organisation, the same pipeline (WebP renditions, SVG sanitising, de-duplication of identical bytes) and the same asset row, so the file shows up in the media library like any other. It differs only in what it returns: `{ assetId, kind, url }` and status 200, where the ordinary upload answers 201 with the whole asset. `url` is the asset's default `url` (the WebP rendition of an image), the address to put in an `<img src>` of a rich-text body. It does no more than that: no renditions are made that the ordinary upload does not make, no scope or folder is set, and nothing is attached or cleaned up. A body that embeds the `url` keeps the asset out of the orphan report and refuses its delete, because the URL carries the asset id. Use it when the editor needs only the address; use `POST /admin/media` when the screen also needs the variants, the focal point or the alt text. Media lives on our storage and is served via the /media proxy, never an external link.",
         "operationId": "uploadEditorMedia",
         "parameters": [
           {
@@ -79145,6 +79145,34 @@
                                   ],
                                   "type": "string"
                                 },
+                                "variableInfo": {
+                                  "items": {
+                                    "properties": {
+                                      "example": {
+                                        "description": "What a value looks like; null where no honest example exists.",
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "labelKey": {
+                                        "description": "The catalogue key of the variable's label, `notification.variable.<name>`.",
+                                        "type": "string"
+                                      },
+                                      "name": {
+                                        "description": "The placeholder: `{{name}}`.",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "labelKey",
+                                      "example"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
                                 "variables": {
                                   "items": {
                                     "type": "string"
@@ -79157,7 +79185,8 @@
                                 "label",
                                 "isEnabled",
                                 "channels",
-                                "variables"
+                                "variables",
+                                "variableInfo"
                               ],
                               "type": "object"
                             },
@@ -79406,6 +79435,34 @@
                       ],
                       "type": "string"
                     },
+                    "variableInfo": {
+                      "items": {
+                        "properties": {
+                          "example": {
+                            "description": "What a value looks like; null where no honest example exists.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "labelKey": {
+                            "description": "The catalogue key of the variable's label, `notification.variable.<name>`.",
+                            "type": "string"
+                          },
+                          "name": {
+                            "description": "The placeholder: `{{name}}`.",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "labelKey",
+                          "example"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "variables": {
                       "items": {
                         "type": "string"
@@ -79418,7 +79475,8 @@
                     "label",
                     "isEnabled",
                     "channels",
-                    "variables"
+                    "variables",
+                    "variableInfo"
                   ],
                   "type": "object"
                 }
@@ -79621,6 +79679,34 @@
                       ],
                       "type": "string"
                     },
+                    "variableInfo": {
+                      "items": {
+                        "properties": {
+                          "example": {
+                            "description": "What a value looks like; null where no honest example exists.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "labelKey": {
+                            "description": "The catalogue key of the variable's label, `notification.variable.<name>`.",
+                            "type": "string"
+                          },
+                          "name": {
+                            "description": "The placeholder: `{{name}}`.",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "labelKey",
+                          "example"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "variables": {
                       "items": {
                         "type": "string"
@@ -79633,7 +79719,8 @@
                     "label",
                     "isEnabled",
                     "channels",
-                    "variables"
+                    "variables",
+                    "variableInfo"
                   ],
                   "type": "object"
                 }
@@ -79876,6 +79963,34 @@
                       ],
                       "type": "string"
                     },
+                    "variableInfo": {
+                      "items": {
+                        "properties": {
+                          "example": {
+                            "description": "What a value looks like; null where no honest example exists.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "labelKey": {
+                            "description": "The catalogue key of the variable's label, `notification.variable.<name>`.",
+                            "type": "string"
+                          },
+                          "name": {
+                            "description": "The placeholder: `{{name}}`.",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "labelKey",
+                          "example"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "variables": {
                       "items": {
                         "type": "string"
@@ -79888,7 +80003,8 @@
                     "label",
                     "isEnabled",
                     "channels",
-                    "variables"
+                    "variables",
+                    "variableInfo"
                   ],
                   "type": "object"
                 }
@@ -80126,6 +80242,34 @@
                       ],
                       "type": "string"
                     },
+                    "variableInfo": {
+                      "items": {
+                        "properties": {
+                          "example": {
+                            "description": "What a value looks like; null where no honest example exists.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "labelKey": {
+                            "description": "The catalogue key of the variable's label, `notification.variable.<name>`.",
+                            "type": "string"
+                          },
+                          "name": {
+                            "description": "The placeholder: `{{name}}`.",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "labelKey",
+                          "example"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "variables": {
                       "items": {
                         "type": "string"
@@ -80138,7 +80282,8 @@
                     "label",
                     "isEnabled",
                     "channels",
-                    "variables"
+                    "variables",
+                    "variableInfo"
                   ],
                   "type": "object"
                 }
@@ -80372,6 +80517,34 @@
                       ],
                       "type": "string"
                     },
+                    "variableInfo": {
+                      "items": {
+                        "properties": {
+                          "example": {
+                            "description": "What a value looks like; null where no honest example exists.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "labelKey": {
+                            "description": "The catalogue key of the variable's label, `notification.variable.<name>`.",
+                            "type": "string"
+                          },
+                          "name": {
+                            "description": "The placeholder: `{{name}}`.",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "labelKey",
+                          "example"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "variables": {
                       "items": {
                         "type": "string"
@@ -80384,7 +80557,8 @@
                     "label",
                     "isEnabled",
                     "channels",
-                    "variables"
+                    "variables",
+                    "variableInfo"
                   ],
                   "type": "object"
                 }
@@ -80581,6 +80755,34 @@
                       ],
                       "type": "string"
                     },
+                    "variableInfo": {
+                      "items": {
+                        "properties": {
+                          "example": {
+                            "description": "What a value looks like; null where no honest example exists.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "labelKey": {
+                            "description": "The catalogue key of the variable's label, `notification.variable.<name>`.",
+                            "type": "string"
+                          },
+                          "name": {
+                            "description": "The placeholder: `{{name}}`.",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "labelKey",
+                          "example"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "variables": {
                       "items": {
                         "type": "string"
@@ -80593,7 +80795,8 @@
                     "label",
                     "isEnabled",
                     "channels",
-                    "variables"
+                    "variables",
+                    "variableInfo"
                   ],
                   "type": "object"
                 }
@@ -80810,6 +81013,34 @@
                     "supportsPattern": {
                       "type": "boolean"
                     },
+                    "variableInfo": {
+                      "items": {
+                        "properties": {
+                          "example": {
+                            "description": "What a value looks like; null where no honest example exists.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "labelKey": {
+                            "description": "The catalogue key of the variable's label, `notification.variable.<name>`.",
+                            "type": "string"
+                          },
+                          "name": {
+                            "description": "The placeholder: `{{name}}`.",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "labelKey",
+                          "example"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "variables": {
                       "items": {
                         "type": "string"
@@ -80826,7 +81057,8 @@
                     "body",
                     "isCustomized",
                     "fallsBack",
-                    "variables"
+                    "variables",
+                    "variableInfo"
                   ],
                   "type": "object"
                 }
@@ -81104,6 +81336,34 @@
                     "supportsPattern": {
                       "type": "boolean"
                     },
+                    "variableInfo": {
+                      "items": {
+                        "properties": {
+                          "example": {
+                            "description": "What a value looks like; null where no honest example exists.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "labelKey": {
+                            "description": "The catalogue key of the variable's label, `notification.variable.<name>`.",
+                            "type": "string"
+                          },
+                          "name": {
+                            "description": "The placeholder: `{{name}}`.",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "labelKey",
+                          "example"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "variables": {
                       "items": {
                         "type": "string"
@@ -81120,7 +81380,8 @@
                     "body",
                     "isCustomized",
                     "fallsBack",
-                    "variables"
+                    "variables",
+                    "variableInfo"
                   ],
                   "type": "object"
                 }
@@ -81615,6 +81876,34 @@
                     "supportsPattern": {
                       "type": "boolean"
                     },
+                    "variableInfo": {
+                      "items": {
+                        "properties": {
+                          "example": {
+                            "description": "What a value looks like; null where no honest example exists.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "labelKey": {
+                            "description": "The catalogue key of the variable's label, `notification.variable.<name>`.",
+                            "type": "string"
+                          },
+                          "name": {
+                            "description": "The placeholder: `{{name}}`.",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "labelKey",
+                          "example"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "variables": {
                       "items": {
                         "type": "string"
@@ -81631,7 +81920,8 @@
                     "body",
                     "isCustomized",
                     "fallsBack",
-                    "variables"
+                    "variables",
+                    "variableInfo"
                   ],
                   "type": "object"
                 }
@@ -82002,7 +82292,7 @@
     },
     "/admin/notifications/providers/": {
       "get": {
-        "description": "Every provider an enabled module registers, grouped by channel kind, each with its `configFields`: `kind` (`text`, `secret`, `number`, `boolean` or `select`), `required`, `secret` (write-only: a channel's read answers `has<Field>` instead), `min`/`max` for a number, `options` for a choice, `pattern` for a string and `labelKey` for the label. The same declaration a channel write is validated against. Never paginated: the list is the code's, and an operator cannot add to it.",
+        "description": "Every provider an enabled module registers, grouped by channel kind, each with its `configFields`: `kind` (`text`, `secret`, `number`, `boolean` or `select`), `required`, `secret` (write-only: a channel's read answers `has<Field>` instead), `min`/`max` for a number, `options` for a choice, `pattern` for a string and `labelKey` for the label. Each channel kind also carries `limits`: the length limits the render path enforces (SMS: the body cut and what one part holds; chat: buttons and button data), each `null` where nothing is enforced, as for push and inbox. The same declaration a channel write is validated against. Never paginated: the list is the code's, and an operator cannot add to it.",
         "operationId": "listNotificationProviders",
         "parameters": [
           {
@@ -82023,6 +82313,82 @@
                         "properties": {
                           "kind": {
                             "type": "string"
+                          },
+                          "limits": {
+                            "description": "What this kind holds a message to. `null` means nothing enforces a limit: push and inbox have none beyond the template's own field size, and chat has none on the text.",
+                            "properties": {
+                              "bodyMaxChars": {
+                                "description": "Characters (code points) a rendered body is cut to; a longer body ends in `…` and the delivery records that it was cut. Null: not cut. Only SMS (480).",
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "buttonDataMaxBytes": {
+                                "description": "Chat only: bytes (UTF-8) a button's `data` may hold.",
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "buttonsMax": {
+                                "description": "Chat only: buttons one message may carry. A template with more is refused.",
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "smsParts": {
+                                "description": "SMS only: what one part holds, in septets (gsm7) or UTF-16 units (ucs2), alone (`single`) and in each part of several (`each`).",
+                                "properties": {
+                                  "gsm7": {
+                                    "properties": {
+                                      "each": {
+                                        "type": "integer"
+                                      },
+                                      "single": {
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "required": [
+                                      "single",
+                                      "each"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "ucs2": {
+                                    "properties": {
+                                      "each": {
+                                        "type": "integer"
+                                      },
+                                      "single": {
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "required": [
+                                      "single",
+                                      "each"
+                                    ],
+                                    "type": "object"
+                                  }
+                                },
+                                "required": [
+                                  "gsm7",
+                                  "ucs2"
+                                ],
+                                "type": [
+                                  "object",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "bodyMaxChars",
+                              "smsParts",
+                              "buttonsMax",
+                              "buttonDataMaxBytes"
+                            ],
+                            "type": "object"
                           },
                           "providers": {
                             "items": {
@@ -82105,6 +82471,7 @@
                         },
                         "required": [
                           "kind",
+                          "limits",
                           "providers"
                         ],
                         "type": "object"
