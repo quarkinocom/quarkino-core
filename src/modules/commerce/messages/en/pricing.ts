@@ -12,6 +12,8 @@ export const enPricing: Readonly<Record<string, string>> = {
   "tax.class_exists": "Tax class “{key}” already exists.",
   "tax.zones_are_the_instances":
     "The tax zones belong to the instance. Act in its main organisation to delete one.",
+  "tax.default_zone_changed":
+    "Another zone was made the default at the same moment. Check the zones and try again.",
   "tax.default_zone_required": "A default tax zone is required — promote another one first.",
   "tax.default_class_required": "A default tax class is required — promote another one first.",
   "tax.zone_not_found": "Tax zone “{key}” was not found.",
