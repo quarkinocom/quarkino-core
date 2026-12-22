@@ -53,6 +53,7 @@ pins both halves: the creator sees it, a fully capable colleague does not.
 | S7  | `?locale=fa`                                                                            | 200 — injected into every querystring by the validator, so never an unknown key                           | validation |
 | S8  | A schedule whose report has left the registry, read by its creator and by a super-admin | The creator sees it; the colleague does not — #737's fallback is the creator, not the organisation        | ownership  |
 | S9  | No cookie; a garbage token; a signed-in customer                                        | 401, 401, 403                                                                                             | unauth     |
+| S10 | The list after a SENT firing                                                            | each schedule carries the same `lastRun` object, `errorKey` null (#134)                                   |
 
 **Not applicable.** `round-trip`, `conflict`, `notfound` — a read with no id in the path; an empty page
 is S5. `pii` — recipients' addresses are carried deliberately; see the POST document. `locale`,

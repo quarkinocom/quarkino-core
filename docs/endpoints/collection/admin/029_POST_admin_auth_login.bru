@@ -1,0 +1,20 @@
+meta {
+  name: Admin password login
+  type: http
+  seq: 29
+}
+
+post {
+  url: {{baseUrl}}/admin/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/auth/login
+  Tier: public-unauthenticated · Auth: public
+}

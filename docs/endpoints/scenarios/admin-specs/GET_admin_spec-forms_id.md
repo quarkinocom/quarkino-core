@@ -44,11 +44,13 @@ rather than the set.
 
 ## Scenarios
 
-| #   | Given / When                              | Then                                                            | Class       |
-| --- | ----------------------------------------- | --------------------------------------------------------------- | ----------- |
-| S1  | A form with two groups, each holding keys | 200; groups and keys nested and in `sortOrder`                  | `happy`     |
-| S2  | A form with no groups                     | 200 with an empty `groups` array                                | `happy`     |
-| S3  | One key deactivated                       | 200 and it is **still listed**, while the public sheet omits it | `happy`     |
-| S4  | An id that names nothing                  | 404 `spec.spec_form_not_found`                                  | `notfound`  |
-| S5  | No cookie, then a garbage token           | 401 both                                                        | `unauth`    |
-| S6  | An admin holding `media:manage` only      | 403                                                             | `forbidden` |
+| #   | Given / When                                                                                                        | Then                                                                                                                                                     | Class        |
+| --- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| S1  | A form with two groups, each holding keys                                                                           | 200; groups and keys nested and in `sortOrder`                                                                                                           | `happy`      |
+| S2  | A form with no groups                                                                                               | 200 with an empty `groups` array                                                                                                                         | `happy`      |
+| S3  | One key deactivated                                                                                                 | 200 and it is **still listed**, while the public sheet omits it                                                                                          | `happy`      |
+| S4  | An id that names nothing                                                                                            | 404 `spec.spec_form_not_found`                                                                                                                           | `notfound`   |
+| S5  | No cookie, then a garbage token                                                                                     | 401 both                                                                                                                                                 | `unauth`     |
+| S6  | An admin holding `media:manage` only                                                                                | 403                                                                                                                                                      | `forbidden`  |
+| S7  | 🔴 Translations written for the form, a group and a key (`test/endpoint/admin/spec-form-translations-read.test.ts`) | 200; `translations` (field → locale → text) on the form, each group and each key, and `optionLabels` (locale → option value → label) on a key — **#135** | `round-trip` |
+| S8  | Nothing translated                                                                                                  | `translations` and `optionLabels` are `{}`, never absent                                                                                                 | `happy`      |

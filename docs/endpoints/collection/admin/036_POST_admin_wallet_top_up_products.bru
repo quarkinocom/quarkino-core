@@ -1,0 +1,24 @@
+meta {
+  name: Create a wallet top-up product
+  type: http
+  seq: 36
+}
+
+post {
+  url: {{baseUrl}}/admin/wallet/top-up-products/
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/wallet/top-up-products/
+  Tier: authenticated-write · Auth: admin
+}

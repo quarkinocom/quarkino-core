@@ -703,6 +703,8 @@ export const AuditAction = {
   UserSecondFactorRemove: "user.second_factor_remove",
   /** An operator deleted a remark with the answers under it: how many, never the words. */
   RemarkDelete: "remark.delete",
+  /** An operator ran every registered purge now (#134): how many rows went, per job in the metadata. */
+  RetentionPurgeNow: "retention.purge_now",
 } as const;
 
 /**

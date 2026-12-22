@@ -1040,6 +1040,7 @@ No entries yet.
 | `setting`            | kernel     |
 | `division`           | kernel     |
 | `uploadPolicy`       | kernel     |
+| `label`              | kernel     |
 | `contentField`       | content    |
 | `contentType`        | content    |
 | `taxonomy`           | content    |
@@ -1439,6 +1440,7 @@ No entries yet.
 | `glossary_term.import`                 | kernel |
 | `user.second_factor_remove`            | kernel |
 | `remark.delete`                        | kernel |
+| `retention.purge_now`                  | kernel |
 
 ## `clientScopes`
 

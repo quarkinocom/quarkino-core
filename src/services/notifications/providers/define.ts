@@ -109,6 +109,26 @@ export function assertChannelProvider(provider: NotificationChannelProvider): vo
   // criterion warns about — the config blob already holds secrets, so adding a
   // non-secret beside them invites boxing it "for consistency".
   for (const field of provider.configFields ?? []) {
+    // #135: a range belongs to a number, a choice to a string, and a range that
+    // admits nothing is a field no operator could ever fill in.
+    if (
+      (field.min !== undefined || field.max !== undefined) &&
+      (field.type !== "number" || (field.min ?? -Infinity) > (field.max ?? Infinity))
+    ) {
+      throw new Error(
+        `Notification provider "${provider.type}" declares a range on "${field.name}" that is ` +
+          "not a number field's, or whose minimum is above its maximum (#135).",
+      );
+    }
+    if (
+      field.options !== undefined &&
+      (field.type !== "string" || field.options.length === 0 || field.secret)
+    ) {
+      throw new Error(
+        `Notification provider "${provider.type}" declares options on "${field.name}", which is ` +
+          "not a non-secret string field, or lists none (#135).",
+      );
+    }
     if (field.identity && field.secret) {
       throw new Error(
         `Notification provider "${provider.type}" declares "${field.name}" as both a secret and ` +

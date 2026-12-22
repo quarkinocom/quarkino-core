@@ -253,7 +253,7 @@ describe("draft orders (M39 T39.1b)", () => {
     expect(statuses.reduce((sum, row) => sum + row.count, 0)).toBe(0);
     expect(await recentOrders(10, ROOT_ORGANIZATION_ID)).toHaveLength(0);
     expect(
-      await revenueBetween(new Date(0), new Date(Date.now() + 60_000), ROOT_ORGANIZATION_ID),
+      await revenueBetween(new Date(0), new Date(Date.now() + 60_000), ROOT_ORGANIZATION_ID, null),
     ).toBe(0);
   });
 

@@ -9,7 +9,7 @@ settings: []
 perf:
   notBenchable: "the benchmark's fixtures seed no case documents, so a measurement would page an empty table; the read is the badge's count plus one page of the same join, indexed on `(case_id, status)`"
 i18n: n/a
-notes: 'The documents waiting for review, across the cases of the acting organisation, oldest first. What the menu''s "Document reviews" item and its badge point at (F-246).'
+notes: 'The documents across the cases of the acting organisation: by default the ones waiting for review, oldest first (what the menu''s "Document reviews" item and its badge point at, F-246); `status` picks another review status or `any`, newest first (#129).'
 ---
 
 # GET /admin/cases/documents — scenarios
@@ -18,6 +18,14 @@ notes: 'The documents waiting for review, across the cases of the acting organis
 
 - **Auth:** admin · **Permission:** `cases.list` (the menu item's and badge's own; deciding still needs `cases.edit`) · **Feature:** `cases`
 - **Test:** `test/endpoint/admin/case-documents-pending.test.ts`
+
+## One list for every review status (#129)
+
+`status` is `pending` (the default), `approved`, `rejected` or `any`; another value is a 400. The default is
+the queue above and nothing about it changed. Any other value reads newest first (`createdAt`, then id),
+because it is a record of what was decided, not work to do. The scope is the same: through the case, in the
+acting organisation, and a document with no case is in no view. The test's last scenario pins the filter,
+the order, `any` and the 400.
 
 ## A queue, not a search
 

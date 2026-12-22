@@ -47,6 +47,13 @@ const REQUEST_SCHEMA = /(?:Body|Query|Querystring|Params)\w*Schema$/;
  * an exemption from a MISCLASSIFICATION belongs in `NOT_A_LIST` instead.
  */
 const EXEMPT: Readonly<Record<string, string>> = {
+  // #135: the forms that carry one question, bounded at 200 with the real `total`
+  // beside them; read whole, before the question is changed or deleted.
+  fieldUsageResponseSchema:
+    "the forms of one organisation that carry one question, bounded at 200 with the real total; read whole before a change",
+  // #135: the providers the code registers, by channel kind: a closed set.
+  providerCatalogueResponseSchema:
+    "the notification providers the registry holds, bounded by the build and not by data, and read whole by the form",
   // #14 (F-226, F-261): the instance's model vendors, and what their answers cost.
   automationProviderSchema:
     "one configured vendor with the names of its credential fields; not a list view",

@@ -35,6 +35,15 @@ export interface ChannelConfigField {
   /** Applied to a `string` field on save. A gateway id has a shape. */
   pattern?: RegExp;
   /**
+   * The range of a `number` field, both ends inclusive (#135). Enforced on save
+   * and published in the provider catalogue, so a form can bound its input from
+   * what the server will accept rather than from a copy of it.
+   */
+  min?: number;
+  max?: number;
+  /** The values a `string` field may take, when it is a choice (#135). Enforced on save. */
+  options?: readonly string[];
+  /**
    * 🔒 Written by the SYSTEM and by nobody else (M81 review A2).
    *
    * A field the instance makes for itself (the secret it gave a messenger to

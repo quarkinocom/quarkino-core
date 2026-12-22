@@ -109,6 +109,7 @@ export function toAdminOrderDTO(order: OrderWithDetail): AdminOrderDTO {
     ...toOrderDTO(order),
     handedOverTo: order.handedOverTo,
     handedOverByUserId: order.handedOverByUserId,
+    customerUserId: order.userId,
     // A synchronous registry read, so it belongs in the mapper rather than in
     // each of the callers that build this DTO (#736). Derived from the order's
     // OWN provider key — refunds go back through the gateway that took the

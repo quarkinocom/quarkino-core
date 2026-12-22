@@ -8,7 +8,7 @@ dependsOn:
 settings:
   - campaigns_max_discount_percent
 i18n: error messages only
-notes: "The only READ on this resource — there is no GET by id. `active` is the window, `isActive` is the switch, and the panel needs both."
+notes: "The list; one campaign is `GET /admin/campaigns/{id}` (#129). `active` is the window, `isActive` is the switch, and the panel needs both."
 ---
 
 # GET /admin/campaigns/ — every sale the shop has scheduled
@@ -16,12 +16,10 @@ notes: "The only READ on this resource — there is no GET by id. `active` is th
 - **Tier:** 4 · **Auth:** admin (`coupons.list` ← `coupons:manage`)
 - **Test:** `test/endpoint/admin/campaigns.test.ts`
 
-## There is no `GET /admin/campaigns/{id}`
+## One campaign has its own read
 
-Four routes: list, create, update, delete. Reading one campaign is not among them, so this list is the
-only read on the resource and every write in this bundle verifies itself against the database or
-against this endpoint. Worth stating rather than discovering: a reviewer looking for the missing
-`notfound` scenarios of a read-by-id will not find them, because the endpoint does not exist.
+`GET /admin/campaigns/{id}` (#129) answers the same item as this list's row, behind the same permission, so
+a link to a sale opens without paging this list. Its scenarios are in `GET_admin_campaigns_id.md`.
 
 ## Two booleans that are not the same boolean
 

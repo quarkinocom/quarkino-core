@@ -53,11 +53,21 @@ export type WidgetData =
       kind: "stat";
       value: number;
       unit?: string;
+      /** The ISO code a money `value` is in, or null when the instance has no default. */
+      currency?: string | null;
       delta?: number;
       deltaLabel?: string;
       spark?: number[];
     }
-  | { kind: "timeseries"; groupBy: "day" | "week" | "month"; series: { t: string; v: number }[] }
+  | {
+      kind: "timeseries";
+      groupBy: "day" | "week" | "month";
+      /** What `v` counts, when it is not a plain count: `minor_units` for money. */
+      unit?: string;
+      /** The ISO code the money `v` is in; present with `unit: "minor_units"`. */
+      currency?: string | null;
+      series: { t: string; v: number }[];
+    }
   | { kind: "list"; items: Record<string, unknown>[] }
   | { kind: "table"; columns: string[]; rows: (string | number | null)[][] }
   | { kind: "gauge"; value: number; max: number; segments?: { label: string; value: number }[] }

@@ -2922,6 +2922,16 @@ endpoints:
     dependsOn: []
     settings:
       - campaigns_max_discount_percent
+  - id: GET /admin/campaigns/{id}
+    method: GET
+    path: /admin/campaigns/{id}
+    tier: 4
+    area: admin-commerce
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/campaigns/
+    settings: []
   - id: PATCH /admin/campaigns/{id}
     method: PATCH
     path: /admin/campaigns/{id}
@@ -3315,6 +3325,16 @@ endpoints:
     dependsOn:
       - GET /admin/commerce/groups
     settings: []
+  - id: GET /admin/commerce/groups/{id}
+    method: GET
+    path: /admin/commerce/groups/{id}
+    tier: 4
+    area: admin-commerce
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/commerce/groups
+    settings: []
   - id: PATCH /admin/commerce/groups/{id}
     method: PATCH
     path: /admin/commerce/groups/{id}
@@ -3347,6 +3367,16 @@ endpoints:
   - id: POST /admin/commerce/price-lists
     method: POST
     path: /admin/commerce/price-lists
+    tier: 4
+    area: admin-commerce
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/commerce/price-lists
+    settings: []
+  - id: GET /admin/commerce/price-lists/{id}
+    method: GET
+    path: /admin/commerce/price-lists/{id}
     tier: 4
     area: admin-commerce
     auth: admin
@@ -4876,6 +4906,16 @@ endpoints:
       - GET /forms/{slug}
       - POST /forms/{slug}/submissions
     settings: []
+  - id: GET /admin/form-fields/{id}/forms
+    method: GET
+    path: /admin/form-fields/{id}/forms
+    tier: 4
+    area: admin
+    auth: admin
+    featureFlag: forms
+    dependsOn:
+      - POST /admin/form-fields/
+    settings: []
   - id: GET /admin/forms/
     method: GET
     path: /admin/forms/
@@ -5470,6 +5510,16 @@ endpoints:
     dependsOn:
       - POST /admin/auth/login
     settings: []
+  - id: PATCH /admin/labels/{id}
+    method: PATCH
+    path: /admin/labels/{id}
+    tier: 4
+    area: admin-labels
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/labels/
+    settings: []
   - id: DELETE /admin/labels/{id}
     method: DELETE
     path: /admin/labels/{id}
@@ -5515,6 +5565,16 @@ endpoints:
   - id: DELETE /admin/labels/{key}/on/{ownerType}/{ownerId}
     method: DELETE
     path: /admin/labels/{key}/on/{ownerType}/{ownerId}
+    tier: 4
+    area: admin-labels
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - PUT /admin/labels/{key}/on/{ownerType}/{ownerId}
+    settings: []
+  - id: GET /admin/labels/records/{ownerType}/{ownerId}
+    method: GET
+    path: /admin/labels/records/{ownerType}/{ownerId}
     tier: 4
     area: admin-labels
     auth: admin
@@ -6411,6 +6471,15 @@ endpoints:
     dependsOn:
       - PATCH /admin/notifications/events/{key}
       - PATCH /admin/notifications/events/{key}/channels/{channelKind}
+    settings: []
+  - id: GET /admin/notifications/providers/
+    method: GET
+    path: /admin/notifications/providers/
+    tier: 4
+    area: admin-notifications
+    auth: admin
+    featureFlag: —
+    dependsOn: []
     settings: []
   - id: GET /admin/notifications/reminders/
     method: GET
@@ -7517,6 +7586,18 @@ endpoints:
       - POST /admin/auth/login
     settings:
       - notifications_inbox_retention_days
+      - security_log_retention_days
+  - id: POST /admin/retention/purge
+    method: POST
+    path: /admin/retention/purge
+    tier: 4
+    area: admin-retention
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/retention/dry-run
+      - POST /admin/auth/login
+    settings:
       - security_log_retention_days
   - id: GET /admin/roles
     method: GET

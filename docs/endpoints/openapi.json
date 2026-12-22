@@ -126,6 +126,12 @@
           "currency": {
             "type": "string"
           },
+          "customerUserId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "deliveryRequest": {
             "type": [
               "string",
@@ -9867,6 +9873,185 @@
         "x-permission": "coupons.destroy",
         "x-rate-limit-tier": "authenticated-write"
       },
+      "get": {
+        "description": "The item the list shows, so a link to one sale opens without paging the list (#129). Behind the list's own permission.",
+        "operationId": "getCampaign",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "campaign": {
+                      "properties": {
+                        "active": {
+                          "type": "boolean"
+                        },
+                        "badgeLabel": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "currencyCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "discountKind": {
+                          "enum": [
+                            "PERCENT",
+                            "FIXED",
+                            "PRICE_OVERRIDE"
+                          ],
+                          "type": "string"
+                        },
+                        "endsAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "percent": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "priority": {
+                          "type": "integer"
+                        },
+                        "scope": {
+                          "enum": [
+                            "ALL",
+                            "CONTENT_TYPE",
+                            "TERM",
+                            "ENTRY",
+                            "PRICE_LIST"
+                          ],
+                          "type": "string"
+                        },
+                        "stackable": {
+                          "type": "boolean"
+                        },
+                        "startsAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "targets": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "value": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "key",
+                        "name",
+                        "discountKind",
+                        "value",
+                        "scope",
+                        "active"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "campaign"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get one campaign",
+        "tags": [
+          "admin-commerce"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "coupons.list",
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      },
       "patch": {
         "operationId": "updateCampaign",
         "parameters": [
@@ -10525,6 +10710,22 @@
             }
           },
           {
+            "description": "The review status to list; `any` lists every document. `pending` (the default) is the work queue, oldest first; any other value is newest first (#129).",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "pending",
+              "enum": [
+                "pending",
+                "approved",
+                "rejected",
+                "any"
+              ],
+              "type": "string"
+            }
+          },
+          {
             "description": "1-based page number.",
             "in": "query",
             "name": "page",
@@ -10674,7 +10875,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "List the case documents waiting for review",
+        "summary": "List the case documents across cases, by review status",
         "tags": [
           "admin-cases"
         ],
@@ -10796,11 +10997,17 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "canApply": {
+                            "type": "boolean"
+                          },
                           "colour": {
                             "type": [
                               "string",
                               "null"
                             ]
+                          },
+                          "displayName": {
+                            "type": "string"
                           },
                           "key": {
                             "type": "string"
@@ -10822,6 +11029,9 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "ownerUserId": {
+                      "type": "string"
                     },
                     "status": {
                       "type": "string"
@@ -12241,6 +12451,15 @@
                           "claimNumber": {
                             "type": "string"
                           },
+                          "currency": {
+                            "type": "string"
+                          },
+                          "customerUserId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "deadlineAt": {
                             "format": "date-time",
                             "type": [
@@ -12581,6 +12800,15 @@
                       "properties": {
                         "claimNumber": {
                           "type": "string"
+                        },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "customerUserId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "deadlineAt": {
                           "format": "date-time",
@@ -13491,6 +13719,15 @@
                         "claimNumber": {
                           "type": "string"
                         },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "customerUserId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "deadlineAt": {
                           "format": "date-time",
                           "type": [
@@ -13800,6 +14037,15 @@
                       "properties": {
                         "claimNumber": {
                           "type": "string"
+                        },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "customerUserId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "deadlineAt": {
                           "format": "date-time",
@@ -14128,6 +14374,15 @@
                         "claimNumber": {
                           "type": "string"
                         },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "customerUserId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "deadlineAt": {
                           "format": "date-time",
                           "type": [
@@ -14440,6 +14695,15 @@
                       "properties": {
                         "claimNumber": {
                           "type": "string"
+                        },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "customerUserId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "deadlineAt": {
                           "format": "date-time",
@@ -18258,6 +18522,134 @@
         "x-permission": "customer_groups.edit",
         "x-rate-limit-tier": "authenticated-write"
       },
+      "get": {
+        "description": "The item the list shows, with its `memberCount` (#129).",
+        "operationId": "getCustomerGroup",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "group": {
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "isDefault": {
+                          "type": "boolean"
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "memberCount": {
+                          "type": "integer"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "priceDisplayMode": {
+                          "enum": [
+                            "INCLUSIVE",
+                            "EXCLUSIVE"
+                          ],
+                          "type": "string"
+                        },
+                        "sortOrder": {
+                          "type": "integer"
+                        },
+                        "taxExempt": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "key",
+                        "name",
+                        "isDefault",
+                        "taxExempt",
+                        "priceDisplayMode"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "group"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get one customer group",
+        "tags": [
+          "admin-commerce"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "customer_groups.list",
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      },
       "patch": {
         "operationId": "updateCustomerGroup",
         "parameters": [
@@ -19092,6 +19484,142 @@
         "x-authorization": "permission",
         "x-permission": "customer_groups.edit",
         "x-rate-limit-tier": "authenticated-write"
+      },
+      "get": {
+        "description": "The item the list shows (#129).",
+        "operationId": "getPriceList",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "priceList": {
+                      "properties": {
+                        "currencyCode": {
+                          "type": "string"
+                        },
+                        "groupId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "priority": {
+                          "type": "integer"
+                        },
+                        "validFrom": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "validTo": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "key",
+                        "name",
+                        "currencyCode",
+                        "priority",
+                        "isActive"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "priceList"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get one price list",
+        "tags": [
+          "admin-commerce"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "customer_groups.list",
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
       },
       "patch": {
         "operationId": "updatePriceList",
@@ -26399,11 +26927,17 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "canApply": {
+                            "type": "boolean"
+                          },
                           "colour": {
                             "type": [
                               "string",
                               "null"
                             ]
+                          },
+                          "displayName": {
+                            "type": "string"
                           },
                           "key": {
                             "type": "string"
@@ -33093,11 +33627,17 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "canApply": {
+                            "type": "boolean"
+                          },
                           "colour": {
                             "type": [
                               "string",
                               "null"
                             ]
+                          },
+                          "displayName": {
+                            "type": "string"
                           },
                           "key": {
                             "type": "string"
@@ -49367,6 +49907,132 @@
         "x-rate-limit-tier": "authenticated-write"
       }
     },
+    "/admin/form-fields/{id}/forms": {
+      "get": {
+        "description": "Asked before a question is changed or deleted: the forms of the caller's organisation that carry it, with each form's status and whether it makes the question required. `total` is the real number; `forms` is bounded at 200. The question is the instance's and the forms are an organisation's, so a company's operator reads only its own.",
+        "operationId": "listFormFieldForms",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "forms": {
+                      "items": {
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "required": {
+                            "type": "boolean"
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "sortOrder": {
+                            "type": "integer"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "slug",
+                          "title",
+                          "status",
+                          "required",
+                          "sortOrder"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "total": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "forms",
+                    "total"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Which forms use this question",
+        "tags": [
+          "admin"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "forms.view",
+        "x-rate-limit-tier": "authenticated-read"
+      }
+    },
     "/admin/forms/": {
       "get": {
         "operationId": "listForms",
@@ -50512,11 +51178,17 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "canApply": {
+                            "type": "boolean"
+                          },
                           "colour": {
                             "type": [
                               "string",
                               "null"
                             ]
+                          },
+                          "displayName": {
+                            "type": "string"
                           },
                           "key": {
                             "type": "string"
@@ -61555,6 +62227,9 @@
                             },
                             "type": "array"
                           },
+                          "canApply": {
+                            "type": "boolean"
+                          },
                           "colour": {
                             "type": [
                               "string",
@@ -61570,6 +62245,9 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "displayName": {
+                            "type": "string"
                           },
                           "id": {
                             "type": "string"
@@ -61590,6 +62268,12 @@
                             "maximum": 100000,
                             "minimum": 0,
                             "type": "integer"
+                          },
+                          "translations": {
+                            "additionalProperties": {
+                              "type": "string"
+                            },
+                            "type": "object"
                           },
                           "updatedAt": {
                             "format": "date-time",
@@ -61761,6 +62445,9 @@
                       },
                       "type": "array"
                     },
+                    "canApply": {
+                      "type": "boolean"
+                    },
                     "colour": {
                       "type": [
                         "string",
@@ -61776,6 +62463,9 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "displayName": {
+                      "type": "string"
                     },
                     "id": {
                       "type": "string"
@@ -61796,6 +62486,12 @@
                       "maximum": 100000,
                       "minimum": 0,
                       "type": "integer"
+                    },
+                    "translations": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
                     },
                     "updatedAt": {
                       "format": "date-time",
@@ -61895,6 +62591,149 @@
         "x-rate-limit-tier": "authenticated-write"
       }
     },
+    "/admin/labels/records/{ownerType}/{ownerId}": {
+      "get": {
+        "description": "Every label on the record, with its name in the caller's language and whether the caller may apply it (`canApply`): a label kept for other operators is shown, flagged. Behind the same gate as putting a label on: the desk's own capability, and a record the caller's organisation reaches.",
+        "operationId": "listLabelsOnRecord",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ownerType",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "ownerId",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "labels": {
+                      "items": {
+                        "properties": {
+                          "assignedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "canApply": {
+                            "type": "boolean"
+                          },
+                          "colour": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "displayName": {
+                            "type": "string"
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "labels"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The labels on one record",
+        "tags": [
+          "admin-labels"
+        ],
+        "x-authorization": "target",
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      }
+    },
     "/admin/labels/{id}": {
       "delete": {
         "description": "The assignments go with it. How many were removed is recorded in the audit log, because that count cannot be recovered afterwards.",
@@ -61979,6 +62818,217 @@
         ],
         "x-authorization": "target",
         "x-rate-limit-tier": "authenticated-write"
+      },
+      "patch": {
+        "description": "The name and its translations (locale → name) and nothing else: the key never changes, so saved filters keep working. Every language must be enabled; a refused one leaves the name as it was. Recorded in the audit log with the name before and after.",
+        "operationId": "updateLabel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "minProperties": 1,
+                "properties": {
+                  "name": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "translations": {
+                    "additionalProperties": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "type": "object"
+                    },
+                    "maxProperties": 30,
+                    "propertyNames": {
+                      "maxLength": 16,
+                      "minLength": 2,
+                      "type": "string"
+                    },
+                    "type": "object"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "applicableOwnerTypes": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "canApply": {
+                      "type": "boolean"
+                    },
+                    "colour": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "createdAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "displayName": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "key": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "parentId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sortOrder": {
+                      "maximum": 100000,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "translations": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    },
+                    "updatedAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "key",
+                    "name",
+                    "applicableOwnerTypes",
+                    "sortOrder"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Rename a label, and name it in other languages",
+        "tags": [
+          "admin-labels"
+        ],
+        "x-authorization": "target",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
       }
     },
     "/admin/labels/{id}/operators": {
@@ -62276,11 +63326,17 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "canApply": {
+                            "type": "boolean"
+                          },
                           "colour": {
                             "type": [
                               "string",
                               "null"
                             ]
+                          },
+                          "displayName": {
+                            "type": "string"
                           },
                           "key": {
                             "type": "string"
@@ -62419,11 +63475,17 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "canApply": {
+                            "type": "boolean"
+                          },
                           "colour": {
                             "type": [
                               "string",
                               "null"
                             ]
+                          },
+                          "displayName": {
+                            "type": "string"
                           },
                           "key": {
                             "type": "string"
@@ -69315,11 +70377,17 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "canApply": {
+                            "type": "boolean"
+                          },
                           "colour": {
                             "type": [
                               "string",
                               "null"
                             ]
+                          },
+                          "displayName": {
+                            "type": "string"
                           },
                           "key": {
                             "type": "string"
@@ -74707,13 +75775,13 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {
+              "text/csv": {
                 "schema": {
                   "type": "string"
                 }
               }
             },
-            "description": "Default Response"
+            "description": "The CSV attachment."
           },
           "400": {
             "content": {
@@ -74800,10 +75868,35 @@
                                 "identity": {
                                   "type": "boolean"
                                 },
+                                "kind": {
+                                  "enum": [
+                                    "text",
+                                    "secret",
+                                    "number",
+                                    "boolean",
+                                    "select"
+                                  ],
+                                  "type": "string"
+                                },
                                 "labelKey": {
                                   "type": "string"
                                 },
+                                "max": {
+                                  "type": "number"
+                                },
+                                "min": {
+                                  "type": "number"
+                                },
                                 "name": {
+                                  "type": "string"
+                                },
+                                "options": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "pattern": {
                                   "type": "string"
                                 },
                                 "required": {
@@ -75109,10 +76202,35 @@
                           "identity": {
                             "type": "boolean"
                           },
+                          "kind": {
+                            "enum": [
+                              "text",
+                              "secret",
+                              "number",
+                              "boolean",
+                              "select"
+                            ],
+                            "type": "string"
+                          },
                           "labelKey": {
                             "type": "string"
                           },
+                          "max": {
+                            "type": "number"
+                          },
+                          "min": {
+                            "type": "number"
+                          },
                           "name": {
+                            "type": "string"
+                          },
+                          "options": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "pattern": {
                             "type": "string"
                           },
                           "required": {
@@ -75482,10 +76600,35 @@
                           "identity": {
                             "type": "boolean"
                           },
+                          "kind": {
+                            "enum": [
+                              "text",
+                              "secret",
+                              "number",
+                              "boolean",
+                              "select"
+                            ],
+                            "type": "string"
+                          },
                           "labelKey": {
                             "type": "string"
                           },
+                          "max": {
+                            "type": "number"
+                          },
+                          "min": {
+                            "type": "number"
+                          },
                           "name": {
+                            "type": "string"
+                          },
+                          "options": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "pattern": {
                             "type": "string"
                           },
                           "required": {
@@ -75788,10 +76931,35 @@
                           "identity": {
                             "type": "boolean"
                           },
+                          "kind": {
+                            "enum": [
+                              "text",
+                              "secret",
+                              "number",
+                              "boolean",
+                              "select"
+                            ],
+                            "type": "string"
+                          },
                           "labelKey": {
                             "type": "string"
                           },
+                          "max": {
+                            "type": "number"
+                          },
+                          "min": {
+                            "type": "number"
+                          },
                           "name": {
+                            "type": "string"
+                          },
+                          "options": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "pattern": {
                             "type": "string"
                           },
                           "required": {
@@ -80595,6 +81763,168 @@
         "x-authorization": "permission",
         "x-permission": "notifications.create",
         "x-rate-limit-tier": "metered"
+      }
+    },
+    "/admin/notifications/providers/": {
+      "get": {
+        "description": "Every provider an enabled module registers, grouped by channel kind, each with its `configFields`: `kind` (`text`, `secret`, `number`, `boolean` or `select`), `required`, `secret` (write-only: a channel's read answers `has<Field>` instead), `min`/`max` for a number, `options` for a choice, `pattern` for a string and `labelKey` for the label. The same declaration a channel write is validated against. Never paginated: the list is the code's, and an operator cannot add to it.",
+        "operationId": "listNotificationProviders",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "channels": {
+                      "items": {
+                        "properties": {
+                          "kind": {
+                            "type": "string"
+                          },
+                          "providers": {
+                            "items": {
+                              "properties": {
+                                "configFields": {
+                                  "items": {
+                                    "properties": {
+                                      "identity": {
+                                        "type": "boolean"
+                                      },
+                                      "kind": {
+                                        "enum": [
+                                          "text",
+                                          "secret",
+                                          "number",
+                                          "boolean",
+                                          "select"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      "labelKey": {
+                                        "type": "string"
+                                      },
+                                      "max": {
+                                        "type": "number"
+                                      },
+                                      "min": {
+                                        "type": "number"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "options": {
+                                        "items": {
+                                          "type": "string"
+                                        },
+                                        "type": "array"
+                                      },
+                                      "pattern": {
+                                        "type": "string"
+                                      },
+                                      "required": {
+                                        "type": "boolean"
+                                      },
+                                      "secret": {
+                                        "type": "boolean"
+                                      },
+                                      "systemOwned": {
+                                        "type": "boolean"
+                                      },
+                                      "type": {
+                                        "enum": [
+                                          "string",
+                                          "number",
+                                          "boolean"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "kind": {
+                                  "type": "string"
+                                },
+                                "type": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "type",
+                                "kind",
+                                "configFields"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "providers"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "channels"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The notification providers per channel kind, with their typed settings",
+        "tags": [
+          "admin-notifications"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "notifications.list",
+        "x-rate-limit-tier": "authenticated-read"
       }
     },
     "/admin/notifications/reminders/": {
@@ -87019,11 +88349,17 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "canApply": {
+                            "type": "boolean"
+                          },
                           "colour": {
                             "type": [
                               "string",
                               "null"
                             ]
+                          },
+                          "displayName": {
+                            "type": "string"
                           },
                           "key": {
                             "type": "string"
@@ -94309,7 +95645,7 @@
     },
     "/admin/payments/transactions": {
       "get": {
-        "description": "Every payment attempt, newest first. Filters: trackingCode, providerKey, status, kind (the payable kind; `relatedType` is its older name), opsFlag, amount range (amountMin/amountMax), date range (createdFrom/createdTo). Read-only; carries no credentials. Readable by a holder of `payments:review` or of a kind's own queue permission (`orders.list`); a holder of `payments:review` alone is not shown the payments of a kind with a desk of its own.",
+        "description": "Every payment attempt, newest first. Filters: trackingCode, providerKey, status, kind (the payable kind; `relatedType` is its older name), orderId (one order's payments) or relatedId (one payable's, with `kind`), opsFlag, amount range (amountMin/amountMax), date range (createdFrom/createdTo). Read-only; carries no credentials. Readable by a holder of `payments:review` or of a kind's own queue permission (`orders.list`); a holder of `payments:review` alone is not shown the payments of a kind with a desk of its own.",
         "operationId": "listPaymentTransactions",
         "parameters": [
           {
@@ -94366,6 +95702,24 @@
           {
             "in": "query",
             "name": "opsFlag",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "relatedId",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "orderId",
             "required": false,
             "schema": {
               "maxLength": 64,
@@ -99105,6 +100459,39 @@
                           "isEnabled": {
                             "type": "boolean"
                           },
+                          "lastRun": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "delivered": {
+                                "type": "integer"
+                              },
+                              "errorKey": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "finishedAt": {
+                                "type": "string"
+                              },
+                              "reason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "refused": {
+                                "type": "integer"
+                              },
+                              "status": {
+                                "type": "string"
+                              }
+                            },
+                            "type": [
+                              "object",
+                              "null"
+                            ]
+                          },
                           "lastRunAt": {
                             "type": [
                               "string",
@@ -99511,6 +100898,39 @@
                         "isEnabled": {
                           "type": "boolean"
                         },
+                        "lastRun": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "delivered": {
+                              "type": "integer"
+                            },
+                            "errorKey": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "finishedAt": {
+                              "type": "string"
+                            },
+                            "reason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "refused": {
+                              "type": "integer"
+                            },
+                            "status": {
+                              "type": "string"
+                            }
+                          },
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
                         "lastRunAt": {
                           "type": [
                             "string",
@@ -99842,6 +101262,39 @@
                         },
                         "isEnabled": {
                           "type": "boolean"
+                        },
+                        "lastRun": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "delivered": {
+                              "type": "integer"
+                            },
+                            "errorKey": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "finishedAt": {
+                              "type": "string"
+                            },
+                            "reason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "refused": {
+                              "type": "integer"
+                            },
+                            "status": {
+                              "type": "string"
+                            }
+                          },
+                          "type": [
+                            "object",
+                            "null"
+                          ]
                         },
                         "lastRunAt": {
                           "type": [
@@ -100251,6 +101704,39 @@
                         "isEnabled": {
                           "type": "boolean"
                         },
+                        "lastRun": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "delivered": {
+                              "type": "integer"
+                            },
+                            "errorKey": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "finishedAt": {
+                              "type": "string"
+                            },
+                            "reason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "refused": {
+                              "type": "integer"
+                            },
+                            "status": {
+                              "type": "string"
+                            }
+                          },
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
                         "lastRunAt": {
                           "type": [
                             "string",
@@ -100529,6 +102015,39 @@
                         },
                         "isEnabled": {
                           "type": "boolean"
+                        },
+                        "lastRun": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "delivered": {
+                              "type": "integer"
+                            },
+                            "errorKey": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "finishedAt": {
+                              "type": "string"
+                            },
+                            "reason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "refused": {
+                              "type": "integer"
+                            },
+                            "status": {
+                              "type": "string"
+                            }
+                          },
+                          "type": [
+                            "object",
+                            "null"
+                          ]
                         },
                         "lastRunAt": {
                           "type": [
@@ -101738,6 +103257,16 @@
             },
             "description": "Standard error envelope returned by every failing request."
           },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           }
@@ -102790,6 +104319,21 @@
             },
             "description": "Standard error envelope returned by every failing request."
           },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           }
@@ -103286,6 +104830,16 @@
             },
             "description": "Standard error envelope returned by every failing request."
           },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           }
@@ -103460,6 +105014,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
             "content": {
               "application/json": {
                 "schema": {
@@ -104601,6 +106165,130 @@
         "x-authorization": "capability",
         "x-capability": "settings:manage",
         "x-rate-limit-tier": "authenticated-read"
+      }
+    },
+    "/admin/retention/purge": {
+      "post": {
+        "description": "Runs the same purges the schedule runs, over the same windows, and answers what each took. Needs `settings:manage` and a FRESH step-up, and is the instance's operator's alone. Audited as `retention.purge_now` with the operator and the counts. 409 `retention.purge_running` while a purge (this or the schedule's) is already running: nothing was deleted by this call.",
+        "operationId": "purgeRetentionNow",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "finishedAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "rows": {
+                      "items": {
+                        "properties": {
+                          "cutoff": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "deleted": {
+                            "type": "integer"
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "model": {
+                            "type": "string"
+                          },
+                          "windowDays": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "model",
+                          "windowDays",
+                          "cutoff",
+                          "deleted"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "startedAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "totalDeleted": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "startedAt",
+                    "finishedAt",
+                    "totalDeleted",
+                    "rows"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Run every registered purge now",
+        "tags": [
+          "admin-retention"
+        ],
+        "x-authorization": "capability",
+        "x-capability": "settings:manage",
+        "x-rate-limit-tier": "authenticated-write"
       }
     },
     "/admin/roles": {
@@ -117372,6 +119060,15 @@
                                     "label": {
                                       "type": "string"
                                     },
+                                    "optionLabels": {
+                                      "additionalProperties": {
+                                        "additionalProperties": {
+                                          "type": "string"
+                                        },
+                                        "type": "object"
+                                      },
+                                      "type": "object"
+                                    },
                                     "options": {
                                       "items": {
                                         "type": "string"
@@ -117380,6 +119077,15 @@
                                     },
                                     "sortOrder": {
                                       "type": "integer"
+                                    },
+                                    "translations": {
+                                      "additionalProperties": {
+                                        "additionalProperties": {
+                                          "type": "string"
+                                        },
+                                        "type": "object"
+                                      },
+                                      "type": "object"
                                     },
                                     "type": {
                                       "enum": [
@@ -117408,7 +119114,9 @@
                                     "options",
                                     "config",
                                     "sortOrder",
-                                    "isActive"
+                                    "isActive",
+                                    "translations",
+                                    "optionLabels"
                                   ],
                                   "type": "object"
                                 },
@@ -117419,6 +119127,15 @@
                               },
                               "sortOrder": {
                                 "type": "integer"
+                              },
+                              "translations": {
+                                "additionalProperties": {
+                                  "additionalProperties": {
+                                    "type": "string"
+                                  },
+                                  "type": "object"
+                                },
+                                "type": "object"
                               }
                             },
                             "required": [
@@ -117426,7 +119143,8 @@
                               "name",
                               "sortOrder",
                               "isActive",
-                              "keys"
+                              "keys",
+                              "translations"
                             ],
                             "type": "object"
                           },
@@ -117444,6 +119162,15 @@
                         "name": {
                           "type": "string"
                         },
+                        "translations": {
+                          "additionalProperties": {
+                            "additionalProperties": {
+                              "type": "string"
+                            },
+                            "type": "object"
+                          },
+                          "type": "object"
+                        },
                         "updatedAt": {
                           "format": "date-time",
                           "type": "string"
@@ -117454,7 +119181,8 @@
                         "key",
                         "name",
                         "isActive",
-                        "groups"
+                        "groups",
+                        "translations"
                       ],
                       "type": "object"
                     },
@@ -117465,11 +119193,17 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "canApply": {
+                            "type": "boolean"
+                          },
                           "colour": {
                             "type": [
                               "string",
                               "null"
                             ]
+                          },
+                          "displayName": {
+                            "type": "string"
                           },
                           "key": {
                             "type": "string"
@@ -120313,11 +122047,17 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "canApply": {
+                            "type": "boolean"
+                          },
                           "colour": {
                             "type": [
                               "string",
                               "null"
                             ]
+                          },
+                          "displayName": {
+                            "type": "string"
                           },
                           "key": {
                             "type": "string"
@@ -127286,11 +129026,17 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "canApply": {
+                            "type": "boolean"
+                          },
                           "colour": {
                             "type": [
                               "string",
                               "null"
                             ]
+                          },
+                          "displayName": {
+                            "type": "string"
                           },
                           "key": {
                             "type": "string"
@@ -129658,11 +131404,17 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "canApply": {
+                            "type": "boolean"
+                          },
                           "colour": {
                             "type": [
                               "string",
                               "null"
                             ]
+                          },
+                          "displayName": {
+                            "type": "string"
                           },
                           "key": {
                             "type": "string"
@@ -133103,11 +134855,17 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "canApply": {
+                            "type": "boolean"
+                          },
                           "colour": {
                             "type": [
                               "string",
                               "null"
                             ]
+                          },
+                          "displayName": {
+                            "type": "string"
                           },
                           "key": {
                             "type": "string"
@@ -161424,6 +163182,15 @@
                           "claimNumber": {
                             "type": "string"
                           },
+                          "currency": {
+                            "type": "string"
+                          },
+                          "customerUserId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "deadlineAt": {
                             "format": "date-time",
                             "type": [
@@ -161735,6 +163502,15 @@
                       "properties": {
                         "claimNumber": {
                           "type": "string"
+                        },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "customerUserId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "deadlineAt": {
                           "format": "date-time",
@@ -167644,6 +169420,15 @@
                         "claimNumber": {
                           "type": "string"
                         },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "customerUserId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "deadlineAt": {
                           "format": "date-time",
                           "type": [
@@ -167923,6 +169708,15 @@
                       "properties": {
                         "claimNumber": {
                           "type": "string"
+                        },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "customerUserId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "deadlineAt": {
                           "format": "date-time",
@@ -181089,6 +182883,7 @@
     "report.unknown_filter",
     "report.unknown_report",
     "report.window_date_invalid",
+    "report.window_reversed",
     "report_schedule.anomaly_band_empty",
     "report_schedule.anomaly_band_invalid",
     "report_schedule.anomaly_not_supported",
@@ -181102,6 +182897,8 @@
     "report_schedule.not_found",
     "report_schedule.recipient_not_permitted",
     "report_schedule.unsupported_granularity",
+    "retention.purge_is_the_instances",
+    "retention.purge_running",
     "role.assignment_not_found",
     "role.cannot_act_on_role_at_or_above_your_level",
     "role.cannot_grant_capability_you_lack",

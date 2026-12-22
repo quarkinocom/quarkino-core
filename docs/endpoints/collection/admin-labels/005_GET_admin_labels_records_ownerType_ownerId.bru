@@ -1,0 +1,25 @@
+meta {
+  name: The labels on one record
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/admin/labels/records/:ownerType/:ownerId
+  body: none
+  auth: none
+}
+
+params:path {
+  ownerId: replace-me-ownerId
+  ownerType: replace-me-ownerType
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/labels/records/{ownerType}/{ownerId}
+  Tier: authenticated-read · Auth: admin
+}

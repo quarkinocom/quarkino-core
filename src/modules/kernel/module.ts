@@ -111,6 +111,7 @@ import adminPrivacyRoutes from "../../routes/admin/privacy.routes.js";
 import adminRetentionRoutes from "../../routes/admin/retention.routes.js";
 import adminSystemRoutes from "../../routes/admin/system.routes.js";
 import adminNotificationChannelRoutes from "../../routes/admin/notification-channels.routes.js";
+import adminNotificationProviderRoutes from "../../routes/admin/notification-providers.routes.js";
 import adminNotificationDeliveryRoutes from "../../routes/admin/notification-deliveries.routes.js";
 import adminNotificationEventRoutes from "../../routes/admin/notification-events.routes.js";
 import adminNotificationReminderRoutes from "../../routes/admin/notification-reminders.routes.js";
@@ -274,6 +275,8 @@ export const KERNEL = defineKernel({
     { scope: "admin", prefix: "/privacy", plugin: adminPrivacyRoutes },
     { scope: "admin", prefix: "/system", plugin: adminSystemRoutes },
     { scope: "admin", prefix: "/notifications/channels", plugin: adminNotificationChannelRoutes },
+    // Which providers each channel kind has, and what each takes (#135).
+    { scope: "admin", prefix: "/notifications/providers", plugin: adminNotificationProviderRoutes },
     // The delivery log (#1470 D2): the instance's outbox, read only.
     {
       scope: "admin",

@@ -32,6 +32,10 @@ export interface ClaimDTO {
   receivedAt: string | null;
   resolvedAt: string | null;
   refundedMinor: number;
+  /** The order's currency, which every amount of the claim is in (#130). */
+  currency: string;
+  /** The customer's account; null for a guest's claim (#130). */
+  customerUserId: string | null;
   /**
    * The evidence cited when this claim was raised (#1022).
    *
@@ -96,6 +100,8 @@ export async function toClaimDTO(
     receivedAt: iso(claim.receivedAt),
     resolvedAt: iso(claim.resolvedAt),
     refundedMinor: claim.refundedMinor,
+    currency: claim.order.currency,
+    customerUserId: claim.userId,
     evidenceAssetIds: evidence,
     items: claim.items.map((item) => ({
       id: item.id,

@@ -26,6 +26,7 @@ import {
   toSpecGroupDTO,
   toSpecKeyDTO,
   readSpecOptions,
+  type SpecFormAdminDetail,
   type SpecFormDetail,
   type SpecFormSummary,
   type SpecGroupDTO,
@@ -34,6 +35,7 @@ import {
 import type { SpecKeyConfig } from "../../models/spec/spec.types.js";
 import { bustSpecForm } from "../../lib/cache/spec-cache.js";
 import { writeTranslation } from "../i18n/translate.service.js";
+import { loadTranslations } from "../../repositories/i18n/translation.repository.js";
 import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
 import { pageMeta } from "../../utils/pagination.js";
 import { specFormListContract } from "../../models/spec/spec.schemas.js";
@@ -151,10 +153,51 @@ export async function listSpecFormsForAdmin(query: ListQueryInput = {}) {
 }
 
 /** A single form with its assembled group→key tree (all, incl. inactive). */
-export async function getSpecFormForAdmin(id: string): Promise<SpecFormDetail> {
+export async function getSpecFormForAdmin(id: string): Promise<SpecFormAdminDetail> {
   const form = await findAssembledFormById(id, false);
   if (!form) throw new NotFoundError({ messageKey: "spec.spec_form_not_found" });
-  return toSpecFormDetail(form);
+  const detail = toSpecFormDetail(form);
+  // The translations written through the three `…/translations/{locale}`
+  // routes, read back (#135): one query per entity type, whatever the size of
+  // the tree. field → locale → value, the shape of the store. A key's option
+  // labels are stored as a JSON string per locale and served as the object
+  // they were written as, beside the text fields rather than among them.
+  const keyIds = form.groups.flatMap((group) => group.keys.map((key) => key.id));
+  const [forms, groups, keys] = await Promise.all([
+    loadTranslations("specForm", [form.id]),
+    loadTranslations(
+      "specGroup",
+      form.groups.map((group) => group.id),
+    ),
+    loadTranslations("specKey", keyIds),
+  ]);
+  return {
+    ...detail,
+    translations: forms.get(form.id) ?? {},
+    groups: detail.groups.map((group) => ({
+      ...group,
+      translations: groups.get(group.id) ?? {},
+      keys: group.keys.map((key) => {
+        const { options, ...text } = keys.get(key.id) ?? {};
+        return { ...key, translations: text, optionLabels: parseOptionLabels(options) };
+      }),
+    })),
+  };
+}
+
+/** `locale → { option value → label }` from the per-locale JSON strings of the store. */
+function parseOptionLabels(
+  stored: Record<string, string> | undefined,
+): Record<string, Record<string, string>> {
+  const labels: Record<string, Record<string, string>> = {};
+  for (const [locale, raw] of Object.entries(stored ?? {})) {
+    try {
+      labels[locale] = JSON.parse(raw) as Record<string, string>;
+    } catch {
+      // A value that does not parse was not written by the validated seam.
+    }
+  }
+  return labels;
 }
 
 export async function createSpecFormForAdmin(

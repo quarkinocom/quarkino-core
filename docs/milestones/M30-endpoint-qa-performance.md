@@ -960,7 +960,7 @@ declared frozen for M31.
 
 ## Phases 1–3 — the bundles
 
-**150 bundles · 918 endpoints · 7 lanes.**
+**151 bundles · 926 endpoints · 7 lanes.**
 Every bundle inherits § _The bundle contract_ and § _Parallel execution policy_.
 
 | Lane                    | Phase(s) | Bundles | Endpoints |
@@ -970,8 +970,8 @@ Every bundle inherits § _The bundle contract_ and § _Parallel execution policy
 | L3 identity             | 2, 3     | 9       | 56        |
 | L4 member-services      | 2, 3     | 8       | 38        |
 | L5 content-back-office  | 3        | 22      | 147       |
-| L6 commerce-back-office | 3        | 38      | 247       |
-| L7 platform-back-office | 3        | 53      | 322       |
+| L6 commerce-back-office | 3        | 39      | 250       |
+| L7 platform-back-office | 3        | 53      | 327       |
 
 ---
 
@@ -1989,7 +1989,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-## Phase 3 bundles — 129 bundles, 765 endpoints
+## Phase 3 bundles — 130 bundles, 773 endpoints
 
 ### T30.29 — Admin content fields `effort:S` · deps: T30.6
 
@@ -2883,7 +2883,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 10 endpoints. Every one already has a scenario document. 2 already reached by a test under `test/endpoint/` and 8 reached only from elsewhere in the suite — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 10 endpoints. Every one already has a scenario document. 8 already reached by a test under `test/endpoint/` and 2 reached only from elsewhere in the suite — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -3179,7 +3179,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 5 endpoints. Every one already has a scenario document. 5 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 6 endpoints. Every one already has a scenario document. 6 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -3192,6 +3192,7 @@ passes because a fixture happens to be present is worse than no scenario.
 - [ ] `GET /admin/form-fields/{id}`
 - [ ] `PATCH /admin/form-fields/{id}`
 - [ ] `DELETE /admin/form-fields/{id}`
+- [ ] `GET /admin/form-fields/{id}/forms`
 
 **Acceptance Criteria (AC):**
 
@@ -4320,7 +4321,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 7 endpoints. Every one already has a scenario document. 7 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 9 endpoints. Every one already has a scenario document. 9 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -4330,11 +4331,13 @@ passes because a fixture happens to be present is worse than no scenario.
 
 - [ ] `GET /admin/labels/`
 - [ ] `POST /admin/labels/`
+- [ ] `PATCH /admin/labels/{id}`
 - [ ] `DELETE /admin/labels/{id}`
 - [ ] `GET /admin/labels/{id}/operators`
 - [ ] `PUT /admin/labels/{id}/operators`
 - [ ] `PUT /admin/labels/{key}/on/{ownerType}/{ownerId}`
 - [ ] `DELETE /admin/labels/{key}/on/{ownerType}/{ownerId}`
+- [ ] `GET /admin/labels/records/{ownerType}/{ownerId}`
 
 **Acceptance Criteria (AC):**
 
@@ -4373,7 +4376,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 2 endpoints. Every one already has a scenario document. 2 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 3 endpoints. Every one already has a scenario document. 3 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -4383,6 +4386,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 - [ ] `GET /admin/retention/`
 - [ ] `GET /admin/retention/dry-run`
+- [ ] `POST /admin/retention/purge`
 
 **Acceptance Criteria (AC):**
 
@@ -7258,14 +7262,15 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 4 endpoints. Every one already has a scenario document. 1 already reached by a test under `test/endpoint/` and 3 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 5 endpoints. Every one already has a scenario document. 2 already reached by a test under `test/endpoint/` and 3 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
-**Affected files (likely):** `src/routes/admin/notification-reminders.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
+**Affected files (likely):** `src/routes/admin/notification-reminders.routes.ts` · `src/routes/admin/notification-providers.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
 
 **Sub-tasks:**
 
+- [ ] `GET /admin/notifications/providers/`
 - [ ] `GET /admin/notifications/reminders/`
 - [ ] `GET /admin/notifications/reminders/{key}`
 - [ ] `PATCH /admin/notifications/reminders/{key}`
@@ -8204,6 +8209,47 @@ repeated here. On top of it, this bundle must show:
 
 1. Each single read equals its list row, and an unknown id is a 404.
 2. A zone no rate names is deleted with a `tax_zone.delete` audit row; one a rate names, or the default, is refused and writes none.
+
+**Definition of Done (DoD):**
+
+- [ ] § _The bundle contract_ B-DoD satisfied: full green gate, branch pushed, MR opened with this issue linked.
+- [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
+- [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
+- [ ] No file outside lane L6 was touched (§ _Parallel execution policy_ rule 2).
+
+**Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
+(`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.
+
+**Risks / edge cases:** a 2xx is not proof — every write needs its round-trip; a scenario that only
+passes because a fixture happens to be present is worse than no scenario.
+
+---
+
+### T30.229 — A campaign, a customer group and a price list by id `effort:S` · deps: T30.6
+
+**Goal / why:** The single reads the panel needs to open a record from a link (#129). The scenario class is A READ OF ONE ROW THAT MUST SAY WHAT ITS LIST SAYS: the item equals the list's, and an unknown id is a 404 rather than an empty answer.
+
+**Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
+
+**Current state:** Phase 3 · lane L6 commerce-back-office · 3 endpoints. Every one already has a scenario document. 3 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+
+**Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
+
+**Affected files (likely):** `src/routes/admin/campaigns.routes.ts` · `src/routes/admin/customer-groups.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
+
+**Sub-tasks:**
+
+- [ ] `GET /admin/campaigns/{id}`
+- [ ] `GET /admin/commerce/groups/{id}`
+- [ ] `GET /admin/commerce/price-lists/{id}`
+
+**Acceptance Criteria (AC):**
+
+The whole of § _The bundle contract_ (B-AC1 … B-AC7) applies to every endpoint above and is not
+repeated here. On top of it, this bundle must show:
+
+1. Each single read equals its list row, and an unknown id is a 404.
+2. Each is behind the permission of its list, not of the writes beside it.
 
 **Definition of Done (DoD):**
 

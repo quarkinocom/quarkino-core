@@ -1,0 +1,20 @@
+meta {
+  name: The current admin's identity + capabilities
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/admin/me
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/me
+  Tier: authenticated-read · Auth: admin
+}
