@@ -330,7 +330,9 @@ export const mediaProxyParamsSchema = {
 export const privateLinkParamsSchema = {
   type: "object",
   required: ["token"],
-  properties: { token: { type: "string", minLength: 1, maxLength: 1024 } },
+  // Unbounded on purpose: the router caps a segment at 512 (a 414), and a bound here
+  // would answer a malformed link with a 400 where every other failure is the same 404.
+  properties: { token: { type: "string", minLength: 1 } },
   additionalProperties: false,
 } as const;
 
