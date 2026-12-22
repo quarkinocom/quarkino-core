@@ -243,6 +243,9 @@ export const INSTANCE_ONLY_KEYS: Readonly<Record<string, string>> = {
   consent_doc_version:
     "the consent document version is what a recorded consent points AT. Per-tenant versions " +
     "would make one recorded consent mean different things.",
+  checkout_terms_document:
+    "which document a checkout agrees to. Documents are the instance's own (they have no " +
+    "organisation), so a tenant naming another would be naming a text it cannot publish.",
   visit_salt_rotation_days:
     "how long the anonymous read counter's key stays reproducible (M44 T44.1a). It is a privacy " +
     "control over ONE instance-wide salt, and a tenant lengthening it would be lengthening it " +

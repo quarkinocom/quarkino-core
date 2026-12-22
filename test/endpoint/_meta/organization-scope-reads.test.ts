@@ -43,6 +43,11 @@ const FIXTURES = join(import.meta.dirname, "__fixtures__");
  * than silently carrying the exemption along.
  */
 const DELIBERATELY_UNSCOPED: Record<string, string> = {
+  // --- #20: a tax class is the instance's, and so is what names it -----------
+  "src/repositories/commerce/tax.repository.ts → countTaxClassUses":
+    "it looks for the products of ALL organisations that pin a tax class, to refuse deleting a class " +
+    "the whole instance shares. Narrowed to the acting organisation it would let a delete through " +
+    "while another organisation's product still names the class.",
   // --- #158: the opt-in orphan purge is the instance's, with no actor -------
   "src/services/media/orphan-purge.service.ts → runOrphanPurge":
     "the scheduled purge runs with no actor and no organisation: it reads every organisation's " +

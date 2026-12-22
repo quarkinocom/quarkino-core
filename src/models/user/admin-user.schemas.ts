@@ -142,6 +142,15 @@ const adminUserDetailSchema = {
   },
 } as const;
 
+/**
+ * A user as an operator reads one: the `User` component (#20). Every admin read, create and
+ * change of one account answers with it; the list's rows are the shorter `adminUserListItemSchema`.
+ */
+export const userComponentSchema = { $id: "User", ...adminUserDetailSchema } as const;
+
+/** A user, by reference to the `User` component. */
+export const userSchema = { $ref: "User#" } as const;
+
 /** What the admin user list can be sorted and bounded by (#544 T544.3). */
 export const userListContract = defineListContract({
   model: "User",
@@ -186,7 +195,7 @@ export const adminUserListResponseSchema = {
 export const adminUserResponseSchema = {
   type: "object",
   required: ["user"],
-  properties: { user: adminUserDetailSchema },
+  properties: { user: userSchema },
 } as const;
 
 /**
@@ -207,7 +216,7 @@ export const adminUserRoleResponseSchema = {
   type: "object",
   required: ["user", "roleKeys"],
   properties: {
-    user: adminUserDetailSchema,
+    user: userSchema,
     roleKeys: {
       type: "array",
       items: { type: "string" },

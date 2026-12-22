@@ -50,7 +50,9 @@ const currencyProps = {
   sortOrder: { type: "integer" },
 } as const;
 
-export const currencyResponseSchema = {
+/** A currency: the `Currency` component (#20). */
+export const currencyComponentSchema = {
+  $id: "Currency",
   type: "object",
   properties: currencyProps,
   required: ["code", "name", "symbol", "minorUnit", "symbolPosition"],
@@ -68,6 +70,9 @@ export const currencyResponseSchema = {
     },
   ],
 } as const;
+
+/** A currency, by reference to the `Currency` component. */
+export const currencyResponseSchema = { $ref: "Currency#" } as const;
 
 export const currencyListResponseSchema = {
   type: "object",

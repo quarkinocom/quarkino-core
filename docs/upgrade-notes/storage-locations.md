@@ -3,7 +3,7 @@ kind: migration
 action: none
 ---
 
-`20270108110002_storage_locations` adds a nullable `storage_target` column to
+`20270110100000_storage_locations` adds a nullable `storage_target` column to
 `data_export_requests`, `legal_document_renders`, `transfer_jobs` and `upload_grants`, and the
 one-row table `storage_config`. A nullable column rewrites no row.
 

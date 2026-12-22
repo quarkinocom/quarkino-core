@@ -10,15 +10,16 @@ exists because the failure modes of parallel work are **quiet**: a truncated tab
 cache, a merge that silently drops someone's file. None of them announce themselves — they show
 up as a test that "sometimes fails" and cost an afternoon.
 
-This skill is written for a session working an **M30 endpoint bundle** in a worktree, but the
-rules apply to any parallel work on this repo.
+This skill was written for a session working an **M30 endpoint bundle** in a worktree, but the
+rules apply to any parallel work on this repo, a lane of the findings work (#22) included.
+> **GitHub, not GitLab.** The work is tracked on GitHub (`issue-tracking`) and lands as a pull request through the merge queue (`merge-request`). Where this skill says "merge request" or "MR" read **pull request**; `scripts/gitlab/*`, `glab` and `.gitlab-ci.yml` are the retired flow, still in the tree for now, and **are not used**. Numbers like `#1234` and `!123` in older documents belong to the previous tracker.
 
 ## Start here
 
 If you are not already in a worktree, the main session creates one:
 
 ```bash
-scripts/worktree/new.sh <n> <issue> [bundle]
+scripts/worktree/new.sh <n> <issue-number> [label]
 ```
 
 That gives you `../qc-wt<n>` on a fresh branch off `origin/main`, its own Postgres databases,
@@ -26,7 +27,7 @@ its own Redis container, dependencies installed and migrations applied. It print
 
 Then, before writing anything:
 
-1. Read your issue in full — the endpoint checklist and the bundle-specific acceptance criteria.
+1. Read your issue in full, with its comments (`gh issue view <n> --comments`): the checklist line you were given and what done looks like. Claim it by a comment (`issue-tracking`).
 2. Read § _The scenario contract_ and § _The bundle contract_ in
    `docs/milestones/M30-endpoint-qa-performance.md`. They are inherited by your issue and are not
    repeated on it.
@@ -38,7 +39,7 @@ Then, before writing anything:
 **1 — Single writer per file.** Your new files (`test/endpoint/<area>/*`,
 `docs/endpoints/scenarios/<area>/*`, `docs/endpoints/perf/*.json`) cannot conflict, because no
 other lane's paths overlap them. The shared artifacts — `docs/endpoints/INVENTORY.md`,
-`endpoints.graph.yaml`, `.mmd`, `docs/ISSUES.md`, and the generated bundle sections of the
+`endpoints.graph.yaml`, `.mmd`, the generated bundle sections of the
 milestone document — are **derived**. Never edit them. The main session regenerates them after
 each merge.
 
@@ -53,8 +54,8 @@ nobody is editing what you are editing.
 | `prisma/schema.prisma`, any migration | Parallel migrations create competing lineages. |
 | `src/plugins/*`, auth, rate-limit, `src/i18n/request-locale.ts` | One edit changes every lane's results. |
 | `src/i18n/messages/{en,fa}/*` | The most likely genuine collision. |
-| `docs/endpoints/INVENTORY.md`, `endpoints.graph.*`, `docs/ISSUES.md`, generated bundle sections | Generated (rule 1). |
-| `scripts/**`, `.gitlab-ci.yml`, `vitest.config.ts`, `test/helpers/*`, `test/setup/*` | Harness changes mid-run invalidate every other lane's measurements. |
+| `docs/endpoints/INVENTORY.md`, `endpoints.graph.*`, generated bundle sections | Generated (rule 1). |
+| `scripts/**`, `.github/workflows/*`, `vitest.config.ts`, `test/helpers/*`, `test/setup/*` | Harness changes mid-run invalidate every other lane's measurements. |
 | Merging anything | Rule 8. |
 
 Escalating means: say what you need and why, in one message to the main session, and keep working
@@ -65,7 +66,7 @@ contents somewhere you are allowed to write.
 product from its own QA programme.
 
 - A small, local, obviously-correct fix (a missing `await`, a wrong status constant) may ride in
-  your MR **with** a `type::bug` issue opened and linked.
+  your pull request **with** a `bug` issue opened and linked.
 - Anything touching a contract, a schema, shared logic or money: open the issue, label it
   `blocked`, `skip` the scenario with a comment linking the issue, and move on. Report it.
 
@@ -123,21 +124,24 @@ benched and has not been: the inventory cell stays empty and it reaches the benc
 **`notBenchable`, with the reason**, only where a load test would measure something other than the
 endpoint, because that excludes it permanently.
 
-**8 — Push, never merge.** Push your branch and open a merge request against `main` with the
+**8 — Push, never enqueue.** Push your branch and open a pull request against `main` with the
 issue linked. A feature-branch push is harmless and means your work survives a broken worktree
-and gets CI feedback before review. You do not merge, and you never push to `main`. The main
-session merges MRs one at a time and tells you when to rebase.
+and gets the `checks` and `tests` jobs before review. You do not put it in the merge queue
+(`merge-request` says how, and the main session or the maintainer does), and you never push to
+`main`. The queue lands pull requests in batches and the main session tells you when to merge
+`main` into your branch.
 
-**9 — Rebase when told, not when you feel like it.**
+**9 — Bring `main` in when told, not when you feel like it.**
 
 ```bash
-git fetch origin && git rebase origin/main
-npx vitest run test/endpoint/<area>     # prove the rebase did not break your lane
-git push --force-with-lease
+git fetch origin && git merge origin/main
+npx vitest run test/endpoint/<area>     # prove the merge did not break your lane
+git push
 ```
 
-`--force-with-lease`, never `--force`: if someone else has touched your branch, you want the push
-to fail rather than to erase them.
+A **merge**, never a rebase of a branch that is pushed: a pull request's review and its checks
+follow the commits, and a rewritten branch loses them. Never `--force` a shared branch; if someone
+else has touched yours, you want the push to fail rather than to erase them.
 
 ## Finishing a bundle
 
@@ -155,9 +159,11 @@ to fail rather than to erase them.
    branch** — worse than no log, because there is nothing to notice (M52, round 8).
 3. Tick every acceptance criterion on the issue, and say plainly which scenarios are skipped and
    why, with issue links.
-4. Push, open the MR (see the `merge-request` skill), link the issue, and tell the main session
-   the MR number, the counts from step 2, the issues you filed, and anything you skipped.
-5. Do **not** close the issue yourself — it closes when the MR merges.
+4. Push, open the pull request (see the `merge-request` skill), link the issue, and tell the main
+   session the pull request number, the counts from step 2, the issues you filed, and anything you
+   skipped.
+5. Do **not** close the issue or tick its checklist yourself; the item is ticked after the pull
+   request has merged.
 6. Then take your next bundle from your lane's list and start again. Do not wait for the merge;
    the coordinator batches merges and will tell you when to rebase.
 
@@ -166,14 +172,14 @@ to fail rather than to erase them.
 That is a success, not an interruption. The whole point of the programme is to find these.
 
 1. Write the failing scenario first, so the defect is reproducible from the repository.
-2. Open a `type::bug` issue with the reproduction, the expected behaviour, and the impact. Label
+2. Open a `bug` issue with the reproduction, the expected behaviour, and the impact. Label
    its area, persona and priority (see the `issue-tracking` skill).
-3. Decide by rule 4 whether the fix rides in your MR or the scenario is skipped with a link.
-4. Say so in the MR description. A defect found and mentioned nowhere is a defect not found.
+3. Decide by rule 4 whether the fix rides in your pull request or the scenario is skipped with a link.
+4. Say so in the pull request description. A defect found and mentioned nowhere is a defect not found.
 
 ## Standing rules that still apply
 
-- **No AI attribution** anywhere — commits, code, MR descriptions.
+- **No AI attribution** anywhere — commits, code, pull request descriptions.
 - Never commit `.claude/**` or `tools/project-mcp/knowledge/99-notes.md`.
 - Stage explicit paths; never `git add -A`.
 - One commit per coherent unit of work, Conventional Commits.
