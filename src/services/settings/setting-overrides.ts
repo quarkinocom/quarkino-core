@@ -201,6 +201,8 @@ export const INSTANCE_ONLY_KEYS: Readonly<Record<string, string>> = {
   robots_disallow:
     "robots.txt is one file served by one site. Per-tenant lines have nowhere to go.",
   robots_allow: "as above — one site, one robots.txt.",
+  term_path_pattern:
+    "where the one storefront mounts a term page; the sitemap and search link to it, and both are instance-wide.",
   case_tracking_prefix:
     "tracking codes are unique across the instance. A prefix that varied per tenant is a " +
     "collision waiting to be found, and the code is a credential.",

@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1468 keys.
+1471 keys.
 
-## kernel (658)
+## kernel (661)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -513,6 +513,9 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `settings.locales_unknown`                           | 422      | `VALIDATION_FAILED`                       |
 | `settings.only_the_instance_may_define_settings`     | 403      | `FORBIDDEN`                               |
 | `settings.setting_not_found`                         | 404      | `NOT_FOUND`                               |
+| `settings.term_path_needs_slug`                      | 422      | `VALIDATION_FAILED`                       |
+| `settings.term_path_not_a_pattern`                   | 422      | `VALIDATION_FAILED`                       |
+| `settings.term_path_unknown_placeholder`             | 422      | `VALIDATION_FAILED`                       |
 | `settings.there_is_no_override_at_the_instance`      | 403      | `FORBIDDEN`                               |
 | `settings.this_organization_has_no_override`         | 404      | `NOT_FOUND`                               |
 | `settings.this_setting_belongs_to_the_instance`      | 403      | `FORBIDDEN`                               |

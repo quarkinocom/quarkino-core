@@ -1,3 +1,4 @@
+import { termPathSql } from "../../services/seo/term-path.js";
 import { PUBLIC_VIEWER, sqlFor } from "../../services/authz/visibility.js";
 import { prisma } from "../../database/prisma.js";
 import { Prisma } from "../../generated/prisma/client.js";
@@ -103,6 +104,8 @@ export async function searchEntriesAndTerms(params: {
   entitlementSql: Prisma.Sql;
   /** The storefront's organisation, or null for the whole instance (#1106). */
   storefront: string | null;
+  /** Where a term page lives (F-625): the instance's pattern, from `term-path.ts`. */
+  termPathPattern: string;
 }): Promise<{ rows: SearchRow[]; total: number }> {
   const { tsquery, locale, typeKeys, skip, take } = params;
   const entryQ = tsQuerySql(locale, tsquery);
@@ -131,7 +134,7 @@ export async function searchEntriesAndTerms(params: {
     ),
     trm AS (
       SELECT 'term' AS kind, t.id, t.name AS title, t.slug, tax.key AS ref,
-             '/' || tax.key || '/' || t.slug AS path,
+             ${termPathSql(params.termPathPattern, Prisma.sql`tax.key`, Prisma.sql`t.slug`)} AS path,
              ts_rank(t.search_vector, ${termQ}) AS rank,
              ts_headline('simple', ${termDoc}, ${termQ}, ${HEADLINE_OPTS}) AS snippet
       FROM terms t JOIN taxonomies tax ON tax.id = t.taxonomy_id

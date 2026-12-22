@@ -6925,6 +6925,24 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "settings.term_path_needs_slug",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "settings.term_path_not_a_pattern",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "settings.term_path_unknown_placeholder",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "settings.there_is_no_override_at_the_instance",
       "unit": "kernel",
       "statuses": [403],

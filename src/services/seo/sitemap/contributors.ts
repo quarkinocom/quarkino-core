@@ -1,3 +1,4 @@
+import { getTermPathPattern, termPathOf } from "../term-path.js";
 import { withComposedPaths } from "../composed-address.js";
 import type { Prisma } from "../../../generated/prisma/client.js";
 import { prisma } from "../../../database/prisma.js";
@@ -264,6 +265,7 @@ export const taxonomyContributor: SitemapContributor = defineSitemapContributor(
   label: "Taxonomy terms",
   group: "Categories",
   urls: async () => {
+    const pattern = await getTermPathPattern();
     const rows = await prisma.term.findMany({
       where: { isActive: true, taxonomy: { isActive: true } },
       select: {
@@ -275,7 +277,7 @@ export const taxonomyContributor: SitemapContributor = defineSitemapContributor(
       orderBy: { updatedAt: "desc" },
     });
     return rows.map((row): SitemapUrl => ({
-      path: `/taxonomies/${row.taxonomy.key}/${row.slug}`,
+      path: termPathOf(pattern, row.taxonomy.key, row.slug),
       lastModified: row.updatedAt,
       // A browse page changes when its members do, which is more often than
       // an article and less often than a listing.
