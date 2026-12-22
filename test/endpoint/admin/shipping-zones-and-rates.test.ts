@@ -1709,6 +1709,8 @@ describe("GET /admin/shipping/methods/{id} — one method, and what goes with it
     expect(res.json()).toEqual({
       method: listed[0],
       uses: { rates: 1, slots: 1, upcomingBookings: 1 },
+      // What each rule does to a sample parcel (F-496) is the read's own addition.
+      rulesPreview: expect.objectContaining({ rules: expect.any(Array) }),
     });
     // The figure says what the deletion does: it is refused while one is waiting.
     expect((await del(`/admin/shipping/methods/${method.id}`, admin.cookie)).statusCode).toBe(409);

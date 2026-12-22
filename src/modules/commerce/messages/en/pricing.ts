@@ -12,9 +12,13 @@ export const enPricing: Readonly<Record<string, string>> = {
   "tax.class_exists": "Tax class “{key}” already exists.",
   "tax.zones_are_the_instances":
     "The tax zones belong to the instance. Act in its main organisation to delete one.",
+  "tax.default_zone_changed":
+    "Another zone was made the default at the same moment. Check the zones and try again.",
   "tax.default_zone_required": "A default tax zone is required — promote another one first.",
   "tax.default_class_required": "A default tax class is required — promote another one first.",
   "tax.zone_not_found": "Tax zone “{key}” was not found.",
+  "tax.class_filter_unknown": "There is no tax class “{key}” to filter by.",
+  "tax.zone_filter_unknown": "There is no tax zone “{key}” to filter by.",
   "tax.zone_exists": "Tax zone “{key}” already exists.",
   "tax.rates_are_the_instances":
     "Tax rates belong to the whole instance. Act for the root organisation to delete one.",
@@ -38,6 +42,8 @@ export const enPricing: Readonly<Record<string, string>> = {
   "tax.vat_id_bad_format": "That is not a valid VAT number for its country.",
   "tax.vat_id_bad_checksum": "That VAT number failed its check digit.",
   "tax.vat_id_invalid": "That VAT number is not valid.",
+  "tax.exemption_needs_confirm_capability":
+    "Setting a tax exemption needs the permission to confirm tax details.",
   "tax.exemption_reference_required": "A tax exemption needs its certificate reference.",
   // Statutory invoice notes (T29.8)
   "tax.note.reverse_charge":

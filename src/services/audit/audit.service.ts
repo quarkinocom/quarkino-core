@@ -707,6 +707,10 @@ export const AuditAction = {
   RetentionPurgeNow: "retention.purge_now",
   /** An operator moved a unit's stock from one location to another (#132): both ends and the quantity. */
   StockTransfer: "stock.transfer",
+  /** A claim moved from one state to another: who moved it, the two states, and the note given (F-520). */
+  ClaimMoved: "claim.moved",
+  /** An operator widened a content field's type (F-343): from, to, and how many entries and versions were rewritten. */
+  ContentFieldWidened: "content.field_widened",
 } as const;
 
 /**
@@ -906,6 +910,8 @@ export const AuditTargetType = {
   LegalDocument: "legal_document",
   /// F-631 — a price list, which is not a customer group.
   PriceList: "price_list",
+  /// F-348 — a named shape of members, as opposed to the fields that follow it.
+  FieldSet: "field_set",
 } as const;
 
 export interface RecordAuditEntry {

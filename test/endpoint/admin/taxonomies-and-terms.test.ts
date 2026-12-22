@@ -422,7 +422,7 @@ describe("PATCH /admin/taxonomies/{id} — the key is refused, and the switch re
 });
 
 describe("DELETE /admin/taxonomies/{id} — the widest delete in the content surface", () => {
-  it("S1/S2 takes the vocabulary, its whole tree and every classification, and leaves the entries", async () => {
+  it("S1/S2 takes the vocabulary and its whole tree once nothing is classified under it, and refuses before", async () => {
     const { cookie } = await asAdmin(app);
     const H = { cookie };
     const v = await makeTaxonomy(H);
@@ -446,10 +446,18 @@ describe("DELETE /admin/taxonomies/{id} — the widest delete in the content sur
     await expectRowCount("entryTerm", { entryId: entry.id }, 1);
     expect(await publicStatus(v.key)).toBe(200);
 
+    // F-364: while an entry is classified under it, the vocabulary stays.
+    expectError(await del(H, `/admin/taxonomies/${v.id}`), 409, "CONFLICT");
+    await expectPersisted("taxonomy", { id: v.id }, {});
+    await expectRowCount("entryTerm", { entryId: entry.id }, 1);
+    expect((await put(H, `/admin/entries/${entry.id}/terms`, { termIds: [] })).statusCode).toBe(
+      200,
+    );
+
     const res = await del(H, `/admin/taxonomies/${v.id}`);
     expect(res.statusCode).toBe(204);
 
-    // All three at once: a partial cascade is exactly what "no orphan rows" asks about.
+    // The tree goes at every depth, and the entry is still there.
     await expectGone("taxonomy", { id: v.id });
     await expectRowCount("term", { id: { in: [parent.id, child.id] } }, 0);
     await expectRowCount("entryTerm", { entryId: entry.id }, 0);

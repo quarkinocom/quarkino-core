@@ -121,7 +121,7 @@ describe("specs repository (T15.1)", () => {
     });
     expect(await prisma.specValue.count({ where: { entryId: entry.id } })).toBe(1);
 
-    await deleteForm(form.id);
+    await deleteForm(form.id, form.key);
     expect(await prisma.specGroup.count({ where: { id: display.id } })).toBe(0);
     expect(await prisma.specKey.count({ where: { id: size.id } })).toBe(0);
     expect(await prisma.specValue.count({ where: { entryId: entry.id } })).toBe(0); // via key cascade

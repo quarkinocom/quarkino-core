@@ -59,10 +59,14 @@ export async function getEntrySpecForAdmin(
   const form = await resolveEntrySpecForm(entry.id, entry.contentTypeId);
   const spec = await findEntrySpec(entryId);
   const rows = await valuesForEntry(entryId);
-  const values: Record<string, unknown> = {};
-  for (const row of rows) values[row.specKeyId] = row.value;
-
   const assembled = form ? await findAssembledFormByKey(form.key, true) : null;
+  // F-358: only the keys of the form as it stands. A retired key's answer is
+  // kept in the table (bringing the key back brings it back) but is not part of
+  // the sheet: sending it back is refused as "not in the form".
+  const liveKeyIds = new Set(assembled?.groups.flatMap((g) => g.keys.map((k) => k.id)));
+  const values: Record<string, unknown> = {};
+  for (const row of rows) if (liveKeyIds.has(row.specKeyId)) values[row.specKeyId] = row.value;
+
   return {
     formKey: form?.key ?? null,
     form: assembled ? toSpecFormDetail(assembled) : null,

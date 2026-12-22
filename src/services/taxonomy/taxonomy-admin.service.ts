@@ -1,4 +1,5 @@
 import {
+  countTaxonomyDependents,
   createTaxonomy,
   deleteTaxonomy,
   findTaxonomyById,
@@ -15,6 +16,7 @@ import {
   type TaxonomySummary,
 } from "../../models/taxonomy/taxonomy.mappers.js";
 import { bustTaxonomy } from "../../lib/cache/taxonomy-cache.js";
+import { bustPageDependency } from "../content/content-page.service.js";
 import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
 import { pageMeta } from "../../utils/pagination.js";
 import { taxonomyListContract } from "../../models/taxonomy/taxonomy.schemas.js";
@@ -94,12 +96,26 @@ export async function updateTaxonomyForAdmin(
   await assertContentTypeKeys(data.contentTypeKeys);
   const taxonomy = await updateTaxonomy(id, data);
   await bustTaxonomy(taxonomy.key);
+  // F-365: a composed page shows the terms of a vocabulary, and a vocabulary
+  // retired or re-scoped changes what it shows (as a term's rename already does).
+  await bustPageDependency("taxonomy", taxonomy.key);
   return toTaxonomySummary(taxonomy);
 }
 
 export async function deleteTaxonomyForAdmin(id: string, reach: OrgReach): Promise<void> {
   assertSpeaksForTheInstance(reach, VOCABULARIES_ARE_THE_INSTANCES);
   const taxonomy = await loadTaxonomy(id);
+  // F-364: a field naming the key and an entry holding its terms are left
+  // pointing at nothing, and the damage then surfaces as a 422 on an innocent
+  // save. Refused with what is in the way.
+  const { fields, entries } = await countTaxonomyDependents(id, taxonomy.key);
+  if (fields > 0 || entries > 0) {
+    throw new ConflictError({
+      messageKey: "taxonomy.in_use",
+      params: { key: taxonomy.key, fields, entries },
+    });
+  }
   await deleteTaxonomy(id);
   await bustTaxonomy(taxonomy.key);
+  await bustPageDependency("taxonomy", taxonomy.key);
 }

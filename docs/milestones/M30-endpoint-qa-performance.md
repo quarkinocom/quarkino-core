@@ -960,13 +960,13 @@ declared frozen for M31.
 
 ## Phases 1–3 — the bundles
 
-**151 bundles · 928 endpoints · 7 lanes.**
+**151 bundles · 929 endpoints · 7 lanes.**
 Every bundle inherits § _The bundle contract_ and § _Parallel execution policy_.
 
 | Lane                    | Phase(s) | Bundles | Endpoints |
 | ----------------------- | -------- | ------- | --------- |
 | L1 public-read          | 1, 3     | 8       | 50        |
-| L2 storefront-commerce  | 1, 2, 3  | 12      | 58        |
+| L2 storefront-commerce  | 1, 2, 3  | 12      | 59        |
 | L3 identity             | 2, 3     | 9       | 57        |
 | L4 member-services      | 2, 3     | 8       | 38        |
 | L5 content-back-office  | 3        | 22      | 147       |
@@ -975,7 +975,7 @@ Every bundle inherits § _The bundle contract_ and § _Parallel execution policy
 
 ---
 
-## Phase 1 bundles — 6 bundles, 48 endpoints
+## Phase 1 bundles — 6 bundles, 49 endpoints
 
 ### T30.8 — Infrastructure, public config & reference data `effort:S` · deps: T30.6
 
@@ -1177,7 +1177,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 💰 Finance
 
-**Current state:** Phase 1 · lane L2 storefront-commerce · 8 endpoints. Every one already has a scenario document. 8 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 1 · lane L2 storefront-commerce · 9 endpoints. Every one already has a scenario document. 8 already reached by a test under `test/endpoint/` and 1 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -1193,6 +1193,7 @@ passes because a fixture happens to be present is worse than no scenario.
 - [ ] `POST /cart/lines`
 - [ ] `DELETE /cart/lines/{productId}`
 - [ ] `POST /cart/reserve`
+- [ ] `GET /cart/shipping-quote`
 
 **Acceptance Criteria (AC):**
 

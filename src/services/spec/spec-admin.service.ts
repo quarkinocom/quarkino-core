@@ -33,7 +33,9 @@ import {
   type SpecKeyDTO,
 } from "../../models/spec/spec.mappers.js";
 import type { SpecKeyConfig } from "../../models/spec/spec.types.js";
-import { bustSpecForm } from "../../lib/cache/spec-cache.js";
+import { refreshSpecForm } from "./spec-refresh.js";
+import { bustSaleRulesCache } from "../../lib/cache/sale-rules-cache.js";
+import { bustPageDependency } from "../content/content-page.service.js";
 import { writeTranslation } from "../i18n/translate.service.js";
 import { loadTranslations } from "../../repositories/i18n/translation.repository.js";
 import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
@@ -123,6 +125,18 @@ function assertSubFields(config: SpecKeyConfig): void {
     // A shared vocabulary is only safe behind the allow-list (T35.1d): a spec
     // row must not be able to hold an album because a group can hold anything.
     assertSurfaceAllows("spec", sub.type, "subFields");
+  }
+}
+
+/**
+ * A GROUP key is a shape, and a shape with no members cannot hold an answer
+ * (F-363). `assertSubFields` returns early when `subFields` is absent, which is
+ * right for every other type and let a GROUP be written bare.
+ */
+function assertGroupHasMembers(config: unknown): void {
+  const members = (config as { subFields?: unknown } | null | undefined)?.subFields;
+  if (!Array.isArray(members) || members.length === 0) {
+    throw new BadRequestError({ messageKey: "spec.group_requires_subfield" });
   }
 }
 
@@ -222,15 +236,21 @@ export async function updateSpecFormForAdmin(
   assertSpeaksForTheInstance(reach, SPEC_FORMS_ARE_THE_INSTANCES);
   const form = await loadForm(id);
   const updated = await updateForm(id, data);
-  await bustSpecForm(form.key);
+  await refreshSpecForm(form.key);
   return toSpecFormSummary(updated);
 }
 
 export async function deleteSpecFormForAdmin(id: string, reach: OrgReach): Promise<void> {
   assertSpeaksForTheInstance(reach, SPEC_FORMS_ARE_THE_INSTANCES);
   const form = await loadForm(id);
-  await deleteForm(id); // cascades groups→keys→values; set-nulls terms/entrySpecs
-  await bustSpecForm(form.key);
+  // cascades groups→keys→values; set-nulls terms/entrySpecs; and (F-360) takes
+  // the sheet's key off every type that named it.
+  const { clearedTypes } = await deleteForm(id, form.key);
+  await refreshSpecForm(form.key);
+  for (const type of clearedTypes) {
+    await bustPageDependency("content_type", type.id);
+    await bustSaleRulesCache(type.key);
+  }
 }
 
 // --- groups ----------------------------------------------------------------
@@ -249,7 +269,7 @@ export async function createSpecGroupForAdmin(
   assertSpeaksForTheInstance(reach, SPEC_FORMS_ARE_THE_INSTANCES);
   const form = await loadForm(formId);
   const group = await createGroup(formId, input);
-  await bustSpecForm(form.key);
+  await refreshSpecForm(form.key);
   return toSpecGroupDTO({ ...group, keys: [] });
 }
 
@@ -263,7 +283,7 @@ export async function updateSpecGroupForAdmin(
   const form = await loadForm(formId);
   await loadGroupInForm(formId, groupId);
   await updateGroup(groupId, input);
-  await bustSpecForm(form.key);
+  await refreshSpecForm(form.key);
   // 🔴 This answered `toSpecGroupDTO({ ...group, keys: [] })` (#912), and
   // `keys` is in `specGroupSchema`'s `required` — so the response did not omit
   // the group's keys, it positively asserted there were none. `{ keys: [] }`
@@ -286,7 +306,7 @@ export async function deleteSpecGroupForAdmin(
   const form = await loadForm(formId);
   await loadGroupInForm(formId, groupId);
   await deleteGroup(groupId); // cascades its keys → values
-  await bustSpecForm(form.key);
+  await refreshSpecForm(form.key);
 }
 
 /** Reorder a form's groups; every id must be a group of THIS form (else 400). */
@@ -303,7 +323,7 @@ export async function reorderSpecGroupsForAdmin(
     throw new BadRequestError({ messageKey: "spec.all_ids_must_be_groups_of" });
   }
   await reorderGroups(formId, orderedIds);
-  await bustSpecForm(form.key);
+  await refreshSpecForm(form.key);
   return getSpecFormForAdmin(formId);
 }
 
@@ -391,6 +411,7 @@ export async function createSpecKeyForAdmin(
     "spec",
   );
   if (applied) write.config = applied as Prisma.InputJsonValue;
+  if (input.type === "GROUP") assertGroupHasMembers(write.config);
   try {
     const key = await createKey(groupId, formId, {
       key: input.key,
@@ -400,7 +421,7 @@ export async function createSpecKeyForAdmin(
       fieldSetKey: input.fieldSetKey ?? null,
       ...write,
     });
-    await bustSpecForm(form.key);
+    await refreshSpecForm(form.key);
     return toSpecKeyDTO(key);
   } catch (error) {
     if (isUniqueViolation(error)) {
@@ -490,6 +511,12 @@ async function assertSubFieldsMayShrink(
   }
 }
 
+function withoutMembers(config: Record<string, unknown> | null): Record<string, unknown> | null {
+  if (!config) return null;
+  const { subFields: _subFields, ...rest } = config;
+  return rest;
+}
+
 export async function updateSpecKeyForAdmin(
   formId: string,
   groupId: string,
@@ -510,15 +537,35 @@ export async function updateSpecKeyForAdmin(
       readSpecOptions(write.options),
     );
   }
+  // F-351: naming a set takes its members, as it does on create; `null` leaves
+  // the set and keeps the members it had (the content field's rule).
+  if (input.fieldSetKey) {
+    const applied = await applyFieldSetToConfig(
+      input.fieldSetKey,
+      existing.type,
+      withoutMembers(
+        (write.config !== undefined ? write.config : existing.config) as Record<
+          string,
+          unknown
+        > | null,
+      ),
+      "spec",
+    );
+    if (applied) write.config = applied as Prisma.InputJsonValue;
+  }
+  if (existing.type === "GROUP" && write.config !== undefined) {
+    assertGroupHasMembers(write.config);
+  }
   if (write.config !== undefined) {
     await assertSubFieldsMayShrink(keyId, existing.config, write.config);
   }
   const key = await updateKey(keyId, {
+    ...(input.fieldSetKey !== undefined ? { fieldSetKey: input.fieldSetKey } : {}),
     ...(input.label !== undefined ? { label: input.label } : {}),
     ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
     ...write,
   });
-  await bustSpecForm(form.key);
+  await refreshSpecForm(form.key);
   return toSpecKeyDTO(key);
 }
 
@@ -533,7 +580,7 @@ export async function deleteSpecKeyForAdmin(
   await loadGroupInForm(formId, groupId);
   await loadKeyInGroup(groupId, keyId);
   await deleteKey(keyId); // cascades its SpecValues
-  await bustSpecForm(form.key);
+  await refreshSpecForm(form.key);
 }
 
 /** Reorder a group's keys; every id must be a key of THIS group (else 400). */
@@ -553,7 +600,7 @@ export async function reorderSpecKeysForAdmin(
     throw new BadRequestError({ messageKey: "spec.all_ids_must_be_keys_of" });
   }
   await reorderKeys(groupId, orderedIds);
-  await bustSpecForm(form.key);
+  await refreshSpecForm(form.key);
   const fresh = await findAssembledFormById(formId, false);
   const updated = fresh?.groups.find((g) => g.id === groupId);
   if (!updated) throw new NotFoundError({ messageKey: "spec.spec_group_not_found" });
@@ -609,6 +656,8 @@ export async function translateSpecFormForAdmin(
       value: input.description,
     });
   }
+  // F-359: the sheet's name is part of a composed page.
+  await bustPageDependency("spec_form", form.key);
   return toSpecFormSummary(form);
 }
 
@@ -620,8 +669,8 @@ export async function translateSpecGroupForAdmin(
   reach: OrgReach,
 ): Promise<SpecGroupDTO> {
   assertSpeaksForTheInstance(reach, SPEC_FORMS_ARE_THE_INSTANCES);
-  await loadForm(formId);
-  const group = await loadGroupInForm(formId, groupId);
+  const form = await loadForm(formId);
+  await loadGroupInForm(formId, groupId);
   if (input.name !== undefined) {
     await writeTranslation({
       entityType: "specGroup",
@@ -640,7 +689,13 @@ export async function translateSpecGroupForAdmin(
       value: input.description,
     });
   }
-  return toSpecGroupDTO({ ...group, keys: [] });
+  await bustPageDependency("spec_form", form.key);
+  // F-608: the section's real keys, as the update answers them. `keys` is a
+  // required part of the shape, and `[]` was a statement that there were none.
+  const fresh = await findAssembledFormById(formId, false);
+  const current = fresh?.groups.find((g) => g.id === groupId);
+  if (!current) throw new NotFoundError({ messageKey: "spec.spec_group_not_found" });
+  return toSpecGroupDTO(current);
 }
 
 export async function translateSpecKeyForAdmin(
@@ -652,9 +707,26 @@ export async function translateSpecKeyForAdmin(
   reach: OrgReach,
 ): Promise<SpecKeyDTO> {
   assertSpeaksForTheInstance(reach, SPEC_FORMS_ARE_THE_INSTANCES);
-  await loadForm(formId);
+  const form = await loadForm(formId);
   await loadGroupInForm(formId, groupId);
   const key = await loadKeyInGroup(groupId, keyId);
+
+  // F-361: everything is judged BEFORE anything is written. An option label
+  // naming a value the key does not have used to be refused after the label and
+  // the unit had already been stored, leaving half a translation behind.
+  if (input.options !== undefined) {
+    // Parity: option labels may only RELABEL existing option values (T28.7 AC4);
+    // an unknown value (e.g. a stale key from a since-edited option set) is 400.
+    const allowed = new Set(readSpecOptions(key.options));
+    for (const value of Object.keys(input.options)) {
+      if (!allowed.has(value)) {
+        throw new BadRequestError({
+          messageKey: "spec.option_label_unknown_value",
+          params: { value },
+        });
+      }
+    }
+  }
 
   if (input.label !== undefined) {
     await writeTranslation({
@@ -675,17 +747,6 @@ export async function translateSpecKeyForAdmin(
     });
   }
   if (input.options !== undefined) {
-    // Parity: option labels may only RELABEL existing option values (T28.7 AC4);
-    // an unknown value (e.g. a stale key from a since-edited option set) is 400.
-    const allowed = new Set(readSpecOptions(key.options));
-    for (const value of Object.keys(input.options)) {
-      if (!allowed.has(value)) {
-        throw new BadRequestError({
-          messageKey: "spec.option_label_unknown_value",
-          params: { value },
-        });
-      }
-    }
     await writeTranslation({
       entityType: "specKey",
       entityId: keyId,
@@ -694,5 +755,6 @@ export async function translateSpecKeyForAdmin(
       value: input.options,
     });
   }
+  await bustPageDependency("spec_form", form.key);
   return toSpecKeyDTO(key);
 }

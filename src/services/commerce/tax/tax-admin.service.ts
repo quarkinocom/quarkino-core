@@ -3,8 +3,10 @@ import type { TaxClassKind } from "../../../generated/prisma/enums.js";
 import {
   countRatesForClass,
   countRatesForZone,
+  createTaxClass,
   createTaxRate,
   createTaxZone,
+  withTaxRatePairLocked,
   findSiblingRates,
   listRatesOfClass,
   findTaxClassByKey,
@@ -20,7 +22,6 @@ import {
   updateTaxClass,
   updateTaxRate,
   updateTaxZone,
-  upsertTaxClass,
   deleteTaxRate,
   deleteTaxZone,
   deleteTaxZoneUnlessDefault,
@@ -29,6 +30,7 @@ import { ConflictError, NotFoundError, ValidationError } from "../../../utils/ap
 import { assertSpeaksForTheInstance, type OrgReach } from "../../authz/org-reach.js";
 import { effectivePercent, type TaxComponent } from "./types.js";
 import { readComponents } from "./tax.service.js";
+import { isUniqueViolation } from "../../../database/unique-violation.js";
 import { pageMeta } from "../../../utils/pagination.js";
 import {
   taxClassListContract,
@@ -167,10 +169,16 @@ export async function getTaxClassForAdmin(id: string) {
 
 export async function createTaxClassForAdmin(body: TaxClassBody & { key: string; name: string }) {
   const key = assertKey(body.key, "key");
-  if (await findTaxClassByKey(key)) {
-    throw new ConflictError({ messageKey: "tax.class_exists", params: { key } });
+  // The unique index decides, not a look-up: of two requests for one key the loser used to find
+  // the key free, upsert, and rewrite the winner's row (F-500).
+  try {
+    return await createTaxClass(key, { ...body, key, name: body.name });
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      throw new ConflictError({ messageKey: "tax.class_exists", params: { key } });
+    }
+    throw error;
   }
-  return upsertTaxClass(key, { ...body, key, name: body.name });
 }
 
 export async function updateTaxClassForAdmin(id: string, body: TaxClassBody) {
@@ -307,10 +315,22 @@ export async function createTaxZoneForAdmin(
 /** The write itself, for the instance's own recipe, which has no organisation to check. */
 export async function createTaxZoneRow(body: TaxZoneBody & { key: string; name: string }) {
   const key = assertKey(body.key, "key");
-  if (await findTaxZoneByKey(key)) {
-    throw new ConflictError({ messageKey: "tax.zone_exists", params: { key } });
+  // The index decides (F-502); a second default is the other index (F-501).
+  try {
+    return await createTaxZone({ ...body, key, name: body.name });
+  } catch (error) {
+    throw zoneWriteError(error, key);
   }
-  return createTaxZone({ ...body, key, name: body.name });
+}
+
+/** What a unique violation on a zone write means: the key is taken, or a default was set meanwhile. */
+function zoneWriteError(error: unknown, key: string | undefined): unknown {
+  if (!isUniqueViolation(error)) return error;
+  const target = JSON.stringify((error as { meta?: { target?: unknown } }).meta?.target ?? "");
+  if (target.includes("one_default") || target.includes("is_default")) {
+    return new ConflictError({ messageKey: "tax.default_zone_changed" });
+  }
+  return new ConflictError({ messageKey: "tax.zone_exists", params: { key: key ?? "" } });
 }
 
 export async function updateTaxZoneForAdmin(id: string, body: TaxZoneBody, reach: OrgReach) {
@@ -318,7 +338,11 @@ export async function updateTaxZoneForAdmin(id: string, body: TaxZoneBody, reach
   if (!(await findTaxZoneById(id))) {
     throw new NotFoundError({ messageKey: "tax.zone_not_found", params: { key: id } });
   }
-  return updateTaxZone(id, body);
+  try {
+    return await updateTaxZone(id, body);
+  } catch (error) {
+    throw zoneWriteError(error, body.key);
+  }
 }
 
 // --- rates -----------------------------------------------------------------
@@ -357,9 +381,10 @@ async function assertNoOverlap(
   taxClassId: string,
   taxZoneId: string,
   window: { from: Date; to: Date | null },
-  excludeId?: string,
+  excludeId: string | undefined,
+  client: Prisma.TransactionClient,
 ): Promise<void> {
-  const siblings = await findSiblingRates(taxClassId, taxZoneId, excludeId);
+  const siblings = await findSiblingRates(taxClassId, taxZoneId, excludeId, client);
   const clash = siblings.find((s) => windowsOverlap(window, { from: s.validFrom, to: s.validTo }));
   if (clash) {
     throw new ConflictError({
@@ -376,6 +401,19 @@ export async function listTaxRatesForAdmin(
     filter.classKey ? findTaxClassByKey(filter.classKey) : null,
     filter.zoneKey ? findTaxZoneByKey(filter.zoneKey) : null,
   ]);
+  // A key that names nothing was dropped from the question, so everything was answered (F-504).
+  if (filter.classKey && !taxClass) {
+    throw new ValidationError(
+      { classKey: "tax.class_filter_unknown" },
+      { messageKey: "tax.class_filter_unknown", params: { key: filter.classKey } },
+    );
+  }
+  if (filter.zoneKey && !zone) {
+    throw new ValidationError(
+      { zoneKey: "tax.zone_filter_unknown" },
+      { messageKey: "tax.zone_filter_unknown", params: { key: filter.zoneKey } },
+    );
+  }
   const dateContext = filter.dateCalendar !== undefined ? await listDateContext() : undefined;
   const { where, orderBy, page } = taxRateListContract.resolve(filter, dateContext);
   const { rows, total } = await listTaxRatesPage(
@@ -454,19 +492,25 @@ export async function createTaxRateForAdmin(
       { messageKey: "validation.failed" },
     );
   }
-  if (body.isActive !== false) {
-    await assertNoOverlap(taxClass.id, zone.id, { from: validFrom, to: validTo });
-  }
-
-  return createTaxRate({
-    taxClassId: taxClass.id,
-    taxZoneId: zone.id,
-    name: body.name,
-    components: components as unknown as never,
-    validFrom,
-    ...(validTo !== null ? { validTo } : {}),
-    ...(body.isActive !== undefined ? { isActive: body.isActive } : {}),
-    ...(body.priority !== undefined ? { priority: body.priority } : {}),
+  // The look-up and the write are one step under a lock on the (class, zone) pair: two creates of
+  // overlapping rates both passed the look-up before either wrote (F-505).
+  return withTaxRatePairLocked(taxClass.id, zone.id, async (tx) => {
+    if (body.isActive !== false) {
+      await assertNoOverlap(taxClass.id, zone.id, { from: validFrom, to: validTo }, undefined, tx);
+    }
+    return createTaxRate(
+      {
+        taxClassId: taxClass.id,
+        taxZoneId: zone.id,
+        name: body.name,
+        components: components as unknown as never,
+        validFrom,
+        ...(validTo !== null ? { validTo } : {}),
+        ...(body.isActive !== undefined ? { isActive: body.isActive } : {}),
+        ...(body.priority !== undefined ? { priority: body.priority } : {}),
+      },
+      tx,
+    );
   });
 }
 
@@ -493,22 +537,28 @@ export async function updateTaxRateForAdmin(id: string, body: TaxRateBody) {
     );
   }
   const willBeActive = body.isActive ?? existing.isActive;
-  if (willBeActive) {
-    await assertNoOverlap(
-      existing.taxClassId,
-      existing.taxZoneId,
-      { from: validFrom, to: validTo },
-      existing.id,
+  return withTaxRatePairLocked(existing.taxClassId, existing.taxZoneId, async (tx) => {
+    if (willBeActive) {
+      await assertNoOverlap(
+        existing.taxClassId,
+        existing.taxZoneId,
+        { from: validFrom, to: validTo },
+        existing.id,
+        tx,
+      );
+    }
+    return updateTaxRate(
+      id,
+      {
+        ...(body.name !== undefined ? { name: body.name } : {}),
+        ...(components ? { components: components as unknown as never } : {}),
+        validFrom,
+        validTo,
+        ...(body.isActive !== undefined ? { isActive: body.isActive } : {}),
+        ...(body.priority !== undefined ? { priority: body.priority } : {}),
+      },
+      tx,
     );
-  }
-
-  return updateTaxRate(id, {
-    ...(body.name !== undefined ? { name: body.name } : {}),
-    ...(components ? { components: components as unknown as never } : {}),
-    validFrom,
-    validTo,
-    ...(body.isActive !== undefined ? { isActive: body.isActive } : {}),
-    ...(body.priority !== undefined ? { priority: body.priority } : {}),
   });
 }
 

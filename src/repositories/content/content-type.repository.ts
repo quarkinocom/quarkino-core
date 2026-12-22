@@ -1,7 +1,7 @@
 import { claimed } from "../../database/record-version.js";
 import { deleteIfPresent } from "../../database/claim.js";
 import { prisma } from "../../database/prisma.js";
-import { assertPermutation } from "../../utils/ordering.js";
+import { assertPermutation, nextSortOrder } from "../../utils/ordering.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import type { ContentTypeKind } from "../../generated/prisma/enums.js";
 import type { FieldCondition } from "../../services/fields/types.js";
@@ -124,12 +124,15 @@ export async function existingContentTypeKeys(keys: string[]): Promise<Set<strin
  */
 export async function countContentTypeDependents(
   id: string,
-): Promise<{ entries: number; fields: number }> {
-  const [entries, fields] = await Promise.all([
+): Promise<{ entries: number; fields: number; templates: number }> {
+  const [entries, fields, templates] = await Promise.all([
     prisma.entry.count({ where: { contentTypeId: id } }),
     prisma.contentTypeField.count({ where: { contentTypeId: id } }),
+    // F-353: soft-deleted ones too — they are the "stay deleted" memory a
+    // cascade would erase, so the seeder would bring the preset back.
+    prisma.layoutTemplate.count({ where: { contentTypeId: id } }),
   ]);
-  return { entries, fields };
+  return { entries, fields, templates };
 }
 
 /** Delete a type nothing depends on, and say whether it was there (`removeContentType`). */
@@ -232,6 +235,8 @@ export function mergeContentTypeSale(
   change: {
     enabled?: boolean;
     values: Record<string, Prisma.InputJsonValue | null>;
+    /** Keys whose override is taken away, so the rule inherits again (F-356). */
+    unset?: readonly string[];
     /** The `updatedAt` the caller read; judged under the lock when given. */
     expectedUpdatedAt?: string;
   },
@@ -247,7 +252,11 @@ export function mergeContentTypeSale(
     const storedValues = isJsonObject(stored.values) ? stored.values : {};
     const sale = {
       enabled: change.enabled !== undefined ? change.enabled : stored.enabled === true,
-      values: { ...storedValues, ...change.values },
+      values: Object.fromEntries(
+        Object.entries({ ...storedValues, ...change.values }).filter(
+          ([key]) => !change.unset?.includes(key),
+        ),
+      ),
     };
     return tx.contentType.update({
       where: { id },
@@ -260,9 +269,35 @@ export function mergeContentTypeSale(
 /** How many entries exist for a type — used to guard `kind` changes / deletes. */
 // --- field assignments (the join) ------------------------------------------
 
-export function attachField(contentTypeId: string, assignment: ContentFieldAssignment) {
+/**
+ * Attach a field at the requested position if it is free, otherwise after the
+ * last one (F-345, #1088), the position read and written under the lock every
+ * other writer of this type's positions takes (`nextSortOrder`). Read outside
+ * the transaction, two attaches saw the same free position and took it both.
+ */
+export function attachFieldAtFreePosition(
+  contentTypeId: string,
+  requested: number | undefined,
+  assignment: Omit<ContentFieldAssignment, "sortOrder">,
+) {
+  return prisma.$transaction(async (tx) => {
+    const afterLast = await nextSortOrder(tx, tx.contentTypeField, { contentTypeId });
+    const taken =
+      requested === undefined
+        ? true
+        : (await tx.contentTypeField.count({ where: { contentTypeId, sortOrder: requested } })) > 0;
+    const sortOrder = requested !== undefined && !taken ? requested : afterLast;
+    return attachField(contentTypeId, { ...assignment, sortOrder }, tx);
+  });
+}
+
+export function attachField(
+  contentTypeId: string,
+  assignment: ContentFieldAssignment,
+  client: Prisma.TransactionClient | typeof prisma = prisma,
+) {
   const { visibleWhen, computed, ...rest } = assignment;
-  return prisma.contentTypeField.create({
+  return client.contentTypeField.create({
     data: {
       contentTypeId,
       ...rest,

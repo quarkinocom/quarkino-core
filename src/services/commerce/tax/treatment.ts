@@ -37,6 +37,7 @@ export type ReverseChargeDenial =
   | "no_vat_id"
   | "vat_id_invalid"
   | "vat_id_unverified"
+  | "vat_id_country_mismatch"
   | "buyer_outside_union";
 
 /** How a VAT id was checked. Only `vies` and `manual` are confirmations. */
@@ -260,5 +261,12 @@ function reverseChargeDenial(
   if (!record.valid) return "vat_id_invalid";
   // Format-only, or the registry was unreachable: never fail open.
   if (!isConfirmedVatId(record)) return "vat_id_unverified";
+  // The id has to be the destination's: a business registered in the seller's own state, or in a
+  // third one, owes this sale's VAT at the destination like anybody else. A valid German id on a
+  // sale to France is not a reverse charge in France (F-491). No country on the record fails closed.
+  const idCountry = record.countryCode;
+  if (!idCountry || sameState(idCountry, origin) || !sameState(idCountry, destination)) {
+    return "vat_id_country_mismatch";
+  }
   return null;
 }

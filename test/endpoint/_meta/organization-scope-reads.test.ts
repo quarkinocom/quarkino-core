@@ -1860,6 +1860,9 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     // M79 T79.5: the title of a cart line whose variant was retired, for the
     // refusal that names it. The line is the caller's own cart's.
     "src/services/checkout/checkout.service.ts",
+    // F-494: the weights and collections of the products already in the caller's own cart,
+    // for the shipping quote the cart page shows.
+    "src/services/shipping/cart-quote.service.ts",
     "src/services/order/order-composition.ts",
     "src/services/order/order-desk.service.ts",
   ],

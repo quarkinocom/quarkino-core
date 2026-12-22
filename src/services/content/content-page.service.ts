@@ -1,4 +1,6 @@
 import { findContentTypeByKey } from "../../repositories/content/content-type.repository.js";
+import { termsForEntries } from "../../repositories/taxonomy/taxonomy.repository.js";
+import { bustTaxonomy } from "../../lib/cache/taxonomy-cache.js";
 import { findEntryPageKeys } from "../../repositories/content/entry.repository.js";
 import {
   listIncoming,
@@ -215,7 +217,12 @@ async function assembleAndCache(
     "block",
     entry.blocks.map((block) => block.id),
   );
+  // F-359: the sheet's structure is part of the page, so a write to the form, its
+  // groups, keys or translations has to reach it.
+  deps.add("spec_form", specs.formKey);
   deps.addMany("term", collectTermTokens(entry));
+  // F-365: …and the vocabularies themselves, which a term token does not reach.
+  deps.addMany("taxonomy", new Set(entry.terms.map((term) => term.taxonomy)));
   deps.addMany("reference", collectReferenceTargets(reverse));
   deps.addMany("asset", collectAssetIds(entry));
   // The instance settings the payload BAKES IN. Named here because they are
@@ -388,6 +395,14 @@ export async function bustContentPagesForEntry(entryId: string): Promise<void> {
   // because this is the one call every entry write already makes: a product
   // made members-only stops being counted on the next request.
   await bustCatalogFacets();
+  // F-367: …and so are the taxonomy tree's counts and a term page's list, which
+  // are published-entry aggregates too. A publish, an unpublish, a delete or a
+  // restore moves an entry in or out of them without touching a term, and only a
+  // change of terms used to bust them.
+  const classified = await termsForEntries([entryId]);
+  await Promise.all(
+    [...new Set(classified.map((row) => row.term.taxonomy.key))].map((key) => bustTaxonomy(key)),
+  );
 
   const [incoming, outgoing] = await Promise.all([listIncoming(entryId), listOutgoing(entryId)]);
   const affected = new Set<string>([entryId]);

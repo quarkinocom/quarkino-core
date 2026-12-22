@@ -141,15 +141,39 @@ describe("sale-rule panel suite enforcement (T29.16)", () => {
       expect(unavailableReason).toBe("shipping.inactive");
     });
 
-    it("AC3 — an allow-list excluding the seeded methods drops them", async () => {
+    it("AC3 — an allow-list naming one method drops the others", async () => {
+      await seedShop();
+      const keep = await prisma.shippingMethod.findFirstOrThrow({
+        where: { key: "express_courier" },
+      });
+      await makeShopType({ shipping_active: true, shipping_allowed_methods: [keep.id] });
+      const { offers, pickup } = await resolveShippingOffers({ countryCode: "IT" });
+      expect(offers.map((offer) => offer.methodId)).toEqual([keep.id]);
+      expect(pickup).toHaveLength(0);
+    });
+
+    it("🔴 F-495 — the id of a deleted method is ignored, and a list of only such ids narrows nothing", async () => {
       await seedShop();
       await makeShopType({
         shipping_active: true,
         shipping_allowed_methods: ["not-a-real-method"],
       });
-      const { offers, pickup } = await resolveShippingOffers({ countryCode: "IT" });
-      expect(offers).toHaveLength(0);
-      expect(pickup).toHaveLength(0);
+      const all = await resolveShippingOffers({ countryCode: "IT" });
+      expect(all.offers.length + all.pickup.length, "every method was refused").toBeGreaterThan(1);
+    });
+
+    it("F-495 — a live id beside a deleted one still narrows to the live one", async () => {
+      await seedShop();
+      const keep = await prisma.shippingMethod.findFirstOrThrow({
+        where: { key: "express_courier" },
+      });
+      await makeShopType({
+        shipping_active: true,
+        shipping_allowed_methods: ["not-a-real-method", keep.id],
+      });
+      const one = await resolveShippingOffers({ countryCode: "IT" });
+      expect(one.offers.map((offer) => offer.methodId)).toEqual([keep.id]);
+      expect(one.pickup).toHaveLength(0);
     });
   });
 

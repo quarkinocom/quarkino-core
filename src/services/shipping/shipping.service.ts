@@ -2,6 +2,7 @@ import type { ShippingMethod } from "../../generated/prisma/client.js";
 import { Money, type MoneyCurrency } from "../../lib/money/money.js";
 import { findCountry } from "../../repositories/reference/reference.repository.js";
 import {
+  findExistingMethodIds,
   findRatesForZone,
   listAllZones,
   listEnabledMethods,
@@ -12,7 +13,7 @@ import { loadEntityTranslations } from "../i18n/translation-store.js";
 import { getDefaultLocale } from "../i18n/locale-settings.js";
 import { mergeRecord } from "../../i18n/translatable.js";
 import { shippingMethodTranslatable } from "../commerce/commerce.translatables.js";
-import { matchZone, type Destination } from "./zone-match.js";
+import { matchZones, type Destination } from "./zone-match.js";
 import { quoteShipping, type FallbackRate } from "./quote.js";
 import { resolveEntitlements } from "../membership/entitlement.service.js";
 import type { ShippingQuote } from "./rules/types.js";
@@ -256,6 +257,20 @@ export function memberShipping(
   };
 }
 
+/**
+ * The methods a shop's allow-list names that still exist, or null when it narrows nothing.
+ *
+ * An id of a method that was deleted used to stay in the list and keep it non-empty, so every method
+ * that still existed was refused (F-495). Such an id is ignored; a list left with no live id narrows
+ * nothing. Checkout asks the same question, so the offers and the order cannot disagree.
+ */
+export async function liveAllowedMethodIds(allowed: unknown): Promise<Set<string> | null> {
+  if (!Array.isArray(allowed) || allowed.length === 0) return null;
+  const ids = allowed.filter((id): id is string => typeof id === "string");
+  const live = await findExistingMethodIds(ids);
+  return live.size > 0 ? live : null;
+}
+
 export async function resolveShippingOffers(input: ResolveOffersInput): Promise<ShippingOffers> {
   const country = input.countryCode.trim().toUpperCase();
   // 🔴 AC 4 — resolved on THIS pass, from the id, never carried in. A benefit
@@ -286,10 +301,7 @@ export async function resolveShippingOffers(input: ResolveOffersInput): Promise<
   if (sale.shipping_active === false) {
     return { offers: [], pickup: [], unavailableReason: "shipping.inactive" };
   }
-  const allowedMethodIds =
-    Array.isArray(sale.shipping_allowed_methods) && sale.shipping_allowed_methods.length > 0
-      ? new Set(sale.shipping_allowed_methods)
-      : null;
+  const allowedMethodIds = await liveAllowedMethodIds(sale.shipping_allowed_methods);
 
   const methods = (await localizeMethods(methodsRaw, input.locale ?? "en")).filter(
     (m) => !allowedMethodIds || allowedMethodIds.has(m.id),
@@ -308,7 +320,8 @@ export async function resolveShippingOffers(input: ResolveOffersInput): Promise<
     isUnionMember: countryRow?.isEu ?? false,
     divisionPath: division ? descendantPrefix(division) : null,
   };
-  const matched = matchZone(zones, dest);
+  const matchedZones = matchZones(zones, dest);
+  const matched = matchedZones[0] ?? null;
 
   const ctx: ShippingQuoteContext = {
     currency: orderCurrency,
@@ -319,10 +332,22 @@ export async function resolveShippingOffers(input: ResolveOffersInput): Promise<
     convert,
   };
 
-  // The zone's flat rates, keyed by method, for the fallback path.
-  const zoneRates = matched
-    ? new Map((await findRatesForZone(matched.zone.id)).map((r) => [r.methodId, r]))
-    : new Map();
+  // The flat rates of every zone the destination falls in, best zone first. A method is priced by
+  // the best zone that has a rate for it, so a narrow zone (one island's postcodes) does not hide the
+  // methods only its country zone prices (F-498).
+  const ratesByZone = await Promise.all(
+    matchedZones.map(async ({ zone }) => ({
+      zoneId: zone.id,
+      rates: new Map((await findRatesForZone(zone.id)).map((r) => [r.methodId, r])),
+    })),
+  );
+  const rateFor = (methodId: string) => {
+    for (const { zoneId, rates } of ratesByZone) {
+      const rate = rates.get(methodId);
+      if (rate) return { rate, zoneId };
+    }
+    return null;
+  };
 
   const offers: ShippingOffer[] = [];
   const pickup: ShippingOffer[] = [];
@@ -339,8 +364,8 @@ export async function resolveShippingOffers(input: ResolveOffersInput): Promise<
 
     if (!isPickup && !matched) continue; // no zone, no charged offer (AC11)
 
-    const rateRow = zoneRates.get(method.id) as
-      { amountMinor: number; currencyCode: string } | undefined;
+    const priced = rateFor(method.id);
+    const rateRow = priced?.rate as { amountMinor: number; currencyCode: string } | undefined;
     // A pickup-style method is free; a charged method falls back to its
     // per-zone rate row, or is unpriced (⇒ unavailable, never €0).
     const fallback: FallbackRate | null = isPickup
@@ -373,7 +398,7 @@ export async function resolveShippingOffers(input: ResolveOffersInput): Promise<
         currencyCode: orderCurrency.code,
         approximate: quote.approximate,
         ...(quote.rateUsedAt ? { rateUsedAt: quote.rateUsedAt.toISOString() } : {}),
-        zoneKey: isPickup ? null : (matched?.zone.id ?? null),
+        zoneKey: isPickup ? null : (priced?.zoneId ?? matched?.zone.id ?? null),
         appliedRules: quote.appliedRules,
         taxClassKey: method.taxClassKey,
         formSlug,

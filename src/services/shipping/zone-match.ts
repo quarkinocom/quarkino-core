@@ -228,21 +228,30 @@ export function matchZone<Z extends MatchableZone>(
   zones: Z[],
   dest: Destination,
 ): ZoneMatch<Z> | null {
-  let best: ZoneMatch<Z> | null = null;
-  let bestDepth = -1;
+  return matchZones(zones, dest)[0] ?? null;
+}
+
+/**
+ * Every zone the destination falls in, best first, by the order {@link matchZone} documents (F-498).
+ * The best zone prices a method only if it has a rate for it: a postcode zone made for one island's
+ * surcharge must not hide the methods it holds no rate for, so the caller falls back down this list.
+ */
+export function matchZones<Z extends MatchableZone>(zones: Z[], dest: Destination): ZoneMatch<Z>[] {
+  const found: { match: ZoneMatch<Z>; depth: number }[] = [];
   for (const zone of zones) {
     const level = matchLevel(zone, dest);
     if (!level) continue;
-    const depth = level === "division" ? divisionDepthOf(zone, dest) : -1;
-    const beatsBest =
-      !best ||
-      SPECIFICITY_RANK[level] > SPECIFICITY_RANK[best.specificity] ||
-      (SPECIFICITY_RANK[level] === SPECIFICITY_RANK[best.specificity] &&
-        (depth > bestDepth || (depth === bestDepth && zone.sortOrder < best.zone.sortOrder)));
-    if (beatsBest) {
-      best = { zone, specificity: level };
-      bestDepth = depth;
-    }
+    found.push({
+      match: { zone, specificity: level },
+      depth: level === "division" ? divisionDepthOf(zone, dest) : -1,
+    });
   }
-  return best;
+  // A stable sort keeps insertion order as the last tie-break.
+  found.sort(
+    (a, b) =>
+      SPECIFICITY_RANK[b.match.specificity] - SPECIFICITY_RANK[a.match.specificity] ||
+      b.depth - a.depth ||
+      a.match.zone.sortOrder - b.match.zone.sortOrder,
+  );
+  return found.map((entry) => entry.match);
 }

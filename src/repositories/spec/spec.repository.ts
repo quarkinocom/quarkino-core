@@ -164,7 +164,7 @@ async function pruneEntrySpecDisables(
   }
 }
 
-export function deleteForm(id: string) {
+export function deleteForm(id: string, formKey: string) {
   // The ids are read BEFORE the delete: the cascade removes the rows this query
   // would have found, so reading after would prune nothing and look fine.
   return prisma.$transaction(async (tx) => {
@@ -176,7 +176,17 @@ export function deleteForm(id: string) {
       groupIds: groups.map((g) => g.id),
       keyIds: groups.flatMap((g) => g.keys.map((k) => k.id)),
     });
-    return tx.specForm.delete({ where: { id } }); // cascades groups→keys→values; set-nulls terms/entrySpecs
+    await tx.specForm.delete({ where: { id } }); // cascades groups→keys→values; set-nulls terms/entrySpecs
+    // F-360: a type naming the deleted sheet is left naming nothing, and its
+    // whole config then cannot be saved ("unknown spec form") until somebody
+    // finds the key. The sheet's own key is taken out of those configs.
+    const clearedTypes = await tx.$queryRaw<{ id: string; key: string }[]>`
+      UPDATE "content_types"
+      SET "config" = "config" - 'specFormKey'
+      WHERE jsonb_typeof("config") = 'object' AND "config" ->> 'specFormKey' = ${formKey}
+      RETURNING "id", "key"
+    `;
+    return { clearedTypes };
   });
 }
 

@@ -32,7 +32,8 @@ export const faContent: Readonly<Record<string, string>> = {
   "content.locale_not_available": "این محتوا به زبان درخواست‌شده در دسترس نیست.",
   "content.field_not_found": "فیلد محتوا یافت نشد.",
   "content.relation_not_found": "رابطه یافت نشد.",
-  "content.type_in_use": "«{key}» هنوز {entries} ورودی و {fields} فیلد دارد و حذف نمی‌شود.",
+  "content.type_in_use":
+    "«{key}» هنوز {entries} ورودی، {fields} فیلد و {templates} قالب چیدمان دارد و حذف نمی‌شود.",
   "content.type_key_exists": "نوع محتوایی با این کلید از قبل وجود دارد.",
   "content.field_key_exists": "فیلد محتوایی با این کلید از قبل وجود دارد.",
   "content.field_definitions_are_the_instances":
@@ -41,6 +42,9 @@ export const faContent: Readonly<Record<string, string>> = {
     "نوع‌های محتوا میان همهٔ سازمان‌ها مشترک‌اند؛ از این رو فقط تیم خود سامانه می‌تواند نوعی بسازد یا آن و فیلدهایش را تغییر دهد.",
   "content.field_inactive": "فیلد «{key}» غیرفعال است و نمی‌توان آن را به یک نوع وصل کرد.",
   "content.field_id_unknown": "شناسهٔ فیلد وجود ندارد.",
+  "content.field_referenced_by_type":
+    "فیلد «{key}» هنوز در {places} به کار رفته است و نمی‌توان آن را جدا کرد. ابتدا آنها را تغییر دهید.",
+  "content.field_reference_unknown": "«{key}» وجود ندارد، پس فیلد نمی‌تواند به آن اشاره کند.",
   "content.field_already_attached": "این فیلد از قبل به این نوع محتوا متصل شده است.",
   // ── preview ────────────────────────────────────────────────────────────
   "content.preview_not_configured":

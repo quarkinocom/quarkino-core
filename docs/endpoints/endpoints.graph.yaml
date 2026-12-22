@@ -146,6 +146,17 @@ endpoints:
     settings:
       - reserve_enabled
       - reserve_ttl_hours
+  - id: GET /cart/shipping-quote
+    method: GET
+    path: /cart/shipping-quote
+    tier: 1
+    area: cart
+    auth: public
+    featureFlag: cart
+    dependsOn:
+      - POST /cart/lines
+    settings:
+      - shipping_active
   - id: GET /catalog/brands
     method: GET
     path: /catalog/brands
