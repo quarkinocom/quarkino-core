@@ -34,11 +34,10 @@ vi.mock("../../../src/lib/queue/connection.js", () => ({
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../../helpers/db.js");
-const { asAdmin, asAdminWithCapability, asUser } = await import("../../helpers/actors.js");
-const { expectError, expectValidationError } = await import("../../helpers/contract.js");
+const { asAdmin, asUser } = await import("../../helpers/actors.js");
+const { expectError } = await import("../../helpers/contract.js");
 const { expectRowCount } = await import("../../helpers/round-trip.js");
 const { bustFeatureStatesCache } = await import("../../../src/lib/cache/feature-flags-cache.js");
-const walletRepo = await import("../../../src/repositories/wallet/wallet.repository.js");
 
 /** Round 2 of the wallet desk and the top-up products (F-533, F-534, F-535, F-536). */
 let app: FastifyInstance;

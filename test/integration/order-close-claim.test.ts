@@ -8,9 +8,6 @@ const mockNotify = vi.hoisted(() => ({ notify: vi.fn().mockResolvedValue(undefin
 vi.mock("../../src/services/notifications/notify.js", () => mockNotify);
 
 const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../helpers/db.js");
-const { runDueOrderCloses } = await import("../../src/services/order/order-close-sweep.service.js");
-const { ORDER_CLOSE_AFTER_DAYS_KEY } =
-  await import("../../src/services/commerce/commerce-settings.js");
 const { closeOrder } = await import("../../src/services/order/order-close.service.js");
 const { createOrder } = await import("../../src/repositories/order/order.repository.js");
 

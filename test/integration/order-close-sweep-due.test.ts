@@ -11,7 +11,6 @@ const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../hel
 const { runDueOrderCloses } = await import("../../src/services/order/order-close-sweep.service.js");
 const { ORDER_CLOSE_AFTER_DAYS_KEY } =
   await import("../../src/services/commerce/commerce-settings.js");
-const { closeOrder } = await import("../../src/services/order/order-close.service.js");
 const { createOrder } = await import("../../src/repositories/order/order.repository.js");
 
 await composeFirstParty();
@@ -49,8 +48,6 @@ async function finishedOrder(daysAgo: number, createdAt?: Date) {
   await prisma.$executeRaw`UPDATE "orders" SET "state_key" = 'delivered', "updated_at" = ${at}, "created_at" = ${createdAt ?? at} WHERE "id" = ${order.id}`;
   return order;
 }
-
-const reach = { organizationId: ROOT_ORGANIZATION_ID, orgScope: "all_orgs" } as const;
 
 describe("the order close sweep — F-509: the due ones are reached", () => {
   it("🔴 201 not-yet-due orders created first do not hide an order that is due", async () => {

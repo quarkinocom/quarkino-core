@@ -522,10 +522,7 @@ export async function updatePlan(
     organizationId: actor.organizationId,
     metadata: {
       key: row.key,
-      changes: planChanges(
-        current as unknown as Record<string, unknown>,
-        row as unknown as Record<string, unknown>,
-      ) as Prisma.InputJsonObject,
+      changes: planChanges(current, row) as Prisma.InputJsonObject,
     },
   });
   return { plan: describePlan(row) };

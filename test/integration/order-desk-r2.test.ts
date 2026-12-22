@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { giveSystemRole } from "../helpers/actors.js";
-import { makeCoupon } from "../helpers/coupons.js";
 
 const mockQueues = vi.hoisted(() => ({
   reservationReleaseQueue: { add: vi.fn() },
@@ -94,10 +93,6 @@ describe("the order desk's drafts — round 2", () => {
   }
   const ok = (res: { statusCode: number; body: string }, status = 200) =>
     expect([res.statusCode, res.body]).toEqual([status, res.body]);
-  const refusal = (res: { statusCode: number; json: () => { error?: { key?: string } } }) => [
-    res.statusCode,
-    res.json().error?.key,
-  ];
 
   async function piece(priceCents: number, kind = "SERVICE"): Promise<string> {
     const type = await prisma.contentType.findUniqueOrThrow({ where: { key: "product" } });
