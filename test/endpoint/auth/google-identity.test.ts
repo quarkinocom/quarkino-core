@@ -16,8 +16,8 @@ import type { FastifyInstance } from "fastify";
  *   nothing;
  * - that the door now READS `external_identities` and nothing else, shown by
  *   the same sign-in with and without the copy;
- * - that it still WRITES `google_identities`, which is all the release before
- *   reads, so an instance rolled back finds the links made since;
+ * - that it no longer WRITES `google_identities` (the release before this one
+ *   reads `external_identities` too, so a rollback still finds every link);
  * - the registries a link owes: export, erasure, unlink.
  *
  * No call reaches Google: `verifyGoogleIdToken` is the seam, as beside.
@@ -306,29 +306,20 @@ describe("POST /auth/google — the link is an outside identity (M81 T81.22)", (
       expect(await prisma.user.count()).toBe(2);
     });
 
-    it("T5 AC3 — a link made after the upgrade is also written where the release before reads it, and a returning sign-in leaves one row in each table", async () => {
+    it("🔴 T5 AC3 — a link made after the upgrade is written to `external_identities` alone, and a returning sign-in leaves one row there and none in `google_identities`", async () => {
       google({ sub: "sub-new", email: "new@example.com", picture: "https://p/n.png" });
 
       const first = await signIn();
       expect(first.json().isNewUser).toBe(true);
       const user = await prisma.user.findUniqueOrThrow({ where: { email: "new@example.com" } });
 
-      // The read the release before makes: the row by `google_sub`, with its account.
-      const before = await prisma.googleIdentity.findUnique({
-        where: { googleSub: "sub-new" },
-        include: { user: true },
-      });
-      expect(before).toMatchObject({
-        userId: user.id,
-        email: "new@example.com",
-        picture: "https://p/n.png",
-        user: { id: user.id, status: "ACTIVE" },
-      });
+      // Nothing is written where the release before this one used to read.
+      expect(await prisma.googleIdentity.count()).toBe(0);
       expect(await googleLinks()).toMatchObject([{ userId: user.id, subject: "sub-new" }]);
 
       const again = await signIn();
       expect(again.json()).toMatchObject({ isNewUser: false, user: { id: user.id } });
-      expect(await prisma.googleIdentity.count()).toBe(1);
+      expect(await prisma.googleIdentity.count()).toBe(0);
       expect(await prisma.externalIdentity.count()).toBe(1);
       expect(await prisma.user.count()).toBe(1);
     });
@@ -400,9 +391,7 @@ describe("POST /auth/google — the link is an outside identity (M81 T81.22)", (
       expect(res.statusCode).toBe(bad.statusCode);
       expect(res.json()).toEqual(bad.json());
       expect((await googleLinks()).map((row) => row.subject)).toEqual(["sub-first"]);
-      expect((await prisma.googleIdentity.findMany()).map((row) => row.googleSub)).toEqual([
-        "sub-first",
-      ]);
+      expect(await prisma.googleIdentity.count()).toBe(0);
       expect(await prisma.refreshToken.count({ where: { userId: user.id } })).toBe(sessions);
 
       // The control: the first Google account still signs in.
@@ -460,10 +449,14 @@ describe("POST /auth/google — the link is an outside identity (M81 T81.22)", (
   });
 
   describe("what a link owes the registries", () => {
-    it("T10 AC5 — the export shows the Google link where it showed one before and among the identities, and an erasure leaves it in neither table", async () => {
+    it("T10 AC5 — the export shows the Google link where it showed one before and among the identities, and an erasure leaves it in neither table, the old one included", async () => {
       google({ sub: "sub-export", email: "export@example.com" });
       await signIn();
       const user = await prisma.user.findUniqueOrThrow({ where: { email: "export@example.com" } });
+      // A row of the old table, as a release before this one left it: erased with the link.
+      await prisma.googleIdentity.create({
+        data: { userId: user.id, googleSub: "sub-export", email: "export@example.com" },
+      });
 
       const bundle = await buildExportBundle(user.id);
       const methods = (bundle.sections.signIn as { methods: Record<string, unknown>[] }).methods;
@@ -482,7 +475,7 @@ describe("POST /auth/google — the link is an outside identity (M81 T81.22)", (
       await prisma.$transaction((tx) => eraseUserData(tx, { id: user.id, email: user.email }));
 
       expect(await prisma.externalIdentity.count()).toBe(0);
-      // And the copy the release before reads: erased with the link.
+      // And a copy a release before this one left: erased with the link.
       expect(await prisma.googleIdentity.count()).toBe(0);
     });
 
@@ -496,7 +489,7 @@ describe("POST /auth/google — the link is an outside identity (M81 T81.22)", (
       expect(methods.map((method) => method.method)).toEqual(["password"]);
     });
 
-    it("T11 — a person reads the link among their identities and removes it; both tables lose it, and the address still signs them in", async () => {
+    it("T11 — a person reads the link among their identities and removes it, and the address still signs them in", async () => {
       google({ sub: "sub-unlink", email: "unlink@example.com" });
       const session = `access_token=${cookie(await signIn(), "access_token")}`;
 
@@ -517,7 +510,6 @@ describe("POST /auth/google — the link is an outside identity (M81 T81.22)", (
       });
       expect(removed.statusCode).toBeLessThan(300);
       expect(await prisma.externalIdentity.count()).toBe(0);
-      expect(await prisma.googleIdentity.count()).toBe(0);
 
       // Unlinking is not a ban: the address is still the account's, and Google
       // still vouches for it, so the next sign-in links again. One account.
@@ -527,12 +519,16 @@ describe("POST /auth/google — the link is an outside identity (M81 T81.22)", (
       expect(await googleLinks()).toHaveLength(1);
     });
 
-    it("T12 — a merge moves the link and its copy to the survivor, and names `google` once", async () => {
+    it("T12 — a merge moves the link, and a row the old table kept, to the survivor, and names `google` once", async () => {
       google({ sub: "sub-merge", email: "from@example.com" });
       await signIn();
       const from = await prisma.user.findUniqueOrThrow({ where: { email: "from@example.com" } });
       const into = await prisma.user.create({
         data: { email: "into@example.com", role: "CUSTOMER", emailVerifiedAt: new Date() },
+      });
+      // A row of the old table, as a release before this one left it: moved with the link.
+      await prisma.googleIdentity.create({
+        data: { userId: from.id, googleSub: "sub-merge", email: "from@example.com" },
       });
 
       await accountApi.absorb({

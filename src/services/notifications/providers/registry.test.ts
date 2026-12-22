@@ -2,7 +2,7 @@ import { readdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { ChannelType } from "../../../generated/prisma/enums.js";
+import type { ShippedChannelType } from "../channels/kinds.js";
 import {
   assertEveryChannelTypeHasAProvider,
   findProvider,
@@ -50,7 +50,7 @@ const SHIPPED: readonly NotificationChannelProvider[] = [
 
 function stub(over: Partial<NotificationChannelProvider> = {}): NotificationChannelProvider {
   return {
-    type: STUB_TYPE as ChannelType,
+    type: STUB_TYPE as ShippedChannelType,
     kind: "sms",
     renderContract: "text",
     configFields: [],
@@ -66,11 +66,11 @@ describe("the channel provider registry (M41 T41.1a, T41.1b)", () => {
   afterEach(() => unregisterProviderForTests(STUB_TYPE));
 
   it("EVERY ChannelType resolves to exactly one provider (AC8)", () => {
-    // Walks the GENERATED enum rather than a hand-written list, so a member
+    // Walks the kernel's table of shipped types (the database enum is gone), so a member
     // added without its plugin fails here by name — at boot — rather than on
     // the first send of an event somebody routed to it.
     expect(() => assertEveryChannelTypeHasAProvider()).not.toThrow();
-    for (const type of Object.values(ChannelType)) {
+    for (const type of Object.keys(KIND_FOR_TYPE)) {
       expect(findProvider(type), `no provider for ${type}`).toBeDefined();
     }
   });
@@ -213,12 +213,12 @@ describe("the channel provider registry (M41 T41.1a, T41.1b)", () => {
     // stops the two drifting — and a disagreement would route an event's
     // templates to the wrong group, silently.
     expect(() =>
-      registerProvider(stub({ type: "EMAIL_SMTP" as ChannelType, kind: "sms" })),
+      registerProvider(stub({ type: "EMAIL_SMTP" as ShippedChannelType, kind: "sms" })),
     ).toThrow(/KIND_FOR_TYPE/);
   });
 
   it("keeps the static kind table in step with the shipped providers", () => {
-    for (const type of Object.values(ChannelType)) {
+    for (const type of Object.keys(KIND_FOR_TYPE)) {
       expect(KIND_FOR_TYPE[type], `no kind mapped for ${type}`).toBeDefined();
       expect(findProvider(type)?.kind).toBe(KIND_FOR_TYPE[type]);
     }

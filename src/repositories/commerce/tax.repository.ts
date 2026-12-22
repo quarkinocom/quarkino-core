@@ -11,6 +11,7 @@ export interface TaxClassWrite {
   kind?: TaxClassKind;
   isDefault?: boolean;
   sortOrder?: number;
+  isActive?: boolean;
 }
 
 export interface TaxZoneWrite {
@@ -129,6 +130,29 @@ export function createTaxClass(key: string, data: TaxClassWrite & { name: string
 
 export function countRatesForClass(taxClassId: string) {
   return prisma.taxRate.count({ where: { taxClassId } });
+}
+
+/** Delete a class that is not the default, and say whether it was there. */
+export function deleteTaxClassUnlessDefault(id: string): Promise<boolean> {
+  return deleteIfPresent(prisma.taxClass, { id, isDefault: false });
+}
+
+/**
+ * What names a class by its key, as counts: its rates, the shipping methods that charge
+ * their fee under it, the products (entries) that pin it, and the content types whose
+ * sale config names it. A product and a method hold the KEY, not the id, so no foreign
+ * key protects the class from a delete; this is what does.
+ */
+export async function countTaxClassUses(taxClass: { id: string; key: string }) {
+  const [rates, shippingMethods, products, typeConfigs] = await Promise.all([
+    prisma.taxRate.count({ where: { taxClassId: taxClass.id } }),
+    prisma.shippingMethod.count({ where: { taxClassKey: taxClass.key } }),
+    prisma.entry.count({
+      where: { deletedAt: null, data: { path: ["tax_class"], equals: taxClass.key } },
+    }),
+    prisma.contentType.findMany({ select: { config: true } }),
+  ]);
+  return { rates, shippingMethods, products, typeConfigs: typeConfigs.map((t) => t.config) };
 }
 
 const zoneOrder = [{ priority: "desc" as const }, { key: "asc" as const }];

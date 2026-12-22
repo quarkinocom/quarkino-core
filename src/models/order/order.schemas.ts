@@ -183,6 +183,17 @@ export const orderComponentSchema = {
     expiresAt: { type: ["string", "null"] },
     /** How consent was obtained — `customer_accepted` or `operator_recorded`. */
     consentMethod: { type: ["string", "null"] },
+    /** The terms version the order was placed under (F-522). */
+    agreedTerms: {
+      type: ["object", "null"],
+      required: ["key", "version", "versionId", "effectiveAt"],
+      properties: {
+        key: { type: "string" },
+        version: { type: "integer" },
+        versionId: { type: "string" },
+        effectiveAt: { type: ["string", "null"] },
+      },
+    },
     /** The operator who built this order, when one did (M39 T39.1g). */
     createdByAdminId: { type: ["string", "null"] },
     /**

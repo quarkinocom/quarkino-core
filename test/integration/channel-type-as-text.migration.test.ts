@@ -15,12 +15,13 @@ import {
  * The upgrade M81 T81.15 ships, run as an instance runs it (AC6): the chain as
  * it stood before, rows written by that release, then the three migrations.
  *
- * A channel's provider type becomes text beside the enum column, and for one
- * release both are kept true by a trigger, so the release before still runs on
- * the upgraded database. Each case below is one of the writers that will meet
- * this database: the fill over the rows already there, the release before
- * (which names the enum column alone), and this release (which names the text
- * column alone, with a module's type the enum never had).
+ * A channel's provider type becomes text beside the enum column (the expand,
+ * with a trigger that kept both true for one release), and the contract that
+ * follows it drops the enum columns, the triggers, the index and the type. The
+ * database here goes through the whole chain, so what is asserted is what an
+ * instance upgrading from the release before the expand ends up with: every
+ * row's text is what its enum was, nothing of the enum is left, and a channel
+ * and a delivery still write and read their type, a module's included.
  */
 
 const REPO = join(import.meta.dirname, "../..");
@@ -146,16 +147,16 @@ describe("the provider type as text (M81 T81.15)", () => {
     expect(cut(keptOf(among), among).ours).not.toEqual(OURS);
   });
 
-  it("AC6: every row's text is what its enum was, and the enum is untouched", async () => {
+  it("AC6: every row's text is what its enum was", async () => {
     const state = await withClient(database, async (client) => ({
       channels: await rows<{ id: string; type: string; text: string }>(
         client,
-        `SELECT "id", "type"::text AS type, "provider_type" AS text
+        `SELECT "id", "provider_type" AS type, "provider_type" AS text
            FROM "notification_channels" ORDER BY "id"`,
       ),
       deliveries: await rows<{ id: string; type: string; text: string }>(
         client,
-        `SELECT "id", "channel_type"::text AS type, "provider_type" AS text
+        `SELECT "id", "provider_type" AS type, "provider_type" AS text
            FROM "notification_deliveries" ORDER BY "id"`,
       ),
     }));
@@ -168,7 +169,7 @@ describe("the provider type as text (M81 T81.15)", () => {
     ]);
   });
 
-  it("AC6: both checks are validated, the index is valid, and nothing was rewritten to another type", async () => {
+  it("AC6: both checks are validated, the index is valid, and the text column is the only type column left", async () => {
     const state = await withClient(database, async (client) => ({
       checks: await rows<{ name: string; validated: boolean }>(
         client,
@@ -187,6 +188,7 @@ describe("the provider type as text (M81 T81.15)", () => {
            FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid
           WHERE c.relname IN ('notification_channels', 'notification_deliveries')
             AND a.attname IN ('type', 'channel_type', 'provider_type')
+            AND a.attnum > 0 AND NOT a.attisdropped
           ORDER BY c.relname, a.attname`,
       ),
     }));
@@ -197,48 +199,41 @@ describe("the provider type as text (M81 T81.15)", () => {
     expect(state.index).toEqual([{ valid: true }]);
     expect(state.columns).toEqual([
       { tbl: "notification_channels", col: "provider_type", type: "text", notnull: true },
-      { tbl: "notification_channels", col: "type", type: "channel_type", notnull: false },
-      { tbl: "notification_deliveries", col: "channel_type", type: "channel_type", notnull: false },
       { tbl: "notification_deliveries", col: "provider_type", type: "text", notnull: true },
     ]);
   });
 
-  it("the release before still writes: a row naming the enum alone gets its text", async () => {
-    const state = await withClient(database, async (client) => {
-      await client.query(
-        `INSERT INTO "notification_channels" ("id", "name", "type", "config", "updated_at")
-         VALUES ('ch_old', 'Written by the release before', 'SMS_TWILIO', '{}', now())`,
-      );
-      await client.query(
-        `INSERT INTO "notification_deliveries"
-           ("id", "event_key", "channel_type", "audience", "recipient")
-         VALUES ('dl_old', 'auth.otp', 'INBOX', 'USER', 'c@example.test')`,
-      );
-      // Its traversal moves a delivery to the next channel by the enum column.
-      await client.query(
-        `UPDATE "notification_deliveries" SET "channel_type" = 'PUSH_FCM' WHERE "id" = 'dl_0'`,
-      );
-      // And its queries filter on the enum column, which still answers.
-      return {
-        channel: await rows(
-          client,
-          `SELECT "provider_type" FROM "notification_channels" WHERE "type" = 'SMS_TWILIO' AND "id" = 'ch_old'`,
-        ),
-        delivery: await rows(
-          client,
-          `SELECT "id", "provider_type" FROM "notification_deliveries"
-            WHERE "id" IN ('dl_old', 'dl_0') ORDER BY "id"`,
-        ),
-      };
-    });
-    expect(state.channel).toEqual([{ provider_type: "SMS_TWILIO" }]);
-    expect(state.delivery).toEqual([
-      { id: "dl_0", provider_type: "PUSH_FCM" },
-      { id: "dl_old", provider_type: "INBOX" },
-    ]);
+  it("the contract drops the enum columns, both triggers and their functions, the old index and the type", async () => {
+    const state = await withClient(database, async (client) => ({
+      triggers: await rows<{ name: string }>(
+        client,
+        `SELECT tgname AS name FROM pg_trigger
+          WHERE tgname IN ('notification_channels_type_sync', 'notification_deliveries_type_sync')`,
+      ),
+      functions: await rows<{ name: string }>(
+        client,
+        `SELECT proname AS name FROM pg_proc
+          WHERE proname IN ('notification_channels_type_sync', 'notification_deliveries_type_sync')`,
+      ),
+      indexes: await rows<{ name: string }>(
+        client,
+        `SELECT indexname AS name FROM pg_indexes WHERE indexname = 'notification_channels_type_idx'`,
+      ),
+      types: await rows<{ name: string }>(
+        client,
+        `SELECT typname AS name FROM pg_type WHERE typname = 'channel_type'`,
+      ),
+      columns: await rows<{ tbl: string; col: string }>(
+        client,
+        `SELECT table_name AS tbl, column_name AS col FROM information_schema.columns
+          WHERE (table_name = 'notification_channels' AND column_name = 'type')
+             OR (table_name = 'notification_deliveries' AND column_name = 'channel_type')`,
+      ),
+    }));
+    expect(state).toEqual({ triggers: [], functions: [], indexes: [], types: [], columns: [] });
   });
 
-  it("this release writes the text alone: the enum follows where it has the value, and is null for a module's type", async () => {
+  it("a channel and a delivery still write and read their type, a module's type included", async () => {
     const state = await withClient(database, async (client) => {
       await client.query(
         `INSERT INTO "notification_channels" ("id", "name", "provider_type", "config", "updated_at")
@@ -250,36 +245,27 @@ describe("the provider type as text (M81 T81.15)", () => {
            ("id", "event_key", "provider_type", "audience", "recipient")
          VALUES ('dl_new', 'auth.otp', 'CHAT_BOT_API', 'USER', 'user-1')`,
       );
-      // A traversal from the bot's channel on to an email channel, and back.
+      // A traversal from the bot's channel on to an email channel.
       await client.query(
         `UPDATE "notification_deliveries" SET "provider_type" = 'EMAIL_SMTP' WHERE "id" = 'dl_new'`,
-      );
-      const moved = await rows(
-        client,
-        `SELECT "channel_type"::text AS type FROM "notification_deliveries" WHERE "id" = 'dl_new'`,
-      );
-      await client.query(
-        `UPDATE "notification_deliveries" SET "provider_type" = 'CHAT_BOT_API' WHERE "id" = 'dl_new'`,
       );
       return {
         channels: await rows(
           client,
-          `SELECT "id", "type"::text AS type FROM "notification_channels"
+          `SELECT "id", "provider_type" FROM "notification_channels"
             WHERE "id" IN ('ch_new', 'ch_bot') ORDER BY "id"`,
         ),
-        moved,
-        back: await rows(
+        delivery: await rows(
           client,
-          `SELECT "channel_type"::text AS type FROM "notification_deliveries" WHERE "id" = 'dl_new'`,
+          `SELECT "provider_type" FROM "notification_deliveries" WHERE "id" = 'dl_new'`,
         ),
       };
     });
     expect(state.channels).toEqual([
-      { id: "ch_bot", type: null },
-      { id: "ch_new", type: "WEB_PUSH" },
+      { id: "ch_bot", provider_type: "CHAT_BOT_API" },
+      { id: "ch_new", provider_type: "WEB_PUSH" },
     ]);
-    expect(state.moved).toEqual([{ type: "EMAIL_SMTP" }]);
-    expect(state.back).toEqual([{ type: null }]);
+    expect(state.delivery).toEqual([{ provider_type: "EMAIL_SMTP" }]);
   });
 
   it("a row with no type at all is refused, whoever writes it", async () => {

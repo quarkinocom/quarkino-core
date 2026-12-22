@@ -3,7 +3,7 @@ kind: migration
 action: none
 ---
 
-`20270108110003_storage_panel_locations` adds the empty table `storage_locations`, which holds the
+`20270110100010_storage_panel_locations` adds the empty table `storage_locations`, which holds the
 S3-compatible storage locations an operator configures in the panel (System, Storage). With no row
 there, the environment configures every location, as before; nothing is asked of an instance that
 upgrades.

@@ -55,7 +55,7 @@ A review that matches nothing shipped fails too, so the list cannot become a set
 waiting for the next package of that name. `devDependencies` are not walked: they are not shipped.
 
 The walk was cross-checked against npm's own classification when it was written: it reaches exactly
-the 303 packages the lockfile marks as neither `dev` nor `devOptional`, no more and no fewer.
+the packages the lockfile marks as neither `dev` nor `devOptional`, no more and no fewer.
 
 ### What is reviewed today, and why it may ship
 
@@ -63,6 +63,7 @@ the 303 packages the lockfile marks as neither `dev` nor `devOptional`, no more 
 | ----------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@img/sharp-*`                            | LGPL-3.0-or-later                            | sharp's prebuilt libvips, loaded **dynamically** and unmodified; the licence and notices travel inside the package, the `.so` stays a separate replaceable file, and the source is upstream libvips at the version its `versions.json` names. Vendoring or patching libvips would end this. |
 | `@img/sharp-win32-*`, `@img/sharp-wasm32` | Apache-2.0 AND LGPL-3.0-or-later (… AND MIT) | the same position, for builds that are optional and never installed on the Linux image an instance runs.                                                                                                                                                                                    |
+| `elkjs`                                   | EPL-2.0                                      | reached only through the Prisma CLI (`prisma` → `@prisma/studio-core`), which the image ships to apply migrations. Copyleft per FILE, as MPL is: unmodified source in `node_modules`, imported by nothing of ours. Patching or bundling it would put the patch under EPL.                   |
 | `web-push`                                | MPL-2.0                                      | copyleft per FILE: a Larger Work may combine it (MPL-2.0 §3.3), and the MPL files ship as unmodified source. Patching it would put the patch under MPL.                                                                                                                                     |
 
 `seq-queue` is worth knowing about: its manifest names no licence at all, and its `LICENSE` file is
