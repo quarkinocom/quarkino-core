@@ -623,12 +623,11 @@ export async function updateSettingForAdmin(
   if (body.group !== undefined && !canAccessGroup(capabilities, body.group)) {
     throw new ForbiddenError({ messageKey: "settings.you_do_not_have_permission_to" });
   }
-  if (body.group !== undefined && body.group !== existing.group) {
-    // A key declared in a group is told so (as at creation); any other is
-    // simply not movable. The group decides who may write the key and whether
-    // an organisation may override it, so moving one is not an edit of the
-    // setting, it is a change of who owns it (F-330).
-    assertKeepsDeclaredGroup(key, body.group);
+  if (body.group !== undefined) assertKeepsDeclaredGroup(key, body.group);
+  if (body.group !== undefined && body.group !== existing.group && operation === "UPDATE") {
+    // The group decides who may write the key and whether a company may
+    // override it, so moving one is a change of owner and not an edit (F-330).
+    // A RESTORE puts back what the row held, which may be another group.
     throw new ValidationError(
       { group: "settings.group_cannot_change" },
       { messageKey: "settings.group_cannot_change" },
