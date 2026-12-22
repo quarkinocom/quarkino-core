@@ -868,6 +868,23 @@ describe("assisted-sale payment (M39 T39.5)", () => {
     expect(await prisma.paymentTransaction.count({ where: { relatedId: live.id } })).toBe(0);
   });
 
+  it("🔴 a link on an order that was cancelled is refused at its own check, and the use is audited (F-519)", async () => {
+    const live = await makeOrder();
+    const link = await mintPaymentLink(live.id, rootReach(), { adminUserId: adminId });
+    await prisma.order.update({ where: { id: live.id }, data: { stateKey: "cancelled" } });
+    expect(await resolvePaymentLink(link.token)).toEqual({ ok: false, reason: "order_ended" });
+
+    const before = await prisma.auditLog.count({ where: { action: "payment_link.used" } });
+    expect((await land(link.token)).statusCode).toBe(404);
+    expect(await prisma.paymentTransaction.count({ where: { relatedId: live.id } })).toBe(0);
+    const rows = await prisma.auditLog.findMany({
+      where: { action: "payment_link.used" },
+      orderBy: { createdAt: "desc" },
+    });
+    expect(rows.length).toBe(before + 1);
+    expect(rows[0]?.metadata).toMatchObject({ outcome: "refused", reason: "order_ended" });
+  });
+
   it("🔴 a link paid through a redirect gateway says where to send the payer (F-206)", async () => {
     const { addTestPaymentProvider, removeTestPaymentProvider } =
       await import("../../src/services/payments/providers/registry.js");

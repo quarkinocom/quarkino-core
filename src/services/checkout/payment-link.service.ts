@@ -6,6 +6,7 @@ import {
 } from "../../repositories/order/order.repository.js";
 import type { OrgReach } from "../authz/org-reach.js";
 import { ConflictError, NotFoundError } from "../../utils/app-error.js";
+import { resolveOrderState } from "../order/workflow/workflow.service.js";
 import { DRAFT_STATE_KEY } from "../order/order-desk.service.js";
 
 /**
@@ -40,7 +41,7 @@ export const DEFAULT_PAYMENT_LINK_TTL_HOURS = 72;
 
 /** Why a link cannot be used. Never disclosed to the payer — see `resolveLink`. */
 export type PaymentLinkRefusal =
-  "unknown" | "expired" | "revoked" | "amount_changed" | "order_not_payable";
+  "unknown" | "expired" | "revoked" | "amount_changed" | "order_not_payable" | "order_ended";
 
 export interface MintedPaymentLink {
   id: string;
@@ -238,6 +239,11 @@ export async function resolvePaymentLink(
   // A link minted on a finalised order that was then taken back to a draft
   // (F-110): what the order IS now decides, not what it was at minting.
   if (order.stateKey === DRAFT_STATE_KEY) return { ok: false, reason: "order_not_payable" };
+  // An order that has ended (cancelled, refunded, delivered) has no paid state to move to: the link
+  // is refused here, where the controller audits the refusal with this reason, not left to fail
+  // later inside the payment start (F-519). Same test as recording money on the order.
+  const state = await resolveOrderState(order.stateKey);
+  if (!state || state.isTerminal) return { ok: false, reason: "order_ended" };
 
   return { ok: true, linkId: link.id, orderId: link.orderId };
 }
