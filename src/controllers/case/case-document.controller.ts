@@ -8,7 +8,8 @@ import {
 } from "../../services/case/case-document.service.js";
 import { storageForTarget } from "../../lib/storage/s3-storage.js";
 import { safeFilename } from "../media/media.controller.js";
-import { BadRequestError } from "../../utils/app-error.js";
+import { isServableToAuthorised } from "../../services/media/scan/resolution.js";
+import { BadRequestError, NotFoundError } from "../../utils/app-error.js";
 
 function actor(request: FastifyRequest) {
   return { id: request.user.userId };
@@ -81,7 +82,12 @@ export async function getCaseDocumentDownload(
     request.params.id,
     actor(request),
   );
-  // The scan verdict was checked inside, before the token was spent (F-562).
+  // The scan verdict was already read inside, before the token was spent (F-562);
+  // asked again here because this is where the bytes leave, and the serving rule
+  // is held at every place that reads them (T60.6).
+  if (!isServableToAuthorised(asset)) {
+    throw new NotFoundError({ messageKey: "media.media_not_found" });
+  }
   const object = await storageForTarget(asset.storageTarget).getObject(asset.storageKey);
   return reply
     .header("Content-Disposition", `attachment; filename="${safeFilename(asset.originalName)}"`)

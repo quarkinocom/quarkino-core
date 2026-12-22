@@ -16,7 +16,8 @@ import {
 } from "../../services/case/case-admin.service.js";
 import { storageForTarget } from "../../lib/storage/s3-storage.js";
 import { safeFilename } from "../media/media.controller.js";
-import { BadRequestError } from "../../utils/app-error.js";
+import { isServableToAuthorised } from "../../services/media/scan/resolution.js";
+import { BadRequestError, NotFoundError } from "../../utils/app-error.js";
 import { caseListContract } from "../../models/case/case.schemas.js";
 import { pageMeta, resolvePage } from "../../utils/pagination.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
@@ -177,7 +178,12 @@ export async function getAdminCaseDocumentDownload(
       reach: adminAccess(request.adminUser!, "cases.view"),
     },
   );
-  // The scan verdict was checked inside, before the token was spent (F-562).
+  // The scan verdict was already read inside, before the token was spent (F-562);
+  // asked again here because this is where the bytes leave, and the serving rule
+  // is held at every place that reads them (T60.6).
+  if (!isServableToAuthorised(asset)) {
+    throw new NotFoundError({ messageKey: "media.media_not_found" });
+  }
   const object = await storageForTarget(asset.storageTarget).getObject(asset.storageKey);
   return reply
     .header("Content-Disposition", `attachment; filename="${safeFilename(asset.originalName)}"`)
