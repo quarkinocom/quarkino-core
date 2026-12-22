@@ -128,15 +128,16 @@ export async function listUgcForAdmin(filter: ModerationFilter) {
 }
 
 /** Full detail: the post + its whole thread (any status) + reports + entry title. */
-export async function getUgcForAdmin(id: string, organizationId: string, reach: OrgReach) {
-  // 🔴 `organizationId` was already a parameter here and was spent only on the
-  // thread listing below. The organisation was in scope, in this function, and
-  // was not applied to the post (#1062).
+export async function getUgcForAdmin(id: string, reach: OrgReach) {
+  // 🔴 The post is read inside the caller's reach (#1062).
   const post = await findUgcPostInOrganization(id, reach);
   if (!post || post.deletedAt) throw new NotFoundError({ messageKey: "ugc.post_not_found" });
   const rootId = post.rootId ?? post.id;
   const [thread, reports, entryTitle] = await Promise.all([
-    listThreadByRootAllStatuses(rootId, organizationId),
+    // The thread of the POST's organisation (F-438): narrowed to the acting one,
+    // an operator who reaches every organisation and opens another's post was
+    // handed an empty thread. The reach already decided they may read the post.
+    listThreadByRootAllStatuses(rootId, post.organizationId),
     listReportsForPost(id),
     entryTitleOf(post.entryId),
   ]);
