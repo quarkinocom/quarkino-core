@@ -31,7 +31,9 @@ export async function patchMyNotificationPreferences(
   reply: FastifyReply,
 ) {
   const translate = await translatorFor(request);
-  if (request.body.tracking) {
+  // F-554: the list is checked BEFORE anything is saved, and the tracking choice
+  // is saved with it, so a refusal leaves no half of a save behind.
+  if (request.body.tracking && !request.body.preferences) {
     await setTrackingPreference(request.user.userId, request.body.tracking.enabled);
   }
   const groups = request.body.preferences
@@ -40,6 +42,7 @@ export async function patchMyNotificationPreferences(
         request.body.preferences,
         translate,
         request.server.config.PUBLIC_APP_URL,
+        request.body.tracking,
       )
     : await describeNotificationPreferences(request.user.userId, translate);
   const tracking = await describeTrackingPreference(request.user.userId);

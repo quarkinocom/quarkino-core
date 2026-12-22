@@ -34,6 +34,9 @@ export const faShipping: Readonly<Record<string, string>> = {
   "shipping.rule_tiers_required": "rules[{index}] ({type}): دست‌کم یک پله با مبلغ لازم است.",
   "shipping.rule_positive_integer":
     "rules[{index}] ({type}): مقدار {field} باید عددی صحیح و بزرگ‌تر از صفر باشد.",
+  "shipping.rule_field_unknown": "rules[{index}] ({type}): {field} از تنظیمات این قاعده نیست.",
+  "shipping.rule_field_not_whole":
+    "rules[{index}] ({type}): {field} باید عدد صحیح و صفر یا بیشتر باشد.",
   "shipping.rule_config_invalid": "rules[{index}] ({type}): {reason}",
   "shipping.window_lead_days": "باید تعداد روز به‌صورت عدد صحیح و صفر یا بیشتر باشد.",
   "shipping.window_max_advance_days": "باید تعداد روز به‌صورت عدد صحیح و یک یا بیشتر باشد.",

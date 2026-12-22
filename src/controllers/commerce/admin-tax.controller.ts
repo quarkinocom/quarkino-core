@@ -30,6 +30,8 @@ import {
 import type { Prisma } from "../../generated/prisma/client.js";
 import { orgScopeFor } from "../../services/authz/scope.js";
 import { ROOT_ORGANIZATION_ID } from "../../services/organization/constants.js";
+import { BadRequestError, NotFoundError } from "../../utils/app-error.js";
+import { findUserById } from "../../repositories/user/user.repository.js";
 import type { PageRequest } from "../../utils/pagination.js";
 
 /**
@@ -259,6 +261,15 @@ export async function getTaxResolution(
     performedIn,
   } = request.query;
   const when = at ? new Date(at) : undefined;
+  // `new Date("garbage")` is an Invalid Date, which was passed on and failed far from here (F-506).
+  if (when && Number.isNaN(when.getTime())) {
+    throw new BadRequestError({ messageKey: "list.invalid_date", params: { param: "at" } });
+  }
+  // An unknown buyer was answered as a private customer (F-507): the preview would show a treatment
+  // for somebody who does not exist.
+  if (userId && !(await findUserById(userId))) {
+    throw new NotFoundError({ messageKey: "user.not_found" });
+  }
   const address = { countryCode: country, regionCode: region, postcode };
 
   // Both addresses, because the preview is given ONE and the basis decides

@@ -43,6 +43,8 @@ export interface CreateSubmissionData {
   valuesJson: Prisma.InputJsonValue;
   ipAddress: string | null;
   userAgent: string | null;
+  /** The language the submitter wrote in, so a reply is mailed in it (F-448). */
+  locale?: string | null;
 }
 
 /** The submission, and the fact of it (`engagement.form.submitted`, M76 T76.3), together. */

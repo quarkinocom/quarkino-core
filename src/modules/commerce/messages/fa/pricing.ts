@@ -10,8 +10,11 @@ export const faPricing: Readonly<Record<string, string>> = {
     "یک کلاس مالیاتی پیش‌فرض لازم است — ابتدا کلاس دیگری را پیش‌فرض کنید.",
   "tax.zones_are_the_instances":
     "زون‌های مالیاتی متعلق به کل سامانه‌اند. برای حذف، در سازمان اصلی کار کنید.",
+  "tax.default_zone_changed": "هم‌زمان زون دیگری پیش‌فرض شد. زون‌ها را بررسی و دوباره تلاش کنید.",
   "tax.default_zone_required": "یک زون مالیاتی پیش‌فرض لازم است — ابتدا زون دیگری را پیش‌فرض کنید.",
   "tax.zone_not_found": "زون مالیاتی «{key}» یافت نشد.",
+  "tax.class_filter_unknown": "کلاس مالیاتی «{key}» برای فیلتر وجود ندارد.",
+  "tax.zone_filter_unknown": "زون مالیاتی «{key}» برای فیلتر وجود ندارد.",
   "tax.zone_exists": "زون مالیاتی «{key}» از قبل وجود دارد.",
   "tax.rates_are_the_instances":
     "نرخ‌های مالیات مال کل سامانه‌اند. برای حذف، از طرف سازمان اصلی اقدام کنید.",
@@ -35,6 +38,8 @@ export const faPricing: Readonly<Record<string, string>> = {
   "tax.vat_id_bad_format": "این شماره مالیاتی برای کشورش معتبر نیست.",
   "tax.vat_id_bad_checksum": "رقم کنترلی این شماره مالیاتی درست نیست.",
   "tax.vat_id_invalid": "این شماره مالیاتی معتبر نیست.",
+  "tax.exemption_needs_confirm_capability":
+    "برای ثبت معافیت مالیاتی، مجوز تأیید اطلاعات مالیاتی لازم است.",
   "tax.exemption_reference_required": "برای معافیت مالیاتی، شماره گواهی لازم است.",
   // یادداشت‌های قانونی فاکتور (T29.8)
   "tax.note.reverse_charge":

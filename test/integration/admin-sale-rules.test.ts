@@ -287,7 +287,9 @@ describe("admin sale rules (M29 T29.4)", () => {
 
       const logs = await prisma.auditLog.findMany({ where: { action: "sale_rules.update" } });
       expect(logs).toHaveLength(1);
-      expect(logs[0]).toMatchObject({ targetType: "content_type", targetId: "product" });
+      // F-606: the type's id, as its own config audit records it.
+      const type = await prisma.contentType.findUniqueOrThrow({ where: { key: "product" } });
+      expect(logs[0]).toMatchObject({ targetType: "content_type", targetId: type.id });
       expect(logs[0]?.metadata).toEqual({
         changes: [{ key: "reserve_ttl_hours", panel: "reservation", from: 48, to: 72 }],
       });

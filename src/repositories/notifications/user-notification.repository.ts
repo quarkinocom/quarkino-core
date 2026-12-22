@@ -103,10 +103,15 @@ export function countUnreadNotifications(userId: string): Promise<number> {
   return prisma.userNotification.count({ where: { userId, readAt: null } });
 }
 
-/** Mark some (or, when `ids` is omitted, all) of a user's unread notifications read. */
+/**
+ * Mark some (or, when `ids` is omitted, all) of a user's unread notifications read.
+ *
+ * An empty list is a choice of nothing (F-553), not of everything: only an
+ * omitted `ids` means all.
+ */
 export function markNotificationsRead(userId: string, ids?: string[]) {
   return prisma.userNotification.updateMany({
-    where: { userId, readAt: null, ...(ids && ids.length > 0 ? { id: { in: ids } } : {}) },
+    where: { userId, readAt: null, ...(ids === undefined ? {} : { id: { in: ids } }) },
     data: { readAt: new Date() },
   });
 }

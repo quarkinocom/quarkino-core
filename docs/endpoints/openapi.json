@@ -6284,12 +6284,16 @@
                     "type": "string"
                   },
                   "class": {
-                    "description": "`service`: about the service a person already uses; no consent is asked. `marketing`: reaches only a person whose marketing consent is recorded, and carries the link that withdraws it. There is no default: the operator chooses.",
+                    "description": "`service`: about the service a person already uses; no consent is asked. `marketing`: reaches only a person whose marketing consent is recorded, and carries the link that withdraws it. The default. `service` is accepted only with `confirmService: true` (422 otherwise) and answers to nothing but the rules of a transactional message: it asks no consent and carries no way out, so it is never an advertisement.",
                     "enum": [
                       "service",
                       "marketing"
                     ],
                     "type": "string"
+                  },
+                  "confirmService": {
+                    "description": "The operator's answer to \"does this message sell anything?\": `true` says it does not, and is required whenever `class` is `service`. Not stored.",
+                    "type": "boolean"
                   },
                   "content": {
                     "additionalProperties": {
@@ -6375,7 +6379,6 @@
                   "title",
                   "channelId",
                   "audience",
-                  "class",
                   "content"
                 ],
                 "type": "object"
@@ -7157,12 +7160,16 @@
                     "type": "string"
                   },
                   "class": {
-                    "description": "`service`: about the service a person already uses; no consent is asked. `marketing`: reaches only a person whose marketing consent is recorded, and carries the link that withdraws it. There is no default: the operator chooses.",
+                    "description": "`service`: about the service a person already uses; no consent is asked. `marketing`: reaches only a person whose marketing consent is recorded, and carries the link that withdraws it. The default. `service` is accepted only with `confirmService: true` (422 otherwise) and answers to nothing but the rules of a transactional message: it asks no consent and carries no way out, so it is never an advertisement.",
                     "enum": [
                       "service",
                       "marketing"
                     ],
                     "type": "string"
+                  },
+                  "confirmService": {
+                    "description": "The operator's answer to \"does this message sell anything?\": `true` says it does not, and is required whenever `class` is `service`. Not stored.",
+                    "type": "boolean"
                   },
                   "content": {
                     "additionalProperties": {
@@ -11520,7 +11527,7 @@
           "admin-cases"
         ],
         "x-authorization": "permission",
-        "x-permission": "cases.process",
+        "x-permission": "cases.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
     },
@@ -11956,6 +11963,16 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           }
         },
         "security": [
@@ -12061,7 +12078,7 @@
             }
           },
           {
-            "description": "`KEPT`: nothing could be done with it, such as a payment notice that names no open transaction. `FAILED`: its handler failed on every try.",
+            "description": "`KEPT`: nothing could be done with it, such as a payment notice that names no open transaction. `FAILED`: its handler failed on every try. `UNHANDLED`: no handler is composed for the messenger, so nobody received it. `SETTLED`: an operator looked at a failed or kept one and closed it.",
             "in": "query",
             "name": "status",
             "required": false,
@@ -12275,6 +12292,446 @@
         "x-authorization": "permission",
         "x-permission": "notifications.list",
         "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      }
+    },
+    "/admin/chat-bots/updates/{id}/retry": {
+      "post": {
+        "description": "A `FAILED` or `KEPT` update goes back to `PENDING` with no attempts, and its chat's turn is asked for: it is handled again, in the chat's order. 409 for any other status (so asked twice, it is queued once). Audited.",
+        "operationId": "retryChatBotUpdate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "update": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "attempts": {
+                          "type": "integer"
+                        },
+                        "channelId": {
+                          "type": "string"
+                        },
+                        "detail": {
+                          "additionalProperties": false,
+                          "description": "Of a kept payment notice: what it says was paid, and its references.",
+                          "properties": {
+                            "amountMinor": {
+                              "maximum": 2147483647,
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "chargeId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "currencyCode": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "providerChargeId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "reference": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
+                        "handledAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "description": "Why it failed or was kept, in the module's words.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "receivedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "status": {
+                          "enum": [
+                            "PENDING",
+                            "HANDLED",
+                            "FAILED",
+                            "KEPT"
+                          ],
+                          "type": "string"
+                        },
+                        "updateId": {
+                          "description": "The messenger's own id for it.",
+                          "type": "string"
+                        },
+                        "userId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "channelId",
+                        "updateId",
+                        "kind",
+                        "status",
+                        "attempts",
+                        "reason",
+                        "detail",
+                        "userId",
+                        "receivedAt",
+                        "handledAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "update"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Give a failed or kept update another go",
+        "tags": [
+          "admin-chat-bots"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "notifications.edit",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
+    "/admin/chat-bots/updates/{id}/settle": {
+      "post": {
+        "description": "A `FAILED` or `KEPT` update becomes `SETTLED`, so the next operator does not look at it again. The row stays for thirty days like any other. 409 for any other status. Audited.",
+        "operationId": "settleChatBotUpdate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "update": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "attempts": {
+                          "type": "integer"
+                        },
+                        "channelId": {
+                          "type": "string"
+                        },
+                        "detail": {
+                          "additionalProperties": false,
+                          "description": "Of a kept payment notice: what it says was paid, and its references.",
+                          "properties": {
+                            "amountMinor": {
+                              "maximum": 2147483647,
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "chargeId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "currencyCode": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "providerChargeId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "reference": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
+                        "handledAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "description": "Why it failed or was kept, in the module's words.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "receivedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "status": {
+                          "enum": [
+                            "PENDING",
+                            "HANDLED",
+                            "FAILED",
+                            "KEPT"
+                          ],
+                          "type": "string"
+                        },
+                        "updateId": {
+                          "description": "The messenger's own id for it.",
+                          "type": "string"
+                        },
+                        "userId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "channelId",
+                        "updateId",
+                        "kind",
+                        "status",
+                        "attempts",
+                        "reason",
+                        "detail",
+                        "userId",
+                        "receivedAt",
+                        "handledAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "update"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Close a failed or kept update as looked at",
+        "tags": [
+          "admin-chat-bots"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "notifications.edit",
+        "x-rate-limit-tier": "authenticated-write",
         "x-stability": "experimental"
       }
     },
@@ -38098,6 +38555,12 @@
                                       "description": "Open by design — a field's config follows its field type, whose own schema validates it on write",
                                       "type": "object"
                                     },
+                                    "fieldSetKey": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
                                     "id": {
                                       "type": "string"
                                     },
@@ -38395,6 +38858,12 @@
                                       "additionalProperties": true,
                                       "description": "Open by design — a field's config follows its field type, whose own schema validates it on write",
                                       "type": "object"
+                                    },
+                                    "fieldSetKey": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
                                     },
                                     "id": {
                                       "type": "string"
@@ -64200,6 +64669,7 @@
                   "key": {
                     "maxLength": 64,
                     "minLength": 1,
+                    "pattern": "^[a-z][a-z0-9_-]*$",
                     "type": "string"
                   },
                   "name": {
@@ -64535,6 +65005,7 @@
                   "key": {
                     "maxLength": 64,
                     "minLength": 1,
+                    "pattern": "^[a-z][a-z0-9_-]*$",
                     "type": "string"
                   },
                   "name": {
@@ -76782,7 +77253,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Delete a channel (blocked while it is the default)",
+        "summary": "Delete a channel (blocked while it is the only route of an event)",
         "tags": [
           "admin-notifications"
         ],
@@ -77986,6 +78457,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -79674,6 +80155,16 @@
             },
             "description": "Standard error envelope returned by every failing request."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           }
@@ -79920,6 +80411,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -80179,6 +80680,16 @@
             },
             "description": "Standard error envelope returned by every failing request."
           },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           }
@@ -80416,6 +80927,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -81963,6 +82484,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
             "content": {
               "application/json": {
                 "schema": {
@@ -85959,6 +86490,14 @@
                         "minLength": 2,
                         "type": "string"
                       },
+                      "divisionId": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
                       "firstName": {
                         "maxLength": 120,
                         "type": [
@@ -89205,6 +89744,14 @@
                         "maxLength": 2,
                         "minLength": 2,
                         "type": "string"
+                      },
+                      "divisionId": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
                       },
                       "firstName": {
                         "maxLength": 120,
@@ -115833,6 +116380,75 @@
                       ],
                       "type": "object"
                     },
+                    "rulesPreview": {
+                      "description": "The fee after each rule of the method, for a sample parcel. A rate rule that follows another and does not build on the fee it left sets `replacesRunningFee`: the rules above it no longer matter.",
+                      "properties": {
+                        "rules": {
+                          "items": {
+                            "properties": {
+                              "feeAfterMinor": {
+                                "maximum": 2147483647,
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "index": {
+                                "type": "integer"
+                              },
+                              "kind": {
+                                "enum": [
+                                  "gate",
+                                  "rate",
+                                  "unknown"
+                                ],
+                                "type": "string"
+                              },
+                              "replacesRunningFee": {
+                                "type": "boolean"
+                              },
+                              "type": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "index",
+                              "type",
+                              "kind",
+                              "feeAfterMinor",
+                              "replacesRunningFee"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "sample": {
+                          "properties": {
+                            "quantity": {
+                              "type": "integer"
+                            },
+                            "subtotalMinor": {
+                              "maximum": 2147483647,
+                              "type": "integer"
+                            },
+                            "weightGrams": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "weightGrams",
+                            "subtotalMinor",
+                            "quantity"
+                          ],
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "sample",
+                        "rules"
+                      ],
+                      "type": "object"
+                    },
                     "uses": {
                       "properties": {
                         "rates": {
@@ -115858,7 +116474,8 @@
                   },
                   "required": [
                     "method",
-                    "uses"
+                    "uses",
+                    "rulesPreview"
                   ],
                   "type": "object"
                 }
@@ -119807,6 +120424,12 @@
                                       "description": "Open by design — a field's config follows its field type, whose own schema validates it on write",
                                       "type": "object"
                                     },
+                                    "fieldSetKey": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
                                     "id": {
                                       "type": "string"
                                     },
@@ -120273,6 +120896,12 @@
                                 "description": "Open by design — a field's config follows its field type, whose own schema validates it on write",
                                 "type": "object"
                               },
+                              "fieldSetKey": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
                               "id": {
                                 "type": "string"
                               },
@@ -120496,6 +121125,12 @@
                                       "additionalProperties": true,
                                       "description": "Open by design — a field's config follows its field type, whose own schema validates it on write",
                                       "type": "object"
+                                    },
+                                    "fieldSetKey": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
                                     },
                                     "id": {
                                       "type": "string"
@@ -120827,6 +121462,12 @@
                                 "description": "Open by design — a field's config follows its field type, whose own schema validates it on write",
                                 "type": "object"
                               },
+                              "fieldSetKey": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
                               "id": {
                                 "type": "string"
                               },
@@ -121136,6 +121777,12 @@
                           "description": "Open by design — a field's config follows its field type, whose own schema validates it on write",
                           "type": "object"
                         },
+                        "fieldSetKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "id": {
                           "type": "string"
                         },
@@ -121356,6 +122003,12 @@
                                 "additionalProperties": true,
                                 "description": "Open by design — a field's config follows its field type, whose own schema validates it on write",
                                 "type": "object"
+                              },
+                              "fieldSetKey": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               },
                               "id": {
                                 "type": "string"
@@ -121688,6 +122341,14 @@
                     },
                     "type": "object"
                   },
+                  "fieldSetKey": {
+                    "maxLength": 80,
+                    "pattern": "^[a-z][a-z0-9_]*$",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
                   "isActive": {
                     "type": "boolean"
                   },
@@ -121730,6 +122391,12 @@
                           "additionalProperties": true,
                           "description": "Open by design — a field's config follows its field type, whose own schema validates it on write",
                           "type": "object"
+                        },
+                        "fieldSetKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "id": {
                           "type": "string"
@@ -121958,6 +122625,12 @@
                           "description": "Open by design — a field's config follows its field type, whose own schema validates it on write",
                           "type": "object"
                         },
+                        "fieldSetKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "id": {
                           "type": "string"
                         },
@@ -122174,6 +122847,12 @@
                                 "additionalProperties": true,
                                 "description": "Open by design — a field's config follows its field type, whose own schema validates it on write",
                                 "type": "object"
+                              },
+                              "fieldSetKey": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               },
                               "id": {
                                 "type": "string"
@@ -122536,7 +123215,7 @@
             }
           },
           {
-            "description": "Only rows belonging to this actor — ownership, which on some resources is a different person from whoever created the row. Same scope and capability rules as `createdBy`.",
+            "description": "Only leads sent by this account (the user id the form was submitted under; a guest's lead belongs to nobody). Open to whoever may list leads, whoever the sender is: it narrows what the caller may already see and never widens it. It is not a colleague's workload: leads have no assignee.",
             "in": "query",
             "name": "ownerId",
             "required": false,
@@ -127095,6 +127774,16 @@
             },
             "description": "Standard error envelope returned by every failing request."
           },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           }
@@ -129206,6 +129895,16 @@
             },
             "description": "Standard error envelope returned by every failing request."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           }
@@ -129725,6 +130424,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -132224,6 +132933,12 @@
                             ]
                           },
                           "reporterId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "resolvedAt": {
                             "type": [
                               "string",
                               "null"
@@ -148302,6 +149017,352 @@
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
+    "/cart/shipping-quote": {
+      "get": {
+        "description": "The shipping methods that serve the destination, priced for THIS basket: its lines (weight, size, fragility), its subtotal, its currency and the buyer's benefits. The same answer checkout charges. Never cached. `GET /shipping/offers` answers a destination alone.",
+        "operationId": "quoteCartShipping",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "country",
+            "required": true,
+            "schema": {
+              "maxLength": 2,
+              "minLength": 2,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "region",
+            "required": false,
+            "schema": {
+              "maxLength": 8,
+              "minLength": 2,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "postcode",
+            "required": false,
+            "schema": {
+              "maxLength": 20,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "divisionId",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "offers": {
+                      "items": {
+                        "properties": {
+                          "amountMinor": {
+                            "maximum": 2147483647,
+                            "type": "integer"
+                          },
+                          "appliedRules": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "approximate": {
+                            "type": "boolean"
+                          },
+                          "courier": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "currencyCode": {
+                            "type": "string"
+                          },
+                          "formSlug": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "methodId": {
+                            "type": "string"
+                          },
+                          "methodKey": {
+                            "type": "string"
+                          },
+                          "rateUsedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "requiresAddress": {
+                            "type": "boolean"
+                          },
+                          "requiresPickupLocation": {
+                            "type": "boolean"
+                          },
+                          "requiresSlot": {
+                            "type": "boolean"
+                          },
+                          "taxClassKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "window": {
+                            "properties": {
+                              "dates": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "remaining": {
+                                "additionalProperties": {
+                                  "additionalProperties": {
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  "type": "object"
+                                },
+                                "type": "object"
+                              },
+                              "slots": {
+                                "items": {
+                                  "properties": {
+                                    "endTime": {
+                                      "type": "string"
+                                    },
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "label": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "startTime": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "timezone": {
+                                "type": "string"
+                              }
+                            },
+                            "type": [
+                              "object",
+                              "null"
+                            ]
+                          },
+                          "zoneKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "methodId",
+                          "methodKey",
+                          "title",
+                          "amountMinor",
+                          "currencyCode"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "pickup": {
+                      "items": {
+                        "properties": {
+                          "amountMinor": {
+                            "maximum": 2147483647,
+                            "type": "integer"
+                          },
+                          "appliedRules": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "approximate": {
+                            "type": "boolean"
+                          },
+                          "courier": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "currencyCode": {
+                            "type": "string"
+                          },
+                          "formSlug": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "methodId": {
+                            "type": "string"
+                          },
+                          "methodKey": {
+                            "type": "string"
+                          },
+                          "rateUsedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "requiresAddress": {
+                            "type": "boolean"
+                          },
+                          "requiresPickupLocation": {
+                            "type": "boolean"
+                          },
+                          "requiresSlot": {
+                            "type": "boolean"
+                          },
+                          "taxClassKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "window": {
+                            "properties": {
+                              "dates": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "remaining": {
+                                "additionalProperties": {
+                                  "additionalProperties": {
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  "type": "object"
+                                },
+                                "type": "object"
+                              },
+                              "slots": {
+                                "items": {
+                                  "properties": {
+                                    "endTime": {
+                                      "type": "string"
+                                    },
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "label": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "startTime": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "timezone": {
+                                "type": "string"
+                              }
+                            },
+                            "type": [
+                              "object",
+                              "null"
+                            ]
+                          },
+                          "zoneKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "methodId",
+                          "methodKey",
+                          "title",
+                          "amountMinor",
+                          "currencyCode"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "unavailableReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "offers",
+                    "pickup"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "summary": "Quote shipping for the current cart to a destination",
+        "tags": [
+          "cart"
+        ],
+        "x-rate-limit-tier": "public-unauthenticated"
+      }
+    },
     "/cases/track": {
       "post": {
         "operationId": "trackCase",
@@ -150955,12 +152016,6 @@
                         "key": {
                           "type": "string"
                         },
-                        "purpose": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
                         "title": {
                           "type": "string"
                         }
@@ -150979,7 +152034,20 @@
                               "id": {
                                 "type": "string"
                               },
+                              "image": {
+                                "oneOf": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/Asset"
+                                  }
+                                ]
+                              },
                               "locale": {
+                                "type": "string"
+                              },
+                              "path": {
                                 "type": "string"
                               },
                               "slug": {
@@ -150987,13 +152055,19 @@
                               },
                               "title": {
                                 "type": "string"
+                              },
+                              "typeKey": {
+                                "type": "string"
                               }
                             },
                             "required": [
                               "id",
                               "title",
                               "slug",
-                              "locale"
+                              "locale",
+                              "typeKey",
+                              "path",
+                              "image"
                             ],
                             "type": "object"
                           },
@@ -156448,10 +157522,7 @@
                 "schema": {
                   "properties": {
                     "id": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
+                      "type": "string"
                     },
                     "message": {
                       "type": "string"
@@ -182915,6 +183986,7 @@
     "broadcast.not_found",
     "broadcast.queue_unavailable",
     "broadcast.schedule_invalid",
+    "broadcast.service_needs_confirmation",
     "broadcast.subject_required",
     "broadcast.text_required",
     "campaign.exists",
@@ -182957,6 +184029,9 @@
     "case.this_content_type_is_not_a",
     "chat_bots.bots_are_the_instances",
     "chat_bots.invoice.refund_unsupported",
+    "chat_bots.update.not_found",
+    "chat_bots.update.not_retryable",
+    "chat_bots.update.not_settleable",
     "chat_bots.webhook.busy",
     "chat_bots.webhook.not_configured",
     "chat_bots.webhook.refused",
@@ -182988,6 +184063,7 @@
     "claim.item_not_found",
     "claim.item_undecided",
     "claim.line_not_on_order",
+    "claim.move_rejection_reason_required",
     "claim.no_initial_state",
     "claim.not_delivered",
     "claim.not_eligible",
@@ -183125,6 +184201,8 @@
     "content.field_options_with_source",
     "content.field_range_impossible",
     "content.field_reference_requires_type",
+    "content.field_reference_unknown",
+    "content.field_referenced_by_type",
     "content.field_reorder_not_a_permutation",
     "content.field_requires_option",
     "content.field_shared_nested",
@@ -183579,6 +184657,8 @@
     "notification.delivery_not_found",
     "notification.destination_match_invalid",
     "notification.event_channel_unsupported",
+    "notification.event_last_route_cannot_switch_off",
+    "notification.event_mandatory_cannot_switch_off",
     "notification.inbox_group_invalid",
     "notification.inbox_item_not_found",
     "notification.no_route_for_audience",
@@ -183588,6 +184668,7 @@
     "notification.pattern_args_undeclared",
     "notification.pattern_audience_not_of_event",
     "notification.pattern_event_has_no_sms",
+    "notification.pattern_last_of_pattern_event",
     "notification.pattern_locale_not_enabled",
     "notification.pattern_not_supported_for_kind",
     "notification.pattern_params_mismatch",
@@ -183600,6 +184681,8 @@
     "notification.push_subscription_not_found",
     "notification.push_subscription_not_yours",
     "notification.reminder_not_found",
+    "notification.route_changed_concurrently",
+    "notification.route_order_duplicate_step",
     "notification.route_order_must_list_every_step",
     "notification.route_primary_not_removable",
     "notification.route_step_already_present",
@@ -183610,11 +184693,14 @@
     "notification.smtp_password_empty",
     "notification.smtp_starttls_required",
     "notification.smtp_user_empty",
+    "notification.template_audience_not_of_event",
+    "notification.template_needs_unsubscribe",
     "notification.template_undeclared_vars",
     "notification.test_no_chat_identity",
     "notification.test_send_email_unverified",
     "notification.test_send_no_push_device",
     "notification.test_send_phone_unverified",
+    "notification.test_template_refused",
     "notification.the_acting_admin_has_no_email",
     "notification.the_chosen_channel_does_not_exist",
     "numbering.period_closed",
@@ -183979,18 +185065,23 @@
     "system.queue_not_found",
     "system.queues_unavailable",
     "tax.class_exists",
+    "tax.class_filter_unknown",
     "tax.class_not_found",
     "tax.class_still_charges",
     "tax.default_class_required",
+    "tax.default_zone_changed",
     "tax.default_zone_required",
+    "tax.exemption_needs_confirm_capability",
     "tax.no_default_class",
     "tax.rate_not_found",
     "tax.rate_overlap",
     "tax.rates_are_the_instances",
     "tax.still_referenced",
     "tax.zone_exists",
+    "tax.zone_filter_unknown",
     "tax.zone_not_found",
     "tax.zones_are_the_instances",
+    "taxonomy.in_use",
     "taxonomy.key_exists",
     "taxonomy.not_found",
     "taxonomy.unknown_content_type_keys",

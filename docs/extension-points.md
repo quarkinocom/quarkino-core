@@ -512,6 +512,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `broadcasts.service`                       | kernel     |
 | `broadcasts.marketing`                     | kernel     |
 | `broadcasts.finished`                      | kernel     |
+| `broadcasts.failed`                        | kernel     |
 | `content.schedule_failed`                  | content    |
 | `content.gated_download`                   | content    |
 | `content.gated_download_ops`               | content    |
@@ -1442,9 +1443,10 @@ No entries yet.
 | `remark.delete`                        | kernel |
 | `retention.purge_now`                  | kernel |
 | `stock.transfer`                       | kernel |
-| `media.deleted`                        | kernel |
-| `media.focal_point_set`                | kernel |
-| `media.poster_set`                     | kernel |
+| `claim.moved`                          | kernel |
+| `content.field_widened`                | kernel |
+| `chat_bot.update_retried`              | kernel |
+| `chat_bot.update_settled`              | kernel |
 
 ## `clientScopes`
 
@@ -1706,6 +1708,7 @@ No entries yet.
 | ------------------------------- | -------- |
 | `guard.every_item_decided`      | commerce |
 | `guard.customer_confirmed`      | commerce |
+| `guard.rejection_reason_given`  | commerce |
 | `pre.refund_claim`              | commerce |
 | `effect.restock_accepted`       | commerce |
 | `effect.issue_credit_note`      | commerce |

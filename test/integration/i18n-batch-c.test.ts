@@ -94,20 +94,25 @@ describe("M27 T27.8 — the coupon engine surfaces a localizable reason key + pa
     inAudience: null,
   });
 
-  it("a MIN_TOTAL rejection carries coupon.min_subtotal + the amount, localized to fa", () => {
+  it("a MIN_TOTAL rejection carries coupon.min_subtotal + the amount, localized to fa", async () => {
     const result = evaluateCoupon(
       { isActive: true, rules: [{ type: "MIN_TOTAL", config: { cents: 100000 } }] },
       ctx(),
     );
     expect(result.eligible).toBe(false);
     expect(result.reasonKey).toBe("coupon.min_subtotal");
-    expect(result.reasonParams).toEqual({ amount: "€1000.00" });
+    // The rule reports the figure; the code that reports the refusal writes it in the cart's
+    // currency (F-635).
+    expect(result.reasonParams).toEqual({ amountMinor: 100000 });
+    const { writeReasonParams } = await import("../../src/services/coupon/reason-params.js");
+    const params = await writeReasonParams(result.reasonParams, "EUR");
+    expect(params?.amount).toContain("1,000.00");
 
-    expect(resolveMessage(result.reasonKey!, "fa", { params: result.reasonParams })).toBe(
-      "برای استفاده از این کد حداقل €1000.00 خرید کنید.",
+    expect(resolveMessage(result.reasonKey!, "fa", { params })).toBe(
+      `برای استفاده از این کد حداقل ${params?.amount} خرید کنید.`,
     );
-    expect(resolveMessage(result.reasonKey!, "en", { params: result.reasonParams })).toBe(
-      "Spend at least €1000.00 to use this code.",
+    expect(resolveMessage(result.reasonKey!, "en", { params })).toBe(
+      `Spend at least ${params?.amount} to use this code.`,
     );
   });
 });

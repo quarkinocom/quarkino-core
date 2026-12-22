@@ -329,6 +329,7 @@ export const fieldDefinitionKind = defineStepKind<FieldDefinitionData>({
         maxLength: data.maxLength,
       },
       access(),
+      { targetsMayFollow: true },
     );
     context.created("ContentFieldDefinition", field.id);
   },

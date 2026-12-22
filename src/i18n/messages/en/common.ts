@@ -188,4 +188,6 @@ export const enCommon: Readonly<Record<string, string>> = {
   "broadcast.kill_switch": "Metered channels are switched off (kill switch).",
   "broadcast.queue_unavailable":
     "This broadcast could not be queued, so it was not sent and is still a draft. Try again in a moment.",
+  "broadcast.service_needs_confirmation":
+    "A service message sells nothing and asks no consent. Say that it is one with confirmService: true, or leave the class out to send marketing.",
 };

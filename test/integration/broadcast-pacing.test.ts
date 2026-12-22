@@ -100,6 +100,7 @@ describe("a broadcast through a channel with a rate", () => {
           channelId: channel.id,
           audience: { key: FIXTURE_AUDIENCE_KEY, params: { list: "paced" } },
           class: "service",
+          confirmService: true,
           content: { en: { subject: "A notice", text: "Hello." } },
         },
         operator.id,

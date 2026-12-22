@@ -407,6 +407,15 @@
       "label": "Translation job failed",
       "smsForm": "either"
     },
+    "broadcasts.failed": {
+      "audienceAdmin": true,
+      "audienceUser": false,
+      "description": "To the operator who sent a broadcast, when its fan-out gave up after repeated errors (F-539): what had been written is still sent, the rest is not, and the broadcast can be cancelled to stop the deliveries still waiting. Addressed to that operator alone.",
+      "isEnabled": true,
+      "key": "broadcasts.failed",
+      "label": "A broadcast could not be sent",
+      "smsForm": "either"
+    },
     "broadcasts.finished": {
       "audienceAdmin": true,
       "audienceUser": false,
@@ -1734,6 +1743,22 @@
       "channel": null,
       "channelKind": "email",
       "eventKey": "automation.translation_failed",
+      "isEnabled": true,
+      "position": 0
+    },
+    "broadcasts.failed:email:ADMIN:0": {
+      "audience": "ADMIN",
+      "channel": null,
+      "channelKind": "email",
+      "eventKey": "broadcasts.failed",
+      "isEnabled": true,
+      "position": 0
+    },
+    "broadcasts.failed:inbox:ADMIN:0": {
+      "audience": "ADMIN",
+      "channel": null,
+      "channelKind": "inbox",
+      "eventKey": "broadcasts.failed",
       "isEnabled": true,
       "position": 0
     },
@@ -3278,6 +3303,30 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "A translation job failed"
+    },
+    "broadcasts.failed:email:ADMIN:en": {
+      "audience": "ADMIN",
+      "body": "<p>The broadcast “{{title}}” stopped before it reached everyone.</p><p>So far: {{sent}} sent, {{failed}} failed, {{skipped}} passed over, of {{total}} written. Open the broadcast to see why, and cancel it to stop what still waits.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "broadcasts.failed",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Broadcast stopped: {{title}}"
+    },
+    "broadcasts.failed:inbox:ADMIN:en": {
+      "audience": "ADMIN",
+      "body": "{{sent}} of {{total}} sent so far; the rest was not written. Cancel it to stop what waits.",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "broadcasts.failed",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Broadcast stopped: {{title}}"
     },
     "broadcasts.finished:email:ADMIN:en": {
       "audience": "ADMIN",
@@ -5509,7 +5558,7 @@
       "isPublic": false,
       "key": "export_file_retention_days",
       "label": "Days a generated export file stays collectable (1 or more)",
-      "sortOrder": 138,
+      "sortOrder": 153,
       "type": "NUMBER",
       "value": 7
     },
@@ -5640,7 +5689,7 @@
       "isPublic": false,
       "key": "impersonation_notify_customer",
       "label": "Tell a customer that support signed in as them",
-      "sortOrder": 139,
+      "sortOrder": 154,
       "type": "BOOLEAN",
       "value": true
     },
@@ -5814,7 +5863,7 @@
       "isPublic": false,
       "key": "notifications_breaker_cooldown_seconds",
       "label": "Seconds before an open breaker is probed again (1 or more)",
-      "sortOrder": 127,
+      "sortOrder": 142,
       "type": "NUMBER",
       "value": 300
     },
@@ -5827,7 +5876,7 @@
       "isPublic": false,
       "key": "notifications_breaker_threshold",
       "label": "Consecutive channel outages that open its breaker (1 or more)",
-      "sortOrder": 126,
+      "sortOrder": 141,
       "type": "NUMBER",
       "value": 5
     },
@@ -5844,6 +5893,71 @@
       "type": "NUMBER",
       "value": null
     },
+    "notifications_channel_max_attempts_chat": {
+      "config": {
+        "integer": true,
+        "min": 1
+      },
+      "group": "notifications",
+      "isPublic": false,
+      "key": "notifications_channel_max_attempts_chat",
+      "label": "Delivery attempts per message — for the chat kind only (empty is the setting above)",
+      "sortOrder": 140,
+      "type": "NUMBER",
+      "value": null
+    },
+    "notifications_channel_max_attempts_email": {
+      "config": {
+        "integer": true,
+        "min": 1
+      },
+      "group": "notifications",
+      "isPublic": false,
+      "key": "notifications_channel_max_attempts_email",
+      "label": "Delivery attempts per message — for the email kind only (empty is the setting above)",
+      "sortOrder": 128,
+      "type": "NUMBER",
+      "value": null
+    },
+    "notifications_channel_max_attempts_inbox": {
+      "config": {
+        "integer": true,
+        "min": 1
+      },
+      "group": "notifications",
+      "isPublic": false,
+      "key": "notifications_channel_max_attempts_inbox",
+      "label": "Delivery attempts per message — for the inbox kind only (empty is the setting above)",
+      "sortOrder": 131,
+      "type": "NUMBER",
+      "value": null
+    },
+    "notifications_channel_max_attempts_push": {
+      "config": {
+        "integer": true,
+        "min": 1
+      },
+      "group": "notifications",
+      "isPublic": false,
+      "key": "notifications_channel_max_attempts_push",
+      "label": "Delivery attempts per message — for the push kind only (empty is the setting above)",
+      "sortOrder": 137,
+      "type": "NUMBER",
+      "value": null
+    },
+    "notifications_channel_max_attempts_sms": {
+      "config": {
+        "integer": true,
+        "min": 1
+      },
+      "group": "notifications",
+      "isPublic": false,
+      "key": "notifications_channel_max_attempts_sms",
+      "label": "Delivery attempts per message — for the sms kind only (empty is the setting above)",
+      "sortOrder": 134,
+      "type": "NUMBER",
+      "value": null
+    },
     "notifications_channel_rate_per_window": {
       "config": {
         "integer": true,
@@ -5857,6 +5971,71 @@
       "type": "NUMBER",
       "value": null
     },
+    "notifications_channel_rate_per_window_chat": {
+      "config": {
+        "integer": true,
+        "min": 1
+      },
+      "group": "notifications",
+      "isPublic": false,
+      "key": "notifications_channel_rate_per_window_chat",
+      "label": "Sends one channel may make per window — for the chat kind only (empty is the setting above)",
+      "sortOrder": 138,
+      "type": "NUMBER",
+      "value": null
+    },
+    "notifications_channel_rate_per_window_email": {
+      "config": {
+        "integer": true,
+        "min": 1
+      },
+      "group": "notifications",
+      "isPublic": false,
+      "key": "notifications_channel_rate_per_window_email",
+      "label": "Sends one channel may make per window — for the email kind only (empty is the setting above)",
+      "sortOrder": 126,
+      "type": "NUMBER",
+      "value": null
+    },
+    "notifications_channel_rate_per_window_inbox": {
+      "config": {
+        "integer": true,
+        "min": 1
+      },
+      "group": "notifications",
+      "isPublic": false,
+      "key": "notifications_channel_rate_per_window_inbox",
+      "label": "Sends one channel may make per window — for the inbox kind only (empty is the setting above)",
+      "sortOrder": 129,
+      "type": "NUMBER",
+      "value": null
+    },
+    "notifications_channel_rate_per_window_push": {
+      "config": {
+        "integer": true,
+        "min": 1
+      },
+      "group": "notifications",
+      "isPublic": false,
+      "key": "notifications_channel_rate_per_window_push",
+      "label": "Sends one channel may make per window — for the push kind only (empty is the setting above)",
+      "sortOrder": 135,
+      "type": "NUMBER",
+      "value": null
+    },
+    "notifications_channel_rate_per_window_sms": {
+      "config": {
+        "integer": true,
+        "min": 1
+      },
+      "group": "notifications",
+      "isPublic": false,
+      "key": "notifications_channel_rate_per_window_sms",
+      "label": "Sends one channel may make per window — for the sms kind only (empty is the setting above)",
+      "sortOrder": 132,
+      "type": "NUMBER",
+      "value": null
+    },
     "notifications_channel_rate_window_seconds": {
       "config": {
         "integer": true,
@@ -5867,6 +6046,71 @@
       "key": "notifications_channel_rate_window_seconds",
       "label": "The rate window of a channel in seconds (empty is what its plugin declares)",
       "sortOrder": 124,
+      "type": "NUMBER",
+      "value": null
+    },
+    "notifications_channel_rate_window_seconds_chat": {
+      "config": {
+        "integer": true,
+        "min": 1
+      },
+      "group": "notifications",
+      "isPublic": false,
+      "key": "notifications_channel_rate_window_seconds_chat",
+      "label": "The rate window of a channel in seconds — for the chat kind only (empty is the setting above)",
+      "sortOrder": 139,
+      "type": "NUMBER",
+      "value": null
+    },
+    "notifications_channel_rate_window_seconds_email": {
+      "config": {
+        "integer": true,
+        "min": 1
+      },
+      "group": "notifications",
+      "isPublic": false,
+      "key": "notifications_channel_rate_window_seconds_email",
+      "label": "The rate window of a channel in seconds — for the email kind only (empty is the setting above)",
+      "sortOrder": 127,
+      "type": "NUMBER",
+      "value": null
+    },
+    "notifications_channel_rate_window_seconds_inbox": {
+      "config": {
+        "integer": true,
+        "min": 1
+      },
+      "group": "notifications",
+      "isPublic": false,
+      "key": "notifications_channel_rate_window_seconds_inbox",
+      "label": "The rate window of a channel in seconds — for the inbox kind only (empty is the setting above)",
+      "sortOrder": 130,
+      "type": "NUMBER",
+      "value": null
+    },
+    "notifications_channel_rate_window_seconds_push": {
+      "config": {
+        "integer": true,
+        "min": 1
+      },
+      "group": "notifications",
+      "isPublic": false,
+      "key": "notifications_channel_rate_window_seconds_push",
+      "label": "The rate window of a channel in seconds — for the push kind only (empty is the setting above)",
+      "sortOrder": 136,
+      "type": "NUMBER",
+      "value": null
+    },
+    "notifications_channel_rate_window_seconds_sms": {
+      "config": {
+        "integer": true,
+        "min": 1
+      },
+      "group": "notifications",
+      "isPublic": false,
+      "key": "notifications_channel_rate_window_seconds_sms",
+      "label": "The rate window of a channel in seconds — for the sms kind only (empty is the setting above)",
+      "sortOrder": 133,
       "type": "NUMBER",
       "value": null
     },
@@ -5890,7 +6134,7 @@
       "isPublic": false,
       "key": "notifications_quiet_hours_end",
       "label": "Hour it ends (0 to 23; empty is no quiet hours)",
-      "sortOrder": 129,
+      "sortOrder": 144,
       "type": "NUMBER",
       "value": null
     },
@@ -5904,7 +6148,7 @@
       "isPublic": false,
       "key": "notifications_quiet_hours_start",
       "label": "Hour a reminder-free night begins (0 to 23; empty is no quiet hours)",
-      "sortOrder": 128,
+      "sortOrder": 143,
       "type": "NUMBER",
       "value": null
     },
@@ -5914,7 +6158,7 @@
       "isPublic": false,
       "key": "notifications_quiet_hours_timezone",
       "label": "Time zone the quiet hours are told in (an IANA name)",
-      "sortOrder": 130,
+      "sortOrder": 145,
       "type": "TEXT",
       "value": "UTC"
     },
@@ -5953,7 +6197,7 @@
       "isPublic": false,
       "key": "notifications_reminder_cap_per_window",
       "label": "Reminders one person may be sent per window (1 or more)",
-      "sortOrder": 131,
+      "sortOrder": 146,
       "type": "NUMBER",
       "value": 3
     },
@@ -5966,7 +6210,7 @@
       "isPublic": false,
       "key": "notifications_reminder_cap_window_hours",
       "label": "That window in hours (1 or more)",
-      "sortOrder": 132,
+      "sortOrder": 147,
       "type": "NUMBER",
       "value": 24
     },
@@ -5989,7 +6233,7 @@
       "isPublic": false,
       "key": "notifications_tracking_base_url",
       "label": "Public address tracking links are built on (empty turns tracking off)",
-      "sortOrder": 133,
+      "sortOrder": 148,
       "type": "URL",
       "value": null
     },
@@ -6035,7 +6279,7 @@
       "isPublic": false,
       "key": "orphan_asset_grace_days",
       "label": "Days a file must have been unused before it counts as an orphan (1 or more)",
-      "sortOrder": 137,
+      "sortOrder": 152,
       "type": "NUMBER",
       "value": 7
     },
@@ -6348,7 +6592,7 @@
       "isPublic": false,
       "key": "support_read_retention_days",
       "label": "Days the record of an operator viewing somebody's data is kept (1 or more)",
-      "sortOrder": 140,
+      "sortOrder": 155,
       "type": "NUMBER",
       "value": 90
     },

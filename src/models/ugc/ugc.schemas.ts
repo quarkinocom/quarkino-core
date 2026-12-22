@@ -238,6 +238,7 @@ export const adminUgcDetailSchema = {
           reporterId: { type: ["string", "null"] },
           reason: { type: ["string", "null"] },
           at: { type: "string" },
+          resolvedAt: { type: ["string", "null"] },
         },
       },
     },

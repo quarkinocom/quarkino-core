@@ -69,6 +69,12 @@ interface Classification {
 }
 
 const ASSET_READS: Record<string, Classification> = {
+  "src/services/content/collection-read.service.ts::hydrate": {
+    trust: "internal",
+    reason:
+      "the asset ids are the social images of entries the visibility query already proved readable, " +
+      "read inside the collection's organisation; no id comes off a request (F-432)",
+  },
   "src/services/form/form-submission.service.ts::submitForm": {
     trust: "guarded",
     reason:

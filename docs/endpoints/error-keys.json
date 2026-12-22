@@ -937,6 +937,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "broadcast.service_needs_confirmation",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "broadcast.subject_required",
       "unit": "kernel",
       "statuses": [422],
@@ -1189,6 +1195,24 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "chat_bots.update.not_found",
+      "unit": "chat_bots",
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "chat_bots.update.not_retryable",
+      "unit": "chat_bots",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "chat_bots.update.not_settleable",
+      "unit": "chat_bots",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "chat_bots.webhook.busy",
       "unit": "chat_bots",
       "statuses": [409],
@@ -1203,8 +1227,8 @@
     {
       "key": "chat_bots.webhook.refused",
       "unit": "chat_bots",
-      "statuses": [409],
-      "codes": ["CONFLICT"]
+      "statuses": [502],
+      "codes": ["BAD_GATEWAY"]
     },
     {
       "key": "checkout.delivery_date_unavailable",
@@ -1373,6 +1397,12 @@
       "unit": "commerce",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "claim.move_rejection_reason_required",
+      "unit": "commerce",
+      "statuses": [409, 422],
+      "codes": ["CONFLICT", "VALIDATION_FAILED"]
     },
     {
       "key": "claim.no_initial_state",
@@ -2195,6 +2225,18 @@
       "unit": "content",
       "statuses": [422],
       "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "content.field_reference_unknown",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "content.field_referenced_by_type",
+      "unit": "content",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "content.field_reorder_not_a_permutation",
@@ -4209,8 +4251,8 @@
     {
       "key": "layout.not_enabled",
       "unit": "content",
-      "statuses": [400],
-      "codes": ["BAD_REQUEST"]
+      "statuses": [400, 422],
+      "codes": ["BAD_REQUEST", "VALIDATION_FAILED"]
     },
     {
       "key": "layout.rearrangement_conflict",
@@ -4921,6 +4963,18 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "notification.event_last_route_cannot_switch_off",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "notification.event_mandatory_cannot_switch_off",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "notification.inbox_group_invalid",
       "unit": "kernel",
       "statuses": [400],
@@ -4973,6 +5027,12 @@
       "unit": "kernel",
       "statuses": [422],
       "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "notification.pattern_last_of_pattern_event",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "notification.pattern_locale_not_enabled",
@@ -5047,6 +5107,18 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "notification.route_changed_concurrently",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "notification.route_order_duplicate_step",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "notification.route_order_must_list_every_step",
       "unit": "kernel",
       "statuses": [400],
@@ -5107,6 +5179,18 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "notification.template_audience_not_of_event",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "notification.template_needs_unsubscribe",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "notification.template_undeclared_vars",
       "unit": "kernel",
       "statuses": [400],
@@ -5135,6 +5219,12 @@
       "unit": "kernel",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "notification.test_template_refused",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
     },
     {
       "key": "notification.the_acting_admin_has_no_email",
@@ -7321,6 +7411,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "tax.class_filter_unknown",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "tax.class_not_found",
       "unit": "commerce",
       "statuses": [404],
@@ -7339,10 +7435,22 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "tax.default_zone_changed",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "tax.default_zone_required",
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "tax.exemption_needs_confirm_capability",
+      "unit": "commerce",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
     },
     {
       "key": "tax.no_default_class",
@@ -7381,6 +7489,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "tax.zone_filter_unknown",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "tax.zone_not_found",
       "unit": "commerce",
       "statuses": [404],
@@ -7391,6 +7505,12 @@
       "unit": "commerce",
       "statuses": [403],
       "codes": ["FORBIDDEN"]
+    },
+    {
+      "key": "taxonomy.in_use",
+      "unit": "content",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "taxonomy.key_exists",

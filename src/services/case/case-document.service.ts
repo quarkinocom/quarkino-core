@@ -1,5 +1,6 @@
 import { contactAddressOf } from "../notifications/contact-address.js";
 import { createHash, randomBytes } from "node:crypto";
+import { isServableToAuthorised } from "../media/scan/resolution.js";
 import { findAssetById } from "../../repositories/media/asset.repository.js";
 import { deleteMedia } from "../media/media.service.js";
 import { findContentTypeById } from "../../repositories/content/content-type.repository.js";
@@ -340,11 +341,19 @@ export async function redeemDownloadToken(
   // minutes ago. It throws the same 404 for a document that is not theirs.
   const doc = await accessibleDocument(actor, grant.documentId, caseId);
 
-  const consumed = await consumeCaseDownloadToken(grant.id, ip, actor.id);
-  if (!consumed) throw new GoneError({ messageKey: "case.download_link_used" });
-
   const asset = await findAssetById(doc.assetId);
   if (!asset) throw new NotFoundError({ messageKey: "case.document_not_found" });
+  // F-562: the scan verdict is read BEFORE the token is spent and before the
+  // audit row says the bytes were taken. The token says this person may see the
+  // file; it says nothing about the bytes, and an infected one is not made safe
+  // by its audience (M60 T60.6). Refused here, nothing is spent or recorded, and
+  // the audit log never claims a download that did not happen.
+  if (!isServableToAuthorised(asset)) {
+    throw new NotFoundError({ messageKey: "media.media_not_found" });
+  }
+
+  const consumed = await consumeCaseDownloadToken(grant.id, ip, actor.id);
+  if (!consumed) throw new GoneError({ messageKey: "case.download_link_used" });
   await recordAudit({
     // #894 — the row could not name who took the bytes. An identity document
     // downloaded by nobody in particular is an audit trail that cannot answer

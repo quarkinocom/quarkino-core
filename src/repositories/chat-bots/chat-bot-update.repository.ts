@@ -111,3 +111,29 @@ export async function lastUpdateReceivedAt(channelId: string): Promise<Date | nu
 export async function noteUpdate(id: string, reason: string): Promise<void> {
   await prisma.chatBotUpdate.update({ where: { id }, data: { reason } });
 }
+
+/**
+ * Put a FAILED or KEPT update back in its chat's queue, as new (F-545): no
+ * attempts, due now. Null where the row is not one of those: the claim is the
+ * status, in one statement, so two operators retrying at once queue it once.
+ */
+export async function reopenUpdate(id: string) {
+  const { count } = await prisma.chatBotUpdate.updateMany({
+    where: { id, status: { in: ["FAILED", "KEPT"] } },
+    data: { status: "PENDING", attempts: 0, nextAttemptAt: new Date(), handledAt: null },
+  });
+  return count === 1 ? prisma.chatBotUpdate.findUnique({ where: { id } }) : null;
+}
+
+/** Close a FAILED or KEPT update as looked at (F-545). False where it is neither. */
+export async function settleUpdate(id: string, at: Date): Promise<boolean> {
+  const { count } = await prisma.chatBotUpdate.updateMany({
+    where: { id, status: { in: ["FAILED", "KEPT"] } },
+    data: { status: "SETTLED", handledAt: at },
+  });
+  return count === 1;
+}
+
+export function findUpdateById(id: string) {
+  return prisma.chatBotUpdate.findUnique({ where: { id } });
+}

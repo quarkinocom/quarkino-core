@@ -103,6 +103,7 @@ describe("a channel's rate, with more jobs at once than it allows", () => {
           channelId: channel.id,
           audience: { key: FIXTURE_AUDIENCE_KEY, params: { list: "reserved" } },
           class: "service",
+          confirmService: true,
           content: { en: { subject: "A notice", text: "Hello." } },
         },
         operator.id,

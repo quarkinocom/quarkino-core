@@ -1,4 +1,5 @@
 import { Prisma } from "../../../generated/prisma/client.js";
+import { formatAmountForMessage } from "../../currency/format-amount.js";
 import { contactAddressOf } from "../contact-address.js";
 import { prisma } from "../../../database/prisma.js";
 import {
@@ -202,7 +203,7 @@ export const orderUnpaidScanner = defineReminderScanner({
       message: {
         context: {
           orderNumber: order.orderNumber,
-          formattedTotal: `${order.currency} ${(order.totalCents / 100).toFixed(2)}`,
+          formattedTotal: await formatAmountForMessage(order.totalCents, order.currency),
         },
       },
     };
@@ -444,6 +445,16 @@ export const membershipExpiringScanner = defineReminderScanner({
     if (!row.endsAt || row.endsAt <= now) return { due: false, reason: "it has already ended" };
     if (row.autoRenew) return { due: false, reason: "it renews itself" };
     return { due: true };
+  },
+  // F-650: a warning that the membership is about to end is useless once it
+  // has; quiet hours and the frequency cap drop it rather than defer it past
+  // that moment (the scheduler asks this before it defers).
+  async uselessAfter(subjectId) {
+    const row = await prisma.subscription.findUnique({
+      where: { id: subjectId },
+      select: { endsAt: true },
+    });
+    return row?.endsAt ?? null;
   },
   async message(subjectId) {
     const row = await prisma.subscription.findUnique({

@@ -1,12 +1,13 @@
 import { refusingStale, versionRead } from "../../utils/stale-write.js";
 import {
-  attachField,
+  attachFieldAtFreePosition,
   countContentTypeDependents,
   createContentType,
   deleteContentType,
   detachField,
   findContentTypeById,
   findContentTypeByKey,
+  listContentTypes,
   listContentTypesPage,
   reorderFields,
   updateContentTypeKeepingSale,
@@ -23,7 +24,7 @@ import { toContentTypeDTO } from "./mappers.js";
 import { resolveFields } from "./entry-mappers.js";
 import { assertConditionsResolvable, parseFieldCondition } from "../fields/visibility.js";
 import { assertFieldPermissionsGrantable } from "../fields/permission.js";
-import { assertComputationsValid, parseComputation } from "../fields/compute.js";
+import { assertComputationsValid, computationInputs, parseComputation } from "../fields/compute.js";
 import { toRegistryKey } from "../fields/legacy.js";
 import { loadEntityTranslations } from "../i18n/translation-store.js";
 import { getDefaultLocale } from "../i18n/locale-settings.js";
@@ -33,6 +34,7 @@ import { bustPageDependency } from "./content-page.service.js";
 import {
   normalizeContentTypeConfig,
   normalizeSaleConfig,
+  readContentTypeConfig,
   type ContentTypeConfig,
   type SaleTypeConfig,
 } from "../../models/content/content-relations.config.js";
@@ -154,11 +156,11 @@ export async function createContentTypeDef(
 export async function removeContentType(id: string): Promise<void> {
   const type = await findContentTypeById(id);
   if (!type) throw new NotFoundError({ messageKey: "content.type_not_found" });
-  const { entries, fields } = await countContentTypeDependents(id);
-  if (entries > 0 || fields > 0) {
+  const { entries, fields, templates } = await countContentTypeDependents(id);
+  if (entries > 0 || fields > 0 || templates > 0) {
     throw new ConflictError({
       messageKey: "content.type_in_use",
-      params: { key: type.key, entries, fields },
+      params: { key: type.key, entries, fields, templates },
     });
   }
   if (!(await deleteContentType(id))) {
@@ -454,18 +456,11 @@ export async function attachFieldToType(
   // 409 over an ordinal they cannot see is a wall. The reorder endpoint
   // remains the way to place a field precisely, and it validates a whole
   // permutation, which is the only context in which a position is meaningful.
-  const takenPositions = new Set(type.fields.map((assignment) => assignment.sortOrder));
-  const afterLast =
-    type.fields.length === 0 ? 0 : Math.max(...type.fields.map((a) => a.sortOrder)) + 1;
-  const sortOrder =
-    body.sortOrder !== undefined && !takenPositions.has(body.sortOrder)
-      ? body.sortOrder
-      : afterLast;
-
+  // F-345: chosen inside the transaction that inserts, under the lock every
+  // writer of this type's positions takes, so two attaches cannot share one.
   try {
-    await attachField(id, {
+    await attachFieldAtFreePosition(id, body.sortOrder, {
       fieldId: body.fieldId,
-      sortOrder,
       // F-229: left unsaid, `required` is what the definition itself says.
       required: body.required ?? field.requiredByDefault,
       labelOverride: body.labelOverride ?? null,
@@ -516,10 +511,43 @@ export async function attachFieldToType(
  * now, and the assignment is looked up before the dependant check rather than
  * inside it.
  */
+/** What, besides a condition, still reads `fieldKey` on this type (F-344). */
+async function placesNamingField(
+  type: ContentTypeWithFields,
+  fieldKey: string,
+  fieldId: string,
+): Promise<string[]> {
+  const places: string[] = [];
+  for (const assignment of type.fields) {
+    if (assignment.fieldId === fieldId) continue;
+    const computed = parseComputation(assignment.computed);
+    if (computed && computationInputs(computed).includes(fieldKey)) {
+      places.push(`computed:${assignment.field.key}`);
+    }
+  }
+  const own = readContentTypeConfig(type.config);
+  if (own.inheritsFrom?.fieldKey === fieldKey) places.push("config.inheritsFrom");
+  if (own.breadcrumbParentField === fieldKey) places.push("config.breadcrumbParentField");
+  // Any type's reverse relation can read this one's field.
+  for (const other of await listContentTypes()) {
+    for (const relation of readContentTypeConfig(other.config).reverseRelations ?? []) {
+      if (relation.fromTypeKey === type.key && relation.fromFieldKey === fieldKey) {
+        places.push(`reverse:${other.key}/${relation.key}`);
+      }
+    }
+  }
+  return places;
+}
+
 export async function detachFieldFromType(
   id: string,
   fieldId: string,
   reach: OrgReach,
+  /**
+   * A recipe taking its own type apart detaches the fields one by one before it
+   * removes the type, and the type's relations name those fields until it goes.
+   */
+  options: { typeIsGoing?: boolean } = {},
 ): Promise<{ contentType: ContentTypeDTO; orphanedValues: number }> {
   assertSpeaksForTheInstance(reach, TYPES_ARE_THE_INSTANCES);
   const type = await findContentTypeById(id);
@@ -550,6 +578,17 @@ export async function detachFieldFromType(
     throw new ConflictError({
       messageKey: "content.field_controls_another",
       params: { fields: dependants.sort().join(", ") },
+    });
+  }
+  // F-344: conditions are not the only thing that can name a field. A computed
+  // input, the type's inheritance and breadcrumb parent, and the reverse
+  // relations of any type are left naming nothing by a detach, and nothing
+  // notices until a page is rendered.
+  const places = options.typeIsGoing ? [] : await placesNamingField(type, going.field.key, fieldId);
+  if (places.length > 0) {
+    throw new ConflictError({
+      messageKey: "content.field_referenced_by_type",
+      params: { key: going.field.key, places: places.join(", ") },
     });
   }
   // Counted BEFORE the detach: afterwards the assignment is gone and the key it

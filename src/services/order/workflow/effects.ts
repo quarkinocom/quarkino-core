@@ -1,4 +1,5 @@
 import type { Prisma } from "../../../generated/prisma/client.js";
+import { formatAmountForMessage } from "../../currency/format-amount.js";
 import { logger } from "../../../lib/logger.js";
 import { appendOrderEvent } from "../../../repositories/order/order.repository.js";
 import {
@@ -881,7 +882,7 @@ define({
         courier: ctx.order.shippingCourier ?? "the courier",
         trackingCode: ctx.order.trackingCode ?? "",
         estimatedDelivery: eta,
-        formattedTotal: `${ctx.order.currency} ${(ctx.order.totalCents / 100).toFixed(2)}`,
+        formattedTotal: await formatAmountForMessage(ctx.order.totalCents, ctx.order.currency),
         refundNote:
           ctx.order.paymentStatus === "REFUNDED" ? "Your payment has been refunded in full." : "",
         // The state just entered — lets a generic `order.state_changed` template
@@ -930,7 +931,7 @@ define({
       arg,
       {
         orderNumber: ctx.order.orderNumber,
-        formattedTotal: `${ctx.order.currency} ${(ctx.order.totalCents / 100).toFixed(2)}`,
+        formattedTotal: await formatAmountForMessage(ctx.order.totalCents, ctx.order.currency),
       },
       { dedupeKey: `${arg}-${ctx.order.id}` },
     );

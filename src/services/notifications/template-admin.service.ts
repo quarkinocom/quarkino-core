@@ -18,6 +18,7 @@ import { renderForContract } from "./render/for-contract.js";
 import { getEmailBrand } from "./email-brand.js";
 import { resolveTemplateForSend } from "./render/resolve-template.js";
 import { collectPlaceholders } from "./render/interpolate.js";
+import { UNSUBSCRIBE_VARIABLE } from "./events/define.js";
 import { contractForKind, kindSupportsPattern } from "./channels/contract-for-kind.js";
 import {
   assertChatButtons,
@@ -186,6 +187,18 @@ export async function saveTemplateForAdmin(
 ): Promise<TemplateDTO> {
   const def = requireEvent(key, channelKind);
   await assertEnabledLocale(locale, "locale");
+  // F-560: a text for an audience the event is not sent to would never be read,
+  // and an operator would believe it was.
+  const audienceOfEvent = audience === "ADMIN" ? def.audience.admin : def.audience.user;
+  if (!audienceOfEvent) {
+    throw new ValidationError(
+      { audience: "notification.template_audience_not_of_event" },
+      {
+        messageKey: "notification.template_audience_not_of_event",
+        params: { event: key, audience },
+      },
+    );
+  }
 
   // Sanitize the body for the kinds that render markup; a plain SMS body is not
   // HTML and running an HTML sanitiser over it would rewrite an ampersand into
@@ -193,6 +206,17 @@ export async function saveTemplateForAdmin(
   const body =
     contractForKind(channelKind) === "email" ? sanitizeTemplateBody(input.body) : input.body;
   assertTemplateVariables(input.subject, body, def.variables);
+  // F-559: a message that needs consent carries the way out, and the send refuses
+  // every one whose copy does not render it. Said here, where it is fixable.
+  if (!def.transactional && !collectPlaceholders(body).includes(UNSUBSCRIBE_VARIABLE)) {
+    throw new ValidationError(
+      { body: "notification.template_needs_unsubscribe" },
+      {
+        messageKey: "notification.template_needs_unsubscribe",
+        params: { variable: UNSUBSCRIBE_VARIABLE },
+      },
+    );
+  }
 
   // Update the locale's own row if it exists; otherwise create the translation.
   const existing = await findTemplate(key, channelKind, audience, locale);
@@ -339,8 +363,9 @@ export async function resetTemplateForAdmin(
     if (!existing)
       throw new NotFoundError({ messageKey: "notification.no_template_exists_for_this_event" });
     const updated = await updateTemplate(existing.id, {
-      subject: def.defaults.subject,
-      body: def.defaults.body,
+      // The copy of THIS KIND (F-558), as the boot sync and the send read it.
+      subject: (def.defaultsByKind?.[channelKind] ?? def.defaults).subject,
+      body: (def.defaultsByKind?.[channelKind] ?? def.defaults).body,
       patternRef: null,
       patternArgs: [],
       buttons: Prisma.JsonNull,

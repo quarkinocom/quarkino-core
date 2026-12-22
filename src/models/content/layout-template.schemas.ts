@@ -1,4 +1,5 @@
 import { defineListContract } from "../../utils/list-query.js";
+import { TYPE_KEY_PATTERN } from "./type-key.js";
 import { ROW_SHAPE_KEYS } from "../../services/content/layout/row-shapes.js";
 import { OPEN_REASON, openResponse } from "../common.schemas.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
@@ -53,7 +54,7 @@ export const createTemplateBodySchema = {
   required: ["key", "name"],
   additionalProperties: false,
   properties: {
-    key: { type: "string", minLength: 1, maxLength: 64 },
+    key: { type: "string", pattern: TYPE_KEY_PATTERN, minLength: 1, maxLength: 64 },
     name: { type: "string", minLength: 1, maxLength: 200 },
     description: { type: ["string", "null"], maxLength: 1000 },
     contentTypeId: { type: ["string", "null"], maxLength: 64 },
@@ -78,7 +79,7 @@ export const captureTemplateBodySchema = {
   additionalProperties: false,
   properties: {
     entryId: { type: "string", minLength: 1, maxLength: 64 },
-    key: { type: "string", minLength: 1, maxLength: 64 },
+    key: { type: "string", pattern: TYPE_KEY_PATTERN, minLength: 1, maxLength: 64 },
     name: { type: "string", minLength: 1, maxLength: 200 },
     description: { type: ["string", "null"], maxLength: 1000 },
     /*

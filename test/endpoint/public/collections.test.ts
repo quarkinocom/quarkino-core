@@ -82,7 +82,7 @@ describe("public collection read", () => {
     });
 
   interface Body {
-    collection: { key: string; title: string; purpose: string | null };
+    collection: { key: string; title: string };
     items: {
       ordinal: number;
       memberType: string;

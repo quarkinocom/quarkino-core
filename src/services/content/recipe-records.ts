@@ -66,7 +66,9 @@ export const CONTENT_RECIPE_RECORDS: readonly RecordSpec[] = [
       return entries > 0 ? `its type has ${entries} entries` : null;
     },
     remove: async (_id, row) => {
-      await detachFieldFromType(String(row.contentTypeId), String(row.fieldId), access());
+      await detachFieldFromType(String(row.contentTypeId), String(row.fieldId), access(), {
+        typeIsGoing: true,
+      });
     },
   }),
   defineRecordSpec({

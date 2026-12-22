@@ -299,9 +299,19 @@ const PARTIAL_BUSTS: Readonly<Record<string, string>> = {
  * word.
  */
 const PAGE_BUST =
-  /\b(bustPageDependency|bustContentPagesForEntry|bustByDependency|hardBustByDependency|bustAllAudiences|markStale|bustKernelInput|bustDependency|invalidateSetting)\s*\(/;
+  /\b(bustPageDependency|bustContentPagesForEntry|bustByDependency|hardBustByDependency|bustAllAudiences|markStale|bustKernelInput|bustDependency|invalidateSetting|refreshSpecForm)\s*\(/;
 
 const SILENT_OF_PAGE: Readonly<Record<string, string>> = {
+  "src/services/ugc/ugc-engagement.service.ts::reactToPost":
+    "a like or dislike moves a post's own counters, which the composed page does not carry: it carries the rating average and the comment count only",
+  "src/services/content/field-set.service.ts::createFieldSetForAdmin":
+    "a set that did not exist is attached to no definition, so no page was assembled from it",
+  "src/services/content/field-set.service.ts::deleteFieldSetForAdmin":
+    "a set a definition still uses is refused, so only an unused set goes, and no page was assembled from it",
+  "src/services/spec/spec-admin.service.ts::createSpecFormForAdmin":
+    "a form that did not exist is on no type, so no page carries its sheet",
+  "src/services/taxonomy/taxonomy-admin.service.ts::createTaxonomyForAdmin":
+    "a vocabulary that did not exist has no term on any entry, so no page shows it; its own cache is dropped",
   "src/services/content/entry-pin.service.ts::writeAcrossGroup":
     "the write under a pin and an unpin, which each bust every entry it returns",
   "src/services/content/entry-admin.service.ts::purgeDeletedEntry":

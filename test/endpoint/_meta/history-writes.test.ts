@@ -111,6 +111,10 @@ const CORE_CAPTURING: Readonly<Record<string, string>> = {
  * that is global: "no" without a reason is indistinguishable from an oversight.
  */
 const CORE_EXEMPT: Readonly<Record<string, string>> = {
+  "src/repositories/notifications/notification-preference.repository.ts":
+    "`User.trackingOptOut` alone, saved in the same transaction as the person's notification " +
+    "switches (F-554), so a refused list leaves it unchanged. A preference flag of the person's " +
+    "own, not a tracked column; what they chose is the preference rows' and the audit log's.",
   "src/services/content/translation-review.service.ts":
     "`Entry.updatedAt` alone, as the claim of the version an approval was read at (F-335): no tracked column changes, and the approval itself is the audit row `translation_review.approved`.",
   "src/repositories/user/customer-password.repository.ts":

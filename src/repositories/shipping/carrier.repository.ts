@@ -84,6 +84,41 @@ export function updateCarrier(id: string, data: CarrierWriteData) {
     },
   });
 }
+/**
+ * An update whose data is built FROM the stored row (the merge of a carrier's secrets). The row is
+ * locked first, so two saves of different fields queue up and each starts from what the other left;
+ * with a read before the write the later one wrote the earlier one's secret away (F-484).
+ * Returns null when the row is gone.
+ */
+export async function updateCarrierLocked<T>(
+  id: string,
+  build: (existing: Prisma.ShippingCarrierGetPayload<object>) => {
+    data: CarrierWriteData;
+    result: T;
+  },
+) {
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "shipping_carriers" WHERE "id" = ${id} FOR UPDATE`;
+    const existing = await tx.shippingCarrier.findUnique({ where: { id } });
+    if (!existing) return null;
+    const { data, result } = build(existing);
+    const carrier = await tx.shippingCarrier.update({
+      where: { id },
+      data: {
+        ...(data.key !== undefined ? { key: data.key.trim() } : {}),
+        ...(data.name !== undefined ? { name: data.name } : {}),
+        ...(data.providerKey !== undefined ? { providerKey: data.providerKey } : {}),
+        ...(data.enabled !== undefined ? { enabled: data.enabled } : {}),
+        ...(data.credentials !== undefined
+          ? { credentials: data.credentials ?? Prisma.JsonNull }
+          : {}),
+        ...(data.settings !== undefined ? { settings: data.settings } : {}),
+        ...(data.sortOrder !== undefined ? { sortOrder: data.sortOrder } : {}),
+      },
+    });
+    return { carrier, result };
+  });
+}
 export function deleteCarrier(id: string): Promise<boolean> {
   return deleteIfPresent(prisma.shippingCarrier, { id });
 }

@@ -49,6 +49,8 @@ export function toResolvedSpecKey(key: SpecKey): ResolvedSpecKey {
 // --- admin DTOs ------------------------------------------------------------
 
 export interface SpecKeyDTO extends ResolvedSpecKey {
+  /** The named shape a GROUP key follows, or null (F-609). */
+  fieldSetKey: string | null;
   sortOrder: number;
   isActive: boolean;
 }
@@ -107,7 +109,12 @@ export function toSpecFormSummary(form: SpecForm): SpecFormSummary {
 }
 
 export function toSpecKeyDTO(key: SpecKey): SpecKeyDTO {
-  return { ...toResolvedSpecKey(key), sortOrder: key.sortOrder, isActive: key.isActive };
+  return {
+    ...toResolvedSpecKey(key),
+    fieldSetKey: key.fieldSetKey,
+    sortOrder: key.sortOrder,
+    isActive: key.isActive,
+  };
 }
 
 export function toSpecGroupDTO(group: SpecGroup & { keys: SpecKey[] }): SpecGroupDTO {

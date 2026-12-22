@@ -256,6 +256,32 @@ describe("GET /admin/tax/customers/{userId}/tax-profile — reading a buyer's ta
 // --- PUT /admin/tax/customers/{userId}/tax-profile ---------------------------
 
 describe("PUT /admin/tax/customers/{userId}/tax-profile — writing a buyer's tax status", () => {
+  it("🔴 F-490 403 — setting an exemption needs the tax capability, not users:manage alone", async () => {
+    const clerk = await asAdminWithCapability(app, ["users:manage"]);
+    const refused = await request(
+      "PUT",
+      profileUrl(),
+      { taxExempt: true, exemptionReference: "EX-9" },
+      clerk.cookie,
+    );
+    expectError(refused, 403);
+    const { profile } = (await request("GET", profileUrl())).json();
+    expect(profile.taxExempt, "nothing was written").toBe(false);
+
+    // The same clerk can still write what is theirs to write: the business details.
+    const fine = await request("PUT", profileUrl(), { isBusiness: true }, clerk.cookie);
+    expect(fine.statusCode).toBe(200);
+
+    const voucher = await asAdminWithCapability(app, ["users:manage", "tax_confirm:manage"]);
+    const allowed = await request(
+      "PUT",
+      profileUrl(),
+      { taxExempt: true, exemptionReference: "EX-9" },
+      voucher.cookie,
+    );
+    expect(allowed.statusCode).toBe(200);
+  });
+
   it("writes business details and reads them back", async () => {
     const res = await request("PUT", profileUrl(), {
       isBusiness: true,

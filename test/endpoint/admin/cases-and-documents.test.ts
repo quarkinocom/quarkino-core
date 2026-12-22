@@ -425,6 +425,17 @@ describe("PATCH /admin/cases/{id}/status — the type's own flow", () => {
     // A transition that persisted and told nobody is the failure an operator
     // hears about from the customer.
     expect(mockNotify.notify).toHaveBeenCalled();
+    // 🔴 F-561: the officer's note is a variable of the event and goes to the person.
+    expect(mockNotify.notify).toHaveBeenCalledWith(
+      "case.status_changed",
+      expect.objectContaining({ note: "Papers received" }),
+      expect.anything(),
+    );
+    const { getEventDefinition } =
+      await import("../../../src/services/notifications/events/registry.js");
+    const event = getEventDefinition("case.status_changed")!;
+    expect(event.variables).toContain("note");
+    expect(event.defaults.body).toContain("{{note}}");
   });
 
   it("S3/S4 🔴 AC2 — an unconfigured status is a 400 and an unreachable one is a 409", async () => {
@@ -613,6 +624,54 @@ describe("POST /admin/cases/{id}/documents/{docId}/download-token — minting th
     );
     expect(byMinter.statusCode, byMinter.body.slice(0, 160)).toBe(200);
     expect(byMinter.headers["content-disposition"]).toContain("attachment");
+  });
+
+  it("🔴 F-563 — whoever may decide on a document may open it: a `cases:author` mints and downloads", async () => {
+    const author = await asAdminWithCapability(app, ["cases:author"], {
+      emailVerifiedAt: new Date(),
+    });
+    const H = { cookie: author.cookie! };
+    const cust = await customer();
+    const kase = await aCase(cust.id);
+    const docId = await aDocument(cust, kase.id);
+
+    // Deciding was already theirs; opening is the same capability now.
+    const grant = await post(H, `${docUrl(kase.id, docId)}/download-token`);
+    expect(grant.statusCode, grant.body.slice(0, 160)).toBe(201);
+    const bytes = await get(H, `${docUrl(kase.id, docId)}/download?token=${grant.json().token}`);
+    expect(bytes.statusCode).toBe(200);
+    const decided = await patch(H, `${docUrl(kase.id, docId)}/review`, { status: "approved" });
+    expect(decided.statusCode, decided.body.slice(0, 160)).toBe(200);
+    // The supervisor's half is still not theirs.
+    expectError(await patch(H, `/admin/cases/${kase.id}/status`, { status: "submitted" }), 403);
+  });
+
+  it("🔴 F-562 — an infected document is refused BEFORE the token is spent and no download row is written", async () => {
+    const staff = await officer();
+    const cust = await customer();
+    const kase = await aCase(cust.id);
+    const docId = await aDocument(cust, kase.id);
+    const grant = await post(staff.H, `${docUrl(kase.id, docId)}/download-token`);
+    const doc = await prisma.caseDocument.findUniqueOrThrow({ where: { id: docId } });
+    await prisma.asset.update({
+      where: { id: doc.assetId },
+      data: { scanStatus: "INFECTED" },
+    });
+
+    const res = await get(
+      staff.H,
+      `${docUrl(kase.id, docId)}/download?token=${grant.json().token}`,
+    );
+
+    expectError(res, 404);
+    // Nothing was spent and nothing was claimed.
+    const row = await prisma.caseDownloadToken.findFirstOrThrow({ where: { documentId: docId } });
+    expect(row.usedAt).toBeNull();
+    expect(
+      await prisma.auditLog.count({
+        where: { action: "case_document.downloaded", targetId: docId },
+      }),
+    ).toBe(0);
   });
 
   it("S4/S5 404 — a document of another case, and an unknown document (#946)", async () => {

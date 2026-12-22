@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { findPublicForm } from "../../repositories/form/form.repository.js";
 import { createSubmission } from "../../repositories/form/form-submission.repository.js";
@@ -42,8 +43,20 @@ export interface SubmitFormParams {
 }
 
 export interface SubmitFormResult {
-  id: string | null;
+  id: string;
   message: string;
+}
+
+/**
+ * An id shaped like a stored submission's (a cuid: `c` and 24 lowercase letters
+ * and digits) for the honeypot's answer (F-624). It names nothing; it exists so
+ * the trap and a real submission cannot be told apart by their answers.
+ */
+function plausibleSubmissionId(): string {
+  return `c${BigInt(`0x${randomBytes(16).toString("hex")}`)
+    .toString(36)
+    .padStart(25, "0")
+    .slice(-24)}`;
 }
 
 const ACK_MESSAGE = "Thank you — your request has been received.";
@@ -170,12 +183,12 @@ export async function submitForm(params: SubmitFormParams): Promise<SubmitFormRe
   if (form.honeypotKey) {
     const trap = params.values[form.honeypotKey];
     if (typeof trap === "string" && trap.trim() !== "") {
-      return { id: null, message: ACK_MESSAGE };
+      return { id: plausibleSubmissionId(), message: ACK_MESSAGE };
     }
   }
 
   const publicForm = toPublicFormDTO(form);
-  const { cleaned, errors } = validateSubmission(publicForm.fields, params.values);
+  const { cleaned, errors } = validateSubmission(publicForm.fields, params.values, params.locale);
 
   // FILE fields carry an asset id (uploaded via the form upload endpoint).
   //
@@ -247,6 +260,7 @@ export async function submitForm(params: SubmitFormParams): Promise<SubmitFormRe
     valuesJson: cleaned as unknown as Prisma.InputJsonValue,
     ipAddress: params.ipAddress ?? null,
     userAgent: params.userAgent ?? null,
+    locale: params.locale ?? null,
   });
 
   // The intents are spent (#910). AFTER the submission exists, not before: a

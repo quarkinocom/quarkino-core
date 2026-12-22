@@ -166,6 +166,23 @@ describe("coupon engine — gates (T5.4)", () => {
     expect(evaluateCoupon(coupon(rules), ctx({ destinationCountry: "IT" })).eligible).toBe(true);
   });
 
+  it("🔴 F-488: COUNTRY compares upper-cased, both the rule's list and the destination", () => {
+    const rules = [{ type: "COUNTRY", config: { in: ["it"], notIn: ["us"] } }];
+    expect(evaluateCoupon(coupon(rules), ctx({ destinationCountry: "IT" })).eligible).toBe(true);
+    expect(evaluateCoupon(coupon(rules), ctx({ destinationCountry: "it" })).eligible).toBe(true);
+    const out = [{ type: "COUNTRY", config: { notIn: ["us"] } }];
+    expect(evaluateCoupon(coupon(out), ctx({ destinationCountry: "US" })).eligible).toBe(false);
+  });
+
+  it("🔴 F-488: WINDOW excludes its end, as a campaign does", () => {
+    const rules = [{ type: "WINDOW", config: { startsAt: "2026-08-01", endsAt: "2026-08-05" } }];
+    const at = (iso: string) => evaluateCoupon(coupon(rules), ctx({ now: new Date(iso) }));
+    expect(at("2026-08-01T00:00:00.000Z").eligible).toBe(true);
+    expect(at("2026-08-04T23:59:59.999Z").eligible).toBe(true);
+    expect(at("2026-08-05T00:00:00.000Z").eligible).toBe(false);
+    expect(at("2026-08-05T00:00:00.000Z").reasonKey).toBe("coupon.expired");
+  });
+
   it("all gates must pass; the first failing reason (key + params) is surfaced", () => {
     const rules = [
       { type: "MIN_TOTAL", config: { cents: 100000 } },

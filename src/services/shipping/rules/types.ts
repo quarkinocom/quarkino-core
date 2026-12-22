@@ -199,6 +199,11 @@ export interface ShippingRuleHandler {
   validate?: (config: Record<string, unknown>) => ShippingRuleProblem | string | null;
   /** Present on gate rules. */
   evaluate?: (config: Record<string, unknown>, ctx: ShippingQuoteContext) => GateResult;
+  /**
+   * A rate rule that builds on the running fee of the rules before it (a surcharge, a waiver) rather
+   * than setting the fee. The editor flags a rate rule that follows another and does neither (F-496).
+   */
+  buildsOnRunningFee?: boolean;
   /** Present on rate rules. `base` is the running fee from earlier rate rules. */
   rate?: (config: Record<string, unknown>, ctx: ShippingQuoteContext, base: number) => RateResult;
 }

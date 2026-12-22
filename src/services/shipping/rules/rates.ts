@@ -202,6 +202,7 @@ shippingRule({
 shippingRule({
   type: "free_over_threshold",
   kind: "rate",
+  buildsOnRunningFee: true,
   fields: ruleFields("free_over_threshold", [
     { key: "thresholdMinor", type: "integer", unit: "minor", required: true },
   ]),
@@ -217,6 +218,7 @@ shippingRule({
 shippingRule({
   type: "handling_fee",
   kind: "rate",
+  buildsOnRunningFee: true,
   fields: ruleFields("handling_fee", [
     { key: "amountMinor", type: "integer", unit: "minor", required: true },
     { key: "currency", type: "string" },
@@ -340,6 +342,7 @@ shippingRule({
 shippingRule({
   type: "fragile_surcharge",
   kind: "rate",
+  buildsOnRunningFee: true,
   fields: ruleFields("fragile_surcharge", [
     { key: "amountMinor", type: "integer", unit: "minor", required: true },
     { key: "currency", type: "string" },

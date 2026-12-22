@@ -15,4 +15,9 @@ export const faChatBots: Readonly<Record<string, string>> = {
   "chat_bots.webhook.busy": "شخص دیگری در حال تنظیم وب‌هوک است. کمی بعد دوباره تلاش کنید.",
   "chat_bots.webhook.not_configured": "این بازو هنوز پیام‌رسان یا توکن ندارد.",
   "chat_bots.webhook.refused": "پیام‌رسان وب‌هوک را نپذیرفت (کد {code}). چیزی تغییر نکرد.",
+  "chat_bots.update.not_found": "چنین به‌روزرسانی وجود ندارد.",
+  "chat_bots.update.not_retryable":
+    "فقط به‌روزرسانی ناموفق یا نگه‌داشته‌شده دوباره امتحان می‌شود (این یکی {status} است).",
+  "chat_bots.update.not_settleable":
+    "فقط به‌روزرسانی ناموفق یا نگه‌داشته‌شده را می‌شود بسته‌شده کرد (این یکی {status} است).",
 };

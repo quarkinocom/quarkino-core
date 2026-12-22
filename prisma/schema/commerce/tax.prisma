@@ -57,6 +57,8 @@ model TaxZone {
 
   /// Tie-break between two equally specific matches (higher wins).
   priority  Int     @default(0)
+  /// At most one zone is the default: the partial unique index `tax_zones_one_default`
+  /// (F-501). Making another the default demotes this one in the same transaction.
   isDefault Boolean @default(false) @map("is_default")
 
   createdAt DateTime @default(now()) @map("created_at")

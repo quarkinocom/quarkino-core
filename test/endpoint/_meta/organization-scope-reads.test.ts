@@ -1879,6 +1879,9 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     // M79 T79.5: the title of a cart line whose variant was retired, for the
     // refusal that names it. The line is the caller's own cart's.
     "src/services/checkout/checkout.service.ts",
+    // F-494: the weights and collections of the products already in the caller's own cart,
+    // for the shipping quote the cart page shows.
+    "src/services/shipping/cart-quote.service.ts",
     "src/services/order/order-composition.ts",
     "src/services/order/order-desk.service.ts",
   ],
@@ -1898,10 +1901,7 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     "src/services/coupon/coupon-cart.service.ts",
     "src/services/coupon/redemption.service.ts",
   ],
-  "form.repository.ts → findFormBySlug": [
-    "src/services/case/case-config.service.ts",
-    "src/services/form/form-submission-admin.service.ts",
-  ],
+  "form.repository.ts → findFormBySlug": ["src/services/case/case-config.service.ts"],
   "ugc-post.repository.ts → findUgcPostById": [
     "src/services/ugc/ugc-engagement.service.ts",
     "src/services/ugc/ugc-post.service.ts",

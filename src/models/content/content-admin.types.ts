@@ -14,6 +14,8 @@ export interface ContentFieldDTO {
   placeholder: string | null;
   helpText: string | null;
   config: ContentFieldConfig | null;
+  /** The set this field follows, or null (F-338). */
+  fieldSetKey: string | null;
   requiredByDefault: boolean;
   minLength: number | null;
   maxLength: number | null;

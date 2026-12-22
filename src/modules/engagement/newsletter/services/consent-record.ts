@@ -39,6 +39,10 @@ export const newsletterConsentRecord = defineStrategy(MARKETING_CONSENT, {
       if (!subscriber) return undefined;
       return `${baseUrl}/newsletter/unsubscribe/${buildUnsubscribeToken(subscriber.id)}`;
     },
+    /** The link's shape with a token that names nobody: it signs a subscriber id no row has. */
+    sampleUnsubscribeUrl(baseUrl) {
+      return `${baseUrl}/newsletter/unsubscribe/${buildUnsubscribeToken("sample")}`;
+    },
     async mergeOnRegistration(address, userId) {
       const subscriber = await findNewsletterSubscriberByEmail(address);
       if (!subscriber) return;

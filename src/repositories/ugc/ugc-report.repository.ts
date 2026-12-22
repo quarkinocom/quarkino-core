@@ -25,13 +25,29 @@ export async function addReport(
     if (isUniqueViolation(err)) created = false;
     else throw err;
   }
-  const reportCount = await prisma.ugcReport.count({ where: { postId } });
+  // Only the OPEN reports (F-437): the ones a moderator's approval settled are history.
+  const reportCount = await prisma.ugcReport.count({ where: { postId, resolvedAt: null } });
   const post = await prisma.ugcPost.update({ where: { id: postId }, data: { reportCount } });
   return { post, created };
 }
 
 export function countReports(postId: string) {
-  return prisma.ugcReport.count({ where: { postId } });
+  return prisma.ugcReport.count({ where: { postId, resolvedAt: null } });
+}
+
+/**
+ * A moderator's approval settles the open reports against a post (F-437): they
+ * stay as history, the post's cached count goes back to zero, and the "reported"
+ * badge and the re-hold threshold start again from the next report.
+ */
+export async function resolveReportsForPost(postId: string): Promise<void> {
+  await prisma.$transaction([
+    prisma.ugcReport.updateMany({
+      where: { postId, resolvedAt: null },
+      data: { resolvedAt: new Date() },
+    }),
+    prisma.ugcPost.update({ where: { id: postId }, data: { reportCount: 0 } }),
+  ]);
 }
 
 /** The reports filed against a post (admin detail view). */
@@ -39,6 +55,6 @@ export function listReportsForPost(postId: string) {
   return prisma.ugcReport.findMany({
     where: { postId },
     orderBy: { createdAt: "desc" },
-    select: { id: true, reporterId: true, reason: true, createdAt: true },
+    select: { id: true, reporterId: true, reason: true, createdAt: true, resolvedAt: true },
   });
 }
