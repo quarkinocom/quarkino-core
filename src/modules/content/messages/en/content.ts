@@ -43,6 +43,9 @@ export const enContent: Readonly<Record<string, string>> = {
     "Content types are shared by every organisation, so only the instance's own team can create one or change it and its fields.",
   "content.field_inactive": 'The field "{key}" is deactivated and cannot be attached to a type.',
   "content.field_id_unknown": "The field id does not exist.",
+  "content.field_referenced_by_type":
+    'The field "{key}" is still named by {places}, so it cannot be detached. Change those first.',
+  "content.field_reference_unknown": '"{key}" does not exist, so the field cannot point at it.',
   "content.field_already_attached": "That field is already attached to this content type.",
   // ── preview ────────────────────────────────────────────────────────────
   "content.preview_not_configured": "Preview is not configured (set a content preview secret).",

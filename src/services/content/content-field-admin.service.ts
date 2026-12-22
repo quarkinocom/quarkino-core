@@ -19,6 +19,7 @@ import { migrateFieldValuesInEntries } from "../../repositories/content/content-
 import { widening, type Widening } from "./field-widening.js";
 import { assertSurfaceAllows } from "../fields/guard.js";
 import { applyFieldSetToConfig } from "./field-set.service.js";
+import { assertFieldTargetsExist } from "./field-targets.js";
 import { assertRangePossible, validateFieldConfig } from "./config-validation.js";
 import { parseConfig, toContentFieldDTO } from "./mappers.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
@@ -138,6 +139,7 @@ export async function createContentFieldDef(
   // The named upload policy must exist (M36 T36.1b AC1). Same posture as the
   // lead form above: shape by the pure validator, existence by the service.
   await assertUploadPolicyExists(config?.uploadPolicyKey);
+  await assertFieldTargetsExist(config);
   // `minLength`/`maxLength` are COLUMNS, not config, so they never reach the
   // config validator and AJV can only check each one alone (#832). Same defect
   // as `min`/`max`, one layer out.
@@ -416,6 +418,7 @@ export async function editContentFieldDef(
   if (config !== undefined) {
     await assertAlbumLeadForm(config);
     await assertUploadPolicyExists(config?.uploadPolicyKey);
+    await assertFieldTargetsExist(config);
   }
   // The RESULTING range, merged over what is stored — the same posture as the
   // icon choice above (#832). A PATCH that lowers only `maxLength` under a
@@ -455,7 +458,7 @@ export async function editContentFieldDef(
   // Refused before anything is written, and the count is taken under the old
   // address (#825). A forced rename returns what has to move.
   try {
-    const { updated, moved, move, retargeted } = await prisma.$transaction(async (tx) => {
+    const { updated, moved, widened, move, retargeted } = await prisma.$transaction(async (tx) => {
       // F-173: judged INSIDE the transaction that writes, not before it.
       const move = await assertDeclarationMayMove(existing, body, tx);
       const row = await updateContentField(
@@ -482,16 +485,17 @@ export async function editContentFieldDef(
       // a widening that rewrote the values and failed to write the declaration,
       // or the reverse, is the state this guard exists to prevent arrived at
       // from the other side (#1089 AC6).
+      const widened = move?.widen?.migrate
+        ? await migrateFieldValuesInEntries(tx, existing.key, move.widen.migrate)
+        : null;
       const rows = move?.renameFrom
         ? await renameFieldKeyInEntries(tx, move.renameFrom, move.renameTo)
-        : move?.widen?.migrate
-          ? await migrateFieldValuesInEntries(tx, existing.key, move.widen.migrate)
-          : 0;
+        : (widened?.entries ?? 0);
       // …and everything that NAMES the key follows it, with the values (F-173).
       const retargeted = move?.renameFrom
         ? await followFieldKeyRename(tx, id, move.renameFrom, move.renameTo)
         : [];
-      return { updated: row, moved: rows, move, retargeted };
+      return { updated: row, moved: rows, widened, move, retargeted };
     });
     if (move?.renameFrom && move.forced) {
       // Only a rename over stored values is audited: without `force` the
@@ -503,6 +507,24 @@ export async function editContentFieldDef(
         targetType: AuditTargetType.ContentField,
         targetId: updated.id,
         metadata: { from: move.renameFrom, to: move.renameTo, entriesMoved: moved, forced: true },
+      });
+    }
+    if (move?.widen) {
+      // F-343: a widening rewrites every entry and every saved version that
+      // holds a value, and that is as irreversible as a forced rename. One row,
+      // with the counts, so "the type was widened" says how much it moved.
+      await recordAudit({
+        actorId,
+        action: AuditAction.ContentFieldWidened,
+        targetType: AuditTargetType.ContentField,
+        targetId: updated.id,
+        metadata: {
+          fieldKey: updated.key,
+          from: move.widen.from,
+          to: move.widen.to,
+          entriesMigrated: widened?.entries ?? 0,
+          versionsMigrated: widened?.versions ?? 0,
+        },
       });
     }
     if (removedItemFields.length > 0) {
@@ -588,5 +610,8 @@ export async function deactivateContentFieldDef(
   if (!existing) {
     throw new NotFoundError({ messageKey: "content.field_not_found" });
   }
-  return toContentFieldDTO(await deactivateContentField(id));
+  const deactivated = await deactivateContentField(id);
+  // F-339: facets and composed pages read `isActive`, so they change with it.
+  await bustTypesAttaching(id);
+  return toContentFieldDTO(deactivated);
 }

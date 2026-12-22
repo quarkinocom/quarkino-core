@@ -23,6 +23,7 @@ export function toContentFieldDTO(f: ContentFieldDefinition): ContentFieldDTO {
     placeholder: f.placeholder,
     helpText: f.helpText,
     config: parseConfig(f.config),
+    fieldSetKey: f.fieldSetKey,
     requiredByDefault: f.requiredByDefault,
     minLength: f.minLength,
     maxLength: f.maxLength,

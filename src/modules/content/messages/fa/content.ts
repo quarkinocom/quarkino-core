@@ -41,6 +41,9 @@ export const faContent: Readonly<Record<string, string>> = {
     "نوع‌های محتوا میان همهٔ سازمان‌ها مشترک‌اند؛ از این رو فقط تیم خود سامانه می‌تواند نوعی بسازد یا آن و فیلدهایش را تغییر دهد.",
   "content.field_inactive": "فیلد «{key}» غیرفعال است و نمی‌توان آن را به یک نوع وصل کرد.",
   "content.field_id_unknown": "شناسهٔ فیلد وجود ندارد.",
+  "content.field_referenced_by_type":
+    "فیلد «{key}» هنوز در {places} به کار رفته است و نمی‌توان آن را جدا کرد. ابتدا آنها را تغییر دهید.",
+  "content.field_reference_unknown": "«{key}» وجود ندارد، پس فیلد نمی‌تواند به آن اشاره کند.",
   "content.field_already_attached": "این فیلد از قبل به این نوع محتوا متصل شده است.",
   // ── preview ────────────────────────────────────────────────────────────
   "content.preview_not_configured":
