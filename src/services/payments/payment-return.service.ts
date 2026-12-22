@@ -80,7 +80,11 @@ export async function completeGatewayReturn(
     if (outcome.kind === "failed") warnNotConfirmed(provider.key, outcome);
     return { status: outcome.kind === "failed" ? "failed" : "cancelled", transaction: null };
   }
-  const attempt = await findPaymentTransactionByProviderRef(outcome.providerRef);
+  const found = await findPaymentTransactionByProviderRef(outcome.providerRef);
+  // 🔒 An attempt of another provider's is not this gateway's to settle (#157):
+  // references are unique across the ledger, and a bank's short numeric one
+  // must not land on an attempt another gateway started.
+  const attempt = found?.providerKey === provider.key ? found : null;
   // A reference the gateway knows and this ledger does not settles nothing.
   // The answer is the gateway's, as it was before the ledger was asked.
   if (!attempt) {
@@ -95,6 +99,7 @@ export async function completeGatewayReturn(
         amountMinor: outcome.amountMinor,
         currencyCode: outcome.currencyCode,
         bankRef: outcome.bankRef ?? null,
+        ...(outcome.chargeId ? { chargeId: outcome.chargeId } : {}),
         source,
       }).catch(async (error: unknown) => {
         // The record refused the money by a rule of its own (review P4): the

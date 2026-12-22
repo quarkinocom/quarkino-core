@@ -1663,6 +1663,19 @@ No entries yet.
 | `stripe`           | payments  |
 | `offline`          | payments  |
 | `zarinpal`         | payments  |
+| `saman`            | payments  |
+| `zibal`            | payments  |
+| `payping`          | payments  |
+| `vandar`           | payments  |
+| `aqayepardakht`    | payments  |
+| `bitpay_ir`        | payments  |
+| `nextpay`          | payments  |
+| `mellat`           | payments  |
+| `sadad`            | payments  |
+| `parsian`          | payments  |
+| `pasargad`         | payments  |
+| `irankish`         | payments  |
+| `asanpardakht`     | payments  |
 | `chat_bot_invoice` | chat_bots |
 
 ## `salePanels`

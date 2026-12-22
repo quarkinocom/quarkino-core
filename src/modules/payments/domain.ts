@@ -2,6 +2,7 @@ import type { Contributions } from "../contributions.js";
 import { offlinePaymentProvider } from "../../services/payments/providers/offline.provider.js";
 import { stripePaymentProvider } from "../../services/payments/providers/stripe.provider.js";
 import { zarinpalPaymentProvider } from "../../services/payments/providers/zarinpal.provider.js";
+import { IRANIAN_GATEWAYS } from "../../services/payments/providers/iran/index.js";
 import { topUpPaidThroughAProvider } from "../../services/payments/wallet-top-up.decorator.js";
 import { depositPaymentsFromTheLedger } from "../../services/payments/wallet-deposit-payments.decorator.js";
 import { depositsTakeGatewayRefunds } from "../../services/payments/wallet-deposit-refund.decorator.js";
@@ -20,7 +21,13 @@ export const PAYMENTS_DOMAIN = {
   // M72 T72.4: every gateway is listed here, in the one place a reader looks,
   // and nothing registers itself by being imported. Declared in every instance,
   // and connected only where a payment method holds its credentials.
-  paymentProviders: [stripePaymentProvider, offlinePaymentProvider, zarinpalPaymentProvider],
+  paymentProviders: [
+    stripePaymentProvider,
+    offlinePaymentProvider,
+    zarinpalPaymentProvider,
+    // #157: the Iranian gateways beside ZarinPal, listed in one place.
+    ...IRANIAN_GATEWAYS,
+  ],
   // M80 T80.5: a top-up of a free amount is paid for through a payment
   // provider, which the wallet has none of.
   // M81 T81.10: and how a deposit was paid for, which the wallet's purchase

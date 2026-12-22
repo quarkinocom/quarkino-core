@@ -21,6 +21,7 @@ import { ownPayment } from "./payment-receipt.service.js";
 import { isApplied, settle } from "./payment-settlement.service.js";
 import { methodLabel } from "./payment-start.service.js";
 import { getPaymentProvider } from "./providers/registry.js";
+import { isMethodConfigured } from "./payment-method.service.js";
 
 /**
  * A person's own payments (M81 T81.8): what `GET /me/payments` lists, what one
@@ -173,7 +174,7 @@ export async function listPayableMethods(input: {
     .filter((m) => m.enabled)
     .filter((m) => {
       const provider = getPaymentProvider(m.providerKey);
-      return provider !== undefined && provider.supportsCurrency?.(code) !== false;
+      return isMethodConfigured(m, provider) && provider?.supportsCurrency?.(code) !== false;
     })
     .filter((m) => m.currencyCodes.length === 0 || m.currencyCodes.includes(code))
     .map((m) => ({

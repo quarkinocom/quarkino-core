@@ -2405,8 +2405,28 @@ endpoints:
     featureFlag: payments
     dependsOn: []
     settings: []
+  - id: GET /payments/redirect/{providerKey}
+    method: GET
+    path: /payments/redirect/{providerKey}
+    tier: 2
+    area: payments
+    auth: public
+    featureFlag: payments
+    dependsOn:
+      - POST /me/payments/
+    settings: []
   - id: GET /payments/return/{providerKey}
     method: GET
+    path: /payments/return/{providerKey}
+    tier: 2
+    area: payments
+    auth: public
+    featureFlag: payments
+    dependsOn:
+      - POST /me/payments/
+    settings: []
+  - id: POST /payments/return/{providerKey}
+    method: POST
     path: /payments/return/{providerKey}
     tier: 2
     area: payments
