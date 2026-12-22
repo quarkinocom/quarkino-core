@@ -23,7 +23,7 @@ export async function getRows(
   request: FastifyRequest<{ Params: { id: string } }>,
   reply: FastifyReply,
 ) {
-  const access = adminAccess(request.adminUser!, "content_types.view");
+  const access = adminAccess(request.adminUser!, "content.*.view");
   return reply.code(200).send(await listEntryRows(request.params.id, access));
 }
 
@@ -38,7 +38,7 @@ export async function patchRowOrder(
     request.params.id,
     request.body.rowIds,
     request.body.expectedVersion,
-    adminAccess(request.adminUser!, "content_types.edit"),
+    adminAccess(request.adminUser!, "content.*.edit"),
     request.body.parentBlockId ?? null,
   );
   return reply.code(200).send(layout);
@@ -55,7 +55,7 @@ export async function patchBlockArrangement(
     request.params.id,
     request.body.columns,
     request.body.expectedVersion,
-    adminAccess(request.adminUser!, "content_types.edit"),
+    adminAccess(request.adminUser!, "content.*.edit"),
   );
   return reply.code(200).send(layout);
 }
@@ -70,7 +70,7 @@ export async function postRow(
   const row = await createEntryRow(
     request.params.id,
     request.body.shape,
-    adminAccess(request.adminUser!, "content_types.create"),
+    adminAccess(request.adminUser!, "content.*.edit"),
     request.body.parentBlockId,
   );
   return reply.code(201).send({ row });
@@ -84,7 +84,7 @@ export async function patchRow(
     request.params.id,
     request.params.rowId,
     request.body.shape,
-    adminAccess(request.adminUser!, "content_types.edit"),
+    adminAccess(request.adminUser!, "content.*.edit"),
   );
   return reply.code(200).send({ row });
 }
@@ -99,7 +99,7 @@ export async function deleteRow(
   await deleteEntryRow(
     request.params.id,
     request.params.rowId,
-    adminAccess(request.adminUser!, "content_types.destroy"),
+    adminAccess(request.adminUser!, "content.*.destroy"),
     { force: request.query.force === true },
   );
   return reply.code(204).send();
@@ -124,7 +124,7 @@ export async function postRowCopy(
   const result = await copyRowToEntry(request.params.id, request.body, {
     id: admin.id,
     organizationId: admin.organization?.id ?? ROOT_ORGANIZATION_ID,
-    orgScope: orgScopeFor(admin.grants, "content_types.edit"),
+    orgScope: orgScopeFor(admin.grants, "content.*.edit"),
     viewer: viewerForAdmin(admin),
   });
   return reply.code(201).send(result);

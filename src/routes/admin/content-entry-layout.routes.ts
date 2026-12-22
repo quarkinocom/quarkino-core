@@ -36,15 +36,17 @@ import { errorRef } from "../../models/common.schemas.js";
  * Every route 400s for a content type that has not turned layout on, which is
  * the opt-in (D46.1) enforced where it is reachable rather than only where it
  * is documented. Mounted under `/admin/entries` beside the entry and block
- * routes; guarded by the same content-type permissions, because reshaping a
+ * routes; guarded by the entry's own `content.*` grants (as the blocks are), because reshaping a
  * page and adding a block to it are the same editorial right.
  */
 export default function adminContentEntryLayoutRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticateAdmin);
-  const can_view = fastify.requirePermission("content_types.view", "content_types.view");
-  const can_create = fastify.requirePermission("content_types.create", "content_types.create");
-  const can_edit = fastify.requirePermission("content_types.edit", "content_types.edit");
-  const can_destroy = fastify.requirePermission("content_types.destroy", "content_types.destroy");
+  // The entry's own family of grants, as the block routes next door (F-399): rows and blocks
+  // are one page, and a role that may add a block may see the rows it sits in.
+  const can_view = fastify.requirePermission("content.*.view", "content.*.view");
+  const can_create = fastify.requirePermission("content.*.edit", "content.*.edit");
+  const can_edit = fastify.requirePermission("content.*.edit", "content.*.edit");
+  const can_destroy = fastify.requirePermission("content.*.destroy", "content.*.destroy");
 
   fastify.get<{ Params: { id: string } }>(
     "/:id/rows",
