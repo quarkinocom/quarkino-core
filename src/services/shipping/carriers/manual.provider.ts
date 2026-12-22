@@ -25,6 +25,8 @@ export const manualProvider: ShippingProvider = {
   labelKey: "shipping.provider.manual",
   // Dispatched by hand: there is no account to hold credentials for.
   credentialFields: [],
+  // And no settings: its method prices itself, and a code is typed in by hand.
+  configFields: [],
 
   quote(_carrier: ResolvedCarrier, _request): Promise<CarrierQuote[]> {
     return Promise.resolve([]);

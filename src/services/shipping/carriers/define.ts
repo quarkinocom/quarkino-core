@@ -1,3 +1,4 @@
+import { assertConfigFieldShape } from "../../notifications/providers/define.js";
 import type { ShippingProvider } from "./types.js";
 
 /**
@@ -19,6 +20,15 @@ export function defineShippingProvider(provider: ShippingProvider): ShippingProv
     if (typeof provider[method] !== "function") {
       throw new Error(`${name} does not implement \`${method}\`, which every carrier must.`);
     }
+  }
+  // The settings it declares, held to the shape rules a notification field is (#145).
+  const seen = new Set<string>();
+  for (const field of provider.configFields ?? []) {
+    if (seen.has(field.name)) {
+      throw new Error(`${name} declares the setting "${field.name}" twice.`);
+    }
+    seen.add(field.name);
+    assertConfigFieldShape(name, field);
   }
   return provider;
 }

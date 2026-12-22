@@ -195,7 +195,12 @@ const windowConfigSchema = {
     closedWeekdays: { type: "array", items: { type: "integer" } },
     holidays: { type: "array", items: { type: "string" } },
     cutoffTime: { type: ["string", "null"] },
-    timezone: { type: "string" },
+    timezone: {
+      type: "string",
+      description:
+        "An IANA time zone name, as listed by `lists.timeZones` of `GET /admin/shipping/descriptors`: " +
+        "the zone `cutoffTime` and today's date are read in.",
+    },
     createdAt: { type: "string", format: "date-time" },
     updatedAt: { type: "string", format: "date-time" },
   },
@@ -295,7 +300,16 @@ const methodWriteProps = {
   chargesRate: { type: "boolean" },
   taxClassKey: { type: ["string", "null"], maxLength: 80 },
   // Validated against the shipping rule registry server-side (T29.21 AC9/AC10).
-  rules: { type: "array", items: { type: "object", additionalProperties: true } },
+  rules: {
+    type: "array",
+    items: { type: "object", additionalProperties: true },
+    description:
+      "Rules from `GET /admin/shipping/descriptors`. Amounts (`thresholdMinor`, `minMinor`, " +
+      "`maxMinor` and every other `...Minor`) are in minor units of the ORDER's currency. " +
+      "`kinds` values come from `lists.productKinds`; `collections` holds entry ids of the " +
+      "entries a product refers to (its collection and brand entries: `GET /admin/entries`), " +
+      "which are not the curated collections of `/admin/collections`.",
+  },
   maxOffers: { type: ["integer", "null"], minimum: 1, maximum: 50 },
   // The M9 form whose fields this method asks at checkout (T29.22); null clears it.
   formId: { type: ["string", "null"], maxLength: 60 },
@@ -349,7 +363,14 @@ export const windowBodySchema = {
     closedWeekdays: { type: "array", items: { type: "integer", minimum: 0, maximum: 6 } },
     holidays: { type: "array", items: { type: "string", minLength: 10, maxLength: 10 } },
     cutoffTime: { type: ["string", "null"], maxLength: 5 },
-    timezone: { type: "string", minLength: 1, maxLength: 64 },
+    timezone: {
+      type: "string",
+      minLength: 1,
+      maxLength: 64,
+      description:
+        "An IANA time zone name, as in `lists.timeZones` of `GET /admin/shipping/descriptors`: " +
+        "the zone `cutoffTime` and today's date are read in. Defaults to UTC.",
+    },
   },
   additionalProperties: false,
 } as const;
@@ -793,7 +814,27 @@ const ruleFieldProperties = {
     type: "boolean",
     description: "False for each key of `atLeastOneOf`, of which one is needed.",
   },
-  unit: { type: ["string", "null"], enum: [...SHIPPING_RULE_UNITS, null] },
+  unit: {
+    type: ["string", "null"],
+    enum: [...SHIPPING_RULE_UNITS, null],
+    description:
+      "`minor` and `minor_per_kg` are minor units of the ORDER's currency: `thresholdMinor`, " +
+      "`minMinor`, `maxMinor` and every other `...Minor` amount are read in the currency the " +
+      "cart is priced in, not in a currency of their own.",
+  },
+  currency: {
+    type: ["string", "null"],
+    enum: ["order", null],
+    description: "`order` on an amount: it is in the currency of the order being quoted.",
+  },
+  list: {
+    type: ["string", "null"],
+    enum: ["productKinds", "entries", null],
+    description:
+      "What supplies the values of a `string_list`: `productKinds` is `lists.productKinds`; " +
+      "`entries` is entry ids, of the entries a product refers to (its collection and brand " +
+      "entries, not the curated collections of `/admin/collections`), listed by `GET /admin/entries`.",
+  },
   options: { type: ["array", "null"], items: { type: "string" } },
   minimum: { type: ["number", "null"] },
   maximum: { type: ["number", "null"] },
@@ -805,6 +846,8 @@ const ruleFieldRequired = [
   "type",
   "required",
   "unit",
+  "currency",
+  "list",
   "options",
   "minimum",
   "maximum",
@@ -827,10 +870,51 @@ const ruleFieldSchema = {
   },
 } as const;
 
+const carrierSettingFieldSchema = {
+  type: "object",
+  required: ["name", "labelKey", "type", "kind", "required"],
+  properties: {
+    name: { type: "string" },
+    labelKey: { type: "string" },
+    type: { type: "string", enum: ["string", "number", "boolean"] },
+    kind: { type: "string", enum: ["text", "number", "boolean", "select"] },
+    required: { type: "boolean" },
+    min: { type: "number" },
+    max: { type: "number" },
+    options: { type: "array", items: { type: "string" } },
+    pattern: { type: "string" },
+    patternMessageKey: { type: "string" },
+  },
+} as const;
+
 export const shippingDescriptorsResponseSchema = {
   type: "object",
-  required: ["ruleTypes", "carrierProviders"],
+  required: ["ruleTypes", "carrierProviders", "lists"],
   properties: {
+    lists: {
+      type: "object",
+      required: ["productKinds", "timeZones"],
+      description: "The lists the rules and a window refer to, from the code.",
+      properties: {
+        productKinds: {
+          type: "array",
+          description:
+            "The values a `product_kind` rule's `kinds` may hold: the kinds this instance sells, " +
+            "commerce's three and each an enabled module adds.",
+          items: {
+            type: "object",
+            required: ["value", "label"],
+            properties: { value: { type: "string" }, label: { type: "string" } },
+          },
+        },
+        timeZones: {
+          type: "array",
+          description:
+            "IANA time zone names, for a window's `timezone` (the zone its cut-off is read in).",
+          items: { type: "string" },
+        },
+      },
+    },
     ruleTypes: {
       type: "array",
       description:
@@ -859,7 +943,7 @@ export const shippingDescriptorsResponseSchema = {
       type: "array",
       items: {
         type: "object",
-        required: ["key", "labelKey", "label", "credentialFields"],
+        required: ["key", "labelKey", "label", "credentialFields", "configFields"],
         properties: {
           key: { type: "string" },
           labelKey: { type: "string" },
@@ -884,6 +968,15 @@ export const shippingDescriptorsResponseSchema = {
               },
               { type: "null" },
             ],
+          },
+          configFields: {
+            description:
+              "The settings a carrier of this provider takes (`settings`), in the shape of the " +
+              "notification providers' `configFields`: `name`, `labelKey`, `type`, `kind`, " +
+              "`required`, `min`/`max`, `options`, `pattern` with `patternMessageKey`. Null for a " +
+              "provider that declares none: `settings` is then an open object. Once declared, a " +
+              "save is checked against it and a key it does not name is a 422.",
+            anyOf: [{ type: "array", items: carrierSettingFieldSchema }, { type: "null" }],
           },
         },
       },

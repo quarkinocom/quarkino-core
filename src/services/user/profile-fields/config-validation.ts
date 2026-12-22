@@ -66,7 +66,12 @@ export function assertProfileFieldConfig(typeKey: string, config: unknown): void
   // #146: a text field's `pattern` is an expression, and one that does not
   // compile is refused when the definition is written, not on every value.
   if ("pattern" in config) {
-    const takesPattern = typeKey === "text" || typeKey === "textarea";
+    // Whether the type declares a `pattern` setting is read from its schema,
+    // not from its name: this file has no knowledge of any type.
+    const props = getFieldType(typeKey)?.configSchema?.properties as
+      | Record<string, unknown>
+      | undefined;
+    const takesPattern = props !== undefined && "pattern" in props;
     if (!takesPattern || !isValidPattern((config as { pattern?: unknown }).pattern)) {
       throw new ValidationError(
         { "config.pattern": "profile_field.pattern_invalid" },
