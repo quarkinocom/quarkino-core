@@ -39,19 +39,33 @@ export async function getReviewDetail(
 }
 
 export async function postReviewApprove(
-  request: FastifyRequest<{ Params: { id: string } }>,
+  request: FastifyRequest<{ Params: { id: string }; Body?: { version?: string } }>,
   reply: FastifyReply,
 ) {
   return reply
     .code(200)
-    .send(await approveTranslation(request.params.id, request.adminUser!.id, orgOf(request)));
+    .send(
+      await approveTranslation(
+        request.params.id,
+        request.adminUser!.id,
+        orgOf(request),
+        request.body?.version,
+      ),
+    );
 }
 
 export async function postReviewReject(
-  request: FastifyRequest<{ Params: { id: string } }>,
+  request: FastifyRequest<{ Params: { id: string }; Body?: { reason?: string } }>,
   reply: FastifyReply,
 ) {
   return reply
     .code(200)
-    .send(await rejectTranslation(request.params.id, request.adminUser!.id, orgOf(request)));
+    .send(
+      await rejectTranslation(
+        request.params.id,
+        request.adminUser!.id,
+        orgOf(request),
+        request.body?.reason,
+      ),
+    );
 }

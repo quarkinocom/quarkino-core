@@ -1,3 +1,4 @@
+import { clearMachineFields } from "../content/machine-origin.service.js";
 import { SYSTEM_VIEWER } from "../authz/visibility.js";
 import { findContentTypeById } from "../../repositories/content/content-type.repository.js";
 import {
@@ -214,5 +215,9 @@ export async function setEntryTermsDirect(
   if (toRemove.length) await unassignTerms(entryId, toRemove);
 
   await bustForTermChanges([...toAdd, ...toRemove]);
+  // F-337: the assignment of terms is not in `data` either. Changing it is a
+  // person's edit of what a machine proposed, so the `terms` mark goes; the
+  // assist acceptance writes through here and marks again afterwards.
+  if (toAdd.length || toRemove.length) await clearMachineFields(entryId, ["terms"]);
   return unique;
 }

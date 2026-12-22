@@ -95,13 +95,13 @@ the owner declares it, so the last column is the whole list; a module that needs
 the core for it ([the extension request](modules.md#rules)). Rungs 1 to 4 are offered, and the
 last is not.
 
-| Rung                    | The module                                                                               | Open at                                                                                                                                                                                                                                                                                                                                                  |
-| ----------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1. React                | handles an event after its transaction committed, and cannot change it (`eventHandlers`) | `kernel.user.registered`, `kernel.user.absorbed`, `content.entry.published`, `wallet.entry.appended`, `wallet.hold.expired`, `commerce.order.placed`, `commerce.order.stateChanged`, `engagement.form.submitted`                                                                                                                                         |
-| 2. Adjust a value       | contributes a pure, ordered value filter (`valueFilters`)                                | `content.entry.beforePublish`, `commerce.price.adjust`, `commerce.cartLine.validate`                                                                                                                                                                                                                                                                     |
-| 3. Answer instead       | contributes an implementation the owner may choose (`strategies`)                        | `kernel.notifications.consent`, `kernel.references.forms`, `content.search.provider`, `wallet.ledger.entryKind`, `wallet.topUp.receiptProvider`, `payments.payable.kind`, `commerce.order.lineKind`                                                                                                                                                      |
-| 4. Wrap a call          | contributes a decorator that calls what it wraps (`decorators`)                          | `kernel.http.notFound`, `kernel.settings.invalidate`, `kernel.account.provision`, `kernel.auth.signIn`, `content.search.run`, `content.entry.afterSave`, `content.entry.readVariants`, `wallet.transfer.conversionFee`, `wallet.charge.guard`, `wallet.provision.plan`, `wallet.topUp.payment`, `wallet.deposit.payments`, `payments.gateway.unrecorded` |
-| 5. Intercept or replace | changes a call's arguments or answers in its place                                       | not offered: no call is declared replaceable                                                                                                                                                                                                                                                                                                             |
+| Rung                    | The module                                                                               | Open at                                                                                                                                                                                                                                                                                                                                                                                  |
+| ----------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. React                | handles an event after its transaction committed, and cannot change it (`eventHandlers`) | `kernel.user.registered`, `kernel.user.absorbed`, `content.entry.published`, `wallet.entry.appended`, `wallet.hold.expired`, `commerce.order.placed`, `commerce.order.stateChanged`, `engagement.form.submitted`                                                                                                                                                                         |
+| 2. Adjust a value       | contributes a pure, ordered value filter (`valueFilters`)                                | `content.entry.beforePublish`, `commerce.price.adjust`, `commerce.cartLine.validate`                                                                                                                                                                                                                                                                                                     |
+| 3. Answer instead       | contributes an implementation the owner may choose (`strategies`)                        | `kernel.notifications.consent`, `kernel.references.forms`, `content.search.provider`, `wallet.ledger.entryKind`, `wallet.topUp.receiptProvider`, `payments.payable.kind`, `commerce.order.lineKind`                                                                                                                                                                                      |
+| 4. Wrap a call          | contributes a decorator that calls what it wraps (`decorators`)                          | `kernel.http.notFound`, `kernel.settings.invalidate`, `kernel.account.provision`, `kernel.auth.signIn`, `kernel.account.addressProved`, `content.search.run`, `content.entry.afterSave`, `content.entry.readVariants`, `wallet.transfer.conversionFee`, `wallet.charge.guard`, `wallet.provision.plan`, `wallet.topUp.payment`, `wallet.deposit.payments`, `payments.gateway.unrecorded` |
+| 5. Intercept or replace | changes a call's arguments or answers in its place                                       | not offered: no call is declared replaceable                                                                                                                                                                                                                                                                                                                                             |
 
 ## The catalogue
 
@@ -206,6 +206,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `kernel.settings.invalidate`          | decoratable | kernel     | experimental | 1.0.0 | `test/contract/setting-invalidation.test.ts`     |
 | `kernel.account.provision`            | decoratable | kernel     | experimental | 1.0.0 | `test/contract/account-points.test.ts`           |
 | `kernel.auth.signIn`                  | decoratable | kernel     | experimental | 1.0.0 | `test/contract/account-points.test.ts`           |
+| `kernel.account.addressProved`        | decoratable | kernel     | experimental | 1.0.0 | `test/contract/account-points.test.ts`           |
 | `content.search.run`                  | decoratable | content    | experimental | 1.0.0 | `test/contract/strategy-slots.test.ts`           |
 | `content.entry.afterSave`             | decoratable | content    | experimental | 1.0.0 | `test/contract/entry-points.test.ts`             |
 | `content.entry.readVariants`          | decoratable | content    | experimental | 1.0.0 | `test/contract/entry-points.test.ts`             |
@@ -704,6 +705,7 @@ No entries yet.
 | `kernel.settings.invalidate`    | kernel   |
 | `kernel.account.provision`      | kernel   |
 | `kernel.auth.signIn`            | kernel   |
+| `kernel.account.addressProved`  | kernel   |
 | `content.search.run`            | content  |
 | `content.entry.afterSave`       | content  |
 | `content.entry.readVariants`    | content  |
@@ -729,6 +731,7 @@ No entries yet.
 | `commerce.product-variants`                     | commerce |
 | `commerce.wallet-conversion-fee`                | commerce |
 | `commerce.order-takes-unrecorded-gateway-event` | commerce |
+| `commerce.guest-orders`                         | commerce |
 
 ## `fieldOptionSources`
 
@@ -1428,6 +1431,10 @@ No entries yet.
 | `timeline_node.record`                 | kernel |
 | `subscription.usage`                   | kernel |
 | `report_annotation.delete`             | kernel |
+| `glossary_term.create`                 | kernel |
+| `glossary_term.update`                 | kernel |
+| `glossary_term.delete`                 | kernel |
+| `glossary_term.import`                 | kernel |
 
 ## `clientScopes`
 

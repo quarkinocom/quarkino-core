@@ -12,7 +12,8 @@ const {
   giveSystemRole,
   ALL_CAPABILITIES,
 } = await import("../../helpers/actors.js");
-const { expectError, expectValidationError } = await import("../../helpers/contract.js");
+const { expectError, expectValidationError, expectFieldValidationError } =
+  await import("../../helpers/contract.js");
 const { expandAlias } = await import("../../../src/services/authz/legacy-aliases.js");
 const { glossaryRevisionOf } = await import("../../../src/services/content/glossary.service.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../../src/services/organization/constants.js");
@@ -557,14 +558,14 @@ describe("PATCH /admin/i18n/glossary/{id} — changing a term, and the no-op tha
     const admin = await asAdmin(app);
     const id = await makeTerm(admin.cookie, {
       term: "Quarkino",
-      targets: { fa: "کوارکینو", de: "Quarkino GmbH" },
+      targets: { fa: "کوارکینو", en: "Quarkino GmbH" },
     });
 
     const res = await patchTerm(id, admin.cookie, { targets: { fa: "کوارکینوی نو" } });
 
     expect(res.statusCode).toBe(200);
-    // A merge would leave `de` standing, and an operator clearing a wrong
-    // German target would not be able to tell that it had not gone.
+    // A merge would leave `en` standing, and an operator clearing a wrong
+    // English target would not be able to tell that it had not gone.
     expect(res.json().term.targets).toEqual({ fa: "کوارکینوی نو" });
   });
 
@@ -739,7 +740,7 @@ describe("DELETE /admin/i18n/glossary/{id} — the write max(updatedAt) could ne
 describe("POST /admin/i18n/glossary/import — five hundred rows, one change", () => {
   it("replaces an existing term's targets and counts created and updated apart", async () => {
     const admin = await asAdmin(app);
-    await makeTerm(admin.cookie, { term: "Merino", targets: { fa: "مرینو", de: "Merinowolle" } });
+    await makeTerm(admin.cookie, { term: "Merino", targets: { fa: "مرینو", en: "Merinowolle" } });
 
     const res = await post(URL_IMPORT, admin.cookie, {
       rows: [{ term: "Merino", targets: { fa: "مرینوی نو" } }, { term: "Alcantara" }],
@@ -859,5 +860,105 @@ describe("POST /admin/i18n/glossary/import — five hundred rows, one change", (
     const admin = await asAdminWithout(app, "content:manage");
     expectError(await post(URL_IMPORT, admin.cookie, { rows: [{ term: "x" }] }), 403);
     await expect(prisma.glossaryTerm.count()).resolves.toBe(0);
+  });
+});
+
+describe("/admin/i18n/glossary — F-319 and F-320: every write leaves a row, and a language must be on", () => {
+  const post = (cookie: string, payload: unknown) =>
+    app.inject({
+      method: "POST",
+      url: "/admin/i18n/glossary/",
+      headers: { cookie },
+      payload: payload as Record<string, unknown>,
+    });
+
+  it("🔴 F-319: create, update, delete and import each write an audit row that shows the revision", async () => {
+    const admin = await asAdmin(app);
+    const base = await glossaryRevisionOf(ROOT_ORGANIZATION_ID);
+    const created = await post(admin.cookie, { term: "Aria", targets: { fa: "آریا" } });
+    const id = (created.json() as { term: { id: string } }).term.id;
+    await app.inject({
+      method: "PATCH",
+      url: `/admin/i18n/glossary/${id}`,
+      headers: { cookie: admin.cookie },
+      payload: { targets: { fa: "آریای نو" } },
+    });
+    await app.inject({
+      method: "POST",
+      url: "/admin/i18n/glossary/import",
+      headers: { cookie: admin.cookie },
+      payload: { rows: [{ term: "Merino" }] },
+    });
+    await app.inject({
+      method: "DELETE",
+      url: `/admin/i18n/glossary/${id}`,
+      headers: { cookie: admin.cookie },
+    });
+
+    const rows = await prisma.auditLog.findMany({
+      where: { targetType: "glossary_term" },
+      orderBy: { createdAt: "asc" },
+    });
+    expect(rows.map((row) => row.action)).toEqual([
+      "glossary_term.create",
+      "glossary_term.update",
+      "glossary_term.import",
+      "glossary_term.delete",
+    ]);
+    for (const [index, row] of rows.entries()) {
+      expect(row.actorId).toBe(admin.id);
+      expect(row.metadata).toMatchObject({
+        glossaryRevisionFrom: base + index,
+        glossaryRevisionTo: base + index + 1,
+      });
+    }
+    expect(rows[0]!.targetId).toBe(id);
+  });
+
+  it("🔴 F-319: a no-op write advances nothing and records nothing", async () => {
+    const admin = await asAdmin(app);
+    const created = await post(admin.cookie, { term: "Aria" });
+    const id = (created.json() as { term: { id: string } }).term.id;
+    await app.inject({
+      method: "PATCH",
+      url: `/admin/i18n/glossary/${id}`,
+      headers: { cookie: admin.cookie },
+      payload: { term: "Aria" },
+    });
+    expect(await prisma.auditLog.count({ where: { action: "glossary_term.update" } })).toBe(0);
+  });
+
+  it("🔴 F-320: a language that is not an enabled locale is refused 422 naming the field", async () => {
+    const admin = await asAdmin(app);
+    const base = await glossaryRevisionOf(ROOT_ORGANIZATION_ID);
+    expectFieldValidationError(
+      await post(admin.cookie, { term: "Aria", targets: { farsi: "آریا" } }),
+      "targets.farsi",
+    );
+    const ok = await post(admin.cookie, { term: "Aria", targets: { fa: "آریا" } });
+    expect(ok.statusCode).toBe(201);
+    const id = (ok.json() as { term: { id: string } }).term.id;
+    expectFieldValidationError(
+      await app.inject({
+        method: "PATCH",
+        url: `/admin/i18n/glossary/${id}`,
+        headers: { cookie: admin.cookie },
+        payload: { targets: { farsi: "x" } },
+      }),
+      "targets.farsi",
+    );
+    expectFieldValidationError(
+      await app.inject({
+        method: "POST",
+        url: "/admin/i18n/glossary/import",
+        headers: { cookie: admin.cookie },
+        payload: { rows: [{ term: "Merino", targets: { farsi: "x" } }] },
+      }),
+      "rows.0.targets.farsi",
+    );
+    // Only the one good create moved the revision: a refused write costs the
+    // memory nothing.
+    expect(await glossaryRevisionOf(ROOT_ORGANIZATION_ID)).toBe(base + 1);
+    expect(await prisma.glossaryTerm.count()).toBe(1);
   });
 });

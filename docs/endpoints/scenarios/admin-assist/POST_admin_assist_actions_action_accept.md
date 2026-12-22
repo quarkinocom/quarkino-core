@@ -7,12 +7,12 @@ dependsOn:
   - POST /admin/assist/actions/{action}/run
   - PATCH /admin/entries/{id}
 i18n: n/a
-notes: "An ordinary validated write, marked machine-assisted and audited as an acceptance. 🔴 #1000 — two of the six actions write into `entry.data` under a name that is not a data field, so an accepted SEO string never reaches the seo column and an accepted term never becomes a term."
+notes: "An ordinary validated write, marked machine-assisted and audited as an acceptance. `propose_seo` writes the `seo` column and `suggest_terms` assigns terms; an empty value is accepted for alt text only (decorative)."
 ---
 
 # POST /admin/assist/actions/{action}/accept — scenarios
 
-- **Auth:** admin · **Permission:** `content.*.edit` **plus the action's own** · **Feature:** none
+- **Auth:** admin · **Permission:** the action's own capability, and only that · **Feature:** none
 - **Depends on:** `POST /admin/assist/actions/{action}/run`, `PATCH /admin/entries/{id}`
 - **Test:** `test/endpoint/admin/assist-actions.test.ts`
 
@@ -43,37 +43,23 @@ and no provenance would pass on one of them.
 **Nothing here publishes.** The entry's status is untouched on every path, and D45.1's guard stands
 over the publish path regardless.
 
-## 🔴 #1000 — two of the six actions have nowhere to land
+## Where each action writes
 
-`acceptSuggestion` writes `data[action.outputField] = value` for every action. That is right for
-`description`, `excerpt` and `alt` — the catalog seed declares an `alt` text field, so the convention
-is real.
+`acceptSuggestion` writes `data[action.outputField]` for `description`, `excerpt` and `alt`. Two
+actions have a different destination, and #1000 gave each its own validated path:
 
-It cannot work for `propose_seo` or `suggest_terms`. **`seo` is a column on `Entry`**, a JSON object
-the storefront's meta tags read. **`terms` are `EntryTerm` rows**, written through
-`PUT /admin/entries/{id}/terms`. Neither is a key in `data`.
+- `propose_seo` merges `metaTitle` (first line) and `metaDescription` (the rest) into the `seo`
+  **column**, keeping what else the object carries (`ogImage`).
+- `suggest_terms` resolves the names to existing terms and **adds** them to the entry's assignment;
+  a name that matches nothing refuses the whole acceptance (400 `assist.suggested_term_unknown`)
+  and writes none.
 
-Measured, on the ordinary content type:
+## Decorative is an empty answer (F-314)
 
-```
-POST …/propose_seo/accept    → 422 {"fields":{"seo":"Unknown field."}}
-POST …/suggest_terms/accept  → 422 {"fields":{"terms":"Unknown field."}}
-```
-
-And on one where an operator has created text fields with those names to get past it:
-
-```
-POST …/propose_seo/accept    → 200   entry.data.seo set, entry.seo column still null
-POST …/suggest_terms/accept  → 200   entry.data.terms set, EntryTerm rows: 0
-```
-
-So the accept either refuses, or succeeds into a place nothing reads. The run is billed on both
-paths. `propose_seo`'s own prompt asks for _"the title, then the description"_ as two lines, so even
-the shape of the answer is not a single field value.
-
-Why it reads as working: `test/integration/assist-actions.test.ts` proves the accept path with
-`draft_description`, whose output field is an ordinary data field — the one action for which the
-mechanism is right is the one that is tested. The other five are never accepted anywhere.
+The vision action's prompt tells the model to return an empty string for a purely decorative image,
+so an empty `value` is a real answer. It is accepted for the alt-text actions and written as an
+empty field. Any other action refuses an empty `value` with 422, `details.fields.value` =
+`assist.value_required`; `suggestion` may be empty for the same reason.
 
 ## The validation scenario, and the trap it fell into first
 
@@ -93,12 +79,13 @@ refuses this" is also true of an endpoint that refuses everything.
 | 1   | 🔴 A value accepted for `draft_description`                      | 200, the value on the entry, and an `EntryFieldOrigin` row with `origin: MACHINE` and `providerKey: assist` | `round-trip` |
 | 2   | 🔴 The entry's status and `publishedAt` afterwards               | unchanged — nothing on this path publishes                                                                  | `round-trip` |
 | 3   | 🔴 A 500-character value into a field bounded at 400             | 422 `VALIDATION_FAILED`; the field keeps its old value, and a 300-character value still writes              | `validation` |
-| 4   | A body with no `value`, an empty `value`, an undeclared property | 400 `REQUEST_VALIDATION` naming the field                                                                   | `validation` |
+| 4   | A body with no `value`, or an undeclared property                | 400 `REQUEST_VALIDATION` naming the field                                                                   | `validation` |
+| 4b  | An empty `value` for `draft_description`, then for an alt action | 422 naming `value` (`assist.value_required`); then 200, the alt field written empty (decorative)            | `validation` |
 | 5   | An action key nobody declared, then an entry id nothing has      | 404 both times                                                                                              | `notfound`   |
 | 6   | No cookie, then a garbage token                                  | 401 both times                                                                                              | `unauth`     |
 | 7   | An admin holding every capability but this one                   | 403 `FORBIDDEN`                                                                                             | `forbidden`  |
-| 8   | 🔴 An accepted `propose_seo` value                               | **should** reach the `seo` column; today 422, or `data.seo` — `skip`, #1000                                 | `round-trip` |
-| 9   | 🔴 An accepted `suggest_terms` value                             | **should** become `EntryTerm` rows; today 422, or `data.terms` and zero rows — `skip`, #1000                | `round-trip` |
+| 8   | 🔴 An accepted `propose_seo` value                               | reaches the `seo` column, merged with what it held                                                          | `round-trip` |
+| 9   | 🔴 An accepted `suggest_terms` value                             | becomes `EntryTerm` rows, added to the assignment                                                           | `round-trip` |
 | 10  | The response body                                                | carries no credential material                                                                              | `pii`        |
 
 **Already covered elsewhere:** the verdict derived from `usageId` + `suggestion` — accepted versus

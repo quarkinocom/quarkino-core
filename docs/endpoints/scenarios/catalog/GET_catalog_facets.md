@@ -121,3 +121,9 @@ whatever else is chosen. Held in `test/endpoint/public/product-variants.test.ts`
 | F3  | a one-off whose document says M; a shirt whose document says M, M sold out | `size:m` lists the one-off alone                                       | happy |
 | F4  | the three together; the counts, alone and under `colour:red` and `size:l`  | each count equals the list's total for that value                      | happy |
 | F5  | a facet that is not an option, on a product with variants                  | read from the document, beside the option read from the variants       | happy |
+
+## The counts are the signed-in caller's own (F-455)
+
+The facets are counted for the caller the request names, as the grid is listed: a member's counts include
+the members-only products their grid shows, and a guest's do not. The controller used to pass no user, so
+a member's sidebar counted less than the list beside it. Test: `test/endpoint/public/catalog.test.ts`, S34.

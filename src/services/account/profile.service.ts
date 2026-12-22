@@ -21,7 +21,7 @@ import { normalise } from "../auth/identifiers.js";
 import { assertEnabledLocale } from "../i18n/locale-settings.js";
 import { localeDirection } from "../../i18n/locales.js";
 import type { ProfileDTO, UpdateProfileBody } from "../../models/account/profile.types.js";
-import { resolveProfileMetadata } from "../user/profile-fields/values.js";
+import { profileValueCollision, resolveProfileMetadata } from "../user/profile-fields/values.js";
 import { countAndCheck } from "../security/degradable-counter.js";
 
 /**
@@ -210,19 +210,27 @@ export async function updateProfile(
     await requestPhoneChange({ userId, phone: asked });
   }
 
-  // The phone is deliberately absent from this write \u2014 see above. It was also
-  // the only unique column here, which is why nothing catches a unique
-  // violation any more: there is no longer a collision this statement can
-  // cause, and with it goes the 400 that told a caller whether a number was
-  // already registered (#870's oracle, closed rather than metered).
-  const updated: UserRecord = await updateUserProfile(userId, {
-    firstName: body.firstName,
-    lastName: body.lastName,
-    phone: phoneMoves && asked === null ? null : undefined,
-    locale: body.preferredLocale,
-    marketingConsent: body.marketingConsent,
-    metadata,
-  });
+  // The phone is deliberately absent from this write \u2014 see above, and with it
+  // goes the 400 that told a caller whether a number was already registered
+  // (#870's oracle, closed rather than metered). The one unique thing left is a
+  // profile field whose value was taken in the same moment (F-287).
+  let updated: UserRecord;
+  try {
+    updated = await updateUserProfile(userId, {
+      firstName: body.firstName,
+      lastName: body.lastName,
+      phone: phoneMoves && asked === null ? null : undefined,
+      locale: body.preferredLocale,
+      marketingConsent: body.marketingConsent,
+      metadata,
+    });
+  } catch (error) {
+    // A unique profile field lost in a race (F-287): two requests both read the
+    // value as free and the index refused the second.
+    const collision = await profileValueCollision(error);
+    if (collision) throw collision;
+    throw error;
+  }
 
   return toProfileDTO(updated, effectiveLocale);
 }

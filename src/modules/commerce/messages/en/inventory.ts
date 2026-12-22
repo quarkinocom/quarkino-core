@@ -57,6 +57,8 @@ export const enInventory: Readonly<Record<string, string>> = {
     "A movement of this kind cannot change stock in that direction.",
   "inventory.reason_not_declared": "That reason is not one this shop has declared.",
   "inventory.reason_kind_mismatch": "That reason belongs to a different kind of movement.",
+  "inventory.reason_written_by_documents":
+    "That reason is written by a stocktake, a reconciliation or an opening balance, with its document. Choose another reason for a figure you correct by hand.",
   "inventory.reason_not_an_operators":
     "That reason is written by a sale or a return, with its order. To correct a figure, use an adjustment reason.",
   "inventory.stock_below_zero": "That would take out more than the unit has in stock.",
@@ -116,6 +118,10 @@ export const enInventory: Readonly<Record<string, string>> = {
 
   // --- stocktake (M67 T67.4) -------------------------------------------------
   "inventory.stocktake_nothing_to_count": "There is nothing to count here.",
+  "inventory.stocktake_units_not_countable":
+    "Some of these units cannot be counted: they are not here, do not track a quantity, or are retired. They are listed in the answer.",
+  "inventory.stocktake_counted_at_out_of_range":
+    "A count cannot be dated in the future or before the stocktake was opened.",
   "inventory.stocktake_too_many": "A count holds at most 5000 units. Count in parts.",
   "inventory.stocktake_unit_already_counted":
     "Some of these units are already on an open count ({stocktakeId}). Close or abandon it first, or count other units.",

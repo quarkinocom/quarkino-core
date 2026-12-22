@@ -41,3 +41,5 @@ somebody else's membership by its id. An operator of another organisation is ans
 **Not applicable:** `unauth` beyond the grant route's S7 (one guard covers the three routes, and the
 list route's S3 reads it for a guest), `conflict` (revoking a cancelled membership changes nothing),
 `feature-gate`, `locale`, `list`, `pii`.
+
+**Round 2 of #8.** Revoking an expired or already revoked membership answers `200` with the membership as it stands: no second cancelling date, audit row or letter (F-465). The plan's group is taken only when no other active membership of the person gives it (F-466).

@@ -360,9 +360,17 @@ describe("the translation job", () => {
     expect(rows.every((r) => r.outcome === "OK")).toBe(true);
   });
 
-  it("reaches no provider while the kill switch is off, and leaves no sister", async () => {
+  it("reaches no provider when the kill switch goes off after the start, and leaves no sister", async () => {
+    // F-333: a START with the switch off is refused at once (the endpoint
+    // tests hold that); this is the run that was queued before it went off.
+    const created = await job.createTranslationJob(
+      sourceId,
+      { targetLocales: ["fa"] },
+      authorId,
+      rootAccess(),
+    );
     await setFeature("content_automation", false, { id: "system" });
-    const outcome = await run({ targetLocales: ["fa"] });
+    const outcome = await job.runTranslationJob(created.id);
     expect(outcome.status).toBe("FAILED");
     expect(fake.calls).toEqual([]);
     expect(await sisters()).toEqual([]);

@@ -692,3 +692,102 @@ describe("a signed-in buyer's catalogue answer is never cached for the next one 
     }
   });
 });
+
+describe("the facets and the brand and collection pages are read as the grid is (F-455, F-456)", () => {
+  /** A member of a plan that confers `content.read`, signed in. */
+  async function memberOf() {
+    const { createPlan, createPlanCategory } =
+      await import("../../../src/services/membership/plan.service.js");
+    const { activate } = await import("../../../src/services/membership/subscription.service.js");
+    const { bustEntitlements } = await import("../../../src/lib/cache/entitlement-cache.js");
+    const { ROOT_ORGANIZATION_ID } =
+      await import("../../../src/services/organization/constants.js");
+    await bustEntitlements();
+    const actor = {
+      id: "admin_1",
+      organizationId: ROOT_ORGANIZATION_ID,
+      orgScope: "own_org" as const,
+    };
+    const categoryId = (await createPlanCategory(actor, { key: "tier", name: "Tier" })).category.id;
+    const planId = (
+      await createPlan(actor, {
+        key: "gold",
+        name: "Gold",
+        categoryId,
+        volumeType: "TIME",
+        termUnit: "MONTH",
+        termCount: 12,
+        entitlements: ["content.read"],
+      })
+    ).plan.id;
+    const me = await asUser(app);
+    await activate({ userId: me.id, planId, source: "PURCHASED" });
+    return me;
+  }
+
+  it("🔴 F-455 S34 — a member-only product is counted in a member's facets, and in nobody else's", async () => {
+    await publishedProduct(ids, { slug: "open-one", color: "red" });
+    await publishedProduct(ids, {
+      slug: "members-one",
+      color: "red",
+      data: { requires_entitlement: "content.read" },
+    });
+    const me = await memberOf();
+    const total = (facets: Facets) => facets.availability.reduce((sum, f) => sum + f.count, 0);
+
+    const guest = (await get("/catalog/facets")).json() as Facets;
+    const member = (await get("/catalog/facets", me.cookie)).json() as Facets;
+    const grid = page(await get("/catalog/products", me.cookie));
+
+    expect(grid.total).toBe(2);
+    expect(total(guest)).toBe(1);
+    expect(total(member), "the member's facets count what the member's grid shows").toBe(2);
+  });
+
+  it("🔴 F-456 S35 — a member pays on the brand page and on the collection page what the grid shows", async () => {
+    const entry = await publishedProduct(ids, { slug: "bag-one", priceCents: 100_000 });
+    const me = await asUser(app);
+    await priceListMember(me.id, entry.id, 90_000);
+    const collection = await publishedCollection(ids, "edit", "The edit");
+    await prisma.entryReference.create({
+      data: {
+        fromEntryId: entry.id,
+        toEntryId: collection.id,
+        fieldKey: "collections.collection",
+        sortOrder: 0,
+      },
+    });
+
+    const grid = page(await get("/catalog/products", me.cookie)).products[0]!;
+    expect(grid.price.source).toBe("price_list");
+    for (const url of ["/catalog/brands/example-works", `/catalog/collections/edit`]) {
+      const res = await get(url, me.cookie);
+      expect(res.statusCode, url).toBe(200);
+      const card = (res.json() as { products: Card[] }).products[0];
+      expect(card, url).toBeDefined();
+      expect(card!.price.amountMinor, url).toBe(grid.price.amountMinor);
+      expect(card!.price.source, url).toBe("price_list");
+      // A page that now depends on the reader is never stored for the next one.
+      expect(res.headers["cache-control"], url).toBe("private, max-age=0, no-store");
+      expect((await get(url)).headers["cache-control"], url).toBe("public, max-age=60");
+    }
+  });
+
+  it("F-456 S36 — the brand page takes the grid's `currency`, so the card is priced in it", async () => {
+    await publishedProduct(ids, { slug: "bag-one", priceCents: 100_000 });
+    await prisma.currency.create({
+      data: { code: "USD", name: "US dollar", symbol: "$", minorUnit: 2, isActive: true },
+    });
+    await prisma.exchangeRate.create({
+      data: { fromCode: "EUR", toCode: "USD", rate: "1.20", effectiveAt: new Date("2026-06-01") },
+    });
+    await bustCurrencyCache();
+    const grid = page(await get("/catalog/products?currency=USD")).products[0]!;
+    expect(grid.price.source).toBe("converted");
+    const res = await get("/catalog/brands/example-works?currency=USD");
+    expect(res.statusCode).toBe(200);
+    const card = (res.json() as { products: Card[] }).products[0]!;
+    expect(card.price.source).toBe("converted");
+    expect(card.price.amountMinor).toBe(grid.price.amountMinor);
+  });
+});

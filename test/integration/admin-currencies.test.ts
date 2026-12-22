@@ -185,6 +185,60 @@ describe("admin currencies (M29 T29.5)", () => {
       expect((await app.inject({ method: "GET", url: "/admin/currencies/" })).statusCode).toBe(401);
     });
 
+    it("🔴 F-459: an inactive currency can be neither created nor made the default", async () => {
+      const created = await create({
+        code: "USD",
+        name: "US dollar",
+        symbol: "$",
+        isDefault: true,
+        isActive: false,
+      });
+      expect(created.statusCode).toBe(422);
+      expect(created.json().error.details.fields.isDefault).toContain("must be active");
+      expect(await prisma.currency.count({ where: { code: "USD" } })).toBe(0);
+
+      await create({ code: "USD", name: "US dollar", symbol: "$", isActive: false });
+      const promoted = await patch("USD", { isDefault: true });
+      expect(promoted.statusCode).toBe(422);
+      expect(promoted.json().error.details.fields.isDefault).toContain("must be active");
+      // Deactivating and promoting in one request is the same refusal.
+      await patch("USD", { isActive: true });
+      const both = await patch("USD", { isDefault: true, isActive: false });
+      expect(both.statusCode).toBe(422);
+      expect((await prisma.currency.findUniqueOrThrow({ where: { code: "EUR" } })).isDefault).toBe(
+        true,
+      );
+      // Active, it can be the default.
+      expect((await patch("USD", { isDefault: true })).statusCode).toBe(200);
+    });
+
+    it("🔴 F-460: two creates of one code answer 201 and 409, and the loser overwrites nothing", async () => {
+      const results = await Promise.all(
+        ["Dollar A", "Dollar B", "Dollar C", "Dollar D"].map((name) =>
+          create({ code: "USD", name, symbol: "$" }),
+        ),
+      );
+      const created = results.filter((r) => r.statusCode === 201);
+      expect(results.map((r) => r.statusCode).sort()).toEqual([201, 409, 409, 409]);
+      const stored = await prisma.currency.findUniqueOrThrow({ where: { code: "USD" } });
+      expect(stored.name).toBe(created[0]!.json().name);
+    });
+
+    it("🔴 F-629: the audit row of an edit records the fields that changed, from and to", async () => {
+      await create({ code: "USD", name: "US dollar", symbol: "$" });
+      expect(
+        (await patch("USD", { symbol: "US$", roundingMode: "HALF_EVEN", minorUnit: 3 })).statusCode,
+      ).toBe(200);
+      const row = await prisma.auditLog.findFirstOrThrow({ where: { action: "currency.update" } });
+      expect(row.metadata).toMatchObject({
+        symbol: { from: "$", to: "US$" },
+        minorUnit: { from: 2, to: 3 },
+        roundingMode: { to: "HALF_EVEN" },
+      });
+      // A field that did not change is not in the row.
+      expect(row.metadata).not.toHaveProperty("name");
+    });
+
     it("audits what changed", async () => {
       await create({ code: "USD", name: "US dollar", symbol: "$" });
       await patch("USD", { isActive: false });

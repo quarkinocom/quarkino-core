@@ -237,6 +237,36 @@ const KERNEL_TRACKED_MODELS = {
     // A credential's value is never kept, in clear or in its envelope (F-038).
     withheldFor: (row) => (isSecretSetting(String(row.key)) ? ["value"] : []),
   },
+  [HistoryTargetType.Address]: {
+    model: "Address",
+    capability: "users:manage",
+    reason:
+      "where a person's parcels go. A changed delivery address is the first step of a diverted order, so 'who changed my delivery address' has to have an answer; the account's own history does not hold it, because the address is a row of its own.",
+    // Changed, never the values: an erasure DELETES the address, and a history
+    // row that kept the street would be the copy the erasure missed. The flag
+    // is not personal and is what 'which one was the default' asks.
+    fields: {
+      label: "changed",
+      firstName: "changed",
+      lastName: "changed",
+      company: "changed",
+      address1: "changed",
+      address2: "changed",
+      city: "changed",
+      province: "changed",
+      zip: "changed",
+      countryCode: "changed",
+      phone: "changed",
+      userPhoneId: "changed",
+      divisionId: "changed",
+      isDefault: "values",
+    },
+    restorable: false,
+    notRestorableBecause:
+      "almost every tracked column of an address is recorded WITHOUT its values, so there is nothing to put back.",
+    excluded: {},
+    identify: (row) => String(row.id),
+  },
 } as const satisfies Record<string, TrackedModelDefinition>;
 
 /** A tracked model's key — the value stored in `change_records.target_type`. */

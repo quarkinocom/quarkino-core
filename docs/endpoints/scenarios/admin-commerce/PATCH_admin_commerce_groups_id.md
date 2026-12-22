@@ -35,3 +35,5 @@ two schemas are one spread apart.
 | 3   | 404    | an id that does not exist | 404                                    |
 | 4   | 400 🔴 | a body naming `key`       | 400 naming it — never silently dropped |
 | 5   | 401    | no cookie                 | 401                                    |
+
+**Round 2 of #8.** Making a group the default is held by the same index (F-463): the loser of two such edits at once is a `409` `customer_group.default_conflict`.

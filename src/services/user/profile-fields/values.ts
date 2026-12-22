@@ -2,10 +2,13 @@ import { validateFieldValue } from "../../fields/validate.js";
 import { fieldErrors, fieldMessage } from "../../fields/render.js";
 import { getFieldType, surfaceAccepts } from "../../fields/registry.js";
 import {
+  findProfileFieldByKey,
   findUserHoldingProfileValue,
   listActiveProfileFields,
+  listUniqueProfileFields,
 } from "../../../repositories/user/profile-field.repository.js";
 import { liveRoleIdsForUser } from "../../../repositories/authz/role.repository.js";
+import { profileKeyOfUniqueViolation } from "./unique-index.js";
 import { effectiveFields, type EffectiveProfileField, type ProfileSurface } from "./effective.js";
 import { ConflictError, ValidationError } from "../../../utils/app-error.js";
 import type { FieldSpec } from "../../fields/types.js";
@@ -184,17 +187,34 @@ export async function resolveProfileMetadata(
     listActiveProfileFields(),
     liveRoleIdsForUser(userId),
   ]);
-  if (declared.length === 0) return { ...existing, ...patch };
+  // Every unique field, active or not: a deactivated one keeps its index (F-290).
+  const uniques = await listUniqueProfileFields();
+  if (declared.length === 0) {
+    const merged = { ...existing, ...patch };
+    await assertProfileValuesUnique(uniques, merged, userId);
+    return merged;
+  }
 
   const effective = effectiveFields(declared, roleIds, surface);
   const { metadata, errors } = validateProfileValues(declared, effective, existing, patch);
   if (Object.keys(errors).length > 0) {
     throw new ValidationError(errors, { messageKey: "validation.failed" });
   }
-  await assertProfileValuesUnique(
-    effective.map((f) => f.definition),
-    metadata,
-    userId,
-  );
+  await assertProfileValuesUnique(uniques, metadata, userId);
   return metadata;
+}
+
+/**
+ * The refusal for a write that lost at a unique profile-field index (F-281,
+ * F-287): the two requests both read "free", and the index is what said no. Null
+ * when the violation belongs to anything else, which the caller maps or rethrows.
+ */
+export async function profileValueCollision(error: unknown): Promise<ConflictError | null> {
+  const key = profileKeyOfUniqueViolation(error);
+  if (key === null) return null;
+  const definition = await findProfileFieldByKey(key);
+  return new ConflictError({
+    messageKey: "profile_field.value_taken",
+    params: { label: definition?.label ?? key },
+  });
 }

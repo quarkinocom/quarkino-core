@@ -1,6 +1,7 @@
 import fp from "fastify-plugin";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { AppError, LimitReachedError } from "../utils/app-error.js";
+import { AppError, BadGatewayError, LimitReachedError } from "../utils/app-error.js";
+import { ProviderError } from "../services/automation/providers/types.js";
 import type { FieldParams } from "../utils/app-error.js";
 import { ERROR_CODES } from "../i18n/error-codes.js";
 import { resolveErrorMessage } from "../i18n/error-catalog.js";
@@ -406,7 +407,16 @@ export function frameworkErrorResponse(
 const answerNotFound: NotFoundCall = () => Promise.resolve(NOT_FOUND);
 
 export default fp(function errorHandlerPlugin(fastify: FastifyInstance) {
-  fastify.setErrorHandler(async (error: Error, request: FastifyRequest, reply: FastifyReply) => {
+  fastify.setErrorHandler(async (thrown: Error, request: FastifyRequest, reply: FastifyReply) => {
+    // F-313: a model provider's failure is a 502 with a registered key and its
+    // CLASS (never the vendor's words, which can carry a credential).
+    const error: Error =
+      thrown instanceof ProviderError
+        ? new BadGatewayError(
+            { errorClass: thrown.errorClass },
+            { messageKey: "automation.provider_failed", params: { errorClass: thrown.errorClass } },
+          )
+        : thrown;
     /**
      * 🔒 A 429 resolves its language from the header alone — no cache read, no
      * query (#685 AC1, kept working through #683).

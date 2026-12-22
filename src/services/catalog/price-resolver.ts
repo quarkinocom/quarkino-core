@@ -66,7 +66,14 @@ export interface PriceContext {
   baseCurrency: MoneyCurrency;
   /** base → requested, resolved once. Null when the pair has no rate. */
   rate: { value: string; at: Date } | null;
+  /** The buyer's first (highest-priority) price list. */
   priceListId?: string;
+  /**
+   * Every price list the buyer has, in priority order (F-470). The first that
+   * has a price for the entry wins, so a short list no longer hides the one
+   * beneath it. Absent means just `priceListId`.
+   */
+  priceListIds?: readonly string[];
   at: Date;
   /** From the `pricing_enabled` sale rule; false hides every price. */
   pricingEnabled: boolean;
@@ -247,6 +254,11 @@ function withCampaigns(
   };
 }
 
+/** The buyer's price lists, best first. */
+function priceListsOf(ctx: PriceContext): readonly string[] {
+  return ctx.priceListIds ?? (ctx.priceListId ? [ctx.priceListId] : []);
+}
+
 function resolveBeforeCampaigns(
   data: Record<string, unknown>,
   authored: AuthoredPrice[],
@@ -254,10 +266,13 @@ function resolveBeforeCampaigns(
 ): ResolvedPrice | null {
   if (!ctx.pricingEnabled) return null;
 
-  // 1. A price list beats everything — it is the most specific statement.
-  if (ctx.priceListId) {
-    const row = pick(authored, ctx.currency.code, ctx.priceListId, ctx.at, ctx.productUnitId);
-    if (row) return fromAuthored(row, ctx.currency, "price_list", ctx, ctx.priceListId);
+  // 1. A price list beats everything — it is the most specific statement. The
+  // buyer's lists are asked in priority order and the first that prices this
+  // entry wins (F-470).
+  const lists = priceListsOf(ctx);
+  for (const listId of lists) {
+    const row = pick(authored, ctx.currency.code, listId, ctx.at, ctx.productUnitId);
+    if (row) return fromAuthored(row, ctx.currency, "price_list", ctx, listId);
   }
 
   // 2. The entry's own authored price for the requested currency.
@@ -268,9 +283,10 @@ function resolveBeforeCampaigns(
   // (F-148): a buyer with a price list who switched currency was shown the
   // retail price, converted, and lost the price their list gives them.
   const baseAuthored =
-    (ctx.priceListId
-      ? pick(authored, ctx.baseCurrency.code, ctx.priceListId, ctx.at, ctx.productUnitId)
-      : undefined) ?? pick(authored, ctx.baseCurrency.code, null, ctx.at, ctx.productUnitId);
+    lists
+      .map((listId) => pick(authored, ctx.baseCurrency.code, listId, ctx.at, ctx.productUnitId))
+      .find((row) => row !== undefined) ??
+    pick(authored, ctx.baseCurrency.code, null, ctx.at, ctx.productUnitId);
   if (baseAuthored) {
     return convertOrKeep(
       Money.of(baseAuthored.amountMinor, ctx.baseCurrency),

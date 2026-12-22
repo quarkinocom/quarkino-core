@@ -28,3 +28,5 @@ Closes the count and writes one adjustment for each counted line that disagrees,
 | S6  | 🔒 an operator of another organisation                               | 404 `inventory.stocktake_not_found`, and nothing is written                                | ownership  |
 
 **Not applicable:** `validation` (no body), `locale`.
+
+**Round 2 of #8.** The refusal of a close that would take stock below nought names every line and unit in `details.lines` (F-475).

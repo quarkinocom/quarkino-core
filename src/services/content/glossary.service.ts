@@ -2,9 +2,16 @@ import { prisma } from "../../database/prisma.js";
 import { ROOT_ORGANIZATION_ID } from "../organization/constants.js";
 import { whereForOrg } from "../authz/scope.js";
 import { pageMeta, resolvePage, type PageRequest } from "../../utils/pagination.js";
-import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
+import {
+  BadRequestError,
+  ConflictError,
+  NotFoundError,
+  ValidationError,
+} from "../../utils/app-error.js";
 import type { GlossaryHint } from "../automation/providers/types.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
+import { getEnabledLocales } from "../i18n/locale-settings.js";
+import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
 
 /**
  * The glossary (M61 T61.2, #452): terms that must survive machine translation
@@ -252,8 +259,79 @@ const bumpRevision = (organizationId: string) =>
   prisma.organization.update({
     where: { id: organizationId },
     data: { glossaryRevision: { increment: 1 } },
-    select: { id: true },
+    select: { glossaryRevision: true },
   });
+
+/**
+ * F-320: a target's language is one of the instance's enabled locales.
+ *
+ * It was checked by the length of its code only, so "farsi" was stored and
+ * never matched anything, and every such write still advanced the revision and
+ * cost the organisation its whole memory. The field is named the way the
+ * request spells it, so a panel can put the message beside the right input.
+ */
+async function assertTargetLocales(
+  targets: Readonly<Record<string, string>> | undefined,
+  fieldPrefix = "targets",
+): Promise<void> {
+  const keys = Object.keys(targets ?? {});
+  if (keys.length === 0) return;
+  const enabled = new Set(await getEnabledLocales());
+  const fields: Record<string, string> = {};
+  for (const key of keys) {
+    if (!enabled.has(key)) fields[`${fieldPrefix}.${key}`] = "glossary.target_locale_not_enabled";
+  }
+  if (Object.keys(fields).length > 0) {
+    throw new ValidationError(fields, {
+      messageKey: "glossary.target_locale_not_enabled",
+      params: { locales: [...enabled].join(", ") },
+      fieldParams: Object.fromEntries(
+        Object.keys(fields).map((field) => [field, { locales: [...enabled].join(", ") }]),
+      ),
+    });
+  }
+}
+
+/**
+ * F-319: every write is an audit row, and the row shows what the write cost.
+ *
+ * The revision is what invalidates the organisation's entire translation
+ * memory, so the row carries the revision before and after and how many
+ * approved units are no longer served because of it. `revision` is what
+ * `bumpRevision` returned inside the write's own transaction.
+ */
+async function auditWrite(args: {
+  action:
+    | typeof AuditAction.GlossaryTermCreate
+    | typeof AuditAction.GlossaryTermUpdate
+    | typeof AuditAction.GlossaryTermDelete
+    | typeof AuditAction.GlossaryTermImport;
+  actorId: string | null | undefined;
+  organizationId: string;
+  targetId: string;
+  revision: number;
+  metadata?: Record<string, unknown>;
+}): Promise<void> {
+  const memoryUnitsStale = await prisma.translationUnit.count({
+    where: {
+      ...whereForOrg("own_org", args.organizationId),
+      glossaryRevision: { lt: args.revision },
+    },
+  });
+  await recordAudit({
+    actorId: args.actorId ?? null,
+    action: args.action,
+    targetType: AuditTargetType.GlossaryTerm,
+    targetId: args.targetId,
+    organizationId: args.organizationId,
+    metadata: {
+      glossaryRevisionFrom: args.revision - 1,
+      glossaryRevisionTo: args.revision,
+      memoryUnitsStale,
+      ...(args.metadata ?? {}),
+    },
+  });
+}
 
 export interface GlossaryTermDTO {
   id: string;
@@ -300,12 +378,14 @@ export async function listGlossaryTerms(
 
 export async function createGlossaryTerm(input: {
   organizationId?: string;
+  actorId?: string | null;
   term: string;
   targets?: Record<string, string>;
 }): Promise<GlossaryTermDTO> {
   const organizationId = input.organizationId ?? ROOT_ORGANIZATION_ID;
+  await assertTargetLocales(input.targets);
   try {
-    const [row] = await prisma.$transaction([
+    const [row, org] = await prisma.$transaction([
       prisma.glossaryTerm.create({
         data: {
           organizationId,
@@ -315,6 +395,14 @@ export async function createGlossaryTerm(input: {
       }),
       bumpRevision(organizationId),
     ]);
+    await auditWrite({
+      action: AuditAction.GlossaryTermCreate,
+      actorId: input.actorId,
+      organizationId,
+      targetId: row.id,
+      revision: org.glossaryRevision,
+      metadata: { term: row.term },
+    });
     return toDTO(row);
   } catch (error) {
     if (isUniqueViolation(error)) {
@@ -328,12 +416,14 @@ export async function updateGlossaryTerm(
   id: string,
   input: { term?: string; targets?: Record<string, string> },
   organizationId: string = ROOT_ORGANIZATION_ID,
+  actorId?: string | null,
 ): Promise<GlossaryTermDTO> {
   const existing = await prisma.glossaryTerm.findFirst({
     where: { id, ...whereForOrg("own_org", organizationId) },
   });
   // Another organisation's term answers exactly as a made-up id does.
   if (!existing) throw new NotFoundError({ messageKey: "glossary.not_found" });
+  await assertTargetLocales(input.targets);
 
   // 🔴 What this write would make the row, compared with what it already is
   // (#985).
@@ -365,13 +455,21 @@ export async function updateGlossaryTerm(
   if (!changed) return toDTO(existing);
 
   try {
-    const [row] = await prisma.$transaction([
+    const [row, org] = await prisma.$transaction([
       prisma.glossaryTerm.update({
         where: { id },
         data: { term: nextTerm, targets: nextTargets },
       }),
       bumpRevision(organizationId),
     ]);
+    await auditWrite({
+      action: AuditAction.GlossaryTermUpdate,
+      actorId,
+      organizationId,
+      targetId: row.id,
+      revision: org.glossaryRevision,
+      metadata: { term: row.term },
+    });
     return toDTO(row);
   } catch (error) {
     if (isUniqueViolation(error)) {
@@ -384,6 +482,7 @@ export async function updateGlossaryTerm(
 export async function deleteGlossaryTerm(
   id: string,
   organizationId: string = ROOT_ORGANIZATION_ID,
+  actorId?: string | null,
 ): Promise<void> {
   const existing = await prisma.glossaryTerm.findFirst({
     where: { id, ...whereForOrg("own_org", organizationId) },
@@ -392,10 +491,18 @@ export async function deleteGlossaryTerm(
   // A delete IS a glossary change: units approved while the term stood must
   // not keep serving as if it still did — the counter is why max(updatedAt)
   // could never be the revision.
-  await prisma.$transaction([
+  const [, org] = await prisma.$transaction([
     prisma.glossaryTerm.delete({ where: { id } }),
     bumpRevision(organizationId),
   ]);
+  await auditWrite({
+    action: AuditAction.GlossaryTermDelete,
+    actorId,
+    organizationId,
+    targetId: id,
+    revision: org.glossaryRevision,
+    metadata: { term: existing.term },
+  });
 }
 
 /**
@@ -407,12 +514,17 @@ export async function deleteGlossaryTerm(
  */
 export async function importGlossaryTerms(input: {
   organizationId?: string;
+  actorId?: string | null;
   rows: readonly { term: string; targets?: Record<string, string> }[];
 }): Promise<{ created: number; updated: number }> {
   const organizationId = input.organizationId ?? ROOT_ORGANIZATION_ID;
   if (input.rows.length === 0) return { created: 0, updated: 0 };
   if (input.rows.length > MAX_IMPORT_ROWS) {
     throw new BadRequestError({ messageKey: "glossary.import_too_large" });
+  }
+
+  for (const [index, row] of input.rows.entries()) {
+    await assertTargetLocales(row.targets, `rows.${index}.targets`);
   }
 
   // Last row wins within one file, so a duplicated term is not a coin toss.
@@ -438,7 +550,7 @@ export async function importGlossaryTerms(input: {
   });
   if (!anythingDiffers) return { created: 0, updated: 0 };
 
-  await prisma.$transaction([
+  const results = await prisma.$transaction([
     ...[...byTerm].map(([term, targets]) =>
       prisma.glossaryTerm.upsert({
         where: { organizationId_term: { organizationId, term } },
@@ -448,5 +560,14 @@ export async function importGlossaryTerms(input: {
     ),
     bumpRevision(organizationId),
   ]);
+  const org = results[results.length - 1] as { glossaryRevision: number };
+  await auditWrite({
+    action: AuditAction.GlossaryTermImport,
+    actorId: input.actorId,
+    organizationId,
+    targetId: organizationId,
+    revision: org.glossaryRevision,
+    metadata: { rows: byTerm.size, created: byTerm.size - known.size, updated: known.size },
+  });
   return { created: byTerm.size - known.size, updated: known.size };
 }

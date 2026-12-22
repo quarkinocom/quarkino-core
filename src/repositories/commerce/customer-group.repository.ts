@@ -48,21 +48,20 @@ export function findDefaultCustomerGroup() {
   return prisma.customerGroup.findFirst({ where: { isDefault: true }, orderBy: groupOrder });
 }
 
-/** Create/update a group, keeping "exactly one default" true in one transaction. */
-export function upsertCustomerGroup(key: string, data: CustomerGroupWrite & { name: string }) {
+/**
+ * Create a group, keeping "exactly one default" true in one transaction. A plain
+ * create (F-463): a key that exists is the unique index's refusal, which the caller
+ * answers as a 409; it never overwrites the row that won.
+ */
+export function createCustomerGroup(data: CustomerGroupWrite & { key: string; name: string }) {
   return prisma.$transaction(async (tx) => {
     if (data.isDefault) {
       await tx.customerGroup.updateMany({
-        where: { isDefault: true, key: { not: key } },
+        where: { isDefault: true },
         data: { isDefault: false },
       });
     }
-    const { key: _ignored, ...rest } = data;
-    return tx.customerGroup.upsert({
-      where: { key },
-      create: { key, ...rest },
-      update: rest,
-    });
+    return tx.customerGroup.create({ data });
   });
 }
 
@@ -84,11 +83,12 @@ export function deleteCustomerGroup(id: string) {
 
 /** What still points at a group — the delete guard's input. */
 export async function countCustomerGroupReferences(groupId: string) {
-  const [members, priceLists] = await Promise.all([
+  const [members, priceLists, plans] = await Promise.all([
     prisma.userCustomerGroup.count({ where: { groupId } }),
     prisma.priceList.count({ where: { groupId } }),
+    prisma.membershipPlan.count({ where: { customerGroupId: groupId } }),
   ]);
-  return { members, priceLists };
+  return { members, priceLists, plans };
 }
 
 /** The groups a user belongs to, strongest first. */
@@ -100,16 +100,46 @@ export function findGroupsForUser(userId: string) {
   });
 }
 
+/**
+ * An operator puts somebody in a group by hand (F-461). A person a membership put
+ * there is now held by both: the row becomes the operator's own, so the membership's
+ * end does not take them out.
+ */
 export function addUserToGroup(userId: string, groupId: string) {
   return prisma.userCustomerGroup.upsert({
     where: { userId_groupId: { userId, groupId } },
-    create: { userId, groupId },
-    update: {},
+    create: { userId, groupId, source: "MANUAL" },
+    update: { source: "MANUAL" },
   });
 }
 
+/** Does an active membership of this person give the group? */
+export async function membershipGivesGroup(
+  client: Prisma.TransactionClient | typeof prisma,
+  userId: string,
+  groupId: string,
+): Promise<boolean> {
+  const held = await client.subscription.count({
+    where: { userId, status: "ACTIVE", plan: { customerGroupId: groupId } },
+  });
+  return held > 0;
+}
+
+/**
+ * An operator takes somebody out of a group by hand (F-462). What the operator put
+ * there goes; what an active membership gives stays: the row is kept as the
+ * membership's own and leaves with it.
+ */
 export function removeUserFromGroup(userId: string, groupId: string) {
-  return prisma.userCustomerGroup.deleteMany({ where: { userId, groupId } });
+  return prisma.$transaction(async (tx) => {
+    if (await membershipGivesGroup(tx, userId, groupId)) {
+      return tx.userCustomerGroup.updateMany({
+        where: { userId, groupId },
+        data: { source: "MEMBERSHIP" },
+      });
+    }
+    return tx.userCustomerGroup.deleteMany({ where: { userId, groupId } });
+  });
 }
 
 function priceListWhere(filter: { groupId?: string; currencyCode?: string }) {

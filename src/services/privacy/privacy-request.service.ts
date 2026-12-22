@@ -6,6 +6,7 @@ import type { PageRequest } from "../../utils/pagination.js";
 import { BadRequestError } from "../../utils/app-error.js";
 import { parseBoundary } from "../../utils/list-query.js";
 import { assertSpeaksForTheInstance, type OrgReach } from "../authz/org-reach.js";
+import { isExpired } from "../authz/grant-expiry.js";
 import { maskRecipient } from "../../utils/mask-address.js";
 
 /**
@@ -48,6 +49,29 @@ interface Row {
   documentNumber: string | null;
 }
 
+/**
+ * The status of an export as the clock has it (F-289): READY until its window
+ * closes and EXPIRED from then on, as the person's own read says. The stored
+ * status only catches up when the sweep runs.
+ */
+function exportStatusByTheClock(status: string, expiresAt: Date | null, now: Date): string {
+  return status === "READY" && isExpired(expiresAt, now) ? "EXPIRED" : status;
+}
+
+/** The same rule as a filter, so a list by status and the status a row shows agree. */
+function exportStatusWhere(
+  status: DataExportStatus,
+  now: Date,
+): Prisma.DataExportRequestWhereInput {
+  if (status === "EXPIRED") {
+    return { OR: [{ status: "EXPIRED" }, { status: "READY", expiresAt: { lte: now } }] };
+  }
+  if (status === "READY") {
+    return { status: "READY", OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] };
+  }
+  return { status };
+}
+
 const byNewest = (a: Row, b: Row) =>
   b.requestedAt.getTime() - a.requestedAt.getTime() || (a.id < b.id ? 1 : -1);
 
@@ -64,7 +88,7 @@ export async function listPrivacyRequests(query: ListPrivacyRequestsQuery, reach
     (query.status === undefined || query.status === "PENDING" || query.status === "DISCHARGED");
 
   const exportWhere: Prisma.DataExportRequestWhereInput = {
-    ...(query.status ? { status: query.status as DataExportStatus } : {}),
+    ...(query.status ? exportStatusWhere(query.status as DataExportStatus, now) : {}),
     ...(query.userId ? { userId: query.userId } : {}),
     ...(due ? { expiresAt: { lt: due } } : {}),
   };
@@ -103,7 +127,7 @@ export async function listPrivacyRequests(query: ListPrivacyRequestsQuery, reach
       kind: "export",
       userId: row.userId,
       subject: null,
-      status: row.status,
+      status: exportStatusByTheClock(row.status, row.expiresAt, now),
       requestedAt: row.createdAt,
       dueAt: row.expiresAt,
       completedAt: row.completedAt,

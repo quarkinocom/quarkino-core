@@ -12,6 +12,7 @@ import { logger } from "../../lib/logger.js";
 import {
   activate,
   describeSubscription,
+  readOwnSubscription,
   renewalsOf,
   transition,
   type MembershipClient,
@@ -75,8 +76,17 @@ export async function grantMembership(
   });
   if (!plan) throw new NotFoundError({ messageKey: "membership.plan_not_found" });
 
-  const user = await prisma.user.findUnique({ where: { id: input.userId }, select: { id: true } });
+  const user = await prisma.user.findUnique({
+    where: { id: input.userId },
+    select: { id: true, deletedAt: true },
+  });
   if (!user) throw new NotFoundError({ messageKey: "user.not_found" });
+  // A deleted account is not somebody to give access to, and an end already
+  // past is a grant that ends before it begins (F-467).
+  if (user.deletedAt) throw new ValidationError({ userId: "membership.grant_user_deleted" });
+  if (input.endsAt && input.endsAt.getTime() <= Date.now()) {
+    throw new ValidationError({ endsAt: "membership.grant_ends_in_past" });
+  }
 
   const { subscription } = await activate({
     userId: input.userId,
@@ -87,7 +97,7 @@ export async function grantMembership(
     ...(input.endsAt !== undefined ? { endsAt: input.endsAt } : {}),
   });
 
-  await applyCustomerGroup(prisma, input.userId, plan.customerGroupId);
+  // The plan's group was applied by `activate`, inside its transaction (F-468).
 
   await recordAudit({
     actorId: actor.id,
@@ -134,9 +144,19 @@ export async function revokeMembership(
       ...(userId !== undefined ? { userId } : {}),
       plan: whereForOrg(actor.orgScope, actor.organizationId),
     },
-    select: { id: true, userId: true, plan: { select: { key: true, customerGroupId: true } } },
+    select: {
+      id: true,
+      userId: true,
+      status: true,
+      plan: { select: { key: true, customerGroupId: true } },
+    },
   });
   if (!row) throw new NotFoundError({ messageKey: "membership.subscription_not_found" });
+  // An ended or already revoked membership is answered as it stands (F-465): no
+  // second cancelling date, no second audit row, no second letter.
+  if (row.status === "EXPIRED" || row.status === "CANCELLED") {
+    return readOwnSubscription(row.userId, row.id);
+  }
 
   const subscription = await transition(subscriptionId, "CANCELLED", { cancelledAt: new Date() });
   await removeCustomerGroup(prisma, row.userId, row.plan.customerGroupId);
@@ -328,12 +348,13 @@ export async function applyCustomerGroup(
   groupId: string | null,
 ): Promise<void> {
   if (!groupId) return;
-  const existing = await client.userCustomerGroup.findUnique({
-    where: { userId_groupId: { userId, groupId } },
-    select: { source: true },
+  // One statement that does nothing when the row is there (ON CONFLICT DO NOTHING):
+  // a find-then-create lets the second of two writers fail on the key and abort
+  // the transaction it is in, and takes the membership down with it (F-468).
+  await client.userCustomerGroup.createMany({
+    data: [{ userId, groupId, source: "MEMBERSHIP" }],
+    skipDuplicates: true,
   });
-  if (existing) return;
-  await client.userCustomerGroup.create({ data: { userId, groupId, source: "MEMBERSHIP" } });
 }
 
 /**
@@ -349,6 +370,13 @@ export async function removeCustomerGroup(
   groupId: string | null,
 ): Promise<void> {
   if (!groupId) return;
+  // Another active membership of the same person may give the same group (F-466):
+  // the row stays while any does. Callers move the ending subscription out of
+  // ACTIVE before they ask, so it is not counted.
+  const stillGiven = await client.subscription.count({
+    where: { userId, status: "ACTIVE", plan: { customerGroupId: groupId } },
+  });
+  if (stillGiven > 0) return;
   await client.userCustomerGroup.deleteMany({
     where: { userId, groupId, source: "MEMBERSHIP" },
   });

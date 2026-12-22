@@ -40,6 +40,8 @@ export const faAdmin: Readonly<Record<string, string>> = {
   "role.would_lock_the_instance_out":
     "رد شد: با این تغییر هیچ حسابی برای مدیریت اینستنس باقی نمی‌ماند.",
   "impersonation.not_permitted_against_this_account": "اجازه ورود به این حساب را ندارید.",
+  "impersonation.subject_disabled":
+    "این حساب غیرفعال است و ورود پشتیبانی به آن بی‌فایده است. ابتدا آن را فعال کنید.",
   "role.assignment_not_found": "این حساب چنین نقشی ندارد.",
   "audit.log_not_found": "چنین ردی در گزارش ممیزی وجود ندارد.",
   "privacy.requests_instance_only":

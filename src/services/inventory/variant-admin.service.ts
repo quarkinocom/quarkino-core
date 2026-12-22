@@ -255,6 +255,19 @@ export async function createVariantWithin(
         });
         return { unit, promoted: true };
       }
+      // Lost to another first variant (F-479): its option set is now the product's.
+      // Read again, and hold this one to it, or the product ends with a Size variant
+      // and a Colour variant that no later one can satisfy.
+      const winners = await liveVariants(tx, entry.translationGroupId, scope);
+      if (winners.length > 0) {
+        const again = variantOptionValues(
+          body.optionValues,
+          await axesOfType(entry.contentTypeId),
+          winners[0]?.optionValues as Record<string, unknown> | undefined,
+        );
+        identity.optionValues = again as Prisma.InputJsonObject;
+        identity.optionSignature = optionSignature(again);
+      }
     }
   }
   const last = await tx.productUnit.aggregate({
@@ -341,8 +354,12 @@ function parseDay(value: string | null, field: string): Date | null {
   return date;
 }
 
-async function unitForWrite(unitId: string, access: AdminAccess) {
-  const unit = await prisma.productUnit.findFirst({
+async function unitForWrite(
+  unitId: string,
+  access: AdminAccess,
+  client: Prisma.TransactionClient | typeof prisma = prisma,
+) {
+  const unit = await client.productUnit.findFirst({
     where: { id: unitId, ...whereForOrg(access.orgScope, access.organizationId) },
     select: { ...UNIT_VIEW, organizationId: true, translationGroupId: true },
   });
@@ -362,63 +379,71 @@ export async function updateUnit(
   access: AdminAccess,
   actorId: string,
 ): Promise<{ unit: UnitView }> {
-  const current = await unitForWrite(unitId, access);
+  let data: Prisma.ProductUnitUpdateInput = {};
+  const { current, unit } = await prisma.$transaction(async (tx) => {
+    // The unit's row is held from the check to the write (F-480): a cart or an
+    // order line that names it, and a retire, take a lock on the same row, so
+    // each is either seen below or waits for this to finish.
+    await tx.$queryRaw`SELECT id FROM product_units WHERE id = ${unitId} FOR UPDATE`;
+    const current = await unitForWrite(unitId, access, tx);
 
-  let identity: { optionValues: Prisma.InputJsonObject; optionSignature: string } | undefined;
-  if (body.optionValues !== undefined) {
-    if (current.isImplicit) {
-      throw new ValidationError({ optionValues: "inventory.unit_not_a_variant" });
+    let identity: { optionValues: Prisma.InputJsonObject; optionSignature: string } | undefined;
+    if (body.optionValues !== undefined) {
+      if (current.isImplicit) {
+        throw new ValidationError({ optionValues: "inventory.unit_not_a_variant" });
+      }
+      const [cartLines, orderLines] = await Promise.all([
+        tx.cartLine.count({ where: { productUnitId: unitId } }),
+        tx.orderLine.count({ where: { productUnitId: unitId } }),
+      ]);
+      if (cartLines + orderLines > 0) {
+        throw new ConflictError({ messageKey: "inventory.variant_in_use" });
+      }
+      const entry = await tx.entry.findFirst({
+        where: {
+          translationGroupId: current.translationGroupId,
+          ...whereForOrg(access.orgScope, access.organizationId),
+        },
+        select: { contentTypeId: true },
+      });
+      const others = await liveVariants(
+        tx,
+        current.translationGroupId,
+        whereForOrg(access.orgScope, access.organizationId),
+        unitId,
+      );
+      const optionValues = variantOptionValues(
+        body.optionValues,
+        entry ? await axesOfType(entry.contentTypeId) : [],
+        others[0]?.optionValues as Record<string, unknown> | undefined,
+      );
+      identity = {
+        optionValues: optionValues as Prisma.InputJsonObject,
+        optionSignature: optionSignature(optionValues),
+      };
     }
-    const [cartLines, orderLines] = await Promise.all([
-      prisma.cartLine.count({ where: { productUnitId: unitId } }),
-      prisma.orderLine.count({ where: { productUnitId: unitId } }),
-    ]);
-    if (cartLines + orderLines > 0) {
-      throw new ConflictError({ messageKey: "inventory.variant_in_use" });
+
+    const saleFrom =
+      body.saleFrom !== undefined ? parseDay(body.saleFrom, "saleFrom") : current.saleFrom;
+    const saleTo = body.saleTo !== undefined ? parseDay(body.saleTo, "saleTo") : current.saleTo;
+    if (saleFrom && saleTo && saleTo.getTime() < saleFrom.getTime()) {
+      throw new ValidationError({ saleTo: "inventory.sale_window_inverted" });
     }
-    const entry = await prisma.entry.findFirst({
-      where: {
-        translationGroupId: current.translationGroupId,
-        ...whereForOrg(access.orgScope, access.organizationId),
-      },
-      select: { contentTypeId: true },
-    });
-    const others = await liveVariants(
-      prisma,
-      current.translationGroupId,
-      whereForOrg(access.orgScope, access.organizationId),
-      unitId,
-    );
-    const optionValues = variantOptionValues(
-      body.optionValues,
-      entry ? await axesOfType(entry.contentTypeId) : [],
-      others[0]?.optionValues as Record<string, unknown> | undefined,
-    );
-    identity = {
-      optionValues: optionValues as Prisma.InputJsonObject,
-      optionSignature: optionSignature(optionValues),
+
+    data = {
+      ...identity,
+      ...(body.code !== undefined ? { code: codeOf(body.code) } : {}),
+      ...(body.position !== undefined ? { position: body.position } : {}),
+      ...(body.tracksQuantity !== undefined ? { tracksQuantity: body.tracksQuantity } : {}),
+      ...(body.saleFrom !== undefined ? { saleFrom } : {}),
+      ...(body.saleTo !== undefined ? { saleTo } : {}),
+      ...dimensionsOf(body),
     };
-  }
-
-  const saleFrom =
-    body.saleFrom !== undefined ? parseDay(body.saleFrom, "saleFrom") : current.saleFrom;
-  const saleTo = body.saleTo !== undefined ? parseDay(body.saleTo, "saleTo") : current.saleTo;
-  if (saleFrom && saleTo && saleTo.getTime() < saleFrom.getTime()) {
-    throw new ValidationError({ saleTo: "inventory.sale_window_inverted" });
-  }
-
-  const data = {
-    ...identity,
-    ...(body.code !== undefined ? { code: codeOf(body.code) } : {}),
-    ...(body.position !== undefined ? { position: body.position } : {}),
-    ...(body.tracksQuantity !== undefined ? { tracksQuantity: body.tracksQuantity } : {}),
-    ...(body.saleFrom !== undefined ? { saleFrom } : {}),
-    ...(body.saleTo !== undefined ? { saleTo } : {}),
-    ...dimensionsOf(body),
-  };
-  const unit = await prisma.productUnit
-    .update({ where: { id: unitId }, data, select: UNIT_VIEW })
-    .catch(identityRefusal);
+    const unit = await tx.productUnit
+      .update({ where: { id: unitId }, data, select: UNIT_VIEW })
+      .catch(identityRefusal);
+    return { current, unit };
+  });
 
   const before = toUnitView(current);
   const after = toUnitView(unit);

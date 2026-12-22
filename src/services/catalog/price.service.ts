@@ -1,5 +1,6 @@
 import { isFeatureEnabled } from "../features/feature-flags.service.js";
 import { findLatestExchangeRate } from "../../repositories/currency/currency.repository.js";
+import { findApplicablePriceLists } from "../../repositories/commerce/customer-group.repository.js";
 import { findEntryPricesForEntries } from "../../repositories/catalog/entry-price.repository.js";
 import {
   findActiveCampaigns,
@@ -9,7 +10,6 @@ import { getCurrency, getDefaultCurrency } from "../currency/currency.service.js
 import { resolveSaleRules } from "../commerce/sale-rules/resolve.js";
 import {
   resolveCustomerGroup,
-  resolvePriceListId,
   type ResolvedCustomerGroup,
 } from "../commerce/customer-group.service.js";
 import {
@@ -83,8 +83,13 @@ export async function buildPriceContext(input: PriceContextInput = {}): Promise<
   // Who the buyer is decides which price list applies — and, through the
   // group, how prices are displayed and whether tax is charged at all.
   const group = input.group ?? (await resolveCustomerGroup(input.userId));
-  const priceListId =
-    input.priceListId ?? (await resolvePriceListId(group, currency.code, at)) ?? undefined;
+  // Every list that applies, best first (F-470): the one a caller names, or all
+  // the buyer's. The first prices an entry where it can, and the ones beneath
+  // it price what the first does not.
+  const priceListIds: string[] = input.priceListId
+    ? [input.priceListId]
+    : (await findApplicablePriceLists(group.id, currency.code, at)).map((list) => list.id);
+  const priceListId = priceListIds[0];
 
   // Campaigns in force right now, read ONCE — resolution itself is pure, so a
   // page of cards costs this single query however many entries it has (AC9).
@@ -105,7 +110,7 @@ export async function buildPriceContext(input: PriceContextInput = {}): Promise<
     currency,
     baseCurrency,
     rate,
-    ...(priceListId ? { priceListId } : {}),
+    ...(priceListId ? { priceListId, priceListIds } : {}),
     group,
     campaigns,
     at,
@@ -201,7 +206,7 @@ export async function resolvePricesFor(
   const rows = await findEntryPricesForEntries(
     entries.map((entry) => entry.id),
     codes,
-    ctx.priceListId ?? null,
+    ctx.priceListIds ?? ctx.priceListId ?? null,
   );
   const byEntry = groupAuthoredByEntry(rows);
 

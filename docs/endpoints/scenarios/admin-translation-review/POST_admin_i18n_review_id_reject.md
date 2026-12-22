@@ -38,6 +38,13 @@ scenario built on that assumption would assert a 400 that never comes.
 | S3  | a successful rejection          | an audit row naming the reviewer, the field count and the locale  | round-trip         |
 | S4  | an entry with no machine fields | 400, not a silent no-op                                           | validation         |
 | S5  | a bare admin; no session        | 403; 401                                                          | forbidden · unauth |
+| S6  | a rejection with a `reason`     | 200; the queue row and the sheet show `rejectedAt` and the reason | round-trip         |
+| S7  | a later machine write           | the rejection is cleared: what was refused is not what stands     | round-trip         |
+
+A rejection is recorded (F-336): `rejectedAt`, who, and an optional `reason` of up to 500 characters
+sit on the machine marks the queue is derived from, so the queue and the sheet show it. The marks stay,
+so the draft stays unpublishable, and a fresh machine write of the field replaces the text and clears
+the rejection.
 
 Rows S4 and S5 are proved by the blocks this file already carried from M61 T61.7, and the `discarded`
 verdict on the paying call is proved by `test/integration/translation-review.test.ts` — referenced

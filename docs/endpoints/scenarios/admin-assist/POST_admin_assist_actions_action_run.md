@@ -9,12 +9,12 @@ dependsOn:
 settings:
   - automation_actor_calls_per_hour
 i18n: per-locale
-notes: "The egress endpoint: what leaves the instance to a vendor. Asserted on the payload the vendor received, never on the 200. 🔴 #1001 — a media operator cannot reach it at all."
+notes: "The egress endpoint: what leaves the instance to a vendor. Asserted on the payload the vendor received, never on the 200. The per-action capability is the only gate, so a media operator reaches the two media actions."
 ---
 
 # POST /admin/assist/actions/{action}/run — scenarios
 
-- **Auth:** admin · **Permission:** `content.*.edit` **plus the action's own** · **Feature:** `content_automation`
+- **Auth:** admin · **Permission:** the action's own capability, and only that · **Feature:** `content_automation`
 - **Depends on:** `GET /admin/assist/actions`, `GET /admin/entries/{id}`
 - **Settings:** `automation_actor_calls_per_hour`
 - **Test:** `test/endpoint/admin/assist-actions.test.ts`
@@ -70,16 +70,17 @@ is the half that matters and the half a status-code assertion alone would miss.
 `content_automation` off is a **400** and a refusal row on the ledger; past the per-actor allowance is
 a **429** and a refusal row. A refusal is as much a fact about the month as a spend.
 
-## 🔴 #1001 — the blanket gate in front of the per-action one
+## The per-action capability is the only gate
 
-The route's `onRequest` is `content.*.edit` for everybody. `propose_alt_text` and `describe_image`
-declare `media:manage`. An operator holding only that is refused by the hook with _"access to this
-area"_, never reaching the per-action check that was written to admit them. The per-action gate is
-real, and it can only subtract.
+The route has no blanket `onRequest` permission (#1001 removed `content.*.edit`). Each action
+declares its own capability, and the handler resolves the action, 404s an unknown key and then
+refuses a capability the action declares: `content:manage` for the four editorial actions,
+`media:manage` for `propose_alt_text` and `describe_image`. An operator holding only `media:manage`
+reaches the media actions, and a `content:manage` operator running one of them gets the per-action
+403, which is the behaviour the bundle's AC 9 describes.
 
-The two 403s are different and the scenarios assert them separately: a `content:manage` operator
-running `propose_alt_text` gets the per-action refusal, which is the behaviour the bundle's AC 9
-describes, and a `media:manage` operator gets the area refusal, which is not.
+A model provider that fails is an answer, not a crash: **502 `BAD_GATEWAY`**, key
+`automation.provider_failed`, with `details.errorClass` and never the vendor's own words.
 
 ## Scenarios
 

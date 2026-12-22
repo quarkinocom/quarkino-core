@@ -11,6 +11,8 @@ import { whereForOrg } from "../authz/scope.js";
 import { whereFor, type Viewer } from "../authz/visibility.js";
 import { logger } from "../../lib/logger.js";
 import { BadRequestError, NotFoundError } from "../../utils/app-error.js";
+import { claimed } from "../../database/record-version.js";
+import { refusingStale, versionRead } from "../../utils/stale-write.js";
 
 /**
  * Human review of machine translations (M61 T61.7, #453).
@@ -64,6 +66,9 @@ export async function reviewQueue(query: {
     machineFields: number;
     providerKeys: string[];
     updatedAt: string;
+    /** F-336: when a reviewer refused this draft, and why; null while nobody has. */
+    rejectedAt: string | null;
+    rejectionReason: string | null;
   }[];
   total: number;
   page: number;
@@ -88,7 +93,7 @@ export async function reviewQueue(query: {
         updatedAt: true,
         fieldOrigins: {
           where: { origin: "MACHINE" },
-          select: { providerKey: true },
+          select: { providerKey: true, rejectedAt: true, rejectionReason: true },
         },
       },
       orderBy: { updatedAt: "asc" },
@@ -105,11 +110,37 @@ export async function reviewQueue(query: {
       machineFields: row.fieldOrigins.length,
       providerKeys: [...new Set(row.fieldOrigins.map((o) => o.providerKey))].sort(),
       updatedAt: row.updatedAt.toISOString(),
+      ...rejectionOf(row.fieldOrigins),
     })),
     total,
     page,
     pageSize,
   };
+}
+
+/** The latest refusal among an entry's machine marks, or none (F-336). */
+function rejectionOf(
+  marks: readonly { rejectedAt: Date | null; rejectionReason: string | null }[],
+): { rejectedAt: string | null; rejectionReason: string | null } {
+  let latest: { rejectedAt: Date; rejectionReason: string | null } | null = null;
+  for (const mark of marks) {
+    if (mark.rejectedAt && (!latest || mark.rejectedAt > latest.rejectedAt)) {
+      latest = { rejectedAt: mark.rejectedAt, rejectionReason: mark.rejectionReason };
+    }
+  }
+  return {
+    rejectedAt: latest ? latest.rejectedAt.toISOString() : null,
+    rejectionReason: latest?.rejectionReason ?? null,
+  };
+}
+
+async function rejectionOfEntry(entryId: string) {
+  return rejectionOf(
+    await prisma.entryFieldOrigin.findMany({
+      where: { entryId, origin: "MACHINE", rejectedAt: { not: null } },
+      select: { rejectedAt: true, rejectionReason: true },
+    }),
+  );
 }
 
 /** The entry, proven to be in this organisation, or 404. */
@@ -157,6 +188,10 @@ export async function reviewDetail(
   locale: string;
   title: string;
   status: string;
+  /** The draft as read: send it back with the approval (F-335). */
+  version: string;
+  rejectedAt: string | null;
+  rejectionReason: string | null;
   fields: {
     fieldPath: string;
     sourceLocale: string;
@@ -169,8 +204,18 @@ export async function reviewDetail(
 }> {
   const entry = await reviewableEntry(entryId, access);
   const rows = await machineFieldsOf(entryId);
+  const version = entry.updatedAt.toISOString();
+  const rejection = await rejectionOfEntry(entryId);
   if (rows.length === 0) {
-    return { entryId, locale: entry.locale, title: entry.title, status: entry.status, fields: [] };
+    return {
+      entryId,
+      locale: entry.locale,
+      title: entry.title,
+      status: entry.status,
+      version,
+      ...rejection,
+      fields: [],
+    };
   }
   const { texts: sourceTexts } = await sourceTextsFor(entry, rows[0]!.sourceLocale);
   const type = await findContentTypeById(entry.contentTypeId);
@@ -188,6 +233,8 @@ export async function reviewDetail(
     locale: entry.locale,
     title: entry.title,
     status: entry.status,
+    version,
+    ...rejection,
     fields: rows.map((row) => {
       const sourceText = sourceTexts.get(row.fieldPath) ?? null;
       return {
@@ -211,11 +258,30 @@ export async function approveTranslation(
   entryId: string,
   reviewerId: string,
   access: ReviewAccess,
+  /** The `version` the sheet was read at (F-335). Without it the last approval wins. */
+  version?: string,
 ): Promise<{ approved: number; learned: number }> {
   const entry = await reviewableEntry(entryId, access);
   const rows = await machineFieldsOf(entryId);
   if (rows.length === 0) {
     throw new BadRequestError({ messageKey: "translation_review.nothing_to_review" });
+  }
+
+  // 🔴 F-335. Approving releases the draft to publication on the strength of
+  // what the reviewer SAW. A job that rewrote the draft after the sheet was
+  // read made that approval unseen text, so the version read is held to the
+  // draft's now, and the claim is one conditional statement: of two approvals
+  // of one version the row lock lets one through.
+  const expected = versionRead(version);
+  if (expected) {
+    await refusingStale(
+      claimed(
+        prisma.entry.updateMany({
+          where: { id: entryId, updatedAt: expected },
+          data: { updatedAt: new Date() },
+        }),
+      ),
+    );
   }
 
   const type = await findContentTypeById(entry.contentTypeId);
@@ -313,12 +379,25 @@ export async function rejectTranslation(
   entryId: string,
   reviewerId: string,
   access: ReviewAccess,
+  /** Why, in the reviewer's words; optional (F-336). */
+  reason?: string,
 ): Promise<{ rejected: number }> {
   const entry = await reviewableEntry(entryId, access);
   const rows = await machineFieldsOf(entryId);
   if (rows.length === 0) {
     throw new BadRequestError({ messageKey: "translation_review.nothing_to_review" });
   }
+  // F-336: the refusal is state on the marks the queue is derived from. They
+  // stay (the draft stays unpublishable); a fresh machine write clears it.
+  const trimmed = reason?.trim();
+  await prisma.entryFieldOrigin.updateMany({
+    where: { entryId, origin: "MACHINE" },
+    data: {
+      rejectedAt: new Date(),
+      rejectedById: reviewerId,
+      rejectionReason: trimmed ? trimmed : null,
+    },
+  });
   for (const usageId of new Set(rows.map((row) => row.usageId).filter(Boolean) as string[])) {
     try {
       await recordAnswerVerdict({
@@ -335,7 +414,11 @@ export async function rejectTranslation(
     action: AuditAction.TranslationReviewRejected,
     targetType: "entry",
     targetId: entryId,
-    metadata: { fields: rows.length, locale: entry.locale },
+    metadata: {
+      fields: rows.length,
+      locale: entry.locale,
+      ...(trimmed ? { reason: trimmed } : {}),
+    },
   });
   return { rejected: rows.length };
 }

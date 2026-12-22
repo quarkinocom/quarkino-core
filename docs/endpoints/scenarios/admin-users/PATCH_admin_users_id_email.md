@@ -7,7 +7,7 @@ dependsOn:
   - GET /admin/users/{id}
 settings: []
 i18n: n/a
-notes: "🔴 No pending state: the new address is the account's at once, is usable for login unverified, and the previous owner is never told (#816)."
+notes: "🔴 No pending state: the new address is the account's at once and is usable for login unverified. The previous owner IS told, after the write has succeeded, and the audit row names both addresses (#816, F-282)."
 perf:
   notBenchable: "declared metered in `rate-limit-tiers.ts` — 30 an hour, because it sends a verification message on an operator's behalf. A load test measures the limiter (the harness saw 429 on every request), and every non-no-op request changes an account's identity"
 ---
@@ -52,19 +52,22 @@ POST  /auth/otp/verify         { … }                                    → 20
 
 `isNewUser: false` and the matching id are what make it a takeover rather than a registration.
 
-**The previous owner is told nothing.** The complete notification set is one message,
-`account.email_verify`, to the **new** address. Asserted over the whole set rather than by looking for
-one absent event, because a check for a single named message would pass if some other message went
-there instead.
+**The previous owner is told, and the act is on the record (#816, F-282).** The complete notification
+set of a change with `markVerified` unset is two messages: `account.email_changed_by_support` to the
+**old** address, and `account.email_verify` to the **new** one. Both are asserted over the whole set
+rather than by looking for one named event, because a check for a single message would pass if some
+other message went there instead.
 
-Compare `DELETE /admin/users/{id}/sessions/{sessionId}`, which notifies the customer for a far smaller
-act on the stated grounds that being signed out by somebody else looks exactly like a compromise from
-the inside. Moving their entire account notifies nobody.
+The notice to the old address goes **after** the write has succeeded and after its audit row. The old
+address is captured before the write (`user` is the row as it was), so nothing is lost by waiting, and a
+request that loses the race for the new address, answering 409 and changing nothing, announces nothing.
+This is the same discipline `DELETE /admin/users/{id}/sessions/{sessionId}` keeps for a far smaller act:
+being signed out by somebody else looks exactly like a compromise from the inside, and moving the whole
+account would look like worse.
 
-**And the audit does not say where it went.** The row is `user.email_change` with
-`metadata: { markVerified }` — neither address. The destination is the one fact an investigation
-needs, and the only place it can be read afterwards is the current row, which the same actor can
-change again.
+**The audit names where it went.** The row is `user.email_change` with
+`metadata: { from, to, markVerified }`: both addresses, which is what an investigation needs, because the
+current row can be changed again by the same actor.
 
 ## The control that does exist, and why it is down
 
@@ -103,8 +106,9 @@ harness saw 429 on every request. S8 asserts the ceiling from the header rather 
 | S2    | `markVerified: true`                                                     | `emailVerifiedAt` is set and no verification mail is sent                                                                     | happy                 |
 | S3    | 🔴 an ordinary change                                                    | the column is replaced at once; `pendingEmail` stays null (#816)                                                              | round-trip            |
 | S4    | 🔴 OTP request + verify against the new address                          | 200, the **same** user id, `isNewUser: false`, their own first name (#816)                                                    | round-trip            |
-| S5    | 🔴 the whole notification set                                            | exactly one message, to the **new** address; nothing to the old one (#816)                                                    | round-trip            |
-| S6    | 🔴 the audit row                                                         | names the actor and the target, and **neither address** (#816)                                                                | round-trip            |
+| S5    | 🔴 the whole notification set                                            | `account.email_changed_by_support` to the **old** address, then `account.email_verify` to the new one (#816)                  | round-trip            |
+| S5b   | 🔴 F-282: the address is taken by somebody else in the same moment       | 409, and **no** notice goes to the old address                                                                                | conflict              |
+| S6    | 🔴 the audit row                                                         | names the actor and the target, and **both addresses** (`from`, `to`) (#816)                                                  | round-trip            |
 | S7    | an address somebody else holds, then one that is not an address          | 409 then 400 naming `email`; the other person keeps their address                                                             | conflict + validation |
 | S8    | 🔴 the ceiling the route applies                                         | `x-ratelimit-limit: 30` — the metered tier, not the deployment default                                                        | ratelimit             |
 | S9    | an unknown account, a weak admin, then no session                        | 404, 403, 401, and the address is unchanged                                                                                   | unauth + forbidden    |

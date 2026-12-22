@@ -6,7 +6,7 @@ test: test/endpoint/admin/inventory-vocabulary.test.ts
 dependsOn: []
 settings: []
 i18n: n/a
-notes: "🔴 Does not narrow by the acting organisation, so a tenant is shown another tenant's piece and what it cost (#1032)."
+notes: "Narrows to the acting organisation's reach (#1032, F-073); several organisations holding the serial resolve to the acting one, or 409. The cost is answered only with `inventory_cost.view`."
 ---
 
 # GET /admin/inventory/items/{serial} — scenarios
@@ -22,24 +22,14 @@ publishing what a shop paid for a handbag. S6 asserts the separation the way it 
 outside — the same serial through both endpoints, and the operator's answer carrying `acquisitionCostMinor`
 and the order lines while the public one carries neither whatever the disclosure settings say.
 
-## 🔴 It ignores the acting organisation
+## It narrows to the acting organisation (#1032, F-073, F-632)
 
 **#1032.** `InventoryItem` is declared `scoped()` and its key is `@@unique([organizationId, serial])`, so
-two organisations may hold the same serial **by design**. This lookup is `findFirst({ where: { serial } })`
-with no organisation in it.
-
-Reproduced with two tenants each holding `SN-SHARED` at costs of 1000 and 999999: an operator acting in
-the second organisation, holding the inventory capability in that organisation, gets the FIRST
-organisation's piece — cost and all. Two failures in one:
-
-- it discloses another tenant's acquisition cost, the field this feature goes to some length to keep off
-  the public endpoint whatever an operator configures;
-- and it answers the wrong question silently — the operator asked about their serial and was shown
-  somebody else's piece, with a different state, a different cost and different order lines, and nothing
-  in the body says which organisation it belongs to.
-
-The public endpoint right beside it narrows to root and its comment explains exactly this hazard. S7
-asserts the current behaviour, named after the issue.
+two organisations may hold the same serial **by design**. The lookup used to carry no organisation: with two
+tenants each holding `SN-SHARED`, an operator acting in the second was shown the FIRST organisation's piece,
+cost and all. It now filters by the acting operator's reach (`whereForOrg`). When the reach covers several
+organisations and several hold the serial, the acting organisation's own piece is answered, and without one
+the answer is 409 `inventory.serial_in_several_organizations` rather than somebody's at random. S7 holds it.
 
 ## Not applicable
 
@@ -54,7 +44,7 @@ asserts the current behaviour, named after the issue.
 | S4  | an empty serial, and one of 129 characters                                      | 400 `REQUEST_VALIDATION` naming `serial`                                               | validation         |
 | S5  | verification switched OFF at the public endpoint                                | 200 here regardless — the operator lookup does not consult the disclosure settings     | happy              |
 | S6  | the same serial through this endpoint and through `/inventory/verify`           | the cost and the order lines here, neither there, whatever the settings say            | security           |
-| S7  | two organisations holding the same serial, read from the second                 | 200 with the FIRST organisation's piece and its acquisition cost (#1032)               | ownership          |
+| S7  | two organisations holding the same serial, read from the second                 | 200 with the SECOND organisation's own piece; never the first's cost (#1032, F-073)    | ownership          |
 | S8  | an admin holding none of the four capabilities, then a customer, then no cookie | 403 `FORBIDDEN`, 403, then 401 `UNAUTHORIZED`                                          | forbidden · unauth |
 | S9  | the body read as raw text                                                       | no `passwordHash`, no buyer email, no full address of anybody                          | pii                |
 

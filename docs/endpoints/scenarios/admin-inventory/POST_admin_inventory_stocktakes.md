@@ -32,3 +32,5 @@ Opens a count (M67 T67.4) and writes down what the system believes is on the she
 ## One open count per unit (#8: F-094)
 
 A unit already on an open count is refused a second one: 409 `inventory.stocktake_unit_already_counted`, and nothing is written. Two open counts on one unit would each reconcile against the same movements. Tested in `test/integration/stocktake.test.ts`.
+
+**Round 2 of #8.** Ids that cannot be counted (unknown, retired, not tracked by quantity) are refused `422` `inventory.stocktake_units_not_countable`, listed in `details.productUnitIds`, and nothing is opened (F-476).

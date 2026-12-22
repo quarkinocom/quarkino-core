@@ -562,7 +562,13 @@ describe("POST /admin/assist/actions/{action}/accept — an ordinary write, mark
 
   it("refuses a malformed body at the wire", async () => {
     expectValidationError(await accept("draft_description", { entryId }), "value");
-    expectValidationError(await accept("draft_description", { entryId, value: "" }), "value");
+    // F-314: empty is refused per action now (only alt text may be empty), so
+    // the refusal is the service's 422 naming the field, not the wire's.
+    const empty = await accept("draft_description", { entryId, value: "" });
+    expect(empty.statusCode).toBe(422);
+    expect(empty.json()).toMatchObject({
+      error: { details: { fieldKeys: { value: "assist.value_required" } } },
+    });
     expectValidationError(
       await accept("draft_description", { entryId, value: "x", nope: 1 }),
       "nope",
@@ -633,5 +639,127 @@ describe("POST /admin/assist/actions/{action}/accept — an ordinary write, mark
 
   it("leaks no credential material", async () => {
     expectNoPii((await accept("draft_description", { entryId, value: "A coat." })).json());
+  });
+});
+
+describe("POST /admin/assist/actions/{action}/run — F-313: a provider's failure is an answer", () => {
+  it("🔴 F-313: a failing provider answers 502 with a registered key and the class in details", async () => {
+    const { ProviderError } = await import("../../../src/services/automation/providers/types.js");
+    providers.removeTestGenerationProvider("fake");
+    providers.addTestGenerationProvider({
+      key: "fake",
+      label: "Fake",
+      credentialFields: [],
+      generate: () =>
+        Promise.reject(new ProviderError("invalid_request", "vendor said: sk-SECRET refused")),
+    });
+    const res = await run("draft_description");
+    const envelope = expectError(res, 502, "BAD_GATEWAY");
+    expect(envelope.key).toBe("automation.provider_failed");
+    expect((envelope.details as { errorClass: string }).errorClass).toBe("invalid_request");
+    expect(JSON.stringify(res.json())).not.toContain("SECRET");
+  });
+});
+
+describe("POST /admin/assist/actions/{action}/accept — F-314: decorative is an empty answer", () => {
+  it("🔴 F-314: an empty alt text is accepted and written; any other action still needs text", async () => {
+    const typed = await prisma.entry.findUniqueOrThrow({ where: { id: entryId } });
+    const typeId = typed.contentTypeId;
+    const alt = await createContentField({ key: "alt", label: "Alt", type: "TEXT" });
+    await attachField(typeId, {
+      fieldId: alt.id,
+      sortOrder: 9,
+      required: false,
+      labelOverride: null,
+      group: null,
+    });
+    const media = await asAdminWithCapability(app, ["media:manage"]);
+    const ok = await accept(
+      "describe_image",
+      { entryId: typed.id, value: "", suggestion: "" },
+      { cookie: media.cookie },
+    );
+    expect(ok.statusCode, ok.body).toBe(200);
+    const row = await prisma.entry.findUniqueOrThrow({ where: { id: typed.id } });
+    // The field validator reads an empty text as "no value", so the field is
+    // written empty rather than left holding the earlier text.
+    expect((row.data as Record<string, unknown>).alt ?? null).toBeNull();
+    expect(Object.keys(row.data as object)).toContain("alt");
+
+    const refused = await accept("draft_description", { entryId, value: "" });
+    expect(refused.statusCode).toBe(422);
+    expect(refused.json()).toMatchObject({
+      error: { details: { fields: { value: expect.any(String) } } },
+    });
+  });
+});
+
+describe("F-337: a person's edit of the search strings or the terms clears their machine marks", () => {
+  const marks = async () =>
+    (await prisma.entryFieldOrigin.findMany({ where: { entryId } })).map((m) => m.fieldPath).sort();
+
+  it("🔴 F-337: editing seo clears the `seo` mark, and an edit that changes nothing leaves it", async () => {
+    const su = await asAdmin(app);
+    expect(
+      (
+        await accept(
+          "propose_seo",
+          { entryId, value: "A wool coat\nA lined wool coat." },
+          { cookie: su.cookie },
+        )
+      ).statusCode,
+    ).toBe(200);
+    expect(await marks()).toEqual(["seo"]);
+
+    const stored = (await prisma.entry.findUniqueOrThrow({ where: { id: entryId } })).seo;
+    const same = await app.inject({
+      method: "PATCH",
+      url: `/admin/entries/${entryId}`,
+      headers: { cookie: su.cookie },
+      payload: { seo: stored },
+    });
+    expect(same.statusCode, same.body).toBe(200);
+    expect(await marks()).toEqual(["seo"]);
+
+    const edited = await app.inject({
+      method: "PATCH",
+      url: `/admin/entries/${entryId}`,
+      headers: { cookie: su.cookie },
+      payload: { seo: { metaTitle: "My own title" } },
+    });
+    expect(edited.statusCode, edited.body).toBe(200);
+    expect(await marks()).toEqual([]);
+  });
+
+  it("🔴 F-337: changing the terms clears the `terms` mark", async () => {
+    const su = await asAdmin(app);
+    const taxonomy = await prisma.taxonomy.create({
+      data: {
+        key: `style-${Math.random().toString(36).slice(2)}`,
+        name: "Style",
+        contentTypeKeys: [],
+      },
+    });
+    const term = await prisma.term.create({
+      data: { taxonomyId: taxonomy.id, slug: "outerwear", name: "Outerwear" },
+    });
+    expect(
+      (await accept("suggest_terms", { entryId, value: "Outerwear" }, { cookie: su.cookie }))
+        .statusCode,
+    ).toBe(200);
+    expect(await marks()).toEqual(["terms"]);
+
+    const put = (termIds: string[]) =>
+      app.inject({
+        method: "PUT",
+        url: `/admin/entries/${entryId}/terms`,
+        headers: { cookie: su.cookie },
+        payload: { termIds },
+      });
+    // The same assignment is not an edit.
+    expect((await put([term.id])).statusCode).toBe(200);
+    expect(await marks()).toEqual(["terms"]);
+    expect((await put([])).statusCode).toBe(200);
+    expect(await marks()).toEqual([]);
   });
 });

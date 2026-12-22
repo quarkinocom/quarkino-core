@@ -420,7 +420,12 @@ export async function collectDataExport(
   });
   // A token belonging to somebody else answers exactly as an unknown one does:
   // the link is not an oracle for whose export exists.
-  if (!request || request.userId !== userId || !request.objectKey) {
+  if (!request || request.userId !== userId) {
+    throw new NotFoundError({ messageKey: "account.export_not_found" });
+  }
+  // A spent link stays spent after the sweep has removed the file (F-288), so
+  // this is asked before the object is.
+  if (!request.objectKey && !request.collectedAt) {
     throw new NotFoundError({ messageKey: "account.export_not_found" });
   }
 
@@ -437,6 +442,8 @@ export async function collectDataExport(
   if (request.status !== "READY" || (request.expiresAt && isExpired(request.expiresAt))) {
     throw new GoneError({ messageKey: "account.export_expired" });
   }
+  const objectKey = request.objectKey;
+  if (!objectKey) throw new NotFoundError({ messageKey: "account.export_not_found" });
 
   // Spent BEFORE the bytes go out. A stream that fails mid-flight is a link the
   // person asks us to reissue; a link left spendable is one somebody else can
@@ -467,7 +474,7 @@ export async function collectDataExport(
     throw new GoneError({ messageKey: "account.export_already_collected" });
   }
 
-  const object = await (storage ?? getMediaStorage()).getObject(request.objectKey);
+  const object = await (storage ?? getMediaStorage()).getObject(objectKey);
   await recordAudit({
     actorId: userId,
     action: AuditAction.DataExportCollected,
@@ -501,7 +508,7 @@ export async function sweepExpiredExports(
 ): Promise<{ swept: number }> {
   const due = await prisma.dataExportRequest.findMany({
     where: { status: "READY", expiresAt: { lte: new Date() } },
-    select: { id: true, objectKey: true },
+    select: { id: true, objectKey: true, collectedAt: true },
   });
   if (due.length === 0) return { swept: 0 };
 
@@ -518,12 +525,17 @@ export async function sweepExpiredExports(
     }
     await prisma.dataExportRequest.update({
       where: { id: row.id },
-      data: {
-        status: "EXPIRED",
-        objectKey: null,
-        tokenHash: null,
-        error: "The export was not collected before it expired.",
-      },
+      // A copy that WAS collected is not told as one nobody collected, and it
+      // keeps its token (F-288): the link is spent, and the second click is a 410
+      // "already collected" rather than a 404 as if it never existed.
+      data: row.collectedAt
+        ? { status: "EXPIRED", objectKey: null }
+        : {
+            status: "EXPIRED",
+            objectKey: null,
+            tokenHash: null,
+            error: "The export was not collected before it expired.",
+          },
     });
     swept += 1;
   }

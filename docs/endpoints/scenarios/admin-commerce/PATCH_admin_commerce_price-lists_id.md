@@ -41,3 +41,5 @@ would satisfy the status alone.
 | 2   | 400 🔴 | a body naming `currencyCode` | 400 naming it, and the row's currency unchanged |
 | 3   | 404    | an id that does not exist    | 404                                             |
 | 4   | 401    | no cookie                    | 401                                             |
+
+**Round 2 of #8.** An edit naming a group that does not exist is a `404` `customer_group.not_found`, and a new start or end is checked against the stored other end, `422` `price_list.window_inverted` (F-469). The audit row has target type `price_list` (F-631).

@@ -153,7 +153,9 @@ describe("PATCH /admin/inventory/units/{id}/thresholds", () => {
       after: { lowStockThreshold: 3, stopSellThreshold: 1 },
     });
 
-    // What it is for: with the alert on, one piece is at or below three.
+    // What it is for: with the alert on, a counted unit holding one piece is at or
+    // below three. A unit nobody counts is never reported low (F-472).
+    await prisma.productUnit.update({ where: { id: unitId }, data: { tracksQuantity: true } });
     await prisma.setting.upsert({
       where: { key: STOCK_LOW_ALERT_KEY },
       update: { value: true },

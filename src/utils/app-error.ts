@@ -13,6 +13,8 @@ export interface AppErrorInit {
   messageKey?: string;
   /** Interpolation values for the resolved message (`{param}` placeholders). */
   params?: Record<string, string | number>;
+  /** Structured extras for the client, serialised under `error.details` (only where a class passes them on). */
+  details?: Record<string, unknown>;
 }
 
 /** What each field's own message interpolates, by field name. */
@@ -214,6 +216,17 @@ export class ServiceUnavailableError extends AppError {
 }
 
 /**
+ * An upstream service this request depended on failed (502) — a model
+ * provider. The caller sent nothing wrong, and the instance itself is up.
+ */
+export class BadGatewayError extends AppError {
+  constructor(details?: Record<string, unknown>, init?: string | AppErrorInit) {
+    const o = toInit(init, "An upstream service failed.");
+    super(502, ERROR_CODES.BAD_GATEWAY, o.message!, details, o.messageKey, o.params);
+  }
+}
+
+/**
  * The INSTANCE refers to something this build does not have, and nobody at the
  * request can do anything about it (#1098): an effect key stored on a workflow
  * transition that no module registers.
@@ -272,11 +285,11 @@ export class UpgradeRequiredError extends AppError {
   }
 }
 
-/** A one-time resource (e.g. a single-use download link) that has been consumed. */
+/** A one-time resource (e.g. a single-use download link) that has been consumed, or a record that was absorbed into another. */
 export class GoneError extends AppError {
   constructor(init?: string | AppErrorInit) {
     const o = toInit(init, "This link is no longer available.");
-    super(410, ERROR_CODES.GONE, o.message!, undefined, o.messageKey, o.params);
+    super(410, ERROR_CODES.GONE, o.message!, o.details, o.messageKey, o.params);
   }
 }
 

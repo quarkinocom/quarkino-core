@@ -98,13 +98,13 @@ not expected, as it is one job. Units that were told all they can are asked agai
 
 **Where they are.** The e-mail.
 
-1. They press the link → `GET /inventory/waitlist/unsubscribe/{token}` → `200` `{ok: true}`, whatever the token.
+1. They press the link → `GET /inventory/waitlist/unsubscribe/{token}` → `200` `{ok: true}`, whatever the token. A page or a one-click mail header can send the same as `POST /inventory/waitlist/unsubscribe/{token}`.
 
 **Result.** No more messages about this unit. Their other places stay.
 
 **If, and else.** A wrong or old token: `200`, the same. Twice: `200`. Over 20 a minute: `429`. A mail scanner that
-opens links takes them off the list before they have read it. The answer is bare JSON: the link must go to a page of
-the site that calls it.
+opens links takes them off the list before they have read it (F-454, waiting for the maintainer; the newsletter's link
+works the same way). The answer is bare JSON: the link should go to a page of the site that calls it.
 
 **What else changes.** Their slot is free for the next. Nothing is sent.
 
@@ -137,7 +137,8 @@ the site that calls it.
 
 ## Operations told here
 
-| Operation                                     | Journey | Scenario document                                                                           |
-| --------------------------------------------- | ------- | ------------------------------------------------------------------------------------------- |
-| `POST /inventory/waitlist`                    | J1      | [scenario](../../endpoints/scenarios/inventory/POST_inventory_waitlist.md)                  |
-| `GET /inventory/waitlist/unsubscribe/{token}` | J3      | [scenario](../../endpoints/scenarios/inventory/GET_inventory_waitlist_unsubscribe_token.md) |
+| Operation                                      | Journey | Scenario document                                                                            |
+| ---------------------------------------------- | ------- | -------------------------------------------------------------------------------------------- |
+| `POST /inventory/waitlist`                     | J1      | [scenario](../../endpoints/scenarios/inventory/POST_inventory_waitlist.md)                   |
+| `GET /inventory/waitlist/unsubscribe/{token}`  | J3      | [scenario](../../endpoints/scenarios/inventory/GET_inventory_waitlist_unsubscribe_token.md)  |
+| `POST /inventory/waitlist/unsubscribe/{token}` | J3      | [scenario](../../endpoints/scenarios/inventory/POST_inventory_waitlist_unsubscribe_token.md) |

@@ -63,7 +63,7 @@ endpoint is the positive control that made that one a defect rather than a conve
 | #   | Given / When                                                     | Then                                                                                                     | Class      |
 | --- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ---------- |
 | S1  | `{ term: "Quarkino Core" }` on a term with a Persian target      | 200 with the new term and the targets untouched; the revision advanced once; the list shows the new term | round-trip |
-| S2  | `{ targets: { fa: … } }` on a term with `fa` and `de` targets    | 200 with only `fa` — the map is replaced, so a cleared locale is really gone                             | round-trip |
+| S2  | `{ targets: { fa: … } }` on a term with `fa` and `en` targets    | 200 with only `fa` — the map is replaced, so a cleared locale is really gone                             | round-trip |
 | S3  | `{}` — a body that asks for nothing                              | 400 `REQUEST_VALIDATION`, and the revision unmoved (#985, #1058)                                         | validation |
 | S4  | A rename onto a term that already exists                         | 409, the revision unmoved, and the row still carrying its old term                                       | conflict   |
 | S5  | An unknown key; a 201-character term; a whitespace-only term     | 400 `REQUEST_VALIDATION`, 400 `REQUEST_VALIDATION`, then 400 `BAD_REQUEST` from the domain bound         | validation |

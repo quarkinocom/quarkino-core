@@ -551,3 +551,16 @@ export async function hasPaidOrderForUser(userId: string): Promise<boolean> {
  * redemption budget. */
 
 export type { OrgReach };
+
+/**
+ * A guest's orders become an account's (F-262, F-263): every order placed with
+ * this exact address that nobody owns yet. An order that already has an owner is
+ * never moved, so a second account proving the same address cannot take what the
+ * first one holds. The address is compared as stored (orders keep it lower-cased).
+ */
+export function claimGuestOrdersByAddress(email: string, userId: string) {
+  return prisma.order.updateMany({
+    where: { email, userId: null },
+    data: { userId },
+  });
+}

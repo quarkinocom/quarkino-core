@@ -12,7 +12,7 @@ notes: "A reason belongs to exactly one kind, and the kind must be one the code 
 
 # POST /admin/inventory/reasons — scenarios
 
-- **Auth:** admin · **Permission:** `inventory.config` (reachable only from `settings:manage` — #1033)
+- **Auth:** admin · **Permission:** `inventory.config` (reachable from `settings:manage` and from `inventory_config:manage` — #1033)
 - **Test:** `test/endpoint/admin/inventory-vocabulary.test.ts`
 
 ## The endpoint exists so "water damage" is not a deploy
@@ -70,3 +70,5 @@ not a 403 and not a silently ignored key. The service ALSO hard-codes `isSystem:
 is guarded twice and breaking either alone leaves S6 green. That is worth knowing rather than
 discovering: the sabotage that proves this scenario has to add `isSystem` to the body schema, because
 removing the hard-coded false changes nothing while the schema refuses the field.
+
+**Round 2 of #8.** Of two creates of one key at the same moment the second is a `409` `inventory.reason_key_taken` (F-474).

@@ -95,15 +95,17 @@ model User {
   ///
   /// A CODE rather than a token, because it travels by SMS and a person types
   /// it back. Hashed for the reason every credential here is: the message
-  /// carries the only copy. Unique, like the email token, because the hash IS
-  /// the lookup.
+  /// carries the only copy. NOT unique (F-286): six digits are a million values,
+  /// so two open changes sooner or later hold the same one, and a unique column
+  /// made the second request fail in the database. The code is looked up by the
+  /// person who types it, and compared with their own stored hash.
   ///
   /// `pendingPhone` is NOT unique, exactly as `pendingEmail` is not: two people
   /// may type the same number, and a unique index would turn a request into a
   /// way to learn that somebody else is claiming it. Uniqueness is enforced on
   /// `phone`, at the moment of the swap.
   pendingPhone          String?   @map("pending_phone")
-  pendingPhoneCodeHash  String?   @unique @map("pending_phone_code_hash")
+  pendingPhoneCodeHash  String?   @map("pending_phone_code_hash")
   pendingPhoneExpiresAt DateTime? @map("pending_phone_expires_at")
 
   /// Password reset, for an admin who cannot sign in (#803).
@@ -486,6 +488,8 @@ model Address {
   divisionId String?   @map("division_id")
   division   Division? @relation(fields: [divisionId], references: [id], onDelete: SetNull)
 
+  /// At most one per person: the partial unique index `addresses_one_default_per_user`
+  /// (migration, Prisma cannot express the WHERE), and the writes lock the user row.
   isDefault Boolean @default(false) @map("is_default")
 
   createdAt DateTime @default(now()) @map("created_at")
