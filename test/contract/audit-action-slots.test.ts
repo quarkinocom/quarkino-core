@@ -188,9 +188,6 @@ describe("the kernel's registry, through the slot", () => {
     // #134: + `retention.purge_now`, appended. The 310 before it are held to the
     // digest the glossary pinned.
     const values = Object.values(AuditAction);
-    expect(values).toHaveLength(309);
-    expect(new Set(values).size).toBe(309);
-    const values = Object.values(AuditAction);
     expect(values).toHaveLength(311);
     expect(new Set(values).size).toBe(311);
     expect(createHash("sha256").update(values.slice(0, 243).join("\n")).digest("hex")).toBe(
