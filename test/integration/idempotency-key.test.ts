@@ -375,12 +375,13 @@ describe("who may opt in", () => {
       // failure the route exists to prevent, so a repeat is answered with the
       // first answer and a request with no key is refused before it runs.
       "POST /admin/broadcasts/{id}/send",
+      // #132: a transfer between two locations.
+      "POST /admin/inventory/transfers",
       // #95: a stock movement. Optional: an existing client sends none, and a
       // delivery repeated after a lost answer is counted once for one that does.
       "POST /admin/inventory/units/{id}/movements",
       // #132: the order desk, a hold and a wallet adjustment. Optional, for the
       // same reason: a desk that repeats after a lost answer is answered once.
-      "POST /admin/inventory/transfers",
       "POST /admin/orders/drafts",
       "POST /admin/orders/drafts/{id}/free-lines",
       "POST /admin/orders/drafts/{id}/lines",
