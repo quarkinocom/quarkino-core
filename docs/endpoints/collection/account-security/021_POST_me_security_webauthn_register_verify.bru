@@ -1,11 +1,11 @@
 meta {
-  name: Revoke every trusted device
+  name: Finish passkey enrolment by verifying the attestation
   type: http
-  seq: 18
+  seq: 21
 }
 
 post {
-  url: {{baseUrl}}/me/security/trusted-devices/revoke-all
+  url: {{baseUrl}}/me/security/webauthn/register/verify
   body: json
   auth: none
 }
@@ -19,6 +19,6 @@ body:json {
 }
 
 docs {
-  POST /me/security/trusted-devices/revoke-all
+  POST /me/security/webauthn/register/verify
   Tier: authenticated-write · Auth: user
 }

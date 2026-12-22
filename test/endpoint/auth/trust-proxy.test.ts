@@ -19,6 +19,7 @@ vi.mock("../../../src/lib/queue/queues.js", () => queues);
 const notifyMock = vi.hoisted(() => ({ notify: vi.fn() }));
 vi.mock("../../../src/services/notifications/notify.js", () => notifyMock);
 
+const { prisma } = await import("../../helpers/db.js");
 const { parseTrustProxy } = await import("../../../src/config/trust-proxy.js");
 const { adminAppBase } = await import("../../../src/utils/admin-app-url.js");
 
@@ -82,6 +83,9 @@ describe("POST /admin/auth/login — the per-IP limit follows X-Forwarded-For (#
     const operator = `203.0.113.${run}`;
     // 12 attempts for ONE operator behind the panel's server: refused.
     expect(await burn(PANEL, () => operator)).toBe(429);
+    // The sign-in log holds the operator's address, not the panel server's.
+    expect(await prisma.loginAttempt.count({ where: { ipAddress: operator } })).toBeGreaterThan(0);
+    expect(await prisma.loginAttempt.count({ where: { ipAddress: PANEL } })).toBe(0);
     // Another operator behind the same server is not caught by it.
     expect((await login(PANEL, `198.51.100.${run}`)).statusCode).not.toBe(429);
   });
@@ -101,7 +105,7 @@ describe("POST /admin/auth/login — the per-IP limit follows X-Forwarded-For (#
 
 describe("POST /admin/auth/password-reset — the link's origin (#127)", () => {
   it("is built from ADMIN_APP_URL when it is set", async () => {
-    const { prisma, resetDatabase } = await import("../../helpers/db.js");
+    const { resetDatabase } = await import("../../helpers/db.js");
     const { giveSystemRole } = await import("../../helpers/actors.js");
     await resetDatabase();
     const user = await prisma.user.create({

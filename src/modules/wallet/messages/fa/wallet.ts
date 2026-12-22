@@ -1,6 +1,7 @@
 /** Persian catalog — customer wallet / store credit (M29 T29.17). */
 export const faWallet: Readonly<Record<string, string>> = {
-  "wallet.idempotency_key_mismatch": "سربرگ Idempotency-Key و idempotencyKey بدنه باید یک کلید باشند.",
+  "wallet.idempotency_key_mismatch":
+    "سربرگ Idempotency-Key و idempotencyKey بدنه باید یک کلید باشند.",
   "wallet.not_found": "کیف‌پول یافت نشد.",
   "wallet.hold_not_found": "بلوکه‌ی کیف‌پول یافت نشد.",
   "wallet.hold_not_active": "این بلوکه‌ی کیف‌پول دیگر فعال نیست.",

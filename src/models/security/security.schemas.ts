@@ -481,7 +481,10 @@ export const stepUpBodySchema = {
       description:
         "A passkey assertion: `authToken` is the `token` of POST /me/security/step-up/options, " +
         "`response` the browser's assertion, passed through verbatim.",
-      properties: { authToken: { type: "string", minLength: 1 }, response: passthroughObject },
+      properties: {
+        authToken: { type: "string", minLength: 1, maxLength: 4096 },
+        response: passthroughObject,
+      },
       additionalProperties: false,
     },
   },

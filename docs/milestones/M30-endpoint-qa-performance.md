@@ -960,18 +960,18 @@ declared frozen for M31.
 
 ## Phases 1–3 — the bundles
 
-**150 bundles · 917 endpoints · 7 lanes.**
+**150 bundles · 919 endpoints · 7 lanes.**
 Every bundle inherits § _The bundle contract_ and § _Parallel execution policy_.
 
 | Lane                    | Phase(s) | Bundles | Endpoints |
 | ----------------------- | -------- | ------- | --------- |
 | L1 public-read          | 1, 3     | 8       | 50        |
 | L2 storefront-commerce  | 1, 2, 3  | 12      | 58        |
-| L3 identity             | 2, 3     | 9       | 56        |
+| L3 identity             | 2, 3     | 9       | 57        |
 | L4 member-services      | 2, 3     | 8       | 38        |
 | L5 content-back-office  | 3        | 22      | 147       |
 | L6 commerce-back-office | 3        | 38      | 246       |
-| L7 platform-back-office | 3        | 53      | 322       |
+| L7 platform-back-office | 3        | 53      | 323       |
 
 ---
 
@@ -1269,7 +1269,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-## Phase 2 bundles — 15 bundles, 105 endpoints
+## Phase 2 bundles — 15 bundles, 106 endpoints
 
 ### T30.14 — Sign-in: one-time codes, Google, password & the second factor `effort:L` · deps: T30.6
 
@@ -1377,7 +1377,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 2 · lane L3 identity · 9 endpoints. Every one already has a scenario document. 7 already reached by a test under `test/endpoint/` and 2 reached only from elsewhere in the suite — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 2 · lane L3 identity · 10 endpoints. Every one already has a scenario document. 8 already reached by a test under `test/endpoint/` and 2 reached only from elsewhere in the suite — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -1391,6 +1391,7 @@ passes because a fixture happens to be present is worse than no scenario.
 - [ ] `DELETE /me/security/sessions/{id}`
 - [ ] `POST /me/security/sessions/revoke-others`
 - [ ] `POST /me/security/step-up`
+- [ ] `POST /me/security/step-up/options`
 - [ ] `GET /me/security/trusted-devices`
 - [ ] `DELETE /me/security/trusted-devices/{id}`
 - [ ] `POST /me/security/trusted-devices/revoke-all`
@@ -1989,7 +1990,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-## Phase 3 bundles — 129 bundles, 764 endpoints
+## Phase 3 bundles — 129 bundles, 765 endpoints
 
 ### T30.29 — Admin content fields `effort:S` · deps: T30.6
 
@@ -7844,7 +7845,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 9 endpoints. Every one already has a scenario document. 4 already reached by a test under `test/endpoint/` and 5 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 10 endpoints. Every one already has a scenario document. 5 already reached by a test under `test/endpoint/` and 5 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -7859,6 +7860,7 @@ passes because a fixture happens to be present is worse than no scenario.
 - [ ] `POST /admin/inventory/stocktakes/{id}/complete`
 - [ ] `PUT /admin/inventory/stocktakes/{id}/counts`
 - [ ] `GET /admin/inventory/stocktakes/{id}/lines`
+- [ ] `POST /admin/inventory/transfers`
 - [ ] `GET /admin/inventory/units/{id}/movements`
 - [ ] `POST /admin/inventory/units/{id}/movements`
 

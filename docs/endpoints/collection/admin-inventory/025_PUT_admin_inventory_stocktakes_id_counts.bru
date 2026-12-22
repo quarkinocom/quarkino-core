@@ -1,11 +1,11 @@
 meta {
-  name: Record stock for a unit
+  name: Record what was counted
   type: http
-  seq: 21
+  seq: 25
 }
 
-post {
-  url: {{baseUrl}}/admin/inventory/units/:id/movements
+put {
+  url: {{baseUrl}}/admin/inventory/stocktakes/:id/counts
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /admin/inventory/units/{id}/movements
+  PUT /admin/inventory/stocktakes/{id}/counts
   Tier: authenticated-write · Auth: admin
 }

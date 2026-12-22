@@ -81,14 +81,16 @@ const stepUp = (cookie: string, payload: unknown) =>
     payload: payload as object,
   });
 
-describe("POST /me/security/step-up/options + POST /me/security/step-up — a passkey (#127)", () => {
+describe("POST /me/security/step-up — a passkey assertion (#127)", () => {
   it("🔴 #127: a passkey assertion mints the step-up, and the same assertion is refused again", async () => {
     const { cookie } = await passkeyAdmin("p1@example.test");
     const opt = await options(cookie);
     expect(opt.statusCode).toBe(200);
     expect(opt.json().options.challenge).toBe("step-chal");
 
-    const body = { webauthn: { authToken: opt.json().token, response: { id: "cred-p1@example.test" } } };
+    const body = {
+      webauthn: { authToken: opt.json().token, response: { id: "cred-p1@example.test" } },
+    };
     const first = await stepUp(cookie, body);
     expect(first.statusCode).toBe(200);
     expect(first.json().steppedUp).toBe(true);
@@ -96,6 +98,10 @@ describe("POST /me/security/step-up/options + POST /me/security/step-up — a pa
 
     const replay = await stepUp(cookie, body);
     expect(replay.statusCode).toBe(400);
+    // The refusal is counted as a failed attempt, as any wrong proof is.
+    expect(await prisma.loginAttempt.count({ where: { method: "webauthn", success: false } })).toBe(
+      1,
+    );
   });
 
   it("an assertion that does not verify is refused and mints nothing", async () => {
@@ -118,7 +124,9 @@ describe("POST /me/security/step-up/options + POST /me/security/step-up — a pa
     });
     expect(res.statusCode).toBe(400);
   });
+});
 
+describe("POST /me/security/step-up/options — the assertion challenge (#127)", () => {
   it("an account with no passkey gets 400 from /options", async () => {
     const user = await prisma.user.create({ data: { email: "np@example.test", role: "ADMIN" } });
     const res = await options(`access_token=${app.jwt.sign({ userId: user.id })}`);

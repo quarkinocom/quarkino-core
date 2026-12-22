@@ -1435,6 +1435,7 @@ No entries yet.
 | `glossary_term.update`                 | kernel |
 | `glossary_term.delete`                 | kernel |
 | `glossary_term.import`                 | kernel |
+| `stock.transfer`                       | kernel |
 
 ## `clientScopes`
 

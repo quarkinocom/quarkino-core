@@ -479,9 +479,9 @@ export const stockTransferBodySchema = {
   additionalProperties: false,
   required: ["productUnitId", "fromLocationId", "toLocationId", "quantity"],
   properties: {
-    productUnitId: { type: "string", minLength: 1 },
-    fromLocationId: { type: "string", minLength: 1 },
-    toLocationId: { type: "string", minLength: 1 },
+    productUnitId: { type: "string", minLength: 1, maxLength: 64 },
+    fromLocationId: { type: "string", minLength: 1, maxLength: 64 },
+    toLocationId: { type: "string", minLength: 1, maxLength: 64 },
     quantity: { type: "integer", minimum: 1, maximum: 1_000_000 },
     note: { type: ["string", "null"], maxLength: 500 },
   },
