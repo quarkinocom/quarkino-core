@@ -703,6 +703,48 @@ export const channelPatternParamsSchema = {
 } as const;
 
 /**
+ * What a channel kind holds a message to (#155). Each value is the constant the
+ * render path enforces; `null` means nothing cuts or refuses it.
+ */
+const smsPartSchema = {
+  type: "object",
+  required: ["single", "each"],
+  properties: { single: { type: "integer" }, each: { type: "integer" } },
+} as const;
+
+export const channelLimitsSchema = {
+  type: "object",
+  required: ["bodyMaxChars", "smsParts", "buttonsMax", "buttonDataMaxBytes"],
+  description:
+    "What this kind holds a message to. `null` means nothing enforces a limit: push and inbox " +
+    "have none beyond the template's own field size, and chat has none on the text.",
+  properties: {
+    bodyMaxChars: {
+      type: ["integer", "null"],
+      description:
+        "Characters (code points) a rendered body is cut to; a longer body ends in `…` and the " +
+        "delivery records that it was cut. Null: not cut. Only SMS (480).",
+    },
+    smsParts: {
+      type: ["object", "null"],
+      required: ["gsm7", "ucs2"],
+      description:
+        "SMS only: what one part holds, in septets (gsm7) or UTF-16 units (ucs2), alone (`single`) " +
+        "and in each part of several (`each`).",
+      properties: { gsm7: smsPartSchema, ucs2: smsPartSchema },
+    },
+    buttonsMax: {
+      type: ["integer", "null"],
+      description: "Chat only: buttons one message may carry. A template with more is refused.",
+    },
+    buttonDataMaxBytes: {
+      type: ["integer", "null"],
+      description: "Chat only: bytes (UTF-8) a button's `data` may hold.",
+    },
+  },
+} as const;
+
+/**
  * The provider catalogue (#135): per channel kind, the providers and the
  * settings each takes, so a form is drawn from the server.
  */
@@ -714,9 +756,10 @@ export const providerCatalogueResponseSchema = {
       type: "array",
       items: {
         type: "object",
-        required: ["kind", "providers"],
+        required: ["kind", "limits", "providers"],
         properties: {
           kind: { type: "string" },
+          limits: channelLimitsSchema,
           providers: {
             type: "array",
             items: {
