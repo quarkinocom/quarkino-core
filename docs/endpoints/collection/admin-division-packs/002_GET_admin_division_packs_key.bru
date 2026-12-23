@@ -1,0 +1,24 @@
+meta {
+  name: One pack, with how many of its places the tree holds and how many are retired
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/admin/division-packs/:key
+  body: none
+  auth: none
+}
+
+params:path {
+  key: replace-me-key
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/division-packs/{key}
+  Tier: authenticated-read · Auth: admin
+}

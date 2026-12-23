@@ -336,6 +336,10 @@ describe("M30 bundle map covers the whole surface", () => {
       // in T30.8, which is at the cap of ten, and its scenario class (a picker that offers only
       // what the address check accepts) is shared with nothing else there.
       "T30.236",
+      // Division packs: listing them, one by key, install and uninstall. Four endpoints with a
+      // scenario class of their own (an operator's edit outlives the data's next version), and
+      // nothing beside them in the place tree's bundle shares it.
+      "T30.237",
       "T30.69",
       "T30.70",
       // M37 T37.1c: one polymorphic history route. Its scenario class is six

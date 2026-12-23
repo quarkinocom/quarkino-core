@@ -143,6 +143,9 @@ const COLLAPSED: readonly string[] = [
   "coupons",
   "currencies",
   "customer_groups",
+  // Division packs: a new resource, reached by `settings:manage` alone as the tree is. Its
+  // install and uninstall are separate verbs a role may be given apart; no system role does yet.
+  "division_packs",
   "divisions",
   "export_destinations",
   "features",

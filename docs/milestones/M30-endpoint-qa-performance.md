@@ -960,7 +960,7 @@ declared frozen for M31.
 
 ## Phases 1–3 — the bundles
 
-**158 bundles · 961 endpoints · 7 lanes.**
+**159 bundles · 965 endpoints · 7 lanes.**
 Every bundle inherits § _The bundle contract_ and § _Parallel execution policy_.
 
 | Lane                    | Phase(s) | Bundles | Endpoints |
@@ -971,7 +971,7 @@ Every bundle inherits § _The bundle contract_ and § _Parallel execution policy
 | L4 member-services      | 2, 3     | 8       | 38        |
 | L5 content-back-office  | 3        | 22      | 148       |
 | L6 commerce-back-office | 3        | 39      | 256       |
-| L7 platform-back-office | 3        | 59      | 349       |
+| L7 platform-back-office | 3        | 60      | 353       |
 
 ---
 
@@ -1992,7 +1992,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-## Phase 3 bundles — 137 bundles, 805 endpoints
+## Phase 3 bundles — 138 bundles, 809 endpoints
 
 ### T30.29 — Admin content fields `effort:S` · deps: T30.6
 
@@ -8566,6 +8566,48 @@ repeated here. On top of it, this bundle must show:
 - [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
 - [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
 - [ ] No file outside lane L1 was touched (§ _Parallel execution policy_ rule 2).
+
+**Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
+(`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.
+
+**Risks / edge cases:** a 2xx is not proof — every write needs its round-trip; a scenario that only
+passes because a fixture happens to be present is worse than no scenario.
+
+---
+
+### T30.237 — The division packs `effort:S` · deps: T30.6
+
+**Goal / why:** A country's places, installed, updated and uninstalled a pack at a time by a job. The scenario class is AN OPERATOR'S EDIT OUTLIVES THE DATA'S NEXT VERSION: a place renamed, translated, moved or deleted in the panel stays so through every update, and an uninstall never deletes a place something still names.
+
+**Personas:** 🧪 QA · 🌐 API · 🔒 Security
+
+**Current state:** Phase 3 · lane L7 platform-back-office · 4 endpoints. Every one already has a scenario document. 1 already reached by a test under `test/endpoint/` and 3 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+
+**Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
+
+**Affected files (likely):** `src/routes/admin/division-packs.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
+
+**Sub-tasks:**
+
+- [ ] `GET /admin/division-packs/`
+- [ ] `GET /admin/division-packs/{key}`
+- [ ] `POST /admin/division-packs/{key}/install`
+- [ ] `POST /admin/division-packs/{key}/uninstall`
+
+**Acceptance Criteria (AC):**
+
+The whole of § _The bundle contract_ (B-AC1 … B-AC7) applies to every endpoint above and is not
+repeated here. On top of it, this bundle must show:
+
+1. The provinces a pack binds by ISO code are never duplicated, and an uninstall leaves them.
+2. A dry run of an uninstall writes nothing and says what would be deleted and retired, and why.
+
+**Definition of Done (DoD):**
+
+- [ ] § _The bundle contract_ B-DoD satisfied: full green gate, branch pushed, MR opened with this issue linked.
+- [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
+- [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
+- [ ] No file outside lane L7 was touched (§ _Parallel execution policy_ rule 2).
 
 **Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
 (`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.

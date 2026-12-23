@@ -195,6 +195,20 @@ job then settles. Show "removing" until `sourceDeletedAt` is set, with `sourceOb
   an address must name a place down to that depth, wherever its country's tree reaches it (else 422
   `geo.division_required` on `divisionId`); a country whose tree stops above the depth is never
   asked. Say so beside the switch, and warn that clients sending only text are refused once it is on.
+- **Packs tab** (`GET /admin/division-packs`): one card per pack the image carries, with its title,
+  country, levels, place count, licence, attribution (shown wherever its places are listed, when it
+  has one) and sources with the day each was read. Its install shows the installed version and status
+  (`INSTALLING`, `INSTALLED`, `FAILED` with `error`, `UNINSTALLING`); poll `GET
+/admin/division-packs/{key}` while a job runs.
+  - **Install** (`POST …/{key}/install`, 202), and **Update** when `install.updateAvailable`: the
+    same call. A pack that `requires` another is disabled until that one is installed
+    (`division_packs.requires`).
+  - **Uninstall**: first `POST …/{key}/uninstall?dryRun=true`, and show its counts — how many places
+    are deleted, and how many retired because an address, a zone, a promotion or an operator's own
+    place still needs them. Then the same call without `dryRun` (202). Refused while a pack that
+    requires it is installed (`division_packs.required_by`).
+  - `division_packs.busy` (409): a job is already running for the pack; keep polling.
+  - The gate is `division_packs.*`, reached by `settings:manage`.
 
 ### `payment-methods`
 
