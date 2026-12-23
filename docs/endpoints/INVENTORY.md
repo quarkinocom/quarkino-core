@@ -15,7 +15,7 @@
 > from the operation's `x-permission`. An empty Permission on an `/admin` row means the route still
 > uses the coarse capability gate — a fact worth seeing, not a gap to fill in by hand.
 >
-> **957 endpoints** · 957 with a scenario document.
+> **958 endpoints** · 958 with a scenario document.
 
 | ID | Method | Path | Area | Auth | Permission | Feature | Tier | DependsOn | Settings | Scenarios | Test | Status | p95 | Target | Cycles | Perf | i18n | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -139,6 +139,7 @@
 | POST /me/inbox/{id}/read | POST | /me/inbox/{id}/read | profile | user |  | — | 2 | GET /me/inbox |  | 5 | test/endpoint/account/inbox.test.ts | ☑ scen · ☑ tests · ☑ green · ☑ rt | 41ms | ≤80ms |  | ✅ pass | n/a | 🔴 Somebody else's row is 404, not 403 — a 403 would confirm the id exists. |
 | POST /me/inbox/read-all | POST | /me/inbox/read-all | profile | user |  | — | 2 | GET /me/inbox |  | 5 | test/endpoint/account/inbox.test.ts | ☑ scen · ☑ tests · ☑ green · ☑ rt | 9ms | ≤80ms |  | ✅ great | n/a | Returns how many rows it changed — so the second call returning 0 is the idempotence proof. |
 | GET /me/inbox/unread-count | GET | /me/inbox/unread-count | profile | user |  | — | 2 | POST /auth/otp/verify |  | 5 | test/endpoint/account/inbox.test.ts | ☑ scen · ☑ tests · ☑ green · — rt | 35ms | ≤80ms |  | ✅ great | n/a | The most-polled endpoint in the product. AC 2 asserts the INDEX via EXPLAIN, never a stopwatch. |
+| POST /me/media/{id}/private-link | POST | /me/media/{id}/private-link | profile | user |  | — | 2 |  | media_private_link_ttl_seconds | 10 | test/endpoint/media/my-private-link.test.ts | ☑ scen · ☑ tests · ☑ green · ☑ rt |  |  |  | ⏳ metered — 30 an hour per actor; a load test measures the limiter, and each call mints a capability | refusals are message keys | 🔴 A capability mint for a person's own file: ownership is decided before any other answer, so no refusal confirms a stranger's file exists. |
 | GET /me/memberships | GET | /me/memberships | profile | user |  | — | 2 |  |  | 9 | test/endpoint/account/memberships.test.ts | ☑ scen · ☑ tests · ☑ green · — rt | 13ms | ≤80ms |  | ✅ great | n/a | Was the only one of the three membership reads that returned 200 (#889, now fixed). Its wrapper is the shape the other two adopted. |
 | GET /me/memberships/{id} | GET | /me/memberships/{id} | profile | user |  | — | 2 | GET /me/memberships |  | 8 | test/endpoint/account/memberships.test.ts | ☑ scen · ☑ tests · ☑ green · — rt | 9ms | ≤80ms |  | ✅ great | n/a | ✅ #889 fixed — it answers 200 in the same envelope the list uses, and grace is visible here now too. |
 | POST /me/memberships/{id}/auto-renew | POST | /me/memberships/{id}/auto-renew | profile | user |  | — | 2 | GET /me/memberships |  | 12 | test/endpoint/account/memberships.test.ts | ☑ scen · ☑ tests · ☑ green · ☑ rt |  |  |  | ➖ out of scope: a member's write outside the flows a person waits in (checkout, sign-in): one person, one row, bounded by the query and write budgets rather than a latency objective (#1134) | n/a | ✅ #889 fixed — 200 carrying the NEW autoRenew value, which the view did not publish until the repair asked for it. ✅ #890 fixed — arming renewal now needs an ACTIVE mandate, not merely a non-null pointer. |

@@ -165,6 +165,9 @@ when done" (`activate`). Offer the dry run first and show its per-kind counts (`
 **Cancel** stops between rows. **Remove the source's copies** (`storage.destroy`) appears only on a
 `COMPLETED` migration that was not a dry run and has no `sourceDeleteRequestedAt`. Confirm it by
 typing the source's name. A 409 `storage.source_in_use` names what still points at the source.
+The removal may finish later than the 202 (#178): it first moves the rows written to the source
+after the migration's last pass, and keeps any file written there in the last hour, which an hourly
+job then settles. Show "removing" until `sourceDeletedAt` is set, with `sourceObjectsDeleted` so far.
 
 ### `currencies`
 
@@ -284,7 +287,9 @@ experimental. Outside identities are in the user's detail; an operator unlinks o
 poster, usages (show them before a delete), orphans. Build the picker as a component: many screens use
 it. Alt text, title and caption (a map per locale) and the folder are edited with `PATCH /admin/media/{id}`;
 the library is searched with `q`, `folder`, `unfiled` and `mimeFamily`, and `GET /admin/media/folders`
-feeds a folder picker. Experimental. A private file has no public address: to open one, `POST /admin/media/{id}/private-link`
+feeds a folder picker. Experimental. Every asset carries `isPrivate`; a private one answers `url` null,
+and so do each size and the video's cover (#178). Branch on `isPrivate`, never build an `<img>` from a
+private asset, and draw an icon by kind in the library and the picker. A private file has no public address: to open one, `POST /admin/media/{id}/private-link`
 (`media:private_link`, plus the permission of the file's content) answers a `url` good for a few
 minutes; open it in a new tab without the session cookie. A case document, a submission's file and a
 payment receipt are opened from their own record (409 `media.private_link_opened_elsewhere`).

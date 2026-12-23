@@ -1263,6 +1263,16 @@ endpoints:
     dependsOn:
       - POST /auth/otp/verify
     settings: []
+  - id: POST /me/media/{id}/private-link
+    method: POST
+    path: /me/media/{id}/private-link
+    tier: 2
+    area: profile
+    auth: user
+    featureFlag: —
+    dependsOn: []
+    settings:
+      - media_private_link_ttl_seconds
   - id: GET /me/memberships
     method: GET
     path: /me/memberships

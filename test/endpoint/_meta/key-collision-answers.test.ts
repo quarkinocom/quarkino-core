@@ -100,6 +100,12 @@ const S = "src/services/";
  * resolves in the caller's favour, or a table nothing writes at runtime.
  */
 const CORE_ANSWERS: Record<string, Row> = {
+  "StorageWrite[location+key]": {
+    answers: "upsert",
+    why:
+      "`journalWrite` upserts under the pair's advisory lock: a second write of one key renews " +
+      "its entry rather than adding one; no caller supplies the key (#178)",
+  },
   "StorageMigrationItem[migrationId+tableName+rowId+key]": {
     answers: "upsert",
     why:

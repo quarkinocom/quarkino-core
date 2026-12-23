@@ -443,6 +443,7 @@
       "PUT /admin/media/{id}/focal-point",
       "PUT /admin/media/{id}/poster",
       "GET /admin/media/{id}/usages",
+      "POST /me/media/{id}/private-link",
       "GET /admin/menus/",
       "POST /admin/menus/",
       "DELETE /admin/menus/{id}",
