@@ -9,6 +9,8 @@ A person gathers pieces they may buy, sees what they cost now, and may keep them
 - A visitor's cart is named by the `cart_token` cookie (HttpOnly, 30 days; on a second storefront `cart_token-<key>`). A customer's cart is one per organisation; the storefront key of the request chooses the organisation [src/services/cart/cart-session.ts].
 - Sale rules of the product type: `reserve_enabled`, `reserve_ttl_hours` (48), `reserve_expiry_notice_hours` (6; 0 is off), `inventory_transitions_enabled` [src/services/cart/reservation.sale-panel.ts].
 - Pricing on, a price for the piece in the buyer's currency and customer group.
+- For a delivery quote: delivery methods, zones and rates of the shop
+  ([shipping methods and offers](../10-promotions-tax-shipping/shipping-methods-and-offers.md)).
 
 Every answer is the whole basket, `private, no-store`.
 
@@ -30,6 +32,8 @@ flowchart TD
   D -->|"line removed"| K["Line gone, its hold given back"]
   B -->|"sign in"| L["Guest cart merged into the account's"]
   E --> M["Checkout"]
+  E -->|"destination"| Q["Delivery quote for this basket"]
+  Q --> M
 ```
 
 ## Journeys
@@ -48,28 +52,28 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                                              | Answer                                                                                | What the person sees                          | What next                                                                                      |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Unpublished, or not in this storefront                         | 404 `cart.product_not_found`                                                          | "Not found"                                   | Back to the shop                                                                               |
-| Sold by variant, none named                                    | 422 `cart.variant_required` (field `productUnitId`)                                   | Error at the size picker                      | Choose one                                                                                     |
-| The variant is not on sale, or is another product's            | 404 `cart.product_not_found`                                                          | "Not found" for a product they are looking at | Reload the page                                                                                |
-| A physical piece not `in_stock`: reserved or sold              | 409 `cart.piece_no_longer_available`                                                  | "No longer available"                         | The [waitlist](../09-catalogue/back-in-stock-waitlist.md). It also means "you hold it": see J3 |
-| Before or after the sale window                                | 409 `cart.sale_not_started` / `cart.sale_ended` with the date                         | The date                                      | Come back                                                                                      |
-| Pricing is off                                                 | 422 `cart.pricing_disabled`                                                           | Error                                         | **Dead end** for a buyer                                                                       |
-| No price for this buyer                                        | 409 `cart.piece_unavailable_now`                                                      | "Unavailable now"                             | **Dead end**: nothing says it is the price that is missing                                     |
-| Another currency than the pieces already in                    | 422 `cart.currency_mismatch` with the currencies                                      | Both codes                                    | Empty the basket or leave this piece                                                           |
-| The sum no longer fits a whole number column                   | 422 of the money guard (field `productEntryId`)                                       | Error                                         | Fewer pieces                                                                                   |
-| A module refuses the line                                      | 422 with the module's own key                                                         | The module's words                            | As it says                                                                                     |
-| The module of this kind of line is off                         | 503                                                                                   | "Try later"                                   | **Dead end** until it is on; an existing line of that kind is dropped as `removed`             |
-| Already in the basket; second click; the first answer was lost | 409 `cart.piece_already_in_cart`                                                      | An error for something that worked            | Read the basket; a screen should treat this answer as success                                  |
-| Removing a line that is not there                              | 200, the basket                                                                       | Nothing changes                               | —                                                                                              |
-| A cookie of another shop, or of a cart that is gone            | 200, a new empty cart                                                                 | Empty basket                                  | —                                                                                              |
-| Cookies blocked                                                | 201, then an empty basket on the next read                                            | The piece disappears                          | **Dead end**: no route takes the cart any other way                                            |
-| The access token ran out                                       | 200 as a guest; a new guest cart                                                      | "My basket is empty"                          | Renew the session; the guest cart made meanwhile merges                                        |
-| A support visit that has ended                                 | 200 as a guest, with a new guest cart; the code's own comment says it must be refused | An empty basket                               | Seen as a product, 11                                                                          |
-| Both a cookie session and a bearer token                       | 400                                                                                   | Error                                         | The client sends one                                                                           |
-| Another language                                               | Titles and slugs are in the language of the entry that was added                      | A Persian page with an English line           | The client must look the sister entry up itself                                                |
-| Right to left                                                  | References and amounts are plain strings                                              | Mixed direction                               | The screen isolates them                                                                       |
+| What is different                                              | Answer                                                           | What the person sees                          | What next                                                                                      |
+| -------------------------------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Unpublished, or not in this storefront                         | 404 `cart.product_not_found`                                     | "Not found"                                   | Back to the shop                                                                               |
+| Sold by variant, none named                                    | 422 `cart.variant_required` (field `productUnitId`)              | Error at the size picker                      | Choose one                                                                                     |
+| The variant is not on sale, or is another product's            | 404 `cart.product_not_found`                                     | "Not found" for a product they are looking at | Reload the page                                                                                |
+| A physical piece not `in_stock`: reserved or sold              | 409 `cart.piece_no_longer_available`                             | "No longer available"                         | The [waitlist](../09-catalogue/back-in-stock-waitlist.md). It also means "you hold it": see J3 |
+| Before or after the sale window                                | 409 `cart.sale_not_started` / `cart.sale_ended` with the date    | The date                                      | Come back                                                                                      |
+| Pricing is off                                                 | 422 `cart.pricing_disabled`                                      | Error                                         | **Dead end** for a buyer                                                                       |
+| No price for this buyer                                        | 409 `cart.piece_unavailable_now`                                 | "Unavailable now"                             | **Dead end**: nothing says it is the price that is missing                                     |
+| Another currency than the pieces already in                    | 422 `cart.currency_mismatch` with the currencies                 | Both codes                                    | Empty the basket or leave this piece                                                           |
+| The sum no longer fits a whole number column                   | 422 of the money guard (field `productEntryId`)                  | Error                                         | Fewer pieces                                                                                   |
+| A module refuses the line                                      | 422 with the module's own key                                    | The module's words                            | As it says                                                                                     |
+| The module of this kind of line is off                         | 503                                                              | "Try later"                                   | **Dead end** until it is on; an existing line of that kind is dropped as `removed`             |
+| Already in the basket; second click; the first answer was lost | 409 `cart.piece_already_in_cart`                                 | An error for something that worked            | Read the basket; a screen should treat this answer as success                                  |
+| Removing a line that is not there                              | 200, the basket                                                  | Nothing changes                               | —                                                                                              |
+| A cookie of another shop, or of a cart that is gone            | 200, a new empty cart                                            | Empty basket                                  | —                                                                                              |
+| Cookies blocked                                                | 201, then an empty basket on the next read                       | The piece disappears                          | **Dead end**: no route takes the cart any other way                                            |
+| The access token ran out                                       | 200 as a guest; a new guest cart                                 | "My basket is empty"                          | Renew the session; the guest cart made meanwhile merges                                        |
+| A support visit that has ended                                 | 401 `auth.support_session_has_ended`                             | Signed out                                    | Seen as a product, 11                                                                          |
+| Both a cookie session and a bearer token                       | 400                                                              | Error                                         | The client sends one                                                                           |
+| Another language                                               | Titles and slugs are in the language of the entry that was added | A Persian page with an English line           | The client must look the sister entry up itself                                                |
+| Right to left                                                  | References and amounts are plain strings                         | Mixed direction                               | The screen isolates them                                                                       |
 
 **What else changes.** The entry's own counters, if any, are not told (_unverified_). A cart left alone later brings an abandoned-basket reminder, which the checkout cancels [src/services/checkout/checkout.service.ts:544]. No audit row, no event.
 
@@ -171,6 +175,60 @@ flowchart TD
 
 **Can it be taken back.** No.
 
+### J6. A buyer asks what delivery costs for this basket
+
+**Where they are.** The basket page or the first step of the checkout, with pieces that ship. The
+destination is typed, or taken from a saved address ([address book](../02-people/address-book.md)).
+
+1. They choose a country, perhaps a region, a postcode, or a place from the division list →
+   `GET /cart/shipping-quote?country=XX&region=XX-07&postcode=07100&divisionId=…` → 200
+   `{offers, pickup, unavailableReason?}`, `private, no-store`.
+2. The server reads the basket as `GET /cart/` would, with today's prices for this buyer, and keeps
+   only the lines whose kind ships. Each becomes a parcel line: quantity, unit price, the product's
+   collections and brand, and its weight and size from the entry. The subtotal is the sum of those
+   lines, before any code's discount.
+3. It asks the same question the checkout asks: the methods allowed by the sale rules, the zones the
+   destination falls in, each method's rules (weight, size, fragility, basket value, the buyer's
+   customer group and benefits), a carrier's live prices where a method is priced by a carrier, all
+   in the basket's currency, titles in the request's language
+   [src/services/shipping/cart-quote.service.ts].
+4. The page lists `offers` (need an address) and `pickup`, each with its `methodId`, `methodKey`,
+   fee, `approximate` with `rateUsedAt` when converted, what it requires, its `formSlug` and its
+   `window` of bookable days; the buyer picks one and the checkout sends it ([checkout](checkout.md)).
+
+**Result.** Nothing in the basket changes. The buyer has the fee the checkout will charge for that
+method to that destination, unless something below moves in between.
+
+**If, and else.**
+
+| What is different                                      | Answer                                                           | What the person sees                                 | What next                                                    |
+| ------------------------------------------------------ | ---------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------ |
+| No country, not two letters, or a parameter of its own | 400 `REQUEST_VALIDATION`                                         | A fault of the page                                  | Send two letters                                             |
+| Nobody delivers there                                  | 200, both lists empty, or pickup only                            | "We do not deliver there yet"                        | Another address, or pickup                                   |
+| Shipping switched off by the sale rule                 | 200, empty, `unavailableReason: "shipping.inactive"`             | "Delivery is closed for now"                         | Later                                                        |
+| An empty basket, or only files and services            | 200, offers priced for nothing: no weight, a subtotal of 0       | Fees for an empty parcel                             | Do not ask: `requiresShipping` on the basket says whether to |
+| A line sold or unpublished since                       | Left out of the quote; still in the basket until `GET /cart/`    | A fee for fewer pieces than shown                    | Read the basket                                              |
+| A method priced by weight                              | Priced for the real weight of the lines                          | The checkout's figure, unlike `GET /shipping/offers` | —                                                            |
+| Free over a basket value                               | Compared with the subtotal of the shipped lines, before codes    | 0 when they pass it                                  | —                                                            |
+| A code with free delivery is in the basket             | 200 with the full fee                                            | A fee here, **0 at the checkout**                    | See Seen as a product, 12                                    |
+| A member's benefit, signed in                          | Applied, read afresh on this call                                | The member's fee                                     | —                                                            |
+| Signed out meanwhile, or another browser               | 200 for the guest cart of that cookie                            | Another basket's fee, or an empty one's              | Sign in again                                                |
+| A carrier does not answer                              | That method is left out (_unverified_ how long it is waited for) | One option fewer                                     | Ask again                                                    |
+| The `cart` switch is off                               | 404                                                              | Hide the box                                         | —                                                            |
+| Another currency or language                           | The basket's currency; titles in the request's language          | Converted fees marked `approximate`                  | —                                                            |
+
+**What else changes.** Like every cart route, a first call with no cookie makes an empty guest cart
+and sets the cookie, and a signed-in call with a guest cookie merges the guest's basket (J5). The
+quote itself writes nothing: no audit, no event, no hold, and the dropped lines are not pruned.
+
+**Order and time.** Never cached, so each call is today's answer. The checkout prices again from the
+address it is sent and never takes the fee from the page; a rate, a rule, a benefit or a carrier's
+price that changes in between gives the checkout's figure, not this one, and a client that sends
+`expectedTotalMinor` meets the 409 of a changed total ([checkout](checkout.md)). The general ceiling of
+public routes applies.
+
+**Can it be taken back.** Nothing to take back.
+
 ## Seen as a product
 
 1. **Fixed (F-128):** a piece taken out of the basket gives its hold back and is on the shelf again.
@@ -184,6 +242,13 @@ flowchart TD
 9. No "empty the basket", no "save for later", no sharing a basket between devices as a guest.
 10. Whether holding is offered (`reserve_enabled`) is not in the cart's answer.
 11. **Fixed (F-015):** in `authenticateOptional` (`src/plugins/auth.plugin.ts`) only `jwtVerify` sits in the `try`, and `assertImpersonationStillLive` runs outside it, so an ended visit is refused and not made a guest.
+12. **Found:** the quote never applies a code's free delivery, while the checkout sets the fee to 0
+    when any code in the basket gives it, so the basket shows a fee the order will not charge, against
+    the route's own description ("the same answer checkout charges").
+    [src/services/shipping/cart-quote.service.ts:54; src/services/checkout/checkout.service.ts:234;
+    src/services/order/order-composition.ts:455] Read.
+13. The quote of an empty or file-only basket prices an empty parcel instead of saying there is
+    nothing to ship.
 
 ## Operations told here
 
@@ -194,3 +259,4 @@ flowchart TD
 | `DELETE /cart/lines/{productId}` | J1      | [DELETE_cart_lines_productId.md](../../endpoints/scenarios/cart/DELETE_cart_lines_productId.md) |
 | `POST /cart/reserve`             | J3      | [POST_cart_reserve.md](../../endpoints/scenarios/cart/POST_cart_reserve.md)                     |
 | `POST /cart/gift`                | J4      | [POST_cart_gift.md](../../endpoints/scenarios/cart/POST_cart_gift.md)                           |
+| `GET /cart/shipping-quote`       | J6      | [GET_cart_shipping-quote.md](../../endpoints/scenarios/cart/GET_cart_shipping-quote.md)         |

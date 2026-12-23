@@ -2,7 +2,7 @@
 
 An address, and whether its owner agreed to be written to. A visitor types it and proves it by a link; a
 signed-in person's own address needs no proof; every marketing mail carries a way out. The operator
-reads and exports the list and can change nothing in it. The record behind this is what the whole
+reads the list, opens one row and exports it, and can change nothing in it. The record behind this is what the whole
 instance asks before any marketing message.
 
 ## Who, and what must be true first
@@ -10,8 +10,9 @@ instance asks before any marketing message.
 - **Anybody** subscribes; five times in ten minutes from one place.
 - **The owner of the address**, signed in, is believed at once. Being signed in as somebody else counts
   as being nobody.
-- **Newsletter owner** in the panel with `newsletter.list`, for the list and for the file alike.
-- **The switch `newsletter`.** Off, all five answer 404, the links in mails already sent included.
+- **Newsletter owner** in the panel with `newsletter.list` for the list and for one row, and
+  `newsletter.export` for the file.
+- **The switch `newsletter`.** Off, all six answer 404, the links in mails already sent included.
 - **Mail works.** Without it the first step can never be finished.
 - **Scope:** the list is the instance's, not an organisation's.
 
@@ -139,6 +140,36 @@ writes to them.
 
 **Order and time.** As it stands now. **Can it be taken back.** The file is out.
 
+### J5. Open one subscriber
+
+**Where they are.** In the list of J4, on one row, or following a link to it from somewhere else in
+the panel.
+
+1. `GET /admin/newsletter/subscribers/{id}` (`newsletter.list`) → 200 with the row as the list shows
+   it: `id`, `email`, `source`, `consentStatus`, `userId` and `user` (the account's name, or a
+   "deleted" marker when the account is gone), `confirmedAt`, `unsubscribedAt`, `createdAt`. Never
+   a token.
+
+**Result.** Nothing changes. The operator sees the state of one address and when it was proved or
+withdrawn. The route is marked experimental in the document.
+
+**If, and else.**
+
+| What is different             | Answer                                | What the operator sees                                   | What they can do next                                                   |
+| ----------------------------- | ------------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Unknown id                    | 404 `newsletter.subscriber_not_found` | Not there                                                | Back to the list                                                        |
+| Without `newsletter.list`     | 403                                   | Not allowed                                              | Ask for the permission                                                  |
+| A tenant's operator           | 200                                   | Any subscriber of the instance: there is no organisation | —                                                                       |
+| The person asks to be removed | —                                     | The row, and no button to change it                      | Ask them to press the link of a mail (**dead end** without one; gap D7) |
+| The switch is off             | 404                                   | Not there                                                | —                                                                       |
+
+**What else changes.** Nothing: a read of one row is not audited, as the list is not.
+
+**Order and time.** As it stands at the moment of the read; a confirmation or a leave a second later
+is not seen until the row is read again.
+
+**Can it be taken back.** Nothing to take back.
+
 ## Seen as a product
 
 1. **Fixed (F-223):** every link issued is mailed. The delivery key is the address plus a hash of the
@@ -169,3 +200,4 @@ writes to them.
 | `GET /newsletter/unsubscribe/{token}`      | J3      | [scenario](../../endpoints/scenarios/newsletter/GET_newsletter_unsubscribe_token.md)                 |
 | `GET /admin/newsletter/subscribers`        | J4      | [scenario](../../endpoints/scenarios/admin-observability/GET_admin_newsletter_subscribers.md)        |
 | `GET /admin/newsletter/subscribers/export` | J4      | [scenario](../../endpoints/scenarios/admin-observability/GET_admin_newsletter_subscribers_export.md) |
+| `GET /admin/newsletter/subscribers/{id}`   | J5      | [scenario](../../endpoints/scenarios/admin-observability/GET_admin_newsletter_subscribers_id.md)     |

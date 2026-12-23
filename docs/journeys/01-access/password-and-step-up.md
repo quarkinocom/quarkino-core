@@ -10,7 +10,8 @@ administrator, proves again that it is really them when something sensitive asks
   answer 404 `auth.password_sign_in_is_not_offered`; reading still answers. An administrator is 403
   `auth.operator_password_is_changed_in_the_panel` and uses
   [administrator-access.md](administrator-access.md).
-- For the step-up: a second step (app or recovery code), or a password when there is none.
+- For the step-up: a passkey, a second step (app or recovery code), or a password when there is no
+  second step. A passkey also needs the instance's passkey settings (relying party and origin).
 
 ## The map
 
@@ -21,6 +22,8 @@ flowchart TD
   N --> U{"Recent proof?"}
   U -->|"no: 403 STEP_UP_REQUIRED"| S["POST /me/security/step-up"]
   S -->|"200"| P
+  S -.->|"passkey"| O["POST /me/security/step-up/options"]
+  O -->|"signed assertion"| S
   U -->|"yes"| P["PUT /me/security/password"]
   C -->|"current password"| P
   C -->|"remove"| U2{"Recent proof?"}
@@ -39,9 +42,9 @@ flowchart TD
 password; or an administrator whose policy is `required`, saving anything in the panel.
 
 1. The write answers 403 with code `STEP_UP_REQUIRED`. Nothing was done; the form keeps its values.
-2. The screen reads `GET /me/security/2fa` to know what to ask: `hasSecondFactor` true asks for a code,
-   false for the password.
-3. `POST /me/security/step-up` with `{ code }` or `{ password }`. 200 `{ steppedUp: true }` and a
+2. The screen reads `GET /me/security/2fa` to know what to ask: `passkeys.count` above 0 offers the
+   passkey (J5), `hasSecondFactor` true asks for a code, false for the password.
+3. `POST /me/security/step-up` with `{ code }` or `{ password }`, or `{ webauthn }` after J5. 200 `{ steppedUp: true }` and a
    `step_up` cookie for `security_step_up_max_age_minutes` (10). A client with a bearer token gets
    `stepUpToken` and `stepUpExpiresInSeconds`, and sends it as `X-Step-Up-Token`.
 4. The screen repeats the first request by itself.
@@ -51,19 +54,20 @@ hand-off.
 
 **If, and else.**
 
-| What is different                                              | Answer                                       | What the person sees                 | Next                                                     |
-| -------------------------------------------------------------- | -------------------------------------------- | ------------------------------------ | -------------------------------------------------------- |
-| Wrong or already used code                                     | 400 `security.code_invalid`                  | "Not right"                          | Next code                                                |
-| They have a second step and type the password                  | 400 `security.code_invalid`                  | "A code is needed"                   | Type a code                                              |
-| Wrong password, no second step                                 | 400 `security.password_incorrect`            | "Not right"                          | Again                                                    |
-| No second step **and** no password (a customer who uses codes) | 400 `security.password_incorrect`, always    | A box nothing fits: **dead end**     | Sign out and in again: a sign-in opens the window        |
-| Only a passkey, recovery codes lost                            | 400 `security.code_invalid`, always          | **Dead end** here                    | Sign out and in with the key                             |
-| Came by a hand-off and has neither                             | the same, and a new hand-off opens no window | **Dead end**                         | Sign in by a code if there is an address; otherwise none |
-| The window closed while the form was open                      | 403 `STEP_UP_REQUIRED` again                 | The dialog again                     | Repeat                                                   |
-| Dialog closed                                                  | no call                                      | The form, unsent                     | Later                                                    |
-| Lost network after the 200                                     | the cookie may be there                      | The screen repeats the write first   | 403 means ask again                                      |
-| Session ran out                                                | 401                                          | One refresh; the step-up survives it | Repeat                                                   |
-| Support visit                                                  | 403 `auth.a_support_session_may_not_do_this` | "Not during a visit"                 | Leave                                                    |
+| What is different                                              | Answer                                                                      | What the person sees                                        | Next                                                     |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------- | -------------------------------------------------------- |
+| Wrong or already used code                                     | 400 `security.code_invalid`                                                 | "Not right"                                                 | Next code                                                |
+| They have a second step and type the password                  | 400 `security.code_invalid`                                                 | "A code is needed"                                          | Type a code                                              |
+| Their second step is a passkey, and they send a wrong code     | 400 `security.step_up_passkey_only`                                         | "Use a recovery code"                                       | The passkey (J5), or a recovery code                     |
+| Wrong password, no second step                                 | 400 `security.password_incorrect`                                           | "Not right"                                                 | Again                                                    |
+| No second step **and** no password (a customer who uses codes) | 400 `security.step_up_nothing_to_prove`, not counted                        | "Add one first", which itself needs the proof: **dead end** | Sign out and in again: a sign-in opens the window        |
+| Only a passkey, recovery codes lost                            | 200 with the passkey (J5)                                                   | The key's prompt                                            | —                                                        |
+| Came by a hand-off and has neither                             | 400 `security.step_up_nothing_to_prove`, and a new hand-off opens no window | **Dead end**                                                | Sign in by a code if there is an address; otherwise none |
+| The window closed while the form was open                      | 403 `STEP_UP_REQUIRED` again                                                | The dialog again                                            | Repeat                                                   |
+| Dialog closed                                                  | no call                                                                     | The form, unsent                                            | Later                                                    |
+| Lost network after the 200                                     | the cookie may be there                                                     | The screen repeats the write first                          | 403 means ask again                                      |
+| Session ran out                                                | 401                                                                         | One refresh; the step-up survives it                        | Repeat                                                   |
+| Support visit                                                  | 403 `auth.a_support_session_may_not_do_this`                                | "Not during a visit"                                        | Leave                                                    |
 
 **What else changes.** A failure writes a login-attempt row (`twofa_failed` or `bad_password`), so it
 counts toward the lockout of the sign-in door. A success writes none. No notice.
@@ -159,12 +163,62 @@ code door afterwards strands these people.
 
 **Can it be taken back.** J2.
 
+### J5. Somebody proves it with a passkey
+
+**Where they are.** In the step-up dialog of J1, on a device that holds one of their passkeys.
+`GET /me/security/2fa` said `passkeys.count` is above 0.
+
+1. "Use a passkey" → `POST /me/security/step-up/options`, no body → 200 `{ options, token }`, never
+   cached: the assertion options for **every** passkey of the account (relying party, challenge,
+   allowed credentials and their transports, user verification preferred), and a challenge token that
+   lives five minutes.
+2. The browser asks the authenticator: a touch, a face, a PIN. It answers a signed assertion.
+3. `POST /me/security/step-up` with `{ webauthn: { authToken: <token>, response: <assertion> } }`.
+   The server checks the token, that the credential is this account's, the signature, the relying
+   party and origin, and that the counter moved; it spends the challenge, moves the counter, and
+   answers as J1: 200 `{ steppedUp: true }` and the `step_up` cookie, or the token for a bearer
+   client.
+4. The screen repeats the first request by itself.
+
+**Result.** As J1: for `security_step_up_max_age_minutes` (10) sensitive writes go through. A passkey
+works for an administrator and a customer alike, whatever their policy, and is asked before a code
+or a password is looked at.
+
+**If, and else.**
+
+| What is different                                 | Answer                                                  | What the person sees                | Next                        |
+| ------------------------------------------------- | ------------------------------------------------------- | ----------------------------------- | --------------------------- |
+| No passkey on the account                         | 400 `security.webauthn_no_passkeys` on the options      | Offer a code or the password        | J1 with those               |
+| They cancel the browser's prompt                  | no second call                                          | The dialog                          | Again, or a code            |
+| More than five minutes between the two calls      | 400 `security.webauthn_verification_failed`, counted    | "Not verified"                      | Ask for new options         |
+| The same assertion sent twice                     | 400 `security.webauthn_verification_failed`, counted    | The second fails; the first stood   | Nothing: the window is open |
+| A key of another account, or a forged answer      | 400 `security.webauthn_verification_failed`, counted    | "Not verified"                      | Another key                 |
+| A cloned authenticator whose counter did not move | 400 `security.webauthn_verification_failed`, counted    | "Not verified"                      | Remove that passkey         |
+| Too many misses: the proof is locked              | 400 `security.code_invalid` before the key is looked at | "Not right", even for the right key | Wait for the lockout to end |
+| A challenge token of another account              | 400 `security.webauthn_verification_failed`             | "Not verified"                      | Ask for new options         |
+| Not signed in, or the session ran out             | 401                                                     | One refresh                         | Repeat                      |
+| A support visit                                   | 403 `auth.a_support_session_may_not_do_this`, audited   | "Not during a visit"                | Leave                       |
+| The account was disabled meanwhile                | 401 `auth.user_gone` on the step-up                     | Signed out                          | —                           |
+
+**What else changes.** The options call writes nothing that stays: the challenge lives in the token.
+The verified assertion moves the passkey's counter and spends the challenge. A failed one writes a
+login-attempt row (`twofa_failed`), counted toward the lockout of the sign-in door, as a wrong code is.
+No notice, no audit row on success.
+
+**Order and time.** Options first, then within five minutes the step-up; each challenge is good once.
+Two dialogs asking options at once get two challenges, each good for its own assertion. The options
+call is not counted and not limited beyond the general ceiling.
+
+**Can it be taken back.** As J1, it ends by itself.
+
 ## Seen as a product
 
 1. **Fixed (F-007):** `performStepUp` asks `proofFor(...).assertNotLockedOut` and records each miss through `proof.failed`, so a guess at the step-up locks as the sign-in door does (`src/services/security/step-up.service.ts`).
-2. **Found:** the same function accepts only a code or a password. A passkey-only account and a customer
-   without a password have nothing to give; the refusal names a wrong password for somebody who has none.
-   Accepting a passkey and an emailed code would close both.
+2. **Fixed (F-275, #127):** the step-up accepts a passkey assertion (J5); an account with neither a
+   password nor a second step is told `security.step_up_nothing_to_prove` instead of a wrong password,
+   and a passkey account that sends a wrong code is told to use a recovery code. A customer who signs in
+   by emailed or texted code still has nothing to give: no emailed code is accepted for a step-up.
+   (`src/services/security/step-up.service.ts`, checked in code)
 3. The proof is not bound to the session and is not cleared by signing out (checked in code). On a shared
    computer it dies only by its ten minutes.
 4. The step-up dialog cannot learn from the 403 which proof to ask for; it needs a second call. (checked
@@ -175,9 +229,10 @@ code door afterwards strands these people.
 
 ## Operations told here
 
-| Operation                      | Journey | Scenario document                                                                     |
-| ------------------------------ | ------- | ------------------------------------------------------------------------------------- |
-| `POST /me/security/step-up`    | J1      | [scenario](../../endpoints/scenarios/account-security/POST_me_security_step-up.md)    |
-| `GET /me/security/`            | J2, J3  | [scenario](../../endpoints/scenarios/account-security/GET_me_security.md)             |
-| `PUT /me/security/password`    | J2, J3  | [scenario](../../endpoints/scenarios/account-security/PUT_me_security_password.md)    |
-| `DELETE /me/security/password` | J4      | [scenario](../../endpoints/scenarios/account-security/DELETE_me_security_password.md) |
+| Operation                           | Journey | Scenario document                                                                          |
+| ----------------------------------- | ------- | ------------------------------------------------------------------------------------------ |
+| `POST /me/security/step-up`         | J1, J5  | [scenario](../../endpoints/scenarios/account-security/POST_me_security_step-up.md)         |
+| `POST /me/security/step-up/options` | J5      | [scenario](../../endpoints/scenarios/account-security/POST_me_security_step_up_options.md) |
+| `GET /me/security/`                 | J2, J3  | [scenario](../../endpoints/scenarios/account-security/GET_me_security.md)                  |
+| `PUT /me/security/password`         | J2, J3  | [scenario](../../endpoints/scenarios/account-security/PUT_me_security_password.md)         |
+| `DELETE /me/security/password`      | J4      | [scenario](../../endpoints/scenarios/account-security/DELETE_me_security_password.md)      |

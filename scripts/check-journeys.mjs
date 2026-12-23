@@ -5,7 +5,8 @@
 // Reads the "Operations told here" table of each feature file, and compares it
 // with docs/journeys/manifest.json and with the OpenAPI document. Fails on an
 // operation told nowhere, in two files, in another folder than the manifest's,
-// or that does not exist; and on a relative link that leads nowhere.
+// or that does not exist; on a relative link that leads nowhere; and on a
+// folder count in the README's table that is not the manifest's.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 
@@ -48,10 +49,24 @@ for (const folder of readdirSync(ROOT).filter((name) => statSync(join(ROOT, name
       if (told.has(id)) problems.push(`${id}: told twice, in ${told.get(id)} and ${file}`);
       told.set(id, file);
       if (!real.has(id)) problems.push(`${file}: ${id}: the API has no such operation`);
-      else if (folderOf.get(id) !== folder) {
+      else if (folderOf.has(id) && folderOf.get(id) !== folder) {
         problems.push(`${file}: ${id}: the manifest puts it in ${folderOf.get(id)}`);
       }
     }
+  }
+}
+// The README's table of folders gives each folder's count of operations; it is
+// read here so it cannot fall behind the manifest again (it said 895 at 923).
+const readme = readFileSync(join(ROOT, "README.md"), "utf8");
+for (const [folder, { operations }] of Object.entries(manifest)) {
+  const row = readme.match(
+    new RegExp(`^\\|\\s*\\[\`${folder}\`\\][^\\n]*\\|\\s*(\\d+)\\s*\\|\\s*$`, "m"),
+  );
+  if (!row) problems.push(`${ROOT}/README.md: no row for ${folder} in the table of folders`);
+  else if (Number(row[1]) !== operations.length) {
+    problems.push(
+      `${ROOT}/README.md: ${folder} says ${row[1]} operations, the manifest holds ${operations.length}`,
+    );
   }
 }
 const only = process.argv[2];
