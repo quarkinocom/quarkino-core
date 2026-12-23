@@ -290,7 +290,17 @@ describe("the shipped sample", () => {
       { jobId, phase: "apply", mode: "best_effort" },
       expect.objectContaining({ attempts: 1 }),
     );
-    await runTransferJob(add.mock.calls.at(-1)![1] as { jobId: string; phase: "apply" });
+    const delivery = add.mock.calls.at(-1)![1] as { jobId: string; phase: "apply" };
+    // A delivery of a job a worker already took (BullMQ puts a stalled one
+    // back) runs nothing: the file is never applied twice.
+    await prisma.transferJob.update({ where: { id: jobId }, data: { progress: 7 } });
+    await runTransferJob(delivery);
+    expect(await prisma.division.count({ where: { sourceKey: { startsWith: "custom:" } } })).toBe(
+      0,
+    );
+    expect(await job()).toMatchObject({ status: "RUNNING", progress: 7 });
+    await prisma.transferJob.update({ where: { id: jobId }, data: { progress: 0 } });
+    await runTransferJob(delivery);
     const done = await job();
     expect(done).toMatchObject({ status: "READY", progress: 100 });
     expect(done.importResult).toMatchObject({
@@ -301,6 +311,43 @@ describe("the shipped sample", () => {
     expect(await prisma.division.count({ where: { sourceKey: { startsWith: "custom:" } } })).toBe(
       12,
     );
+
+    // The same file again, in the request: the reasons reach the client.
+    const again = await app.inject({
+      method: "POST",
+      url: `/admin/imports/${KEY}`,
+      headers: { "content-type": `multipart/form-data; boundary=${boundary}`, cookie: who.cookie },
+      payload: Buffer.concat([
+        Buffer.from(
+          `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="places.csv"\r\n` +
+            "Content-Type: text/csv\r\n\r\n",
+        ),
+        file,
+        Buffer.from(`\r\n--${boundary}--\r\n`),
+      ]),
+    });
+    const second = again.json().job.id as string;
+    const previewedAgain = await app.inject({
+      method: "POST",
+      url: `/admin/imports/jobs/${second}/preview`,
+      headers: { cookie: who.cookie },
+    });
+    expect(previewedAgain.json().summary.samples.skip[0].reason).toEqual({
+      key: DIVISION_SKIP.unchanged,
+      column: "key",
+    });
+    const appliedAgain = await app.inject({
+      method: "POST",
+      url: `/admin/imports/jobs/${second}/apply`,
+      headers: { cookie: who.cookie },
+      payload: { previewToken: previewedAgain.json().previewToken },
+    });
+    expect(appliedAgain.json().skips[0]).toEqual({
+      rowNumber: 2,
+      key: DIVISION_SKIP.unchanged,
+      column: "key",
+    });
+    expect(appliedAgain.json().skipCounts).toEqual({ [DIVISION_SKIP.unchanged]: 12 });
   });
 
   it("has a template with a column per enabled language", async () => {

@@ -91,9 +91,26 @@ async function parsedFor(job: TransferJob, importer: ResolvedImporter) {
   return parseImportFile(await readImportInput(job), importFormatOf(job.format), importer);
 }
 
+// At least 1 once the worker has the job: 0 is what `claimInWorker` takes.
 const progressOf = (jobId: string) => async (percent: number) => {
-  await prisma.transferJob.update({ where: { id: jobId }, data: { progress: percent } });
+  await prisma.transferJob.update({
+    where: { id: jobId },
+    data: { progress: Math.max(1, percent) },
+  });
 };
+
+/**
+ * The worker takes the job once. BullMQ puts a stalled job back (a worker that
+ * died mid-run), and an apply run twice re-applies a file to data the preview
+ * no longer describes; so a second delivery finds progress above 0 and stops.
+ */
+async function claimInWorker(jobId: string): Promise<boolean> {
+  const claimed = await prisma.transferJob.updateMany({
+    where: { id: jobId, status: "RUNNING", progress: 0 },
+    data: { progress: 1 },
+  });
+  return claimed.count === 1;
+}
 
 /** Decide what the file would do, writing nothing. */
 export async function previewJob(
@@ -181,18 +198,48 @@ export async function applyClaimedJob(
   actor: ExportActor,
   options: { mode?: ApplyMode; background?: boolean; log?: FastifyBaseLogger },
 ): Promise<ImportOutcome> {
-  let result: ApplyResult;
-  let parsed: Awaited<ReturnType<typeof parsedFor>>;
+  // Everything up to the final status is inside the `try`: a throw after the
+  // rows were written (the ledger, the failures) must not leave the job RUNNING.
   try {
     const importer = await importerForJob(actor, job);
-    parsed = await parsedFor(job, importer);
+    const parsed = await parsedFor(job, importer);
     const batchId = await beginImportHistoryBatch(job.id);
-    result = await withImportAttribution(job.requestedById, batchId, () =>
+    const result = await withImportAttribution(job.requestedById, batchId, () =>
       applyImport(importer, parsed, runContextFor(actor, job), {
         ...(options.mode ? { mode: options.mode } : {}),
         ...(options.background ? { ...IMPORT_WORKER_LIMITS, onProgress: progressOf(job.id) } : {}),
       }),
     );
+    await recordTouchedRecords(job.id, result.touched);
+    await storeRowFailures(job.id, parsed, result.failures);
+    const outcome: ImportOutcome = {
+      mode: result.mode,
+      counts: result.counts,
+      failedRows: result.failures.length,
+      abortedWithoutWriting: result.abortedWithoutWriting,
+      skips: result.skips,
+      skipCounts: result.skipCounts,
+    };
+    await prisma.transferJob.update({
+      where: { id: job.id },
+      data: {
+        status: result.counts.failed > 0 && result.abortedWithoutWriting ? "FAILED" : "READY",
+        importResult: outcome as unknown as Prisma.InputJsonValue,
+        progress: 100,
+        finishedAt: new Date(),
+      },
+    });
+    await recordAudit(
+      {
+        actorId: job.requestedById,
+        action: AuditAction.ImportApply,
+        targetType: "transfer_job",
+        targetId: job.id,
+        metadata: { definitionKey: job.definitionKey, mode: result.mode, ...result.counts },
+      },
+      options.log ?? logger,
+    );
+    return outcome;
   } catch (error) {
     await prisma.transferJob.updateMany({
       where: { id: job.id, status: "RUNNING" },
@@ -204,37 +251,6 @@ export async function applyClaimedJob(
     });
     throw error;
   }
-
-  await recordTouchedRecords(job.id, result.touched);
-  await storeRowFailures(job.id, parsed, result.failures);
-  const outcome: ImportOutcome = {
-    mode: result.mode,
-    counts: result.counts,
-    failedRows: result.failures.length,
-    abortedWithoutWriting: result.abortedWithoutWriting,
-    skips: result.skips,
-    skipCounts: result.skipCounts,
-  };
-  await prisma.transferJob.update({
-    where: { id: job.id },
-    data: {
-      status: result.counts.failed > 0 && result.abortedWithoutWriting ? "FAILED" : "READY",
-      importResult: outcome as unknown as Prisma.InputJsonValue,
-      progress: 100,
-      finishedAt: new Date(),
-    },
-  });
-  await recordAudit(
-    {
-      actorId: job.requestedById,
-      action: AuditAction.ImportApply,
-      targetType: "transfer_job",
-      targetId: job.id,
-      metadata: { definitionKey: job.definitionKey, mode: result.mode, ...result.counts },
-    },
-    options.log ?? logger,
-  );
-  return outcome;
 }
 
 /**
@@ -256,6 +272,10 @@ export async function runImportPhase(
   actor: ExportActor,
   data: ImportPhaseJob,
 ): Promise<void> {
+  if (!(await claimInWorker(job.id))) {
+    logger.warn({ jobId: job.id, phase: data.phase }, "import job already taken; not run again");
+    return;
+  }
   if (data.phase === "preview") {
     try {
       await runBackgroundPreview(job, actor);
