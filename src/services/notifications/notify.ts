@@ -179,6 +179,17 @@ export interface NotifyOptions {
    */
   dedupeKey?: string;
   /**
+   * What a person's devices fold this notification with (D-011 K6): a newer
+   * push with the same key replaces the older one shown on the device. Ten
+   * replies in one conversation are one notification, not ten. The `push` kind only; FCM's
+   * `android.collapse_key` and `apns-collapse-id`, the web push's `tag`.
+   *
+   * At most 64 characters of `[A-Za-z0-9._:-]` (APNs takes 64 bytes). One
+   * outside that is dropped with a warning and the send goes on without it:
+   * `notify()` never throws into its caller.
+   */
+  collapseKey?: string;
+  /**
    * The record this send is ABOUT, stamped onto every delivery row it produces
    * (#915).
    *
@@ -239,6 +250,9 @@ export interface NotifyOptions {
    */
   onlyKinds?: ChannelKind[];
 }
+
+/** What a collapse key may be: what FCM, APNs (64 bytes) and a browser's `tag` all take. */
+export const COLLAPSE_KEY = /^[A-Za-z0-9._:-]{1,64}$/;
 
 type EventWithRoutes = NonNullable<Awaited<ReturnType<typeof findEventWithRoutes>>>;
 type Route = EventWithRoutes["channels"][number];
@@ -974,6 +988,7 @@ async function dispatchRouteGroup(
           rendered[provider.renderContract] = renderForContract(template, recipientContext, {
             contract: provider.renderContract,
             to: recipient.destination,
+            ...(options.collapseKey !== undefined ? { collapseKey: options.collapseKey } : {}),
             // What travels into an inbox row: the keys the event DECLARED,
             // or the whole context for an event that declared none — where the
             // provider's ids-and-flags allow-list is the fallback guard.
@@ -1132,9 +1147,14 @@ async function dispatchRouteGroup(
 export async function notify(
   eventKey: string,
   context: RenderContext,
-  options: NotifyOptions = {},
+  given: NotifyOptions = {},
 ): Promise<NotifyOutcome> {
   const outcome = nothingDone();
+  let options = given;
+  if (options.collapseKey !== undefined && !COLLAPSE_KEY.test(options.collapseKey)) {
+    logger.warn({ eventKey }, "notify(): a collapse key outside the pattern is dropped");
+    options = { ...options, collapseKey: undefined };
+  }
   try {
     const definition = getEventDefinition(eventKey);
     if (!definition) {

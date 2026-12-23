@@ -110,7 +110,7 @@ secret.
 returned: leave it out of the PATCH to keep it, and ask for it again when a field it belongs to, such as
 SMTP's `host`, changes, which is otherwise 422), verify and test; events
 with their channels, order and fallback steps; templates per channel and language with preview, reset
-and test send; reminders. **Test send delivers for real.** Where the opt-in `chat_bots` module runs: a
+and test send (the preview's `collapseKey` is declared for a push and never filled: it is set at send); reminders. **Test send delivers for real.** Where the opt-in `chat_bots` module runs: a
 bot's webhook (a rotation each time) and the updates it could not place, a payment first among them.
 The **delivery log**
 is `GET /admin/notifications/deliveries/` (by event, channel kind, status, account and date) and

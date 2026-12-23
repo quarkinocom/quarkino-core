@@ -296,9 +296,10 @@ uninstall of a pack leaves them; they are deleted one by one in the panel.
 10. A row the import skips because the operator edited or deleted its place is counted as skipped and
     says no more: neither the preview nor the report tells it apart from a row with nothing to change.
 11. **Found:** a spreadsheet and a pack that name one place exclude each other. A pack installed after
-    a spreadsheet that holds a place of the same name under the same parent fails its install on the
-    tree's one-name-per-parent rule (the pack adopts a place typed in the panel, not one a spreadsheet
-    keyed); a spreadsheet imported after the pack refuses that row `name_taken`. The sample file and
+    a spreadsheet that holds a place of the same name under the same parent is refused, naming the
+    place and the spreadsheet's key that holds it, and writes nothing (the pack adopts a place typed
+    in the panel, not one a spreadsheet keyed); a spreadsheet imported after the pack refuses that
+    row `name_taken`. The sample file and
     the `ir` pack are such a pair for their cities. Name a pack's place as `parent` rather than adding
     it again. Which of the two should adopt the other is open.
 
