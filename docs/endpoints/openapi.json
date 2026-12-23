@@ -82878,6 +82878,9 @@
                       },
                       "type": "array"
                     },
+                    "collapseKey": {
+                      "type": "string"
+                    },
                     "data": {
                       "additionalProperties": true,
                       "description": "Open by design — a push/inbox payload is shaped by its event",
