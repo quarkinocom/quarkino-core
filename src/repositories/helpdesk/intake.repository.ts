@@ -1,3 +1,4 @@
+import { whereForOrg } from "../../services/authz/scope.js";
 import { prisma } from "../../database/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 
@@ -54,6 +55,7 @@ export function findIntakeConversation(
   return prisma.helpdeskConversation.findUnique({
     where: {
       organizationId_channel_externalThreadId: { organizationId, channel, externalThreadId },
+      ...whereForOrg("own_org", organizationId),
     },
     select: { id: true, requesterUserId: true, ticket: { select: { number: true } } },
   });
