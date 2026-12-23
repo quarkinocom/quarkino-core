@@ -63,6 +63,12 @@ const CARRIED_ELSEWHERE: Readonly<Record<string, { by: string; reason: string }>
       "the departments' endpoints (ADR D-011) extend an organisation's memberships, which T30.67 " +
       "covers; the work is tracked on the new tracker's epic #181, which carries their checklist.",
   },
+  "T30.241": {
+    by: "T30.39",
+    reason:
+      "the helpdesk desk's reads (#182 C5a, ADR D-011) are an operator's support queue, as the " +
+      "cases desk T30.39 is; the work is tracked on the new tracker's epic #182, which carries its checklist.",
+  },
   "T30.231": {
     by: "T60.9",
     reason:
