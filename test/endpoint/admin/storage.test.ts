@@ -187,6 +187,24 @@ describe("POST /admin/storage/locations — S2, a location is configured", () =>
     expect(list.json().locations.map((l: { name: string }) => l.name)).toEqual(["archive"]);
   });
 
+  it("🔴 a new location is private unless declared public (#178, decision 4)", async () => {
+    const admin = await asAdmin(app);
+    const res = await send(admin.cookie, "POST", `${BASE}/locations`, body);
+    expect(res.statusCode, res.body).toBe(201);
+    expect(res.json().location.isPublicBucket).toBe(false);
+    const row = await prisma.storageLocation.findUniqueOrThrow({ where: { name: "archive" } });
+    expect(row.isPublicBucket).toBe(false);
+    expect(storageRuntime().panelLocations.get("archive")?.isPublicBucket).toBe(false);
+
+    const declared = await send(admin.cookie, "POST", `${BASE}/locations`, {
+      ...body,
+      name: "cdn",
+      isPublicBucket: true,
+    });
+    expect(declared.statusCode, declared.body).toBe(201);
+    expect(declared.json().location.isPublicBucket).toBe(true);
+  });
+
   it("refuses `local`, a malformed name, a duplicate and an endpoint that is not a store", async () => {
     const admin = await asAdmin(app);
     expectError(
