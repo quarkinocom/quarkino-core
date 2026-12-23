@@ -69,6 +69,12 @@ const { bustSaleRules } = await import("../../src/services/commerce/sale-rules/r
  * recorded in `docs/api-versioning.md`, and the re-capture was checked to move
  * that one surface: every other surface's section of the fixture is
  * byte-identical.
+ *
+ * **2026-12-23, #248 — the product cards re-captured: one key each, nothing else.**
+ * A product card now carries `variants`, always present, so a list can put a
+ * size in the cart. A one-of-one piece has no variants, so every card gains
+ * `variants: []` and the re-capture adds exactly that line to each; every other
+ * byte is the same.
  */
 
 const FIXTURE = fileURLToPath(
