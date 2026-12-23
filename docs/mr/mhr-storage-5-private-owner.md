@@ -27,8 +27,8 @@ This builds what #178 asks, following the maintainer's answers there. It has fou
 Anything else is `404 media.media_not_found`, the same body as an unknown id. That covers someone else's file, a guest's upload, and a file attached to someone else's record or to any operator record.
 
 - The ownership is checked again when the link is redeemed. A link minted before the file was attached to someone else's record answers `404 media.private_link_invalid`.
-- Case documents, form-submission files and payment receipts keep their own doors: their owner gets `409 media.opened_elsewhere`.
-- A public file is `409 media.public_file` to its owner.
+- Case documents, form-submission files and payment receipts keep their own doors: their owner gets `409 media.private_link_opened_elsewhere`.
+- A public file is `409 media.private_link_public_file` to its owner.
 - The bytes a person reads through their own link are not audited (decision 3). An operator's link still is, at both ends.
 
 **A new location is private by default (decision 4).** This was already the behaviour; a test now pins it. `.env.example` and D-010 now say that `S3_PUBLIC` is a choice per project.
@@ -136,6 +136,14 @@ The writer's timeout was proved with a diagnostic that is not committed. Holding
 - `_meta`, `contract`, `unit`, `_conformance`, `harness`, demo-instance, reference-data-kernel and install-instance: 5228 passed, 2 skipped.
 - This change's own files plus every file that fakes the storage or the S3 SDK (storage, media, upload, forms, profile, UGC, receipts, cases, albums and the rest): 942 passed, 9 skipped.
 - The rest of the suite runs on CI.
+
+**Journeys and screens.**
+
+- `07-site/my-private-files.md` tells the new `/me` route, and it is in `docs/journeys/manifest.json`.
+- The media library, the editor upload and the form-file journeys now say `url: null` for a private file.
+- `docs/admin-panel/screens.md` says the same for the media screen. It also says that removing a source's copies may finish after the 202.
+- The storage operations and the operator's private link are among the older operations the docs session is telling. It has a note of what this change means for them.
+- `node scripts/check-journeys.mjs` reports nothing for this change's operations.
 
 ## Behaviour / compatibility
 
