@@ -57609,7 +57609,7 @@
                           },
                           "event": {
                             "additionalProperties": true,
-                            "description": "For an EVENT: `{ type, … }`.",
+                            "description": "Open by design — an EVENT message's payload, `{ type, … }`: each event type (assigned, status, routed, …) carries its own fields, written by the system and never by a requester; null for TEXT",
                             "type": [
                               "object",
                               "null"
