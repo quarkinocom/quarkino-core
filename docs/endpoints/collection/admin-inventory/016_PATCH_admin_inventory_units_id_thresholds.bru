@@ -1,11 +1,11 @@
 meta {
-  name: Rename or reorder a stock-movement reason
+  name: Set a unit's low-stock and stop-sell thresholds
   type: http
-  seq: 13
+  seq: 16
 }
 
 patch {
-  url: {{baseUrl}}/admin/inventory/reasons/:id
+  url: {{baseUrl}}/admin/inventory/units/:id/thresholds
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  PATCH /admin/inventory/reasons/{id}
+  PATCH /admin/inventory/units/{id}/thresholds
   Tier: authenticated-write · Auth: admin
 }

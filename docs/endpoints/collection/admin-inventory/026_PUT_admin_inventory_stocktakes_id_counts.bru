@@ -1,11 +1,11 @@
 meta {
-  name: Retire a variant
+  name: Record what was counted
   type: http
-  seq: 23
+  seq: 26
 }
 
-post {
-  url: {{baseUrl}}/admin/inventory/units/:id/retire
+put {
+  url: {{baseUrl}}/admin/inventory/stocktakes/:id/counts
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /admin/inventory/units/{id}/retire
+  PUT /admin/inventory/stocktakes/{id}/counts
   Tier: authenticated-write · Auth: admin
 }

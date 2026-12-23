@@ -1,17 +1,13 @@
 meta {
-  name: Abandon a stocktake
+  name: Open a stocktake
   type: http
   seq: 19
 }
 
 post {
-  url: {{baseUrl}}/admin/inventory/stocktakes/:id/abandon
+  url: {{baseUrl}}/admin/inventory/stocktakes
   body: json
   auth: none
-}
-
-params:path {
-  id: replace-me-id
 }
 
 headers {
@@ -23,6 +19,6 @@ body:json {
 }
 
 docs {
-  POST /admin/inventory/stocktakes/{id}/abandon
+  POST /admin/inventory/stocktakes
   Tier: authenticated-write · Auth: admin
 }

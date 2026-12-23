@@ -77,6 +77,7 @@ describe("M20 T20.5 — 2FA policy resolver", () => {
     // used, but omitting it described a call the function does not accept.
     expect(await resolveTwoFactorStatus({ id: "usr_probe", role: "CUSTOMER" })).toEqual({
       enabled: false,
+      hasPasskey: false,
       policy: "off",
     });
     expect(
@@ -85,7 +86,7 @@ describe("M20 T20.5 — 2FA policy resolver", () => {
         role: "CUSTOMER",
         twoFactorEnabledAt: new Date(),
       }),
-    ).toEqual({ enabled: true, policy: "off" });
+    ).toEqual({ enabled: true, hasPasskey: false, policy: "off" });
   });
 });
 
@@ -113,14 +114,22 @@ describe("M20 T20.5 — policy surfaced on /me-style responses", () => {
 
     const before = await app.inject({ method: "GET", url: "/admin/auth/me", headers: { cookie } });
     expect(before.statusCode).toBe(200);
-    expect(before.json().admin.twoFactor).toEqual({ enabled: false, policy: "off" });
+    expect(before.json().admin.twoFactor).toEqual({
+      enabled: false,
+      hasPasskey: false,
+      policy: "off",
+    });
 
     await setPolicy(JSON.stringify({ super_admin: "required" }));
     const after = await app.inject({ method: "GET", url: "/admin/auth/me", headers: { cookie } });
     // A required policy changes the surfaced value but does NOT block the request
     // (the admin still gets a full 200 session — the frontend enforces, not us).
     expect(after.statusCode).toBe(200);
-    expect(after.json().admin.twoFactor).toEqual({ enabled: false, policy: "required" });
+    expect(after.json().admin.twoFactor).toEqual({
+      enabled: false,
+      hasPasskey: false,
+      policy: "required",
+    });
   });
 
   it("GET /me/profile carries twoFactor for a customer", async () => {
@@ -130,6 +139,10 @@ describe("M20 T20.5 — policy surfaced on /me-style responses", () => {
 
     const res = await app.inject({ method: "GET", url: "/me/profile", headers: { cookie } });
     expect(res.statusCode).toBe(200);
-    expect(res.json().profile.twoFactor).toEqual({ enabled: false, policy: "optional" });
+    expect(res.json().profile.twoFactor).toEqual({
+      enabled: false,
+      hasPasskey: false,
+      policy: "optional",
+    });
   });
 });

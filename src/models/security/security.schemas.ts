@@ -27,6 +27,13 @@ export const twoFactorStatusSchema = {
   required: ["enabled", "policy"],
   properties: {
     enabled: { type: "boolean", examples: [false] },
+    hasPasskey: {
+      type: "boolean",
+      description:
+        "Whether at least one passkey is enrolled, so a client knows when a passkey step-up " +
+        "can be offered. `enabled` is true for a TOTP or a passkey.",
+      examples: [false],
+    },
     policy: { type: "string", enum: ["off", "optional", "required"], examples: ["optional"] },
   },
 } as const;

@@ -8,6 +8,7 @@ import {
 } from "../../services/inventory/stock-transfer.service.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { adminAccess } from "../../services/authz/admin-access.js";
+import { listStockLocationsForAdmin } from "../../services/inventory/stock-location.service.js";
 import {
   listUnitsForAdmin,
   setUnitThresholds,
@@ -143,6 +144,13 @@ export async function postProductUnitMovement(
         request.adminUser!.id,
       ),
     );
+}
+
+/** The locations a transfer may name, narrowed to the operator's organisations (#172). */
+export async function getStockLocations(request: FastifyRequest, reply: FastifyReply) {
+  return reply
+    .code(200)
+    .send(await listStockLocationsForAdmin(adminAccess(request.adminUser!, "inventory.view")));
 }
 
 /** Stock moves between two locations of one unit (#132). */

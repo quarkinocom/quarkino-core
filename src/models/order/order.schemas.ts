@@ -1,5 +1,6 @@
 /** Shared JSON schema for an order DTO (checkout + order read APIs). */
 import { labelFilterQueryProperty } from "../labels/label.schemas.js";
+import { IF_MATCH_DESCRIPTION } from "../openapi-extensions.js";
 import {
   actorSchema,
   openResponse,
@@ -527,7 +528,14 @@ export const draftOrderFreeLineBodySchema = {
 export const draftMutationHeadersSchema = {
   type: "object",
   required: ["if-match"],
-  properties: { "if-match": { type: "string", minLength: 1, maxLength: 20 } },
+  properties: {
+    "if-match": {
+      type: "string",
+      minLength: 1,
+      maxLength: 20,
+      description: IF_MATCH_DESCRIPTION,
+    },
+  },
   additionalProperties: true,
 } as const;
 

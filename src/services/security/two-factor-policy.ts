@@ -52,6 +52,8 @@ export interface TwoFactorPrincipal {
 export interface TwoFactorStatus {
   /** Whether the account has an active second factor enrolled: a TOTP or a passkey. */
   enabled: boolean;
+  /** Whether at least one passkey is enrolled: when a passkey step-up can be offered (#172). */
+  hasPasskey: boolean;
   /** The policy the frontend should apply for this account. */
   policy: TwoFactorMode;
 }
@@ -154,14 +156,15 @@ export async function resolveTwoFactorStatus(user: {
   // A passkey is a second factor as a TOTP is: the same question sign-in asks
   // (`userRequiresSecondFactor`), so a passkey-only account is not shown as
   // unprotected (#127).
-  const enabled = Boolean(user.twoFactorEnabledAt) || (await userHasWebAuthn(user.id));
+  const hasPasskey = await userHasWebAuthn(user.id);
+  const enabled = Boolean(user.twoFactorEnabledAt) || hasPasskey;
   // With `two_factor` off, enrolment answers 404 (M72 T72.9), so a policy that
   // asks an account with no factor to enrol is one it cannot meet: surfaced,
   // it would hold a person on a prompt whose every button fails. The toggle
   // refuses to switch 2FA off while a role requires it; a role set to require
   // it afterwards reaches here. An account that has a factor keeps its answer.
   if (!enabled && policy !== "off" && !(await isFeatureEnabled("two_factor"))) {
-    return { enabled, policy: "off" };
+    return { enabled, hasPasskey, policy: "off" };
   }
-  return { enabled, policy };
+  return { enabled, hasPasskey, policy };
 }

@@ -4816,6 +4816,13 @@
                               ],
                               "type": "boolean"
                             },
+                            "hasPasskey": {
+                              "description": "Whether at least one passkey is enrolled, so a client knows when a passkey step-up can be offered. `enabled` is true for a TOTP or a passkey.",
+                              "examples": [
+                                false
+                              ],
+                              "type": "boolean"
+                            },
                             "policy": {
                               "enum": [
                                 "off",
@@ -5190,6 +5197,13 @@
                               ],
                               "type": "boolean"
                             },
+                            "hasPasskey": {
+                              "description": "Whether at least one passkey is enrolled, so a client knows when a passkey step-up can be offered. `enabled` is true for a TOTP or a passkey.",
+                              "examples": [
+                                false
+                              ],
+                              "type": "boolean"
+                            },
                             "policy": {
                               "enum": [
                                 "off",
@@ -5524,6 +5538,13 @@
                         "twoFactor": {
                           "properties": {
                             "enabled": {
+                              "examples": [
+                                false
+                              ],
+                              "type": "boolean"
+                            },
+                            "hasPasskey": {
+                              "description": "Whether at least one passkey is enrolled, so a client knows when a passkey step-up can be offered. `enabled` is true for a TOTP or a passkey.",
                               "examples": [
                                 false
                               ],
@@ -15365,6 +15386,15 @@
             }
           },
           {
+            "description": "A key the client chooses for this attempt, 16 to 128 characters (a UUID is the documented choice). A repeat with the same key is answered with the first attempt's status and body and `Idempotent-Replayed: true`, and the write happens once.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "$ref": "#/components/parameters/AcceptLanguage"
           },
           {
@@ -16026,6 +16056,15 @@
             "schema": {
               "maxLength": 40,
               "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "A key the client chooses for this attempt, 16 to 128 characters (a UUID is the documented choice). A repeat with the same key is answered with the first attempt's status and body and `Idempotent-Replayed: true`, and the write happens once.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
               "type": "string"
             }
           },
@@ -58706,6 +58745,107 @@
         "x-rate-limit-tier": "authenticated-read"
       }
     },
+    "/admin/inventory/locations": {
+      "get": {
+        "description": "The locations of the operator's organisations, the default first: what `POST /admin/inventory/transfers` takes as `fromLocationId` and `toLocationId`. A location of another organisation is not listed, as a transfer refuses it.",
+        "operationId": "listStockLocations",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "locations": {
+                      "items": {
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "isDefault": {
+                            "description": "The location a movement lands in when nothing names one.",
+                            "type": "boolean"
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "organizationId": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "organizationId",
+                          "key",
+                          "name",
+                          "isDefault"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "locations"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List the stock locations",
+        "tags": [
+          "admin-inventory"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "inventory.view",
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      }
+    },
     "/admin/inventory/products/{entryId}/option-images": {
       "get": {
         "description": "Every value of the product's options that has images (`colour` = `red`), by option then value, each with its images in order. Every variant with the value shows them on the product's page. Asked through any translation of the product, the answer is the same. An entry that is not a product is a 404.",
@@ -77228,6 +77368,9 @@
                                 "required": {
                                   "type": "boolean"
                                 },
+                                "scopesSecret": {
+                                  "type": "boolean"
+                                },
                                 "secret": {
                                   "type": "boolean"
                                 },
@@ -77563,6 +77706,9 @@
                             "type": "string"
                           },
                           "required": {
+                            "type": "boolean"
+                          },
+                          "scopesSecret": {
                             "type": "boolean"
                           },
                           "secret": {
@@ -77966,6 +78112,9 @@
                           "required": {
                             "type": "boolean"
                           },
+                          "scopesSecret": {
+                            "type": "boolean"
+                          },
                           "secret": {
                             "type": "boolean"
                           },
@@ -78298,6 +78447,9 @@
                             "type": "string"
                           },
                           "required": {
+                            "type": "boolean"
+                          },
+                          "scopesSecret": {
                             "type": "boolean"
                           },
                           "secret": {
@@ -83596,6 +83748,9 @@
                                       "required": {
                                         "type": "boolean"
                                       },
+                                      "scopesSecret": {
+                                        "type": "boolean"
+                                      },
                                       "secret": {
                                         "type": "boolean"
                                       },
@@ -87282,6 +87437,7 @@
             }
           },
           {
+            "description": "The `version` of the draft order as last read (the order's `version` field; for `convertReservation`, the draft named by `orderId`). A write made from an older read is 409 `order_desk.version_stale`, none at all is 422 `order_desk.version_required`, and every accepted write raises the version.",
             "in": "header",
             "name": "if-match",
             "required": true,
@@ -87442,6 +87598,7 @@
             }
           },
           {
+            "description": "The `version` of the draft order as last read (the order's `version` field; for `convertReservation`, the draft named by `orderId`). A write made from an older read is 409 `order_desk.version_stale`, none at all is 422 `order_desk.version_required`, and every accepted write raises the version.",
             "in": "header",
             "name": "if-match",
             "required": true,
@@ -87731,6 +87888,7 @@
             }
           },
           {
+            "description": "The `version` of the draft order as last read (the order's `version` field; for `convertReservation`, the draft named by `orderId`). A write made from an older read is 409 `order_desk.version_stale`, none at all is 422 `order_desk.version_required`, and every accepted write raises the version.",
             "in": "header",
             "name": "if-match",
             "required": true,
@@ -87918,6 +88076,7 @@
             }
           },
           {
+            "description": "The `version` of the draft order as last read (the order's `version` field; for `convertReservation`, the draft named by `orderId`). A write made from an older read is 409 `order_desk.version_stale`, none at all is 422 `order_desk.version_required`, and every accepted write raises the version.",
             "in": "header",
             "name": "if-match",
             "required": true,
@@ -88138,6 +88297,7 @@
             }
           },
           {
+            "description": "The `version` of the draft order as last read (the order's `version` field; for `convertReservation`, the draft named by `orderId`). A write made from an older read is 409 `order_desk.version_stale`, none at all is 422 `order_desk.version_required`, and every accepted write raises the version.",
             "in": "header",
             "name": "if-match",
             "required": true,
@@ -88355,6 +88515,7 @@
             }
           },
           {
+            "description": "The `version` of the draft order as last read (the order's `version` field; for `convertReservation`, the draft named by `orderId`). A write made from an older read is 409 `order_desk.version_stale`, none at all is 422 `order_desk.version_required`, and every accepted write raises the version.",
             "in": "header",
             "name": "if-match",
             "required": true,
@@ -88544,6 +88705,7 @@
             }
           },
           {
+            "description": "The `version` of the draft order as last read (the order's `version` field; for `convertReservation`, the draft named by `orderId`). A write made from an older read is 409 `order_desk.version_stale`, none at all is 422 `order_desk.version_required`, and every accepted write raises the version.",
             "in": "header",
             "name": "if-match",
             "required": true,
@@ -88720,6 +88882,7 @@
             }
           },
           {
+            "description": "The `version` of the draft order as last read (the order's `version` field; for `convertReservation`, the draft named by `orderId`). A write made from an older read is 409 `order_desk.version_stale`, none at all is 422 `order_desk.version_required`, and every accepted write raises the version.",
             "in": "header",
             "name": "if-match",
             "required": true,
@@ -88975,6 +89138,7 @@
             }
           },
           {
+            "description": "The `version` of the draft order as last read (the order's `version` field; for `convertReservation`, the draft named by `orderId`). A write made from an older read is 409 `order_desk.version_stale`, none at all is 422 `order_desk.version_required`, and every accepted write raises the version.",
             "in": "header",
             "name": "if-match",
             "required": true,
@@ -89211,6 +89375,7 @@
             }
           },
           {
+            "description": "The `version` of the draft order as last read (the order's `version` field; for `convertReservation`, the draft named by `orderId`). A write made from an older read is 409 `order_desk.version_stale`, none at all is 422 `order_desk.version_required`, and every accepted write raises the version.",
             "in": "header",
             "name": "if-match",
             "required": true,
@@ -89408,6 +89573,7 @@
             }
           },
           {
+            "description": "The `version` of the draft order as last read (the order's `version` field; for `convertReservation`, the draft named by `orderId`). A write made from an older read is 409 `order_desk.version_stale`, none at all is 422 `order_desk.version_required`, and every accepted write raises the version.",
             "in": "header",
             "name": "if-match",
             "required": true,
@@ -89634,6 +89800,7 @@
             }
           },
           {
+            "description": "The `version` of the draft order as last read (the order's `version` field; for `convertReservation`, the draft named by `orderId`). A write made from an older read is 409 `order_desk.version_stale`, none at all is 422 `order_desk.version_required`, and every accepted write raises the version.",
             "in": "header",
             "name": "if-match",
             "required": true,
@@ -89842,6 +90009,7 @@
             }
           },
           {
+            "description": "The `version` of the draft order as last read (the order's `version` field; for `convertReservation`, the draft named by `orderId`). A write made from an older read is 409 `order_desk.version_stale`, none at all is 422 `order_desk.version_required`, and every accepted write raises the version.",
             "in": "header",
             "name": "if-match",
             "required": true,
@@ -90065,6 +90233,7 @@
             }
           },
           {
+            "description": "The `version` of the draft order as last read (the order's `version` field; for `convertReservation`, the draft named by `orderId`). A write made from an older read is 409 `order_desk.version_stale`, none at all is 422 `order_desk.version_required`, and every accepted write raises the version.",
             "in": "header",
             "name": "if-match",
             "required": true,
@@ -90305,6 +90474,7 @@
             }
           },
           {
+            "description": "The `version` of the draft order as last read (the order's `version` field; for `convertReservation`, the draft named by `orderId`). A write made from an older read is 409 `order_desk.version_stale`, none at all is 422 `order_desk.version_required`, and every accepted write raises the version.",
             "in": "header",
             "name": "if-match",
             "required": true,
@@ -91484,6 +91654,15 @@
             }
           },
           {
+            "description": "A key the client chooses for this attempt, 16 to 128 characters (a UUID is the documented choice). A repeat with the same key is answered with the first attempt's status and body and `Idempotent-Replayed: true`, and the write happens once.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "$ref": "#/components/parameters/AcceptLanguage"
           },
           {
@@ -92645,6 +92824,15 @@
             }
           },
           {
+            "description": "A key the client chooses for this attempt, 16 to 128 characters (a UUID is the documented choice). A repeat with the same key is answered with the first attempt's status and body and `Idempotent-Replayed: true`, and the write happens once.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "$ref": "#/components/parameters/AcceptLanguage"
           },
           {
@@ -93133,6 +93321,15 @@
             "in": "path",
             "name": "id",
             "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "A key the client chooses for this attempt, 16 to 128 characters (a UUID is the documented choice). A repeat with the same key is answered with the first attempt's status and body and `Idempotent-Replayed: true`, and the write happens once.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -107334,6 +107531,7 @@
             "$ref": "#/components/parameters/ActingOrganization"
           },
           {
+            "description": "The `version` of the draft order as last read (the order's `version` field; for `convertReservation`, the draft named by `orderId`). A write made from an older read is 409 `order_desk.version_stale`, none at all is 422 `order_desk.version_required`, and every accepted write raises the version.",
             "in": "header",
             "name": "if-match",
             "required": true,
@@ -115370,7 +115568,7 @@
                                 "type": "null"
                               }
                             ],
-                            "description": "The settings a carrier of this provider takes (`settings`), in the shape of the notification providers' `configFields`: `name`, `labelKey`, `type`, `kind`, `required`, `min`/`max`, `options`, `pattern` with `patternMessageKey`. Null for a provider that declares none: `settings` is then an open object. Once declared, a save is checked against it and a key it does not name is a 422."
+                            "description": "The settings a carrier of this provider takes (`settings`), in the shape of the notification providers' `configFields`: `name`, `labelKey`, `type`, `kind`, `required`, `min`/`max`, `options`, `pattern` with `patternMessageKey`. Null for a provider that declares none: `settings` is then an open object. Once declared, a save is checked against it and a key it does not name is a 422, except a key the carrier already holds from before, which an edit accepts and drops."
                           },
                           "credentialFields": {
                             "anyOf": [
@@ -172106,6 +172304,13 @@
                               ],
                               "type": "boolean"
                             },
+                            "hasPasskey": {
+                              "description": "Whether at least one passkey is enrolled, so a client knows when a passkey step-up can be offered. `enabled` is true for a TOTP or a passkey.",
+                              "examples": [
+                                false
+                              ],
+                              "type": "boolean"
+                            },
                             "policy": {
                               "enum": [
                                 "off",
@@ -172329,6 +172534,13 @@
                         "twoFactor": {
                           "properties": {
                             "enabled": {
+                              "examples": [
+                                false
+                              ],
+                              "type": "boolean"
+                            },
+                            "hasPasskey": {
+                              "description": "Whether at least one passkey is enrolled, so a client knows when a passkey step-up can be offered. `enabled` is true for a TOTP or a passkey.",
                               "examples": [
                                 false
                               ],

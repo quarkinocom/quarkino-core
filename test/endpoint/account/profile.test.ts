@@ -170,7 +170,11 @@ describe("GET /me/profile — the account holder reads their own record", () => 
     expectNoPii(res.json());
     expect(res.body).not.toContain("SUPER-SECRET-SEED");
     expect(res.body).not.toContain("argon2id");
-    expect(Object.keys(res.json().profile.twoFactor).sort()).toEqual(["enabled", "policy"]);
+    expect(Object.keys(res.json().profile.twoFactor).sort()).toEqual([
+      "enabled",
+      "hasPasskey",
+      "policy",
+    ]);
   });
 
   it("S4 401 — no credentials, and a garbage token", async () => {

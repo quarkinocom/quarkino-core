@@ -66,7 +66,11 @@ import {
 // ── The pins ────────────────────────────────────────────────────────────────
 
 /**
- * The pair count, re-pinned 2026-10-15 after #1246's ten routes of the
+ * The pair count, re-pinned 2026-12-23 after the Iranian gateways, media storage and
+ * #167's eight named components reached main, with #172's stock locations: 6 158 pairs,
+ * 5 468 of them `ErrorResponse`, the new members #167's components. The pin of
+ * 2026-12-22 had 28 pairs of headroom left, under the heaviest route's 30.
+ * Before that, re-pinned 2026-10-15 after #1246's ten routes of the
  * outbound webhooks desk met #1347's option media and the registration
  * documents on main (221 pairs, 187 of them `ErrorResponse`, 23 `Asset`, 11
  * `Actor`), which left 29 pairs of headroom, under the heaviest route's 30;
@@ -90,21 +94,22 @@ import {
  * the failure message, and say in the merge request which routes grew.
  */
 const SERIALIZER_PAIRS: PairPin = {
-  pinnedOn: "2026-12-22",
-  pairs: 5_936,
-  ceiling: 6_186,
+  pinnedOn: "2026-12-23",
+  pairs: 6_158,
+  ceiling: 6_408,
   members: {
-    Actor: 160,
+    Actor: 162,
     AdminOrder: 3,
-    Asset: 35,
+    Asset: 37,
     Cart: 11,
+    Currency: 9,
     CustomerOrder: 9,
     CustomerOrderLine: 9,
     Entry: 21,
     EntryBlock: 21,
     EntryReference: 21,
     EntrySeo: 23,
-    ErrorResponse: 5318,
+    ErrorResponse: 5468,
     MachineWrittenField: 21,
     MenuItemNode: 5,
     MoneyCurrency: 35,
@@ -112,12 +117,19 @@ const SERIALIZER_PAIRS: PairPin = {
     OrderAddress: 47,
     OrderEvent: 36,
     OrderLine: 36,
+    Organisation: 6,
     Price: 24,
     PriceCampaign: 24,
+    ProductUnit: 7,
     PublicEntry: 20,
     PublicMenuItem: 6,
     PublicTermNode: 4,
+    Role: 7,
+    Setting: 10,
     TermNode: 6,
+    Transaction: 2,
+    User: 9,
+    Wallet: 18,
     fieldComputation: 8,
   },
 };
@@ -183,7 +195,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/imports": 7,
   // D5 of #1470: + stock across products, and the seven of a stocktake.
   // #133: + the labels on one record, and a rename.
-  "/admin/inventory": 25,
+  "/admin/inventory": 26,
   "/admin/labels": 9,
   "/admin/layout-templates": 6,
   "/admin/links": 20,
@@ -329,7 +341,7 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #93: + one zone, method or rate by its id, and a unit's movements.
   // #94: + what a shipping form is built from.
   // #129: + one campaign, one customer group, one price list by id.
-  commerce: 250,
+  commerce: 251,
   // M76 T76.2: `/me/onboarding`'s two routes, the kernel's until the tour moved
   // into content; and content's and engagement's surfaces, which left the kernel (#1288).
   content: 194,

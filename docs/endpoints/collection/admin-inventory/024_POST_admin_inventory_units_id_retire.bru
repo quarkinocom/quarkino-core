@@ -1,11 +1,11 @@
 meta {
-  name: Record stock for a unit
+  name: Retire a variant
   type: http
-  seq: 22
+  seq: 24
 }
 
 post {
-  url: {{baseUrl}}/admin/inventory/units/:id/movements
+  url: {{baseUrl}}/admin/inventory/units/:id/retire
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /admin/inventory/units/{id}/movements
+  POST /admin/inventory/units/{id}/retire
   Tier: authenticated-write · Auth: admin
 }

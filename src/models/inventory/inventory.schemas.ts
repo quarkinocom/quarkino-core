@@ -543,3 +543,28 @@ export const adminWarrantyResponseSchema = {
     },
   },
 } as const;
+
+/** `GET /admin/inventory/locations` (#172): where stock can be held and moved between. */
+export const stockLocationListResponseSchema = {
+  type: "object",
+  required: ["locations"],
+  properties: {
+    locations: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["id", "organizationId", "key", "name", "isDefault"],
+        properties: {
+          id: { type: "string" },
+          organizationId: { type: "string" },
+          key: { type: "string" },
+          name: { type: "string" },
+          isDefault: {
+            type: "boolean",
+            description: "The location a movement lands in when nothing names one.",
+          },
+        },
+      },
+    },
+  },
+} as const;

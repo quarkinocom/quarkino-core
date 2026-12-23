@@ -17,6 +17,8 @@ export interface ChannelConfigFieldDescription {
   secret: boolean;
   identity: boolean;
   systemOwned: boolean;
+  /** Changing this field re-points a stored secret, so it asks for the secret again (#172). */
+  scopesSecret: boolean;
   min?: number;
   max?: number;
   options?: string[];
@@ -44,6 +46,7 @@ export function describeConfigField(field: ChannelConfigField): ChannelConfigFie
     secret: field.secret === true,
     identity: field.identity === true,
     systemOwned: field.systemOwned === true,
+    scopesSecret: field.scopesSecret === true,
     ...(field.min !== undefined ? { min: field.min } : {}),
     ...(field.max !== undefined ? { max: field.max } : {}),
     ...(field.options ? { options: [...field.options] } : {}),

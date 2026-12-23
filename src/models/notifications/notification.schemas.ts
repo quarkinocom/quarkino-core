@@ -139,6 +139,9 @@ const configFieldsSchema = {
       // Written by the system alone: a form shows it and offers no input for
       // it, and a request that would change it is refused (M81 review A2).
       systemOwned: { type: "boolean" },
+      // A field that decides where a stored secret is sent (#172): a change to
+      // it without the secret again is refused, so a form asks for both.
+      scopesSecret: { type: "boolean" },
     },
   },
 } as const;

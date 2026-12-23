@@ -6,7 +6,7 @@
  * is served today is served the same way, and a body is written as it was.
  */
 
-import type { MultipartBody } from "../models/openapi-extensions.js";
+import { IF_MATCH_DESCRIPTION, type MultipartBody } from "../models/openapi-extensions.js";
 
 type Json = Record<string, unknown>;
 const METHODS = ["get", "put", "post", "delete", "options", "head", "patch", "trace"] as const;
@@ -139,6 +139,7 @@ export function withSharedRequestHeaders(document: Json): Json {
         in: "header",
         name: "if-match",
         required: true,
+        description: IF_MATCH_DESCRIPTION,
         schema: { type: "string", minLength: 1, maxLength: 20 },
       });
     }

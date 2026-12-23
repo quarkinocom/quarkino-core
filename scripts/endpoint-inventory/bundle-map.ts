@@ -4167,4 +4167,22 @@ export const BUNDLES: BundleDef[] = [
       "The fallback answers only a missing object, never a refusal, and every use is counted.",
     ],
   },
+  {
+    id: "T30.233",
+    title: "The stock locations",
+    lane: "L7",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: ["GET /admin/inventory/locations"],
+    routes: ["src/routes/admin/inventory.routes.ts"],
+    focus:
+      "The list a stock transfer picks its two locations from (#172). The scenario class is A " +
+      "PICKER THAT OFFERS ONLY WHAT THE WRITE ACCEPTS: a location of another organisation, which " +
+      "the transfer refuses with 404, is never listed.",
+    extraAcs: [
+      "The default location is first, and every location of the operator's organisations is listed.",
+      "A company's operator is shown that company's locations only.",
+    ],
+  },
 ];

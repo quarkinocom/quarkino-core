@@ -1,11 +1,11 @@
 meta {
-  name: List stocktakes
+  name: List the stock locations
   type: http
-  seq: 8
+  seq: 5
 }
 
 get {
-  url: {{baseUrl}}/admin/inventory/stocktakes
+  url: {{baseUrl}}/admin/inventory/locations
   body: none
   auth: none
 }
@@ -15,6 +15,6 @@ headers {
 }
 
 docs {
-  GET /admin/inventory/stocktakes
+  GET /admin/inventory/locations
   Tier: authenticated-read · Auth: admin
 }

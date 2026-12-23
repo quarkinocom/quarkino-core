@@ -239,7 +239,9 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
   }>(
     "/:id/status",
     {
-      onRequest: edit,
+      onRequest: [fastify.authenticateAdmin, edit],
+      // A repeat after a lost answer is the first answer again (#172).
+      config: { idempotency: { required: false } },
       schema: {
         tags: [tag],
         summary: "Move an order to another state in the configured workflow",
@@ -1099,7 +1101,9 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
   fastify.post<{ Params: { id: string }; Body: EditOrderLineInput }>(
     "/:id/lines",
     {
-      onRequest: edit,
+      onRequest: [fastify.authenticateAdmin, edit],
+      // A repeat after a lost answer is the first answer again (#172).
+      config: { idempotency: { required: false } },
       schema: {
         tags: [tag],
         summary: "Add a line to an order that already exists",
@@ -1183,7 +1187,9 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
   fastify.post<{ Params: { id: string } }>(
     "/:id/refund",
     {
-      onRequest: process,
+      onRequest: [fastify.authenticateAdmin, process],
+      // A repeat after a lost answer is the first answer again (#172).
+      config: { idempotency: { required: false } },
       schema: {
         tags: [tag],
         summary: "Refund a paid order via Stripe",

@@ -1,11 +1,11 @@
 meta {
-  name: One stocktake
+  name: The stock movements of one unit
   type: http
-  seq: 9
+  seq: 13
 }
 
 get {
-  url: {{baseUrl}}/admin/inventory/stocktakes/:id
+  url: {{baseUrl}}/admin/inventory/units/:id/movements
   body: none
   auth: none
 }
@@ -19,6 +19,6 @@ headers {
 }
 
 docs {
-  GET /admin/inventory/stocktakes/{id}
+  GET /admin/inventory/units/{id}/movements
   Tier: authenticated-read · Auth: admin
 }

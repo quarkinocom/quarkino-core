@@ -1,11 +1,11 @@
 meta {
-  name: Open a stocktake
+  name: Move a unit's stock from one location to another
   type: http
-  seq: 18
+  seq: 22
 }
 
 post {
-  url: {{baseUrl}}/admin/inventory/stocktakes
+  url: {{baseUrl}}/admin/inventory/transfers
   body: json
   auth: none
 }
@@ -19,6 +19,6 @@ body:json {
 }
 
 docs {
-  POST /admin/inventory/stocktakes
+  POST /admin/inventory/transfers
   Tier: authenticated-write · Auth: admin
 }

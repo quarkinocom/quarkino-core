@@ -975,7 +975,8 @@ export const shippingDescriptorsResponseSchema = {
               "notification providers' `configFields`: `name`, `labelKey`, `type`, `kind`, " +
               "`required`, `min`/`max`, `options`, `pattern` with `patternMessageKey`. Null for a " +
               "provider that declares none: `settings` is then an open object. Once declared, a " +
-              "save is checked against it and a key it does not name is a 422.",
+              "save is checked against it and a key it does not name is a 422, except a key the " +
+              "carrier already holds from before, which an edit accepts and drops.",
             anyOf: [{ type: "array", items: carrierSettingFieldSchema }, { type: "null" }],
           },
         },

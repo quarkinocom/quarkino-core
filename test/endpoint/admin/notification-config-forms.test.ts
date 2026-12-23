@@ -79,6 +79,36 @@ describe("GET /admin/notifications/providers — #146: a format a form can read"
     expect(withPattern).toBeGreaterThanOrEqual(8);
   });
 
+  it("🔴 #172: every field says whether it scopes a stored secret, as the provider declares it", async () => {
+    const admin = await asAdminWithCapability(app, MANAGE as never);
+    const res = await app.inject({
+      method: "GET",
+      url: "/admin/notifications/providers",
+      headers: { cookie: admin.cookie! },
+    });
+    expect(res.statusCode).toBe(200);
+    const published = new Map<string, Record<string, unknown>>();
+    for (const channel of res.json().channels) {
+      for (const provider of channel.providers) {
+        for (const field of provider.configFields) {
+          published.set(`${provider.type}.${field.name}`, field);
+        }
+      }
+    }
+    let scoping = 0;
+    for (const provider of registeredProviders()) {
+      for (const field of provider.configFields ?? []) {
+        const one = published.get(`${provider.type}.${field.name}`)!;
+        if (field.scopesSecret === true) scoping++;
+        expect(one.scopesSecret, `${provider.type}.${field.name}`).toBe(
+          field.scopesSecret === true,
+        );
+      }
+    }
+    // SMTP's host and user, at least: moving either moves where the password goes.
+    expect(scoping).toBeGreaterThanOrEqual(2);
+  });
+
   it("🔴 F-146.1: the published expression and the save agree on one value, both ways", async () => {
     const admin = await asAdminWithCapability(app, MANAGE as never);
     const catalogue = (
