@@ -8929,5 +8929,6 @@ before 1.0.
 | `PATCH /admin/departments/{id}/members/{userId}`    | additive  | New, `departments.edit`. `isLead`                                                                                                        |
 | `DELETE /admin/departments/{id}/members/{userId}`   | additive  | New, `departments.edit`. 204; the organisation membership stays                                                                          |
 | `DELETE /admin/organizations/{id}/members/{userId}` | behaviour | Also removes the person's places on that organisation's teams, in the same transaction                                                   |
+| `GET /me/data-export` bundle                        | additive  | `organizations.departments`: each team the person is on, by key and name, with `isLead` and `joinedAt`; never the other members          |
 | Capability `departments:manage`                     | additive  | Held by `super_admin` and `developer`; resource `departments` (CRUD), group `people`                                                     |
 | Audit actions `department.*`                        | additive  | `create`, `update`, `delete`, `member_add`, `member_update`, `member_remove`; target type `department`                                   |
