@@ -47,7 +47,12 @@ export const LOG_REDACT_CENSOR = "[redacted]";
  * can set no header; the request logger writes the URL of every request, and a
  * redaction path cannot reach inside a string.
  */
-const SECRET_QUERY_PARAMETERS = ["ticket"] as const;
+const SECRET_QUERY_PARAMETERS = [
+  "ticket",
+  // A case document's one-use download token (#158): `?token=` on the admin
+  // document read is the whole credential, like the ticket above.
+  "token",
+] as const;
 const SECRET_IN_URL = new RegExp(`([?&](?:${SECRET_QUERY_PARAMETERS.join("|")})=)[^&#]*`, "gi");
 
 /**
