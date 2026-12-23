@@ -68,7 +68,10 @@ The alternative, stamping whatever the variable says, cannot be undone once a ro
   content. Generated files (invoices, exports, imports, data-export bundles) are always private.
 - A location is **public** only when declared so: a named target's `PUBLIC`, a panel location's
   `isPublicBucket`, and for the environment's bucket the new `S3_PUBLIC` (unset is private, which
-  is how every instance before #158 behaved). The disk is never public.
+  is how every instance before #158 behaved). The disk is never public. `S3_PUBLIC` is a choice per
+  project (#178): a shop with no private files can serve its bucket publicly, an instance that
+  takes documents keeps it private. A new location, named or added in the panel, is private until
+  it is declared public.
 - **`privateLocation`** (`storage_config.private_location`, null meaning the active location) is
   where a private upload with no named target, and every generated file, is written. So an
   instance whose active bucket is a public CDN bucket still has somewhere to put a private file.
