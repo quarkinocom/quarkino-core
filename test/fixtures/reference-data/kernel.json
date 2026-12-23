@@ -722,6 +722,15 @@
       "label": "Form submission acknowledgement",
       "smsForm": "either"
     },
+    "helpdesk.ticket_received": {
+      "audienceAdmin": false,
+      "audienceUser": true,
+      "description": "Acknowledges a ticket a guest opened, with its number and the link that opens it. An account finds its tickets in the account.",
+      "isEnabled": true,
+      "key": "helpdesk.ticket_received",
+      "label": "Helpdesk ticket received",
+      "smsForm": "either"
+    },
     "inventory.back_in_stock": {
       "audienceAdmin": false,
       "audienceUser": true,
@@ -2136,6 +2145,14 @@
       "channel": null,
       "channelKind": "email",
       "eventKey": "form.submission_ack",
+      "isEnabled": true,
+      "position": 0
+    },
+    "helpdesk.ticket_received:email:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "email",
+      "eventKey": "helpdesk.ticket_received",
       "isEnabled": true,
       "position": 0
     },
@@ -3908,6 +3925,18 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "{{ackSubject}}"
+    },
+    "helpdesk.ticket_received:email:USER:en": {
+      "audience": "USER",
+      "body": "<p>We received your request <strong>#{{ticketNumber}}</strong>: {{subject}}.</p><p><a href=\"{{ticketUrl}}\">Open your request</a> to read our answers and reply. The link works for {{linkDays}} days; keep it to yourself, as anyone who has it can read the conversation.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "helpdesk.ticket_received",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "{{siteName}} received your request #{{ticketNumber}}"
     },
     "inventory.back_in_stock:email:USER:en": {
       "audience": "USER",
@@ -6937,6 +6966,31 @@
       },
       "storageTarget": null
     },
+    "helpdesk_attachment": {
+      "allowedExtensions": [],
+      "allowedKinds": [
+        "IMAGE",
+        "RAW"
+      ],
+      "allowedMimeTypes": [
+        "image/jpeg",
+        "image/png",
+        "image/webp",
+        "application/pdf"
+      ],
+      "description": "Files sent on a helpdesk conversation: a requester's screenshot or receipt, an operator's instructions. Private: what somebody sends their support team is theirs and the team's.",
+      "isPrivate": true,
+      "isSystem": true,
+      "key": "helpdesk_attachment",
+      "kindMaxBytes": {},
+      "maxBytes": 10485760,
+      "maxFiles": 5,
+      "minBytes": 1,
+      "minFiles": 0,
+      "name": "Helpdesk attachments",
+      "renditionSet": {},
+      "storageTarget": null
+    },
     "import_file": {
       "allowedExtensions": [
         "csv",
@@ -7066,6 +7120,20 @@
       "locale": "fa",
       "policy": "form_file",
       "value": "بارگذاری فایل فرم"
+    },
+    "helpdesk_attachment:description:fa": {
+      "entityType": "uploadPolicy",
+      "field": "description",
+      "locale": "fa",
+      "policy": "helpdesk_attachment",
+      "value": "فایل‌هایی که در یک گفت‌وگوی پشتیبانی فرستاده می‌شوند: تصویر یا رسید درخواست‌کننده، یا راهنمای کارشناس. خصوصی‌اند."
+    },
+    "helpdesk_attachment:name:fa": {
+      "entityType": "uploadPolicy",
+      "field": "name",
+      "locale": "fa",
+      "policy": "helpdesk_attachment",
+      "value": "پیوست‌های پشتیبانی"
     },
     "import_file:description:fa": {
       "entityType": "uploadPolicy",
