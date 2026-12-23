@@ -10,7 +10,8 @@ import { focalPointOf, type ImageVariant } from "../../services/media/image-pipe
 import { mediaPath } from "../../lib/storage/keys.js";
 
 export interface AssetVariantDto {
-  url: string;
+  /** Null for a private file: it is opened through a signed link, never at an address. */
+  url: string | null;
   width: number;
   height: number;
   /** The encoding; absent means webp, as every variant was before it was settable (#145). */
@@ -26,7 +27,8 @@ export interface AssetVariantDto {
  */
 export interface AssetPosterDto {
   id: string;
-  url: string;
+  isPrivate: boolean;
+  url: string | null;
   variants: Record<string, AssetVariantDto>;
 }
 
@@ -52,8 +54,14 @@ export interface AssetDto {
    * admin API answers: it is how the library is organised, not content.
    */
   folder?: string | null;
-  /** Best default rendition: the full-res WebP for images, the file for videos. */
-  url: string;
+  /**
+   * Whether the file is private (#178). A private file is never served at an
+   * address: `GET /media/{id}` refuses it, so its `url` and every variant's are
+   * null, and it is opened through a short-lived signed link instead.
+   */
+  isPrivate: boolean;
+  /** Best default rendition: the full-res WebP for images, the file for videos. Null when private. */
+  url: string | null;
   /** Named renditions (images): webp/thumb/card/full. Empty for videos. */
   variants: Record<string, AssetVariantDto>;
   /**
@@ -88,23 +96,31 @@ function textMap(value: unknown): Record<string, string> {
   );
 }
 
-/** The default URL and the named renditions, as proxy paths. */
+/**
+ * The default URL and the named renditions, as proxy paths.
+ *
+ * A private file answers null for each (#178): the proxy refuses it, so an
+ * address would only announce that the file exists. The renditions are still
+ * listed, with their sizes, because a signed link is minted per variant.
+ */
 function renditionsOf(
   asset: Asset,
   baseUrl: string,
-): { url: string; variants: Record<string, AssetVariantDto> } {
+): { isPrivate: boolean; url: string | null; variants: Record<string, AssetVariantDto> } {
   const raw = (asset.variants ?? {}) as unknown as Record<string, ImageVariant>;
+  const at = (variant?: string) =>
+    asset.isPrivate ? null : baseUrl + mediaPath(asset.id, variant);
   const variants: Record<string, AssetVariantDto> = {};
   for (const [name, variant] of Object.entries(raw)) {
     variants[name] = {
-      url: baseUrl + mediaPath(asset.id, name),
+      url: at(name),
       width: variant.width,
       height: variant.height,
       ...(variant.format ? { format: variant.format } : {}),
     };
   }
   const defaultVariant = asset.kind === "IMAGE" && raw.webp ? "webp" : undefined;
-  return { url: baseUrl + mediaPath(asset.id, defaultVariant), variants };
+  return { isPrivate: asset.isPrivate, url: at(defaultVariant), variants };
 }
 
 /**
@@ -119,7 +135,7 @@ export function toAssetDto(
   baseUrl: string,
   options: { admin?: boolean } = {},
 ): AssetDto {
-  const { url, variants } = renditionsOf(asset, baseUrl);
+  const { isPrivate, url, variants } = renditionsOf(asset, baseUrl);
 
   return {
     id: asset.id,
@@ -134,6 +150,7 @@ export function toAssetDto(
     title: textMap(asset.title),
     caption: textMap(asset.caption),
     ...(options.admin ? { folder: asset.folder } : {}),
+    isPrivate,
     url,
     variants,
     // Both or neither — a half-set point is not a point, and the columns are

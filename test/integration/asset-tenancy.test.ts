@@ -40,6 +40,9 @@ function memoryStorage(): MediaStorage {
       return storageKey;
     },
     get: async (key: string) => ({ body: objects.get(key)!, contentType: "application/pdf" }),
+    // An upload reusing another row's object looks it up first (#178).
+    headObject: async (key: string) =>
+      objects.has(key) ? { contentLength: objects.get(key)!.length } : null,
     delete: async (key: string) => {
       objects.delete(key);
     },

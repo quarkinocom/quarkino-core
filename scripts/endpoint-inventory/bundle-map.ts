@@ -4187,6 +4187,25 @@ export const BUNDLES: BundleDef[] = [
   },
   {
     id: "T30.234",
+    title: "A person's own private files",
+    lane: "L7",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: ["POST /me/media/{id}/private-link"],
+    routes: ["src/routes/account/me-media.routes.ts"],
+    focus:
+      "A signed link to a private file the caller owns (#178, ADR D-010). The scenario class is " +
+      "OWNERSHIP DECIDED BEFORE ANY OTHER ANSWER: a stranger's file, and one of the caller's " +
+      "attached to somebody else's record, are the 404 of a file that does not exist.",
+    extraAcs: [
+      "Only the uploader, through an upload door, while every record that uses the file is theirs.",
+      "Neither the mint nor the download writes an audit row.",
+      "A link minted before the file was attached to somebody else's record stops opening.",
+    ],
+  },
+  {
+    id: "T30.235",
     title: "Departments: an organisation's teams, and who is on them",
     lane: "L6",
     phase: 3,

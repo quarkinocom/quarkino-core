@@ -275,8 +275,9 @@ for the maintainer's decision in #22; the wrong ones are listed there and droppe
     signed short-lived links for private files, moving files between locations).
   - Helpdesk (ticketing and live chat): being built, P0 to P3 (D-011, #181).
 - **Waiting for the maintainer:** the error-reporting hook of #19 (B7); the locales ADR (#20 D14);
-  the repository settings (private vulnerability reporting, Dependabot security updates, secret
-  scanning with push protection, a `dependabot.yml`, rulesets beyond `main`); the gateway questions
+  rulesets beyond `main` (the other repository settings are on since 2026-12-23: private
+  vulnerability reporting, Dependabot alerts and security updates, secret scanning with push
+  protection, and `.github/dependabot.yml`); the gateway questions
   on #157 and the storage questions on #158; the money items left on #172; the go-ahead for the
   rc.2 release workflow.
 - **Next:** `1.0.0-rc.2`, so the panel can run against a staging server

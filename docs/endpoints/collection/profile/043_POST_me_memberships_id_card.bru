@@ -1,11 +1,11 @@
 meta {
-  name: Make a contact number the primary one
+  name: Choose the stored card this membership renews on
   type: http
-  seq: 48
+  seq: 43
 }
 
 post {
-  url: {{baseUrl}}/me/phones/:id/primary
+  url: {{baseUrl}}/me/memberships/:id/card
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /me/phones/{id}/primary
+  POST /me/memberships/{id}/card
   Tier: authenticated-write · Auth: user
 }
