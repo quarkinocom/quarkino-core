@@ -148,6 +148,30 @@ describe("GET /admin/i18n/messages — browse the catalogue in one language", ()
     expect(nowhere).toMatchObject({ total: 0, items: [] });
   });
 
+  it("🔴 S6 200 — another process's writes are seen at once: the rows held are keyed by their fingerprint", async () => {
+    // The list holds the decoded rows between requests (measured: decoding
+    // 1,000 of them was most of its time). A row written, edited or removed by
+    // another process, here straight in the database, must still show on the
+    // very next list.
+    const operator = await asAdmin(app, ["messages:manage"]);
+    const overridden = () =>
+      list(operator.cookie, "locale=fa&state=overridden").then((response) => response.json());
+    expect((await overridden()).items).toEqual([]);
+    const base = baseMessage("fa", BLANK)!;
+    const row = await prisma.messageOverride.create({
+      data: { locale: "fa", key: BLANK, message: "یکم", baseDigest: digestOf(base) },
+    });
+    expect(
+      (await overridden()).items.map(
+        (item: { override: { message: string } }) => item.override.message,
+      ),
+    ).toEqual(["یکم"]);
+    await prisma.messageOverride.update({ where: { id: row.id }, data: { message: "دوم" } });
+    expect((await overridden()).items[0].override.message).toBe("دوم");
+    await prisma.messageOverride.delete({ where: { id: row.id } });
+    expect(await overridden()).toMatchObject({ total: 0, summary: { overrides: 0 } });
+  });
+
   it("S4 422 / 400 — a language this build does not know; no language, an unknown state or field", async () => {
     const operator = await asAdmin(app, ["messages:manage"]);
     expect(

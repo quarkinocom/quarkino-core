@@ -10,6 +10,7 @@ import {
   countInstanceMessageOverrides,
   deleteInstanceMessageOverride,
   findInstanceMessageOverride,
+  instanceMessageOverrideFingerprint,
   listInstanceMessageOverrides,
   saveInstanceMessageOverride,
   type MessageOverrideRow,
@@ -159,6 +160,25 @@ export interface ListMessagesQuery {
 }
 
 /**
+ * The instance's override rows, decoded again only when their fingerprint
+ * moves: the list reads them on every request, and with 1,000 stored the
+ * decoding was most of its time (#20 D14, measured). The fingerprint is the
+ * one D-012 E trusts, `(count, max(updated_at))`: a create or an edit moves
+ * the latest change and a delete the count. Read before the rows, so a write
+ * between the two leaves a newer set under an older fingerprint, and the next
+ * request reads again.
+ */
+let heldRows: { fingerprint: string; rows: MessageOverrideRow[] } | null = null;
+
+async function instanceRows(): Promise<MessageOverrideRow[]> {
+  const fingerprint = await instanceMessageOverrideFingerprint();
+  if (heldRows?.fingerprint === fingerprint) return heldRows.rows;
+  const rows = await listInstanceMessageOverrides();
+  heldRows = { fingerprint, rows };
+  return rows;
+}
+
+/**
  * What `q` is matched against for each catalogued key in a locale, lowercased
  * once: the key, its `en` base and its base in the locale. Remembered while
  * both key lists are the same arrays, which `sortedCatalogKeys` keeps for as
@@ -193,7 +213,7 @@ function searchTexts(locale: string): ReadonlyMap<string, string> {
  */
 export async function listMessagesForAdmin(query: ListMessagesQuery) {
   assertKnownLocale(query.locale);
-  const rows = await listInstanceMessageOverrides();
+  const rows = await instanceRows();
   const here = new Map(
     rows.filter((row) => row.locale === query.locale).map((row) => [row.key, row]),
   );
@@ -281,7 +301,10 @@ export async function setMessageOverride(
     actorId,
     ...(operation ? { operation } : {}),
   });
-  if (changed) await messageOverridesChanged();
+  if (changed) {
+    heldRows = null;
+    await messageOverridesChanged();
+  }
   const [view] = await withActors([viewOf(locale, key, after)]);
   return { view: view!, before, changed };
 }
@@ -298,6 +321,7 @@ export async function removeMessageOverride(
       params: { locale, key },
     });
   }
+  heldRows = null;
   await messageOverridesChanged();
   return { view: viewOf(locale, key, null), removed };
 }
