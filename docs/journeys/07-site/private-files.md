@@ -14,7 +14,7 @@ the only way to mint one today is the operator's route below.
   its policy names or, with none, to the instance's private storage location; never to a public one: a
   private upload to a public location is refused with 409 `media.private_on_public_location`
   ([uploading files](uploading-files.md)). In the library the file is listed with a `url` all the
-  same, and that address answers 404 ([media library](media-library.md) J1; Seen as a product, 8).
+  same, and that address answers 404 ([media library](media-library.md), J1).
 - **Operator** with `media:private_link` (resource `private_links`, action `create`), held by
   `super_admin` and `developer` per [the API changes](../../api-versioning.md) (_unverified_ in the role
   seed), **and** the permission of the file's content, in the file's

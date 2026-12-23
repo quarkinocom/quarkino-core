@@ -23,13 +23,12 @@ flowchart TD
   edit["Change"] --> up
   edit -.->|"old files are not judged again"| old["Files already there"]
   edit --> reg["Rebuild sizes"]
-  reg --> job["Worker: pictures whose size names differ"]
+  reg --> job["Worker: pictures whose sizes differ, by name, size or encoding"]
   job --> mail["Message to the operators at the end"]
   use --> del{"Delete?"}
   del -->|"a system one"| no1["409"]
   del -->|"a field names it"| no2["409, says which"]
-  del -->|"somebody once uploaded straight to storage under it"| no3["An unexplained error"]
-  del -->|"otherwise"| gone["Gone; its files keep standing without a policy"]
+  del -->|"otherwise"| gone["Gone, with its grants; its files keep standing without a policy"]
 ```
 
 ## Journeys
@@ -60,18 +59,18 @@ be taken back.** Reading only.
 
 **If, and else.** The field is marked each time; all are 422 unless said.
 
-| What is different                                  | The answer                                                                                                                             | What they can do                                                                                                                                                                                                                         |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Key with capitals, or not starting by a letter     | `upload_policy.key_invalid` (or 400 from the schema)                                                                                   | `a-z`, digits, `_`                                                                                                                                                                                                                       |
-| Key taken                                          | 409 `upload_policy.key_taken`                                                                                                          | Another; also the answer to a second click                                                                                                                                                                                               |
-| No name, no size                                   | `upload_policy.name_required`, `upload_policy.max_bytes_required`                                                                      |                                                                                                                                                                                                                                          |
-| Size not whole, below the least, range upside down | `upload_policy.size_not_integer`, `_max_bytes_too_small`, `_bytes_range_inverted`                                                      |                                                                                                                                                                                                                                          |
-| Least number of files above the most               | `upload_policy.files_range_inverted`, `upload_policy.max_files_too_small`                                                              |                                                                                                                                                                                                                                          |
-| A type or ending that is none                      | `upload_policy.mime_invalid`, `upload_policy.extension_invalid`                                                                        |                                                                                                                                                                                                                                          |
-| An unknown kind, or a bad limit for one            | `upload_policy.kind_unknown`, `upload_policy.kind_max_bytes_invalid`                                                                   |                                                                                                                                                                                                                                          |
-| Sizes: more than 12, a bad name, above 8000        | `upload_policy.too_many_renditions`, `_rendition_name_invalid`, `_rendition_invalid`, `_rendition_too_large`, `_rendition_set_invalid` | Up to 12                                                                                                                                                                                                                                 |
-| Private, on a place that is public                 | `upload_policy.private_on_public_target`                                                                                               | Another place, or public                                                                                                                                                                                                                 |
-| A place that does not exist                        | `upload_policy.storage_target_invalid`, `upload_policy.storage_target_unknown`                                                         | The places are the storage locations: `GET /admin/storage/status` lists them ([storage locations](storage-locations.md#j1-see-where-the-files-are-and-whether-each-store-answers)), and an operator with the storage permission adds one |
+| What is different                                      | The answer                                                                                                                                                                                   | What they can do                                                                                                                                                                                                                                                                             |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Key with capitals, or not starting by a letter         | `upload_policy.key_invalid` (or 400 from the schema)                                                                                                                                         | `a-z`, digits, `_`                                                                                                                                                                                                                                                                           |
+| Key taken                                              | 409 `upload_policy.key_taken`                                                                                                                                                                | Another; also the answer to a second click                                                                                                                                                                                                                                                   |
+| No name, no size                                       | `upload_policy.name_required`, `upload_policy.max_bytes_required`                                                                                                                            |                                                                                                                                                                                                                                                                                              |
+| Size not whole, below the least, range upside down     | `upload_policy.size_not_integer`, `_max_bytes_too_small`, `_bytes_range_inverted`                                                                                                            |                                                                                                                                                                                                                                                                                              |
+| Least number of files above the most                   | `upload_policy.files_range_inverted`, `upload_policy.max_files_too_small`                                                                                                                    |                                                                                                                                                                                                                                                                                              |
+| A type or ending that is none                          | `upload_policy.mime_invalid`, `upload_policy.extension_invalid`                                                                                                                              |                                                                                                                                                                                                                                                                                              |
+| An unknown kind, or a bad limit for one                | `upload_policy.kind_unknown`, `upload_policy.kind_max_bytes_invalid`                                                                                                                         |                                                                                                                                                                                                                                                                                              |
+| Sizes: more than 12, a bad name, above 8000            | `upload_policy.too_many_renditions`, `_rendition_name_invalid`, `_rendition_invalid`, `_rendition_too_large`, `_rendition_set_invalid`                                                       | Up to 12                                                                                                                                                                                                                                                                                     |
+| Private, and the place its files would go to is public | `upload_policy.private_on_public_target`, with the location. With no place named that is the private location; the check reads the place a file would really go to, the default one included | Another place, a private location, or public                                                                                                                                                                                                                                                 |
+| A place that does not exist                            | `upload_policy.storage_target_invalid`, `upload_policy.storage_target_unknown`, with the name                                                                                                | Any configured location, `local` and `s3` included. The places are the storage locations: `GET /admin/storage/status` lists them ([storage locations](storage-locations.md#j1-see-where-the-files-are-and-whether-each-store-answers)), and an operator with the storage permission adds one |
 
 **Result.** A rule ready to be named. **What else changes.** Audit. **Order and time.** Unique by key.
 **Can it be taken back.** Delete it while nobody uses it.
@@ -100,15 +99,15 @@ audited. **Order and time.** None. **Can it be taken back.** Nothing to take bac
 
 **If, and else.**
 
-| What is different                              | The answer                     | What the person sees                       | What they can do            |
-| ---------------------------------------------- | ------------------------------ | ------------------------------------------ | --------------------------- |
-| Any of J2                                      | 422                            | The field                                  |                             |
-| A new key                                      | 400, unknown field             |                                            | A new policy                |
-| Nothing changed                                | 400, field `_`                 |                                            |                             |
-| `default` is made private, or without pictures | 200 unless the place is public | The whole library and every editor feel it | Ask twice in the screen     |
-| Files already there are larger                 | 200                            | They stay                                  |                             |
-| A grant is open                                | 200                            | The confirm is judged by the **new** rule  | The uploader may be refused |
-| Sizes added                                    | 200                            | Old pictures do not have them              | J5                          |
+| What is different                              | The answer                                                                                           | What the person sees                       | What they can do            |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------ | --------------------------- |
+| Any of J2                                      | 422                                                                                                  | The field                                  |                             |
+| A new key                                      | 400, unknown field                                                                                   |                                            | A new policy                |
+| Nothing changed                                | 400, field `_`                                                                                       |                                            |                             |
+| `default` is made private, or without pictures | 200, unless the place its files would go to is public (422 `upload_policy.private_on_public_target`) | The whole library and every editor feel it | Ask twice in the screen     |
+| Files already there are larger                 | 200                                                                                                  | They stay                                  |                             |
+| A grant is open                                | 200                                                                                                  | The confirm is judged by the **new** rule  | The uploader may be refused |
+| Sizes added                                    | 200                                                                                                  | Old pictures do not have them              | J5                          |
 
 **Result.** The next upload is judged by it. **What else changes.** Audit with the limits before and after;
 other fields are not in it. **Order and time.** Last writer wins. **Can it be taken back.** By hand, from
@@ -118,22 +117,24 @@ the audit row.
 
 1. "Rebuild" → `POST /admin/upload-policies/{id}/regenerate` → 202 `{policyId, assetCount}`.
 2. The worker goes through the pictures of the policy, 50 at a time, one job at a time: leaves those whose
-   size **names** are already right, makes the rest, removes sizes no longer named.
+   sizes are already right (the names, the encoding, and the width and height that were cut), makes the
+   rest in the location each picture is in, and removes the objects of sizes no longer named or now stored
+   under another key [src/services/media/regeneration.service.ts `variantsMatch`].
 3. At the end a message goes to the operators, with how many were made, left and failed.
 
 **If, and else.**
 
-| What is different            | The answer                      | What the person sees           | What they can do           |
-| ---------------------------- | ------------------------------- | ------------------------------ | -------------------------- |
-| **As the code stands today** | 500, from the queue (see below) | An error, nothing is rebuilt   | Nothing: **dead end**      |
-| Gone                         | 404 `upload_policy.not_found`   |                                |                            |
-| Only a width changed         | 202                             | Nothing happens to any picture | Rename the size: a trick   |
-| No worker                    | 202                             | Silence                        | The operator of the server |
-| A picture's source is gone   | 202                             | One among the failures         |                            |
-| Second click                 | meant to be the same job        |                                |                            |
+| What is different                                   | The answer                    | What the person sees                                                            | What they can do           |
+| --------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------- | -------------------------- |
+| Gone                                                | 404 `upload_policy.not_found` |                                                                                 |                            |
+| Only a width changed                                | 202                           | The pictures are cut again at the new width                                     |                            |
+| A picture moved to another location during the pass | 202                           | It is cut again where it went, once; a second move counts it among the failures |                            |
+| No worker                                           | 202                           | Silence                                                                         | The operator of the server |
+| A picture's source is gone                          | 202                           | One among the failures                                                          |                            |
+| Second click                                        | meant to be the same job      |                                                                                 |                            |
 
-**Result.** Old pictures have the new sizes. **What else changes.** Storage grows and shrinks; browsers and
-proxies that keep the old bytes for a year go on showing them
+**Result.** Old pictures have the new sizes. **What else changes.** Storage grows and shrinks; a size is
+asked again by browsers and proxies on every view, so the new cut is shown
 ([pictures](pictures-and-video.md)). **Order and time.** An upload during the run is made right by itself.
 **Can it be taken back.** Put the rule back and rebuild; a removed size is made anew from the original.
 
@@ -143,14 +144,16 @@ proxies that keep the old bytes for a year go on showing them
 
 **If, and else.**
 
-| What is different                                       | The answer                                                         | What the person sees             | What they can do      |
-| ------------------------------------------------------- | ------------------------------------------------------------------ | -------------------------------- | --------------------- |
-| A system rule                                           | 409 `upload_policy.system_policy_undeletable`                      | No delete button                 | Change it instead     |
-| A field, form field or type of visitor content names it | 409 `upload_policy.in_use_by_fields` with the count and the fields | The fields                       | Change those first    |
-| Anybody ever asked for a direct upload under it         | an unmapped database refusal (see below)                           | "Something went wrong", for ever | Nothing: **dead end** |
-| Gone                                                    | 404 `upload_policy.not_found`                                      | Treat as done                    |                       |
+| What is different                                       | The answer                                                         | What the person sees                                        | What they can do               |
+| ------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------- | ------------------------------ |
+| A system rule                                           | 409 `upload_policy.system_policy_undeletable`                      | No delete button                                            | Change it instead              |
+| A field, form field or type of visitor content names it | 409 `upload_policy.in_use_by_fields` with the count and the fields | The fields                                                  | Change those first             |
+| A direct upload under it is open                        | 204; the grant goes with the policy                                | The uploader's confirm answers 404 `upload_grant.not_found` | Ask again under another policy |
+| Gone                                                    | 404 `upload_policy.not_found`                                      | Treat as done                                               |                                |
 
-**Result.** Gone; its files stay and have no policy. A later new focus point of such a picture uses the
+**Result.** Gone, and every upload grant under it with it (`ON DELETE CASCADE`); the objects those grants
+staged are not swept any more (_unverified_ whether anything else removes them). Its files stay and have
+no policy. A later new focus point of such a picture uses the
 sizes of the library's rule. **What else changes.** Audit with the limits. **Order and time.** A field naming it at
 the same instant is not seen; that field then answers `upload_policy.unknown_key` at each upload. **Can it
 be taken back.** Make it again with the same key; the files do not come back under it.
@@ -159,20 +162,24 @@ be taken back.** Make it again with the same key; the files do not come back und
 
 1. Works well: "try" answers with the uploader's own sentence, and says what it did not judge. Checked.
 2. **Fixed (F-197):** the rebuild is queued as `regenerate-<policy>`, with a dash (`src/controllers/media/upload-policy.controller.ts:104`), which the queue library accepts.
-3. **Found:** an upload grant holds its policy with `Restrict` (prisma/schema/kernel/media.prisma:425), no
-   code deletes grants, and the deletion (src/services/media/policy-admin.service.ts:280) asks only the
-   fields. The database's refusal is mapped nowhere, so it ends as 500 (_unverified_ by a run). Checked.
-4. **Found:** "already right" compares the names of the sizes only
-   (src/services/media/regeneration.service.ts:60); a changed width rebuilds nothing. Checked.
-5. **Found:** sizes live under a key made of the file's fingerprint and the size's name
-   (src/services/media/image-pipeline.ts:330). Two organisations, or two policies, with the same picture
-   share those files: each rebuild overwrites the other's, and removing a size removes it for both
-   (src/services/media/regeneration.service.ts:174). Checked.
-6. Missing: progress of a rebuild, and a run started by hand for one picture.
-7. **Done:** the list of places to store is `GET /admin/storage/status` and `GET /admin/storage/locations` ([storage locations](storage-locations.md)).
-8. To decide: one organisation's holder of `media.config` changes the rules of all. Root only?
-9. To decide: `fromVideoAtSec` is accepted in a size and no code takes a frame from a video (_unverified_
-   beyond the pipeline).
+3. **Fixed (F-427):** an upload grant holds its policy with `onDelete: Cascade`, so deleting a policy
+   removes its grants and the deletion no longer ends in a database refusal
+   (`prisma/schema/kernel/media.prisma`). The staging objects of those grants are left behind.
+4. **Fixed (F-428):** "already right" compares the names, the encoding and the width and height of each
+   cut (`src/services/media/regeneration.service.ts` `variantsMatch`).
+5. **Fixed (F-413):** sizes live under `media/<checksum>/<organisation>/<policy>/<name>`, so two
+   organisations or two policies with the same picture have their own cuts (`src/lib/storage/keys.ts`
+   `variantKey`, `scopeOf` in `src/services/media/regeneration.service.ts`).
+6. **Found:** a picture whose cuts were made before item 5 still names the old shared key
+   (`media/<checksum>/<name>`). Rebuilding it writes the new scoped key and then deletes the object of
+   every size whose key changed, the old shared one included, although a twin in another organisation or
+   under another policy may still name it: the twin's size then has no bytes
+   (src/services/media/regeneration.service.ts:222-230). Read, not run.
+7. Missing: progress of a rebuild, and a run started by hand for one picture.
+8. **Done:** the list of places to store is `GET /admin/storage/status` and `GET /admin/storage/locations` ([storage locations](storage-locations.md)).
+9. To decide: one organisation's holder of `media.config` changes the rules of all. Root only?
+10. To decide: `fromVideoAtSec` is accepted in a size and no code takes a frame from a video (_unverified_
+    beyond the pipeline).
 
 ## Operations told here
 
