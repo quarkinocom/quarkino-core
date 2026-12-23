@@ -51,3 +51,7 @@ Outside the root organisation the scope is the membership's role, and the accoun
 | S11 | an instance without the module                                                            | 404: no such path                                                         | feature-gate |
 
 **Not applicable.** `notfound`: no id. `round-trip`, `conflict`: a read. `locale`: nothing translated. `pii`: a row names the requester by the name they gave and the assignee by name, no email or phone (the detail carries those). `ratelimit`: the admin surface's general limit.
+
+## The audit of a cross-organisation read
+
+With `helpdesk:oversee@all_orgs` the list spans every organisation, and each request writes one audit entry (`authz.cross_organization_read`, target the acting organisation, `metadata.read: list`, `scope: all_orgs`), never one per conversation. Without it, nothing is written. Proved in `test/endpoint/admin/helpdesk/cross-organization-audit.test.ts` (S3, S4).

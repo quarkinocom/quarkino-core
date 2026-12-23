@@ -40,6 +40,6 @@ Operators appear by `{ id, firstName, lastName }` only: the assignee and the ses
 
 **Not applicable.** `round-trip`, `conflict`: a read. `locale`: nothing translated. `list`: one record. `feature-gate`: the module's, held by the list's S11. `ratelimit`: the admin surface's general limit.
 
-## Owed
+## The audit of a cross-organisation read
 
-D-011 §8.1 audits each read made through `helpdesk:oversee@all_orgs` of another organisation's conversation. This route does not write that row yet: it needs an audit action of its own, and is reported to the helpdesk session.
+D-011 §8.1: a read through `helpdesk:oversee@all_orgs` of another organisation's conversation writes one audit entry per request, through the kernel's `auditCrossOrganizationRead`: action `authz.cross_organization_read`, the caller as actor, target `helpdesk_conversation` and the conversation's id, and in `metadata` the conversation's `organizationId`, the `actingOrganizationId`, `permission: helpdesk_conversations.view`, `scope: all_orgs`, `model: HelpdeskConversation` and `read: conversation`. A read in the acting organisation writes nothing, and neither does a 404. Proved in `test/endpoint/admin/helpdesk/cross-organization-audit.test.ts` (S1, S3, S6).

@@ -44,3 +44,7 @@ A message carries its author as `{ id, firstName, lastName }` when an account wr
 | S8  | `helpdesk:reports` only                                          | 403 `FORBIDDEN`                                                                   | forbidden  |
 
 **Not applicable.** `round-trip`, `conflict`: a read. `locale`: messages are what people wrote. `pii`: what people wrote is the content an operator is there to read. `feature-gate`: held by the list's S11. `ratelimit`: the admin surface's general limit.
+
+## The audit of a cross-organisation read
+
+A read through `helpdesk:oversee@all_orgs` of another organisation's thread writes one audit entry per request, as the detail does (`read: messages`, the conversation and its organisation named); a read in the acting organisation writes nothing. Proved in `test/endpoint/admin/helpdesk/cross-organization-audit.test.ts` (S2, S3).

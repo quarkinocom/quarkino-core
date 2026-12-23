@@ -62,7 +62,9 @@ list's view of the same name with `isOpen=true`.
 | The module is not on this instance               | 404                              | No desk in the menu                  | —                  |
 | A conversation with no public message yet        | 200, last under the default sort | At the bottom                        | —                  |
 
-**What else changes.** Nothing: both are reads.
+**What else changes.** Nothing, in the acting organisation. With `helpdesk:oversee@all_orgs` both
+span every organisation, and each request writes one audit entry naming the scope
+(`authz.cross_organization_read`, `read: list` or `counts`), never one per conversation.
 
 **Order and time.** The badges are read live, not cached. Between two reads a conversation may be
 claimed by a colleague and leave `unassigned`; the panel re-reads the counts and the list after a
@@ -94,7 +96,10 @@ conversation's fall to what came after it.
 | A `readSeq` past the last message               | 204, held at `lastSeq`                | Nothing changes      | —                 |
 | A `limit` over 100                              | 400 `REQUEST_VALIDATION`              | —                    | A client bug      |
 
-**What else changes.** One read-state row of the operator's own. No audit row, no event.
+**What else changes.** One read-state row of the operator's own, and no event. Opening or reading
+another organisation's conversation through `helpdesk:oversee@all_orgs` writes one audit entry per
+request, naming the conversation and its organisation (D-011 §8.1); a read in the acting
+organisation writes none.
 
 **Order and time.** Two tabs posting receipts at once leave the higher one. A colleague's receipt
 never moves this operator's `unread`.
@@ -131,9 +136,7 @@ live desk kind exists.
 
 1. The badges have no `mentioned` and no `slaAtRisk` yet: mentions and SLA are later steps.
 2. There is no "mark as unread"; a receipt only rises.
-3. A read through `helpdesk:oversee@all_orgs` of another organisation's conversation is not yet
-   audited, which D-011 §8.1 asks for (owed, checked in the code).
-4. The detail does not list participants or who is viewing: both come with C5b and C9.
+3. The detail does not list participants or who is viewing: both come with C5b and C9.
 
 ## Operations told here
 

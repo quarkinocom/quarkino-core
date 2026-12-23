@@ -38,3 +38,7 @@ The design's 5-second cache per (organisation, department set) is not built: `mi
 | S6  | `helpdesk:reports` only                                                         | 403 `FORBIDDEN`                                                     | forbidden  |
 
 **Not applicable.** `notfound`: no id. `round-trip`, `conflict`: a read. `pii`: numbers only. `locale`: none. `feature-gate`: the module's, held by the list's S11. `ratelimit`: the admin surface's general limit.
+
+## The audit of a cross-organisation read
+
+With `helpdesk:oversee@all_orgs` the counts span every organisation, and each request writes one audit entry (`metadata.read: counts`), as the list does. Without it, nothing is written. Proved in `test/endpoint/admin/helpdesk/cross-organization-audit.test.ts` (S3, S5).
