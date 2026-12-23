@@ -8452,7 +8452,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-### T30.241 — The instance's languages `effort:S` · deps: T30.6
+### T30.234 — The instance's languages `effort:S` · deps: T30.6
 
 **Goal / why:** Which languages the instance offers and which is the default (#20 D14, ADR D-012 D). The scenario class is A PAIR HALF WRITTEN: an enabled set without its default, or a default outside the set, at either door that writes them.
 

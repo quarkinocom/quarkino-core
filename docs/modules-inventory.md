@@ -10,11 +10,11 @@ What each unit owns, read off its manifest. What a module is, and how to add one
 | `kernel`     | —                               | 17       | 81           | 17      | 12        |
 | `content`    | —                               | 6        | 30           | 5       | 3         |
 | `wallet`     | —                               | 1        | 5            | 0       | 3         |
-| `payments`   | `wallet`                        | 1        | 6            | 0       | 0         |
+| `payments`   | `wallet`                        | 1        | 6            | 0       | 1         |
 | `commerce`   | `content`, `wallet`, `payments` | 5        | 35           | 6       | 10        |
 | `engagement` | `content`                       | 6        | 19           | 0       | 0         |
 | `chat_bots`  | `payments`                      | 1        | 2            | 1       | 0         |
-| **all**      |                                 | 37       | 178          | 29      | 28        |
+| **all**      |                                 | 37       | 178          | 29      | 29        |
 
 ### `kernel` — The kernel
 
@@ -255,9 +255,13 @@ Payment providers and the methods configured on them, the ledger of payment atte
 
 None.
 
-**Schedules (0)**
+**Schedules (1)**
 
-None.
+- `payment-recheck` on the `notification-reminder` queue
+
+**Jobs on another unit's queue (1)**
+
+- `payment-recheck` on the `notification-reminder` queue
 
 ### `commerce` — Commerce
 

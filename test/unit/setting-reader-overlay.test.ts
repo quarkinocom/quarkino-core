@@ -59,6 +59,10 @@ const RESOLVER = "setting-resolution.ts";
  * the overlay, which is why they are exempt rather than pending.
  */
 const EXEMPT: Readonly<Record<string, string>> = {
+  "services/i18n/locale-admin.service.ts":
+    "the language surface (D-012 D) WRITES the instance rows of the `locales` group and the " +
+    "brand default through `writeSettingValues`; it reads no value from the repository, and its " +
+    "reads go through `getLocaleConfig`, which resolves them.",
   // --- outside `src/services/settings/`, added when the corpus widened (#731) --
   //
   // Widening the corpus from one directory to all of `src/` found seven modules
