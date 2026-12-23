@@ -282,7 +282,25 @@ describe("the real bundle map", () => {
   //
   // It did exactly that: 83 and 84 were reserved for M45 and removed here when
   // M45 landed. The next parallel round refills it.
-  const RESERVED_BY_ANOTHER_LANE: Readonly<Record<number, string>> = {};
+  const RESERVED_BY_ANOTHER_LANE: Readonly<Record<number, string>> = {
+    // The 2026-12-23 round (#20 D14 and its neighbours) reserved blocks by
+    // session: helpdesk 236 and 241 upward, divisions 237–240, locales 250
+    // upward. Each entry goes when its bundle lands.
+    236: "helpdesk's.",
+    237: "divisions'.",
+    238: "divisions'.",
+    239: "divisions'.",
+    240: "divisions'.",
+    241: "helpdesk's.",
+    242: "helpdesk's.",
+    243: "helpdesk's.",
+    244: "helpdesk's.",
+    245: "helpdesk's.",
+    246: "helpdesk's.",
+    247: "helpdesk's.",
+    248: "helpdesk's.",
+    249: "helpdesk's.",
+  };
 
   /**
    * Ids that will never exist, and why — the standing cost of block allocation.

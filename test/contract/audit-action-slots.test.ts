@@ -93,7 +93,7 @@ describe("what a definition is held to", () => {
 });
 
 describe("the kernel's registry, through the slot", () => {
-  it("no existing key changes: the registry's values are the 344 they are, in their order", () => {
+  it("no existing key changes: the registry's values are the 346 they are, in their order", () => {
     // Taken from the registry before the list was opened. A renamed value would
     // orphan every row already written under it; an added one changes this
     // digest on purpose, in the commit that adds it.
@@ -218,8 +218,10 @@ describe("the kernel's registry, through the slot", () => {
     //
     // #158 (part 4): + five `storage_migration.*` actions, `storage.fallback_set` and
     // `storage.mirror_set`, appended. The 337 before them are held to part 3's digest.
-    expect(values).toHaveLength(344);
-    expect(new Set(values).size).toBe(344);
+    //
+    // #20 D14 (D-012 C): + `message_override.set` and `message_override.removed`, appended.
+    expect(values).toHaveLength(346);
+    expect(new Set(values).size).toBe(346);
     expect(createHash("sha256").update(values.slice(0, 243).join("\n")).digest("hex")).toBe(
       "636ae3f11f75421505002eeac3f2517ea193e25e917de1878d693d4e19bf9d53",
     );

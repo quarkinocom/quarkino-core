@@ -93,7 +93,7 @@ const CARRIED_ELSEWHERE: Readonly<Record<string, { by: string; reason: string }>
       "the instance's languages (#20 D14, ADR D-012 D): three endpoints of the i18n route file, " +
       "whose bundle is the translation workbench's; the new tracker's issue is #20.",
   },
-  "T30.236": {
+  "T30.250": {
     by: "T30.63",
     reason:
       "the system's messages, overridden (#20 D14, ADR D-012 C): four endpoints of the i18n " +

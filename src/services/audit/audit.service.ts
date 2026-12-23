@@ -117,9 +117,6 @@ export const AuditAction = {
   /// M34 #153 — an organisation answered a setting differently, or stopped.
   SettingOverride: "setting.override",
   SettingOverrideClear: "setting.override_clear",
-  /// #20 D14 (D-012 C) — an operator set or replaced one catalogue message, or removed theirs.
-  MessageOverrideSet: "message_override.set",
-  MessageOverrideRemoved: "message_override.removed",
   CouponCreate: "coupon.create",
   CouponUpdate: "coupon.update",
   CouponDelete: "coupon.delete",
@@ -769,6 +766,9 @@ export const AuditAction = {
   StorageFallbackSet: "storage.fallback_set",
   /** An operator chose where writes are repeated (#158 B): before and after. */
   StorageMirrorSet: "storage.mirror_set",
+  /// #20 D14 (D-012 C) — an operator set or replaced one catalogue message, or removed theirs.
+  MessageOverrideSet: "message_override.set",
+  MessageOverrideRemoved: "message_override.removed",
 } as const;
 
 /**
