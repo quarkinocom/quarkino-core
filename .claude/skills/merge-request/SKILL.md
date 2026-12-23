@@ -147,5 +147,10 @@ reference; a forty-commit feature earns every section.
 - [ ] every change ships with its tests, each seen failing first
 - [ ] `npx tsx scripts/gate/run.ts --group static` and `--group generators` end in `The gate passed`
 - [ ] a new migration: `npm run db:lock` committed, an upgrade note of `kind: migration`
-- [ ] a change of API shape or meaning: a row at the end of `docs/api-versioning.md`
+- [ ] an endpoint changed in shape or meaning: a `###` note at the end of `docs/api-versioning.md`,
+      a row per operation saying what it now does or refuses, also when `spec:diff` is green
+- [ ] an endpoint added or changed in shape or meaning: its journey in `docs/journeys/` (and
+      `manifest.json`) and, under `/admin`, its screen in `docs/admin-panel/` say what it now does;
+      `journeys:check` passing does not prove the meaning, so the description names the journeys
+      read
 - [ ] no AI trace, English only

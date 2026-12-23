@@ -13,7 +13,10 @@ do is in [answering a form](answering-a-form.md), and what they sent in
 - **The switch `forms`** is on. Off, both lists answer 404 and nothing is lost.
 - **For a file question** an upload policy exists, when one other than the standard `form_file` is wanted.
 - **Scope.** A form is read and written inside the acting organisation, another's is 404
-  `form.form_not_found`. A question has no organisation: whoever may edit questions edits everybody's.
+  `form.form_not_found`. A question has no organisation: it is the instance's, so creating, editing
+  and deleting one needs an operator who speaks for the instance (acting in the root organisation, or
+  holding the permission for all organisations); anyone else is 403 `form.questions_are_the_instances`.
+  Every builder may read the questions and see which of their own organisation's forms carry one.
 
 ## The map
 
@@ -27,6 +30,8 @@ flowchart TD
   A -->|"no lead yet"| D["Deleted"]
   P -->|"has leads"| R["Delete refused"]
   F -->|"in a form"| FR["Delete of the question refused"]
+  F -->|"which forms carry it"| U["This organisation's forms, with required and order"]
+  U --> FR
   P --> CT["Case type that names the slug"]
   P --> SH["Shipping method that names the form"]
 ```
@@ -60,8 +65,9 @@ flowchart TD
 | An upload policy that does not exist                   | 422 naming `uploadPolicyKey`                             | Unknown policy                                           | Choose another                             |
 | Type changed to one without choices                    | 200                                                      | The choices are gone                                     | Change back and type them again            |
 
-**What else changes.** Nothing is audited, nothing is kept of the earlier text, no version guards two
-people. Labels, help and choices can be translated
+**What else changes.** Each create and edit writes an audit row (`FormFieldCreate` with the key and
+type, `FormFieldUpdate` with the key and the names of the fields sent); the earlier text is not kept,
+and no version guards two people. Labels, help and choices can be translated
 ([translating records](../04-instance/translating-records.md)).
 
 **Order and time.** At once on the next read of every published form (its answer may be cached for a
@@ -98,7 +104,9 @@ minute).
 | Published empty                                       | 200                                                                                  | A form with a button                                                              | Add questions         |
 | The trap's name is a real question's key              | 200                                                                                  | Nothing. Everybody who answers that question is thanked and **nothing is stored** | Rename the trap       |
 
-**What else changes.** No audit, no history. Cases use a form by slug in the content type's
+**What else changes.** An audit row per save: `FormCreate`, then `FormUpdate`, or `FormPublish` when
+the status becomes PUBLISHED, with the slug, the names of the fields sent and the status before and
+after. No [change history](../03-governance/change-history.md) of the content. Cases use a form by slug in the content type's
 configuration, shipping methods by id; both are checked when _they_ are saved, not when the form is
 ([content types](../05-content-model/content-types.md)).
 
@@ -148,15 +156,48 @@ screen. The translations stay.
 | Unknown                  | 404 `form.field_not_found` | Gone                                                                           | Reload                                            |
 | Wants to hide it instead | 200 for `isActive: false`  | Nothing changes anywhere: the switch filters this list and has no other effect | Take it out of each form                          |
 
-**What else changes.** Nothing. **Order and time.** At once. **Can it be taken back.** Make it again
-under the same key.
+**What else changes.** An audit row `FormFieldDelete` with the key. **Order and time.** At once.
+**Can it be taken back.** Make it again under the same key.
+
+### J5. See which forms carry a question before changing or deleting it
+
+**Where they are.** On one question, about to change its text or type, or after a delete answered 409
+`form.field_in_use`.
+
+1. Ask → `GET /admin/form-fields/{id}/forms` (`forms.view`) → `{forms: [{id, slug, title, status,
+required, sortOrder}], total}`: the forms of the acting organisation that hold the question, ordered
+   by title, at most 200 in `forms`, and `total` the real count. `required` is what that form says,
+   which may differ from the question's `requiredByDefault`.
+2. Open each one → `GET /admin/forms/{id}` (J3), and take the question out → `PATCH /admin/forms/{id}`
+   with the whole `fields` set without it (J2).
+3. When `total` is 0 for every organisation, the delete of J4 succeeds.
+
+**Result.** Nothing changes; the operator knows which of their own forms an edit will reach.
+
+**If, and else.**
+
+| What is different                               | Answer                                   | What the operator sees                                                           | What they can do next                          |
+| ----------------------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------- |
+| No form of this organisation holds it           | 200, `forms: []`, `total: 0`             | Unused here. Another organisation's forms may still hold it, and are not counted | Delete; a 409 then means another organisation  |
+| More than 200 forms                             | 200, 200 in `forms`, the real `total`    | A list cut short, with the number                                                | No page parameter: the rest cannot be listed   |
+| Unknown or deleted question                     | 404 `form.field_not_found`               | Gone                                                                             | Reload the questions                           |
+| The delete still answers 409 after `total` is 0 | 409 `form.field_in_use` on `DELETE` (J4) | Another organisation's form holds it, and no call names which                    | Ask that organisation's builder (**dead end**) |
+| The switch `forms` is off                       | 404, as for the other form routes        | Not there                                                                        | Turn it on                                     |
+| Without `forms.view`                            | 403                                      | Not allowed                                                                      | Ask for the permission                         |
+
+**What else changes.** Nothing: a read, not audited.
+
+**Order and time.** The forms and the count are two reads side by side: a form saved in between can
+make `total` differ from the list by one. A form added afterwards is not in an answer already shown.
+
+**Can it be taken back.** Nothing to take back.
 
 ## Seen as a product
 
-1. **Found:** questions have no organisation, and any builder's edit or deletion reaches every
-   organisation's live forms, choices and mandatory files included.
-   [src/services/form/form-admin.service.ts:166, :209 and :273 take no organisation] Checked. If intended, the
-   permission should be the instance's.
+1. **Fixed:** questions have no organisation, and an edit reaches every organisation's live forms;
+   only an operator who speaks for the instance may now create, edit or delete one, anyone else is 403
+   `form.questions_are_the_instances`. [src/services/form/form-admin.service.ts:208, :264 and :349]
+   Checked.
 2. **Fixed (F-191):** saving a form whose trap (`honeypotKey`) has the key of one of its own questions is
    refused with 422 `form.honeypot_is_a_question`, naming `honeypotKey`. The check looks at the resulting
    form: it runs when the trap is set, when the question set is replaced, and when both change at once.
@@ -176,7 +217,9 @@ under the same key.
 6. **Found:** the public form translates title and description and leaves every label, help text and
    choice in the base language, although these can be translated in the panel.
    [src/services/form/form-public.service.ts:23] Checked.
-7. Neither forms nor questions write an audit row or appear in [change history](../03-governance/change-history.md).
+7. Forms and questions write audit rows that name the fields changed, not their values, and neither
+   appears in [change history](../03-governance/change-history.md): an earlier label or set of
+   questions cannot be read back.
 8. No version on a save that replaces the whole set. Two tabs lose work.
 9. The list should say how many leads each form has, and each question in how many forms it sits.
 10. No preview of a draft, no copy of a form, no search in either list.
@@ -184,15 +227,16 @@ under the same key.
 
 ## Operations told here
 
-| Operation                        | Journey | Scenario document                                                                |
-| -------------------------------- | ------- | -------------------------------------------------------------------------------- |
-| `GET /admin/form-fields/`        | J1      | [scenario](../../endpoints/scenarios/admin-forms/GET_admin_form_fields.md)       |
-| `POST /admin/form-fields/`       | J1      | [scenario](../../endpoints/scenarios/admin-forms/POST_admin_form_fields.md)      |
-| `GET /admin/form-fields/{id}`    | J1      | [scenario](../../endpoints/scenarios/admin-forms/GET_admin_form_fields_id.md)    |
-| `PATCH /admin/form-fields/{id}`  | J1      | [scenario](../../endpoints/scenarios/admin-forms/PATCH_admin_form_fields_id.md)  |
-| `DELETE /admin/form-fields/{id}` | J4      | [scenario](../../endpoints/scenarios/admin-forms/DELETE_admin_form_fields_id.md) |
-| `GET /admin/forms/`              | J3      | [scenario](../../endpoints/scenarios/admin-forms/GET_admin_forms.md)             |
-| `POST /admin/forms/`             | J2      | [scenario](../../endpoints/scenarios/admin-forms/POST_admin_forms.md)            |
-| `GET /admin/forms/{id}`          | J3      | [scenario](../../endpoints/scenarios/admin-forms/GET_admin_forms_id.md)          |
-| `PATCH /admin/forms/{id}`        | J2, J3  | [scenario](../../endpoints/scenarios/admin-forms/PATCH_admin_forms_id.md)        |
-| `DELETE /admin/forms/{id}`       | J3      | [scenario](../../endpoints/scenarios/admin-forms/DELETE_admin_forms_id.md)       |
+| Operation                           | Journey | Scenario document                                                                   |
+| ----------------------------------- | ------- | ----------------------------------------------------------------------------------- |
+| `GET /admin/form-fields/`           | J1      | [scenario](../../endpoints/scenarios/admin-forms/GET_admin_form_fields.md)          |
+| `POST /admin/form-fields/`          | J1      | [scenario](../../endpoints/scenarios/admin-forms/POST_admin_form_fields.md)         |
+| `GET /admin/form-fields/{id}`       | J1      | [scenario](../../endpoints/scenarios/admin-forms/GET_admin_form_fields_id.md)       |
+| `PATCH /admin/form-fields/{id}`     | J1      | [scenario](../../endpoints/scenarios/admin-forms/PATCH_admin_form_fields_id.md)     |
+| `DELETE /admin/form-fields/{id}`    | J4      | [scenario](../../endpoints/scenarios/admin-forms/DELETE_admin_form_fields_id.md)    |
+| `GET /admin/form-fields/{id}/forms` | J5      | [scenario](../../endpoints/scenarios/admin-forms/GET_admin_form_fields_id_forms.md) |
+| `GET /admin/forms/`                 | J3      | [scenario](../../endpoints/scenarios/admin-forms/GET_admin_forms.md)                |
+| `POST /admin/forms/`                | J2      | [scenario](../../endpoints/scenarios/admin-forms/POST_admin_forms.md)               |
+| `GET /admin/forms/{id}`             | J3      | [scenario](../../endpoints/scenarios/admin-forms/GET_admin_forms_id.md)             |
+| `PATCH /admin/forms/{id}`           | J2, J3  | [scenario](../../endpoints/scenarios/admin-forms/PATCH_admin_forms_id.md)           |
+| `DELETE /admin/forms/{id}`          | J3      | [scenario](../../endpoints/scenarios/admin-forms/DELETE_admin_forms_id.md)          |

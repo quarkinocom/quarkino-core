@@ -65,6 +65,26 @@ export interface RemovalPlan {
 type Client = Prisma.TransactionClient | typeof prisma;
 
 /**
+ * The provinces a pack binds by ISO code and does not own (the kernel's): an
+ * uninstall leaves them, with the names in other languages the pack gave them.
+ */
+export async function countBoundProvinces(
+  key: string,
+  isoCodes: string[],
+  client: Client = prisma,
+): Promise<number> {
+  if (isoCodes.length === 0) return 0;
+  return client.division.count({
+    where: {
+      level: "PROVINCE",
+      isoCode: { in: isoCodes },
+      // Not `NOT: { packKey: key }`: that is NULL, so false, for the kernel's own rows.
+      OR: [{ packKey: null }, { packKey: { not: key } }],
+    },
+  });
+}
+
+/**
  * What uninstalling a pack would do. A place is deleted unless something still
  * needs it, in which case it is retired, with every place of the pack above it:
  *

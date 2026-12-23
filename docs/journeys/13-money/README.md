@@ -23,6 +23,8 @@ Everything in which money arrives, is kept, or buys time. A **payment** is one a
 flowchart TD
   PM["Payment methods"] --> PAY["Paying for a record"]
   PAY -->|"online"| GW["Notices from outside"]
+  PAY -->|"a redirecting bank"| BANK["Bank gateways"]
+  BANK -->|"the payer posted back, verified"| SET
   PAY -->|"offline receipt"| REV["Payment review"]
   GW --> SET{"One settlement"}
   REV --> SET
@@ -71,6 +73,7 @@ Reference: [payments](../../payments.md) · [wallet](../../wallet.md) · [webhoo
 | -------------------------------------------------------- | -------------------------------------------------------------------------------- | ---------- |
 | [payment-methods.md](payment-methods.md)                 | The ways to pay: set up, switch off, trash, and what a payer is offered          | 7          |
 | [paying-for-a-record.md](paying-for-a-record.md)         | A person pays: start, go away, come back, hand in a receipt, withdraw            | 7          |
+| [bank-gateways.md](bank-gateways.md)                     | Sent to a bank by a posted form, and posted back; a return that never came       | 2          |
 | [payment-review.md](payment-review.md)                   | An operator looks at a receipt and decides                                       | 4          |
 | [notices-from-outside.md](notices-from-outside.md)       | What machines tell the instance, and what it believes                            | 6          |
 | [own-wallets.md](own-wallets.md)                         | A person reads and moves their own credit                                        | 6          |

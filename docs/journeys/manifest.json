@@ -56,7 +56,8 @@
       "GET /me/security/webauthn",
       "POST /me/security/webauthn/register/options",
       "POST /me/security/webauthn/register/verify",
-      "DELETE /me/security/webauthn/{id}"
+      "DELETE /me/security/webauthn/{id}",
+      "POST /me/security/step-up/options"
     ]
   },
   "02-people": {
@@ -121,7 +122,8 @@
       "PUT /me/profile/public",
       "GET /me/tax-profile/",
       "PUT /me/tax-profile/",
-      "GET /profiles/{handle}"
+      "GET /profiles/{handle}",
+      "POST /admin/retention/purge"
     ]
   },
   "03-governance": {
@@ -341,7 +343,8 @@
       "PATCH /admin/taxonomies/{id}/terms/{termId}",
       "PUT /admin/taxonomies/{id}/terms/{termId}/translations/{locale}",
       "GET /taxonomies/{key}",
-      "GET /taxonomies/{key}/terms/{slug}"
+      "GET /taxonomies/{key}/terms/{slug}",
+      "GET /admin/field-metadata/option-sources"
     ]
   },
   "06-editorial": {
@@ -483,7 +486,23 @@
       "GET /seo/sitemap",
       "GET /seo/sitemap-{locale}-{index}.xml",
       "GET /seo/sitemap.html",
-      "GET /seo/sitemap.xml"
+      "GET /seo/sitemap.xml",
+      "GET /admin/storage/status",
+      "GET /admin/storage/locations",
+      "POST /admin/storage/locations",
+      "PATCH /admin/storage/locations/{name}",
+      "DELETE /admin/storage/locations/{name}",
+      "POST /admin/storage/locations/{name}/test",
+      "PUT /admin/storage/private-location",
+      "PUT /admin/storage/fallback",
+      "PUT /admin/storage/mirror",
+      "GET /admin/storage/migrations",
+      "POST /admin/storage/migrations",
+      "GET /admin/storage/migrations/{id}",
+      "POST /admin/storage/migrations/{id}/cancel",
+      "POST /admin/storage/migrations/{id}/delete-source",
+      "POST /admin/media/{id}/private-link",
+      "GET /media/private/{token}"
     ]
   },
   "08-engagement": {
@@ -543,7 +562,9 @@
       "GET /newsletter/unsubscribe/{token}",
       "GET /search/",
       "POST /ugc/{id}/react",
-      "POST /ugc/{id}/report"
+      "POST /ugc/{id}/report",
+      "GET /admin/form-fields/{id}/forms",
+      "GET /admin/newsletter/subscribers/{id}"
     ]
   },
   "09-catalogue": {
@@ -607,7 +628,9 @@
       "GET /inventory/waitlist/unsubscribe/{token}",
       "POST /inventory/waitlist/unsubscribe/{token}",
       "POST /inventory/warranty/register",
-      "GET /admin/inventory/items/{serial}/warranty"
+      "GET /admin/inventory/items/{serial}/warranty",
+      "GET /admin/inventory/locations",
+      "POST /admin/inventory/transfers"
     ]
   },
   "10-promotions-tax-shipping": {
@@ -678,7 +701,9 @@
       "DELETE /admin/tax/zones/{id}",
       "GET /admin/tax/zones/{id}",
       "PATCH /admin/tax/zones/{id}",
-      "GET /shipping/offers"
+      "GET /shipping/offers",
+      "GET /admin/coupons/rule-types",
+      "DELETE /admin/tax/classes/{id}"
     ]
   },
   "11-order-desk": {
@@ -795,7 +820,8 @@
       "GET /me/returns/reasons",
       "GET /me/returns/{id}",
       "POST /me/returns/{id}/cancel",
-      "POST /orders/lookup"
+      "POST /orders/lookup",
+      "GET /cart/shipping-quote"
     ]
   },
   "13-money": {
@@ -871,7 +897,9 @@
       "POST /webhooks/chat/{channelId}/{proof}",
       "POST /webhooks/notifications/{providerKey}",
       "POST /webhooks/payment/{providerKey}",
-      "POST /webhooks/stripe"
+      "POST /webhooks/stripe",
+      "GET /payments/redirect/{providerKey}",
+      "POST /payments/return/{providerKey}"
     ]
   },
   "14-messaging": {
@@ -939,7 +967,10 @@
       "DELETE /me/push-devices/{id}",
       "GET /notifications/opt-out/{token}",
       "GET /notifications/track/click/{token}",
-      "GET /notifications/track/open/{token}"
+      "GET /notifications/track/open/{token}",
+      "POST /admin/chat-bots/updates/{id}/retry",
+      "POST /admin/chat-bots/updates/{id}/settle",
+      "GET /admin/notifications/providers/"
     ]
   },
   "15-data-support": {
