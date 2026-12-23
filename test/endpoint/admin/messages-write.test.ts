@@ -279,6 +279,45 @@ describe("PUT /admin/i18n/messages/{locale}/{key} — override one sentence", ()
     expect(expectError(res, 403, "FORBIDDEN").key).toBe("message_override.instance_only");
     await expectRowCount("messageOverride", {}, 0);
   });
+  it("🔴 S10 200 — two first writes of one key race, and the one that loses at the index replaces the winner", async () => {
+    // A rendezvous, not a delay: another writer's insert is held uncommitted,
+    // so the PUT finds no row, inserts, and waits on the unique index. Once
+    // Postgres shows that wait, the other writer commits and the PUT's insert
+    // fails. Without the retry it answers 500.
+    const operator = await asAdmin(app, ["messages:manage"]);
+    const base = baseMessage("fa", BLANK)!;
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let inserted!: () => void;
+    const held = new Promise<void>((resolve) => (inserted = resolve));
+    const other = prisma.$transaction(
+      async (tx) => {
+        await tx.messageOverride.create({
+          data: { locale: "fa", key: BLANK, message: "اول", baseDigest: digestOf(base) },
+        });
+        inserted();
+        await gate;
+      },
+      { timeout: 20_000 },
+    );
+    await held;
+    const response = put(operator.cookie, "fa", BLANK, { message: "دوم" });
+    let waiting = 0;
+    for (let tries = 0; tries < 100 && waiting === 0; tries++) {
+      const [row] = await prisma.$queryRaw<{ n: bigint }[]>`
+        SELECT count(*) AS n FROM pg_locks WHERE NOT granted AND locktype = 'transactionid'`;
+      waiting = Number(row!.n);
+      if (waiting === 0) await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    expect(waiting, "the PUT never reached the index").toBeGreaterThan(0);
+    release();
+    await other;
+    const res = await response;
+    expect(res.statusCode, res.body.slice(0, 200)).toBe(200);
+    expect(res.json().override.message).toBe("دوم");
+    await expectRowCount("messageOverride", {}, 1);
+    await expectPersisted("messageOverride", { locale: "fa", key: BLANK }, { message: "دوم" });
+  });
 });
 
 describe("DELETE /admin/i18n/messages/{locale}/{key} — bring the base back", () => {

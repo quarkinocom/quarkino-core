@@ -1,4 +1,5 @@
 import { prisma } from "../../database/prisma.js";
+import { isUniqueViolationOn } from "../../database/unique-violation.js";
 import { captureChange, type CaptureOperation } from "../../services/history/capture.js";
 
 /**
@@ -117,7 +118,26 @@ export interface MessageOverrideWrite {
  * Saving the text it already holds, against the same base, writes nothing and
  * answers `changed: false`, so a repeated PUT is not a change in the history.
  */
-export function saveInstanceMessageOverride(
+/**
+ * Set or replace one override, in one transaction with its history.
+ *
+ * Two first writes of one key race: both find no row, and the second insert
+ * loses at the unique index. A PUT sets or replaces, so the loser is run again
+ * once, finds the winner's row and replaces it, as it would have a moment
+ * later. Last write wins, as between any two writes of one key.
+ */
+export async function saveInstanceMessageOverride(
+  write: MessageOverrideWrite,
+): Promise<{ before: MessageOverrideRow | null; after: MessageOverrideRow; changed: boolean }> {
+  try {
+    return await saveOnce(write);
+  } catch (error) {
+    if (!isUniqueViolationOn(error, "message_overrides_scope_locale_key_key")) throw error;
+    return saveOnce(write);
+  }
+}
+
+function saveOnce(
   write: MessageOverrideWrite,
 ): Promise<{ before: MessageOverrideRow | null; after: MessageOverrideRow; changed: boolean }> {
   return prisma.$transaction(async (tx) => {
