@@ -9028,3 +9028,14 @@ setting below gives them. A grant scoped `@own` gives no queue and no organisati
 | `GET /me/data-export` bundle      | additive  | `supportVisitors`: the widget visitors linked to the account and what each holds; never the token hash or the address digest. `supportAgentProfiles`: an operator's live-chat profile per organisation |
 | Erasure                           | behaviour | A linked visitor is detached and blanked (name, email, phone, locale, external id, address digest, user agent); an agent profile is deleted; a chat session loses `pageUrl` and keeps its agent        |
 | Retention job `helpdesk_visitors` | additive  | Deletes a visitor no conversation has named for 30 days; one a conversation names is never taken                                                                                                       |
+
+### Additive: business calendars (#183 D4)
+
+| Surface | Change   | Detail                                                                                                                                                                                          |
+| ------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| None    | additive | No public surface; internal arithmetic. `src/services/helpdesk/sla/calendar.ts` computes business hours over an IANA zone and holidays, for the chat's office hours (D5) and SLA due dates (P4) |
+
+Two readings are fixed here for the API that will expose the calendar (P4/D5): a holiday entry
+with `intervals` gives that day's opening hours, and one without is closed all day; business time
+is real elapsed time, so a DST autumn night's repeated hour counts once per real minute.
+`Asia/Tehran` has had no DST since 2022.
