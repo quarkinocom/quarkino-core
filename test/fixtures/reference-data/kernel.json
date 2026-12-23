@@ -5248,7 +5248,7 @@
       "isPublic": false,
       "key": "auth_account_merge",
       "label": "Merge two accounts a person proves are theirs, without an operator",
-      "sortOrder": 94,
+      "sortOrder": 95,
       "type": "SELECT",
       "value": "off"
     },
@@ -5258,7 +5258,7 @@
       "isPublic": false,
       "key": "auth_default_calling_code",
       "label": "Country calling code for a phone number typed in its national form (digits, such as 98)",
-      "sortOrder": 100,
+      "sortOrder": 101,
       "type": "TEXT",
       "value": ""
     },
@@ -5268,7 +5268,7 @@
       "isPublic": false,
       "key": "auth_google_enabled",
       "label": "Offer sign-in with Google",
-      "sortOrder": 92,
+      "sortOrder": 93,
       "type": "BOOLEAN",
       "value": true
     },
@@ -5278,7 +5278,7 @@
       "isPublic": false,
       "key": "auth_identifiers",
       "label": "What a person may type to sign in (email, phone, username; comma-separated)",
-      "sortOrder": 88,
+      "sortOrder": 89,
       "type": "TEXT",
       "value": "email"
     },
@@ -5288,7 +5288,7 @@
       "isPublic": false,
       "key": "auth_identity_providers_creating_accounts",
       "label": "Identity providers whose first sign-in may create an account (comma-separated keys)",
-      "sortOrder": 93,
+      "sortOrder": 94,
       "type": "TEXT",
       "value": ""
     },
@@ -5298,7 +5298,7 @@
       "isPublic": false,
       "key": "auth_methods",
       "label": "Sign-in methods offered (otp, google, password; comma-separated)",
-      "sortOrder": 89,
+      "sortOrder": 90,
       "type": "TEXT",
       "value": "otp,google"
     },
@@ -5312,7 +5312,7 @@
       "isPublic": false,
       "key": "auth_otp_code_length",
       "label": "One-time code length (4 to 8 digits)",
-      "sortOrder": 96,
+      "sortOrder": 97,
       "type": "NUMBER",
       "value": 6
     },
@@ -5326,7 +5326,7 @@
       "isPublic": false,
       "key": "auth_otp_code_ttl_seconds",
       "label": "How long a one-time code is good for (60 to 900 seconds)",
-      "sortOrder": 97,
+      "sortOrder": 98,
       "type": "NUMBER",
       "value": 600
     },
@@ -5336,7 +5336,7 @@
       "isPublic": false,
       "key": "auth_otp_identifiers",
       "label": "Where a one-time code may be sent (email, phone; comma-separated)",
-      "sortOrder": 95,
+      "sortOrder": 96,
       "type": "TEXT",
       "value": "email"
     },
@@ -5350,7 +5350,7 @@
       "isPublic": false,
       "key": "auth_otp_max_attempts",
       "label": "Tries a one-time code allows (3 to 10)",
-      "sortOrder": 99,
+      "sortOrder": 100,
       "type": "NUMBER",
       "value": 5
     },
@@ -5360,7 +5360,7 @@
       "isPublic": false,
       "key": "auth_otp_resend_after_seconds",
       "label": "Wait before another code may be asked for (0, or 30 to 300 seconds)",
-      "sortOrder": 98,
+      "sortOrder": 99,
       "type": "NUMBER",
       "value": 0
     },
@@ -5370,7 +5370,7 @@
       "isPublic": false,
       "key": "auth_password_breach_check",
       "label": "Refuse a password that is known to be breached",
-      "sortOrder": 106,
+      "sortOrder": 107,
       "type": "BOOLEAN",
       "value": true
     },
@@ -5384,7 +5384,7 @@
       "isPublic": false,
       "key": "auth_password_expiry_days",
       "label": "Days before a password must be changed (0 to 3650; 0 is never)",
-      "sortOrder": 105,
+      "sortOrder": 106,
       "type": "NUMBER",
       "value": 0
     },
@@ -5398,7 +5398,7 @@
       "isPublic": false,
       "key": "auth_password_max_length",
       "label": "Longest password (8 to 1024, and not below the shortest)",
-      "sortOrder": 102,
+      "sortOrder": 103,
       "type": "NUMBER",
       "value": 512
     },
@@ -5412,7 +5412,7 @@
       "isPublic": false,
       "key": "auth_password_min_length",
       "label": "Shortest password (8 to 256; it can be raised, never lowered below 8)",
-      "sortOrder": 101,
+      "sortOrder": 102,
       "type": "NUMBER",
       "value": 8
     },
@@ -5422,7 +5422,7 @@
       "isPublic": false,
       "key": "auth_password_require_classes",
       "label": "A password needs a lower case letter, an upper case letter, a digit and a symbol",
-      "sortOrder": 103,
+      "sortOrder": 104,
       "type": "BOOLEAN",
       "value": false
     },
@@ -5436,7 +5436,7 @@
       "isPublic": false,
       "key": "auth_password_reuse_window",
       "label": "Previous passwords that may not be reused (0 to 24; 0 is no check)",
-      "sortOrder": 104,
+      "sortOrder": 105,
       "type": "NUMBER",
       "value": 0
     },
@@ -5446,7 +5446,7 @@
       "isPublic": false,
       "key": "auth_registration_open",
       "label": "A first sign-in may create an account",
-      "sortOrder": 91,
+      "sortOrder": 92,
       "type": "BOOLEAN",
       "value": true
     },
@@ -5456,7 +5456,7 @@
       "isPublic": false,
       "key": "auth_required_identifiers",
       "label": "What every account must have (email, phone; comma-separated)",
-      "sortOrder": 90,
+      "sortOrder": 91,
       "type": "TEXT",
       "value": "email"
     },
@@ -5470,7 +5470,7 @@
       "isPublic": false,
       "key": "auth_session_idle_days",
       "label": "Days an unused session stays good (1 to 365; empty is the environment's)",
-      "sortOrder": 107,
+      "sortOrder": 108,
       "type": "NUMBER",
       "value": null
     },
@@ -5480,7 +5480,7 @@
       "isPublic": false,
       "key": "auth_session_max_days",
       "label": "Days a session lasts whatever the activity (0, or 1 to 3650; empty is no end)",
-      "sortOrder": 108,
+      "sortOrder": 109,
       "type": "NUMBER",
       "value": null
     },
@@ -5490,7 +5490,7 @@
       "isPublic": false,
       "key": "checkout_terms_document",
       "label": "Document a checkout agrees to (key; empty for none)",
-      "sortOrder": 184,
+      "sortOrder": 185,
       "type": "TEXT",
       "value": "terms"
     },
@@ -5510,7 +5510,7 @@
       "isPublic": true,
       "key": "consent_doc_version",
       "label": "Current Terms/Privacy version (snapshotted on orders)",
-      "sortOrder": 65,
+      "sortOrder": 66,
       "type": "TEXT",
       "value": "2026-01"
     },
@@ -5605,7 +5605,7 @@
       "isPublic": false,
       "key": "export_file_retention_days",
       "label": "Days a generated export file stays collectable (1 or more)",
-      "sortOrder": 154,
+      "sortOrder": 155,
       "type": "NUMBER",
       "value": 7
     },
@@ -5655,7 +5655,7 @@
       "isPublic": false,
       "key": "gated_download_bind_ip",
       "label": "Bind a gated download link to the requester's IP",
-      "sortOrder": 47,
+      "sortOrder": 48,
       "type": "BOOLEAN",
       "value": true
     },
@@ -5665,7 +5665,7 @@
       "isPublic": false,
       "key": "gated_download_ttl_hours",
       "label": "Gated download link lifetime (hours)",
-      "sortOrder": 46,
+      "sortOrder": 47,
       "type": "NUMBER",
       "value": 24
     },
@@ -5685,7 +5685,7 @@
       "isPublic": false,
       "key": "i18n_active_locales",
       "label": "Active locales (JSON array of enabled language codes)",
-      "sortOrder": 75,
+      "sortOrder": 76,
       "type": "TEXT",
       "value": "[\"en\",\"fa\"]"
     },
@@ -5706,7 +5706,7 @@
       "isPublic": false,
       "key": "i18n_default_locale",
       "label": "Default locale (must be one of the active locales)",
-      "sortOrder": 76,
+      "sortOrder": 77,
       "type": "SELECT",
       "value": "en"
     },
@@ -5736,7 +5736,7 @@
       "isPublic": false,
       "key": "impersonation_notify_customer",
       "label": "Tell a customer that support signed in as them",
-      "sortOrder": 155,
+      "sortOrder": 156,
       "type": "BOOLEAN",
       "value": true
     },
@@ -5777,7 +5777,7 @@
       "isPublic": false,
       "key": "instance_display_name",
       "label": "Instance display name (developer/owner only)",
-      "sortOrder": 74,
+      "sortOrder": 75,
       "type": "TEXT",
       "value": "Quarkino Demo"
     },
@@ -5877,7 +5877,7 @@
       "isPublic": false,
       "key": "media_orphan_purge_enabled",
       "label": "Delete unused public files past the orphan grace period, a batch a day",
-      "sortOrder": 182,
+      "sortOrder": 183,
       "type": "BOOLEAN",
       "value": false
     },
@@ -5891,7 +5891,7 @@
       "isPublic": false,
       "key": "media_private_link_ttl_seconds",
       "label": "How long a link to a private file is good for (30 to 600 seconds)",
-      "sortOrder": 183,
+      "sortOrder": 184,
       "type": "NUMBER",
       "value": 120
     },
@@ -5901,7 +5901,7 @@
       "isPublic": false,
       "key": "media_scan_enabled",
       "label": "Scan uploaded files for malware before serving them",
-      "sortOrder": 48,
+      "sortOrder": 49,
       "type": "BOOLEAN",
       "value": false
     },
@@ -5911,7 +5911,7 @@
       "isPublic": false,
       "key": "media_scan_host",
       "label": "Virus scanner host (clamd)",
-      "sortOrder": 49,
+      "sortOrder": 50,
       "type": "TEXT",
       "value": "127.0.0.1"
     },
@@ -5921,7 +5921,7 @@
       "isPublic": false,
       "key": "media_scan_port",
       "label": "Virus scanner port (clamd)",
-      "sortOrder": 50,
+      "sortOrder": 51,
       "type": "NUMBER",
       "value": 3310
     },
@@ -5934,7 +5934,7 @@
       "isPublic": false,
       "key": "notifications_breaker_cooldown_seconds",
       "label": "Seconds before an open breaker is probed again (1 or more)",
-      "sortOrder": 143,
+      "sortOrder": 144,
       "type": "NUMBER",
       "value": 300
     },
@@ -5947,7 +5947,7 @@
       "isPublic": false,
       "key": "notifications_breaker_threshold",
       "label": "Consecutive channel outages that open its breaker (1 or more)",
-      "sortOrder": 142,
+      "sortOrder": 143,
       "type": "NUMBER",
       "value": 5
     },
@@ -5960,7 +5960,7 @@
       "isPublic": false,
       "key": "notifications_channel_max_attempts",
       "label": "Delivery attempts per message (empty is what its plugin declares)",
-      "sortOrder": 126,
+      "sortOrder": 127,
       "type": "NUMBER",
       "value": null
     },
@@ -5973,7 +5973,7 @@
       "isPublic": false,
       "key": "notifications_channel_max_attempts_chat",
       "label": "Delivery attempts per message — for the chat kind only (empty is the setting above)",
-      "sortOrder": 141,
+      "sortOrder": 142,
       "type": "NUMBER",
       "value": null
     },
@@ -5986,7 +5986,7 @@
       "isPublic": false,
       "key": "notifications_channel_max_attempts_email",
       "label": "Delivery attempts per message — for the email kind only (empty is the setting above)",
-      "sortOrder": 129,
+      "sortOrder": 130,
       "type": "NUMBER",
       "value": null
     },
@@ -5999,7 +5999,7 @@
       "isPublic": false,
       "key": "notifications_channel_max_attempts_inbox",
       "label": "Delivery attempts per message — for the inbox kind only (empty is the setting above)",
-      "sortOrder": 132,
+      "sortOrder": 133,
       "type": "NUMBER",
       "value": null
     },
@@ -6012,7 +6012,7 @@
       "isPublic": false,
       "key": "notifications_channel_max_attempts_push",
       "label": "Delivery attempts per message — for the push kind only (empty is the setting above)",
-      "sortOrder": 138,
+      "sortOrder": 139,
       "type": "NUMBER",
       "value": null
     },
@@ -6025,7 +6025,7 @@
       "isPublic": false,
       "key": "notifications_channel_max_attempts_sms",
       "label": "Delivery attempts per message — for the sms kind only (empty is the setting above)",
-      "sortOrder": 135,
+      "sortOrder": 136,
       "type": "NUMBER",
       "value": null
     },
@@ -6038,7 +6038,7 @@
       "isPublic": false,
       "key": "notifications_channel_rate_per_window",
       "label": "Sends one channel may make per window (empty is what its plugin declares)",
-      "sortOrder": 124,
+      "sortOrder": 125,
       "type": "NUMBER",
       "value": null
     },
@@ -6051,7 +6051,7 @@
       "isPublic": false,
       "key": "notifications_channel_rate_per_window_chat",
       "label": "Sends one channel may make per window — for the chat kind only (empty is the setting above)",
-      "sortOrder": 139,
+      "sortOrder": 140,
       "type": "NUMBER",
       "value": null
     },
@@ -6064,7 +6064,7 @@
       "isPublic": false,
       "key": "notifications_channel_rate_per_window_email",
       "label": "Sends one channel may make per window — for the email kind only (empty is the setting above)",
-      "sortOrder": 127,
+      "sortOrder": 128,
       "type": "NUMBER",
       "value": null
     },
@@ -6077,7 +6077,7 @@
       "isPublic": false,
       "key": "notifications_channel_rate_per_window_inbox",
       "label": "Sends one channel may make per window — for the inbox kind only (empty is the setting above)",
-      "sortOrder": 130,
+      "sortOrder": 131,
       "type": "NUMBER",
       "value": null
     },
@@ -6090,7 +6090,7 @@
       "isPublic": false,
       "key": "notifications_channel_rate_per_window_push",
       "label": "Sends one channel may make per window — for the push kind only (empty is the setting above)",
-      "sortOrder": 136,
+      "sortOrder": 137,
       "type": "NUMBER",
       "value": null
     },
@@ -6103,7 +6103,7 @@
       "isPublic": false,
       "key": "notifications_channel_rate_per_window_sms",
       "label": "Sends one channel may make per window — for the sms kind only (empty is the setting above)",
-      "sortOrder": 133,
+      "sortOrder": 134,
       "type": "NUMBER",
       "value": null
     },
@@ -6116,7 +6116,7 @@
       "isPublic": false,
       "key": "notifications_channel_rate_window_seconds",
       "label": "The rate window of a channel in seconds (empty is what its plugin declares)",
-      "sortOrder": 125,
+      "sortOrder": 126,
       "type": "NUMBER",
       "value": null
     },
@@ -6129,7 +6129,7 @@
       "isPublic": false,
       "key": "notifications_channel_rate_window_seconds_chat",
       "label": "The rate window of a channel in seconds — for the chat kind only (empty is the setting above)",
-      "sortOrder": 140,
+      "sortOrder": 141,
       "type": "NUMBER",
       "value": null
     },
@@ -6142,7 +6142,7 @@
       "isPublic": false,
       "key": "notifications_channel_rate_window_seconds_email",
       "label": "The rate window of a channel in seconds — for the email kind only (empty is the setting above)",
-      "sortOrder": 128,
+      "sortOrder": 129,
       "type": "NUMBER",
       "value": null
     },
@@ -6155,7 +6155,7 @@
       "isPublic": false,
       "key": "notifications_channel_rate_window_seconds_inbox",
       "label": "The rate window of a channel in seconds — for the inbox kind only (empty is the setting above)",
-      "sortOrder": 131,
+      "sortOrder": 132,
       "type": "NUMBER",
       "value": null
     },
@@ -6168,7 +6168,7 @@
       "isPublic": false,
       "key": "notifications_channel_rate_window_seconds_push",
       "label": "The rate window of a channel in seconds — for the push kind only (empty is the setting above)",
-      "sortOrder": 137,
+      "sortOrder": 138,
       "type": "NUMBER",
       "value": null
     },
@@ -6181,7 +6181,7 @@
       "isPublic": false,
       "key": "notifications_channel_rate_window_seconds_sms",
       "label": "The rate window of a channel in seconds — for the sms kind only (empty is the setting above)",
-      "sortOrder": 134,
+      "sortOrder": 135,
       "type": "NUMBER",
       "value": null
     },
@@ -6191,7 +6191,7 @@
       "isPublic": false,
       "key": "notifications_metered_kill_switch",
       "label": "Stop every metered channel at once",
-      "sortOrder": 119,
+      "sortOrder": 120,
       "type": "BOOLEAN",
       "value": false
     },
@@ -6205,7 +6205,7 @@
       "isPublic": false,
       "key": "notifications_quiet_hours_end",
       "label": "Hour it ends (0 to 23; empty is no quiet hours)",
-      "sortOrder": 145,
+      "sortOrder": 146,
       "type": "NUMBER",
       "value": null
     },
@@ -6219,7 +6219,7 @@
       "isPublic": false,
       "key": "notifications_quiet_hours_start",
       "label": "Hour a reminder-free night begins (0 to 23; empty is no quiet hours)",
-      "sortOrder": 144,
+      "sortOrder": 145,
       "type": "NUMBER",
       "value": null
     },
@@ -6229,7 +6229,7 @@
       "isPublic": false,
       "key": "notifications_quiet_hours_timezone",
       "label": "Time zone the quiet hours are told in (an IANA name)",
-      "sortOrder": 146,
+      "sortOrder": 147,
       "type": "TEXT",
       "value": "UTC"
     },
@@ -6242,7 +6242,7 @@
       "isPublic": false,
       "key": "notifications_rate_alert_sends",
       "label": "Alert ops when sends within the window pass this (1 or more)",
-      "sortOrder": 122,
+      "sortOrder": 123,
       "type": "NUMBER",
       "value": 500
     },
@@ -6255,7 +6255,7 @@
       "isPublic": false,
       "key": "notifications_rate_alert_window_minutes",
       "label": "The window of that alert (minutes, 1 or more)",
-      "sortOrder": 123,
+      "sortOrder": 124,
       "type": "NUMBER",
       "value": 10
     },
@@ -6268,7 +6268,7 @@
       "isPublic": false,
       "key": "notifications_reminder_cap_per_window",
       "label": "Reminders one person may be sent per window (1 or more)",
-      "sortOrder": 147,
+      "sortOrder": 148,
       "type": "NUMBER",
       "value": 3
     },
@@ -6281,7 +6281,7 @@
       "isPublic": false,
       "key": "notifications_reminder_cap_window_hours",
       "label": "That window in hours (1 or more)",
-      "sortOrder": 148,
+      "sortOrder": 149,
       "type": "NUMBER",
       "value": 24
     },
@@ -6294,7 +6294,7 @@
       "isPublic": false,
       "key": "notifications_spend_alert_minor",
       "label": "Alert ops when a month's message spend passes this (minor units of the usage currency; 0 is never)",
-      "sortOrder": 120,
+      "sortOrder": 121,
       "type": "NUMBER",
       "value": 50000
     },
@@ -6304,7 +6304,7 @@
       "isPublic": false,
       "key": "notifications_tracking_base_url",
       "label": "Public address tracking links are built on (empty turns tracking off)",
-      "sortOrder": 149,
+      "sortOrder": 150,
       "type": "URL",
       "value": null
     },
@@ -6317,7 +6317,7 @@
       "isPublic": false,
       "key": "notifications_usage_currency",
       "label": "Currency the message spend is reported in (three letters)",
-      "sortOrder": 121,
+      "sortOrder": 122,
       "type": "TEXT",
       "value": "EUR"
     },
@@ -6350,7 +6350,7 @@
       "isPublic": false,
       "key": "orphan_asset_grace_days",
       "label": "Days a file must have been unused before it counts as an orphan (1 or more)",
-      "sortOrder": 153,
+      "sortOrder": 154,
       "type": "NUMBER",
       "value": 7
     },
@@ -6380,7 +6380,7 @@
       "isPublic": false,
       "key": "realtime_heartbeat_seconds",
       "label": "Send a keep-alive on an idle live connection every (seconds, 1 to 120)",
-      "sortOrder": 81,
+      "sortOrder": 82,
       "type": "NUMBER",
       "value": 15
     },
@@ -6390,7 +6390,7 @@
       "isPublic": false,
       "key": "realtime_max_connection_minutes",
       "label": "End a live connection, to be reopened by its client, after (minutes, 1 to 1440)",
-      "sortOrder": 87,
+      "sortOrder": 88,
       "type": "NUMBER",
       "value": 60
     },
@@ -6400,7 +6400,7 @@
       "isPublic": false,
       "key": "realtime_max_connections_per_process",
       "label": "Live connections one API process holds at most (1 to 100000)",
-      "sortOrder": 85,
+      "sortOrder": 86,
       "type": "NUMBER",
       "value": 2000
     },
@@ -6410,7 +6410,7 @@
       "isPublic": false,
       "key": "realtime_max_connections_per_user",
       "label": "Live connections one person may hold at once (1 to 1000)",
-      "sortOrder": 84,
+      "sortOrder": 85,
       "type": "NUMBER",
       "value": 5
     },
@@ -6420,7 +6420,7 @@
       "isPublic": false,
       "key": "realtime_max_topics_per_connection",
       "label": "Topics one live connection may carry (1 to 16)",
-      "sortOrder": 86,
+      "sortOrder": 87,
       "type": "NUMBER",
       "value": 16
     },
@@ -6430,7 +6430,7 @@
       "isPublic": false,
       "key": "realtime_recheck_seconds",
       "label": "Re-check who may read a live connection every (seconds, 1 to 3600)",
-      "sortOrder": 82,
+      "sortOrder": 83,
       "type": "NUMBER",
       "value": 60
     },
@@ -6663,7 +6663,7 @@
       "isPublic": false,
       "key": "support_read_retention_days",
       "label": "Days the record of an operator viewing somebody's data is kept (1 or more)",
-      "sortOrder": 156,
+      "sortOrder": 157,
       "type": "NUMBER",
       "value": 90
     },
@@ -6734,7 +6734,7 @@
       "isPublic": false,
       "key": "upload_grant_daily_limit_per_actor",
       "label": "Direct-upload grants one operator may be issued per day",
-      "sortOrder": 51,
+      "sortOrder": 52,
       "type": "NUMBER",
       "value": 200
     },
@@ -6744,7 +6744,7 @@
       "isPublic": false,
       "key": "upload_grant_daily_limit_per_organization",
       "label": "Direct-upload grants one organisation may be issued per day",
-      "sortOrder": 53,
+      "sortOrder": 54,
       "type": "NUMBER",
       "value": 1000
     },
@@ -6754,7 +6754,7 @@
       "isPublic": false,
       "key": "upload_grant_sweep_grace_hours",
       "label": "Hours past expiry before an unconfirmed upload's object is removed",
-      "sortOrder": 52,
+      "sortOrder": 53,
       "type": "NUMBER",
       "value": 24
     },
