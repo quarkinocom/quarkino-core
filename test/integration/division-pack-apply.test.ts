@@ -100,6 +100,30 @@ describe("installing a division pack", () => {
     });
   });
 
+  it("refuses, by name, a place another source already keys, and writes nothing", async () => {
+    // An import's place under the same parent with the pack's name: re-keying it
+    // would cut it from the import that wrote it, and inserting beside it breaks
+    // the tree's (parent, level, name) rule.
+    const imported = await prisma.division.create({
+      data: {
+        level: "CITY",
+        name: "Shiraz",
+        sourceKey: "custom:shiraz",
+        parentId: tree.provinces.get("IR-07")!.id,
+        path: `/${tree.asia.id}/${tree.iran.id}/${tree.provinces.get("IR-07")!.id}/`,
+        depth: 3,
+      },
+    });
+    const before = await prisma.division.count();
+    const sync = await applyPacks(fixturePack());
+    expect(sync.ok).toBe(false);
+    expect(sync.failed[0]!.error).toMatch(/"Shiraz" \(CITY\), which custom:shiraz already holds/);
+    expect(await prisma.division.count()).toBe(before);
+    expect(await prisma.division.findUniqueOrThrow({ where: { id: imported.id } })).toMatchObject({
+      sourceKey: "custom:shiraz",
+    });
+  });
+
   it("writes nothing when a row cannot be placed", async () => {
     // A pack of a country whose node the tree does not have: its first row has nowhere to go.
     const italy = fixturePack({
