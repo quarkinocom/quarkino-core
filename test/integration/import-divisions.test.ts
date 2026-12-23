@@ -342,6 +342,25 @@ describe("a preview and the panel", () => {
   });
 });
 
+describe("a preview's progress", () => {
+  it("is told as the rows are decided, every PROGRESS_BATCH rows, below 100 until recorded", async () => {
+    const rows = [
+      province(),
+      ...Array.from({ length: 449 }, (_, index) =>
+        city({ key: `c-${index}`, name: `City ${index}`, name_fa: `شهر ${index}` }),
+      ),
+    ];
+    const resolved = await importer();
+    const parsed = await parseImportFile(csv(rows), "csv", resolved);
+    const seen: number[] = [];
+    const summary = await previewImport(resolved, parsed, await contextFor(), {
+      onProgress: async (percent) => void seen.push(percent),
+    });
+    expect(summary.counts).toMatchObject({ create: 449, update: 1, error: 0 });
+    expect(seen).toEqual([44, 88, 99]);
+  });
+});
+
 describe("an older system's columns", () => {
   it("are ignored and named, and the rest of the row is imported", async () => {
     const OLD = [
