@@ -249,6 +249,75 @@ describe("a visitor's retention", () => {
     expect(await since(guest.id)).not.toBeNull();
   });
 
+  /**
+   * Hold `first` open after its write, start `second`, and let `first` commit
+   * only once `second` waits on a lock or has finished: a rendezvous, not a
+   * delay. Without the trigger's lock, `second` never waits, reads past the
+   * uncommitted write, and the clock comes out wrong.
+   */
+  async function interleave(
+    first: (tx: Prisma.TransactionClient) => Promise<unknown>,
+    second: (tx: Prisma.TransactionClient) => Promise<unknown>,
+  ) {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let wrote!: () => void;
+    const written = new Promise<void>((resolve) => (wrote = resolve));
+    const one = prisma.$transaction(
+      async (tx) => {
+        await first(tx);
+        wrote();
+        await gate;
+      },
+      { timeout: 20_000 },
+    );
+    await written;
+    let finished = false;
+    const two = prisma
+      .$transaction((tx) => second(tx), { timeout: 20_000 })
+      .finally(() => {
+        finished = true;
+      });
+    for (let i = 0; i < 500 && !finished; i += 1) {
+      const [waiting] = await prisma.$queryRaw<{ n: bigint }[]>`
+        SELECT count(*) AS n FROM pg_stat_activity
+         WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+      if (Number(waiting!.n) > 0) break;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    release();
+    await Promise.all([one, two]);
+  }
+
+  it("is not left running on a named visitor when its last conversation goes as a new one comes", async () => {
+    const org = await organization();
+    const guest = await visitor(org.id);
+    const old = await conversation(org.id, { requesterVisitorId: guest.id });
+    await interleave(
+      (tx) =>
+        tx.helpdeskConversation.create({
+          data: { organizationId: org.id, channel: "widget", requesterVisitorId: guest.id },
+        }),
+      (tx) => tx.helpdeskConversation.delete({ where: { id: old.id } }),
+    );
+    expect(
+      await prisma.helpdeskConversation.count({ where: { requesterVisitorId: guest.id } }),
+    ).toBe(1);
+    expect(await since(guest.id)).toBeNull();
+  });
+
+  it("starts when its last two conversations go at once", async () => {
+    const org = await organization();
+    const guest = await visitor(org.id);
+    const a = await conversation(org.id, { requesterVisitorId: guest.id });
+    const b = await conversation(org.id, { requesterVisitorId: guest.id });
+    await interleave(
+      (tx) => tx.helpdeskConversation.delete({ where: { id: a.id } }),
+      (tx) => tx.helpdeskConversation.delete({ where: { id: b.id } }),
+    );
+    expect(await since(guest.id)).not.toBeNull();
+  });
+
   it("takes a visitor nothing has named for 30 days, never one a conversation names", async () => {
     const org = await organization();
     const longAgo = new Date(Date.now() - 400 * DAY);

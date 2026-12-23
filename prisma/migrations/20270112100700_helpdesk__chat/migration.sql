@@ -158,15 +158,24 @@ ALTER TABLE "helpdesk_chat_sessions" ADD CONSTRAINT "helpdesk_chat_sessions_ende
 -- never while one does. Kept here rather than by the services, because a
 -- conversation also leaves by its own retention purge and by an organisation's
 -- delete, neither of which runs a service.
+--
+-- Each branch locks the visitor's row before it looks, so two transactions
+-- naming and un-naming one visitor take turns: the second reads what the first
+-- committed. Without it, one deleting the last conversation while another adds
+-- a new one would leave a named visitor with its clock running, and the purge
+-- would fail on the key. The lock does not conflict with the key share a new
+-- conversation's foreign key takes.
 CREATE FUNCTION "helpdesk_visitor_no_conversation_since"() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
   IF TG_OP <> 'DELETE' AND NEW."requester_visitor_id" IS NOT NULL THEN
+    PERFORM 1 FROM "helpdesk_visitors" WHERE "id" = NEW."requester_visitor_id" FOR NO KEY UPDATE;
     UPDATE "helpdesk_visitors" SET "no_conversation_since" = NULL
      WHERE "id" = NEW."requester_visitor_id" AND "no_conversation_since" IS NOT NULL;
   END IF;
   IF TG_OP <> 'INSERT' AND OLD."requester_visitor_id" IS NOT NULL
      AND (TG_OP = 'DELETE' OR NEW."requester_visitor_id" IS DISTINCT FROM OLD."requester_visitor_id") THEN
+    PERFORM 1 FROM "helpdesk_visitors" WHERE "id" = OLD."requester_visitor_id" FOR NO KEY UPDATE;
     UPDATE "helpdesk_visitors" v SET "no_conversation_since" = CURRENT_TIMESTAMP
      WHERE v."id" = OLD."requester_visitor_id" AND v."no_conversation_since" IS NULL
        AND NOT EXISTS (SELECT 1 FROM "helpdesk_conversations" c WHERE c."requester_visitor_id" = v."id");
