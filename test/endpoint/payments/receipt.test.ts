@@ -34,6 +34,11 @@ vi.mock("@aws-sdk/client-s3", () => {
         objects.delete(key);
         return {};
       }
+      if (command.__type === "head") {
+        const body = objects.get(key);
+        if (!body) throw Object.assign(new Error("NotFound"), { name: "NotFound" });
+        return { ContentLength: body.length };
+      }
       return {};
     }
   }
@@ -49,7 +54,12 @@ vi.mock("@aws-sdk/client-s3", () => {
     __type = "delete";
     constructor(public input: Record<string, unknown>) {}
   }
-  return { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand };
+  // An upload reusing an object another row stored looks at it first (#178).
+  class HeadObjectCommand {
+    __type = "head";
+    constructor(public input: Record<string, unknown>) {}
+  }
+  return { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand, HeadObjectCommand };
 });
 
 const notifyMock = vi.hoisted(() => ({ notify: vi.fn() }));

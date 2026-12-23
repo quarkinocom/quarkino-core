@@ -19,6 +19,7 @@ import {
 import { AuditAction, AuditTargetType, recordAudit } from "../../services/audit/audit.service.js";
 import { ForbiddenError, NotFoundError } from "../../utils/app-error.js";
 import { safeFilename } from "../media/media.controller.js";
+import { reasonReader } from "./payment-reason.js";
 
 /**
  * The operator's side of a payment transaction: the queue, confirming or
@@ -62,7 +63,9 @@ export async function getAdminTransactions(
   reply: FastifyReply,
 ) {
   const result = await listTransactionsForAdmin(request.query, kindsHiddenFrom(request.adminUser!));
-  return reply.header("cache-control", "private, no-store").send(result);
+  const read = await reasonReader(request);
+  const transactions = result.transactions.map((item) => ({ ...item, reason: read(item.reason) }));
+  return reply.header("cache-control", "private, no-store").send({ ...result, transactions });
 }
 
 /**

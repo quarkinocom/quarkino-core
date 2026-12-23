@@ -328,6 +328,7 @@ describe("M30 bundle map covers the whole surface", () => {
       // ten-endpoint cap, and its route file is claimed there.
       "T30.230",
       "T30.233",
+      "T30.234",
       "T30.69",
       "T30.70",
       // M37 T37.1c: one polymorphic history route. Its scenario class is six
