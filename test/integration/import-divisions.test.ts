@@ -1,0 +1,516 @@
+import { readFile } from "node:fs/promises";
+import { Readable } from "node:stream";
+import type { FastifyInstance } from "fastify";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { makeQueueMocks } from "../helpers/queue-mocks.js";
+import { collectStream } from "../helpers/storage.js";
+import type { MediaStorage } from "../../src/lib/storage/media-storage.js";
+
+/**
+ * The divisions import: an operator's own places, from a spreadsheet.
+ *
+ * Driven through the engine the routes run (`parseImportFile`, `previewImport`,
+ * `applyImport`) with the column set the routes resolve, which carries one
+ * `name_<locale>` column per enabled language; and once end to end through the
+ * routes, with the sample the docs ship.
+ *
+ * The cases that matter most are the ones a quiet failure would hide: a
+ * re-import that writes nothing, a province that binds to the kernel's rather
+ * than doubling it, and a place an operator edited in the panel that a later
+ * file leaves alone.
+ */
+const queues = vi.hoisted(() => ({}) as Record<string, unknown>);
+vi.mock("../../src/lib/queue/queues.js", () => queues);
+Object.assign(queues, makeQueueMocks());
+
+const objects = new Map<string, Buffer>();
+const storage = {
+  put: async ({ body, key }: { body: Buffer; key?: string }) => {
+    objects.set(key ?? "media/0.bin", body);
+    return key ?? "media/0.bin";
+  },
+  putStream: async ({ body, key }: { body: Readable; key: string }) => {
+    objects.set(key, await collectStream(body));
+    return key;
+  },
+  getObject: async (key: string) => ({
+    body: Readable.from(objects.get(key) ?? Buffer.alloc(0)),
+    contentLength: objects.get(key)?.length,
+  }),
+  delete: async (key: string) => void objects.delete(key),
+  publicUrl: (key: string) => `/media/${key}`,
+} as unknown as MediaStorage;
+
+vi.mock("../../src/lib/storage/s3-storage.js", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  getMediaStorage: () => storage,
+  storageForTarget: () => storage,
+}));
+
+const { buildApp } = await import("../../src/app.js");
+const { prisma, resetDatabase } = await import("../helpers/db.js");
+const { plantIran, namesOf, bySource } = await import("../helpers/division-packs.js");
+const { asAdminWithCapability } = await import("../helpers/actors.js");
+const { runExport } = await import("../../src/services/export/export.service.js");
+const { resolvePermissions } = await import("../../src/services/authz/permission-resolver.js");
+const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
+const { getImporter } = await import("../../src/services/import/registry.js");
+const { getExporter } = await import("../../src/services/export/registry.js");
+const { parseImportFile } = await import("../../src/services/import/parse-file.js");
+const { previewImport } = await import("../../src/services/import/preview.js");
+const { applyImport } = await import("../../src/services/import/apply.js");
+const { resolveImportColumns } = await import("../../src/services/import/dynamic-columns.js");
+const { resolveExportScope } = await import("../../src/services/export/gate.js");
+const { updateDivisionForAdmin, deleteDivisionForAdmin, translateDivisionForAdmin } =
+  await import("../../src/services/geo/division-admin.service.js");
+const { enDivisionImports } = await import("../../src/i18n/messages/en/division-imports.js");
+const { faDivisionImports } = await import("../../src/i18n/messages/fa/division-imports.js");
+
+const SAMPLE = new URL("../../docs/imports/divisions-sample.csv", import.meta.url);
+const KEY = "geo.divisions";
+
+let app: FastifyInstance;
+let tree: Awaited<ReturnType<typeof plantIran>>;
+let who: Awaited<ReturnType<typeof asAdminWithCapability>>;
+
+beforeAll(async () => {
+  app = await buildApp();
+  await app.ready();
+});
+afterAll(async () => app.close());
+beforeEach(async () => {
+  await resetDatabase();
+  objects.clear();
+  tree = await plantIran(["IR-23", "IR-10"]);
+  who = await asAdminWithCapability(app, ["settings:manage"]);
+});
+
+async function actor() {
+  return {
+    id: who.user.id,
+    organizationId: ROOT_ORGANIZATION_ID,
+    grants: await resolvePermissions(who.user.id),
+  };
+}
+
+/** The importer with the columns a route resolves for this operator. */
+async function importer() {
+  const scope = resolveExportScope(getExporter(KEY)!, await actor());
+  return resolveImportColumns(getImporter(KEY)!, {}, scope, (await actor()).grants);
+}
+
+async function contextFor() {
+  return { scope: resolveExportScope(getExporter(KEY)!, await actor()), now: new Date() };
+}
+
+const HEADER = ["key", "parent", "level", "name", "name_fa", "iso", "latitude", "longitude"];
+
+function csv(rows: Record<string, string>[]): Buffer {
+  const cell = (value: string) =>
+    /[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+  const body = rows.map((row) => HEADER.map((column) => cell(row[column] ?? "")).join(","));
+  return Buffer.from(`${HEADER.join(",")}\r\n${body.join("\r\n")}\r\n`, "utf8");
+}
+
+async function run(file: Buffer, mode: "best_effort" | "all_or_nothing" = "best_effort") {
+  const resolved = await importer();
+  const parsed = await parseImportFile(file, "csv", resolved);
+  const preview = await previewImport(resolved, parsed, await contextFor());
+  const applied = await applyImport(resolved, parsed, await contextFor(), { mode });
+  return { parsed, preview, applied };
+}
+
+const province = (over: Record<string, string> = {}) => ({
+  key: "teh",
+  parent: "IR",
+  level: "PROVINCE",
+  name: "Tehran",
+  name_fa: "تهران",
+  iso: "IR-23",
+  ...over,
+});
+const city = (over: Record<string, string> = {}) => ({
+  key: "teh-rey",
+  parent: "teh",
+  level: "CITY",
+  name: "Rey",
+  name_fa: "ری",
+  latitude: "35.5967",
+  longitude: "51.4343",
+  ...over,
+});
+
+/** One row refused: its column and its message key. */
+async function refusal(rows: Record<string, string>[]) {
+  const { preview, applied } = await run(csv(rows));
+  expect(preview.counts.error).toBeGreaterThan(0);
+  const failure = applied.failures.at(-1)!;
+  return failure.errors.map((error) => ({ column: error.column, key: error.key }));
+}
+
+describe("the shipped sample", () => {
+  it("previews with no error, and writes twelve places, ten of them new", async () => {
+    const file = await readFile(SAMPLE);
+    const { preview, applied } = await run(file);
+    expect(preview.counts).toMatchObject({ error: 0, create: 10, update: 2 });
+    // The two provinces are the kernel's, bound by ISO code, and gain their keys.
+    expect(applied.counts).toMatchObject({ created: 10, updated: 2, failed: 0 });
+    expect(await prisma.division.count({ where: { level: "PROVINCE" } })).toBe(2);
+
+    const tajrish = await bySource("custom:teh-tehran-tajrish");
+    const tehranCity = await bySource("custom:teh-tehran");
+    const tehranProvince = tree.provinces.get("IR-23")!;
+    expect(tehranCity).toMatchObject({ level: "CITY", parentId: tehranProvince.id, depth: 3 });
+    expect(tajrish).toMatchObject({
+      level: "NEIGHBOURHOOD",
+      parentId: tehranCity.id,
+      depth: 4,
+      path: `/${tree.asia.id}/${tree.iran.id}/${tehranProvince.id}/${tehranCity.id}/`,
+      packKey: null,
+    });
+    expect(Number(tajrish.latitude)).toBe(35.8045);
+    expect(await namesOf(tajrish.id)).toEqual({ name: "Tajrish", fa: "تجریش" });
+  });
+
+  it("is accepted end to end by the routes: upload, preview, apply", async () => {
+    const file = await readFile(SAMPLE);
+    const boundary = "----divisions";
+    const created = await app.inject({
+      method: "POST",
+      url: `/admin/imports/${KEY}`,
+      headers: { "content-type": `multipart/form-data; boundary=${boundary}`, cookie: who.cookie },
+      payload: Buffer.concat([
+        Buffer.from(
+          `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="places.csv"\r\n` +
+            "Content-Type: text/csv\r\n\r\n",
+        ),
+        file,
+        Buffer.from(`\r\n--${boundary}--\r\n`),
+      ]),
+    });
+    expect(created.statusCode, created.body.slice(0, 300)).toBe(201);
+    const jobId = created.json().job.id as string;
+    const previewed = await app.inject({
+      method: "POST",
+      url: `/admin/imports/jobs/${jobId}/preview`,
+      headers: { cookie: who.cookie },
+    });
+    expect(previewed.statusCode).toBe(200);
+    expect(previewed.json().summary.counts).toMatchObject({ create: 10, update: 2, error: 0 });
+    expect(previewed.json().summary.extraColumns).toEqual([]);
+    // A dry run writes nothing.
+    expect(await prisma.division.count({ where: { sourceKey: { startsWith: "custom:" } } })).toBe(
+      0,
+    );
+    const applied = await app.inject({
+      method: "POST",
+      url: `/admin/imports/jobs/${jobId}/apply`,
+      headers: { cookie: who.cookie },
+      payload: { previewToken: previewed.json().previewToken },
+    });
+    expect(applied.statusCode, applied.body.slice(0, 300)).toBe(200);
+    expect(await prisma.division.count({ where: { sourceKey: { startsWith: "custom:" } } })).toBe(
+      12,
+    );
+  });
+
+  it("has a template with a column per enabled language", async () => {
+    const template = await app.inject({
+      method: "GET",
+      url: `/admin/imports/${KEY}/template`,
+      headers: { cookie: who.cookie },
+    });
+    expect(template.statusCode).toBe(200);
+    const [header] = template.body.replace(/^\ufeff/, "").split("\r\n");
+    expect(header).toBe("Key,Parent,Level,Name,ISO code,Latitude,Longitude,Name (Persian)");
+  });
+});
+
+describe("re-importing", () => {
+  it("writes nothing the second time", async () => {
+    const file = await readFile(SAMPLE);
+    await run(file);
+    const before = await prisma.division.count();
+    const ledger = await prisma.referenceDataLedger.findMany({ orderBy: { rowKey: "asc" } });
+    const { preview, applied } = await run(file, "all_or_nothing");
+    expect(preview.counts).toMatchObject({ create: 0, update: 0, skip: 12, error: 0 });
+    expect(applied.counts).toMatchObject({ created: 0, updated: 0, skipped: 12, failed: 0 });
+    expect(await prisma.division.count()).toBe(before);
+    expect(await prisma.referenceDataLedger.findMany({ orderBy: { rowKey: "asc" } })).toEqual(
+      ledger,
+    );
+  });
+
+  it("reads back its own export unchanged", async () => {
+    await run(await readFile(SAMPLE));
+    const created = await app.inject({
+      method: "POST",
+      url: "/admin/exports/",
+      headers: { cookie: who.cookie },
+      payload: { definitionKey: KEY },
+    });
+    expect(created.statusCode, created.body.slice(0, 300)).toBe(202);
+    await runExport(created.json().job.id, await actor());
+    const job = await prisma.transferJob.findUniqueOrThrow({
+      where: { id: created.json().job.id },
+    });
+    const { applied } = await run(objects.get(job.objectKey!)!, "all_or_nothing");
+    expect(applied.counts).toMatchObject({ created: 0, updated: 0, skipped: 12, failed: 0 });
+  });
+
+  it("moves an untouched place to what a newer file says", async () => {
+    await run(csv([province(), city()]));
+    const { applied } = await run(
+      csv([province(), city({ name: "Shahr-e Rey", name_fa: "شهر ری", latitude: "35.6" })]),
+    );
+    expect(applied.counts).toMatchObject({ updated: 1, skipped: 1 });
+    const rey = await bySource("custom:teh-rey");
+    expect(await namesOf(rey.id)).toEqual({ name: "Shahr-e Rey", fa: "شهر ری" });
+    expect(Number(rey.latitude)).toBe(35.6);
+  });
+
+  it("moves a place under a new parent, with the places under it", async () => {
+    await run(
+      csv([
+        province(),
+        province({ key: "isf", name: "Isfahan", name_fa: "اصفهان", iso: "IR-10" }),
+        city(),
+        city({ key: "rey-n", parent: "teh-rey", level: "NEIGHBOURHOOD", name: "Bazaar" }),
+      ]),
+    );
+    const { applied } = await run(csv([city({ parent: "isf" })]));
+    expect(applied.counts).toMatchObject({ updated: 1 });
+    const isfahan = tree.provinces.get("IR-10")!;
+    const rey = await bySource("custom:teh-rey");
+    expect(rey).toMatchObject({ parentId: isfahan.id, depth: 3 });
+    expect((await bySource("custom:rey-n")).path).toBe(`${rey.path}${rey.id}/`);
+  });
+});
+
+describe("binding by ISO code", () => {
+  it("binds a province to the kernel's and never duplicates it", async () => {
+    const kernel = tree.provinces.get("IR-23")!;
+    const { applied } = await run(
+      csv([province({ name: "Ostan-e Tehran", latitude: "35.7", longitude: "51.4" })]),
+    );
+    expect(applied.counts).toMatchObject({ created: 0, updated: 1 });
+    expect(await prisma.division.count({ where: { level: "PROVINCE" } })).toBe(2);
+    const bound = await prisma.division.findUniqueOrThrow({ where: { id: kernel.id } });
+    // The kernel's English name and coordinates are the tree's; the file adds its Persian name.
+    expect(bound).toMatchObject({ sourceKey: "custom:teh", packKey: null, name: "Tehran" });
+    expect(bound.latitude).toBeNull();
+    expect(await namesOf(kernel.id)).toEqual({ name: "Tehran", fa: "تهران" });
+  });
+
+  it("binds a province that already has names in other languages, and keeps them", async () => {
+    const kernel = tree.provinces.get("IR-23")!;
+    await prisma.translation.create({
+      data: {
+        entityType: "division",
+        entityId: kernel.id,
+        field: "name",
+        locale: "fa",
+        value: "استان تهران",
+      },
+    });
+    const { applied } = await run(csv([province(), city()]));
+    expect(applied.counts).toMatchObject({ created: 1, updated: 1, failed: 0 });
+    expect(await namesOf(kernel.id)).toEqual({ name: "Tehran", fa: "استان تهران" });
+    expect((await bySource("custom:teh-rey")).parentId).toBe(kernel.id);
+  });
+
+  it("refuses a province another key already names", async () => {
+    await run(csv([province()]));
+    expect(await refusal([province({ key: "tehran-2" })])).toEqual([
+      { column: "iso", key: "transfer.import.division.iso_taken" },
+    ]);
+  });
+
+  it("binds a place typed into the panel under the same parent, with the same name", async () => {
+    const kernel = tree.provinces.get("IR-23")!;
+    const typed = await prisma.division.create({
+      data: {
+        level: "CITY",
+        name: "Rey",
+        parentId: kernel.id,
+        path: `/${tree.asia.id}/${tree.iran.id}/${kernel.id}/`,
+        depth: 3,
+      },
+    });
+    const { applied } = await run(csv([province(), city()]));
+    expect(applied.counts).toMatchObject({ created: 0, updated: 2 });
+    expect(await prisma.division.findUniqueOrThrow({ where: { id: typed.id } })).toMatchObject({
+      sourceKey: "custom:teh-rey",
+      latitude: null,
+    });
+    expect(await namesOf(typed.id)).toEqual({ name: "Rey", fa: "ری" });
+  });
+
+  it("names a parent by a country code, an ISO code, or a pack's key", async () => {
+    const kernel = tree.provinces.get("IR-10")!;
+    const packCity = await prisma.division.create({
+      data: {
+        level: "CITY",
+        name: "Isfahan",
+        parentId: kernel.id,
+        path: `/${tree.asia.id}/${tree.iran.id}/${kernel.id}/`,
+        depth: 3,
+        sourceKey: "wd:Q42053",
+        packKey: "ir",
+      },
+    });
+    const { applied } = await run(
+      csv([
+        city({ key: "kashan", parent: "IR-10", name: "Kashan", name_fa: "کاشان" }),
+        city({
+          key: "jolfa",
+          parent: "wd:Q42053",
+          level: "NEIGHBOURHOOD",
+          name: "Jolfa",
+          name_fa: "جلفا",
+        }),
+      ]),
+    );
+    expect(applied.counts).toMatchObject({ created: 2, failed: 0 });
+    expect((await bySource("custom:kashan")).parentId).toBe(kernel.id);
+    expect((await bySource("custom:jolfa")).parentId).toBe(packCity.id);
+  });
+});
+
+describe("an operator's edit in the panel survives a re-import", () => {
+  it("leaves a renamed place as the operator named it", async () => {
+    await run(csv([province(), city()]));
+    const rey = await bySource("custom:teh-rey");
+    await updateDivisionForAdmin(rey.id, { name: "Ray" });
+
+    const { preview, applied } = await run(csv([province(), city({ name: "Rey City" })]));
+    expect(preview.counts).toMatchObject({ update: 0, skip: 2, error: 0 });
+    expect(applied.counts).toMatchObject({ updated: 0, skipped: 2 });
+    expect((await bySource("custom:teh-rey")).name).toBe("Ray");
+  });
+
+  it("leaves a translation the operator changed", async () => {
+    await run(csv([province(), city()]));
+    const rey = await bySource("custom:teh-rey");
+    await translateDivisionForAdmin(rey.id, "fa", "شهرری");
+    const { applied } = await run(csv([province(), city({ name_fa: "ری (شهر)" })]));
+    expect(applied.counts).toMatchObject({ updated: 0 });
+    expect(await namesOf(rey.id)).toEqual({ name: "Rey", fa: "شهرری" });
+  });
+
+  it("does not bring back a place the operator deleted", async () => {
+    await run(csv([province(), city()]));
+    await deleteDivisionForAdmin((await bySource("custom:teh-rey")).id);
+    const { applied } = await run(csv([province(), city()]));
+    expect(applied.counts).toMatchObject({ created: 0, skipped: 2, failed: 0 });
+    expect(await prisma.division.findUnique({ where: { sourceKey: "custom:teh-rey" } })).toBeNull();
+  });
+});
+
+describe("a row is refused with the column at fault", () => {
+  it("an unknown parent", async () => {
+    expect(await refusal([city({ parent: "nowhere" })])).toEqual([
+      { column: "parent", key: "transfer.import.division.unknown_parent" },
+    ]);
+  });
+
+  it("a level no deeper than its parent's, by the packs' ranks", async () => {
+    expect(
+      await refusal([province(), city(), city({ key: "t", parent: "teh-rey", level: "TOWN" })]),
+    ).toEqual([{ column: "level", key: "transfer.import.division.level_not_deeper" }]);
+    // Deeper need not be the next level down: a neighbourhood straight under a country is a place.
+    const { applied } = await run(csv([city({ key: "x", parent: "IR", level: "NEIGHBOURHOOD" })]));
+    expect(applied.counts).toMatchObject({ created: 1, failed: 0 });
+  });
+
+  it("a key twice in one file, in either mode", async () => {
+    for (const mode of ["best_effort", "all_or_nothing"] as const) {
+      await resetDatabase();
+      tree = await plantIran(["IR-23", "IR-10"]);
+      who = await asAdminWithCapability(app, ["settings:manage"]);
+      const { preview, applied } = await run(
+        csv([province(), city(), city({ name: "Rey again" })]),
+        mode,
+      );
+      expect(preview.samples.error[0]?.errors?.[0]).toMatchObject({
+        column: "key",
+        key: "transfer.import.division.duplicate_key",
+      });
+      expect(applied.failures[0]?.errors[0]).toMatchObject({
+        column: "key",
+        key: "transfer.import.division.duplicate_key",
+      });
+    }
+  });
+
+  it("a place in Iran without a Persian name", async () => {
+    expect(await refusal([province(), city({ name_fa: "" })])).toEqual([
+      { column: "name_fa", key: "transfer.import.division.name_required_in_locale" },
+    ]);
+  });
+
+  it("a coordinate out of range", async () => {
+    expect(await refusal([province(), city({ latitude: "95", longitude: "-181" })])).toEqual([
+      { column: "latitude", key: "transfer.import.division.coordinate_out_of_range" },
+      { column: "longitude", key: "transfer.import.division.coordinate_out_of_range" },
+    ]);
+  });
+
+  it("an ISO code on a place that is not a province, or of another country", async () => {
+    expect(await refusal([province(), city({ iso: "IR-99" })])).toEqual([
+      { column: "iso", key: "transfer.import.division.iso_invalid" },
+    ]);
+    expect(await refusal([province({ key: "fr", iso: "FR-75" })])).toEqual([
+      { column: "iso", key: "transfer.import.division.iso_invalid" },
+    ]);
+  });
+
+  it("a key, a level, a name or a parent that is not one", async () => {
+    expect(
+      await refusal([city({ key: "Rey City", level: "VILLAGE", name: "", parent: "" })]),
+    ).toEqual([
+      { column: "key", key: "transfer.import.division.key_invalid" },
+      { column: "level", key: "transfer.import.division.level_invalid" },
+      { column: "name", key: "transfer.import.division.name_required" },
+      { column: "parent", key: "transfer.import.division.parent_required" },
+    ]);
+    expect(await refusal([city({ key: "loop", parent: "loop" })])).toEqual([
+      { column: "parent", key: "transfer.import.division.parent_is_self" },
+    ]);
+    expect(await refusal([province(), city({ name: "x".repeat(201) })])).toEqual([
+      { column: "name", key: "transfer.import.division.name_too_long" },
+    ]);
+  });
+
+  it("a name another key already gives a place under the same parent", async () => {
+    const kernel = tree.provinces.get("IR-23")!;
+    await prisma.division.create({
+      data: {
+        level: "CITY",
+        name: "Rey",
+        parentId: kernel.id,
+        path: `/${tree.asia.id}/${tree.iran.id}/${kernel.id}/`,
+        depth: 3,
+        sourceKey: "wd:Q1",
+        packKey: "ir",
+      },
+    });
+    expect(await refusal([province(), city()])).toEqual([
+      { column: "name", key: "transfer.import.division.name_taken" },
+    ]);
+  });
+
+  it("has a message for every reason, in English and in Persian", async () => {
+    const source = await readFile(
+      new URL("../../src/services/import/definitions/divisions.import.ts", import.meta.url),
+      "utf8",
+    );
+    const reasons = [...source.matchAll(/ERR\("[a-z_]+", "([a-z_]+)"/g)].map((m) => m[1]!);
+    expect(reasons.length).toBeGreaterThan(10);
+    for (const reason of reasons) {
+      const key = `transfer.import.division.${reason}`;
+      expect(enDivisionImports[key], key).toBeTruthy();
+      expect(faDivisionImports[key], key).toBeTruthy();
+    }
+  });
+});
