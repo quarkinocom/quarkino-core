@@ -48,10 +48,10 @@ jobs:
       CI_NODE_INDEX: "1"
       CI_NODE_TOTAL: "1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -102,10 +102,10 @@ jobs:
       REDIS_URL: redis://localhost:6379
       TEST_WORKERS: "3"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -120,7 +120,7 @@ jobs:
           docker exec pg pg_isready -h 127.0.0.1 -U postgres
       - name: Renderer toolchain
         run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils unzip
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: vendor/
           key: renderer-${{ hashFiles('scripts/vendor/renderer.mjs') }}
@@ -153,11 +153,11 @@ jobs:
       TEST_WORKERS: "3"
       TEST_TIMEOUT_REPORT: ${{ github.workspace }}/timeout-margin-report.json
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -189,7 +189,7 @@ jobs:
       # The invoice renderer's pinned toolchain (sha256-verified on every run).
       - name: Renderer toolchain
         run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils unzip
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: vendor/
           key: renderer-${{ hashFiles('scripts/vendor/renderer.mjs') }}
@@ -209,7 +209,7 @@ jobs:
         if: matrix.shard == 1
         run: npx tsx scripts/gate/run.ts --ci --group generators
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: timeout-margin-report-${{ matrix.shard }}
