@@ -77246,6 +77246,9 @@
                                 "required": {
                                   "type": "boolean"
                                 },
+                                "scopesSecret": {
+                                  "type": "boolean"
+                                },
                                 "secret": {
                                   "type": "boolean"
                                 },
@@ -77581,6 +77584,9 @@
                             "type": "string"
                           },
                           "required": {
+                            "type": "boolean"
+                          },
+                          "scopesSecret": {
                             "type": "boolean"
                           },
                           "secret": {
@@ -77984,6 +77990,9 @@
                           "required": {
                             "type": "boolean"
                           },
+                          "scopesSecret": {
+                            "type": "boolean"
+                          },
                           "secret": {
                             "type": "boolean"
                           },
@@ -78316,6 +78325,9 @@
                             "type": "string"
                           },
                           "required": {
+                            "type": "boolean"
+                          },
+                          "scopesSecret": {
                             "type": "boolean"
                           },
                           "secret": {
@@ -83612,6 +83624,9 @@
                                         "type": "string"
                                       },
                                       "required": {
+                                        "type": "boolean"
+                                      },
+                                      "scopesSecret": {
                                         "type": "boolean"
                                       },
                                       "secret": {
