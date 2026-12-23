@@ -21,6 +21,8 @@ import { NotFoundError } from "../../../utils/app-error.js";
 import type { ListQueryInput } from "../../../utils/list-query.js";
 import { pageMeta } from "../../../utils/pagination.js";
 import { listDateContext } from "../../settings/report-settings.js";
+import type { FastifyBaseLogger } from "fastify";
+import { auditConversationRead, auditWideRead } from "./cross-org-audit.js";
 import type { OperatorScope } from "./operator-scope.js";
 import { setPresence } from "./presence.service.js";
 
@@ -163,7 +165,11 @@ function summaryView(row: ConversationSummaryRow) {
 }
 
 /** `GET /admin/helpdesk/conversations`. */
-export async function listConversations(scope: OperatorScope, query: ConversationListQuery) {
+export async function listConversations(
+  scope: OperatorScope,
+  query: ConversationListQuery,
+  logger?: FastifyBaseLogger,
+) {
   const {
     view = "all",
     isOpen,
@@ -205,17 +211,25 @@ export async function listConversations(scope: OperatorScope, query: Conversatio
     skip: page.skip,
     take: page.take,
   });
+  await auditWideRead(scope, "list", logger);
   return { conversations: rows.map(summaryView), ...pageMeta(total, page) };
 }
 
 /** `GET /admin/helpdesk/conversations/counts`: each view's open total. */
-export function countConversations(scope: OperatorScope) {
-  return countOpenConversations(scope, teamsOf(scope));
+export async function countConversations(scope: OperatorScope, logger?: FastifyBaseLogger) {
+  const counts = await countOpenConversations(scope, teamsOf(scope));
+  await auditWideRead(scope, "counts", logger);
+  return counts;
 }
 
 /** `GET /admin/helpdesk/conversations/{id}`. */
-export async function getConversation(scope: OperatorScope, id: string) {
+export async function getConversation(
+  scope: OperatorScope,
+  id: string,
+  logger?: FastifyBaseLogger,
+) {
   const conversation = await visibleConversationOrThrow(scope, id);
+  await auditConversationRead(scope, conversation, "conversation", logger);
   const requesterMatch: Prisma.HelpdeskConversationWhereInput[] = [];
   if (conversation.requesterUserId) {
     requesterMatch.push({ requesterUserId: conversation.requesterUserId });
@@ -277,8 +291,14 @@ export interface MessageListQuery {
  *   says older ones remain.
  * - neither: the newest `limit`.
  */
-export async function listMessages(scope: OperatorScope, id: string, query: MessageListQuery) {
+export async function listMessages(
+  scope: OperatorScope,
+  id: string,
+  query: MessageListQuery,
+  logger?: FastifyBaseLogger,
+) {
   const conversation = await visibleConversationOrThrow(scope, id);
+  await auditConversationRead(scope, conversation, "messages", logger);
   const limit = query.limit ?? MESSAGE_PAGE_DEFAULT;
   const forward = query.afterSeq !== undefined;
   const rows = await readMessageWindow(conversation.id, {

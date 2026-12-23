@@ -53,18 +53,22 @@ export async function getConversations(
   request: FastifyRequest<{ Querystring: ConversationListQuery }>,
   reply: FastifyReply,
 ) {
-  return reply.code(200).send(await listConversations(await scopeOf(request), request.query));
+  return reply
+    .code(200)
+    .send(await listConversations(await scopeOf(request), request.query, request.log));
 }
 
 export async function getConversationCounts(request: FastifyRequest, reply: FastifyReply) {
-  return reply.code(200).send(await countConversations(await scopeOf(request)));
+  return reply.code(200).send(await countConversations(await scopeOf(request), request.log));
 }
 
 export async function getConversationById(
   request: FastifyRequest<{ Params: Params }>,
   reply: FastifyReply,
 ) {
-  return reply.code(200).send(await getConversation(await scopeOf(request), request.params.id));
+  return reply
+    .code(200)
+    .send(await getConversation(await scopeOf(request), request.params.id, request.log));
 }
 
 export async function getConversationMessages(
@@ -73,7 +77,9 @@ export async function getConversationMessages(
 ) {
   return reply
     .code(200)
-    .send(await listMessages(await scopeOf(request), request.params.id, request.query));
+    .send(
+      await listMessages(await scopeOf(request), request.params.id, request.query, request.log),
+    );
 }
 
 export async function postConversationReceipt(
