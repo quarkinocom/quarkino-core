@@ -1,4 +1,4 @@
-import { USER_ABSORBED, USER_REGISTERED } from "./public/events.js";
+import { FORM_SUBMITTED, USER_ABSORBED, USER_REGISTERED } from "./public/events.js";
 import { KERNEL_MERGE_STEPS } from "../../services/account/merge/kernel-steps.js";
 import type { Contributions } from "../contributions.js";
 import { capabilitiesNamed } from "../../services/authz/capability-registry.js";
@@ -113,8 +113,9 @@ export const KERNEL_DOMAIN = {
     ADDRESS_PROVED,
   ],
   // M76 T76.3: the facts the kernel states, for a module to react to after the commit.
-  // M81 T81.12: and that two accounts became one.
-  domainEvents: [USER_REGISTERED, USER_ABSORBED],
+  // M81 T81.12: and that two accounts became one. #182 C7: and that a form
+  // was submitted, which the unit keeping forms states.
+  domainEvents: [USER_REGISTERED, USER_ABSORBED, FORM_SUBMITTED],
   // M81 T81.5: the one stream the core had, as a kind of the layer.
   streamKinds: [INBOX_STREAM],
   // M81 T81.12: the kernel's part of a merge of two accounts: what a person

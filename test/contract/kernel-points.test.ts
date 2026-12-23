@@ -33,7 +33,7 @@ const { customersExport } =
   await import("../../src/services/export/definitions/customers.export.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
 const { FORM_STORE } = await import("../../src/modules/kernel/public/form-store.js");
-const { findInstanceForm, findInstanceFormBySlug, findStoredInstanceForm } =
+const { findFormSubmission, findInstanceForm, findInstanceFormBySlug, findStoredInstanceForm } =
   await import("../../src/services/organization/instance-references.js");
 type SharedSchema = import("../../src/models/shared.schemas.js").SharedSchema;
 
@@ -520,6 +520,45 @@ describe("kernel.references.forms (T76.2)", () => {
       expect((await findStoredInstanceForm(form.id))?.id).toBe(form.id);
       expect((await findInstanceFormBySlug(form.slug, "public"))?.id).toBe(form.id);
       expect(await findStoredInstanceForm("form-that-never-existed")).toBeNull();
+    });
+  });
+
+  it("reads a submission in the form's organisation only, and none with engagement off (#182 C7)", async () => {
+    const form = await instanceForm();
+    const other = await prisma.organization.create({ data: { key: "other-org", name: "Other" } });
+    const submission = await prisma.formSubmission.create({
+      data: {
+        formId: form.id,
+        organizationId: form.organizationId,
+        contactName: "Guest Person",
+        contactEmail: "guest@example.test",
+        locale: "fa",
+        valuesJson: [
+          { key: "topic", label: "Topic", type: "TEXT", value: "Late parcel" },
+          { key: "count", type: "NUMBER", value: 2 },
+        ],
+      },
+    });
+    await runInComposition(withEngagement, async () => {
+      expect(await findFormSubmission(submission.id, form.organizationId)).toEqual({
+        id: submission.id,
+        formId: form.id,
+        organizationId: form.organizationId,
+        formTitle: "Delivery details",
+        userId: null,
+        contactName: "Guest Person",
+        contactEmail: "guest@example.test",
+        contactPhone: null,
+        locale: "fa",
+        answers: [
+          { label: "Topic", value: "Late parcel" },
+          { label: "count", value: 2 },
+        ],
+      });
+      expect(await findFormSubmission(submission.id, other.id)).toBeNull();
+    });
+    await runInComposition(withoutEngagement, async () => {
+      expect(await findFormSubmission(submission.id, form.organizationId)).toBeNull();
     });
   });
 
