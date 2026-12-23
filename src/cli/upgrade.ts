@@ -32,6 +32,7 @@ import { describeSync } from "./describe.js";
 import { appliedIn, applyMigrations, MigrationFailedError } from "./migrate.js";
 import { preflight } from "./preflight/command.js";
 import { EXIT } from "./reporter.js";
+import { queueDivisionPackUpdates } from "../services/geo/packs/division-pack.service.js";
 
 /**
  * `quarkino upgrade [--backup-file <path>] [--backup-confirmed]` (M74 T74.8):
@@ -365,6 +366,26 @@ async function upgrade(context: CommandContext) {
     module,
   }));
 
+  // The division packs this instance installed, at another version than the
+  // image carries: each is queued for an update, which the worker applies. The
+  // upgrade never holds a pack's places itself, and a pack nobody installed is
+  // never touched. A failure does not fail the upgrade: the operator can update
+  // the pack from the panel.
+  let divisionPacksQueued: string[] = [];
+  try {
+    divisionPacksQueued = await queueDivisionPackUpdates();
+    for (const key of divisionPacksQueued) {
+      reporter.say(`✓ queued the division pack ${key} for an update to this image's version`);
+    }
+  } catch (error) {
+    reporter.warn(
+      `⚠ The installed division packs were not queued for an update: ${oneLine(
+        error instanceof Error ? error.message : String(error),
+        env.DATABASE_URL,
+      )}. Update them from the panel.`,
+    );
+  }
+
   // 6. The record, and ops.
   const sync = syncCounts(upgraded.sync);
   if (unchanged) {
@@ -379,6 +400,7 @@ async function upgrade(context: CommandContext) {
         sync,
         secretsGenerated: upgraded.secretsGenerated,
         schedulersRemoved: removedSchedulers,
+        divisionPacksQueued,
       },
     };
   }
@@ -408,6 +430,7 @@ async function upgrade(context: CommandContext) {
       sync,
       secretsGenerated: upgraded.secretsGenerated,
       schedulersRemoved: removedSchedulers,
+      divisionPacksQueued,
       notification,
     },
   };

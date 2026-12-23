@@ -40,12 +40,13 @@ describe("QueueName", () => {
       DomainEvents: "domain-events",
       BroadcastFanOut: "broadcast-fan-out",
       Webhooks: "webhooks",
+      DivisionPack: "division-pack",
     });
   });
 
   it("gives every queue a name of its own", () => {
     const names = Object.values(QueueName);
-    expect(names).toHaveLength(28);
+    expect(names).toHaveLength(29);
     expect(new Set(names).size).toBe(names.length);
   });
 });

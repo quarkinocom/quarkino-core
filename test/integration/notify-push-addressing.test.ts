@@ -203,3 +203,49 @@ describe("a push send addresses the person, not their email (#681)", () => {
     expect(queued[0]!.to).not.toBe(user.id);
   });
 });
+
+describe("a collapse key travels with the push it folds (D-011 K6)", () => {
+  type Rendered = { rendered: { push?: { collapseKey?: string } } };
+  const rendered = () =>
+    mockQueues.notificationDeliveryQueue.add.mock.calls.map(
+      (call) => (call[1] as Rendered).rendered,
+    );
+
+  beforeEach(async () => {
+    await resetDatabase();
+    await setFeature("web_push_notifications", true);
+    mockQueues.notificationDeliveryQueue.add.mockClear();
+    await syncNotificationEvents(prisma);
+    await pushChannel();
+  });
+
+  it("is on the rendered push the worker sends", async () => {
+    const { user } = await subscriber(`folded-${uid()}@example.com`);
+    await notify(
+      PUSH_EVENT,
+      { orderNumber: "ORD-7" },
+      { user: user.email!, collapseKey: "hd:cm1abc" },
+    );
+    expect(rendered().map((r) => r.push?.collapseKey)).toEqual(["hd:cm1abc"]);
+  });
+
+  it("absent, the push carries none", async () => {
+    const { user } = await subscriber(`plain-${uid()}@example.com`);
+    await notify(PUSH_EVENT, { orderNumber: "ORD-8" }, { user: user.email! });
+    const [only] = rendered();
+    expect(only?.push).toBeDefined();
+    expect(only?.push).not.toHaveProperty("collapseKey");
+  });
+
+  it("one outside the pattern is dropped, and the push is still sent", async () => {
+    const { user } = await subscriber(`toolong-${uid()}@example.com`);
+    await notify(
+      PUSH_EVENT,
+      { orderNumber: "ORD-9" },
+      { user: user.email!, collapseKey: "x".repeat(65) },
+    );
+    const [only] = rendered();
+    expect(only?.push).toBeDefined();
+    expect(only?.push).not.toHaveProperty("collapseKey");
+  });
+});

@@ -4,6 +4,7 @@ import { resolveProvidersFor, type ResolvedProvider } from "./provider-config.se
 import {
   checkRateLimits,
   recordModelUsage,
+  routeOf,
   type UsagePurpose,
   type RecordUsageInput,
 } from "./usage.service.js";
@@ -106,7 +107,9 @@ export async function invokeProvider<T>(
 
   // The ordered route for this purpose (M61 T61.3, #460): position 0 is the
   // primary, the rest are its fallbacks — M41's route shape, reused.
-  const providers = await resolveProvidersFor(context.purpose);
+  // A purpose that is a use of another's route (`conversation_translation`)
+  // spends through that route, and is recorded under its own name.
+  const providers = await resolveProvidersFor(routeOf(context.purpose));
   if (providers.length === 0) {
     await recordRefusal(context, "none", "not_configured");
     throw new BadRequestError({

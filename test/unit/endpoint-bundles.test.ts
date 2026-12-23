@@ -286,8 +286,7 @@ describe("the real bundle map", () => {
     // The 2026-12-23 round (#20 D14 and its neighbours) reserved blocks by
     // session: helpdesk 241 upward, divisions 237–240, locales 250 upward.
     // Each entry goes when its bundle lands. (236, first given to helpdesk,
-    // was the division packs' public place tree.)
-    237: "divisions'.",
+    // was the division packs' public place tree; 237 is the packs.)
     238: "divisions'.",
     239: "divisions'.",
     240: "divisions'.",

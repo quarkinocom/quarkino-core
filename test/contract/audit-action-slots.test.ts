@@ -93,7 +93,7 @@ describe("what a definition is held to", () => {
 });
 
 describe("the kernel's registry, through the slot", () => {
-  it("no existing key changes: the registry's values are the 346 they are, in their order", () => {
+  it("no existing key changes: the registry's values are the 348 they are, in their order", () => {
     // Taken from the registry before the list was opened. A renamed value would
     // orphan every row already written under it; an added one changes this
     // digest on purpose, in the commit that adds it.
@@ -219,9 +219,13 @@ describe("the kernel's registry, through the slot", () => {
     // #158 (part 4): + five `storage_migration.*` actions, `storage.fallback_set` and
     // `storage.mirror_set`, appended. The 337 before them are held to part 3's digest.
     //
+    // Division packs: + `division_pack.requested` and `division_pack.finished`, appended. The
+    // 344 before them are held to #158 part 4's digest.
+    //
     // #20 D14 (D-012 C): + `message_override.set` and `message_override.removed`, appended.
-    expect(values).toHaveLength(346);
-    expect(new Set(values).size).toBe(346);
+    // The 346 before them are held to the division packs' digest.
+    expect(values).toHaveLength(348);
+    expect(new Set(values).size).toBe(348);
     expect(createHash("sha256").update(values.slice(0, 243).join("\n")).digest("hex")).toBe(
       "636ae3f11f75421505002eeac3f2517ea193e25e917de1878d693d4e19bf9d53",
     );
@@ -327,8 +331,11 @@ describe("the kernel's registry, through the slot", () => {
     expect(createHash("sha256").update(values.slice(0, 344).join("\n")).digest("hex")).toBe(
       "3eacc27d7cb40f28eb9d26144dcf05d1896762fcddcac16a45401462a2e0108c",
     );
+    expect(createHash("sha256").update(values.slice(0, 346).join("\n")).digest("hex")).toBe(
+      "1d54760e9727202ee961cb0de4310d7c3db099e4f696383f6a869c6f8a519cba",
+    );
     expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
-      "e0575e62b20670bfaff649b7c472dbfea54c10149ee9f2cf18db1ddd40bf610d",
+      "5ee7d2f2cfc741730c00aeeab367d467ed837d58158641f59db4a724f47b3e65",
     );
   });
 

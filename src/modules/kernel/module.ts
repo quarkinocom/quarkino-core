@@ -42,6 +42,7 @@ import { startTransferRunWorker } from "../../lib/queue/workers/transfer-run.wor
 import { startDeferredErasureWorker } from "../../lib/queue/workers/deferred-erasure.worker.js";
 import { startUploadGrantSweepWorker } from "../../lib/queue/workers/upload-grant-sweep.worker.js";
 import { startStorageMigrationWorker } from "../../lib/queue/workers/storage-migration.worker.js";
+import { startDivisionPackWorker } from "../../lib/queue/workers/division-pack.worker.js";
 import { startMediaScanWorker } from "../../lib/queue/workers/media-scan.worker.js";
 import { startExchangeRateWorker } from "../../lib/queue/workers/exchange-rate.worker.js";
 import { startDomainEventWorker } from "../../lib/queue/workers/domain-event.worker.js";
@@ -80,6 +81,7 @@ import adminSavedViewRoutes from "../../routes/admin/saved-views.routes.js";
 import adminBulkRoutes from "../../routes/admin/bulk.routes.js";
 import adminDashboardRoutes from "../../routes/admin/dashboard.routes.js";
 import adminDivisionRoutes from "../../routes/admin/divisions.routes.js";
+import adminDivisionPackRoutes from "../../routes/admin/division-packs.routes.js";
 import adminMediaRoutes from "../../routes/admin/media.routes.js";
 import adminMediaUploadRoutes from "../../routes/admin/media-uploads.routes.js";
 import adminUploadPolicyRoutes from "../../routes/admin/upload-policies.routes.js";
@@ -216,6 +218,7 @@ export const KERNEL = defineKernel({
     // `divisions` resource, which `settings:manage` reaches — and the only way the
     // gazetteer ever grows past the three levels the seed lays down.
     { scope: "admin", prefix: "/divisions", plugin: adminDivisionRoutes },
+    { scope: "admin", prefix: "/division-packs", plugin: adminDivisionPackRoutes },
     { scope: "admin", prefix: "/media", plugin: adminMediaRoutes },
     // Direct uploads share the prefix and not the file — a capability surface
     // rather than a library one. See `media-uploads.routes.ts`.
@@ -328,6 +331,7 @@ export const KERNEL = defineKernel({
     { queue: QueueName.TransferRun, start: startTransferRunWorker },
     { queue: QueueName.UploadGrantSweep, start: startUploadGrantSweepWorker },
     { queue: QueueName.StorageMigration, start: startStorageMigrationWorker },
+    { queue: QueueName.DivisionPack, start: startDivisionPackWorker },
     { queue: QueueName.DeferredErasure, start: startDeferredErasureWorker },
     { queue: QueueName.MediaScan, start: startMediaScanWorker },
     // M76 T76.2: the exchange-rate refresh, the kernel's with the currencies (IDEA-76.4).
