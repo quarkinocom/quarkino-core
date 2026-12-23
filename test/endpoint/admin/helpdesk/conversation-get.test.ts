@@ -170,6 +170,7 @@ describe("GET /admin/helpdesk/conversations/{id} — a conversation, its ticket,
     const c = await conversation(a.id, { departmentId: mine.id, requesterUserId: requester.id });
     await conversation(a.id, { departmentId: other.id, requesterUserId: requester.id });
     await conversation((await organization()).id, { requesterUserId: requester.id });
+    await conversation(a.id, { departmentId: mine.id }); // somebody else's, visible
     const body = (await get(c.id, agent.headers)).json();
     expect(body.requester.previousCount).toBe(0);
     expect(JSON.stringify(body)).not.toMatch(/passwordHash|twoFactorSecret/);

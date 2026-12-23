@@ -9,6 +9,7 @@ Object.assign(queues, makeQueueMocks());
 
 const { buildApp } = await import("../../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../../helpers/db.js");
+const { asAdmin } = await import("../../../helpers/actors.js");
 const { DESK, DESK_MODULES, conversation, operator, organization, team, thread, unroutedToLeads } =
   await import("../../../helpers/helpdesk-desk.js");
 
@@ -173,6 +174,20 @@ describe("GET /admin/helpdesk/conversations — the conversations the caller may
     await conversation(a.id, { departmentId: mine.id });
     await conversation(a.id);
     expect(ids((await list(own.headers)).json())).toEqual([assigned.id]);
+  });
+
+  it("S12 200 · ownership — at the root, the account's own role decides the scope", async () => {
+    // Outside the root the membership's role decides and the account's grants are
+    // not read; at the root they are, so this is the case that proves the scope is
+    // built from the account's grants and not from the request's permission set.
+    const root = await prisma.organization.findFirstOrThrow({ where: { isRoot: true } });
+    const [mine, other] = [await team(root.id), await team(root.id)];
+    const agent = await asAdmin(app, ["helpdesk:work"]);
+    await prisma.departmentMember.create({ data: { departmentId: mine.id, userId: agent.id } });
+    const queued = await conversation(root.id, { departmentId: mine.id });
+    await conversation(root.id, { departmentId: other.id });
+    const res = await app.inject({ method: "GET", url: DESK, headers: { cookie: agent.cookie } });
+    expect(ids(res.json())).toEqual([queued.id]);
   });
 
   it("S8 400 · validation — an unknown view, and an unknown parameter", async () => {
