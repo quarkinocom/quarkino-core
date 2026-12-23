@@ -3,7 +3,7 @@ kind: migration
 action: required
 ---
 
-One migration, `20270112100100_admin_reach`, adds a nullable column, `users.admin_reach_since`. No
+One migration, `20270112100200_admin_reach`, adds a nullable column, `users.admin_reach_since`. No
 row is read or rewritten.
 
 **Before upgrading, decide whether invited members may reach the back office.** It is a behaviour (#181 B2, D-011 O2). From this release, accepting an

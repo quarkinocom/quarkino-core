@@ -62,6 +62,10 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
   "src/repositories/media/asset.repository.ts → updateAssetAt":
     "a conditional write (#158 C) on an asset the caller has already read through the scoped " +
     "`getMedia`; the read after it is of the row just written, by id, to hand it back.",
+  "src/repositories/media/asset.repository.ts → personalRecordsUsingAsset":
+    "a person's link to their own file (#178) reads, by the asset's id, who holds the posts and " +
+    "the profile using it, to refuse a file attached to somebody else's record; ownership is by " +
+    "person, decided over every record that uses the file, whatever its organisation.",
   "src/repositories/media/asset.repository.ts → findAssetForPrivateLink":
     "a private link (#158 E) reads the asset by id and then compares its organisation with the " +
     "operator's reach for the permission the file's own content asks, which is only known once " +
