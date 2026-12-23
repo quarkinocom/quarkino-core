@@ -116,19 +116,19 @@ describe("subdivision zones (T29.21 AC2/AC3)", () => {
   }
 
   it("AC2 — a region-scoped zone offers only to its regions", async () => {
-    // Alopeyk: Tehran (IR-07) and Alborz (IR-30) only.
+    // Alopeyk: Tehran (IR-23) and Alborz (IR-30) only.
     const zone = await prisma.shippingZone.create({
-      data: { name: "Tehran+Karaj", countryCodes: [], regionCodes: ["IR-07", "IR-30"] },
+      data: { name: "Tehran+Karaj", countryCodes: [], regionCodes: ["IR-23", "IR-30"] },
     });
     const m = await method("alopeyk");
     await prisma.shippingRate.create({
       data: { methodId: m.id, zoneId: zone.id, amountMinor: 1500 },
     });
 
-    const tehran = await resolveShippingOffers({ countryCode: "IR", regionCode: "IR-07" });
+    const tehran = await resolveShippingOffers({ countryCode: "IR", regionCode: "IR-23" });
     expect(tehran.offers.find((o) => o.methodKey === "alopeyk")?.amountMinor).toBe(1500);
 
-    const shiraz = await resolveShippingOffers({ countryCode: "IR", regionCode: "IR-14" });
+    const shiraz = await resolveShippingOffers({ countryCode: "IR", regionCode: "IR-07" });
     expect(shiraz.offers.find((o) => o.methodKey === "alopeyk")).toBeUndefined();
   });
 
