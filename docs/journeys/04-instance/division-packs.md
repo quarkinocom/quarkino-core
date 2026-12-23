@@ -166,7 +166,7 @@ installed`, `installed`, `installed <old>; <new> available`, `installing`, `unin
 3. `quarkino division-pack uninstall ir --dry-run` → the counts J4's dry run answers: places that
    would be deleted, retired, and why. Nothing changes.
 4. `quarkino division-pack uninstall ir` → the uninstall runs in that process. Exit 0 with what it
-   deleted and retired.
+   deleted and retired, and that the names this pack gave the country's existing provinces are kept.
 
 **Result.** As J2 and J4, without the worker and without polling. `--locale fa` answers in Persian;
 the default is `en`. Every line is the message catalogue's (`division_packs.cli.*`).
