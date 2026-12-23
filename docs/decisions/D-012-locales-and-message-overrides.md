@@ -19,8 +19,10 @@ challenge. Four things stand in the way:
    developer-gated `locales` group. They are read and cached by
    `src/services/i18n/locale-settings.ts`. Two things are missing. There is no read that lists the
    languages the instance knows, with their direction and their coverage. And there is no write
-   that holds the two settings to each other: the active set is a TEXT setting that takes any
-   string, and the reader clamps it afterwards.
+   that changes the two settings together. Each is written on its own, through the generic settings
+   PATCH. The active set is checked when it is written (a list, not empty, known codes, and holding
+   the stored default), but the default is held only to the known languages, so it can name one
+   that is not enabled. The reader then quietly answers with the first enabled language instead.
 2. **An operator cannot change a system message without a deploy.** A message is an error text, a
    validation text, a label or a notification string that comes from the catalogue. M27 (decision
    4, locked 2026-08-16) put system strings in files and deferred a runtime override as IDEA-27.10.
