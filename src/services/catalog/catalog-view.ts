@@ -66,7 +66,7 @@ export interface ProductCard {
   priceRange?: { minMinor: number; maxMinor: number };
   /**
    * The product's variants on sale, key for key as its own page lists them
-   * (P0-2): a list can put a size in the cart without opening the product,
+   * (#248): a list can put a size in the cart without opening the product,
    * because `id` is the `productUnitId` the cart takes. Empty for a product
    * without variants, which is added by its own id.
    */

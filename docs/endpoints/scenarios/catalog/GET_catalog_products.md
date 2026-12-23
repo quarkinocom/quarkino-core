@@ -101,7 +101,7 @@ A card states one price, the product's. Where a product's variants are sold at d
 card also carries `priceRange`, in minor units of `price.currency`, so a storefront can say "from".
 The key is absent where there is one price. V6 and V7 are held by `test/endpoint/public/product-variants.test.ts`.
 
-## A card's variants (P0-2)
+## A card's variants (#248)
 
 A card also carries `variants`, always: the product's variants on sale, key for key as its page lists them, and an
 empty list for a product sold by its own id. `id` is the `productUnitId` the cart takes, so a list can add a size

@@ -383,7 +383,7 @@ describe("GET /catalog/products — a card's price range", () => {
     expect("priceRange" in after.find((card) => card.slug === "lamp")!).toBe(false);
   });
 
-  it("V12 200 — a card lists the variants its product's page lists, and an empty list where there are none (P0-2)", async () => {
+  it("V12 200 — a card lists the variants its product's page lists, and an empty list where there are none (#248)", async () => {
     const { productId, s: small, m, l } = await shirt();
     await priceFor(productId, 1200, l);
     await app.inject({
@@ -409,7 +409,7 @@ describe("GET /catalog/products — a card's price range", () => {
     expect(list.products.find((one) => one.slug === "lamp")!.variants).toEqual([]);
   });
 
-  it("V13 201 — a card's variant id is what the cart takes, with no read of the product (P0-2)", async () => {
+  it("V13 201 — a card's variant id is what the cart takes, with no read of the product (#248)", async () => {
     const { productId, l } = await shirt();
     const list = (await get("/catalog/products")).json() as {
       products: (Card & { id: string; variants: { id: string; availability: string }[] })[];

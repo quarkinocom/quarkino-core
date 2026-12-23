@@ -83,7 +83,7 @@ export async function listProductCards(
       }),
     );
 
-  // The variants a card offers, priced in the pass above (P0-2): what the
+  // The variants a card offers, priced in the pass above (#248): what the
   // product's page lists, so a list can add a size without another read.
   const variantsOf = (entryId: string) =>
     (variantsByEntry.get(entryId) ?? []).map((variant) => {

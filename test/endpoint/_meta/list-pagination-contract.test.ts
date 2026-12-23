@@ -47,7 +47,7 @@ const REQUEST_SCHEMA = /(?:Body|Query|Querystring|Params)\w*Schema$/;
  * an exemption from a MISCLASSIFICATION belongs in `NOT_A_LIST` instead.
  */
 const EXEMPT: Readonly<Record<string, string>> = {
-  // P0-2: a card's `variants` is not a list view; the CARDS are, and they are paginated.
+  // #248: a card's `variants` is not a list view; the CARDS are, and they are paginated.
   productCardSchema:
     "one product's variants on sale, the same closed set its own page lists whole; the page of cards that carries them is paginated",
   // D-012 D: the languages this build knows, and the translated types a new default touches.
