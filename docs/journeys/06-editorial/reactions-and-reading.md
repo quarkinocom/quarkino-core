@@ -79,8 +79,8 @@ on purpose. Nobody is ever shown any of it.
 **What else changes.** The figures feed the entry's reading report (`15-data-support`), where a rate
 is shown only from 20 samples up.
 
-**Order and time.** Beacons come twice and out of order; the maximum makes that harmless. **A page
-rendered from the composed page has no visit**, so its beacons are all dropped (see
+**Order and time.** Beacons come twice and out of order; the maximum makes that harmless. A page
+rendered from the composed page has a visit too, since that read counts one (F-393, see
 [reading the site](reading-the-site.md)).
 
 **Can it be taken back.** No.
@@ -101,18 +101,23 @@ for this reader, is left out.
 **What else changes.** Nothing. **Order and time.** Rewritten once a day in one transaction, so a run
 that fails leaves yesterday's list. Only `favourite` counts, not `watch` or `follow`
 [src/services/content/related-entries.service.ts]. The floor is a privacy rule with a database check
-behind it, and not a setting. The list mixes locales and types.
+behind it, and not a setting. The list mixes types. An entry related in another language is replaced by
+its published sister in the reader's language where one exists; without one it stays, in its own
+language (F-391). With a storefront key only that organisation's entries are listed, and each row is
+judged with the entitlements of its own organisation (F-392).
 
 **Can it be taken back.** Un-saving takes effect at the next run.
 
 ## Seen as a product
 
 1. **Fixed (F-054):** reacting resolves the entry through `findReadableEntry` with the reader and storefront (src/services/content/entry-reaction.service.ts), so a restricted entry is the same 404 as a missing one.
-2. **Found:** related entries do not prefer, or filter by, the reader's locale
-   (src/services/content/related-entries.service.ts). A Persian page may list English entries. Checked.
-3. **Found:** entitlements for the related list are resolved with the organisation of the first
-   related row, for all rows (same file, `relatedEntriesFor`). On an instance of several
-   organisations the others are judged with the wrong one. Checked by reading.
+2. **Fixed (F-391):** `relatedEntriesFor` takes the reader's language and swaps an entry of another
+   language for its published sister in that language (src/services/content/related-entries.service.ts).
+   By design, as the code's comment states, an entry with no sister in the reader's language is still
+   listed in its own language rather than dropped.
+3. **Fixed (F-392):** each related row is judged with the entitlements of its own organisation, held per
+   organisation (`entitlementsOf` in src/services/content/related-entries.service.ts), not with the first
+   row's.
 4. A refused reaction counts towards an address block. An office behind one address, with a page that
    offers a thumbs-down wrongly, can talk itself into a block.
 5. To decide: should reactions be shared by sisters? A translated article starts again at 0.
