@@ -112,7 +112,7 @@ async function read(id: string) {
   return res.json().asset;
 }
 
-describe("the url of a private asset — U1", () => {
+describe("GET /admin/media/{id} — U1, the url of a private asset", () => {
   it("🔴 a private asset answers null for its url and every variant's, with isPrivate", async () => {
     const asset = await read((await anAsset({ isPrivate: true })).id);
     expect(asset.isPrivate).toBe(true);
@@ -133,7 +133,7 @@ describe("the url of a private asset — U1", () => {
   });
 });
 
-describe("a poster — U2", () => {
+describe("GET /admin/media/{id} — U2, a poster", () => {
   // A poster has its video's privacy (a check constraint, #1129), so both go dark together.
   it("🔴 a private video's poster answers null too, renditions included", async () => {
     const poster = await anAsset({ isPrivate: true });
@@ -156,7 +156,7 @@ describe("a poster — U2", () => {
   });
 });
 
-describe("the list — U3", () => {
+describe("GET /admin/media — U3, the list", () => {
   it("answers each asset as the single read does", async () => {
     const hidden = await anAsset({ isPrivate: true });
     const shown = await anAsset({ isPrivate: false });
@@ -179,7 +179,7 @@ describe("the list — U3", () => {
   });
 });
 
-describe("the editor upload — U4", () => {
+describe("POST /admin/media/editor — U4, the editor upload", () => {
   it("🔴 under a private library rule, answers isPrivate and a null url", async () => {
     await prisma.uploadPolicy.update({ where: { key: "default" }, data: { isPrivate: true } });
     const admin = await asAdmin(app);
@@ -192,5 +192,7 @@ describe("the editor upload — U4", () => {
     });
     expect(res.statusCode, res.body).toBe(200);
     expect(res.json()).toMatchObject({ isPrivate: true, url: null });
+    const stored = await prisma.asset.findUniqueOrThrow({ where: { id: res.json().assetId } });
+    expect(stored.isPrivate).toBe(true);
   });
 });

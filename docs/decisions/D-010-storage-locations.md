@@ -128,8 +128,35 @@ As built (PR 3):
   | an export, by an operator                                         | yes, `transfer.downloaded`              |
   | a customer's own receipt, data export, purchase or album download | no                                      |
 
-  A customer reading their own file is not audited. Whether it should be is a question for the
-  maintainer, not a decision taken here.
+  A customer reading their own file is not audited. The maintainer confirmed it in #178: a
+  person's reads of their own files are not audited for now; that can be added later.
+
+As built (#178):
+
+- **A private file answers `url: null`**, with `isPrivate: true`, in every response that carries
+  an asset: the asset, each variant and the poster. The address it gave before was one the proxy
+  refuses, and it announced that the file exists. This is how S3 presigned URLs and Cloudinary's
+  authenticated assets work: the file has no address, only links.
+- **A person opens their own private files** through `POST /me/media/{id}/private-link`: the same
+  token, with a claim (`s: 1`) that marks it as the person's own. Neither the mint nor the download
+  is audited. A person owns a file when all three hold (`ownsPrivateFile`):
+  1. **They uploaded it** (`createdById`). The record a file is attached to is not enough on its
+     own: the kernel cannot name the person of every record a module declares, and a rule that
+     guessed would open a stranger's file.
+  2. **Through an upload door**: the upload carried an intent (a form field, a comment's
+     attachment, a claim's evidence, a receipt, a module's declared intent). A library upload has
+     none. It is the organisation's whoever uploaded it, so an operator who loses a role keeps no
+     way to it through `/me`.
+  3. **Every record that uses it is theirs**: the posts it is attached to and the profile it is
+     the avatar of are theirs, and nothing else uses it (`usagesOf`). A file attached to anybody
+     else's record, an operator's page or another person's post, is theirs now, and a kind of
+     record the rule does not know counts as somebody else's.
+
+  Every refusal of ownership is the 404 of a file that does not exist, decided before any other
+  answer, so a 409 or a variant's 404 never confirms a stranger's file. Ownership is read again
+  when the link is opened. A submission's file, a payment receipt and a case document keep their
+  own doors (409). Not covered: a file an operator uploaded on a person's behalf to that person's
+  record; it is opened by an operator.
 
 ### A: locations configured in the panel
 

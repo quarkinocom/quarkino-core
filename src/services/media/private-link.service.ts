@@ -1,12 +1,16 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { AdminIdentity } from "../../plugins/auth.plugin.js";
-import { findAssetForPrivateLink } from "../../repositories/media/asset.repository.js";
+import {
+  findAssetForPrivateLink,
+  personalRecordsUsingAsset,
+} from "../../repositories/media/asset.repository.js";
 import { permissionGranted } from "../authz/catalog.js";
 import { orgScopeFor } from "../authz/scope.js";
 import { ensureDbSecret } from "../settings/ensure-secret.js";
 import { PROVISIONED_SECRETS } from "../settings/secret-settings.js";
 import { resolveSettingValue } from "../settings/setting-resolution.js";
 import { ConflictError, NotFoundError } from "../../utils/app-error.js";
+import { usagesOf } from "./attachments/attachment.service.js";
 import type { ImageVariant } from "./image-pipeline.js";
 import { POLICY_KEY } from "./policy-defaults.js";
 import { isServableToAuthorised } from "./scan/resolution.js";
@@ -45,6 +49,16 @@ import { isServableToAuthorised } from "./scan/resolution.js";
  * minter only), a submission's file (`openSubmissionFile`) and a payment
  * receipt (the payable kind's own reviewers). A generic link would be a way
  * around each.
+ *
+ * ## A person's own files (#178)
+ *
+ * A signed-in person mints the same link for a private file they own, through
+ * `POST /me/media/{id}/private-link`: an identity card they uploaded to
+ * complete a profile, a CV attached to an application. The rule for "own" is
+ * {@link ownsPrivateFile}: the uploader, through an upload door, while every
+ * record that uses the file is theirs. A link they mint carries `s: 1`, and its
+ * downloads are not audited (decision 3): a person reading their own file is
+ * not an operator reading somebody's. The same three doors stay closed to it.
  */
 
 export const PRIVATE_LINK_KEY = "media_link_key";
@@ -116,8 +130,10 @@ interface Claims {
   r: string;
   /** Expiry, seconds since the epoch. */
   e: number;
-  /** The operator who minted it. */
+  /** The operator who minted it, or the person, for a link to their own file. */
   m: string;
+  /** Present, and 1, when a person minted it for their own file (#178). */
+  s?: 1;
 }
 
 function sign(key: string, payload: string): Buffer {
@@ -144,7 +160,8 @@ async function verify(token: string): Promise<Claims | null> {
       typeof claims.a !== "string" ||
       typeof claims.r !== "string" ||
       typeof claims.e !== "number" ||
-      typeof claims.m !== "string"
+      typeof claims.m !== "string" ||
+      (claims.s !== undefined && claims.s !== 1)
     ) {
       return null;
     }
@@ -228,11 +245,91 @@ export async function mintPrivateLink(
   };
 }
 
+/** The person-owned records the rule knows, and how each names its person. */
+const PERSONAL_RECORD = { ugcPost: "ugc_post", profile: "public_profile" } as const;
+
+/**
+ * Whether this person owns this file, for a link to it (#178).
+ *
+ * Three conditions, each closing a way in:
+ *
+ * 1. **They uploaded it**: `createdById` is theirs. The record a file is
+ *    attached to is not enough on its own: the kernel cannot name the person of
+ *    every record a module declares, and a rule that guessed would open a
+ *    stranger's file.
+ * 2. **Through an upload door**, one that takes a person's file for a record
+ *    (it carries an upload intent: a form field, a comment's attachment, a
+ *    claim's evidence, a receipt, a module's declared intent). A file uploaded
+ *    to the media library has no intent: it is the organisation's, whoever
+ *    uploaded it, so an operator who loses their role does not keep a way to it.
+ * 3. **Every record that uses it is theirs**: the posts it is attached to are
+ *    theirs, the profile it is the avatar of is theirs, and nothing else uses
+ *    it. A file attached to anybody else's record (an operator's page, a
+ *    menu, another person's post) is somebody else's now. A kind of record the
+ *    rule does not know counts as somebody else's: it fails closed.
+ *
+ * Every refusal is the 404 of a file that does not exist.
+ */
+export async function ownsPrivateFile(
+  asset: { id: string; createdById: string | null; uploadIntent: string },
+  userId: string,
+): Promise<boolean> {
+  if (asset.createdById !== userId || asset.uploadIntent === "") return false;
+  const [usages, personal] = await Promise.all([
+    usagesOf(asset.id),
+    personalRecordsUsingAsset(asset.id),
+  ]);
+  return usages.every((usage) => {
+    if (usage.ownerType === PERSONAL_RECORD.ugcPost) {
+      return personal.ugcPosts.get(usage.ownerId) === userId;
+    }
+    if (usage.ownerType === PERSONAL_RECORD.profile) {
+      return personal.profiles.get(usage.ownerId) === userId;
+    }
+    return false;
+  });
+}
+
+/**
+ * Mint a link to one private file for the person who owns it (#178).
+ *
+ * Ownership is decided first, so every later answer (a door of its own, a
+ * public file, an unknown cut) is given only to somebody who owns the file:
+ * none of them confirms a stranger's file exists. Not audited (decision 3).
+ */
+export async function mintOwnPrivateLink(
+  userId: string,
+  assetId: string,
+  variant = "original",
+): Promise<MintedLink> {
+  const asset = await findLinkable(assetId);
+  if (!asset || !(await ownsPrivateFile(asset, userId))) throw NOT_FOUND();
+  if (hasItsOwnDoor(asset)) {
+    throw new ConflictError({ messageKey: "media.private_link_opened_elsewhere" });
+  }
+  if (!asset.isPrivate) throw new ConflictError({ messageKey: "media.private_link_public_file" });
+  if (!keyOf(asset, variant)) {
+    throw new NotFoundError({ messageKey: "media.media_variant_not_found" });
+  }
+
+  const ttl = await privateLinkTtlSeconds();
+  const expiresAt = Math.floor(Date.now() / 1000) + ttl;
+  const token = await issue({ v: VERSION, a: asset.id, r: variant, e: expiresAt, m: userId, s: 1 });
+  return {
+    url: `${PRIVATE_LINK_PATH}${token}`,
+    expiresAt: new Date(expiresAt * 1000).toISOString(),
+    expiresInSeconds: ttl,
+    variant,
+  };
+}
+
 export interface RedeemedLink {
   asset: Linkable;
   key: string;
   variant: string;
   mintedBy: string;
+  /** A person's link to their own file: its downloads are not audited (#178). */
+  ownFile: boolean;
 }
 
 /**
@@ -255,5 +352,8 @@ export async function redeemPrivateLink(token: string, now = Date.now()): Promis
   if (!isServableToAuthorised(asset)) throw refused();
   const key = keyOf(asset, claims.r);
   if (!key) throw refused();
-  return { asset, key, variant: claims.r, mintedBy: claims.m };
+  // Read again, like the file: attached to somebody else's record since, it is theirs.
+  const ownFile = claims.s === 1;
+  if (ownFile && !(await ownsPrivateFile(asset, claims.m))) throw refused();
+  return { asset, key, variant: claims.r, mintedBy: claims.m, ownFile };
 }

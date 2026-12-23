@@ -58,6 +58,7 @@ import dataExportRoutes from "../../routes/account/data-export.routes.js";
 import inboxRoutes from "../../routes/account/inbox.routes.js";
 import meOrganizationRoutes from "../../routes/account/me-organizations.routes.js";
 import addressRoutes from "../../routes/account/address.routes.js";
+import meMediaRoutes from "../../routes/account/me-media.routes.js";
 import userPhoneRoutes from "../../routes/account/user-phone.routes.js";
 import meSecurityRoutes from "../../routes/auth/me-security.routes.js";
 import mediaRoutes from "../../routes/media/media.routes.js";
@@ -165,6 +166,7 @@ export const KERNEL = defineKernel({
     { scope: "me", prefix: "/me", plugin: dataExportRoutes },
     { scope: "me", prefix: "/me", plugin: inboxRoutes },
     { scope: "me", prefix: "/me", plugin: meOrganizationRoutes },
+    { scope: "me", prefix: "/me", plugin: meMediaRoutes },
     { scope: "me", prefix: "/me/addresses", plugin: addressRoutes },
     // Contact numbers (M54 T54.1). Beside the address book because it is the
     // same kind of fact — how to reach this person — and deliberately NOT beside
