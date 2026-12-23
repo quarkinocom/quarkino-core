@@ -917,6 +917,68 @@ endpoints:
     dependsOn:
       - GET /forms/{slug}
     settings: []
+  - id: GET /helpdesk/guest/attachments/{id}/link
+    method: GET
+    path: /helpdesk/guest/attachments/{id}/link
+    tier: 2
+    area: helpdesk
+    auth: public
+    featureFlag: helpdesk_tickets
+    dependsOn:
+      - GET /helpdesk/guest/tickets/current/messages
+    settings: []
+  - id: GET /helpdesk/guest/tickets/current
+    method: GET
+    path: /helpdesk/guest/tickets/current
+    tier: 2
+    area: helpdesk
+    auth: public
+    featureFlag: helpdesk_tickets
+    dependsOn:
+      - POST /helpdesk/tickets
+    settings:
+      - helpdesk_guest_link_days
+  - id: GET /helpdesk/guest/tickets/current/messages
+    method: GET
+    path: /helpdesk/guest/tickets/current/messages
+    tier: 2
+    area: helpdesk
+    auth: public
+    featureFlag: helpdesk_tickets
+    dependsOn:
+      - GET /helpdesk/guest/tickets/current
+    settings: []
+  - id: POST /helpdesk/guest/tickets/current/messages
+    method: POST
+    path: /helpdesk/guest/tickets/current/messages
+    tier: 2
+    area: helpdesk
+    auth: public
+    featureFlag: helpdesk_tickets
+    dependsOn:
+      - GET /helpdesk/guest/tickets/current
+    settings: []
+  - id: POST /helpdesk/guest/tickets/current/receipts
+    method: POST
+    path: /helpdesk/guest/tickets/current/receipts
+    tier: 2
+    area: helpdesk
+    auth: public
+    featureFlag: helpdesk_tickets
+    dependsOn:
+      - GET /helpdesk/guest/tickets/current/messages
+    settings: []
+  - id: POST /helpdesk/tickets
+    method: POST
+    path: /helpdesk/tickets
+    tier: 2
+    area: helpdesk
+    auth: public
+    featureFlag: helpdesk_tickets
+    dependsOn: []
+    settings:
+      - helpdesk_guest_tickets_enabled
+      - helpdesk_guest_link_days
   - id: GET /inventory/verify/{serial}
     method: GET
     path: /inventory/verify/{serial}
@@ -1202,6 +1264,95 @@ endpoints:
     featureFlag: —
     dependsOn:
       - GET /me/downloads
+    settings: []
+  - id: GET /me/helpdesk/attachments/{id}/link
+    method: GET
+    path: /me/helpdesk/attachments/{id}/link
+    tier: 2
+    area: helpdesk
+    auth: user
+    featureFlag: helpdesk_tickets
+    dependsOn:
+      - POST /me/helpdesk/tickets/{id}/attachments
+    settings: []
+  - id: GET /me/helpdesk/tickets
+    method: GET
+    path: /me/helpdesk/tickets
+    tier: 2
+    area: helpdesk
+    auth: user
+    featureFlag: helpdesk_tickets
+    dependsOn:
+      - POST /me/helpdesk/tickets
+    settings: []
+  - id: POST /me/helpdesk/tickets
+    method: POST
+    path: /me/helpdesk/tickets
+    tier: 2
+    area: helpdesk
+    auth: user
+    featureFlag: helpdesk_tickets
+    dependsOn: []
+    settings: []
+  - id: GET /me/helpdesk/tickets/{id}
+    method: GET
+    path: /me/helpdesk/tickets/{id}
+    tier: 2
+    area: helpdesk
+    auth: user
+    featureFlag: helpdesk_tickets
+    dependsOn:
+      - POST /me/helpdesk/tickets
+    settings: []
+  - id: POST /me/helpdesk/tickets/{id}/attachments
+    method: POST
+    path: /me/helpdesk/tickets/{id}/attachments
+    tier: 2
+    area: helpdesk
+    auth: user
+    featureFlag: helpdesk_tickets
+    dependsOn:
+      - POST /me/helpdesk/tickets
+    settings: []
+  - id: GET /me/helpdesk/tickets/{id}/messages
+    method: GET
+    path: /me/helpdesk/tickets/{id}/messages
+    tier: 2
+    area: helpdesk
+    auth: user
+    featureFlag: helpdesk_tickets
+    dependsOn:
+      - POST /me/helpdesk/tickets
+    settings: []
+  - id: POST /me/helpdesk/tickets/{id}/messages
+    method: POST
+    path: /me/helpdesk/tickets/{id}/messages
+    tier: 2
+    area: helpdesk
+    auth: user
+    featureFlag: helpdesk_tickets
+    dependsOn:
+      - POST /me/helpdesk/tickets
+    settings: []
+  - id: POST /me/helpdesk/tickets/{id}/receipts
+    method: POST
+    path: /me/helpdesk/tickets/{id}/receipts
+    tier: 2
+    area: helpdesk
+    auth: user
+    featureFlag: helpdesk_tickets
+    dependsOn:
+      - GET /me/helpdesk/tickets/{id}/messages
+    settings: []
+  - id: POST /me/helpdesk/tickets/{id}/solve
+    method: POST
+    path: /me/helpdesk/tickets/{id}/solve
+    tier: 2
+    area: helpdesk
+    auth: user
+    featureFlag: helpdesk_tickets
+    dependsOn:
+      - POST /me/helpdesk/tickets
     settings: []
   - id: GET /me/identities
     method: GET

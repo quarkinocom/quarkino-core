@@ -3787,6 +3787,18 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "helpdesk.guest_link_invalid",
+      "unit": "helpdesk",
+      "statuses": [401],
+      "codes": ["UNAUTHORIZED"]
+    },
+    {
+      "key": "helpdesk.guest_tickets_off",
+      "unit": "helpdesk",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
       "key": "helpdesk.message_id_taken",
       "unit": "helpdesk",
       "statuses": [409],

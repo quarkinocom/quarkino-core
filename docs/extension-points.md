@@ -100,7 +100,7 @@ last is not.
 | ----------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1. React                | handles an event after its transaction committed, and cannot change it (`eventHandlers`) | `kernel.user.registered`, `kernel.user.absorbed`, `kernel.form.submitted`, `content.entry.published`, `wallet.entry.appended`, `wallet.hold.expired`, `commerce.order.placed`, `commerce.order.stateChanged`, `engagement.form.submitted`                                                                                                                                                |
 | 2. Adjust a value       | contributes a pure, ordered value filter (`valueFilters`)                                | `content.entry.beforePublish`, `commerce.price.adjust`, `commerce.cartLine.validate`                                                                                                                                                                                                                                                                                                     |
-| 3. Answer instead       | contributes an implementation the owner may choose (`strategies`)                        | `kernel.notifications.consent`, `kernel.references.forms`, `content.search.provider`, `wallet.ledger.entryKind`, `wallet.topUp.receiptProvider`, `payments.payable.kind`, `commerce.order.lineKind`                                                                                                                                                                                      |
+| 3. Answer instead       | contributes an implementation the owner may choose (`strategies`)                        | `kernel.notifications.consent`, `kernel.references.forms`, `kernel.references.orders`, `kernel.media.privateFileDoors`, `content.search.provider`, `wallet.ledger.entryKind`, `wallet.topUp.receiptProvider`, `payments.payable.kind`, `commerce.order.lineKind`                                                                                                                         |
 | 4. Wrap a call          | contributes a decorator that calls what it wraps (`decorators`)                          | `kernel.http.notFound`, `kernel.settings.invalidate`, `kernel.account.provision`, `kernel.auth.signIn`, `kernel.account.addressProved`, `content.search.run`, `content.entry.afterSave`, `content.entry.readVariants`, `wallet.transfer.conversionFee`, `wallet.charge.guard`, `wallet.provision.plan`, `wallet.topUp.payment`, `wallet.deposit.payments`, `payments.gateway.unrecorded` |
 | 5. Intercept or replace | changes a call's arguments or answers in its place                                       | not offered: no call is declared replaceable                                                                                                                                                                                                                                                                                                                                             |
 
@@ -200,6 +200,8 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `commerce.cartLine.validate`          | filter      | commerce   | experimental | 1.0.0 | `test/contract/value-filter-slots.test.ts`       |
 | `kernel.notifications.consent`        | strategy    | kernel     | experimental | 1.0.0 | `test/contract/kernel-points.test.ts`            |
 | `kernel.references.forms`             | strategy    | kernel     | experimental | 1.0.0 | `test/contract/kernel-points.test.ts`            |
+| `kernel.references.orders`            | strategy    | kernel     | experimental | 1.0.0 | `test/contract/kernel-points.test.ts`            |
+| `kernel.media.privateFileDoors`       | strategy    | kernel     | experimental | 1.0.0 | `test/contract/kernel-points.test.ts`            |
 | `content.search.provider`             | strategy    | content    | experimental | 1.0.0 | `test/contract/strategy-slots.test.ts`           |
 | `wallet.ledger.entryKind`             | strategy    | wallet     | experimental | 2.0.0 | `test/contract/wallet-entry-kinds.test.ts`       |
 | `wallet.topUp.receiptProvider`        | strategy    | wallet     | experimental | 2.0.0 | `test/contract/wallet-receipt-providers.test.ts` |
@@ -598,6 +600,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `profile.approved`                         | engagement |
 | `profile.rejected`                         | engagement |
 | `ugc.reported.ops`                         | engagement |
+| `helpdesk.ticket_received`                 | helpdesk   |
 
 ## `fieldTypes`
 
@@ -668,41 +671,47 @@ No entries yet.
 
 ## `strategySlots`
 
-| Key                            | Owner    |
-| ------------------------------ | -------- |
-| `kernel.notifications.consent` | kernel   |
-| `kernel.references.forms`      | kernel   |
-| `content.search.provider`      | content  |
-| `wallet.ledger.entryKind`      | wallet   |
-| `wallet.topUp.receiptProvider` | wallet   |
-| `payments.payable.kind`        | payments |
-| `commerce.order.lineKind`      | commerce |
+| Key                             | Owner    |
+| ------------------------------- | -------- |
+| `kernel.notifications.consent`  | kernel   |
+| `kernel.references.forms`       | kernel   |
+| `kernel.references.orders`      | kernel   |
+| `kernel.media.privateFileDoors` | kernel   |
+| `content.search.provider`       | content  |
+| `wallet.ledger.entryKind`       | wallet   |
+| `wallet.topUp.receiptProvider`  | wallet   |
+| `payments.payable.kind`         | payments |
+| `commerce.order.lineKind`       | commerce |
 
 ## `strategies`
 
-| Key                                         | Owner      |
-| ------------------------------------------- | ---------- |
-| `kernel.notifications.consent/none`         | kernel     |
-| `kernel.references.forms/none`              | kernel     |
-| `content.search.provider/postgres`          | content    |
-| `wallet.ledger.entryKind/admin_adjust`      | wallet     |
-| `wallet.ledger.entryKind/deposit`           | wallet     |
-| `wallet.ledger.entryKind/transfer`          | wallet     |
-| `wallet.ledger.entryKind/deposit_reversal`  | wallet     |
-| `wallet.ledger.entryKind/account_merge_out` | wallet     |
-| `wallet.ledger.entryKind/account_merge_in`  | wallet     |
-| `wallet.topUp.receiptProvider/none`         | wallet     |
-| `wallet.topUp.receiptProvider/cafebazaar`   | wallet     |
-| `payments.payable.kind/wallet_deposit`      | payments   |
-| `commerce.order.lineKind/physical`          | commerce   |
-| `commerce.order.lineKind/digital`           | commerce   |
-| `commerce.order.lineKind/service`           | commerce   |
-| `wallet.ledger.entryKind/order_payment`     | commerce   |
-| `wallet.ledger.entryKind/order_refund`      | commerce   |
-| `wallet.ledger.entryKind/cashback`          | commerce   |
-| `payments.payable.kind/order`               | commerce   |
-| `kernel.notifications.consent/record`       | engagement |
-| `kernel.references.forms/store`             | engagement |
+| Key                                                 | Owner      |
+| --------------------------------------------------- | ---------- |
+| `kernel.notifications.consent/none`                 | kernel     |
+| `kernel.references.forms/none`                      | kernel     |
+| `kernel.references.orders/none`                     | kernel     |
+| `kernel.media.privateFileDoors/none`                | kernel     |
+| `content.search.provider/postgres`                  | content    |
+| `wallet.ledger.entryKind/admin_adjust`              | wallet     |
+| `wallet.ledger.entryKind/deposit`                   | wallet     |
+| `wallet.ledger.entryKind/transfer`                  | wallet     |
+| `wallet.ledger.entryKind/deposit_reversal`          | wallet     |
+| `wallet.ledger.entryKind/account_merge_out`         | wallet     |
+| `wallet.ledger.entryKind/account_merge_in`          | wallet     |
+| `wallet.topUp.receiptProvider/none`                 | wallet     |
+| `wallet.topUp.receiptProvider/cafebazaar`           | wallet     |
+| `payments.payable.kind/wallet_deposit`              | payments   |
+| `commerce.order.lineKind/physical`                  | commerce   |
+| `commerce.order.lineKind/digital`                   | commerce   |
+| `commerce.order.lineKind/service`                   | commerce   |
+| `wallet.ledger.entryKind/order_payment`             | commerce   |
+| `wallet.ledger.entryKind/order_refund`              | commerce   |
+| `wallet.ledger.entryKind/cashback`                  | commerce   |
+| `payments.payable.kind/order`                       | commerce   |
+| `kernel.references.orders/store`                    | commerce   |
+| `kernel.notifications.consent/record`               | engagement |
+| `kernel.references.forms/store`                     | engagement |
+| `kernel.media.privateFileDoors/helpdesk_attachment` | helpdesk   |
 
 ## `decoratables`
 
@@ -1008,6 +1017,7 @@ No entries yet.
 | `HelpdeskWidget`            | helpdesk   |
 | `HelpdeskVisitor`           | helpdesk   |
 | `HelpdeskAgentProfile`      | helpdesk   |
+| `HelpdeskGuestLink`         | helpdesk   |
 
 ## `slots`
 
@@ -1575,23 +1585,25 @@ No entries yet.
 
 ## `uploadPolicies`
 
-| Key               | Owner  |
-| ----------------- | ------ |
-| `default`         | kernel |
-| `form_file`       | kernel |
-| `import_file`     | kernel |
-| `claim_evidence`  | kernel |
-| `payment_receipt` | kernel |
-| `ugc_attachment`  | kernel |
+| Key                   | Owner    |
+| --------------------- | -------- |
+| `default`             | kernel   |
+| `form_file`           | kernel   |
+| `import_file`         | kernel   |
+| `claim_evidence`      | kernel   |
+| `payment_receipt`     | kernel   |
+| `ugc_attachment`      | kernel   |
+| `helpdesk_attachment` | helpdesk |
 
 ## `assetIntents`
 
-| Key               | Owner  |
-| ----------------- | ------ |
-| `form_field`      | kernel |
-| `ugc_attachment`  | kernel |
-| `claim_evidence`  | kernel |
-| `payment_receipt` | kernel |
+| Key                | Owner    |
+| ------------------ | -------- |
+| `form_field`       | kernel   |
+| `ugc_attachment`   | kernel   |
+| `claim_evidence`   | kernel   |
+| `payment_receipt`  | kernel   |
+| `helpdesk_message` | helpdesk |
 
 ## `accountMergeSteps`
 

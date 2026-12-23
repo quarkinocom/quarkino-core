@@ -162197,6 +162197,969 @@
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
+    "/helpdesk/guest/attachments/{id}/link": {
+      "get": {
+        "description": "A signed link, valid for a few minutes, to one file on a public message of the ticket the guest's token opens. Revoking the guest link closes its file links too.",
+        "operationId": "getGuestHelpdeskAttachmentLink",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "The token from the guest's emailed link (the part after `#`). Unknown, revoked and expired tokens are one 401.",
+            "in": "header",
+            "name": "x-helpdesk-guest",
+            "required": false,
+            "schema": {
+              "maxLength": 256,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "expiresAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "expiresInSeconds": {
+                      "type": "integer"
+                    },
+                    "url": {
+                      "description": "A path on this API; open it without a session before it expires.",
+                      "type": "string"
+                    },
+                    "variant": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "url",
+                    "expiresAt",
+                    "expiresInSeconds",
+                    "variant"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "summary": "Get a short-lived link to a file of the guest's ticket",
+        "tags": [
+          "helpdesk"
+        ],
+        "x-rate-limit-tier": "public-unauthenticated",
+        "x-stability": "experimental"
+      }
+    },
+    "/helpdesk/guest/tickets/current": {
+      "get": {
+        "description": "The one ticket the `X-Helpdesk-Guest` token names. An unknown, revoked or expired token is one 401.",
+        "operationId": "getGuestHelpdeskTicket",
+        "parameters": [
+          {
+            "description": "The token from the guest's emailed link (the part after `#`). Unknown, revoked and expired tokens are one 401.",
+            "in": "header",
+            "name": "x-helpdesk-guest",
+            "required": false,
+            "schema": {
+              "maxLength": 256,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "closedAt": {
+                      "format": "date-time",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "createdAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "lastMessageAt": {
+                      "format": "date-time",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "lastSeq": {
+                      "description": "The `seq` of the newest message the requester can read.",
+                      "type": "integer"
+                    },
+                    "number": {
+                      "description": "The ticket's number in its organisation.",
+                      "type": "integer"
+                    },
+                    "organization": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "name"
+                      ],
+                      "type": "object"
+                    },
+                    "solvedAt": {
+                      "format": "date-time",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "status": {
+                      "description": "What the requester is told: `open` (the team owes the next step), `awaiting_reply` (the team asked you something), `solved`, `closed` (read-only).",
+                      "enum": [
+                        "open",
+                        "awaiting_reply",
+                        "solved",
+                        "closed"
+                      ],
+                      "type": "string"
+                    },
+                    "subject": {
+                      "type": "string"
+                    },
+                    "unread": {
+                      "description": "Messages after the requester's read place.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "number",
+                    "subject",
+                    "status",
+                    "organization",
+                    "createdAt",
+                    "lastMessageAt",
+                    "lastSeq",
+                    "unread",
+                    "solvedAt",
+                    "closedAt"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "summary": "Get the ticket my guest link opens",
+        "tags": [
+          "helpdesk"
+        ],
+        "x-rate-limit-tier": "public-unauthenticated",
+        "x-stability": "experimental"
+      }
+    },
+    "/helpdesk/guest/tickets/current/messages": {
+      "get": {
+        "description": "The public messages of the guest's ticket, by `seq`, as `/me/helpdesk/tickets/{id}/messages` pages them. An operator's internal note is never here.",
+        "operationId": "listGuestHelpdeskTicketMessages",
+        "parameters": [
+          {
+            "description": "Messages after this `seq`, oldest first. The default, from 0.",
+            "in": "query",
+            "name": "afterSeq",
+            "required": false,
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Messages before this `seq`, for scrolling back. Not with `afterSeq`.",
+            "in": "query",
+            "name": "beforeSeq",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The token from the guest's emailed link (the part after `#`). Unknown, revoked and expired tokens are one 401.",
+            "in": "header",
+            "name": "x-helpdesk-guest",
+            "required": false,
+            "schema": {
+              "maxLength": 256,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "attachments": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "mime": {
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "size": {
+                                  "description": "Bytes.",
+                                  "type": "integer"
+                                },
+                                "state": {
+                                  "description": "`pending` until the file's scan clears it; an infected file is never listed.",
+                                  "enum": [
+                                    "available",
+                                    "pending"
+                                  ],
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name",
+                                "size",
+                                "mime",
+                                "state"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "author": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "name": {
+                                "description": "An operator's display name in the organisation; null for the requester.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "type": {
+                                "enum": [
+                                  "requester",
+                                  "agent",
+                                  "system"
+                                ],
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "name"
+                            ],
+                            "type": "object"
+                          },
+                          "body": {
+                            "description": "Null once redacted.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "createdAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "redacted": {
+                            "type": "boolean"
+                          },
+                          "seq": {
+                            "description": "Its place in the thread the requester reads: from 1, with no gap.",
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "seq",
+                          "author",
+                          "body",
+                          "redacted",
+                          "attachments",
+                          "createdAt"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "lastSeq": {
+                      "description": "The newest `seq` the requester can read; page on from it with `afterSeq`.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "lastSeq"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "summary": "Read the thread my guest link opens",
+        "tags": [
+          "helpdesk"
+        ],
+        "x-rate-limit-tier": "public-unauthenticated",
+        "x-stability": "experimental"
+      },
+      "post": {
+        "description": "Appends the guest's message, reopening a ticket awaiting them, on hold or solved; a closed ticket is read-only (409). A retry with the same `clientMessageId` answers 200 with the stored message.",
+        "operationId": "replyToGuestHelpdeskTicket",
+        "parameters": [
+          {
+            "description": "The token from the guest's emailed link (the part after `#`). Unknown, revoked and expired tokens are one 401.",
+            "in": "header",
+            "name": "x-helpdesk-guest",
+            "required": false,
+            "schema": {
+              "maxLength": 256,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "body": {
+                    "maxLength": 10000,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "clientMessageId": {
+                    "description": "The caller's UUID for this message. A retry with the same one stores nothing new and is answered with what the first stored (200).",
+                    "format": "uuid",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "body",
+                  "clientMessageId"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "attachments": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "mime": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "size": {
+                            "description": "Bytes.",
+                            "type": "integer"
+                          },
+                          "state": {
+                            "description": "`pending` until the file's scan clears it; an infected file is never listed.",
+                            "enum": [
+                              "available",
+                              "pending"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "size",
+                          "mime",
+                          "state"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "author": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "description": "An operator's display name in the organisation; null for the requester.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "type": {
+                          "enum": [
+                            "requester",
+                            "agent",
+                            "system"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "name"
+                      ],
+                      "type": "object"
+                    },
+                    "body": {
+                      "description": "Null once redacted.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "createdAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "redacted": {
+                      "type": "boolean"
+                    },
+                    "seq": {
+                      "description": "Its place in the thread the requester reads: from 1, with no gap.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "seq",
+                    "author",
+                    "body",
+                    "redacted",
+                    "attachments",
+                    "createdAt"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "attachments": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "mime": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "size": {
+                            "description": "Bytes.",
+                            "type": "integer"
+                          },
+                          "state": {
+                            "description": "`pending` until the file's scan clears it; an infected file is never listed.",
+                            "enum": [
+                              "available",
+                              "pending"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "size",
+                          "mime",
+                          "state"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "author": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "description": "An operator's display name in the organisation; null for the requester.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "type": {
+                          "enum": [
+                            "requester",
+                            "agent",
+                            "system"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "name"
+                      ],
+                      "type": "object"
+                    },
+                    "body": {
+                      "description": "Null once redacted.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "createdAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "redacted": {
+                      "type": "boolean"
+                    },
+                    "seq": {
+                      "description": "Its place in the thread the requester reads: from 1, with no gap.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "seq",
+                    "author",
+                    "body",
+                    "redacted",
+                    "attachments",
+                    "createdAt"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "summary": "Reply on the ticket my guest link opens",
+        "tags": [
+          "helpdesk"
+        ],
+        "x-rate-limit-bespoke": {
+          "max": 30,
+          "timeWindow": "1 minute"
+        },
+        "x-rate-limit-tier": "public-unauthenticated",
+        "x-stability": "experimental"
+      }
+    },
+    "/helpdesk/guest/tickets/current/receipts": {
+      "post": {
+        "operationId": "markGuestHelpdeskTicketRead",
+        "parameters": [
+          {
+            "description": "The token from the guest's emailed link (the part after `#`). Unknown, revoked and expired tokens are one 401.",
+            "in": "header",
+            "name": "x-helpdesk-guest",
+            "required": false,
+            "schema": {
+              "maxLength": 256,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "readSeq": {
+                    "description": "The newest `seq` read. A lower one than already recorded changes nothing.",
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "readSeq"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "readSeq": {
+                      "description": "The read place now recorded.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "readSeq"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "summary": "Mark the guest's ticket read up to a message",
+        "tags": [
+          "helpdesk"
+        ],
+        "x-rate-limit-tier": "public-unauthenticated",
+        "x-stability": "experimental"
+      }
+    },
+    "/helpdesk/tickets": {
+      "post": {
+        "description": "Opens a ticket for somebody without an account, in the organisation the request's storefront key names (else the instance's), and emails the address a link to it. Always 202 with the same body: the answer never says whether the address has an account. A retry with the same `clientMessageId` opens and sends nothing.",
+        "operationId": "openGuestHelpdeskTicket",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "body": {
+                    "maxLength": 10000,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "clientMessageId": {
+                    "description": "The caller's UUID for this message. A retry with the same one stores nothing new and is answered with what the first stored (200).",
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "email": {
+                    "format": "email",
+                    "maxLength": 254,
+                    "type": "string"
+                  },
+                  "name": {
+                    "maxLength": 120,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "subject": {
+                    "maxLength": 250,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "email",
+                  "subject",
+                  "body"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "accepted": {
+                      "description": "Always true. The link to the ticket is emailed to the address; the answer is the same whether or not the address has an account.",
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "accepted"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "summary": "Open a helpdesk ticket as a guest",
+        "tags": [
+          "helpdesk"
+        ],
+        "x-rate-limit-bespoke": {
+          "max": 5,
+          "timeWindow": "10 minutes"
+        },
+        "x-rate-limit-tier": "public-unauthenticated",
+        "x-stability": "experimental"
+      }
+    },
     "/inventory/verify/{serial}": {
       "get": {
         "description": "Returns only the fields this instance has chosen to disclose. A serial that does not exist and one that is not disclosed give the same 404 — the endpoint never confirms that a serial exists without describing it.",
@@ -166039,6 +167002,1822 @@
           "profile"
         ],
         "x-rate-limit-tier": "metered"
+      }
+    },
+    "/me/helpdesk/attachments/{id}/link": {
+      "get": {
+        "description": "A signed link, valid for a few minutes, to one file on a public message of one of the caller's tickets. A note's file, another person's and one that does not exist are the same 404.",
+        "operationId": "getMyHelpdeskAttachmentLink",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "expiresAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "expiresInSeconds": {
+                      "type": "integer"
+                    },
+                    "url": {
+                      "description": "A path on this API; open it without a session before it expires.",
+                      "type": "string"
+                    },
+                    "variant": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "url",
+                    "expiresAt",
+                    "expiresInSeconds",
+                    "variant"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get a short-lived link to a file of my ticket",
+        "tags": [
+          "helpdesk"
+        ],
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      }
+    },
+    "/me/helpdesk/tickets": {
+      "get": {
+        "description": "Every ticket the caller opened, in whichever organisation, newest activity first. `status` narrows to what the requester is told: open, awaiting_reply, solved or closed.",
+        "operationId": "listMyHelpdeskTickets",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "open",
+                "awaiting_reply",
+                "solved",
+                "closed"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "1-based page number.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows per page (1–100). Asking for more is refused, not clamped.",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "closedAt": {
+                            "format": "date-time",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "createdAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "lastMessageAt": {
+                            "format": "date-time",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "lastSeq": {
+                            "description": "The `seq` of the newest message the requester can read.",
+                            "type": "integer"
+                          },
+                          "number": {
+                            "description": "The ticket's number in its organisation.",
+                            "type": "integer"
+                          },
+                          "organization": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "name"
+                            ],
+                            "type": "object"
+                          },
+                          "solvedAt": {
+                            "format": "date-time",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "status": {
+                            "description": "What the requester is told: `open` (the team owes the next step), `awaiting_reply` (the team asked you something), `solved`, `closed` (read-only).",
+                            "enum": [
+                              "open",
+                              "awaiting_reply",
+                              "solved",
+                              "closed"
+                            ],
+                            "type": "string"
+                          },
+                          "subject": {
+                            "type": "string"
+                          },
+                          "unread": {
+                            "description": "Messages after the requester's read place.",
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "number",
+                          "subject",
+                          "status",
+                          "organization",
+                          "createdAt",
+                          "lastMessageAt",
+                          "lastSeq",
+                          "unread",
+                          "solvedAt",
+                          "closedAt"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "page": {
+                      "description": "The page actually returned.",
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "description": "The page size actually applied.",
+                      "type": "integer"
+                    },
+                    "total": {
+                      "description": "Total rows matching the query, across all pages — not the length of this page.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "total",
+                    "page",
+                    "pageSize"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List my helpdesk tickets",
+        "tags": [
+          "helpdesk"
+        ],
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      },
+      "post": {
+        "description": "Opens a ticket with its first message, in the organisation the request's storefront key names (else the instance's). With `source: {type: \"order\", id}` it is about one of the caller's orders and goes to the organisation the order was placed with; another person's order is the same 404 as a missing one. A retry with the same `clientMessageId` opens nothing new and answers 200 with the first ticket; the same key used by another account is a 409.",
+        "operationId": "openMyHelpdeskTicket",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "body": {
+                    "maxLength": 10000,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "clientMessageId": {
+                    "description": "The caller's UUID for this message. A retry with the same one stores nothing new and is answered with what the first stored (200).",
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "source": {
+                    "additionalProperties": false,
+                    "description": "What the ticket is about. `order`: the caller's own order; the ticket goes to the organisation the order was placed with.",
+                    "properties": {
+                      "id": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "type": {
+                        "enum": [
+                          "order"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "id"
+                    ],
+                    "type": "object"
+                  },
+                  "subject": {
+                    "maxLength": 250,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "subject",
+                  "body",
+                  "clientMessageId"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "closedAt": {
+                      "format": "date-time",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "createdAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "lastMessageAt": {
+                      "format": "date-time",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "lastSeq": {
+                      "description": "The `seq` of the newest message the requester can read.",
+                      "type": "integer"
+                    },
+                    "number": {
+                      "description": "The ticket's number in its organisation.",
+                      "type": "integer"
+                    },
+                    "organization": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "name"
+                      ],
+                      "type": "object"
+                    },
+                    "solvedAt": {
+                      "format": "date-time",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "status": {
+                      "description": "What the requester is told: `open` (the team owes the next step), `awaiting_reply` (the team asked you something), `solved`, `closed` (read-only).",
+                      "enum": [
+                        "open",
+                        "awaiting_reply",
+                        "solved",
+                        "closed"
+                      ],
+                      "type": "string"
+                    },
+                    "subject": {
+                      "type": "string"
+                    },
+                    "unread": {
+                      "description": "Messages after the requester's read place.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "number",
+                    "subject",
+                    "status",
+                    "organization",
+                    "createdAt",
+                    "lastMessageAt",
+                    "lastSeq",
+                    "unread",
+                    "solvedAt",
+                    "closedAt"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "closedAt": {
+                      "format": "date-time",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "createdAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "lastMessageAt": {
+                      "format": "date-time",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "lastSeq": {
+                      "description": "The `seq` of the newest message the requester can read.",
+                      "type": "integer"
+                    },
+                    "number": {
+                      "description": "The ticket's number in its organisation.",
+                      "type": "integer"
+                    },
+                    "organization": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "name"
+                      ],
+                      "type": "object"
+                    },
+                    "solvedAt": {
+                      "format": "date-time",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "status": {
+                      "description": "What the requester is told: `open` (the team owes the next step), `awaiting_reply` (the team asked you something), `solved`, `closed` (read-only).",
+                      "enum": [
+                        "open",
+                        "awaiting_reply",
+                        "solved",
+                        "closed"
+                      ],
+                      "type": "string"
+                    },
+                    "subject": {
+                      "type": "string"
+                    },
+                    "unread": {
+                      "description": "Messages after the requester's read place.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "number",
+                    "subject",
+                    "status",
+                    "organization",
+                    "createdAt",
+                    "lastMessageAt",
+                    "lastSeq",
+                    "unread",
+                    "solvedAt",
+                    "closedAt"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Open a helpdesk ticket",
+        "tags": [
+          "helpdesk"
+        ],
+        "x-rate-limit-bespoke": {
+          "max": 10,
+          "timeWindow": "10 minutes"
+        },
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
+    "/me/helpdesk/tickets/{id}": {
+      "get": {
+        "operationId": "getMyHelpdeskTicket",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "closedAt": {
+                      "format": "date-time",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "createdAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "lastMessageAt": {
+                      "format": "date-time",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "lastSeq": {
+                      "description": "The `seq` of the newest message the requester can read.",
+                      "type": "integer"
+                    },
+                    "number": {
+                      "description": "The ticket's number in its organisation.",
+                      "type": "integer"
+                    },
+                    "organization": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "name"
+                      ],
+                      "type": "object"
+                    },
+                    "solvedAt": {
+                      "format": "date-time",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "status": {
+                      "description": "What the requester is told: `open` (the team owes the next step), `awaiting_reply` (the team asked you something), `solved`, `closed` (read-only).",
+                      "enum": [
+                        "open",
+                        "awaiting_reply",
+                        "solved",
+                        "closed"
+                      ],
+                      "type": "string"
+                    },
+                    "subject": {
+                      "type": "string"
+                    },
+                    "unread": {
+                      "description": "Messages after the requester's read place.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "number",
+                    "subject",
+                    "status",
+                    "organization",
+                    "createdAt",
+                    "lastMessageAt",
+                    "lastSeq",
+                    "unread",
+                    "solvedAt",
+                    "closedAt"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get one of my helpdesk tickets",
+        "tags": [
+          "helpdesk"
+        ],
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      }
+    },
+    "/me/helpdesk/tickets/{id}/attachments": {
+      "post": {
+        "description": "Accepts one file under the `helpdesk_attachment` policy (private; images and PDF, 10 MB), bound to this ticket. Send it by naming its id in a reply's `attachmentIds`.",
+        "operationId": "uploadMyHelpdeskTicketAttachment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "description": "The file: an image or a PDF.",
+                    "format": "binary",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "mime": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "size": {
+                      "description": "Bytes.",
+                      "type": "integer"
+                    },
+                    "state": {
+                      "description": "`pending` until the file's scan clears it; an infected file is never listed.",
+                      "enum": [
+                        "available",
+                        "pending"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "size",
+                    "mime",
+                    "state"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Upload a file to send on my ticket",
+        "tags": [
+          "helpdesk"
+        ],
+        "x-rate-limit-bespoke": {
+          "max": 20,
+          "timeWindow": "10 minutes"
+        },
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
+    "/me/helpdesk/tickets/{id}/messages": {
+      "get": {
+        "description": "The public messages, in order, by their `seq`: `afterSeq` pages forward (the default, from 0), `beforeSeq` scrolls back. An operator's internal note is never here.",
+        "operationId": "listMyHelpdeskTicketMessages",
+        "parameters": [
+          {
+            "description": "Messages after this `seq`, oldest first. The default, from 0.",
+            "in": "query",
+            "name": "afterSeq",
+            "required": false,
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Messages before this `seq`, for scrolling back. Not with `afterSeq`.",
+            "in": "query",
+            "name": "beforeSeq",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "attachments": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "mime": {
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "size": {
+                                  "description": "Bytes.",
+                                  "type": "integer"
+                                },
+                                "state": {
+                                  "description": "`pending` until the file's scan clears it; an infected file is never listed.",
+                                  "enum": [
+                                    "available",
+                                    "pending"
+                                  ],
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name",
+                                "size",
+                                "mime",
+                                "state"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "author": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "name": {
+                                "description": "An operator's display name in the organisation; null for the requester.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "type": {
+                                "enum": [
+                                  "requester",
+                                  "agent",
+                                  "system"
+                                ],
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "name"
+                            ],
+                            "type": "object"
+                          },
+                          "body": {
+                            "description": "Null once redacted.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "createdAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "redacted": {
+                            "type": "boolean"
+                          },
+                          "seq": {
+                            "description": "Its place in the thread the requester reads: from 1, with no gap.",
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "seq",
+                          "author",
+                          "body",
+                          "redacted",
+                          "attachments",
+                          "createdAt"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "lastSeq": {
+                      "description": "The newest `seq` the requester can read; page on from it with `afterSeq`.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "lastSeq"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Read my ticket's thread",
+        "tags": [
+          "helpdesk"
+        ],
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      },
+      "post": {
+        "description": "Appends the requester's message. A ticket awaiting the requester, on hold or solved becomes open again (from solved, a reopen); a closed ticket is read-only (409) and a new ticket is opened instead. A retry with the same `clientMessageId` answers 200 with the stored message and moves nothing.",
+        "operationId": "replyToMyHelpdeskTicket",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "attachmentIds": {
+                    "description": "Files uploaded to this ticket and not yet sent.",
+                    "items": {
+                      "maxLength": 64,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "maxItems": 5,
+                    "type": "array",
+                    "uniqueItems": true
+                  },
+                  "body": {
+                    "maxLength": 10000,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "clientMessageId": {
+                    "description": "The caller's UUID for this message. A retry with the same one stores nothing new and is answered with what the first stored (200).",
+                    "format": "uuid",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "body",
+                  "clientMessageId"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "attachments": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "mime": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "size": {
+                            "description": "Bytes.",
+                            "type": "integer"
+                          },
+                          "state": {
+                            "description": "`pending` until the file's scan clears it; an infected file is never listed.",
+                            "enum": [
+                              "available",
+                              "pending"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "size",
+                          "mime",
+                          "state"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "author": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "description": "An operator's display name in the organisation; null for the requester.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "type": {
+                          "enum": [
+                            "requester",
+                            "agent",
+                            "system"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "name"
+                      ],
+                      "type": "object"
+                    },
+                    "body": {
+                      "description": "Null once redacted.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "createdAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "redacted": {
+                      "type": "boolean"
+                    },
+                    "seq": {
+                      "description": "Its place in the thread the requester reads: from 1, with no gap.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "seq",
+                    "author",
+                    "body",
+                    "redacted",
+                    "attachments",
+                    "createdAt"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "attachments": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "mime": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "size": {
+                            "description": "Bytes.",
+                            "type": "integer"
+                          },
+                          "state": {
+                            "description": "`pending` until the file's scan clears it; an infected file is never listed.",
+                            "enum": [
+                              "available",
+                              "pending"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "size",
+                          "mime",
+                          "state"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "author": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "description": "An operator's display name in the organisation; null for the requester.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "type": {
+                          "enum": [
+                            "requester",
+                            "agent",
+                            "system"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "name"
+                      ],
+                      "type": "object"
+                    },
+                    "body": {
+                      "description": "Null once redacted.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "createdAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "redacted": {
+                      "type": "boolean"
+                    },
+                    "seq": {
+                      "description": "Its place in the thread the requester reads: from 1, with no gap.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "seq",
+                    "author",
+                    "body",
+                    "redacted",
+                    "attachments",
+                    "createdAt"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Reply on my ticket",
+        "tags": [
+          "helpdesk"
+        ],
+        "x-rate-limit-bespoke": {
+          "max": 30,
+          "timeWindow": "1 minute"
+        },
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
+    "/me/helpdesk/tickets/{id}/receipts": {
+      "post": {
+        "operationId": "markMyHelpdeskTicketRead",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "readSeq": {
+                    "description": "The newest `seq` read. A lower one than already recorded changes nothing.",
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "readSeq"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "readSeq": {
+                      "description": "The read place now recorded.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "readSeq"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Mark my ticket read up to a message",
+        "tags": [
+          "helpdesk"
+        ],
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
+    "/me/helpdesk/tickets/{id}/solve": {
+      "post": {
+        "description": "The requester says their question is answered. A solved ticket stays solved (the same answer); a reply reopens it. A closed ticket is read-only (409).",
+        "operationId": "solveMyHelpdeskTicket",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "closedAt": {
+                      "format": "date-time",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "createdAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "lastMessageAt": {
+                      "format": "date-time",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "lastSeq": {
+                      "description": "The `seq` of the newest message the requester can read.",
+                      "type": "integer"
+                    },
+                    "number": {
+                      "description": "The ticket's number in its organisation.",
+                      "type": "integer"
+                    },
+                    "organization": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "name"
+                      ],
+                      "type": "object"
+                    },
+                    "solvedAt": {
+                      "format": "date-time",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "status": {
+                      "description": "What the requester is told: `open` (the team owes the next step), `awaiting_reply` (the team asked you something), `solved`, `closed` (read-only).",
+                      "enum": [
+                        "open",
+                        "awaiting_reply",
+                        "solved",
+                        "closed"
+                      ],
+                      "type": "string"
+                    },
+                    "subject": {
+                      "type": "string"
+                    },
+                    "unread": {
+                      "description": "Messages after the requester's read place.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "number",
+                    "subject",
+                    "status",
+                    "organization",
+                    "createdAt",
+                    "lastMessageAt",
+                    "lastSeq",
+                    "unread",
+                    "solvedAt",
+                    "closedAt"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Mark my ticket solved",
+        "tags": [
+          "helpdesk"
+        ],
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
       }
     },
     "/me/identities": {
@@ -189092,6 +191871,8 @@
     "glossary.term_invalid",
     "helpdesk.closed_read_only",
     "helpdesk.conversation_not_found",
+    "helpdesk.guest_link_invalid",
+    "helpdesk.guest_tickets_off",
     "helpdesk.message_id_taken",
     "helpdesk.stale_reply",
     "history.batch_not_found",

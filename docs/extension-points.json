@@ -358,6 +358,13 @@
       "since": "1.0.0"
     },
     {
+      "id": "kernel.media.privateFileDoors",
+      "kind": "strategy",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
       "id": "kernel.messages",
       "kind": "slot",
       "owner": "kernel",
@@ -457,6 +464,13 @@
     },
     {
       "id": "kernel.references.forms",
+      "kind": "strategy",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.references.orders",
       "kind": "strategy",
       "owner": "kernel",
       "stability": "experimental",

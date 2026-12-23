@@ -47,6 +47,9 @@ const SERVICE_CLIENTS =
 const DEPARTMENTS =
   "shipped with #181 and no panel calls it yet; the helpdesk (#182) is the first module to route by teams, and what a lead may do there may change what a member row carries";
 
+const HELPDESK_REQUESTER =
+  "new with #182, in an opt-in module, and no storefront calls it yet: what a requester's thread and a guest's link carry follow the first portal built on them";
+
 const BROADCASTS =
   "shipped with M81 and no panel calls it yet; what a broadcast's content may hold, and how its counts outlive the delivery log, may change with the owner's answers to the questions the task put";
 
@@ -187,6 +190,21 @@ export const EXPERIMENTAL_ENDPOINTS: Readonly<Record<string, string>> = {
   "POST /admin/departments/{id}/members": DEPARTMENTS,
   "PATCH /admin/departments/{id}/members/{userId}": DEPARTMENTS,
   "DELETE /admin/departments/{id}/members/{userId}": DEPARTMENTS,
+  "GET /me/helpdesk/tickets": HELPDESK_REQUESTER,
+  "POST /me/helpdesk/tickets": HELPDESK_REQUESTER,
+  "GET /me/helpdesk/tickets/{id}": HELPDESK_REQUESTER,
+  "GET /me/helpdesk/tickets/{id}/messages": HELPDESK_REQUESTER,
+  "POST /me/helpdesk/tickets/{id}/messages": HELPDESK_REQUESTER,
+  "POST /me/helpdesk/tickets/{id}/receipts": HELPDESK_REQUESTER,
+  "POST /me/helpdesk/tickets/{id}/solve": HELPDESK_REQUESTER,
+  "POST /me/helpdesk/tickets/{id}/attachments": HELPDESK_REQUESTER,
+  "GET /me/helpdesk/attachments/{id}/link": HELPDESK_REQUESTER,
+  "POST /helpdesk/tickets": HELPDESK_REQUESTER,
+  "GET /helpdesk/guest/tickets/current": HELPDESK_REQUESTER,
+  "GET /helpdesk/guest/tickets/current/messages": HELPDESK_REQUESTER,
+  "POST /helpdesk/guest/tickets/current/messages": HELPDESK_REQUESTER,
+  "POST /helpdesk/guest/tickets/current/receipts": HELPDESK_REQUESTER,
+  "GET /helpdesk/guest/attachments/{id}/link": HELPDESK_REQUESTER,
   "GET /realtime/sse": REALTIME,
   "GET /realtime/probe": REALTIME,
   "GET /admin/realtime/":

@@ -1004,7 +1004,22 @@
       "POST /me/cases/{id}/submit",
       "GET /admin/exports/jobs/{id}/download",
       "GET /admin/imports/jobs/{id}/failures",
-      "GET /admin/cases/documents"
+      "GET /admin/cases/documents",
+      "GET /me/helpdesk/tickets",
+      "POST /me/helpdesk/tickets",
+      "GET /me/helpdesk/tickets/{id}",
+      "GET /me/helpdesk/tickets/{id}/messages",
+      "POST /me/helpdesk/tickets/{id}/messages",
+      "POST /me/helpdesk/tickets/{id}/receipts",
+      "POST /me/helpdesk/tickets/{id}/solve",
+      "POST /me/helpdesk/tickets/{id}/attachments",
+      "GET /me/helpdesk/attachments/{id}/link",
+      "POST /helpdesk/tickets",
+      "GET /helpdesk/guest/tickets/current",
+      "GET /helpdesk/guest/tickets/current/messages",
+      "POST /helpdesk/guest/tickets/current/messages",
+      "POST /helpdesk/guest/tickets/current/receipts",
+      "GET /helpdesk/guest/attachments/{id}/link"
     ]
   }
 }
