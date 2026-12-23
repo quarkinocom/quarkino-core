@@ -8,18 +8,9 @@ vi.mock("../../../../src/lib/queue/queues.js", () => queues);
 Object.assign(queues, makeQueueMocks());
 
 const { buildApp } = await import("../../../../src/app.js");
-const { prisma, resetDatabase } = await import("../../../helpers/db.js");
-const {
-  DESK,
-  DESK_MODULES,
-  conversation,
-  operator,
-  organization,
-  readStateOf,
-  team,
-  thread,
-  unroutedToLeads,
-} = await import("../../../helpers/helpdesk-desk.js");
+const { resetDatabase } = await import("../../../helpers/db.js");
+const { DESK, DESK_MODULES, conversation, operator, organization, team, thread, unroutedToLeads } =
+  await import("../../../helpers/helpdesk-desk.js");
 
 /**
  * A conversation's thread, for an operator (#182 C5a): every message by `seq`,

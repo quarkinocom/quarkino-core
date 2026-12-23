@@ -181,7 +181,7 @@ export async function listConversations(scope: OperatorScope, query: Conversatio
   const { where, orderBy, page } = conversationListContract.resolve(rest, dateContext);
   const { rows, total } = await readConversationPage(scope, {
     narrowing: [
-      where as Prisma.HelpdeskConversationWhereInput,
+      where,
       viewWhere(scope, view),
       ...filterWhere({
         isOpen,

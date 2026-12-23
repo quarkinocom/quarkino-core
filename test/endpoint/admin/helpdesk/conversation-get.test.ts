@@ -9,17 +9,8 @@ Object.assign(queues, makeQueueMocks());
 
 const { buildApp } = await import("../../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../../helpers/db.js");
-const {
-  DESK,
-  DESK_MODULES,
-  conversation,
-  operator,
-  organization,
-  readStateOf,
-  team,
-  thread,
-  unroutedToLeads,
-} = await import("../../../helpers/helpdesk-desk.js");
+const { DESK, DESK_MODULES, conversation, operator, organization, team, thread, unroutedToLeads } =
+  await import("../../../helpers/helpdesk-desk.js");
 
 /**
  * One conversation (#182 C5a): the conversation, its ticket, its chat session
