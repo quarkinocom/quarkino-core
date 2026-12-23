@@ -446,6 +446,10 @@ describe("what the delete strategy assumes about the schema (#30)", () => {
         // insert, so whichever of the two tables the reset empties first,
         // nothing is left behind.
         "content_type_fields.content_type_fields_search_reindex_del raises=false",
+        // Writes: starts a visitor's retention clock when its last conversation
+        // goes (#183 D1). An UPDATE of `helpdesk_visitors` rows that already
+        // exist, never an insert, and the reset empties that table itself.
+        "helpdesk_conversations.helpdesk_conversations_visitor_since raises=false",
       ].sort(),
     );
   });
