@@ -8983,3 +8983,11 @@ before 1.0.
 | Erasure                                      | behaviour | A requester's conversation is detached (name, phone and locale cleared, the address a tombstone); what they wrote as the requester is blanked. A reply written as an agent keeps its words and stops naming them                                        |
 | `DELETE /admin/departments/{id}`             | behaviour | 409 `department.in_use` also counts a key of two columns, which the helpdesk's conversations hold                                                                                                                                                       |
 | Setting `helpdesk_retention_days`            | additive  | Group `helpdesk`, number, 730, at least 30. A closed conversation is purged that many days after it closed; an open one never is                                                                                                                        |
+
+### Additive: the ticket (#182 C4)
+
+| Surface                                             | Change   | Detail                                                                                                                                                                                        |
+| --------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Table `helpdesk_tickets`                            | additive | The ticket aspect of a conversation, 0..1 per conversation and cascading with it: `number` (per organisation, from 1), `subject`, `status`, `priority`, a source, and its times. No route yet |
+| Table `helpdesk_counters`                           | additive | An organisation's next ticket number, made on its first ticket; a rolled-back opening takes no number. Cascades with the organisation                                                         |
+| Enums `helpdesk_ticket_status`, `helpdesk_priority` | additive | `NEW OPEN PENDING ON_HOLD SOLVED CLOSED`; `LOW NORMAL HIGH URGENT`. What a response will name once the ticket routes come                                                                     |
