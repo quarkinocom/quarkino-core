@@ -38,38 +38,36 @@ flowchart TD
 
 ## The states its records move through
 
-| Record               | States                                                                                                                                                 |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Case                 | Whatever the content type lists: an initial one, those that wait for the customer, those with an officer, terminal ones. Only listed moves are allowed |
-| Case document        | Pending → approved or rejected, and again; a new upload is a new document                                                                              |
-| Transfer job, export | `QUEUED` → `RUNNING` → `READY`, `FAILED` or `CANCELLED`. A ready file is later purged; the row stays                                                   |
-| Transfer job, import | `QUEUED` → `PREVIEWED` → `RUNNING` → `READY` or `FAILED`; back to `PREVIEWED` by a new preview                                                         |
-| Export schedule      | Enabled, disabled (by a person, or because its creator lost a right)                                                                                   |
-| Export schedule run  | `PENDING` → `DELIVERED`, `SKIPPED`, `FAILED`                                                                                                           |
-| Report run, heavy    | `queued` → `running` → `ready` or `failed`; forgotten after six hours                                                                                  |
-| Report schedule      | Enabled, disabled                                                                                                                                      |
-| Report schedule run  | `PENDING` → `SENT`, `PARTIAL`, `FAILED`, `SKIPPED`                                                                                                     |
+| Record               | States                                                                                                                                                              |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Case                 | Whatever the content type lists: an initial one, those that wait for the customer, those with an officer, terminal ones. Only listed moves are allowed              |
+| Case document        | Pending → approved or rejected, and again; a new upload is a new document                                                                                           |
+| Transfer job, export | `QUEUED` → `RUNNING` → `READY`, `FAILED` or `CANCELLED`; `RUNNING` for more than two hours is ended `FAILED`. A ready file is later purged; the row stays           |
+| Transfer job, import | `QUEUED` → `PREVIEWED` → `RUNNING` → `READY` or `FAILED`; a new preview only before the apply (`QUEUED` or `PREVIEWED`); the upload is purged after the file window |
+| Export schedule      | Enabled, disabled (by a person, or because its creator lost a right)                                                                                                |
+| Export schedule run  | `PENDING` → `DELIVERED`, `SKIPPED`, `FAILED`                                                                                                                        |
+| Report run, heavy    | `queued` → `running` → `ready` or `failed`; forgotten after six hours                                                                                               |
+| Report schedule      | Enabled, disabled                                                                                                                                                   |
+| Report schedule run  | `PENDING` → `SENT`, `PARTIAL`, `FAILED`, `SKIPPED`                                                                                                                  |
 
 ## Rules that hold everywhere here
 
 - **A thing one may not run does not exist.** A forbidden exporter, importer or report answers the same 404 as a misspelt one, and is missing from the catalogue and the menu by the same function.
 - **A job belongs to one person.** Nobody else reads its state, cancels it or collects its file; not even an administrator.
-- **Rights are asked when it runs, not only when it is asked for**, for exports, report files and both kinds of schedule. Imports are the exception: their write right is asked at upload only.
+- **Rights are asked when it runs, not only when it is asked for**, for exports, report files, both kinds of schedule and imports (at upload, preview, apply and when the failed rows are read).
 - **A column that names a person needs a second right and a written reason**, recorded on its own in the [audit log](../03-governance/audit-log.md).
 - **Amounts are whole minor units with a currency beside them**; nothing is converted or added across currencies.
 - **Headers are English labels** in every language.
 - **Days** of schedules and reports begin in `reports_timezone`; months follow `instance_calendar`.
 - **Switches.** `cases` (on; needs `forms`) hides everything about cases. `scheduled_exports` (off) stops creating and firing export schedules, not reading or deleting them. Exports, imports and reports have no switch. [Features](../04-instance/features.md).
-- **Metering.** 30 an hour for each operator, counted together over list exports and report exports; 6 uploads and 12 applies a minute for imports.
+- **Metering.** 30 an hour for each operator, counted together over list exports and report exports; 30 an hour, counted apart, for a report taken as `?format=csv`; 6 uploads and 12 applies a minute for imports.
 
 ## What to look at first
 
-The journeys end in "Seen as a product". Four of those findings stop a whole job, and each was read in the code and not tried on a running instance:
+The journeys end in "Seen as a product". The four findings that stopped a whole job when these journeys were written are fixed: a panel export is collected by its job (F-249), a refused import file is a translated `400` (F-250), an import no longer writes a customer's or an entry's status (F-076, F-077), and a scheduled report reaches recipients with the personal-column right (F-256). What is still open and stops a job:
 
-1. A file exported from the panel has no link to collect it ([exporting a list](exporting-a-list.md)).
-2. Any mistake in an import file is an unexplained `500` ([imports](imports.md)).
-3. An import can do what its operator may not do in the panel: publish an entry, disable an account ([imports](imports.md)).
-4. A scheduled report never reaches the people with the widest rights ([report schedules](report-schedules.md)).
+1. An import whose server stopped in the middle of an apply stays `RUNNING` for ever: the stall sweep does not reach it ([imports](imports.md)).
+2. A schedule of a switched-off module cannot be read, paused or deleted, which then blocks deleting its destination ([export schedules](export-schedules.md)).
 
 ## Neighbours
 
@@ -84,13 +82,13 @@ The journeys end in "Seen as a product". Four of those findings stop a whole job
 | File                                             | What it tells                                         | Operations |
 | ------------------------------------------------ | ----------------------------------------------------- | ---------- |
 | [own-cases.md](own-cases.md)                     | A person applies, answers and follows                 | 6          |
-| [case-documents.md](case-documents.md)           | Papers: handed in, opened once, approved or rejected  | 8          |
+| [case-documents.md](case-documents.md)           | Papers: handed in, opened once, approved or rejected  | 9          |
 | [case-desk.md](case-desk.md)                     | Officers find, take, decide and explain               | 4          |
-| [exporting-a-list.md](exporting-a-list.md)       | A list becomes a file; jobs, downloads, the quota     | 7          |
+| [exporting-a-list.md](exporting-a-list.md)       | A list becomes a file; jobs, downloads, the quota     | 8          |
 | [export-presets.md](export-presets.md)           | A personal choice of columns                          | 5          |
 | [export-destinations.md](export-destinations.md) | A bucket outside, and its key                         | 5          |
 | [export-schedules.md](export-schedules.md)       | A file every night                                    | 6          |
-| [imports.md](imports.md)                         | Upload, preview, apply                                | 6          |
+| [imports.md](imports.md)                         | Upload, preview, apply                                | 7          |
 | [reading-reports.md](reading-reports.md)         | Figures, the records behind them, the table as a file | 5          |
 | [report-annotations.md](report-annotations.md)   | Notes on a period                                     | 3          |
 | [report-schedules.md](report-schedules.md)       | Reports by email, and a band to watch                 | 7          |

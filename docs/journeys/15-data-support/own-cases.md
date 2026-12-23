@@ -74,7 +74,7 @@ stateDiagram-v2
 
 **Order and time.**
 
-- The submit is read, decide, write: two submits at the same instant can both pass, leaving two `submitted` rows; the notices are sent once (same dedupe key). Two clicks one after the other are safe.
+- The submit is read, decide, write: two submits at the same instant can both pass, leaving two `submitted` rows and, since each notice is keyed by its own timeline event, two of each notice. Two clicks one after the other are safe.
 - An officer moving the case while the person edits: the edit that had already passed its check still lands, after the status changed. The last `data` written wins; there is no version.
 - A draft never expires and is never reminded of.
 - 100 writes a minute per account.
@@ -86,7 +86,7 @@ stateDiagram-v2
 **Where they are.** Their inbox: "Your application (CASE-7KQ2MXRA) is now 'needs_info'".
 
 1. → `GET /me/cases/` → newest first, paged, `sort` and date ranges as every list. Each row: status, code, dates; not the answers.
-2. They open it: `GET /me/cases/{id}`. The newest timeline row carries the officer's `note` ("Please add your address abroad"), which the email did **not**. Who wrote it is never shown.
+2. They open it: `GET /me/cases/{id}`. The newest timeline row carries the officer's `note` ("Please add your address abroad"), which the email and the inbox message also carry. Who wrote it is never shown.
 3. `editableByCustomer: true` (the status is in `awaitsCustomerStatuses`). The form opens again, with the old answers.
 4. `PATCH /me/cases/{id}`, then `POST /me/cases/{id}/submit` → 200, the first onward status of **where it is**, not of the beginning. `submittedAt` keeps the first date. Timeline: `resubmitted`.
 
@@ -99,10 +99,10 @@ stateDiagram-v2
 | The type has no `awaitsCustomerStatuses`                           | 409 on edit and submit                                            | The question can be read and not answered in the case     | **Dead end**: answer by some other way         |
 | The only thing asked is a document                                 | Upload works in **every** status ([documents](case-documents.md)) | —                                                         | Then submit again, with unchanged answers: 200 |
 | `needs_info` is the last status in the list and has no transitions | 200, status unchanged                                             | "Submitted" and still editable: can be submitted for ever | Configuration mistake; nothing warns           |
-| A second round of questions                                        | —                                                                 | **No message at all**: see the second **Found** below     | The person must look by themselves             |
+| A second round of questions                                        | —                                                                 | A message again, one per move (Seen as a product, 1)      | Answer as the first time                       |
 | Nothing was changed before submitting                              | 200                                                               | —                                                         | Allowed                                        |
 
-**What else changes.** The `resubmitted` row. **No notice**: `case.submitted` and `case.submitted.ops` reuse the key of the first submission, so the second is dropped as a duplicate. The officers learn of the answer only by looking.
+**What else changes.** The `resubmitted` row. `case.submitted` to the owner and `case.submitted.ops` to the organisation's case inbox again: each submission is keyed by its own timeline event, so a resubmission is not dropped as a duplicate.
 
 **Order and time.** An officer may close the case while the person types: the submit then answers 409 "already submitted" though the truth is "decided". Read the case again on any 409.
 
