@@ -1,5 +1,5 @@
 import { findConversationsOfRequester } from "../../../repositories/helpdesk/conversation.repository.js";
-import { defineExportSectionBuilder } from "../../privacy/export-section-builders.js";
+import { defineExportSectionBuilder } from "../../../modules/kernel/public/accounts.js";
 
 const iso = (value: Date | null): string | null => value?.toISOString() ?? null;
 

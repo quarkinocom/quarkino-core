@@ -236,6 +236,29 @@ describe("exportSectionBuilders (#182)", () => {
     expect(bundle.sections.support).toEqual([expect.objectContaining({ requesterName: "Sara" })]);
   });
 
+  it("fails the export loudly when a builder throws, rather than drop its section", async () => {
+    const failing = defineModule({
+      id: "export_failing",
+      label: "Failing",
+      description: "Renders a section, and its store is down.",
+      contributes: {
+        exportSectionBuilders: [
+          {
+            section: "failingProbes",
+            description: "Throws.",
+            build: () => Promise.reject(new Error("the store is down")),
+          },
+        ],
+      },
+    });
+    const person = await prisma.user.create({ data: { email: "failing@example.com" } });
+    await expect(
+      runInComposition(composeUnits(selectModules([failing]).units), () =>
+        buildExportBundle(person.id),
+      ),
+    ).rejects.toThrow(/the store is down/);
+  });
+
   it("refuses a section the kernel renders already, rather than overwrite it", async () => {
     const clashing = defineModule({
       id: "export_clashing",
