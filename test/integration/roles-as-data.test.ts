@@ -31,7 +31,7 @@ describe("roles as data (M33 T33.1a)", () => {
     await syncReference(systemRoles);
   });
 
-  it("seeds exactly five system roles, none deletable by accident", async () => {
+  it("seeds exactly seven system roles, none deletable by accident", async () => {
     const roles = await prisma.role.findMany({ orderBy: { sortOrder: "asc" } });
     expect(roles.map((r) => r.key)).toEqual([
       "developer",
@@ -39,6 +39,10 @@ describe("roles as data (M33 T33.1a)", () => {
       "editor",
       "fulfillment",
       "support",
+      // #182 C1: the helpdesk's two, seeded with the kernel so that a role can
+      // name them before the module is switched on.
+      "support_agent",
+      "support_lead",
     ]);
     expect(roles.every((r) => r.isSystem)).toBe(true);
   });
