@@ -39,6 +39,7 @@ import { bustWorkflowCache } from "../../src/services/order/workflow/workflow.se
 import { ROOT_ORGANIZATION_ID } from "../../src/services/organization/constants.js";
 import { deleteOrganization } from "../../src/services/organization/organization-admin.service.js";
 import { dischargeDueErasures } from "../../src/services/privacy/deferred-erasure.service.js";
+import { buildExportBundle } from "../../src/services/privacy/export-bundle.js";
 import { invalidateReportDataset } from "../../src/services/reports/report-cache.js";
 import { assembleSitemapUrls } from "../../src/services/seo/sitemap/assemble.js";
 import { defineValueFilter } from "../../src/services/value-filters/define.js";
@@ -732,6 +733,17 @@ const OBSERVE: Record<string, Observation> = {
     const { documentId } = await makePendingErasure(new Date(Date.UTC(2037, 0, 1)));
     await inSide(side, () => dischargeDueErasures(new Date(Date.UTC(2037, 0, 2))));
     return SAMPLE_DISCHARGED_DOCUMENTS.includes(documentId);
+  },
+
+  // The sample's section, in a person's copy of their data (#182).
+  exportSectionBuilders: async (side) => {
+    const person = await prisma.user.create({
+      data: { email: `copy-${Math.random().toString(36).slice(2, 8)}@example.com` },
+    });
+    const bundle = await inSide(side, () => buildExportBundle(person.id));
+    return (
+      (bundle.sections.sampleProbes as { subjectId?: string } | undefined)?.subjectId === person.id
+    );
   },
 
   // The sample's shape, a component of the app's spec and a `$ref` its

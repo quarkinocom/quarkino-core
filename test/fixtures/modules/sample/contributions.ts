@@ -59,6 +59,7 @@ import { defineStrategy, defineStrategySlot } from "../../../../src/services/str
 import { defineDecoratable, defineDecorator } from "../../../../src/services/decoration/define.js";
 import { defineOrganizationDeleteStep } from "../../../../src/services/organization/delete-steps.js";
 import { defineErasureDischargeStep } from "../../../../src/services/privacy/discharge-steps.js";
+import { defineExportSectionBuilder } from "../../../../src/services/privacy/export-section-builders.js";
 import { defineSharedSchema } from "../../../../src/models/shared.schemas.js";
 import { defineTranslatable } from "../../../../src/services/i18n/translatable-define.js";
 import { defineCurrencyUse } from "../../../../src/services/currency/uses/define.js";
@@ -803,6 +804,15 @@ export const sampleDischargeStep = defineErasureDischargeStep({
   },
 });
 
+/** A section of a person's copy the sample renders from its own records (#182). */
+export const sampleExportSection = defineExportSectionBuilder({
+  section: "sampleProbes",
+  description: "The probes the sample keeps about the person: always none.",
+  async build(subject) {
+    return { subjectId: subject.id, probes: [] };
+  },
+});
+
 /**
  * A shape the sample's routes would name by `$ref` (M76 T76.2): listed as a
  * component of the spec, and resolved by the validator, where the sample is.
@@ -929,6 +939,7 @@ export const SAMPLE_CONTRIBUTIONS: Contributions = {
   slots: [sampleProbeKinds],
   organizationDeleteSteps: [sampleOrganizationStep],
   erasureDischargeSteps: [sampleDischargeStep],
+  exportSectionBuilders: [sampleExportSection],
   sharedSchemas: [SAMPLE_PROBE_SCHEMA],
   translatables: [sampleTranslatable],
   streamKinds: [sampleProbeStream],
