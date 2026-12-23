@@ -167,7 +167,7 @@ export const LEFT_OUT_TESTS: readonly LeftOutTest[] = [
   {
     file: "test/unit/first-party-recipes.test.ts",
     kind: "pin",
-    holds: "are the four",
+    holds: "are the six",
     why: "the recipes the core ships, by name: a project's recipe is one more",
   },
   {
