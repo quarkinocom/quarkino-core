@@ -382,7 +382,7 @@ export async function failDivisionPackJob(
  * Run a claimed job here and now, ending it as the worker would when it fails:
  * a failure never leaves the pack marked as busy.
  */
-async function runNow(job: { key: string; action: "install" | "uninstall" }) {
+async function runNow(job: { key: string; action: "install" | "uninstall"; adopt?: boolean }) {
   try {
     return await runDivisionPackJob(job);
   } catch (error) {
@@ -399,17 +399,20 @@ async function runNow(job: { key: string; action: "install" | "uninstall" }) {
 export async function installDivisionPackNow(
   key: string,
   actorId: string | null,
+  options: PackApplyOptions = {},
 ): Promise<Extract<PackJobOutcome, { action: "install"; created: number }>> {
   const pack = packOr404(key);
   const installs = await assertInstallable(pack);
   await claimJob(key, "install", actorId, {
     version: pack.version,
     from: installs.get(key)?.version ?? null,
+    ...(options.adopt ? { adopt: true } : {}),
   });
-  const outcome = (await runNow({ key, action: "install" })) as Extract<
-    PackJobOutcome,
-    { action: "install" }
-  >;
+  const outcome = (await runNow({
+    key,
+    action: "install",
+    ...(options.adopt ? { adopt: true } : {}),
+  })) as Extract<PackJobOutcome, { action: "install" }>;
   // Refused for places another source holds: the install's row lists them.
   if ("conflicts" in outcome) {
     throw new ConflictError({
