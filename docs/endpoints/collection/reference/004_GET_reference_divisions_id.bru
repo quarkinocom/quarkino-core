@@ -1,0 +1,20 @@
+meta {
+  name: Get one place with its ancestors (to prefill an address form)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/reference/divisions/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+docs {
+  GET /reference/divisions/{id}
+  Tier: public-unauthenticated · Auth: public
+}

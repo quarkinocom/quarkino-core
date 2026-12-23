@@ -155816,6 +155816,24 @@
                 "properties": {
                   "address": {
                     "additionalProperties": false,
+                    "anyOf": [
+                      {
+                        "required": [
+                          "city"
+                        ]
+                      },
+                      {
+                        "properties": {
+                          "divisionId": {
+                            "maxLength": 64,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "divisionId"
+                        ]
+                      }
+                    ],
                     "properties": {
                       "address1": {
                         "maxLength": 200,
@@ -155889,7 +155907,6 @@
                     },
                     "required": [
                       "address1",
-                      "city",
                       "zip",
                       "countryCode"
                     ],
@@ -163594,6 +163611,24 @@
             "application/json": {
               "schema": {
                 "additionalProperties": false,
+                "anyOf": [
+                  {
+                    "required": [
+                      "city"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "divisionId": {
+                        "maxLength": 64,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "divisionId"
+                    ]
+                  }
+                ],
                 "properties": {
                   "address1": {
                     "maxLength": 200,
@@ -163690,7 +163725,6 @@
                   "firstName",
                   "lastName",
                   "address1",
-                  "city",
                   "countryCode",
                   "zip"
                 ],
@@ -185561,6 +185595,10 @@
                             ],
                             "type": "string"
                           },
+                          "id": {
+                            "description": "The province's place id: the `divisionId` an address stores, and the `parentId` for `/reference/divisions` to ask for its cities.",
+                            "type": "string"
+                          },
                           "name": {
                             "examples": [
                               "Abruzzo"
@@ -185569,6 +185607,7 @@
                           }
                         },
                         "required": [
+                          "id",
                           "code",
                           "name"
                         ],
@@ -185601,6 +185640,550 @@
           }
         },
         "summary": "List a country's subdivisions (ISO 3166-2)",
+        "tags": [
+          "reference"
+        ],
+        "x-rate-limit-tier": "public-unauthenticated"
+      }
+    },
+    "/reference/divisions": {
+      "get": {
+        "description": "Active places only, in the operator's order, named in the request's language. `hasChildren` says whether to ask one level further down.",
+        "operationId": "listPublicDivisions",
+        "parameters": [
+          {
+            "description": "1-based page number.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows per page (1–100). Asking for more is refused, not clamped.",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The place to list the children of: a province's id from `/reference/countries/{code}/provinces`, or any id this API returned.",
+            "in": "query",
+            "name": "parentId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "divisions": {
+                      "items": {
+                        "properties": {
+                          "ancestors": {
+                            "description": "Root first, the country and above included.",
+                            "items": {
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "level": {
+                                  "enum": [
+                                    "CONTINENT",
+                                    "COUNTRY",
+                                    "PROVINCE",
+                                    "CITY",
+                                    "TOWN",
+                                    "NEIGHBOURHOOD"
+                                  ],
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "level",
+                                "name"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "hasChildren": {
+                            "description": "Whether a form can ask one level further down from this place.",
+                            "type": "boolean"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "isoCode": {
+                            "examples": [
+                              "IR-23"
+                            ],
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "level": {
+                            "enum": [
+                              "CONTINENT",
+                              "COUNTRY",
+                              "PROVINCE",
+                              "CITY",
+                              "TOWN",
+                              "NEIGHBOURHOOD"
+                            ],
+                            "type": "string"
+                          },
+                          "name": {
+                            "description": "In the request's language, else the default one.",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "level",
+                          "name",
+                          "isoCode",
+                          "hasChildren",
+                          "ancestors"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "page": {
+                      "description": "The page actually returned.",
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "description": "The page size actually applied.",
+                      "type": "integer"
+                    },
+                    "total": {
+                      "description": "Total rows matching the query, across all pages — not the length of this page.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "divisions",
+                    "total",
+                    "page",
+                    "pageSize"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "summary": "List the places inside a place (a province's cities, a city's districts)",
+        "tags": [
+          "reference"
+        ],
+        "x-rate-limit-tier": "public-unauthenticated"
+      }
+    },
+    "/reference/divisions/search": {
+      "get": {
+        "description": "Active places only, each with its ancestors so two places of one name can be told apart.",
+        "operationId": "searchPublicDivisions",
+        "parameters": [
+          {
+            "description": "1-based page number.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows per page (1–100). Asking for more is refused, not clamped.",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Any part of any of the place's names. Arabic and Persian letter forms, digits, accents, spaces and ZWNJ are folded. A name that starts with it comes first.",
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Search inside this country (ISO 3166-1 alpha-2). This or `within` is required.",
+            "in": "query",
+            "name": "country",
+            "required": false,
+            "schema": {
+              "maxLength": 2,
+              "minLength": 2,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Search inside this place. Inside `country` when both are given.",
+            "in": "query",
+            "name": "within",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "enum": [
+                "CONTINENT",
+                "COUNTRY",
+                "PROVINCE",
+                "CITY",
+                "TOWN",
+                "NEIGHBOURHOOD"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "divisions": {
+                      "items": {
+                        "properties": {
+                          "ancestors": {
+                            "description": "Root first, the country and above included.",
+                            "items": {
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "level": {
+                                  "enum": [
+                                    "CONTINENT",
+                                    "COUNTRY",
+                                    "PROVINCE",
+                                    "CITY",
+                                    "TOWN",
+                                    "NEIGHBOURHOOD"
+                                  ],
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "level",
+                                "name"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "hasChildren": {
+                            "description": "Whether a form can ask one level further down from this place.",
+                            "type": "boolean"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "isoCode": {
+                            "examples": [
+                              "IR-23"
+                            ],
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "level": {
+                            "enum": [
+                              "CONTINENT",
+                              "COUNTRY",
+                              "PROVINCE",
+                              "CITY",
+                              "TOWN",
+                              "NEIGHBOURHOOD"
+                            ],
+                            "type": "string"
+                          },
+                          "name": {
+                            "description": "In the request's language, else the default one.",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "level",
+                          "name",
+                          "isoCode",
+                          "hasChildren",
+                          "ancestors"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "page": {
+                      "description": "The page actually returned.",
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "description": "The page size actually applied.",
+                      "type": "integer"
+                    },
+                    "total": {
+                      "description": "Total rows matching the query, across all pages — not the length of this page.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "divisions",
+                    "total",
+                    "page",
+                    "pageSize"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "summary": "Find a place by the start of its name, inside a country or a place",
+        "tags": [
+          "reference"
+        ],
+        "x-rate-limit-tier": "public-unauthenticated"
+      }
+    },
+    "/reference/divisions/{id}": {
+      "get": {
+        "operationId": "getPublicDivision",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "division": {
+                      "properties": {
+                        "ancestors": {
+                          "description": "Root first, the country and above included.",
+                          "items": {
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "level": {
+                                "enum": [
+                                  "CONTINENT",
+                                  "COUNTRY",
+                                  "PROVINCE",
+                                  "CITY",
+                                  "TOWN",
+                                  "NEIGHBOURHOOD"
+                                ],
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "level",
+                              "name"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "hasChildren": {
+                          "description": "Whether a form can ask one level further down from this place.",
+                          "type": "boolean"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "isoCode": {
+                          "examples": [
+                            "IR-23"
+                          ],
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "level": {
+                          "enum": [
+                            "CONTINENT",
+                            "COUNTRY",
+                            "PROVINCE",
+                            "CITY",
+                            "TOWN",
+                            "NEIGHBOURHOOD"
+                          ],
+                          "type": "string"
+                        },
+                        "name": {
+                          "description": "In the request's language, else the default one.",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "level",
+                        "name",
+                        "isoCode",
+                        "hasChildren",
+                        "ancestors"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "division"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "summary": "Get one place with its ancestors (to prefill an address form)",
         "tags": [
           "reference"
         ],
@@ -189737,15 +190320,21 @@
     "geo.country_code_required",
     "geo.country_unknown",
     "geo.cycle",
+    "geo.division_required",
     "geo.has_children",
     "geo.level_not_deeper",
     "geo.named_by_promotion",
     "geo.named_by_shipping_zone",
     "geo.not_found",
+    "geo.outside_country",
     "geo.parent_not_found",
     "geo.reorder_siblings",
+    "geo.retired",
+    "geo.search_scope_required",
     "geo.sibling_name_taken",
     "geo.too_deep",
+    "geo.too_shallow",
+    "geo.within_outside_country",
     "glossary.import_too_large",
     "glossary.not_found",
     "glossary.target_locale_not_enabled",
@@ -190609,6 +191198,7 @@
     "user.password_required_promote",
     "validation.credential_in_plaintext_settings",
     "validation.failed",
+    "validation.required",
     "wallet.amount_too_large",
     "wallet.balance_drift",
     "wallet.cannot_adjust_own",
