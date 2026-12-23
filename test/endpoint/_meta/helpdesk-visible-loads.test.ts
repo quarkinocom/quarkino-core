@@ -37,6 +37,13 @@ import { REPO_ROOT, withoutComments } from "./org-scope-predicates.js";
  *    for `:id` in the path; `/tickets/:conversationId` and
  *    `/conversations/bulk` name conversations too. Now every handler reaches
  *    the door except the routes listed as naming none ({@link NAMES_NONE}).
+ * 5. **Each write opens its own door.** Rules 3 and 4 ask only that a handler
+ *    reach the door somewhere, and every desk write answers the conversation
+ *    through the read afterwards, so a write that skipped the door and locked
+ *    the id it was handed would still pass them. Every exported write of
+ *    `desk-write.service.ts` that takes a conversation id (`id: string`) calls
+ *    `writable` itself, the door that also applies the cross-organisation
+ *    matrix (§8.3).
  *
  * The graph is `call-graph.ts`'s: a free call resolved through the module's
  * imports, comments stripped, over the helpdesk's own layers. Its bound is
@@ -229,6 +236,28 @@ describe("every /admin/helpdesk handler reaches a conversation through findVisib
       missing,
       "a handler that locks or writes a conversation by id without resolving the id through " +
         "`findVisibleConversation` writes one the caller may not see",
+    ).toEqual([]);
+  });
+
+  it("every desk write that takes a conversation id opens it through `writable` itself", () => {
+    const service = "src/services/helpdesk/core/desk-write.service.ts";
+    const door = `${service}::writable`;
+    const writes = GRAPH.sites.filter(
+      (site) =>
+        site.rel === service &&
+        new RegExp(`export\\s+(?:async\\s+)?function\\s+${site.name}\\s*\\(`).test(
+          MODULES.find((m) => m.rel === service)!.source,
+        ) &&
+        /^[^{]*\bid: string\b/.test(site.source),
+    );
+    expect(writes.length, "the scan found the desk's writes").toBeGreaterThanOrEqual(10);
+    const skipped = writes
+      .filter((site) => !GRAPH.callees.get(site.node)?.has(door))
+      .map((site) => site.node);
+    expect(
+      skipped,
+      "a desk write that takes a conversation id and does not open it through `writable` " +
+        "decides on a conversation the caller may not see, and skips the cross-organisation rule",
     ).toEqual([]);
   });
 
