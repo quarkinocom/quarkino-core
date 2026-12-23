@@ -80,15 +80,15 @@ names. An address can name a city, a zone can list one.
 
 **If, and else.**
 
-| What is different                                            | Answer                                                                    | What next                                                       |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| A job for this pack is already running                       | 409 `division_packs.busy`                                                 | Keep polling                                                    |
-| The pack requires one not installed                          | 409 `division_packs.requires`, naming it                                  | Install that one first                                          |
-| The operator already made a city of the same name there      | Adopted: it gains the pack's key, keeps its own names                     | —                                                               |
-| A place of that name there is another source's (an import's) | `FAILED`; `error` names the place and the key holding it; nothing written | Rename or delete that place, or leave the pack uninstalled      |
-| A province of the pack is not in the tree                    | The pack creates it                                                       | —                                                               |
-| The job fails (the database goes away)                       | `FAILED`, `error` says why                                                | Nothing was written: the pack is one transaction. Install again |
-| Installed already, same version                              | 202; the job writes nothing                                               | —                                                               |
+| What is different                                            | Answer                                                                    | What next                                                                        |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| A job for this pack is already running                       | 409 `division_packs.busy`                                                 | Keep polling                                                                     |
+| The pack requires one not installed                          | 409 `division_packs.requires`, naming it                                  | Install that one first                                                           |
+| The operator already made a city of the same name there      | Adopted: it gains the pack's key, keeps its own names                     | —                                                                                |
+| A place of that name there is another source's (an import's) | `FAILED`; `error` names the place and the key holding it; nothing written | Rename or delete that place, or leave the pack uninstalled ([places](places.md)) |
+| A province of the pack is not in the tree                    | The pack creates it                                                       | —                                                                                |
+| The job fails (the database goes away)                       | `FAILED`, `error` says why                                                | Nothing was written: the pack is one transaction. Install again                  |
+| Installed already, same version                              | 202; the job writes nothing                                               | —                                                                                |
 
 **What else changes.** Audit `division_pack.requested` and `division_pack.finished`, with the counts.
 The search finds the new places by any of their names. **Order and time.** About two seconds for

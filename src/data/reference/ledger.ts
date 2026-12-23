@@ -75,6 +75,23 @@ export async function readLedger(
   return new Map(rows.map((row) => [row.rowKey, row]));
 }
 
+/**
+ * One row's entries under any of `definitions`, by definition. For a writer
+ * that decides a row at a time (the divisions import) rather than a whole
+ * definition at once, so it reads one row and not every row of a definition.
+ */
+export async function readLedgerRow(
+  tx: ReferenceTx,
+  definitions: readonly string[],
+  rowKey: string,
+): Promise<Map<string, LedgerEntry>> {
+  const rows = await tx.referenceDataLedger.findMany({
+    where: { definition: { in: [...definitions] }, rowKey },
+    select: { definition: true, rowKey: true, hash: true },
+  });
+  return new Map(rows.map((row) => [row.definition, { rowKey: row.rowKey, hash: row.hash }]));
+}
+
 export interface LedgerRecord {
   definition: string;
   owner: string;

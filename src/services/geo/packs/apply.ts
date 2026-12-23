@@ -369,9 +369,14 @@ export function packDefinition(
 /**
  * Put `row` under `parent`, with every place below it: the paths and depths of
  * the whole subtree follow, in two statements. Only a newer version of a pack
- * moves a place, and only one nobody touched.
+ * moves a place, and only one nobody touched; the divisions import moves one
+ * the same way, for the same reason.
  */
-async function moveSubtree(tx: ReferenceTx, row: Located, parent: Located): Promise<void> {
+export async function moveSubtree(
+  tx: ReferenceTx,
+  row: Pick<Located, "id" | "path" | "depth">,
+  parent: Pick<Located, "id" | "path" | "depth">,
+): Promise<void> {
   const target = childPathDepth(parent);
   const oldPrefix = descendantPrefix(row);
   const newPrefix = descendantPrefix({ id: row.id, path: target.path });
