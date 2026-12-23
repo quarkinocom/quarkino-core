@@ -4,19 +4,19 @@ Three pieces of back-office work that share little but their place in the menu. 
 
 ## Who takes part
 
-| Who                             | What they do here                                                                                       |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Visitor                         | Follows a case with its code and an email, when the content type allows it                              |
-| Signed-in customer              | Applies, answers, hands in documents, reads the outcome                                                 |
-| Helpdesk operator               | `helpdesk:work` or `helpdesk:oversee`: the queues, a conversation and its thread (opt-in module)        |
-| Case officer                    | `cases.list`, `cases.view`, `cases.process`, `cases.edit`: the queue, the decision, the documents       |
-| Operator who takes data out     | The export permission **and** the list scope of the list, and a second one for columns that name people |
-| Operator who brings data in     | The write permission of the importer                                                                    |
-| Operator with `settings:manage` | Export destinations                                                                                     |
-| Report reader                   | The permission of each report; another to open the records behind a figure                              |
-| Report recipient                | Somebody who may run the report; gets their own file by email                                           |
-| Supervisor                      | `supervision.list`: another operator's cases and export quota                                           |
-| The worker                      | Builds export files and heavy reports; every five minutes fires schedules; hourly removes old files     |
+| Who                             | What they do here                                                                                         |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Visitor                         | Follows a case with its code and an email, when the content type allows it                                |
+| Signed-in customer              | Applies, answers, hands in documents, reads the outcome                                                   |
+| Helpdesk operator               | `helpdesk:work`, `assign`, `moderate` or `oversee`: the queues, the thread and the writes (opt-in module) |
+| Case officer                    | `cases.list`, `cases.view`, `cases.process`, `cases.edit`: the queue, the decision, the documents         |
+| Operator who takes data out     | The export permission **and** the list scope of the list, and a second one for columns that name people   |
+| Operator who brings data in     | The write permission of the importer                                                                      |
+| Operator with `settings:manage` | Export destinations                                                                                       |
+| Report reader                   | The permission of each report; another to open the records behind a figure                                |
+| Report recipient                | Somebody who may run the report; gets their own file by email                                             |
+| Supervisor                      | `supervision.list`: another operator's cases and export quota                                             |
+| The worker                      | Builds export files and heavy reports; every five minutes fires schedules; hourly removes old files       |
 
 ## The map
 
@@ -82,17 +82,18 @@ The journeys end in "Seen as a product". Four of those findings stop a whole job
 
 ## Files
 
-| File                                             | What it tells                                         | Operations |
-| ------------------------------------------------ | ----------------------------------------------------- | ---------- |
-| [own-cases.md](own-cases.md)                     | A person applies, answers and follows                 | 6          |
-| [case-documents.md](case-documents.md)           | Papers: handed in, opened once, approved or rejected  | 8          |
-| [case-desk.md](case-desk.md)                     | Officers find, take, decide and explain               | 4          |
-| [helpdesk-desk.md](helpdesk-desk.md)             | The helpdesk: queues, a conversation, its thread      | 6          |
-| [exporting-a-list.md](exporting-a-list.md)       | A list becomes a file; jobs, downloads, the quota     | 7          |
-| [export-presets.md](export-presets.md)           | A personal choice of columns                          | 5          |
-| [export-destinations.md](export-destinations.md) | A bucket outside, and its key                         | 5          |
-| [export-schedules.md](export-schedules.md)       | A file every night                                    | 6          |
-| [imports.md](imports.md)                         | Upload, preview, apply                                | 6          |
-| [reading-reports.md](reading-reports.md)         | Figures, the records behind them, the table as a file | 5          |
-| [report-annotations.md](report-annotations.md)   | Notes on a period                                     | 3          |
-| [report-schedules.md](report-schedules.md)       | Reports by email, and a band to watch                 | 7          |
+| File                                               | What it tells                                         | Operations |
+| -------------------------------------------------- | ----------------------------------------------------- | ---------- |
+| [own-cases.md](own-cases.md)                       | A person applies, answers and follows                 | 6          |
+| [case-documents.md](case-documents.md)             | Papers: handed in, opened once, approved or rejected  | 8          |
+| [case-desk.md](case-desk.md)                       | Officers find, take, decide and explain               | 4          |
+| [helpdesk-desk.md](helpdesk-desk.md)               | The helpdesk: queues, a conversation, its thread      | 6          |
+| [helpdesk-desk-writes.md](helpdesk-desk-writes.md) | The helpdesk: answer, take, hand on, keep in order    | 13         |
+| [exporting-a-list.md](exporting-a-list.md)         | A list becomes a file; jobs, downloads, the quota     | 7          |
+| [export-presets.md](export-presets.md)             | A personal choice of columns                          | 5          |
+| [export-destinations.md](export-destinations.md)   | A bucket outside, and its key                         | 5          |
+| [export-schedules.md](export-schedules.md)         | A file every night                                    | 6          |
+| [imports.md](imports.md)                           | Upload, preview, apply                                | 6          |
+| [reading-reports.md](reading-reports.md)           | Figures, the records behind them, the table as a file | 5          |
+| [report-annotations.md](report-annotations.md)     | Notes on a period                                     | 3          |
+| [report-schedules.md](report-schedules.md)         | Reports by email, and a band to watch                 | 7          |

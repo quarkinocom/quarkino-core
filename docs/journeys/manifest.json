@@ -1010,7 +1010,20 @@
       "GET /admin/helpdesk/conversations/{id}",
       "GET /admin/helpdesk/conversations/{id}/messages",
       "POST /admin/helpdesk/conversations/{id}/receipts",
-      "POST /admin/helpdesk/conversations/{id}/presence"
+      "POST /admin/helpdesk/conversations/{id}/presence",
+      "POST /admin/helpdesk/conversations/{id}/claim",
+      "POST /admin/helpdesk/conversations/{id}/release",
+      "POST /admin/helpdesk/conversations/{id}/messages",
+      "PATCH /admin/helpdesk/conversations/{id}/messages/{mid}",
+      "POST /admin/helpdesk/conversations/{id}/assign",
+      "PATCH /admin/helpdesk/conversations/{id}",
+      "POST /admin/helpdesk/conversations/{id}/participants",
+      "DELETE /admin/helpdesk/conversations/{id}/participants",
+      "POST /admin/helpdesk/conversations/{id}/spam",
+      "PATCH /admin/helpdesk/tickets/{conversationId}",
+      "POST /admin/helpdesk/conversations/{id}/messages/{mid}/redact",
+      "POST /admin/helpdesk/conversations/bulk",
+      "POST /admin/helpdesk/tickets"
     ]
   }
 }

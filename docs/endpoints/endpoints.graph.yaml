@@ -5188,6 +5188,36 @@ endpoints:
       - GET /admin/helpdesk/conversations
     settings:
       - helpdesk_unrouted_visible_to
+  - id: PATCH /admin/helpdesk/conversations/{id}
+    method: PATCH
+    path: /admin/helpdesk/conversations/{id}
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/conversations/{id}
+    settings: []
+  - id: POST /admin/helpdesk/conversations/{id}/assign
+    method: POST
+    path: /admin/helpdesk/conversations/{id}/assign
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/conversations/{id}
+    settings: []
+  - id: POST /admin/helpdesk/conversations/{id}/claim
+    method: POST
+    path: /admin/helpdesk/conversations/{id}/claim
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/conversations/{id}
+    settings: []
   - id: GET /admin/helpdesk/conversations/{id}/messages
     method: GET
     path: /admin/helpdesk/conversations/{id}/messages
@@ -5197,6 +5227,56 @@ endpoints:
     featureFlag: —
     dependsOn:
       - GET /admin/helpdesk/conversations/{id}
+    settings: []
+  - id: POST /admin/helpdesk/conversations/{id}/messages
+    method: POST
+    path: /admin/helpdesk/conversations/{id}/messages
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/conversations/{id}/messages
+    settings: []
+  - id: PATCH /admin/helpdesk/conversations/{id}/messages/{mid}
+    method: PATCH
+    path: /admin/helpdesk/conversations/{id}/messages/{mid}
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/conversations/{id}/messages
+    settings: []
+  - id: POST /admin/helpdesk/conversations/{id}/messages/{mid}/redact
+    method: POST
+    path: /admin/helpdesk/conversations/{id}/messages/{mid}/redact
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/conversations/{id}/messages
+    settings: []
+  - id: POST /admin/helpdesk/conversations/{id}/participants
+    method: POST
+    path: /admin/helpdesk/conversations/{id}/participants
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/conversations/{id}
+    settings: []
+  - id: DELETE /admin/helpdesk/conversations/{id}/participants
+    method: DELETE
+    path: /admin/helpdesk/conversations/{id}/participants
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/helpdesk/conversations/{id}/participants
     settings: []
   - id: POST /admin/helpdesk/conversations/{id}/presence
     method: POST
@@ -5218,6 +5298,36 @@ endpoints:
     dependsOn:
       - GET /admin/helpdesk/conversations/{id}/messages
     settings: []
+  - id: POST /admin/helpdesk/conversations/{id}/release
+    method: POST
+    path: /admin/helpdesk/conversations/{id}/release
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/conversations/{id}
+    settings: []
+  - id: POST /admin/helpdesk/conversations/{id}/spam
+    method: POST
+    path: /admin/helpdesk/conversations/{id}/spam
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/conversations/{id}
+    settings: []
+  - id: POST /admin/helpdesk/conversations/bulk
+    method: POST
+    path: /admin/helpdesk/conversations/bulk
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/conversations
+    settings: []
   - id: GET /admin/helpdesk/conversations/counts
     method: GET
     path: /admin/helpdesk/conversations/counts
@@ -5229,6 +5339,26 @@ endpoints:
       - GET /admin/helpdesk/conversations
     settings:
       - helpdesk_unrouted_visible_to
+  - id: POST /admin/helpdesk/tickets
+    method: POST
+    path: /admin/helpdesk/tickets
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/conversations/{id}
+    settings: []
+  - id: PATCH /admin/helpdesk/tickets/{conversationId}
+    method: PATCH
+    path: /admin/helpdesk/tickets/{conversationId}
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/conversations/{id}
+    settings: []
   - id: GET /admin/history/{targetType}/{targetId}
     method: GET
     path: /admin/history/{targetType}/{targetId}

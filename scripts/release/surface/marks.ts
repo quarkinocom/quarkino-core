@@ -50,6 +50,9 @@ const DEPARTMENTS =
 const HELPDESK_DESK =
   "shipped with #182 C5a and no panel calls it yet; the desk's views, counts and the requester panel will grow with the writes (C5b), mentions and SLA, and the live desk kind may change what presence answers";
 
+const HELPDESK_WRITES =
+  "shipped with #182 C5b and no panel calls it yet; attachments, custom fields, mentions and the realtime edit event are still to come, and the SLA and routing lanes may add to what a move or a status change answers";
+
 const BROADCASTS =
   "shipped with M81 and no panel calls it yet; what a broadcast's content may hold, and how its counts outlive the delivery log, may change with the owner's answers to the questions the task put";
 
@@ -196,6 +199,19 @@ export const EXPERIMENTAL_ENDPOINTS: Readonly<Record<string, string>> = {
   "GET /admin/helpdesk/conversations/{id}/messages": HELPDESK_DESK,
   "POST /admin/helpdesk/conversations/{id}/receipts": HELPDESK_DESK,
   "POST /admin/helpdesk/conversations/{id}/presence": HELPDESK_DESK,
+  "POST /admin/helpdesk/conversations/{id}/messages": HELPDESK_WRITES,
+  "PATCH /admin/helpdesk/conversations/{id}/messages/{mid}": HELPDESK_WRITES,
+  "POST /admin/helpdesk/conversations/{id}/messages/{mid}/redact": HELPDESK_WRITES,
+  "POST /admin/helpdesk/conversations/{id}/claim": HELPDESK_WRITES,
+  "POST /admin/helpdesk/conversations/{id}/release": HELPDESK_WRITES,
+  "POST /admin/helpdesk/conversations/{id}/assign": HELPDESK_WRITES,
+  "PATCH /admin/helpdesk/conversations/{id}": HELPDESK_WRITES,
+  "POST /admin/helpdesk/conversations/{id}/participants": HELPDESK_WRITES,
+  "DELETE /admin/helpdesk/conversations/{id}/participants": HELPDESK_WRITES,
+  "POST /admin/helpdesk/conversations/{id}/spam": HELPDESK_WRITES,
+  "POST /admin/helpdesk/conversations/bulk": HELPDESK_WRITES,
+  "POST /admin/helpdesk/tickets": HELPDESK_WRITES,
+  "PATCH /admin/helpdesk/tickets/{conversationId}": HELPDESK_WRITES,
   "GET /realtime/sse": REALTIME,
   "GET /realtime/probe": REALTIME,
   "GET /admin/realtime/":

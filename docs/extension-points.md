@@ -1518,6 +1518,19 @@ No entries yet.
 | `department.member_remove`                    | kernel |
 | `account.admin_reach_granted`                 | kernel |
 | `account.admin_reach_revoked`                 | kernel |
+| `helpdesk.message.posted`                     | kernel |
+| `helpdesk.message.edited`                     | kernel |
+| `helpdesk.message.redacted`                   | kernel |
+| `helpdesk.conversation.claimed`               | kernel |
+| `helpdesk.conversation.released`              | kernel |
+| `helpdesk.conversation.assigned`              | kernel |
+| `helpdesk.conversation.updated`               | kernel |
+| `helpdesk.conversation.followed`              | kernel |
+| `helpdesk.conversation.unfollowed`            | kernel |
+| `helpdesk.conversation.spam_marked`           | kernel |
+| `helpdesk.conversation.intervened`            | kernel |
+| `helpdesk.ticket.created`                     | kernel |
+| `helpdesk.ticket.updated`                     | kernel |
 
 ## `clientScopes`
 

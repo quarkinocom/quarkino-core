@@ -4246,4 +4246,44 @@ export const BUNDLES: BundleDef[] = [
       "A meta-test fails on a handler that reaches a conversation other than through `findVisibleConversation`.",
     ],
   },
+  {
+    // T30.243 is C6's, T30.244 C8's. Over the cap of 10 the writes would be
+    // eleven: follow, unfollow and bulk stay with T30.241's area claim, the
+    // caller's own relation to the queue beside receipts and presence.
+    id: "T30.242",
+    title: "The helpdesk desk's writes: replies and notes, ownership, a ticket's fields",
+    lane: "L6",
+    phase: 3,
+    effort: "M",
+    areas: [],
+    ids: [
+      "POST /admin/helpdesk/conversations/{id}/messages",
+      "PATCH /admin/helpdesk/conversations/{id}/messages/{mid}",
+      "POST /admin/helpdesk/conversations/{id}/messages/{mid}/redact",
+      "POST /admin/helpdesk/conversations/{id}/claim",
+      "POST /admin/helpdesk/conversations/{id}/release",
+      "POST /admin/helpdesk/conversations/{id}/assign",
+      "PATCH /admin/helpdesk/conversations/{id}",
+      "POST /admin/helpdesk/conversations/{id}/spam",
+      "POST /admin/helpdesk/tickets",
+      "PATCH /admin/helpdesk/tickets/{conversationId}",
+    ],
+    routes: [
+      "src/routes/helpdesk/admin-conversations.routes.ts",
+      "src/routes/helpdesk/admin-tickets.routes.ts",
+    ],
+    focus:
+      "What an operator writes at the helpdesk (#182 C5b, ADR D-011 §9.1). The scenario class is " +
+      "TWO WRITERS ON ONE ROW: two operators claiming at once, a reply behind a requester's newer " +
+      "message, an edit against a version somebody else moved, and a status the ticket's machine " +
+      "refuses must each leave one consistent row and one record of what happened.",
+    extraAcs: [
+      "Two claims at once answer one 200 and one 409 `helpdesk.already_claimed`, with one owner and one event, proved by a rendezvous.",
+      "A note is never in the requester's copy of the thread, and a public reply never carries an operator's email.",
+      "A note is its author's to change for ten minutes and nobody else's; a public reply never is.",
+      "A redaction is audited with its reason and cannot be undone.",
+      "An assignment names only a person who may work the conversation on the team it ends up with.",
+      "A ticket's status moves only as C4's machine allows; `If-Match` refuses a stale write with 409.",
+    ],
+  },
 ];

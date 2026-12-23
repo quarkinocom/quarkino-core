@@ -1,0 +1,191 @@
+# The helpdesk desk: what an operator writes
+
+What an operator does at the desk once they have read a conversation (#182 C5b, D-011 §9.1):
+answer it or write a note, take it, hand it on, tag it, follow it, mark it spam, set its ticket's
+status and priority, open a ticket for somebody who called, and do some of it to many at once.
+Reading is told in [helpdesk-desk.md](helpdesk-desk.md).
+
+## Who, and what must be true first
+
+| Who                                    | What they may write                                                                          |
+| -------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Agent (`helpdesk:work`)                | Replies and notes, claim and release, tags, follow, ticket fields, a ticket for somebody     |
+| Agent, on the live chat they serve     | Hand it over to a colleague (`assign`), without `helpdesk:assign`                            |
+| Lead or dispatcher (`helpdesk:assign`) | Assign and transfer anything they can see; take a conversation from its owner                |
+| Moderator (`helpdesk:moderate`)        | Redact a message's text; mark spam                                                           |
+| Overseer (`helpdesk:oversee`) alone    | Nothing: 403 on every write                                                                  |
+| `oversee@all_orgs`, another org's      | A reply or a note (audited as an intervention), a redaction, a spam mark; nothing else (403) |
+
+- Every write first resolves the conversation through the same predicate as the reads: one the
+  operator may not see is 404 `helpdesk.conversation_not_found`, never 403.
+- Every write is audited, in the conversation's organisation's log, with no message text.
+
+## The map
+
+```mermaid
+flowchart TD
+  U["Unassigned"] -->|"claim"| O["Owned"]
+  O -->|"release"| U
+  O -->|"assign, with a note to another team"| O2["Owned by somebody else, or another team's queue"]
+  O --> R["Reply or note"]
+  R -->|"agent_replied"| S["Ticket: OPEN, PENDING, SOLVED"]
+  S -->|"SOLVED"| Z["Closed: read only"]
+  Z -->|"a reply with setStatus: OPEN"| R
+```
+
+## Journeys
+
+### J1. Take a conversation, and give it back
+
+**Where they are.** A queue, on an unassigned row.
+
+1. Take it → `POST /admin/helpdesk/conversations/{id}/claim` → the conversation, now theirs.
+2. Later, give it back → `POST …/release` → unowned, in its team's queue.
+
+**Result.** One owner; an internal assignment event on the thread; a NEW ticket becomes OPEN.
+
+**If, and else.**
+
+| What is different                    | Answer                             | What the person sees | Next              |
+| ------------------------------------ | ---------------------------------- | -------------------- | ----------------- |
+| A colleague claimed it a moment ago  | 409 `helpdesk.already_claimed`     | "Somebody took it"   | Refresh the queue |
+| They claim one they already own      | 200, nothing written               | Nothing changes      | —                 |
+| The conversation is closed           | 409 `helpdesk.closed_read_only`    | "Closed"             | —                 |
+| They release one that is not theirs  | 409 `helpdesk.not_assigned_to_you` | "Not yours"          | Ask a lead        |
+| A lead (`assign`) releases another's | 200; the event says `unassign`     | Back in the queue    | —                 |
+
+**What else changes.** `helpdesk.conversation.claimed` or `.released` in the audit log.
+
+**Order and time.** Two claims at once: one wins, the other is 409. Nothing is held for later.
+
+**Can it be taken back.** Release undoes a claim; a lead may unassign.
+
+### J2. Answer, or write a note
+
+**Where they are.** A conversation, its thread shown up to `seq` n.
+
+1. Write → `POST …/messages { body, visibility: PUBLIC | INTERNAL, clientMessageId, basedOnSeq: n }`
+   → 201 `{ message, ticket }`. A retry with the same `clientMessageId` answers 200 with the same.
+2. Optionally with `setStatus` (`OPEN`, `PENDING`, `ON_HOLD`, `SOLVED`): the ticket moves with it.
+3. Within ten minutes, the note's author may correct it → `PATCH …/messages/{mid} { body }`.
+
+**Result.** The message at the next `seq`. A public reply is the requester's to read, with the
+operator named by first and last name only; a note never reaches the requester.
+
+**If, and else.**
+
+| What is different                         | Answer                                  | What the person sees         | Next                |
+| ----------------------------------------- | --------------------------------------- | ---------------------------- | ------------------- |
+| The requester wrote after `basedOnSeq`    | 409 `helpdesk.stale_reply`, `latestSeq` | "New messages"               | Read; "send anyway" |
+| The ticket is SOLVED, no `setStatus`      | 409 `helpdesk.closed_read_only`         | "Solved: reopen to reply"    | `setStatus: OPEN`   |
+| `setStatus` on a CLOSED ticket            | 409 `helpdesk.invalid_transition`       | "Closed tickets stay closed" | A new ticket        |
+| Editing a note after ten minutes          | 409 `helpdesk.note_not_editable`        | "Too late to edit"           | Write another note  |
+| Editing a public reply, or another's note | 409; 403 `helpdesk.not_message_author`  | No edit button               | —                   |
+
+**What else changes.** The first public reply sets the ticket's `firstResponseAt`. The message is
+published to the desk after commit. `helpdesk.message.posted` in the audit log.
+
+**Order and time.** A solving reply is on the thread before the SOLVED event; a reopening reply
+after the OPEN one.
+
+**Can it be taken back.** A note, for ten minutes. A public reply, never: a moderator may redact it.
+
+### J3. Hand it on
+
+**Where they are.** A conversation they may assign, or the live chat they serve.
+
+1. To a person → `POST …/assign { assigneeId }`; to a team → `{ departmentId, note }`; or both.
+
+**Result.** The new owner or the new team's queue. A team change keeps the owner only if they are
+on the new team. The note is on the thread for the next team, not in the audit log.
+
+**If, and else.**
+
+| What is different                              | Answer                                | What the person sees | Next         |
+| ---------------------------------------------- | ------------------------------------- | -------------------- | ------------ |
+| The person is not on that team, or cannot work | 422 `helpdesk.assignee_not_eligible`  | "Cannot take it"     | Pick another |
+| The team is inactive or another organisation's | 422 `helpdesk.department_inactive`    | "No such team"       | —            |
+| A team change without a note                   | 422 `helpdesk.transfer_note_required` | "Say why"            | Add a note   |
+| `work` alone, not their own live chat          | 403 `helpdesk.transfer_not_allowed`   | No assign            | Ask a lead   |
+
+**What else changes.** `helpdesk.conversation.assigned` in the audit log. Routing (C8) moves
+conversations through the same service, as `system`.
+
+**Can it be taken back.** Assign it back.
+
+### J4. Keep it in order: tags, follow, spam, the ticket's fields
+
+1. Tags → `PATCH /admin/helpdesk/conversations/{id} { tags }` with `If-Match: "<version>"`.
+2. Follow → `POST …/participants`; unfollow → `DELETE …/participants`.
+3. Spam → `POST …/spam { isSpam }` (`moderate`).
+4. Ticket → `PATCH /admin/helpdesk/tickets/{conversationId} { status, priority, subject }` with
+   `If-Match: "<updatedAt>"`.
+
+**Result.** Each read back on the conversation. SOLVED closes the conversation; reopening opens it.
+
+**If, and else.**
+
+| What is different                  | Answer                            | What the person sees | Next             |
+| ---------------------------------- | --------------------------------- | -------------------- | ---------------- |
+| Somebody changed it since the read | 409 `helpdesk.conflict`           | "Changed meanwhile"  | Reload, re-apply |
+| A status the machine refuses       | 409 `helpdesk.invalid_transition` | The option disabled  | —                |
+| No ticket on the conversation      | 404 `helpdesk.ticket_not_found`   | No ticket panel      | —                |
+
+**What else changes.** One audit entry per change; tags before and after, the subject never.
+Following never widens what the operator may see.
+
+**Can it be taken back.** Each by its opposite write, except CLOSED.
+
+### J5. Redact what should not be there
+
+1. `POST …/messages/{mid}/redact { reason }` (`moderate`) → the message with no body.
+
+**Result.** The text is gone for good; the row, its place in the thread and who redacted it stay.
+The audit entry has the reason, not the text. Redacting again is 409.
+
+**Can it be taken back.** No: confirm before sending.
+
+### J6. Many at once, and a ticket for somebody
+
+1. Many → `POST /admin/helpdesk/conversations/bulk { action, ids, params }` → one result per id.
+2. A caller on the phone → `POST /admin/helpdesk/tickets { requester: { userId } | { email, name },
+subject, body, clientMessageId }` → 201 `{ conversationId, ticket }`, OPEN.
+
+**Result.** Bulk: each id done or refused on its own, in the order sent; one out of scope fails as
+a missing one. A new ticket: the operator is its creator, not its owner.
+
+**If, and else.**
+
+| What is different                             | Answer                             | What the person sees | Next            |
+| --------------------------------------------- | ---------------------------------- | -------------------- | --------------- |
+| Bulk: the action's verb missing               | 403                                | No bulk action       | —               |
+| Bulk: the params the action needs are missing | 422 `helpdesk.bulk_params_invalid` | A client bug         | —               |
+| Ticket: an unknown account                    | 422 `helpdesk.requester_not_found` | "No such account"    | Use the address |
+| Ticket: the same `clientMessageId` again      | 200, the first ticket              | The same ticket      | —               |
+
+**What else changes.** A guest address is stored as given and never matched to an account.
+
+## Seen as a product
+
+1. No attachments, mentions, custom fields or categories yet.
+2. A note's edit is not pushed live to colleagues until the live desk (C9).
+3. Spam does not block the sender: there is no block list yet.
+4. Bulk has no undo; its results say what was done.
+
+## Operations told here
+
+| Operation                                                       | Journey | Scenario document                                                                                                |
+| --------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/helpdesk/conversations/{id}/claim`                 | J1      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_conversations_id_claim.md)               |
+| `POST /admin/helpdesk/conversations/{id}/release`               | J1      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_conversations_id_release.md)             |
+| `POST /admin/helpdesk/conversations/{id}/messages`              | J2      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_conversations_id_messages.md)            |
+| `PATCH /admin/helpdesk/conversations/{id}/messages/{mid}`       | J2      | [scenario](../../endpoints/scenarios/admin-helpdesk/PATCH_admin_helpdesk_conversations_id_messages_mid.md)       |
+| `POST /admin/helpdesk/conversations/{id}/assign`                | J3      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_conversations_id_assign.md)              |
+| `PATCH /admin/helpdesk/conversations/{id}`                      | J4      | [scenario](../../endpoints/scenarios/admin-helpdesk/PATCH_admin_helpdesk_conversations_id.md)                    |
+| `POST /admin/helpdesk/conversations/{id}/participants`          | J4      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_conversations_id_participants.md)        |
+| `DELETE /admin/helpdesk/conversations/{id}/participants`        | J4      | [scenario](../../endpoints/scenarios/admin-helpdesk/DELETE_admin_helpdesk_conversations_id_participants.md)      |
+| `POST /admin/helpdesk/conversations/{id}/spam`                  | J4      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_conversations_id_spam.md)                |
+| `PATCH /admin/helpdesk/tickets/{conversationId}`                | J4      | [scenario](../../endpoints/scenarios/admin-helpdesk/PATCH_admin_helpdesk_tickets_conversationId.md)              |
+| `POST /admin/helpdesk/conversations/{id}/messages/{mid}/redact` | J5      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_conversations_id_messages_mid_redact.md) |
+| `POST /admin/helpdesk/conversations/bulk`                       | J6      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_conversations_bulk.md)                   |
+| `POST /admin/helpdesk/tickets`                                  | J6      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_tickets.md)                              |
