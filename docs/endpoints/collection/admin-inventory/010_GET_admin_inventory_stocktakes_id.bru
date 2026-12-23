@@ -1,11 +1,11 @@
 meta {
-  name: A stocktake's lines
+  name: One stocktake
   type: http
   seq: 10
 }
 
 get {
-  url: {{baseUrl}}/admin/inventory/stocktakes/:id/lines
+  url: {{baseUrl}}/admin/inventory/stocktakes/:id
   body: none
   auth: none
 }
@@ -19,6 +19,6 @@ headers {
 }
 
 docs {
-  GET /admin/inventory/stocktakes/{id}/lines
+  GET /admin/inventory/stocktakes/{id}
   Tier: authenticated-read · Auth: admin
 }

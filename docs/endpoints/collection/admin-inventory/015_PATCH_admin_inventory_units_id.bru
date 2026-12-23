@@ -1,11 +1,11 @@
 meta {
-  name: Set a unit's low-stock and stop-sell thresholds
+  name: Edit a product unit
   type: http
   seq: 15
 }
 
 patch {
-  url: {{baseUrl}}/admin/inventory/units/:id/thresholds
+  url: {{baseUrl}}/admin/inventory/units/:id
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  PATCH /admin/inventory/units/{id}/thresholds
+  PATCH /admin/inventory/units/{id}
   Tier: authenticated-write · Auth: admin
 }

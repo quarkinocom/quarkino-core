@@ -5372,6 +5372,15 @@ endpoints:
     featureFlag: —
     dependsOn: []
     settings: []
+  - id: GET /admin/inventory/locations
+    method: GET
+    path: /admin/inventory/locations
+    tier: 4
+    area: admin-inventory
+    auth: admin
+    featureFlag: —
+    dependsOn: []
+    settings: []
   - id: GET /admin/inventory/products/{entryId}/option-images
     method: GET
     path: /admin/inventory/products/{entryId}/option-images

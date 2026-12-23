@@ -58745,6 +58745,107 @@
         "x-rate-limit-tier": "authenticated-read"
       }
     },
+    "/admin/inventory/locations": {
+      "get": {
+        "description": "The locations of the operator's organisations, the default first: what `POST /admin/inventory/transfers` takes as `fromLocationId` and `toLocationId`. A location of another organisation is not listed, as a transfer refuses it.",
+        "operationId": "listStockLocations",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "locations": {
+                      "items": {
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "isDefault": {
+                            "description": "The location a movement lands in when nothing names one.",
+                            "type": "boolean"
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "organizationId": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "organizationId",
+                          "key",
+                          "name",
+                          "isDefault"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "locations"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List the stock locations",
+        "tags": [
+          "admin-inventory"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "inventory.view",
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      }
+    },
     "/admin/inventory/products/{entryId}/option-images": {
       "get": {
         "description": "Every value of the product's options that has images (`colour` = `red`), by option then value, each with its images in order. Every variant with the value shows them on the product's page. Asked through any translation of the product, the answer is the same. An entry that is not a product is a 404.",

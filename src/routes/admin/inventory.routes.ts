@@ -23,6 +23,7 @@ import {
   getProductUnitMovements,
   postProductUnitMovement,
   postStockTransfer,
+  getStockLocations,
   postProductUnitRetire,
   postProductVariant,
   getProductOptionImages,
@@ -39,6 +40,7 @@ import {
   adminWarrantyResponseSchema,
   serialParamsSchema,
   movementKindListResponseSchema,
+  stockLocationListResponseSchema,
   stockReasonIdParamsSchema,
   stockReasonListQuerySchema,
   stockReasonListResponseSchema,
@@ -99,6 +101,26 @@ export default function adminInventoryRoutes(fastify: FastifyInstance) {
       },
     },
     async (_request, reply) => reply.code(200).send({ kinds: listMovementKinds() }),
+  );
+
+  fastify.get(
+    "/locations",
+    {
+      onRequest: [fastify.authenticateAdmin, read],
+      schema: {
+        tags: [tag],
+        summary: "List the stock locations",
+        operationId: "listStockLocations",
+        "x-stability": "experimental",
+        description:
+          "The locations of the operator's organisations, the default first: what " +
+          "`POST /admin/inventory/transfers` takes as `fromLocationId` and `toLocationId`. A " +
+          "location of another organisation is not listed, as a transfer refuses it.",
+        security: sec,
+        response: { 200: stockLocationListResponseSchema, 401: errorRef, 403: errorRef },
+      },
+    },
+    getStockLocations,
   );
 
   fastify.get<{ Querystring: { kind?: string; includeInactive?: boolean } }>(

@@ -1,11 +1,11 @@
 meta {
-  name: Record what was counted
+  name: Abandon a stocktake
   type: http
-  seq: 25
+  seq: 20
 }
 
-put {
-  url: {{baseUrl}}/admin/inventory/stocktakes/:id/counts
+post {
+  url: {{baseUrl}}/admin/inventory/stocktakes/:id/abandon
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  PUT /admin/inventory/stocktakes/{id}/counts
+  POST /admin/inventory/stocktakes/{id}/abandon
   Tier: authenticated-write · Auth: admin
 }

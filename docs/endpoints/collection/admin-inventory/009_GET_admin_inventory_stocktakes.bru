@@ -1,0 +1,20 @@
+meta {
+  name: List stocktakes
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/admin/inventory/stocktakes
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/inventory/stocktakes
+  Tier: authenticated-read · Auth: admin
+}
