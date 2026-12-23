@@ -24,6 +24,13 @@ export const helpdeskSupportSection = defineExportSectionBuilder({
       isOpen: conversation.isOpen,
       openedAt: iso(conversation.createdAt),
       closedAt: iso(conversation.closedAt),
+      ticket: conversation.ticket
+        ? {
+            number: conversation.ticket.number,
+            subject: conversation.ticket.subject,
+            status: conversation.ticket.status,
+          }
+        : null,
       messages: conversation.messages.map((message) => ({
         from: message.authorType === "REQUESTER" ? "you" : "support",
         body: message.body,

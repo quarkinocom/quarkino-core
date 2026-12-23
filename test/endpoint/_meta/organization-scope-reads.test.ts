@@ -44,6 +44,10 @@ const FIXTURES = join(import.meta.dirname, "__fixtures__");
  */
 const DELIBERATELY_UNSCOPED: Record<string, string> = {
   // --- #182: a person's copy of their data -----------------------------------
+  "src/repositories/helpdesk/ticket.repository.ts → findTicket":
+    "a conversation's ticket, keyed by the conversation (#182 C4). Its callers have resolved the " +
+    "conversation already, through the operator's scope (`findVisibleConversation`), the " +
+    "requester's own id, or a sweep over every organisation; narrowing again would add nothing.",
   "src/repositories/helpdesk/conversation.repository.ts → findConversationsOfRequester":
     "the conversations a person opened, in every organisation, for their own copy of their data " +
     "(`support`). It answers the person, not an operator: a person's conversations are theirs in " +

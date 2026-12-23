@@ -1461,6 +1461,25 @@ export const FURNISHES: Record<string, Furnishing> = {
       return value;
     },
   },
+  HelpdeskTicket: {
+    witnessedBy: "the `subject` of a ticket on a conversation they opened, in `support`",
+    furnish: async (ctx) => {
+      const org = await organization(ctx);
+      const value = witness(ctx, "HelpdeskTicket");
+      const conversation = await prisma.helpdeskConversation.create({
+        data: { organizationId: org.id, channel: "form", requesterUserId: ctx.userId },
+      });
+      await prisma.helpdeskTicket.create({
+        data: {
+          conversationId: conversation.id,
+          organizationId: org.id,
+          number: 1,
+          subject: value,
+        },
+      });
+      return value;
+    },
+  },
   DepartmentMember: {
     witnessedBy: "the team's `name`, beside the membership it stands on (#181)",
     furnish: async (ctx) => {

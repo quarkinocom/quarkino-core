@@ -101,7 +101,9 @@ as the requester is blanked. **A reply an agent wrote is kept, words and all**, 
 organisation's answer: it may quote or name the requester in its text, and that text is the
 organisation's record, not a link. No column of a kept reply, or of its conversation, still points
 at the erased account (`test/integration/helpdesk-core.test.ts`). An internal note is kept the same
-way and was never in the person's copy. A guest's conversation, held by an address with no account,
+way and was never in the person's copy. A ticket's subject line is usually the requester's own words, so it is in
+their copy with the conversation and is blanked on erasure; its number, status and times stay as
+the organisation's record of the case. A guest's conversation, held by an address with no account,
 is not reached yet by either right: a known gap, to close before `1.0.0-rc.3` (#182, C12).
 
 No entry ships carrying an unmade decision. A test refuses the words `PROVISIONAL`, `OPEN` and `TODO`
