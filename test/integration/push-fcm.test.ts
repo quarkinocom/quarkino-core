@@ -189,6 +189,32 @@ describe("sending to a person's phones", () => {
     );
   });
 
+  it("a collapse key is said to Android and to APNs, each in its own words (K6)", async () => {
+    const user = await person();
+    await phone(user.id, "token-phone-fold-0003");
+
+    await pushFcmProvider.send(config(), { ...message(user.id), collapseKey: "hd:cm1abc" });
+
+    const sent = JSON.parse(String(calls(SEND_URL)[0]![1].body)) as {
+      message: Record<string, unknown>;
+    };
+    expect(sent.message.android).toEqual({ collapse_key: "hd:cm1abc" });
+    expect(sent.message.apns).toEqual({ headers: { "apns-collapse-id": "hd:cm1abc" } });
+  });
+
+  it("without a collapse key the message names no platform block", async () => {
+    const user = await person();
+    await phone(user.id, "token-phone-plain-0004");
+
+    await pushFcmProvider.send(config(), message(user.id));
+
+    const sent = JSON.parse(String(calls(SEND_URL)[0]![1].body)) as {
+      message: Record<string, unknown>;
+    };
+    expect(sent.message).not.toHaveProperty("android");
+    expect(sent.message).not.toHaveProperty("apns");
+  });
+
   it("keeps an access token until it is about to lapse, and no longer", async () => {
     const user = await person();
     await phone(user.id, "token-phone-one-0001");
