@@ -113,6 +113,14 @@ export const CROSS_CUTTING: Readonly<Record<string, CrossCuttingFile>> = {
       "suspension reaches a session established before it. The endpoints are instruments.",
   },
 
+  "admin/helpdesk/cross-organization-audit.test.ts": {
+    methods: ["GET"],
+    reason:
+      "the audit of a helpdesk read that reaches another organisation (#182 C5a, D-011 §8.1) — one " +
+      "rule across the desk's four reads: one entry per request when `oversee@all_orgs` reached past " +
+      "the acting organisation, none otherwise. The endpoints are instruments.",
+  },
+
   "admin/capability-flags.test.ts": {
     methods: ["GET", "POST"],
     reason:

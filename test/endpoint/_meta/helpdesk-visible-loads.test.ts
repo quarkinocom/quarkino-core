@@ -34,7 +34,10 @@ const LAYERS = ["routes", "controllers", "services", "repositories"].map(
   (l) => `src/${l}/helpdesk`,
 );
 const VISIBLE = "src/repositories/helpdesk/conversation.repository.ts::findVisibleConversation";
-const TOUCHES = /\bhelpdeskConversation\s*\.|\bhelpdesk_conversations\b/;
+// The table, not the permission resource of the same name
+// (`helpdesk_conversations.view`), which the audit of a cross-organisation read names.
+const TOUCHES =
+  /\bhelpdeskConversation\s*\.|\bhelpdesk_conversations\b(?!\.(?:view|list|search)\b)/;
 const PREDICATE = /\b(conversationWhere|conversationSql)\s*\(/;
 
 function filesUnder(dir: string): string[] {

@@ -73,7 +73,7 @@ describe("a helpdesk read that reaches another organisation is audited (D-011 §
   it("S2 200 · audit — another organisation's thread: one entry per request, `read: messages`", async () => {
     const { a, b, wide } = await twoOrganisations();
     const c = await conversation(b.id);
-    await thread(c.id, 3);
+    await thread(c.id, 3, wide.id);
     expect((await read(`${DESK}/${c.id}/messages`, wide.headers)).statusCode).toBe(200);
     expect((await read(`${DESK}/${c.id}/messages?afterSeq=1`, wide.headers)).statusCode).toBe(200);
     const rows = await entries();
@@ -93,7 +93,7 @@ describe("a helpdesk read that reaches another organisation is audited (D-011 §
     const agent = await operator(app, a, ["helpdesk:work"], [t]);
     const overseer = await operator(app, a, ["helpdesk:oversee"]);
     const c = await conversation(a.id, { departmentId: t.id });
-    await thread(c.id, 2);
+    await thread(c.id, 2, agent.id);
     for (const who of [wide, agent, overseer]) {
       expect.soft((await read(`${DESK}/${c.id}`, who.headers)).statusCode).toBe(200);
       expect.soft((await read(`${DESK}/${c.id}/messages`, who.headers)).statusCode).toBe(200);
