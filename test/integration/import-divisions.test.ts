@@ -361,6 +361,30 @@ describe("a preview's progress", () => {
   });
 });
 
+describe("a re-import's skip reasons", () => {
+  it("are kept per reason, so many unchanged rows never crowd out an edited one", async () => {
+    const rows = [
+      province(),
+      ...Array.from({ length: 250 }, (_, index) =>
+        city({ key: `c-${index}`, name: `City ${index}`, name_fa: `شهر ${index}` }),
+      ),
+    ];
+    await run(csv(rows));
+    await updateDivisionForAdmin((await bySource("custom:c-249")).id, { name: "Renamed" });
+    const { applied } = await run(csv(rows));
+    expect(applied.skipCounts).toEqual({
+      [DIVISION_SKIP.unchanged]: 250,
+      [DIVISION_SKIP.edited]: 1,
+    });
+    expect(applied.skips).toHaveLength(201);
+    expect(applied.skips.at(-1)).toEqual({
+      rowNumber: 252,
+      key: DIVISION_SKIP.edited,
+      column: "name",
+    });
+  });
+});
+
 describe("an older system's columns", () => {
   it("are ignored and named, and the rest of the row is imported", async () => {
     const OLD = [
