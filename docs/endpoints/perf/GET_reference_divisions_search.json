@@ -1,0 +1,21 @@
+{
+  "id": "GET /reference/divisions/search",
+  "tier": 2,
+  "p50": 13,
+  "p90": 18,
+  "p95": 24,
+  "p99": 28,
+  "mean": 13.97,
+  "rps": 690.7,
+  "successRate": 1,
+  "target": {
+    "good": 80,
+    "great": 40
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "9fb3e705",
+  "date": "2026-12-23T13:52:25.950Z",
+  "seedProfile": "default",
+  "note": "a prefix of a province's name inside Iran, on the kernel's tree before any pack"
+}

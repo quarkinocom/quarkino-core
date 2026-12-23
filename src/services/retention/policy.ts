@@ -364,6 +364,11 @@ export const KERNEL_RETENTION_POLICY: Readonly<Record<string, RetentionEntry>> =
       "existed last year still exists. Curation is an operator action through the admin panel, " +
       "never an age.",
   ),
+  DivisionPackInstall: retained(
+    "which division packs this instance installed, at which version, and how the last job went: " +
+      "the row an upgrade compares with the image, and the record of who asked. It goes when the " +
+      "pack is uninstalled, never by age.",
+  ),
   // The kernel's since M76 T76.2, with the reasons commerce gave them.
   Currency: retained("reference data."),
   ExchangeRate: retained(

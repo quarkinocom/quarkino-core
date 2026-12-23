@@ -181,6 +181,27 @@ export interface SisterRow {
  * soft-deleted rows; `publishedOnly` restricts to PUBLISHED (public availability
  * resource). Ordered by locale for a deterministic list.
  */
+/**
+ * Every live translation group of the instance, and how many have no live row
+ * in `locale` (D-012 D): what a change of the default language leaves with no
+ * sister to fall back to. Across every organisation, because the default is
+ * the instance's; one grouped scan, no rows returned.
+ */
+export async function countGroupsWithoutLocale(
+  locale: string,
+): Promise<{ groups: number; without: number }> {
+  const [row] = await prisma.$queryRaw<{ groups: bigint; without: bigint }[]>`
+    SELECT count(*)::bigint AS groups,
+           count(*) FILTER (WHERE NOT has_locale)::bigint AS without
+    FROM (
+      SELECT bool_or(locale = ${locale}) AS has_locale
+      FROM entries
+      WHERE deleted_at IS NULL
+      GROUP BY translation_group_id
+    ) AS g`;
+  return { groups: Number(row?.groups ?? 0), without: Number(row?.without ?? 0) };
+}
+
 export function findSisters(
   translationGroupId: string,
   opts: { publishedOnly?: boolean } = {},

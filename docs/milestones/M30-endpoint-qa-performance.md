@@ -960,18 +960,18 @@ declared frozen for M31.
 
 ## Phases 1–3 — the bundles
 
-**157 bundles · 964 endpoints · 7 lanes.**
+**160 bundles · 974 endpoints · 7 lanes.**
 Every bundle inherits § _The bundle contract_ and § _Parallel execution policy_.
 
 | Lane                    | Phase(s) | Bundles | Endpoints |
 | ----------------------- | -------- | ------- | --------- |
-| L1 public-read          | 1, 3     | 8       | 51        |
+| L1 public-read          | 1, 3     | 9       | 54        |
 | L2 storefront-commerce  | 1, 2, 3  | 12      | 59        |
 | L3 identity             | 2, 3     | 9       | 57        |
 | L4 member-services      | 2, 3     | 8       | 38        |
 | L5 content-back-office  | 3        | 22      | 148       |
 | L6 commerce-back-office | 3        | 40      | 265       |
-| L7 platform-back-office | 3        | 58      | 346       |
+| L7 platform-back-office | 3        | 60      | 353       |
 
 ---
 
@@ -1992,7 +1992,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-## Phase 3 bundles — 136 bundles, 808 endpoints
+## Phase 3 bundles — 139 bundles, 818 endpoints
 
 ### T30.29 — Admin content fields `effort:S` · deps: T30.6
 
@@ -8492,7 +8492,132 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-### T30.235 — Departments: an organisation's teams, and who is on them `effort:M` · deps: T30.6
+### T30.235 — The instance's languages `effort:S` · deps: T30.6
+
+**Goal / why:** Which languages the instance offers and which is the default (#20 D14, ADR D-012 D). The scenario class is A PAIR HALF WRITTEN: an enabled set without its default, or a default outside the set, at either door that writes them.
+
+**Personas:** 🧪 QA · 🌐 API · 🔒 Security
+
+**Current state:** Phase 3 · lane L7 platform-back-office · 3 endpoints. Every one already has a scenario document. 3 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+
+**Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
+
+**Affected files (likely):** `src/routes/admin/i18n.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
+
+**Sub-tasks:**
+
+- [ ] `GET /admin/i18n/locales`
+- [ ] `PUT /admin/i18n/locales`
+- [ ] `GET /admin/i18n/locales/impact`
+
+**Acceptance Criteria (AC):**
+
+The whole of § _The bundle contract_ (B-AC1 … B-AC7) applies to every endpoint above and is not
+repeated here. On top of it, this bundle must show:
+
+1. The enabled set and the default change together or not at all, and the settings PATCH refuses what the language write refuses.
+2. Disabling a language deletes nothing, and the catalogue coverage of fa is complete.
+3. A company's operator is refused, whatever their role there grants.
+
+**Definition of Done (DoD):**
+
+- [ ] § _The bundle contract_ B-DoD satisfied: full green gate, branch pushed, MR opened with this issue linked.
+- [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
+- [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
+- [ ] No file outside lane L7 was touched (§ _Parallel execution policy_ rule 2).
+
+**Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
+(`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.
+
+**Risks / edge cases:** a 2xx is not proof — every write needs its round-trip; a scenario that only
+passes because a fixture happens to be present is worse than no scenario.
+
+---
+
+### T30.236 — The public place tree `effort:S` · deps: T30.6
+
+**Goal / why:** The lists an address form walks below the provinces, and the search a customer types into. The scenario class is A PICKER THAT OFFERS ONLY WHAT THE ADDRESS CHECK ACCEPTS: a retired place, and everything under it, is neither listed, found nor served by id.
+
+**Personas:** 🧪 QA · 🌐 API
+
+**Current state:** Phase 3 · lane L1 public-read · 3 endpoints. Every one already has a scenario document. 3 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+
+**Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
+
+**Affected files (likely):** `src/routes/reference/reference.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
+
+**Sub-tasks:**
+
+- [ ] `GET /reference/divisions`
+- [ ] `GET /reference/divisions/{id}`
+- [ ] `GET /reference/divisions/search`
+
+**Acceptance Criteria (AC):**
+
+The whole of § _The bundle contract_ (B-AC1 … B-AC7) applies to every endpoint above and is not
+repeated here. On top of it, this bundle must show:
+
+1. Names, ancestors included, are in the request's language, else the default one, else the base name.
+2. A search needs a scope (a country or a place), and a place outside the country it names is refused.
+
+**Definition of Done (DoD):**
+
+- [ ] § _The bundle contract_ B-DoD satisfied: full green gate, branch pushed, MR opened with this issue linked.
+- [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
+- [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
+- [ ] No file outside lane L1 was touched (§ _Parallel execution policy_ rule 2).
+
+**Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
+(`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.
+
+**Risks / edge cases:** a 2xx is not proof — every write needs its round-trip; a scenario that only
+passes because a fixture happens to be present is worse than no scenario.
+
+---
+
+### T30.237 — The division packs `effort:S` · deps: T30.6
+
+**Goal / why:** A country's places, installed, updated and uninstalled a pack at a time by a job. The scenario class is AN OPERATOR'S EDIT OUTLIVES THE DATA'S NEXT VERSION: a place renamed, translated, moved or deleted in the panel stays so through every update, and an uninstall never deletes a place something still names.
+
+**Personas:** 🧪 QA · 🌐 API · 🔒 Security
+
+**Current state:** Phase 3 · lane L7 platform-back-office · 4 endpoints. Every one already has a scenario document. 1 already reached by a test under `test/endpoint/` and 3 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+
+**Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
+
+**Affected files (likely):** `src/routes/admin/division-packs.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
+
+**Sub-tasks:**
+
+- [ ] `GET /admin/division-packs/`
+- [ ] `GET /admin/division-packs/{key}`
+- [ ] `POST /admin/division-packs/{key}/install`
+- [ ] `POST /admin/division-packs/{key}/uninstall`
+
+**Acceptance Criteria (AC):**
+
+The whole of § _The bundle contract_ (B-AC1 … B-AC7) applies to every endpoint above and is not
+repeated here. On top of it, this bundle must show:
+
+1. The provinces a pack binds by ISO code are never duplicated, and an uninstall leaves them.
+2. A dry run of an uninstall writes nothing and says what would be deleted and retired, and why.
+
+**Definition of Done (DoD):**
+
+- [ ] § _The bundle contract_ B-DoD satisfied: full green gate, branch pushed, MR opened with this issue linked.
+- [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
+- [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
+- [ ] No file outside lane L7 was touched (§ _Parallel execution policy_ rule 2).
+
+**Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
+(`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.
+
+**Risks / edge cases:** a 2xx is not proof — every write needs its round-trip; a scenario that only
+passes because a fixture happens to be present is worse than no scenario.
+
+---
+
+### T30.238 — Departments: an organisation's teams, and who is on them `effort:M` · deps: T30.6
 
 **Goal / why:** The teams a desk routes work to (#181, ADR D-011), in the kernel because more than one module routes by them. The scenario class is A PLACE THAT OUTLIVES ITS GRANT: a person stays on a team while their membership is suspended or expired, and the read every reach decision makes must leave them out until it is lifted.
 

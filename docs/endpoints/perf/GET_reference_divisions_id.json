@@ -1,0 +1,21 @@
+{
+  "id": "GET /reference/divisions/{id}",
+  "tier": 2,
+  "p50": 10,
+  "p90": 17,
+  "p95": 21,
+  "p99": 22,
+  "mean": 11.08,
+  "rps": 863.6,
+  "successRate": 1,
+  "target": {
+    "good": 80,
+    "great": 40
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "9fb3e705",
+  "date": "2026-12-23T13:52:43.699Z",
+  "seedProfile": "default",
+  "note": "Tehran province with its ancestors"
+}

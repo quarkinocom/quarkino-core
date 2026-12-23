@@ -572,6 +572,20 @@ its documented meaning: the account has been ERASED.
 
 **A client exists? No.** As of 2026-09-18 nothing consumes this API.
 
+### An address's place is checked, and names the city for it (division packs)
+
+| Operation                                                          | What changed                                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /me/addresses`, `PATCH /me/addresses/{id}`                   | **Change of meaning.** A `divisionId` must be active, inside `countryCode`, and as precise as `address_division_depth` asks (default `CITY`), unless nothing active lies below it: else 422 `geo.retired`, `geo.outside_country` or `geo.too_shallow` by `divisionId`. A place the address already names is kept even if retired since                                                          |
+| `POST /me/addresses`, `POST /checkout`                             | `city` is no longer required when a `divisionId` is given: the city and the province are read from the place. Without a place it is required as before                                                                                                                                                                                                                                          |
+| `POST /me/addresses`, `PATCH /me/addresses/{id}`, `POST /checkout` | **Off by default.** A new public setting, `address_division_required` (false). While false, nothing changes. When true, an address with no `divisionId` (added, moved, or typed at checkout) is refused with 422 `geo.division_required` by `divisionId`, but only in a country whose visible tree reaches `address_division_depth`. A saved address's stale place still never refuses an order |
+| `GET /settings`                                                    | `general.address_division_required` is served beside `address_division_depth`, additive                                                                                                                                                                                                                                                                                                         |
+| `GET /reference/countries/{code}/provinces`                        | Each province gains `id`, and a retired province is left out                                                                                                                                                                                                                                                                                                                                    |
+
+Checkout never refuses an order for its place: a retired or foreign place only fills what the address
+leaves empty. A client that sent a place of another country to the address book was answered 201 and
+is now answered 422.
+
 ## Breaks that were taken, with the label
 
 The other half of the record. A merge request labelled `breaking-change` exits 0 and prints its
@@ -8933,6 +8947,17 @@ Additive unless a row says fix. A fix changes an answer that was a defect; nothi
 | `POST /admin/storage/migrations/{id}/delete-source`                                                                      | behaviour | Before deciding the keys of a completed migration, moves the rows written to the source after its last sweep. Also removes the copies a race left at the source, and the source copy of a file deleted after its row moved. Keeps a key written there in the last hour and finishes later (`sourceDeletedAt` stays null until then) |
 | Job `reconcile-writes` on `storage-migration`                                                                            | additive  | Hourly. Removes journaled objects no row names, keeps for the source clearing a copy left at a location its row has left, and resumes a clearing that waited                                                                                                                                                                        |
 
+### Additive and behaviour: the instance's languages (#20 D14, D-012 D)
+
+| Surface                                     | Change    | Detail                                                                                                                                                                                                                                  |
+| ------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/i18n/locales`                   | additive  | New, `locales:manage`, the instance only (`locale.instance_only`). Every known language with `source`, `direction`, `enabled`, `default` and `catalogueCoverage`; `fallback` is `en`                                                    |
+| `PUT /admin/i18n/locales`                   | additive  | New. `{enabled, default}` in one transaction, held to each other (422 `locale.default_not_enabled`, `settings.locales_unknown`). Moves the instance's brand `default_locale` with the default. One `setting.update` row per key changed |
+| `GET /admin/i18n/locales/impact?default=`   | additive  | New. Per type translated as rows, the live groups with no record in the language. Advisory                                                                                                                                              |
+| `PATCH /admin/settings/i18n_default_locale` | behaviour | A language that is not enabled is refused with 422 `locale.default_not_enabled`. It used to be stored with a 200, and the reader then answered with the first enabled language                                                          |
+| Nav item `system.languages`                 | additive  | `locales:manage`, in the `system` group                                                                                                                                                                                                 |
+| Translatable surface `countWithout`         | additive  | An optional method of a type translated as rows, so its owner counts what a new default leaves without a sister; content's `entry` contributes it                                                                                       |
+
 ## The helpdesk (D-011)
 
 The helpdesk module and the kernel foundations it rests on, step by step. Every row is additive
@@ -9039,3 +9064,11 @@ Two readings are fixed here for the API that will expose the calendar (P4/D5): a
 with `intervals` gives that day's opening hours, and one without is closed all day; business time
 is real elapsed time, so a DST autumn night's repeated hour counts once per real minute.
 `Asia/Tehran` has had no DST since 2022.
+
+### Behaviour: realtime principals (#181 B3, D-011 K3)
+
+| Surface                                                                                             | Change    | Detail                                                                                                                                                                                                                                                                                                                                                              |
+| --------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /realtime/ws` with `?ticket=` from an `Origin` not allowed                                     | behaviour | Decided after the ticket is spent, not before. A person's ticket from such a page is still 403 `auth.origin_not_allowed` (the ticket is then used up); a principal's ticket is accepted from exactly the origin it was issued to. A handshake without a ticket is refused as before                                                                                 |
+| `GET /realtime/ws`, `GET /realtime/sse` with a principal's ticket                                   | additive  | A ticket a module issued (`issuePrincipalTicket`) admits somebody without an account: its topics fixed, its `Origin` required to equal the one it was issued to (else 403 `auth.origin_not_allowed`), counted under its type's ceiling (429 `realtime.too_many_connections`). The stream answers `Access-Control-Allow-Origin` for that origin, without credentials |
+| `StreamSubject.principal`, slot `realtimePrincipals`, `definePrincipalType`, `issuePrincipalTicket` | additive  | The module contract (`src/modules/kernel/public/realtime.ts`). `owner` and `capability` audiences refuse a principal; `principal` is null for a person and for nobody                                                                                                                                                                                               |

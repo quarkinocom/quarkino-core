@@ -1,9 +1,17 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { FastifyRequest } from "fastify";
 import { ServiceUnavailableError, UnauthorizedError } from "../../utils/app-error.js";
-import { subjectFor, subjectOf, subjectStillStands } from "./authorize.js";
+import { principalSubject, subjectFor, subjectOf, subjectStillStands } from "./authorize.js";
 import type { StreamSubject } from "./define.js";
+import { parseTopic } from "./keys.js";
 import { RealtimeStoreError, withStore } from "./log.js";
+import {
+  declaredPrincipalType,
+  PRINCIPAL_ID,
+  principalStillStands,
+  type StreamPrincipal,
+} from "./principals.js";
+import { TOPICS_CEILING } from "./settings.js";
 
 /**
  * A ticket (M81 T81.5, D81.2): what a client that cannot set a header presents
@@ -43,7 +51,9 @@ if held then redis.call('DEL', KEYS[1]) end
 return held
 `;
 
-interface Held {
+/** A person's ticket, as it was always stored: a record without `principal` is one. */
+interface HeldUser {
+  readonly principal?: undefined;
   readonly userId: string;
   readonly sessionId: string | null;
   /** An operator visiting as the person: the connection reads what the person reads. */
@@ -53,6 +63,16 @@ interface Held {
   readonly topics: readonly string[] | null;
 }
 
+/** A principal's ticket (D-011 K3): its topics fixed, and the page it was asked for from. */
+interface HeldPrincipal {
+  readonly principal: StreamPrincipal;
+  readonly topics: readonly string[];
+  /** The `Origin` of the request that asked for it; null where it carried none. */
+  readonly origin: string | null;
+}
+
+type Held = HeldUser | HeldPrincipal;
+
 /** Who a connection is, and what it was let in for. */
 export interface Admission {
   readonly subject: StreamSubject;
@@ -60,6 +80,12 @@ export interface Admission {
   readonly expiresAt: number | null;
   /** The topics a ticket was issued for: the connection reads no other. Null: no such limit. */
   readonly only: ReadonlySet<string> | null;
+  /**
+   * For a principal's ticket: the `Origin` it was issued to, which the
+   * connecting request must equal (null: one with no `Origin`). Undefined for
+   * a person, whose page is held to the instance's allow-list instead.
+   */
+  readonly origin?: string | null;
 }
 
 /** One answer for a spent, a lapsed and an unknown ticket, and for an account that may not connect. */
@@ -98,6 +124,64 @@ export async function issueTicket(
   return { ticket, expiresInSeconds: TICKET_TTL_SECONDS };
 }
 
+const ORIGIN_MAX = 2_048;
+
+/**
+ * Issue a ticket for a principal (D-011 K3), from a module's own route: the
+ * route has decided who the principal is (the widget's visitor header,
+ * behind its CORS allow-list) and which topics it may ask for.
+ *
+ * The ticket opens one connection over either transport, for those topics and
+ * no other, from a request whose `Origin` equals `origin`. That is what keeps
+ * it from being ambient authority: it was handed to one page, and is good
+ * only on that page, once, for a minute. `origin` is the asking request's
+ * `Origin` header as it came, or null where it carried none (an app).
+ *
+ * A type no unit composed here declares, an id or a topic outside the
+ * pattern, or an empty list is a mistake of the calling module: it throws.
+ */
+export async function issuePrincipalTicket(
+  principal: StreamPrincipal,
+  topics: readonly string[],
+  options: { origin: string | null },
+): Promise<{ ticket: string; expiresInSeconds: number }> {
+  if (!declaredPrincipalType(principal?.type)) {
+    throw new Error(`issuePrincipalTicket: no unit composed here declares "${principal?.type}".`);
+  }
+  if (typeof principal.id !== "string" || !PRINCIPAL_ID.test(principal.id)) {
+    throw new Error("issuePrincipalTicket: a principal's id is 1 to 64 of [A-Za-z0-9_-].");
+  }
+  const unique = [...new Set(topics)];
+  if (unique.length === 0 || unique.length > TOPICS_CEILING) {
+    throw new Error(`issuePrincipalTicket: a ticket names 1 to ${TOPICS_CEILING} topics.`);
+  }
+  if (unique.some((topic) => parseTopic(topic) === null)) {
+    throw new Error("issuePrincipalTicket: every topic is `<kind>:<id>`.");
+  }
+  const { origin } = options;
+  if (
+    origin !== null &&
+    (typeof origin !== "string" || origin === "" || origin.length > ORIGIN_MAX)
+  ) {
+    throw new Error("issuePrincipalTicket: `origin` is the request's Origin header, or null.");
+  }
+  const held: HeldPrincipal = {
+    principal: { type: principal.type, id: principal.id },
+    topics: unique,
+    origin,
+  };
+  const ticket = randomBytes(TICKET_BYTES).toString("base64url");
+  try {
+    await withStore((redis) =>
+      redis.set(ticketKey(ticket), JSON.stringify(held), "EX", TICKET_TTL_SECONDS),
+    );
+  } catch (error) {
+    if (!(error instanceof RealtimeStoreError)) throw error;
+    throw unavailable();
+  }
+  return { ticket, expiresInSeconds: TICKET_TTL_SECONDS };
+}
+
 /**
  * Spend a ticket: the admission it stands for, once.
  *
@@ -119,6 +203,19 @@ export async function spendTicket(ticket: string): Promise<Admission> {
     held = JSON.parse(raw) as Held;
   } catch {
     throw invalid();
+  }
+  if (held.principal !== undefined) {
+    // A type whose unit went off, and a principal that no longer stands, are
+    // a wrong ticket: one answer.
+    const subject = principalSubject(held.principal);
+    if (!(await principalStillStands(held.principal))) throw invalid();
+    return {
+      subject,
+      // No token: the connection ends at the instance's ceiling on its length.
+      expiresAt: null,
+      only: new Set(held.topics),
+      origin: held.origin,
+    };
   }
   const subject = await subjectFor(held.userId, held.sessionId, {
     impersonated: held.impersonated,

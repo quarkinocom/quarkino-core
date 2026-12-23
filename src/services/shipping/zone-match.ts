@@ -27,7 +27,7 @@ export type ZoneSpecificity = "postcode" | "division" | "region" | "country" | "
  * This is an explicit decision (T54.6 AC 3), and both neighbours were argued.
  *
  * **Above `region`** because a division IS a region, named better. `regionCodes`
- * holds ISO 3166-2 strings — `IR-07` — and a division is the same place picked
+ * holds ISO 3166-2 strings — `IR-23` (Tehran) — and a division is the same place picked
  * from a curated tree, at whatever depth the operator needs. A rule written
  * against the gazetteer should beat the same rule written as a code, or the
  * readable form loses to the unreadable one exactly when both apply, and the

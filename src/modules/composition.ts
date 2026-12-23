@@ -114,6 +114,11 @@ import {
 } from "../services/events/define.js";
 import { assertStreamKind, streamKindUnit, type StreamKind } from "../services/realtime/define.js";
 import {
+  assertPrincipalType,
+  principalTypeUnit,
+  type RealtimePrincipalType,
+} from "../services/realtime/principals.js";
+import {
   assertClientScope,
   clientScopeUnit,
   type ClientScope,
@@ -783,6 +788,25 @@ export const SLOT_SPECS: { readonly [S in KernelSlotName]: SlotSpec<unknown> } =
             throw new Error(
               `"${unit.id}" declares the stream kind "${kind.key}", whose key names ` +
                 `"${streamKindUnit(kind.key)}". A kind is keyed for the unit that publishes on it.`,
+            );
+          }
+        }
+      }
+    },
+  }),
+  // Who connects and is not a user (D-011 K3), keyed for the unit that mints
+  // their tickets: two units declaring one type do not compose.
+  realtimePrincipals: spec<RealtimePrincipalType>({
+    slot: "realtimePrincipals",
+    keyOf: (entry) => entry.type,
+    validate: (entry) => assertPrincipalType(entry),
+    check: (_entries, units) => {
+      for (const unit of units) {
+        for (const entry of unit.contributes.realtimePrincipals ?? []) {
+          if (principalTypeUnit(entry.type) !== unit.id) {
+            throw new Error(
+              `"${unit.id}" declares the principal type "${entry.type}", whose key names ` +
+                `"${principalTypeUnit(entry.type)}". A type is keyed for the unit that mints its tickets.`,
             );
           }
         }

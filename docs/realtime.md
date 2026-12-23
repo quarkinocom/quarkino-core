@@ -132,6 +132,29 @@ GET /realtime/ws?ticket=<ticket>            or  GET /realtime/sse?topics=…&tic
 - `ticket` is the only credential read from the query. A token sent as `?access_token=` is ignored
   (and refused as an unknown parameter once you are signed in some other way).
 
+### A principal's ticket: somebody who is not a user
+
+A module's own route may issue a ticket for somebody who has no account: the helpdesk widget's
+visitor is the first (D-011 K3). Such a ticket is presented exactly as a person's is, over either
+transport, and differs in four things:
+
+- **Its topics are fixed.** It names one to sixteen topics, and the connection reads those and no
+  other. Each is still authorised by its kind: an `owner` or a `capability` kind refuses a
+  principal, a `public` one admits it, and an `authorize` kind is asked by its module.
+- **It is good on one page.** The connecting request's `Origin` must be the one the ticket was
+  issued to, whether or not that origin is on the instance's list; a client that sent none must send
+  none. Another is 403 `auth.origin_not_allowed`. The event stream answers CORS for exactly that
+  origin, without credentials, so `EventSource` works from the widget's page.
+- **It has no session.** A cookie that rides along is not who connects. The connection has no token
+  to outlive, so it ends at `realtime_max_connection_minutes` with `rt.reauth`: ask the module's
+  route for a new ticket and reconnect with your cursor. When the module says the principal no
+  longer stands, the ticket is 401 `realtime.ticket_invalid` and an open connection is ended at
+  the next recheck with `rt.reauth`.
+- **It is counted for itself**, under its type's ceiling (three connections by default), apart
+  from any person.
+
+`POST /realtime/tickets` issues a person's tickets only.
+
 ## Over a WebSocket
 
 ```
@@ -146,6 +169,8 @@ stream where you can: it reconnects by itself and passes every proxy.
 ticket. Nobody signed in is not connected (401): a public topic is read over the event stream. A
 browser's handshake is accepted only from an allowed origin (the instance's `CORS_ORIGIN`, and the
 API's own address): another page's is 403 `auth.origin_not_allowed`, whatever cookie came with it.
+A principal's ticket is the one exception: it is accepted from the page it was issued to, and from
+no other (above).
 A refusal is an HTTP answer to the handshake, in the usual error envelope.
 
 **Frames** are JSON text. The connection opens with no topic and says so; you then send:
@@ -254,6 +279,13 @@ reference module's `stream.ts`.
   or a job: both processes write one log. It never throws because nobody could be told: with the
   layer off or its store down it resolves with offset 0, and your work goes on. Pass
   `{ strict: true }` only where a lost event is your caller's failure.
+- **Admit somebody who is not a user.** Declare a principal type (`definePrincipalType`,
+  contributed in `realtimePrincipals`): keyed `<module>.<subject>`, `stillStands(id)` (asked at
+  spend and at every recheck; false or a throw ends the connection) and `maxConnections`
+  (default 3). From your own route, after you decided who the principal is and what it may read,
+  call `issuePrincipalTicket({ type, id }, topics, { origin: request.headers.origin ?? null })`
+  and hand the ticket to the page. Your `authorize` audiences read `subject.principal`; the layer
+  never reads your tables. Rate-limit that route yourself: it is the door.
 - **Use a writer for pieces.** `realtimeApi.writer(topic)` joins pieces written within 40 ms into one
   event (by the kind's `coalesce`), resolves each write when it is in the log, and aborts
   `stopRequested` when a reader asked for a stop or the kind's feature went off.
