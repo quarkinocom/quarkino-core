@@ -87,7 +87,7 @@ const inProbe = <T>(work: () => T): T => runInComposition(COMPOSITION, work);
 const publish = (topic: string, name: string, data: unknown) =>
   inProbe(() => realtimeApi.publish(topic, { name, data }, { strict: true }));
 
-describe("a live kind — said to whoever reads now, kept nowhere", () => {
+describe("GET /realtime/sse — a live kind's topic: said to whoever reads now, kept nowhere", () => {
   let app: FastifyInstance;
   let redis: Redis;
 
@@ -144,67 +144,6 @@ describe("a live kind — said to whoever reads now, kept nowhere", () => {
     // A live event moves no reader: the id is the one the logged event left.
     expect(live.id).toBe(said.id);
     expect(Object.keys(decodeId(live.id!))).toEqual([thread]);
-  });
-
-  it("L2 — a socket is told a live topic's cursor is :0 whatever it sent, and its frames carry offset 0", async () => {
-    const user = await asUser(app);
-    const { typing, thread } = topicsOf(user.id);
-    const socket = await openWs(app, { headers: { cookie: user.cookie } });
-    expect(await socket.next()).toEqual({ type: "rt.subscribed", topics: [] });
-    // A cursor for a live topic names no place: it is not continued.
-    const sent = encodeConnectionCursor(new Map([[typing, { epoch: "abc", offset: 5 }]]));
-    socket.send({ op: "subscribe", topics: [typing, thread], cursor: sent });
-    expect(await socket.next()).toEqual({
-      type: "rt.subscribed",
-      topics: [
-        { topic: typing, cursor: ":0", closed: false },
-        { topic: thread, cursor: ":0", closed: false },
-      ],
-    });
-
-    await publish(typing, "typing", { on: false });
-    const frame = await socket.next();
-    expect(frame).toMatchObject({ type: "event", topic: typing, name: "typing", offset: 0 });
-    expect(frame.data).toEqual({ on: false });
-    expect(decodeId(frame.cursor as string)).toEqual({ [thread]: ":0" });
-  });
-
-  it("🔴 L9 — a live event said the moment rt.subscribed arrives reaches the reader, whatever the order of its topics", async () => {
-    const user = await asUser(app);
-    const { typing, thread } = topicsOf(user.id);
-    for (const order of [
-      [thread, typing],
-      [typing, thread],
-    ]) {
-      const socket = await openWs(app, { headers: { cookie: user.cookie } });
-      await socket.next();
-      socket.send({ op: "subscribe", topics: order });
-      expect((await socket.next()).type).toBe("rt.subscribed");
-      // The reader was told it reads the topic: from here on, it is told what is said.
-      await publish(typing, "typing", { on: true });
-      expect(await socket.nextOf("event", 1_000)).toMatchObject({ topic: typing, offset: 0 });
-      await socket.close();
-    }
-  });
-
-  it("🔴 L3 — a live publish writes nothing to the store, and the read API and the HTTP read refuse the topic", async () => {
-    const user = await asUser(app);
-    const { typing } = topicsOf(user.id);
-    expect(await publish(typing, "typing", { on: true })).toEqual({ offset: 0, epoch: "" });
-    expect(await redis.exists(logKey(typing), metaKey(typing), stopKey(typing))).toBe(0);
-
-    await expect(inProbe(() => realtimeApi.read(typing))).rejects.toMatchObject({
-      messageKey: "realtime.live_kind_not_readable",
-    });
-    const res = await app.inject({
-      method: "GET",
-      url: `/realtime/topics/${typing}/events`,
-      headers: { cookie: user.cookie },
-    });
-    expectError(res, 400, "BAD_REQUEST");
-    expect((res.json() as { error: { key: string } }).error.key).toBe(
-      "realtime.live_kind_not_readable",
-    );
   });
 
   it("🔴 L4 — a reader who comes back is handed none of what was said live, before or while it was away", async () => {
@@ -321,6 +260,71 @@ describe("a live kind — said to whoever reads now, kept nowhere", () => {
     expect(realtimeLosses().featureOff).toBe(1);
     await expect(publish(typing, "typing", { on: true })).rejects.toMatchObject({
       messageKey: "realtime.unavailable",
+    });
+  });
+
+  describe("GET /realtime/ws — a live kind's topic over a socket", () => {
+    it("L2 — a socket is told a live topic's cursor is :0 whatever it sent, and its frames carry offset 0", async () => {
+      const user = await asUser(app);
+      const { typing, thread } = topicsOf(user.id);
+      const socket = await openWs(app, { headers: { cookie: user.cookie } });
+      expect(await socket.next()).toEqual({ type: "rt.subscribed", topics: [] });
+      // A cursor for a live topic names no place: it is not continued.
+      const sent = encodeConnectionCursor(new Map([[typing, { epoch: "abc", offset: 5 }]]));
+      socket.send({ op: "subscribe", topics: [typing, thread], cursor: sent });
+      expect(await socket.next()).toEqual({
+        type: "rt.subscribed",
+        topics: [
+          { topic: typing, cursor: ":0", closed: false },
+          { topic: thread, cursor: ":0", closed: false },
+        ],
+      });
+
+      await publish(typing, "typing", { on: false });
+      const frame = await socket.next();
+      expect(frame).toMatchObject({ type: "event", topic: typing, name: "typing", offset: 0 });
+      expect(frame.data).toEqual({ on: false });
+      expect(decodeId(frame.cursor as string)).toEqual({ [thread]: ":0" });
+    });
+
+    it("🔴 L9 — a live event said the moment rt.subscribed arrives reaches the reader, whatever the order of its topics", async () => {
+      const user = await asUser(app);
+      const { typing, thread } = topicsOf(user.id);
+      for (const order of [
+        [thread, typing],
+        [typing, thread],
+      ]) {
+        const socket = await openWs(app, { headers: { cookie: user.cookie } });
+        await socket.next();
+        socket.send({ op: "subscribe", topics: order });
+        expect((await socket.next()).type).toBe("rt.subscribed");
+        // The reader was told it reads the topic: from here on, it is told what is said.
+        await publish(typing, "typing", { on: true });
+        expect(await socket.nextOf("event", 1_000)).toMatchObject({ topic: typing, offset: 0 });
+        await socket.close();
+      }
+    });
+  });
+
+  describe("GET /realtime/topics/{topic}/events — a live kind's topic has nothing to read", () => {
+    it("🔴 L3 — a live publish writes nothing to the store, and the read API and the HTTP read refuse the topic", async () => {
+      const user = await asUser(app);
+      const { typing } = topicsOf(user.id);
+      expect(await publish(typing, "typing", { on: true })).toEqual({ offset: 0, epoch: "" });
+      expect(await redis.exists(logKey(typing), metaKey(typing), stopKey(typing))).toBe(0);
+
+      await expect(inProbe(() => realtimeApi.read(typing))).rejects.toMatchObject({
+        messageKey: "realtime.live_kind_not_readable",
+      });
+      const res = await app.inject({
+        method: "GET",
+        url: `/realtime/topics/${typing}/events`,
+        headers: { cookie: user.cookie },
+      });
+      expectError(res, 400, "BAD_REQUEST");
+      expect((res.json() as { error: { key: string } }).error.key).toBe(
+        "realtime.live_kind_not_readable",
+      );
     });
   });
 });
