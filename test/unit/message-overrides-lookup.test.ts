@@ -114,6 +114,29 @@ describe("the rules an override is held to (D-012 C)", () => {
     expect(overrideProblem("fa", TOO_LONG, "{max} {max}")).toBeNull();
   });
 
+  it("a translation's own placeholders are allowed: Persian drops the English plural `{noun}`", () => {
+    // The Persian base of this key carries {count} and not {noun}; the English
+    // carries both. Found by the 5,000-row reload bench, where an override
+    // written from the Persian base itself was skipped as invalid.
+    const key = "reference.has_incoming";
+    expect(placeholdersOf(baseMessage("en", key)!)).toEqual(["count", "noun"]);
+    expect(placeholdersOf(baseMessage("fa", key)!)).toEqual(["count"]);
+    expect(overrideProblem("fa", key, "{count} ورودی به این ارجاع داده‌اند.")).toBeNull();
+    expect(overrideProblem("fa", key, "{count} {noun} ارجاع داده‌اند.")).toBeNull();
+    // Neither set: named as the Persian base has it.
+    expect(overrideProblem("fa", key, "ارجاع داده‌اند.")).toEqual({
+      messageKey: "message_override.placeholders",
+      params: { expected: "count", given: "—" },
+    });
+    // English has no other base to follow.
+    expect(overrideProblem("en", key, "Referenced by {count}.")?.messageKey).toBe(
+      "message_override.placeholders",
+    );
+    const row = { locale: "fa", key, message: "{count} ارجاع", baseDigest: "x" };
+    expect(overrideState(row)).toBe("outdated");
+    expect(overrideState({ ...row, message: "ارجاع" })).toBe("invalid");
+  });
+
   it("a locale known but not enabled is allowed", () => {
     addLocaleForTests({ code: "de", name: "German", nativeName: "Deutsch", direction: "ltr" });
     try {

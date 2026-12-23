@@ -22,9 +22,11 @@ perf:
 An override is the one way an operator puts text in front of every customer, through emails and the
 panel too. So each rule here is about a sentence that would mislead once stored:
 
-- **The placeholders are the `en` base's, exactly, as a set.** A missing `{min}` drops the amount
-  from "the minimum is {min}"; an extra `{x}` is shown as a literal. The order may differ (Persian
-  word order is not English word order), and a placeholder may repeat.
+- **The placeholders are the `en` base's as a set, or those of the base it replaces in its
+  language.** A missing `{min}` drops the amount from "the minimum is {min}"; an extra `{x}` is shown
+  as a literal. The order may differ (Persian word order is not English word order), and a
+  placeholder may repeat. A translation may drop one its language does not need: the Persian of
+  `reference.has_incoming` has no `{noun}`, an English plural, and an override of it need not either.
 - **No markup** (`<` or `>`) unless the base, in English or in the language, has it.
 - **Only a key the `en` baseline has**, in a language the build knows. A language that is known but
   not enabled is allowed, so a translation can be prepared before the language is switched on.

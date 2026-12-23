@@ -98,7 +98,8 @@ function viewOf(locale: string, key: string, row: MessageOverrideRow | null): Me
           updatedBy: null,
         }
       : null,
-    placeholders: english === null ? [] : placeholdersOf(english),
+    // The base the reader sees here, whose set an override may always keep.
+    placeholders: english === null ? [] : placeholdersOf(baseMessageFor(locale, key) ?? english),
     state,
   };
 }

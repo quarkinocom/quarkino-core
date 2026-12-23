@@ -83,7 +83,7 @@ incomplete translation.
   (`PUT /admin/i18n/messages/{locale}/{key}`, `messages:manage`; [the journey](journeys/04-instance/messages.md)).
   The override is a row, not a file: it survives a deploy, wins over the base in its language, and
   reaches every API and worker process within two seconds. It must keep the English base's
-  placeholders exactly and carries no markup; an instance holds at most 5,000. After an upgrade,
+  placeholders (or those of the base it replaces in its language) and carries no markup; an instance holds at most 5,000. After an upgrade,
   `quarkino doctor` names any override whose base changed (`outdated`), whose key is gone
   (`orphaned`), or whose placeholders no longer match (`invalid`, and the base answers).
 

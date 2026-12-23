@@ -83,15 +83,15 @@ rows every 30 s). An e-mail rendered after that says it too.
 
 **If, and else.**
 
-| What is different                                   | Answer                                    | What they see                           | What next                                                          |
-| --------------------------------------------------- | ----------------------------------------- | --------------------------------------- | ------------------------------------------------------------------ |
-| A placeholder missing, added or renamed             | 422 `message_override.placeholders`       | "It must carry exactly: min. It has: —" | Put the placeholder back                                           |
-| The same placeholders in another order, or repeated | 200                                       | —                                       | —                                                                  |
-| `<` or `>` the base does not have                   | 422 `message_override.markup`             | —                                       | Write it as text                                                   |
-| Blank, or over 1,000 characters after trimming      | 422 `message_override.blank` / `too_long` | —                                       | —                                                                  |
-| A key the system does not have                      | 422 `message_override.unknown_key`        | —                                       | —                                                                  |
-| 5,000 overrides already                             | 422 `message_override.limit`              | —                                       | Remove one; a directory file is how a whole language is translated |
-| The same text again                                 | 200, nothing written                      | —                                       | —                                                                  |
+| What is different                                                                                        | Answer                                    | What they see                           | What next                                                          |
+| -------------------------------------------------------------------------------------------------------- | ----------------------------------------- | --------------------------------------- | ------------------------------------------------------------------ |
+| A placeholder missing, added or renamed (against the English and the base here)                          | 422 `message_override.placeholders`       | "It must carry exactly: min. It has: —" | Put the placeholder back                                           |
+| The same placeholders in another order, or repeated, or the base here's own set (Persian drops `{noun}`) | 200                                       | —                                       | —                                                                  |
+| `<` or `>` the base does not have                                                                        | 422 `message_override.markup`             | —                                       | Write it as text                                                   |
+| Blank, or over 1,000 characters after trimming                                                           | 422 `message_override.blank` / `too_long` | —                                       | —                                                                  |
+| A key the system does not have                                                                           | 422 `message_override.unknown_key`        | —                                       | —                                                                  |
+| 5,000 overrides already                                                                                  | 422 `message_override.limit`              | —                                       | Remove one; a directory file is how a whole language is translated |
+| The same text again                                                                                      | 200, nothing written                      | —                                       | —                                                                  |
 
 **What else changes.** The stamp `i18n:v1:overrides:version` moves. **Order and time.** Last write
 wins. **Can it be taken back.** Yes: J3, and the history keeps every earlier text.
