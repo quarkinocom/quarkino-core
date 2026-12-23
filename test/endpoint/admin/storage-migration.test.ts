@@ -628,6 +628,9 @@ describe("POST /admin/storage/migrations/{id}/delete-source — M10", () => {
     // A row written to the source afterwards shares the moved asset's original.
     const twin = await anImage("alpha");
     await prisma.asset.update({ where: { id: twin.id }, data: { storageKey: moved.storageKey } });
+    // One of its own objects is gone, so the clearing's sync of late rows (#178) cannot move it:
+    // it stays at the source, naming the shared original there.
+    store("alpha").objects.delete(`media/${sequence}-full.webp`);
     // And one object of the moved asset went missing at the target.
     store("beta").objects.delete(`media/${sequence - 1}-thumb.webp`);
     const capability = await asAdminWithCapability(app, ["storage:status", "storage:configure"]);

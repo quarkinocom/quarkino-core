@@ -91,6 +91,7 @@ export function makeQueueMocks() {
     queueNamed: vi.fn(),
     scheduleUploadGrantSweep: vi.fn(),
     scheduleOrphanPurge: vi.fn(),
+    scheduleStorageReconcile: vi.fn(),
     scheduleDeferredErasureSweep: vi.fn(),
     scheduleMediaScan: vi.fn(),
     scheduleLinkCheck: vi.fn(),
@@ -101,6 +102,7 @@ export function makeQueueMocks() {
     enqueueStorageMigration: vi.fn(),
     STORAGE_MIGRATE_JOB: "migrate",
     STORAGE_DELETE_SOURCE_JOB: "delete-source",
+    STORAGE_RECONCILE_JOB: "reconcile-writes",
     scheduleRelatedEntries: vi.fn(),
     unscheduleJob: vi.fn(),
   };

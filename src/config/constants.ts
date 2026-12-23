@@ -175,6 +175,8 @@ export const ORDER_CLOSE_SWEEP_INTERVAL_MS = 24 * 60 * 60 * 1000;
 export const UPLOAD_GRANT_SWEEP_INTERVAL_MS = 60 * 60 * 1000;
 /** #158 G: the opt-in orphan purge, once a day; it does nothing while it is off. */
 export const ORPHAN_PURGE_INTERVAL_MS = 24 * 60 * 60 * 1000;
+/** #178 — the write journal's reconciliation: hourly, the grace a write has to be named. */
+export const STORAGE_RECONCILE_INTERVAL_MS = 60 * 60 * 1000;
 
 /**
  * How often the scans of assets still `PENDING` are queued again, and how old

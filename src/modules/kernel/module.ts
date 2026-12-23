@@ -10,6 +10,7 @@ import {
   TRANSFER_FILE_SWEEP_INTERVAL_MS,
   UPLOAD_GRANT_SWEEP_INTERVAL_MS,
   ORPHAN_PURGE_INTERVAL_MS,
+  STORAGE_RECONCILE_INTERVAL_MS,
   STALE_SCAN_SWEEP_INTERVAL_MS,
   DEFERRED_ERASURE_INTERVAL_MS,
 } from "../../config/constants.js";
@@ -24,6 +25,7 @@ import {
   scheduleTransferFileSweep,
   scheduleUploadGrantSweep,
   scheduleOrphanPurge,
+  scheduleStorageReconcile,
   scheduleStaleScanSweep,
   scheduleDeferredErasureSweep,
 } from "../../lib/queue/queues.js";
@@ -358,6 +360,16 @@ export const KERNEL = defineKernel({
       install: () => scheduleOrphanPurge(ORPHAN_PURGE_INTERVAL_MS),
       alwaysRuns:
         "it does nothing while media_orphan_purge_enabled is off, and reads that setting on each run.",
+    },
+    // #178 — hourly. What a race between a writer and a migration left: an
+    // object no row names, removed; a copy left at a location its row has left,
+    // kept for that source's clearing; a clearing waiting on a write, resumed.
+    {
+      key: "storage-write-reconcile",
+      queue: QueueName.StorageMigration,
+      install: () => scheduleStorageReconcile(STORAGE_RECONCILE_INTERVAL_MS),
+      alwaysRuns:
+        "it removes only objects no row names that this instance's own writers journaled, and finishes source clearings that waited on a write.",
     },
     // F-198 — hourly. A scan whose enqueue failed leaves its asset withheld
     // until something asks for that scan again; this is the something.

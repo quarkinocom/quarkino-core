@@ -536,6 +536,17 @@ export const storageMigrationQueue = defineQueue(QueueName.StorageMigration);
 /** The two steps: the migration itself, and the separate removal of the source's copies. */
 export const STORAGE_MIGRATE_JOB = "migrate";
 export const STORAGE_DELETE_SOURCE_JOB = "delete-source";
+/** The hourly reconciliation of the write journal (#178), on the same queue: never beside a migration. */
+export const STORAGE_RECONCILE_JOB = "reconcile-writes";
+
+/** Install the hourly reconciliation of the write journal (idempotent). */
+export async function scheduleStorageReconcile(everyMs: number): Promise<void> {
+  await storageMigrationQueue.upsertJobScheduler(
+    "storage-write-reconcile",
+    { every: everyMs },
+    { name: STORAGE_RECONCILE_JOB },
+  );
+}
 
 /** Queue one step of a migration; one job per step and migration. */
 export async function enqueueStorageMigration(

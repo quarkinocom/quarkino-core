@@ -498,7 +498,57 @@ const builtFrom = new Map<string, string>();
  * bucket, quietly, which is the failure this whole layer exists to prevent.
  */
 export function storageForTarget(target: string | null | undefined): MediaStorage {
-  return withWindow(target || envBaseLocation());
+  const name = target || envBaseLocation();
+  const storage = withWindow(name);
+  if (!writeJournal) return storage;
+  // One wrapper per driver, so a location still answers with the same object every time.
+  let wrapped = journaledByDriver.get(storage);
+  if (!wrapped) {
+    wrapped = journaled(name, storage);
+    journaledByDriver.set(storage, wrapped);
+  }
+  return wrapped;
+}
+
+const journaledByDriver = new WeakMap<MediaStorage, MediaStorage>();
+
+/** Records a write before its bytes are written (#178); the storage-write repository's. */
+export type StorageWriteJournal = (location: string, key: string) => Promise<void>;
+let writeJournal: StorageWriteJournal | null = null;
+
+/** Register the write journal (the runtime service does, in the API and the worker). */
+export function setStorageWriteJournal(journal: StorageWriteJournal | null): void {
+  writeJournal = journal;
+}
+
+/**
+ * A location's storage whose every write is journaled first (#178).
+ *
+ * The key is decided here, before the bytes move: `put` derives the same
+ * content-addressed key the drivers do, and passes it down explicitly. Then the
+ * journal records the location and the key under their lock, and only then are
+ * the bytes written. A deleter that holds the lock either sees the entry and
+ * keeps the object, or finishes before the bytes land, which recreates it.
+ * Exported so a test that stands a memory store in for a location journals
+ * the way the real path does.
+ */
+export function journaled(location: string, storage: MediaStorage): MediaStorage {
+  return {
+    async put(input) {
+      const key = input.key ?? contentKey(input.body, extFromMimeSafe(input.contentType));
+      await writeJournal?.(location, key);
+      return storage.put({ ...input, key });
+    },
+    async putStream(input) {
+      await writeJournal?.(location, input.key);
+      return storage.putStream(input);
+    },
+    getObject: (key) => storage.getObject(key),
+    headObject: (key) => storage.headObject(key),
+    delete: (key) => storage.delete(key),
+    publicUrl: (key) => storage.publicUrl(key),
+    createUploadGrant: (input) => storage.createUploadGrant(input),
+  };
 }
 
 /**
