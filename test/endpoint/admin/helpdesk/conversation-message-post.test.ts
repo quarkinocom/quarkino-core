@@ -8,6 +8,8 @@ vi.mock("../../../../src/lib/queue/queues.js", () => queues);
 Object.assign(queues, makeQueueMocks());
 
 const { buildApp } = await import("../../../../src/app.js");
+const { applyTicketEvent } =
+  await import("../../../../src/services/helpdesk/ticket/ticket.service.js");
 const { prisma, resetDatabase } = await import("../../../helpers/db.js");
 const { findConversationsOfRequester } =
   await import("../../../../src/repositories/helpdesk/conversation.repository.js");
@@ -110,7 +112,7 @@ describe("POST /admin/helpdesk/conversations/{id}/messages — reply or write a 
     expect(await eventsOf(c.id, "ticket_status")).toHaveLength(1);
   });
 
-  it("S3 201 · round-trip — `setStatus: SOLVED` with a reply: the reply first, then the move, then the conversation closes", async () => {
+  it("S3 201 · round-trip — `setStatus: SOLVED` with a reply: the reply, then the move; the conversation stays open (C4)", async () => {
     const { agent, c } = await world();
     await ticketOn(c, "OPEN");
     const res = await post(c.id, agent.headers, reply({ setStatus: "SOLVED" }));
@@ -119,24 +121,18 @@ describe("POST /admin/helpdesk/conversations/{id}/messages — reply or write a 
     const [moved] = await eventsOf(c.id, "ticket_status");
     expect(moved!.event).toEqual({ type: "ticket_status", from: "OPEN", to: "SOLVED" });
     expect(moved!.seq).toBe(res.json().message.seq + 1);
-    const after = await stored(c.id);
-    expect(after.isOpen).toBe(false);
-    expect(after.closedAt).not.toBeNull();
+    const after = await prisma.helpdeskConversation.findUniqueOrThrow({ where: { id: c.id } });
+    expect(after).toMatchObject({ isOpen: true, closedAt: null });
   });
 
-  it("S4 201 · round-trip — a reply with `setStatus: OPEN` reopens a solved, closed conversation; without one it is refused", async () => {
+  it("S4 201 · round-trip — a reply with `setStatus: OPEN` reopens a SOLVED ticket, by C4's machine", async () => {
     const { agent, c } = await world();
     await ticketOn(c, "SOLVED");
-    await prisma.helpdeskConversation.update({
-      where: { id: c.id },
-      data: { isOpen: false, closedAt: new Date() },
-    });
-    const refused = await post(c.id, agent.headers, reply());
-    expect(expectError(refused, 409, "CONFLICT").key).toBe("helpdesk.closed_read_only");
     const res = await post(c.id, agent.headers, reply({ setStatus: "OPEN" }));
     expect(res.statusCode).toBe(201);
     expect(res.json().ticket.status).toBe("OPEN");
-    expect(await stored(c.id)).toMatchObject({ isOpen: true, closedAt: null });
+    const [moved] = await eventsOf(c.id, "ticket_status");
+    expect(moved!.event).toEqual({ type: "ticket_status", from: "SOLVED", to: "OPEN" });
   });
 
   it("S5 201 · pii — a note is never the requester's: not in their copy, no publicSeq, no preview", async () => {
@@ -238,6 +234,26 @@ describe("POST /admin/helpdesk/conversations/{id}/messages — reply or write a 
       metadata: { actingOrganizationId: a.id, what: "note" },
     });
     expect(await auditOf("helpdesk.message.posted")).toHaveLength(1);
+  });
+
+  it("S14 201 · round-trip — solved by the desk, a plain reply is still taken and the conversation stays open; once auto-closed, 409", async () => {
+    const { agent, c } = await world();
+    await ticketOn(c, "OPEN");
+    const solved = await post(c.id, agent.headers, reply({ setStatus: "SOLVED" }));
+    expect(solved.json().ticket.status).toBe("SOLVED");
+
+    const res = await post(c.id, agent.headers, reply({ body: "One more thing." }));
+    expect(res.statusCode).toBe(201);
+    expect(res.json().ticket.status).toBe("SOLVED");
+    expect(
+      await prisma.helpdeskConversation.findUniqueOrThrow({ where: { id: c.id } }),
+    ).toMatchObject({ isOpen: true, closedAt: null });
+
+    await prisma.$transaction((tx) => applyTicketEvent(tx, c.id, { type: "auto_close" }));
+    const closed = await prisma.helpdeskConversation.findUniqueOrThrow({ where: { id: c.id } });
+    expect(closed.isOpen).toBe(false);
+    const refused = await post(c.id, agent.headers, reply());
+    expect(expectError(refused, 409, "CONFLICT").key).toBe("helpdesk.closed_read_only");
   });
 
   it("S13 401 · unauth — no session", async () => {

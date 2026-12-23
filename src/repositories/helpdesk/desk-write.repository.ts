@@ -114,40 +114,6 @@ export async function writeSpam(conversationId: string, isSpam: boolean): Promis
   });
 }
 
-/**
- * Recompute the conversation's `isOpen` from its ticket and its sessions
- * (D-011 §4.2): open while its ticket is not SOLVED or CLOSED, or while a chat
- * session has not ended. A conversation with neither is left as it is: it was
- * opened as it stands, and nothing here says otherwise. `closedAt` is set when
- * it turns closed and cleared when it turns open. Answers the new value.
- */
-export async function recomputeConversationOpen(
-  tx: Pick<Tx, "$queryRaw">,
-  conversationId: string,
-): Promise<boolean | null> {
-  const rows = await tx.$queryRaw<{ isOpen: boolean }[]>`
-    WITH state AS (
-      SELECT
-        EXISTS (SELECT 1 FROM helpdesk_tickets t WHERE t.conversation_id = ${conversationId}) AS has_ticket,
-        EXISTS (SELECT 1 FROM helpdesk_tickets t WHERE t.conversation_id = ${conversationId}
-                   AND t.status NOT IN ('SOLVED', 'CLOSED')) AS ticket_open,
-        EXISTS (SELECT 1 FROM helpdesk_chat_sessions s WHERE s.conversation_id = ${conversationId}) AS has_session,
-        EXISTS (SELECT 1 FROM helpdesk_chat_sessions s WHERE s.conversation_id = ${conversationId}
-                   AND s.state <> 'ENDED') AS session_open
-    )
-    UPDATE helpdesk_conversations c
-       SET is_open = (state.ticket_open OR state.session_open),
-           closed_at = CASE
-             WHEN (state.ticket_open OR state.session_open) THEN NULL
-             WHEN c.is_open THEN now()
-             ELSE c.closed_at END,
-           updated_at = now()
-      FROM state
-     WHERE c.id = ${conversationId} AND (state.has_ticket OR state.has_session)
-    RETURNING c.is_open AS "isOpen"`;
-  return rows[0]?.isOpen ?? null;
-}
-
 /** What a conversation opened by an operator on a requester's behalf is made of. */
 export interface OnBehalfConversationData {
   organizationId: string;

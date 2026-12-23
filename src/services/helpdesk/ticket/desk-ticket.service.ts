@@ -8,9 +8,7 @@ import {
   findOnBehalfConversation,
   inDeskTransaction,
   insertOnBehalfConversation,
-  lockDeskConversation,
   lockTicketVersion,
-  recomputeConversationOpen,
   writeTicketFields,
 } from "../../../repositories/helpdesk/desk-write.repository.js";
 import { lockTicket } from "../../../repositories/helpdesk/ticket.repository.js";
@@ -30,21 +28,16 @@ import type { SettableStatus, TicketEvent, TicketStatus } from "./ticket-status.
  *
  * ## What a status move owes the conversation
  *
- * - An internal EVENT message, `{ type: "ticket_status", from, to }` (§6.2:
- *   every transition is written on the thread).
- * - The conversation's `isOpen`, recomputed in the same transaction
- *   (`recomputeConversationOpen`, D-011 §4.2's `recomputeIsOpen`): a ticket
- *   that is SOLVED or CLOSED, with no chat going, closes its conversation, and
- *   one moved back to an open status reopens it. C4 left that writer to its
- *   first caller, and this is it.
- * - The order of the two: a move that closes is written on the thread first,
- *   while it is still open; a move that reopens opens it first, then writes.
+ * An internal EVENT message, `{ type: "ticket_status", from, to }` (§6.2:
+ * every transition is written on the thread). Whether the conversation is
+ * open is C4's: `applyTicketEvent` closes it, in the same transaction, only
+ * when the ticket moves to CLOSED (terminal, reached by `auto_close`); a
+ * SOLVED ticket's conversation stays open, so a reply can reopen it. A move
+ * that closed the conversation is not written on its thread, which takes no
+ * message once closed.
  */
 
 type Tx = Prisma.TransactionClient;
-
-/** A status the machine leaves the conversation open in. */
-const isOpenStatus = (s: TicketStatus) => s !== "SOLVED" && s !== "CLOSED";
 
 export interface DeskTicketEventResult {
   /** The ticket after the event, or null when the conversation has none. */
@@ -83,27 +76,19 @@ export async function applyDeskTicketEvent(
   }
 
   const moved = { from: before.status, to: outcome.t.to };
-  const write = async () =>
-    (
-      await appendMessageInTransaction(tx, {
-        conversationId,
-        kind: "EVENT",
-        visibility: "INTERNAL",
-        author: { type: "AGENT", userId: by.userId },
-        event: { type: "ticket_status", from: moved.from, to: moved.to },
-        channel: "panel",
-      })
-    ).message;
-
-  let message: HelpdeskMessageRow | null = null;
-  if (isOpenStatus(moved.to)) {
-    await recomputeConversationOpen(tx, conversationId);
-    message = await write();
-  } else {
-    const conversation = await lockDeskConversation(tx, conversationId);
-    if (conversation?.isOpen) message = await write();
-    await recomputeConversationOpen(tx, conversationId);
-  }
+  const message =
+    moved.to === "CLOSED"
+      ? null
+      : (
+          await appendMessageInTransaction(tx, {
+            conversationId,
+            kind: "EVENT",
+            visibility: "INTERNAL",
+            author: { type: "AGENT", userId: by.userId },
+            event: { type: "ticket_status", from: moved.from, to: moved.to },
+            channel: "panel",
+          })
+        ).message;
   return { ticket: await findDeskTicket(conversationId, tx), moved, event: message };
 }
 

@@ -84,8 +84,8 @@ const RESOLVED_WRITERS: Readonly<Record<string, string>> = {
     "the tags, conditional on the version the caller read",
   "src/repositories/helpdesk/desk-write.repository.ts::editTags": "the bulk's tags",
   "src/repositories/helpdesk/desk-write.repository.ts::writeSpam": "the spam mark",
-  "src/repositories/helpdesk/desk-write.repository.ts::recomputeConversationOpen":
-    "isOpen, after the ticket's status moved",
+  "src/repositories/helpdesk/ticket.repository.ts::closeConversation":
+    "C4's applyTicketEvent: a ticket that moves to CLOSED closes the conversation it belongs to",
   "src/repositories/helpdesk/desk-write.repository.ts::redactMessageBody":
     "the preview of the conversation the redacted message is in",
   "src/repositories/helpdesk/desk-write.repository.ts::insertOnBehalfConversation":

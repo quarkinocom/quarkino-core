@@ -181,9 +181,9 @@ export interface PostMessageInput {
  * `POST …/messages`: a public reply or an internal note, through C3's append,
  * with the ticket's event in the same transaction: a public reply is
  * `agent_replied` (with `setStatus`, if given), a note `agent_acted` (or `set`
- * to `setStatus`). A status that reopens the conversation is applied before the
- * message, so a reply can reopen a solved ticket; any other after it, so the
- * reply is written while the conversation is still open.
+ * to `setStatus`), applied after the message by C4's machine. A SOLVED ticket's
+ * conversation is open (C4), so a reply to it is taken and the machine decides
+ * the status; only a CLOSED conversation refuses, at C3's append.
  *
  * A retry with the same `clientMessageId` answers the stored message with
  * `created: false`, and the ticket event is not applied twice.
@@ -212,17 +212,11 @@ export async function postMessage(
       : input.setStatus
         ? { type: "set", to: input.setStatus }
         : { type: "agent_acted" };
-  const reopens = input.setStatus !== undefined && input.setStatus !== "SOLVED";
 
   let written: { message: HelpdeskMessageRow; created: boolean; status: HelpdeskMessageRow | null };
   try {
     written = await inDeskTransaction(async (tx) => {
       const by = { userId: scope.userId };
-      if (reopens) {
-        const applied = await applyDeskTicketEvent(tx, conversation.id, event, by);
-        const appended = await appendMessageInTransaction(tx, append);
-        return { ...appended, status: applied.event };
-      }
       const appended = await appendMessageInTransaction(tx, append);
       if (!appended.created) return { ...appended, status: null };
       const applied = await applyDeskTicketEvent(tx, conversation.id, event, by);

@@ -29,8 +29,7 @@ flowchart TD
   O -->|"assign, with a note to another team"| O2["Owned by somebody else, or another team's queue"]
   O --> R["Reply or note"]
   R -->|"agent_replied"| S["Ticket: OPEN, PENDING, SOLVED"]
-  S -->|"SOLVED"| Z["Closed: read only"]
-  Z -->|"a reply with setStatus: OPEN"| R
+  S -->|"auto_close from SOLVED"| Z["CLOSED: read only"]
 ```
 
 ## Journeys
@@ -77,7 +76,7 @@ operator named by first and last name only; a note never reaches the requester.
 | What is different                         | Answer                                  | What the person sees         | Next                |
 | ----------------------------------------- | --------------------------------------- | ---------------------------- | ------------------- |
 | The requester wrote after `basedOnSeq`    | 409 `helpdesk.stale_reply`, `latestSeq` | "New messages"               | Read; "send anyway" |
-| The ticket is SOLVED, no `setStatus`      | 409 `helpdesk.closed_read_only`         | "Solved: reopen to reply"    | `setStatus: OPEN`   |
+| The ticket was auto-closed after SOLVED   | 409 `helpdesk.closed_read_only`         | "Closed"                     | A new ticket        |
 | `setStatus` on a CLOSED ticket            | 409 `helpdesk.invalid_transition`       | "Closed tickets stay closed" | A new ticket        |
 | Editing a note after ten minutes          | 409 `helpdesk.note_not_editable`        | "Too late to edit"           | Write another note  |
 | Editing a public reply, or another's note | 409; 403 `helpdesk.not_message_author`  | No edit button               | —                   |
@@ -85,8 +84,8 @@ operator named by first and last name only; a note never reaches the requester.
 **What else changes.** The first public reply sets the ticket's `firstResponseAt`. The message is
 published to the desk after commit. `helpdesk.message.posted` in the audit log.
 
-**Order and time.** A solving reply is on the thread before the SOLVED event; a reopening reply
-after the OPEN one.
+**Order and time.** A reply is on the thread before the status event it caused. A SOLVED ticket's
+conversation stays open: a reply to it is taken, and the ticket moves as C4's machine says.
 
 **Can it be taken back.** A note, for ten minutes. A public reply, never: a moderator may redact it.
 
@@ -121,7 +120,7 @@ conversations through the same service, as `system`.
 4. Ticket → `PATCH /admin/helpdesk/tickets/{conversationId} { status, priority, subject }` with
    `If-Match: "<updatedAt>"`.
 
-**Result.** Each read back on the conversation. SOLVED closes the conversation; reopening opens it.
+**Result.** Each read back on the conversation. SOLVED leaves the conversation open; only CLOSED, reached by `auto_close`, closes it (C4).
 
 **If, and else.**
 

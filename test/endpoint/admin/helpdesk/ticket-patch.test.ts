@@ -100,11 +100,20 @@ describe("PATCH /admin/helpdesk/tickets/{conversationId} — status, priority, s
     },
   );
 
-  it("S3 200 · round-trip — SOLVED closes the conversation; reopened, it opens again", async () => {
+  it("S3 200 · round-trip — SOLVED leaves the conversation open (C4); reopened, the move is recorded", async () => {
     const { agent, c, tag } = await world();
     const solved = await patch(c.id, agent.headers, { status: "SOLVED" }, tag);
-    expect((await stored(c.id)).isOpen).toBe(false);
-    await patch(c.id, agent.headers, { status: "OPEN" }, `"${solved.json().ticket.updatedAt}"`);
+    expect(solved.json().ticket.solvedAt).not.toBeNull();
+    expect(await stored(c.id)).toMatchObject({ isOpen: true, closedAt: null });
+    const reopened = await patch(
+      c.id,
+      agent.headers,
+      { status: "OPEN" },
+      `"${solved.json().ticket.updatedAt}"`,
+    );
+    expect(reopened.json().ticket.status).toBe("OPEN");
+    const moves = await eventsOf(c.id, "ticket_status");
+    expect(moves.at(-1)!.event).toEqual({ type: "ticket_status", from: "SOLVED", to: "OPEN" });
     expect(await stored(c.id)).toMatchObject({ isOpen: true, closedAt: null });
   });
 

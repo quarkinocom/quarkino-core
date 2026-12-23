@@ -454,7 +454,8 @@ The writes (#182 C5b):
 - **Fields**: `PATCH /conversations/{id} { tags }` and `PATCH /tickets/{conversationId} { status,
 priority, subject }`, each with `If-Match` (the conversation's `version`, the ticket's
   `updatedAt`); a 409 `helpdesk.conflict` means somebody else changed it: reload and re-apply.
-  Statuses the ticket cannot take are a 409 `helpdesk.invalid_transition`; CLOSED is final.
+  Statuses the ticket cannot take are a 409 `helpdesk.invalid_transition`. SOLVED keeps the
+  conversation open (a reply is still taken); CLOSED, reached by `auto_close`, is final and read only.
 - **Follow, spam, bulk**: `POST`/`DELETE …/participants`; `…/spam { isSpam }` (`moderate`);
   `POST /conversations/bulk { action, ids, params }` answers one result per id: show the failures
   beside their rows, never as one error.
