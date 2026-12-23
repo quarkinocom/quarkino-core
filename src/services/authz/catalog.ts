@@ -448,6 +448,11 @@ export const RESOURCES: readonly ResourceDef[] = [
   // verb the surface cannot perform is a permission somebody can be granted and
   // can never use.
   { key: "divisions", group: "system", actions: [...READ, "create", "edit", "destroy"] },
+  // A division pack: a thousand places or more, installed (`create`, which also
+  // updates it to the image's version) or uninstalled (`destroy`) in one act.
+  // Its own resource rather than verbs on `divisions`: an operator trusted to
+  // add a town by hand is not thereby trusted to load, or delete, a country's.
+  { key: "division_packs", group: "system", actions: [...READ, "create", "destroy"] },
   { key: "saved_views", group: "system", actions: [...CRUD] },
   // Where a scheduled export may send files (M57 T57.10, #370). Its OWN
   // resource rather than an action on `settings`, because a destination holds a

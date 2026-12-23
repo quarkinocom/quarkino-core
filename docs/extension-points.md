@@ -1495,6 +1495,8 @@ No entries yet.
 | `storage_migration.source_deleted`            | kernel |
 | `storage.fallback_set`                        | kernel |
 | `storage.mirror_set`                          | kernel |
+| `division_pack.requested`                     | kernel |
+| `division_pack.finished`                      | kernel |
 | `department.create`                           | kernel |
 | `department.update`                           | kernel |
 | `department.delete`                           | kernel |

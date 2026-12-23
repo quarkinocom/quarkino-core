@@ -172,6 +172,8 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/coupons": 6,
   "/admin/currencies": 6,
   "/admin/dashboard": 4,
+  // Division packs: the list, one by key, install and uninstall.
+  "/admin/division-packs": 4,
   // #181: an organisation's teams, five, and who is on one, four.
   "/admin/departments": 9,
   "/admin/divisions": 9,
@@ -365,9 +367,9 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #133: + the labels on one record, and a label's rename.
   // F-277: + removing a person's second step.
   // #134, #135: + the purge run now, and the notification providers.
-  // Division packs: + the public place tree's three reads.
+  // Division packs: + the public place tree's three reads, and the four of the packs.
   // #181: + the nine of an organisation's departments.
-  kernel: 397,
+  kernel: 401,
   // M81 T81.8: + the four from commerce, the receipt's read at the desk, and
   // the eight a payer calls (`/payments`, `/me/payments`).
   payments: 22,

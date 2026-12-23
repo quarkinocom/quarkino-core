@@ -296,6 +296,8 @@ export const LEGACY_ALIASES: Readonly<Record<Capability, LegacyAlias>> = {
       // passes for the wrong reason (#691). This is the grant that already
       // carries the instance's other reference data.
       "divisions",
+      // Division packs: the same tree, loaded or removed a country at a time.
+      "division_packs",
       "security",
       "customer_groups",
       "order_workflow",

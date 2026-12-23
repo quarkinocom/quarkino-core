@@ -64,14 +64,14 @@ Generated from the manifests by `npm run gen:modules`; the gate fails when it is
 
 | Unit         | Depends on                      | Features | Route groups | Workers | Schedules |
 | ------------ | ------------------------------- | -------- | ------------ | ------- | --------- |
-| `kernel`     | —                               | 17       | 83           | 17      | 13        |
+| `kernel`     | —                               | 17       | 84           | 18      | 13        |
 | `content`    | —                               | 6        | 30           | 5       | 3         |
 | `wallet`     | —                               | 1        | 5            | 0       | 3         |
 | `payments`   | `wallet`                        | 1        | 6            | 0       | 1         |
 | `commerce`   | `content`, `wallet`, `payments` | 5        | 35           | 6       | 10        |
 | `engagement` | `content`                       | 6        | 19           | 0       | 0         |
 | `chat_bots`  | `payments`                      | 1        | 2            | 1       | 0         |
-| **all**      |                                 | 37       | 180          | 29      | 30        |
+| **all**      |                                 | 37       | 181          | 30      | 30        |
 
 Every route group, worker, schedule and feature, per unit: [the inventory](modules-inventory.md).
 

@@ -2995,6 +2995,36 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "division_packs.busy",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "division_packs.not_found",
+      "unit": "kernel",
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "division_packs.not_installed",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "division_packs.required_by",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "division_packs.requires",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "documents.acceptance_is_personal",
       "unit": "kernel",
       "statuses": [403],

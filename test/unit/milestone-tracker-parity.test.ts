@@ -65,6 +65,12 @@ const CARRIED_ELSEWHERE: Readonly<Record<string, { by: string; reason: string }>
       "packs proposal (#193) and its pull requests.",
   },
   "T30.237": {
+    by: "T54.8",
+    reason:
+      "the division packs' endpoints continue the division tree T54.8 built; the work was " +
+      "tracked on the new tracker, in the division packs proposal (#193) and its pull requests.",
+  },
+  "T30.238": {
     by: "T30.67",
     reason:
       "the departments' endpoints (ADR D-011) extend an organisation's memberships, which T30.67 " +
