@@ -137,12 +137,18 @@ describe("subscriptions (M48 T48.1b)", () => {
     // is the interleaving a service-level check cannot survive and the index
     // handles for free.
     const second = prisma.$transaction((tx) => insert(tx as unknown as typeof prisma));
+    // Settled into a value at once: the refusal arrives while `first` is still
+    // being awaited, and a rejection nobody holds yet is an unhandled one.
+    const secondOutcome = second.then(
+      () => null,
+      (error: unknown) => error,
+    );
     await waitForABlockedSession();
 
     releaseFirst();
     await first;
 
-    await expect(second).rejects.toMatchObject({ code: "P2002" });
+    expect(await secondOutcome).toMatchObject({ code: "P2002" });
 
     expect(await prisma.subscription.count({ where: { userId, status: "ACTIVE" } })).toBe(1);
   });
