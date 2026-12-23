@@ -287,7 +287,10 @@ export function packDefinition(
         });
         adoptedKeys.push(...found.map((row) => row.sourceKey!));
       }
-      const adopted = adoptedKeys.length > 0 ? await readFields(tx, adoptedKeys) : new Map();
+      const adopted =
+        adoptedKeys.length > 0
+          ? await readFields(tx, adoptedKeys)
+          : new Map<string, ReferenceFields>();
       return pack.rows.map((row): ReferenceRow => {
         const own = adopted.get(row.key);
         if (own) return { key: row.key, fields: own };
