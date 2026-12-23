@@ -282,8 +282,8 @@ describe("POST /admin/storage/migrations/{id}/delete-source — W2, a writer and
     });
     await migration.runSourceDeletion(run.id);
     await writer;
+    expect(store("alpha").objects.has(image.storageKey), "the row's object exists").toBe(true);
     expect(waited, "the writer waited on the key's lock").toBe(true);
-    expect(store("alpha").objects.has(image.storageKey)).toBe(true);
     const named = await prisma.asset.findFirstOrThrow({
       where: { storageKey: image.storageKey, storageTarget: "alpha" },
     });
