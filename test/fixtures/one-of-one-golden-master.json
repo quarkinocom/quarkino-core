@@ -985,6 +985,9 @@
         "lines": [
           {
             "productId": "<id:2>",
+            "lineKey": "<id:2>",
+            "quantity": 1,
+            "lineTotalMinor": 1500000,
             "title": "Birch 30",
             "slug": "birch-30",
             "unitPriceMinor": 1500000,
