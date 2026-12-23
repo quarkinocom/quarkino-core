@@ -228,6 +228,10 @@ const CORE_ANSWERS: Record<string, Row> = {
   "ShippingCarrier[key]": { answers: "409", decidedIn: `${S}shipping/carrier.service.ts` },
   "ShippingMethod[key]": { answers: "409", decidedIn: `${S}shipping/shipping-admin.service.ts` },
   "ShortLink[key]": { answers: "409", decidedIn: `${S}seo/short-link.service.ts` },
+  "Department[organizationId+key]": {
+    answers: "409",
+    decidedIn: `${S}department/department.service.ts`,
+  },
   "StorefrontKey[key]": {
     answers: "race-resolved",
     decidedIn: `${S}organization/storefront-key.service.ts`,

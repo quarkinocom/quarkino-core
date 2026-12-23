@@ -146,9 +146,9 @@
     {
       "id": "organizations",
       "phase": 4,
-      "title": "Organisations, members, storefront keys",
+      "title": "Organisations, members, departments, storefront keys",
       "navigation": "people.organizations",
-      "match": ["/admin/organizations"]
+      "match": ["/admin/organizations", "/admin/departments"]
     },
     {
       "id": "notifications",

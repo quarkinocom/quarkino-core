@@ -155,6 +155,8 @@ export const CAPABILITIES = [
   // must not thereby be able to let themselves into it (M33 T33.4c).
   "organizations:manage",
   "memberships:manage",
+  // An organisation's departments and their members (#181, D-011).
+  "departments:manage",
   "settings:manage",
   "notifications:manage", // notification channels, event routing, templates
   "cases:manage", // user cases (پرونده): status changes + document review

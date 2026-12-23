@@ -1,0 +1,34 @@
+{
+  "id": "GET /admin/departments/{id}/members",
+  "tier": 4,
+  "p50": 24,
+  "p90": 33,
+  "p95": 44,
+  "p99": 48,
+  "mean": 25.05,
+  "rps": 390.9,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "e1c4b1a9",
+  "date": "2026-12-23T08:46:08.913Z",
+  "seedProfile": "large",
+  "environment": {
+    "nodeEnv": "production",
+    "nodeVersion": "v26.13.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 100,
+    "builtArtifact": true,
+    "dataset": {
+      "user": 208,
+      "entry": 545,
+      "order": 6000
+    }
+  },
+  "note": "the default page of twenty of `perf_roster`, which holds every account with a root membership, each read beside its membership (`perf:seed --back-office`); over 688 departmentMember rows; 10 connections; as admin"
+}

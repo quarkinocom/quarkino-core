@@ -104,6 +104,14 @@ them; a system role is marked. `permissions/explain` is a good "why can't they?"
 **Nav** `people.organizations`. Organisations, members, invitations, storefront keys. The storefront key identifies, it is not a
 secret.
 
+**Teams** (`/admin/departments`, `departments:manage`, experimental) is a tab of the acting
+organisation: its departments by order, each with its member count; create (a lower snake case key,
+a name per language), rename, deactivate, delete. Delete is refused with the count while a record
+still refers to the team (409 `department.in_use`): offer deactivation instead. A team's member list
+shows leads first and marks a member whose membership has lapsed (`inForce: false`); the picker
+offers only active members of the organisation, and removing someone from a team leaves their
+membership. Removing a member from the organisation takes them off its teams.
+
 ### `notifications`
 
 **Nav** `system.notifications`. Channels (the form comes from `configFields`; a secret is never

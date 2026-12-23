@@ -36,6 +36,7 @@ flowchart TD
   subgraph WHERE["Where they act"]
     ORG["Organisations"]
     MEM["Members and invitations"]
+    DEP["Departments: the teams of an organisation"]
     SFK["Storefront keys"]
   end
   subgraph MACHINE["Which machines call"]
@@ -139,6 +140,7 @@ Reference: [authorization](../../authorization.md), [service clients](../../serv
 | [permissions-and-denials.md](permissions-and-denials.md)                           | See what I may do, browse the catalogue, find out why somebody is refused |
 | [organizations.md](organizations.md)                                               | Open, rename, suspend and delete an organisation                          |
 | [organization-members-and-invitations.md](organization-members-and-invitations.md) | Bring people in, bound them, suspend them, let them go; accept; switch    |
+| [departments.md](departments.md)                                                   | Make an organisation's teams, put people on them, name a lead             |
 | [storefront-keys.md](storefront-keys.md)                                           | Let a storefront say whose shop it is                                     |
 | [service-clients.md](service-clients.md)                                           | Give a partner's program a key, rotate it, cut it off                     |
 | [audit-log.md](audit-log.md)                                                       | Find out who did something                                                |

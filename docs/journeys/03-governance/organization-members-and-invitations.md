@@ -190,7 +190,7 @@ check, which is not under a lock (checked by reading).
 | The last administrator        | 409 `organization.would_leave_no_administrator` | —                      | Make another first |
 | Not a member, or second click | 404 `organization.member_not_found`             | Gone already           | Reload             |
 
-**What else changes.** Letter `organization.membership_removed`. Their work stays under their name. Audit: `organization.member_remove`.
+**What else changes.** Letter `organization.membership_removed`. Their work stays under their name. Audit: `organization.member_remove`. Their places on the organisation's teams go in the same transaction ([departments](departments.md)); the grant sweep does the same for a membership that expires.
 
 **Order and time.** A request of theirs already past the gate finishes.
 

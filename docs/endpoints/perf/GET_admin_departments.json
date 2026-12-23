@@ -1,0 +1,34 @@
+{
+  "id": "GET /admin/departments/",
+  "tier": 4,
+  "p50": 19,
+  "p90": 26,
+  "p95": 31,
+  "p99": 38,
+  "mean": 19.47,
+  "rps": 500.28,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "e1c4b1a9",
+  "date": "2026-12-23T08:45:56.883Z",
+  "seedProfile": "large",
+  "environment": {
+    "nodeEnv": "production",
+    "nodeVersion": "v26.13.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 100,
+    "builtArtifact": true,
+    "dataset": {
+      "user": 208,
+      "entry": 545,
+      "order": 6000
+    }
+  },
+  "note": "the default page of twenty, of sixty-one teams in the root organisation, each counting its members (`perf:seed --back-office`); over 61 department rows; 10 connections; as admin"
+}

@@ -108,6 +108,9 @@ export const KERNEL_MERGE: Readonly<Record<string, ModelMerge>> = Object.freeze(
   Membership: stays(
     "membership of an organisation is given by that organisation; a merge of accounts of different organisations is refused, so nothing is lost by its staying.",
   ),
+  DepartmentMember: stays(
+    "a place on an organisation's team is given by that organisation, as its membership is, and travels with no merge (#181).",
+  ),
   OrganizationInvitation: stays(
     "who sent an invitation and who redeemed it are acts of those accounts; the membership it produced is decided under `Membership`.",
   ),
