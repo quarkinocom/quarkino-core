@@ -407,6 +407,28 @@ describe("an operator's edit in the panel survives a re-import", () => {
   });
 });
 
+describe("an operator's deletion of a subtree survives a re-import", () => {
+  it("skips a place whose parent was deleted with it, in an all-or-nothing run", async () => {
+    const rows = [
+      province(),
+      city(),
+      city({
+        key: "rey-n",
+        parent: "teh-rey",
+        level: "NEIGHBOURHOOD",
+        name: "Bazaar",
+        name_fa: "بازار",
+      }),
+    ];
+    await run(csv(rows));
+    await deleteDivisionForAdmin((await bySource("custom:rey-n")).id);
+    await deleteDivisionForAdmin((await bySource("custom:teh-rey")).id);
+    const { preview, applied } = await run(csv(rows), "all_or_nothing");
+    expect(preview.counts).toMatchObject({ error: 0, skip: 3 });
+    expect(applied.counts).toMatchObject({ created: 0, skipped: 3, failed: 0 });
+  });
+});
+
 describe("a row is refused with the column at fault", () => {
   it("an unknown parent", async () => {
     expect(await refusal([city({ parent: "nowhere" })])).toEqual([
@@ -480,6 +502,64 @@ describe("a row is refused with the column at fault", () => {
     expect(await refusal([province(), city({ name: "x".repeat(201) })])).toEqual([
       { column: "name", key: "transfer.import.division.name_too_long" },
     ]);
+  });
+
+  it("a blank key, a pack's key, or an overlong name in another language", async () => {
+    expect(await refusal([province(), city({ key: "" })])).toEqual([
+      { column: "key", key: "transfer.import.division.key_required" },
+    ]);
+    expect(await refusal([province(), city({ key: "wd:Q10" })])).toEqual([
+      { column: "key", key: "transfer.import.division.key_invalid" },
+    ]);
+    expect(await refusal([province(), city({ name_fa: "ر".repeat(201) })])).toEqual([
+      { column: "name_fa", key: "transfer.import.division.name_too_long" },
+    ]);
+  });
+
+  it("a change that would leave places under it no deeper than it", async () => {
+    await run(
+      csv([
+        province(),
+        city(),
+        city({
+          key: "rey-n",
+          parent: "teh-rey",
+          level: "NEIGHBOURHOOD",
+          name: "Bazaar",
+          name_fa: "بازار",
+        }),
+      ]),
+    );
+    expect(await refusal([city({ level: "NEIGHBOURHOOD" })])).toEqual([
+      { column: "level", key: "transfer.import.division.level_above_children" },
+    ]);
+    expect((await bySource("custom:teh-rey")).level).toBe("CITY");
+  });
+
+  it("an update onto a name or an ISO code another place has", async () => {
+    await run(
+      csv([
+        province(),
+        city(),
+        city({ key: "varamin", name: "Varamin", name_fa: "ورامین" }),
+        { key: "new-prov", parent: "IR", level: "PROVINCE", name: "New", name_fa: "نو" },
+      ]),
+    );
+    expect(await refusal([city({ key: "varamin", name: "Rey" })])).toEqual([
+      { column: "name", key: "transfer.import.division.name_taken" },
+    ]);
+    expect(
+      await refusal([
+        {
+          key: "new-prov",
+          parent: "IR",
+          level: "PROVINCE",
+          name: "New",
+          name_fa: "نو",
+          iso: "IR-10",
+        },
+      ]),
+    ).toEqual([{ column: "iso", key: "transfer.import.division.iso_taken" }]);
   });
 
   it("a name another key already gives a place under the same parent", async () => {

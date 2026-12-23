@@ -18,6 +18,7 @@ import {
   sitsBelow,
   type PackLevel,
 } from "../../geo/packs/format.js";
+import { lockTree } from "../../../repositories/geo/division.repository.js";
 import { nextSortOrder } from "../../../utils/ordering.js";
 import { ancestorIdsFromPath, childPathDepth } from "../../tree/materialized-path.js";
 import { defineImporter } from "../define.js";
@@ -437,6 +438,21 @@ async function applyToExisting(tx: Tx, place: Place, wanted: Wanted) {
   return { action: "update" as const, recordId: place.id, model: "Division" };
 }
 
+/** Whether the import wrote a place with this key and it is no longer there. */
+async function deletedByOperator(tx: Tx, key: string): Promise<boolean> {
+  const place = await tx.division.findUnique({
+    where: { sourceKey: storedKey(key) },
+    select: { id: true },
+  });
+  if (place) return false;
+  const ledger = await readLedgerRow(
+    tx,
+    [DIVISION_IMPORT_LEDGER.created, DIVISION_IMPORT_LEDGER.bound],
+    key,
+  );
+  return ledger.size > 0;
+}
+
 export const divisionsImport = defineImporter(
   {
     key: "geo.divisions",
@@ -511,6 +527,10 @@ export const divisionsImport = defineImporter(
         }
       }
 
+      // A place this import wrote and an operator deleted is skipped by `apply`,
+      // whatever its parent: the parent may have been deleted with it.
+      if (KEY.test(key) && (await deletedByOperator(context.tx, key))) return errors;
+
       const reference = text(values.parent);
       const iso = text(values.iso);
       if (!reference) {
@@ -542,6 +562,14 @@ export const divisionsImport = defineImporter(
     },
     apply: async (values, existing, context) => {
       const tx = context.tx;
+      // The panel's lock for the tree (F-324): a place made or moved here takes
+      // the path its parent has once a move in the panel has finished.
+      await lockTree(tx);
+      // The import wrote this place and it is gone: an operator deleted it, and
+      // a file does not bring it back (the engine's `deletedByOperator`).
+      if (!existing && (await deletedByOperator(tx, text(values.key)))) {
+        return { action: "skip", recordId: "", model: "Division" };
+      }
       const wanted = await wantedFrom(values, tx);
       if (existing) {
         const place = await tx.division.findUniqueOrThrow({
@@ -550,15 +578,6 @@ export const divisionsImport = defineImporter(
         });
         return applyToExisting(tx, place, wanted);
       }
-
-      const ledger = await readLedgerRow(
-        tx,
-        [DIVISION_IMPORT_LEDGER.created, DIVISION_IMPORT_LEDGER.bound],
-        wanted.key,
-      );
-      // The import wrote this place and it is gone: an operator deleted it, and
-      // a file does not bring it back (the engine's `deletedByOperator`).
-      if (ledger.size > 0) return { action: "skip", recordId: "", model: "Division" };
 
       // A place typed into the panel under the same parent, with the same name,
       // is bound rather than duplicated. One another key names is refused.
