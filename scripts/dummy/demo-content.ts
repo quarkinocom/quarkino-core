@@ -1,6 +1,7 @@
 import type { PrismaClient } from "../../src/generated/prisma/client.js";
 import { ensureImplicitUnit } from "../../src/repositories/catalog/product-unit.repository.js";
 import { PRODUCT_TYPE_KEY } from "../../src/services/catalog/product-type-key.js";
+import { ROOT_ORGANIZATION_ID } from "../../src/services/organization/constants.js";
 
 /**
  * The records that turn a generated database into a SHOP somebody can look at
@@ -30,6 +31,26 @@ export async function seedDemoContent(prisma: PrismaClient): Promise<void> {
   await seedFieldShapes(prisma);
   await seedStock(prisma);
   await seedMediaFolders(prisma);
+  await seedTeams(prisma);
+}
+
+/**
+ * The teams a desk routes work to (#181), as a shop starts with them. No one is
+ * put on them: who answers the customers is the operator's first decision, not
+ * the demo's.
+ */
+async function seedTeams(prisma: PrismaClient): Promise<void> {
+  const teams = [
+    { key: "sales", name: { en: "Sales", fa: "فروش" } },
+    { key: "support", name: { en: "Customer support", fa: "پشتیبانی مشتریان" } },
+  ];
+  for (const [index, team] of teams.entries()) {
+    await prisma.department.upsert({
+      where: { organizationId_key: { organizationId: ROOT_ORGANIZATION_ID, key: team.key } },
+      update: {},
+      create: { ...team, organizationId: ROOT_ORGANIZATION_ID, sortOrder: index },
+    });
+  }
 }
 
 /** One unit for each product the recipes brought, as a cart would mint it. */

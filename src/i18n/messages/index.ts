@@ -23,8 +23,10 @@ import { enMessageOverride } from "./en/message-override.js";
 import { enTranslation } from "./en/translation.js";
 import { enMoney } from "./en/money.js";
 import { enOrganization } from "./en/organization.js";
+import { enDepartment } from "./en/department.js";
 import { enUploadPolicy } from "./en/upload-policy.js";
 import { enDivisionPacks } from "./en/division-packs.js";
+import { enDivisionImports } from "./en/division-imports.js";
 import { enDivisionPackOperator } from "./en/division-pack-operator.js";
 import { enMediaUploads } from "./en/media-uploads.js";
 import { enHistory } from "./en/history.js";
@@ -62,8 +64,10 @@ import { faMessageOverride } from "./fa/message-override.js";
 import { faTranslation } from "./fa/translation.js";
 import { faMoney } from "./fa/money.js";
 import { faOrganization } from "./fa/organization.js";
+import { faDepartment } from "./fa/department.js";
 import { faUploadPolicy } from "./fa/upload-policy.js";
 import { faDivisionPacks } from "./fa/division-packs.js";
+import { faDivisionImports } from "./fa/division-imports.js";
 import { faDivisionPackOperator } from "./fa/division-pack-operator.js";
 import { faMediaUploads } from "./fa/media-uploads.js";
 import { faHistory } from "./fa/history.js";
@@ -115,8 +119,10 @@ export const KERNEL_CATALOGUES: readonly MessageCatalogue[] = Object.freeze([
       enTranslation,
       enMoney,
       enOrganization,
+      enDepartment,
       enUploadPolicy,
       enDivisionPacks,
+      enDivisionImports,
       enDivisionPackOperator,
       enMediaUploads,
       enHistory,
@@ -160,8 +166,10 @@ export const KERNEL_CATALOGUES: readonly MessageCatalogue[] = Object.freeze([
       faTranslation,
       faMoney,
       faOrganization,
+      faDepartment,
       faUploadPolicy,
       faDivisionPacks,
+      faDivisionImports,
       faDivisionPackOperator,
       faMediaUploads,
       faHistory,

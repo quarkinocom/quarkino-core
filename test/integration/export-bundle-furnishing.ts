@@ -1421,6 +1421,25 @@ export const FURNISHES: Record<string, Furnishing> = {
       return value;
     },
   },
+  DepartmentMember: {
+    witnessedBy: "the team's `name`, beside the membership it stands on (#181)",
+    furnish: async (ctx) => {
+      const org = await organization(ctx);
+      const value = witness(ctx, "DepartmentMember");
+      const team = await prisma.department.create({
+        data: {
+          organizationId: org.id,
+          key: `team_${ctx.tag}`
+            .toLowerCase()
+            .replace(/[^a-z0-9_]/g, "_")
+            .slice(0, 64),
+          name: { en: value },
+        },
+      });
+      await prisma.departmentMember.create({ data: { departmentId: team.id, userId: ctx.userId } });
+      return value;
+    },
+  },
   OrganizationInvitation: {
     witnessedBy: "the invited address, which is NOT the account's own",
     furnish: async (ctx) => {

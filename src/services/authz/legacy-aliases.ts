@@ -270,6 +270,8 @@ export const LEGACY_ALIASES: Readonly<Record<Capability, LegacyAlias>> = {
   },
   "organizations:manage": { resources: ["organizations"], actions: MANAGE },
   "memberships:manage": { resources: ["memberships"], actions: MANAGE },
+  // #181: the teams of an organisation and their members.
+  "departments:manage": { resources: ["departments"], actions: MANAGE },
   "settings:manage": {
     // One capability, several resources — the shape the coarse grant always had.
     resources: [

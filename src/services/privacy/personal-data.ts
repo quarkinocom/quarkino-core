@@ -988,6 +988,17 @@ export const KERNEL_PERSONAL_DATA: Readonly<Record<string, PersonalDataEntry>> =
   OrganizationSetting: NO,
   // An operator's label and a random public key. Nothing names a person (#1106).
   StorefrontKey: NO,
+  // An organisation's team (#181): a key and a label in each language.
+  Department: NO,
+  // That a person is on a team (#181). A fact about the person, as a
+  // membership is, and kept only while they are one: erasing them removes it.
+  DepartmentMember: {
+    holds: "personal",
+    link: { by: "column", via: "userId" },
+    export: "full",
+    erase: "delete",
+    note: "an erased account must not go on appearing in a team's member list.",
+  },
   // A caller that is not a person (M81 T81.13): a slug, a name and the scopes
   // an operator gave it. `allowedIps` are a partner's servers' addresses, not
   // a person's.

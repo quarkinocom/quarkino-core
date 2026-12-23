@@ -383,6 +383,13 @@ export const RESOURCES: readonly ResourceDef[] = [
   // themselves into it.
   { key: "organizations", group: "people", actions: [...CRUD, "config"] },
   { key: "memberships", group: "people", actions: [...READ, "create", "edit", "destroy", "block"] },
+  // An organisation's teams and who is on them (#181, D-011). Its own resource,
+  // and not a verb on `memberships`, on the same split: letting somebody into a
+  // company and deciding which of its queues they work are different rights. A
+  // department is a scope the role's verbs apply within, so whoever may move
+  // people between teams moves what they can see, which is why the grant is not
+  // part of any operational role by default.
+  { key: "departments", group: "people", actions: [...CRUD] },
   // Its own resource rather than a sixteenth verb on `users` (owner,
   // 2026-08-26). The precedent is the organizations/memberships split above:
   // administering a record and acting in its name are different rights, and the
@@ -440,7 +447,10 @@ export const RESOURCES: readonly ResourceDef[] = [
   // No `trash`/`restore`: a division has no soft-delete column, and declaring a
   // verb the surface cannot perform is a permission somebody can be granted and
   // can never use.
-  { key: "divisions", group: "system", actions: [...READ, "create", "edit", "destroy"] },
+  //
+  // `export` takes the places an operator loaded from a spreadsheet out as one
+  // (the `geo.divisions` exporter); loading one back is `create`.
+  { key: "divisions", group: "system", actions: [...READ, "create", "edit", "destroy", "export"] },
   // A division pack: a thousand places or more, installed (`create`, which also
   // updates it to the image's version) or uninstalled (`destroy`) in one act.
   // Its own resource rather than verbs on `divisions`: an operator trusted to

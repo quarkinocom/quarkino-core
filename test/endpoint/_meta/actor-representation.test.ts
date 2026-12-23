@@ -37,6 +37,10 @@ const REQUEST_SCHEMA = /(?:Body|Query|Querystring|Params)\w*Schema$/;
  * its reason. Narrow on purpose: "the panel does not need it yet" is not one.
  */
 const NO_ACTOR: Readonly<Record<string, string>> = {
+  memberSchema:
+    "a member of a department (#181). Its `userId` is the PERSON on the team, the subject of the " +
+    "row and nobody who acted, and the row already carries their email and name beside it. Who " +
+    "added them is on the audit log, which resolves actors.",
   privacyRequestSchema:
     "a privacy request in the operator's list (#1470 D10). Its `userId` is the ACCOUNT that asked for " +
     "the copy, the subject of the row and nobody who acted; a postponed erasure has no actor at all, " +

@@ -1,6 +1,6 @@
 # Imports
 
-Putting a file back: correct four hundred prices, bring in customers, add redirects, record stock that moved. An import is always three acts by one person: **upload**, **preview**, **apply**. The preview runs the real import and undoes it, so what it says is what would happen. The same jobs and the same job page as [exports](exporting-a-list.md).
+Putting a file back: correct four hundred prices, bring in customers, add redirects, record stock that moved, load the instance's own places. An import is always three acts by one person: **upload**, **preview**, **apply**. The preview runs the real import and undoes it, so what it says is what would happen. The same jobs and the same job page as [exports](exporting-a-list.md).
 
 ## Who, and what must be true first
 
@@ -8,14 +8,15 @@ Putting a file back: correct four hundred prices, bring in customers, add redire
 - A file: `.csv`, `.xlsx` or `.jsonl`, up to 25 MB, its first row naming the columns by key or by English label. The size and the types are the `import_file` upload policy, which an administrator may edit.
 - An object store. The worker is not needed: preview and apply run inside the request.
 
-| Importer                    | Permission           | A row is found by                                       | What a file may do, and may not                                                                                                                                                      |
-| --------------------------- | -------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `people.customers`          | `users.edit`         | email, else phone                                       | Names, phone, language, status, profile answers; creates customers without a password. Never email, never consent, never an operator: an operator's email is refused as out of scope |
-| `content.entries`           | `content_types.edit` | type + language + slug; parameter `typeKey` is required | Title, status, dates, order, the type's own fields; terms and references by slug. Never creates a type, a term or a field; never slug, address, parent, images, blocks, specs        |
-| `catalog.prices`            | `content_types.edit` | product reference + unit + price list + currency        | Amount, "was" amount, from and to, in minor units                                                                                                                                    |
-| `catalog.units`             | `inventory.create`   | reference + code                                        | Creates variants; sets position and counting. Never changes a combination, never retires                                                                                             |
-| `inventory.stock_movements` | `inventory.create`   | movement id                                             | Records new movements through the ledger's own checks. A recorded movement is skipped when equal and refused when different. Cost columns need the cost permission                   |
-| `seo.redirects`             | `links.edit`         | source path                                             | Creates and edits, always as automatic. Never overrides a rule typed by hand that points elsewhere                                                                                   |
+| Importer                    | Permission           | A row is found by                                       | What a file may do, and may not                                                                                                                                                                              |
+| --------------------------- | -------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `people.customers`          | `users.edit`         | email, else phone                                       | Names, phone, language, status, profile answers; creates customers without a password. Never email, never consent, never an operator: an operator's email is refused as out of scope                         |
+| `content.entries`           | `content_types.edit` | type + language + slug; parameter `typeKey` is required | Title, status, dates, order, the type's own fields; terms and references by slug. Never creates a type, a term or a field; never slug, address, parent, images, blocks, specs                                |
+| `catalog.prices`            | `content_types.edit` | product reference + unit + price list + currency        | Amount, "was" amount, from and to, in minor units                                                                                                                                                            |
+| `catalog.units`             | `inventory.create`   | reference + code                                        | Creates variants; sets position and counting. Never changes a combination, never retires                                                                                                                     |
+| `inventory.stock_movements` | `inventory.create`   | movement id                                             | Records new movements through the ledger's own checks. A recorded movement is skipped when equal and refused when different. Cost columns need the cost permission                                           |
+| `seo.redirects`             | `links.edit`         | source path                                             | Creates and edits, always as automatic. Never overrides a rule typed by hand that points elsewhere                                                                                                           |
+| `geo.divisions`             | `divisions.create`   | the operator's key, else a province's ISO code          | Creates and edits places below a country, with a name per enabled language. Binds a province already in the tree; never changes a place edited in the panel since. See [places](../04-instance/places.md) J8 |
 
 ## The map
 
@@ -119,9 +120,9 @@ stateDiagram-v2
 | Session expired between preview and apply        | `401`                                             | Nothing                                                                                         | Sign in; the token still lives if within 30 minutes and the client kept it  |
 | The thirteenth apply in a minute                 | `429`                                             | Nothing                                                                                         | Wait                                                                        |
 
-**What else changes.** History entries for tracked records. The redirects' cache is cleared row by row. Prices, entries and customers are written straight to their tables: the mails and steps the panel's own screens run are not run (Seen as a product, 5 and 6). No notification goes to anyone, the audit entry `import.apply` says who applied which import and what it counted, beside the history attribution and the ledger.
+**What else changes.** History entries for tracked records. The redirects' cache is cleared row by row, and so is a place's cached translations. Prices, entries and customers are written straight to their tables: the mails and steps the panel's own screens run are not run (Seen as a product, 5 and 6). No notification goes to anyone, the audit entry `import.apply` says who applied which import and what it counted, beside the history attribution and the ledger.
 
-**Order and time.** All in the request. Rows are applied top to bottom; the same record twice in a file is updated twice, the last wins.
+**Order and time.** All in the request. Rows are applied top to bottom; the same record twice in a file is updated twice, the last wins. Places are the exception: a key twice in one file refuses the second row (`transfer.import.division.duplicate_key`), and a parent must come before the places under it.
 
 **Can it be taken back.** There is no undo button. The history of each touched record holds the old values, and J3 says which records. A re-import of an earlier export puts writable values back, but removes nothing that was created. Stock movements cannot be undone at all, only countered.
 
