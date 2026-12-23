@@ -3,6 +3,7 @@ import {
   defineIranGateway,
   gatewayRefused,
   queryValue,
+  type LookupContext,
   type VerifyAnswer,
 } from "./iran/gateway.js";
 import { callGatewayJson } from "./iran/transport.js";
@@ -35,6 +36,34 @@ interface Answer {
 }
 
 const pinOf = (method: GatewayMethod) => (method.sandbox ? SANDBOX_PIN : method.value("pin"));
+
+/** Verify with our amount: what a return and a re-check both ask (#174). */
+async function ask({ method, providerRef, amount }: LookupContext): Promise<VerifyAnswer> {
+  const body = await callGatewayJson<Answer>({
+    gateway: AQAYEPARDAKHT_PROVIDER_KEY,
+    stage: "verify",
+    url: `${HOST}/api/v2/verify`,
+    json: { pin: pinOf(method), amount, transid: providerRef },
+  });
+  const code = body.code !== undefined ? String(body.code) : null;
+  if (code === "1" || code === "2") {
+    // Verify was given our amount and compares it (-10 otherwise).
+    return {
+      kind: "paid",
+      amount: null,
+      status: code === "1" ? "verified" : "already_verified",
+      chargeId: providerRef,
+    };
+  }
+  if (code === "0") return { kind: "cancelled", status: "0" };
+  if (code === "-8") return { kind: "unknown" };
+  if (code === "-10") return { kind: "failed", reason: "amount_mismatch", status: code };
+  return {
+    kind: "failed",
+    reason: code !== null && CONFIGURATION.has(code) ? "configuration" : "declined",
+    ...(code !== null ? { status: code } : {}),
+  };
+}
 
 export const aqayepardakhtPaymentProvider = defineIranGateway({
   key: AQAYEPARDAKHT_PROVIDER_KEY,
@@ -77,31 +106,12 @@ export const aqayepardakhtPaymentProvider = defineIranGateway({
 
   referenceOf: (query) => queryValue(query, "transid") || null,
 
-  async verify({ method, query, providerRef, amount }): Promise<VerifyAnswer> {
-    if (queryValue(query, "status") !== "1") return { kind: "cancelled", status: "not_paid" };
-    const body = await callGatewayJson<Answer>({
-      gateway: AQAYEPARDAKHT_PROVIDER_KEY,
-      stage: "verify",
-      url: `${HOST}/api/v2/verify`,
-      json: { pin: pinOf(method), amount, transid: providerRef },
-    });
-    const code = body.code !== undefined ? String(body.code) : null;
-    if (code === "1" || code === "2") {
-      // Verify was given our amount and compares it (-10 otherwise).
-      return {
-        kind: "paid",
-        amount: null,
-        status: code === "1" ? "verified" : "already_verified",
-        chargeId: providerRef,
-      };
-    }
-    if (code === "0") return { kind: "cancelled", status: "0" };
-    if (code === "-8") return { kind: "unknown" };
-    if (code === "-10") return { kind: "failed", reason: "amount_mismatch", status: code };
-    return {
-      kind: "failed",
-      reason: code !== null && CONFIGURATION.has(code) ? "configuration" : "declined",
-      ...(code !== null ? { status: code } : {}),
-    };
+  async verify(context): Promise<VerifyAnswer> {
+    if (queryValue(context.query, "status") !== "1")
+      return { kind: "cancelled", status: "not_paid" };
+    return ask(context);
   },
+
+  // Verify is asked by our reference and amount alone (#174).
+  lookup: ask,
 });

@@ -1,9 +1,13 @@
+import { PAYMENT_RECHECK_INTERVAL_MS } from "../../config/constants.js";
 import adminPaymentMethodRoutes from "../../routes/admin/payment-methods.routes.js";
 import adminPaymentTransactionRoutes from "../../routes/admin/payment-transactions.routes.js";
 import mePaymentsRoutes from "../../routes/payments/me-payments.routes.js";
 import paymentsRoutes from "../../routes/payments/payments.routes.js";
 import paymentWebhookRoutes from "../../routes/webhooks/payment.routes.js";
 import stripeWebhookRoutes from "../../routes/webhooks/stripe.routes.js";
+import { QueueName } from "../../lib/queue/queue-names.js";
+import { schedulePaymentRecheck } from "../../lib/queue/queues.js";
+import { PAYMENT_REMINDER_JOBS } from "../../lib/queue/workers/payment-reminder.jobs.js";
 import { defineModule } from "../define.js";
 import { PAYMENTS_UNIT } from "./unit.js";
 
@@ -30,5 +34,16 @@ export const paymentsModule = defineModule({
     { scope: "me", prefix: "/me/payments", feature: "payments", plugin: mePaymentsRoutes },
   ],
   workers: [],
-  schedules: [],
+  jobs: PAYMENT_REMINDER_JOBS,
+  schedules: [
+    // #174: on the kernel's reminder queue, as the wallet's sweeps are.
+    {
+      key: "payment-recheck",
+      queue: QueueName.NotificationReminder,
+      install: () => schedulePaymentRecheck(PAYMENT_RECHECK_INTERVAL_MS),
+      alwaysRuns:
+        "a bank may hold a payer's money for a payment nobody has asked it about, whatever the " +
+        "switches say, and a re-check that stopped with the feature would leave it held.",
+    },
+  ],
 });

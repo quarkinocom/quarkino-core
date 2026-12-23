@@ -9,6 +9,7 @@ import { getStorefrontUrl } from "../settings/storefront-url.js";
 import { payableKind } from "./payable-registry.js";
 import { isApplied, isRecordRefusal, settle } from "./payment-settlement.service.js";
 import { getPaymentProvider } from "./providers/registry.js";
+import type { PaymentReturnOutcome } from "./providers/types.js";
 
 /**
  * The redirect-gateway RETURN (M62b T62.4, #2) — the pull-shaped twin of
@@ -72,8 +73,22 @@ export async function completeGatewayReturn(
     if (typeof value === "string") query[key] = value;
   }
 
-  const source = `payment-return:${provider.key}`;
   const outcome = await provider.completeReturn({ query });
+  return settleGatewayOutcome(provider.key, outcome, `payment-return:${provider.key}`);
+}
+
+/**
+ * What a gateway answered, settled against our attempt: the return's path,
+ * and the scheduled re-check's (#174), so both settle by one rule. The
+ * settlement compares the amount and writes a confirmation once, whoever
+ * asked first.
+ */
+export async function settleGatewayOutcome(
+  providerKey: string,
+  outcome: PaymentReturnOutcome,
+  source: string,
+): Promise<GatewayReturn> {
+  const provider = { key: providerKey };
   if (outcome.kind === "unattributable" || !outcome.providerRef) {
     // Nothing was attributable, so nothing is recorded and nothing is
     // disclosed. Same answer a cancelled payment gets.

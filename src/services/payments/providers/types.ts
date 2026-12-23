@@ -1,3 +1,5 @@
+import type { PaymentTransaction } from "../../../generated/prisma/client.js";
+
 /**
  * The payment-provider port (M29 T29.24) — modelled on Quark's `Gateway`
  * contract, and the twin of the shipping-carrier provider port (T29.23).
@@ -436,6 +438,31 @@ export interface PaymentProvider {
    * trivially reachable by anyone holding an order id.
    */
   completeReturn?(input: PaymentReturnInput): Promise<PaymentReturnOutcome>;
+  /**
+   * Ask the gateway again about an attempt still PENDING, with no payer
+   * present (#174): the scheduled re-check's one question. It answers as
+   * `completeReturn` does, from the gateway's own response, and `null` where
+   * this provider has nothing to ask with for this attempt (its return never
+   * came back and the gateway has no lookup by our reference).
+   *
+   * A provider without it is never re-checked, and never failed by the
+   * re-check either: its attempts wait on whatever settles them today.
+   *
+   * 🔒 Never a status read from anything the browser sent: what the return
+   * named is used only to find the payment at the gateway.
+   */
+  recheck?(attempt: PaymentTransaction): Promise<PaymentReturnOutcome | null>;
+  /**
+   * How long after the start the re-check keeps asking (#174), where this
+   * gateway needs longer than the instance's window: Asan Pardakht settles a
+   * payment it was never told about after 12 hours, so it is asked for 24.
+   */
+  recheckWindowMs?: number;
+  /**
+   * How often it is asked once the instance's window has passed, within its own
+   * longer one (#174). Inside the instance's window it is asked on every tick.
+   */
+  recheckEveryMs?: number;
   /**
    * The form a payer's browser must POST to the gateway's page, for a gateway
    * that takes no plain link (#157): Behpardakht Mellat, Iran Kish, Asan

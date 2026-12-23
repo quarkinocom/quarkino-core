@@ -35,4 +35,8 @@ export const enPaymentDescriptors: Readonly<Record<string, string>> = {
   "payment.credential.acceptor_id": "Acceptor ID",
   "payment.credential.rsa_public_key": "The gateway's RSA public key (PEM)",
   "payment.credential.merchant_configuration_id": "Merchant configuration ID",
+  "payment.recheck.window_ended":
+    "The bank did not confirm this payment in time, so it was closed. If money left your account, the bank returns it.",
+  "payment.recheck.unresolved":
+    "The bank could not be reached to confirm this payment, so it was closed and an operator is checking it.",
 };

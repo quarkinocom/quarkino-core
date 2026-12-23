@@ -4,6 +4,7 @@ import {
   defineIranGateway,
   gatewayRefused,
   queryValue,
+  type LookupContext,
   type VerifyAnswer,
 } from "./iran/gateway.js";
 import { callGatewayJson, unreachable } from "./iran/transport.js";
@@ -75,39 +76,43 @@ export const nextpayPaymentProvider = defineIranGateway({
 
   referenceOf: (query) => queryValue(query, "trans_id") || null,
 
-  async verify({ method, providerRef, amount }): Promise<VerifyAnswer> {
-    const body = await callGatewayJson<Answer>({
-      gateway: NEXTPAY_PROVIDER_KEY,
-      stage: "verify",
-      url: `${HOST}/verify`,
-      form: {
-        api_key: method.value("api_key"),
-        trans_id: providerRef,
-        amount: String(amount),
-        currency: "IRR",
-      },
-    });
-    const code = codeOf(body.code);
-    if (code === 0) {
-      const ref = body.Shaparak_Ref_Id;
-      return {
-        kind: "paid",
-        // Given our amount; NextPay reports it too, in the unit it was asked in.
-        amount: codeOf(body.amount),
-        status: "verified",
-        chargeId: providerRef,
-        ...(ref !== undefined && ref !== null ? { bankRef: String(ref) } : {}),
-      };
-    }
-    // Undocumented repeat codes, and "awaiting the bank": neither yes nor no.
-    if (code === -25 || code === -49 || code === -3) throw unreachable();
-    if (code === -2 || code === -4) return { kind: "cancelled", status: String(code) };
-    if (code === -34 || code === -37 || code === -38) return { kind: "unknown" };
-    if (code === -24) return { kind: "failed", reason: "amount_mismatch", status: "-24" };
-    return {
-      kind: "failed",
-      reason: code !== null && CONFIGURATION.has(code) ? "configuration" : "declined",
-      ...(code !== null ? { status: String(code) } : {}),
-    };
-  },
+  verify: ask,
+  lookup: ask,
 });
+
+/** Verify by our reference and amount alone: what a return and a re-check both ask (#174). */
+async function ask({ method, providerRef, amount }: LookupContext): Promise<VerifyAnswer> {
+  const body = await callGatewayJson<Answer>({
+    gateway: NEXTPAY_PROVIDER_KEY,
+    stage: "verify",
+    url: `${HOST}/verify`,
+    form: {
+      api_key: method.value("api_key"),
+      trans_id: providerRef,
+      amount: String(amount),
+      currency: "IRR",
+    },
+  });
+  const code = codeOf(body.code);
+  if (code === 0) {
+    const ref = body.Shaparak_Ref_Id;
+    return {
+      kind: "paid",
+      // Given our amount; NextPay reports it too, in the unit it was asked in.
+      amount: codeOf(body.amount),
+      status: "verified",
+      chargeId: providerRef,
+      ...(ref !== undefined && ref !== null ? { bankRef: String(ref) } : {}),
+    };
+  }
+  // Undocumented repeat codes, and "awaiting the bank": neither yes nor no.
+  if (code === -25 || code === -49 || code === -3) throw unreachable();
+  if (code === -2 || code === -4) return { kind: "cancelled", status: String(code) };
+  if (code === -34 || code === -37 || code === -38) return { kind: "unknown" };
+  if (code === -24) return { kind: "failed", reason: "amount_mismatch", status: "-24" };
+  return {
+    kind: "failed",
+    reason: code !== null && CONFIGURATION.has(code) ? "configuration" : "declined",
+    ...(code !== null ? { status: String(code) } : {}),
+  };
+}
