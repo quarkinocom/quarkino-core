@@ -8970,3 +8970,9 @@ before 1.0.
 | Erasure                                      | behaviour | A requester's conversation is detached (name, phone and locale cleared, the address a tombstone); what they wrote as the requester is blanked. A reply written as an agent keeps its words and stops naming them                                        |
 | `DELETE /admin/departments/{id}`             | behaviour | 409 `department.in_use` also counts a key of two columns, which the helpdesk's conversations hold                                                                                                                                                       |
 | Setting `helpdesk_retention_days`            | additive  | Group `helpdesk`, number, 730, at least 30. A closed conversation is purged that many days after it closed; an open one never is                                                                                                                        |
+
+### Additive: business calendars (#183 D4)
+
+| Surface | Change   | Detail                                                                                                                                                                                          |
+| ------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| None    | additive | No public surface; internal arithmetic. `src/services/helpdesk/sla/calendar.ts` computes business hours over an IANA zone and holidays, for the chat's office hours (D5) and SLA due dates (P4) |
