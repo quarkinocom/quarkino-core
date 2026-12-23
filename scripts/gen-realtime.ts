@@ -12,11 +12,11 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { format, resolveConfig } from "prettier";
 import { applyPlaceholderSecrets } from "../test/setup/hermetic-env.js";
 import type { ModuleDefinition } from "../src/modules/types.js";
-import type { StreamKind } from "../src/services/realtime/define.js";
+import { isLiveKind, type AnyStreamKind } from "../src/services/realtime/define.js";
 
 const PAGE = "docs/realtime-kinds.md";
 
-const audienceOf = (kind: StreamKind): string => {
+const audienceOf = (kind: AnyStreamKind): string => {
   switch (kind.audience.type) {
     case "owner":
       return "the person whose id the topic carries";
@@ -36,6 +36,20 @@ const fieldsOf = (schema: unknown): string => {
   return names.map((name) => `\`${name}\`: ${String(properties![name]!.type ?? "any")}`).join(", ");
 };
 
+/** How the kind's events reach a reader, what is kept of them, and a reader that cannot keep up. */
+const keptOf = (kind: AnyStreamKind): string[] =>
+  isLiveKind(kind)
+    ? [
+        "- **Delivery:** live: said to whoever reads the topic now, with offset 0; never kept, never replayed",
+        "- **A reader that cannot keep up:** loses the live events that find its queue waiting, and keeps its connection",
+      ]
+    : [
+        "- **Delivery:** logged: kept, and handed to a reader who comes back with its cursor",
+        `- **Kept:** up to ${kind.retention.maxEvents} events, for ${kind.retention.ttlSeconds} seconds`,
+        `- **A reader that cannot keep up:** ${kind.slowConsumer === "disconnect" ? "is disconnected, and resumes from its cursor" : "loses the oldest waiting events"}` +
+          (kind.coalesce ? `; waiting \`${kind.coalesce.event}\` events are joined` : ""),
+      ];
+
 export function renderRealtimeKinds(units: readonly ModuleDefinition[]): string {
   const owned = units.flatMap((unit) =>
     (unit.contributes.streamKinds ?? []).map((kind) => ({ owner: unit.id, kind })),
@@ -50,6 +64,9 @@ export function renderRealtimeKinds(units: readonly ModuleDefinition[]): string 
     "module declares a kind is the `streamKinds` slot in [`extension-points.md`](extension-points.md).",
     "A project's own module adds its kinds to its own instance, and they are not on this page.",
     "",
+    "A kind is **logged** (its events are kept, and a reader who comes back is handed what it",
+    "missed) or **live** (said to whoever reads the topic now, with offset 0, and kept nowhere).",
+    "",
   ];
   if (owned.length === 0) {
     lines.push("No first-party unit declares a kind yet.", "");
@@ -63,15 +80,13 @@ export function renderRealtimeKinds(units: readonly ModuleDefinition[]): string 
       `- **Owner:** ${owner} · **Since:** ${kind.since}` +
         (kind.feature ? ` · **Feature:** \`${kind.feature}\`` : ""),
       `- **Who may subscribe:** ${audienceOf(kind)}`,
-      `- **Kept:** up to ${kind.retention.maxEvents} events, for ${kind.retention.ttlSeconds} seconds`,
-      `- **A reader that cannot keep up:** ${kind.slowConsumer === "disconnect" ? "is disconnected, and resumes from its cursor" : "loses the oldest waiting events"}` +
-        (kind.coalesce ? `; waiting \`${kind.coalesce.event}\` events are joined` : ""),
+      ...keptOf(kind),
       "",
       "| Event | Data | Ends the topic |",
       "| --- | --- | --- |",
       ...Object.entries(kind.events).map(
         ([name, schema]) =>
-          `| \`${name}\` | ${fieldsOf(schema)} | ${kind.terminal.includes(name) ? "yes" : "no"} |`,
+          `| \`${name}\` | ${fieldsOf(schema)} | ${!isLiveKind(kind) && kind.terminal.includes(name) ? "yes" : "no"} |`,
       ),
       "",
     );

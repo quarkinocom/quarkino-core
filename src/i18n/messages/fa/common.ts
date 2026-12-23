@@ -45,6 +45,8 @@ export const faCommon: Readonly<Record<string, string>> = {
     "دادهٔ «{event}» با آنچه نوع جریانِ «{kind}» توصیف می‌کند نمی‌خواند: {problems}.",
   "realtime.invalid_topic": "این نام یک جریان نیست.",
   "realtime.topic_closed": "این جریان پایان یافته است.",
+  "realtime.live_kind_not_readable":
+    "نوع جریانِ «{kind}» زنده است: چیزی از آن نگه داشته نمی‌شود تا دوباره خوانده، تکه‌تکه نوشته یا متوقف شود.",
   "realtime.event_too_large": "هر رویدادِ یک جریان حداکثر {maxBytes} بایت است.",
   "realtime.unavailable": "به‌روزرسانی زنده در حال حاضر در دسترس نیست.",
   "realtime.no_topic_allowed": "هیچ‌یک از این جریان‌ها با این نشست قابل خواندن نیست.",

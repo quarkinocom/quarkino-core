@@ -3,7 +3,7 @@ import { sessionIsLive } from "../../repositories/auth/refresh-token.repository.
 import { findUserById } from "../../repositories/user/user.repository.js";
 import { resolveCapabilities } from "../authz/capability-resolver.js";
 import { kindSwitchedOn } from "./api.js";
-import type { StreamKind, StreamSubject } from "./define.js";
+import type { AnyStreamKind, StreamSubject } from "./define.js";
 import { parseTopic } from "./keys.js";
 import { declaredKind } from "./registry.js";
 
@@ -65,7 +65,7 @@ export async function subjectStillStands(subject: StreamSubject): Promise<boolea
 }
 
 export async function mayRead(
-  kind: StreamKind,
+  kind: AnyStreamKind,
   subject: StreamSubject,
   topicId: string,
 ): Promise<boolean> {
@@ -90,7 +90,7 @@ export async function mayRead(
 
 export interface Authorised {
   readonly topic: string;
-  readonly kind: StreamKind;
+  readonly kind: AnyStreamKind;
 }
 
 export interface TopicVerdicts {

@@ -55,6 +55,12 @@ one that stays open, so every case listens on a port and reads with `fetch`
 | S17 | seventeen topics; no `topics`; a cursor nobody issued                                | 400 `realtime.too_many_topics`; 400; 400 `realtime.invalid_cursor`. Sixteen are served                    | validation   |
 | S18 | one client, then five hundred                                                        | the hub holds two Redis connections both times, and one publish reaches all                               | contract     |
 
+**A live kind (#181 B4).** A topic of a kind declared `delivery: "live"` is served on an event stream as any
+other, with three differences proven in `test/endpoint/realtime/live.test.ts`: its events carry
+offset 0 and leave the connection's cursor where it was (L1, L2: `rt.subscribed` lists it as `:0`
+whatever cursor was sent); a reader who comes back is handed none of them (L4); and a reader whose
+queue waits loses them on arrival and keeps its connection (L5).
+
 **Not applicable:** `round-trip` and `conflict` (nothing is written), `list` (not a collection: the
 catch-up route is the paged read), `locale` (an event's data is the module's; the response carries
 `Content-Language` as every route does, asserted in S14), `notfound` (a topic that does not exist is
