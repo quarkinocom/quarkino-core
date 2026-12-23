@@ -145,7 +145,7 @@ export async function requestDivisionPackInstall(
     targetType: AuditTargetType.DivisionPackInstall,
     targetId: key,
     metadata: {
-      action: "install",
+      job: "install",
       version: pack.version,
       from: installs.get(key)?.version ?? null,
     },
@@ -205,7 +205,7 @@ export async function requestDivisionPackUninstall(
     action: AuditAction.DivisionPackRequested,
     targetType: AuditTargetType.DivisionPackInstall,
     targetId: key,
-    metadata: { action: "uninstall", version: install.version },
+    metadata: { job: "uninstall", version: install.version },
   });
   await enqueueDivisionPackJob({ key, action: "uninstall" });
   return packDTO(pack, locale, await findPackInstall(key));
@@ -258,7 +258,7 @@ export async function runDivisionPackJob(job: {
   const install = await findPackInstall(job.key);
   if (job.action === "uninstall") {
     const plan = await removePack(job.key, packDefinitionKey({ key: job.key }));
-    await finish(job.key, install, { metadata: { action: "uninstall", ...countsOf(plan) } });
+    await finish(job.key, install, { metadata: { job: "uninstall", ...countsOf(plan) } });
     return;
   }
   const pack = packOr404(job.key);
@@ -273,7 +273,7 @@ export async function runDivisionPackJob(job: {
   });
   await finish(job.key, install, {
     metadata: {
-      action: "install",
+      job: "install",
       version: pack.version,
       created: report.created.length,
       updated: report.defaultUpdated.length,
@@ -302,7 +302,7 @@ export async function failDivisionPackJob(
     status: job.action === "uninstall" && install.version ? "INSTALLED" : "FAILED",
     error,
   });
-  await finish(job.key, install, { error, metadata: { action: job.action } });
+  await finish(job.key, install, { error, metadata: { job: job.action } });
 }
 
 /**

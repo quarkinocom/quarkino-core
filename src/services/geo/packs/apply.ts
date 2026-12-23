@@ -7,7 +7,7 @@ import {
   type ReferenceTx,
 } from "../../../data/reference/define.js";
 import { bustEntityTranslations } from "../../../lib/cache/translation-cache.js";
-import { childPathDepth } from "../../tree/materialized-path.js";
+import { childPathDepth, descendantPrefix } from "../../tree/materialized-path.js";
 import { rowsWithRequired, type DivisionPack, type PackLevel, type PackRow } from "./format.js";
 
 /**
@@ -193,7 +193,7 @@ export function packDefinition(
           fields: {
             level: row.level,
             parentKey: row.parent,
-            name: kernel?.name ?? row.names.en!,
+            name: kernel ? kernel.name : row.names.en!,
             translations: translationsOf(row.names),
             latitude: kernel ? fromDecimal(kernel.latitude) : coordinate(row.lat),
             longitude: kernel ? fromDecimal(kernel.longitude) : coordinate(row.lng),
@@ -205,7 +205,8 @@ export function packDefinition(
       // A row the ledger never saw (a kernel province the pack binds, or a place
       // retired by an uninstall and found again) is the pack's to name while it
       // has no names in other languages: there is no operator's edit to lose.
-      pristine: (current) => Object.keys((current.translations as object | null) ?? {}).length === 0,
+      pristine: (current) =>
+        Object.keys((current.translations as object | null) ?? {}).length === 0,
       async read(tx, keys) {
         const located = await locate(tx, keys);
         const rows = [...located.values()];
@@ -363,8 +364,8 @@ export function packDefinition(
  */
 async function moveSubtree(tx: ReferenceTx, row: Located, parent: Located): Promise<void> {
   const target = childPathDepth(parent);
-  const oldPrefix = `${row.path}${row.id}/`;
-  const newPrefix = `${target.path}${row.id}/`;
+  const oldPrefix = descendantPrefix(row);
+  const newPrefix = descendantPrefix({ id: row.id, path: target.path });
   const delta = target.depth - row.depth;
   await tx.division.update({
     where: { id: row.id },

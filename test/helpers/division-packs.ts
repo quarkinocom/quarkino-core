@@ -68,7 +68,7 @@ export async function applyPacks(...packs: DivisionPack[]) {
 }
 
 /** A place's names in every locale, base name first. */
-export async function namesOf(id: string) {
+export async function namesOf(id: string): Promise<Record<string, string>> {
   const division = await prisma.division.findUniqueOrThrow({ where: { id } });
   const translations = await prisma.translation.findMany({
     where: { entityType: "division", entityId: id, field: "name" },

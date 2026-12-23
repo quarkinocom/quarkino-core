@@ -46,7 +46,7 @@ describe("QueueName", () => {
 
   it("gives every queue a name of its own", () => {
     const names = Object.values(QueueName);
-    expect(names).toHaveLength(28);
+    expect(names).toHaveLength(29);
     expect(new Set(names).size).toBe(names.length);
   });
 });

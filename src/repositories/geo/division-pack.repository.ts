@@ -176,7 +176,7 @@ export async function removePack(key: string, definition: string): Promise<Remov
         });
       }
       await tx.referenceDataLedger.deleteMany({ where: { definition } });
-      await tx.divisionPackInstall.delete({ where: { key } });
+      await tx.divisionPackInstall.deleteMany({ where: { key } });
       return plan;
     },
     { maxWait: 10_000, timeout: 120_000 },
