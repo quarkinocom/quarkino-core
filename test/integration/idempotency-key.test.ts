@@ -371,10 +371,15 @@ describe("who may opt in", () => {
       }
     }
     expect(carrying.sort()).toEqual([
+      // #172: an order's status move.
+      "PATCH /admin/orders/{id}/status",
       // M81 T81.17: sending a broadcast. Required: a second send is the
       // failure the route exists to prevent, so a repeat is answered with the
       // first answer and a request with no key is refused before it runs.
       "POST /admin/broadcasts/{id}/send",
+      // #172: a claim's decision and its transition, on the returns desk.
+      "POST /admin/claims/{id}/decide",
+      "POST /admin/claims/{id}/transition",
       // #132: a transfer between two locations.
       "POST /admin/inventory/transfers",
       // #95: a stock movement. Optional: an existing client sends none, and a
@@ -385,6 +390,9 @@ describe("who may opt in", () => {
       "POST /admin/orders/drafts",
       "POST /admin/orders/drafts/{id}/free-lines",
       "POST /admin/orders/drafts/{id}/lines",
+      // #172: a line added to a placed order, and its refund.
+      "POST /admin/orders/{id}/lines",
+      "POST /admin/orders/{id}/refund",
       "POST /admin/reservations/{id}/convert",
       "POST /admin/reservations/{id}/extend",
       "POST /admin/wallets/{id}/adjust",
