@@ -17,6 +17,11 @@ the findings by area. The verdicts below are those of the first reading.
 **Added since.** F-653 (S1) was found while #6 was being fixed, and F-654 (S1) while another
 finding was; both are confirmed by a test rather than by reading. The counts below include them.
 
+**State on 2026-12-23.** Every finding was read once more in the code of `main`, after rounds 1 and 2 of fixes:
+606 fixed, 29 partly fixed, 14 still open and 5 deliberate. The journeys say which, with `**Fixed (F-nnn):**`,
+`**Found (F-nnn):**` or the part that is left; the rows below are kept as the first reading.
+[`docs/mr/journeys-sync-2026-12.md`](../mr/journeys-sync-2026-12.md) has the verdict of each, with its evidence.
+
 - **CONFIRMED**: the path exists and nothing found on it stops it.
 - **DELIBERATE**: the behaviour is as told, and a decision is recorded; the place is named. Some rest on a premise that
   no longer holds, and the row says so.
