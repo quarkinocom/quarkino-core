@@ -8143,6 +8143,12 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "transfer.import.division.blocking_apply",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "transfer.import.expected_multipart",
       "unit": "kernel",
       "statuses": [400],

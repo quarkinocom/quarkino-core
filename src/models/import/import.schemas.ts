@@ -332,6 +332,23 @@ export const importBackgroundQuerySchema = {
   },
 } as const;
 
+/** The apply's query: `background`, and the acknowledgement a blocking apply needs. */
+export const importApplyQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    ...importBackgroundQuerySchema.properties,
+    acknowledgeBlocking: {
+      type: "boolean",
+      default: false,
+      description:
+        "Apply all-or-nothing even past the importer's blocking threshold (places: 2,000 rows), " +
+        "knowing that its one transaction makes other writes to the same records wait until it " +
+        "ends. Without it such an apply is 409; best-effort never needs it.",
+    },
+  },
+} as const;
+
 export const backgroundPreviewResponseSchema = {
   type: "object",
   additionalProperties: false,

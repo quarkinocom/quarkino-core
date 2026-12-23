@@ -56,6 +56,7 @@ const { runExport } = await import("../../src/services/export/export.service.js"
 const { resolvePermissions } = await import("../../src/services/authz/permission-resolver.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
 const { getImporter } = await import("../../src/services/import/registry.js");
+const { assertApplyNotBlocking } = await import("../../src/services/import/run-job.js");
 const { runTransferJob } = await import("../../src/lib/queue/workers/transfer-run.worker.js");
 const { transferRunQueue } = await import("../../src/lib/queue/queues.js");
 const { getExporter } = await import("../../src/services/export/registry.js");
@@ -907,6 +908,102 @@ describe("a row is refused with the column at fault", () => {
       const key = `transfer.import.division.${reason}`;
       expect(enDivisionImports[key], key).toBeTruthy();
       expect(faDivisionImports[key], key).toBeTruthy();
+    }
+  });
+});
+
+describe("an all-or-nothing apply that would make customers wait", () => {
+  /** Upload the sample and preview it, as the panel does. */
+  async function previewed() {
+    const boundary = "----divisions";
+    const created = await app.inject({
+      method: "POST",
+      url: `/admin/imports/${KEY}`,
+      headers: { "content-type": `multipart/form-data; boundary=${boundary}`, cookie: who.cookie },
+      payload: Buffer.concat([
+        Buffer.from(
+          `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="places.csv"\r\n` +
+            "Content-Type: text/csv\r\n\r\n",
+        ),
+        await readFile(SAMPLE),
+        Buffer.from(`\r\n--${boundary}--\r\n`),
+      ]),
+    });
+    const jobId = created.json().job.id as string;
+    const preview = await app.inject({
+      method: "POST",
+      url: `/admin/imports/jobs/${jobId}/preview`,
+      headers: { cookie: who.cookie },
+    });
+    expect(preview.statusCode).toBe(200);
+    return { jobId, previewToken: preview.json().previewToken as string };
+  }
+  const apply = (jobId: string, query: string, payload: Record<string, unknown>) =>
+    app.inject({
+      method: "POST",
+      url: `/admin/imports/jobs/${jobId}/apply${query}`,
+      headers: { cookie: who.cookie },
+      payload,
+    });
+  const customPlaces = () =>
+    prisma.division.count({ where: { sourceKey: { startsWith: "custom:" } } });
+
+  it("is refused past 2,000 rows with 409, keeps the preview, and runs once acknowledged", async () => {
+    const { jobId, previewToken } = await previewed();
+    // The refusal reads the row count the preview recorded; a real file of
+    // 2,001 places takes 25 s to preview and apply, so the count stands in.
+    await prisma.transferJob.update({ where: { id: jobId }, data: { rowCount: 2_001 } });
+
+    const refused = await apply(jobId, "", { previewToken });
+    expect(refused.statusCode, refused.body.slice(0, 300)).toBe(409);
+    expect(refused.json().error.key).toBe("transfer.import.division.blocking_apply");
+    expect(refused.json().error.message).toContain("2001");
+    expect(refused.json().error.message).toContain("best-effort");
+    expect(await customPlaces()).toBe(0);
+    // In the worker too, refused before anything is queued.
+    expect((await apply(jobId, "?background=true", { previewToken })).statusCode).toBe(409);
+    // Naming all_or_nothing is the same as leaving the mode out.
+    expect((await apply(jobId, "", { previewToken, mode: "all_or_nothing" })).statusCode).toBe(409);
+    // The preview was not spent: the job still waits for its apply.
+    expect(await prisma.transferJob.findUniqueOrThrow({ where: { id: jobId } })).toMatchObject({
+      status: "PREVIEWED",
+    });
+
+    const acknowledged = await apply(jobId, "?acknowledgeBlocking=true", { previewToken });
+    expect(acknowledged.statusCode, acknowledged.body.slice(0, 300)).toBe(200);
+    expect(acknowledged.json().counts).toMatchObject({ created: 10, updated: 2, failed: 0 });
+    expect(await customPlaces()).toBe(12);
+  });
+
+  it("is never refused in best-effort mode, which commits one row at a time", async () => {
+    const { jobId, previewToken } = await previewed();
+    await prisma.transferJob.update({ where: { id: jobId }, data: { rowCount: 2_001 } });
+    const applied = await apply(jobId, "", { previewToken, mode: "best_effort" });
+    expect(applied.statusCode, applied.body.slice(0, 300)).toBe(200);
+    expect(await customPlaces()).toBe(12);
+  });
+
+  it("is not refused at 2,000 rows or below, and only for an importer that declares it", async () => {
+    const places = getImporter(KEY)!;
+    expect(places.blockingApply?.rows).toBe(2_000);
+    expect(() =>
+      assertApplyNotBlocking(places, { rowCount: 2_000 }, undefined, false),
+    ).not.toThrow();
+    expect(() => assertApplyNotBlocking(places, { rowCount: 2_001 }, undefined, false)).toThrow();
+    expect(() =>
+      assertApplyNotBlocking(places, { rowCount: 2_001 }, undefined, true),
+    ).not.toThrow();
+    const customers = getImporter("people.customers")!;
+    expect(() =>
+      assertApplyNotBlocking(customers, { rowCount: 50_000 }, undefined, false),
+    ).not.toThrow();
+  });
+
+  it("says so in English and in Persian", () => {
+    for (const catalogue of [enDivisionImports, faDivisionImports]) {
+      const message = catalogue["transfer.import.division.blocking_apply"]!;
+      expect(message).toContain("{rows}");
+      expect(message).toContain("{limit}");
     }
   });
 });

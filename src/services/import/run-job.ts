@@ -8,7 +8,13 @@ import { AuditAction, recordAudit } from "../audit/audit.service.js";
 import { resolveExportScope, type ExportActor } from "../export/gate.js";
 import { getExporter } from "../export/registry.js";
 import { ConflictError, NotFoundError } from "../../utils/app-error.js";
-import { applyImport, IMPORT_WORKER_LIMITS, type ApplyMode, type ApplyResult } from "./apply.js";
+import {
+  applyImport,
+  DEFAULT_APPLY_MODE,
+  IMPORT_WORKER_LIMITS,
+  type ApplyMode,
+  type ApplyResult,
+} from "./apply.js";
 import type { ResolvedImporter } from "./define.js";
 import { resolveImportColumns } from "./dynamic-columns.js";
 import { storeRowFailures } from "./failure-report.js";
@@ -51,6 +57,31 @@ export function runnableImporter(actor: ExportActor, job: TransferJob) {
     throw new NotFoundError({ messageKey: "transfer.unknown_definition" });
   }
   return importer;
+}
+
+/**
+ * Refuse an all-or-nothing apply that would hold other people's writes for
+ * minutes, unless the caller said they know (see `blockingApply`).
+ *
+ * Checked BEFORE the preview's token is claimed, on the row count the preview
+ * recorded, so a refused operator keeps their preview and applies it again in
+ * best-effort mode or with the acknowledgement.
+ */
+export function assertApplyNotBlocking(
+  importer: ResolvedImporter,
+  job: Pick<TransferJob, "rowCount">,
+  mode: ApplyMode | undefined,
+  acknowledged: boolean,
+): void {
+  const blocking = importer.blockingApply;
+  if (!blocking || acknowledged) return;
+  if ((mode ?? DEFAULT_APPLY_MODE) !== "all_or_nothing") return;
+  const rows = job.rowCount ?? 0;
+  if (rows <= blocking.rows) return;
+  throw new ConflictError({
+    messageKey: blocking.messageKey,
+    params: { rows: String(rows), limit: String(blocking.rows) },
+  });
 }
 
 function scopeOf(actor: ExportActor, importer: ResolvedImporter) {
