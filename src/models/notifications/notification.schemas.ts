@@ -628,6 +628,11 @@ export const previewResponseSchema = {
     /** `push` and `inbox` only — the client payload, shaped by the event. */
     data: openResponse("a push/inbox payload is shaped by its event"),
     /**
+     * `push` only: what a device folds the notification with (D-011 K6). A
+     * producer sets it at send; a preview renders no send, so it never has one.
+     */
+    collapseKey: { type: "string" },
+    /**
      * Placeholders the copy uses that the event does not declare (M51 T51.3a,
      * #343 AC2). Always present, empty when there are none — a client that has
      * to test for the key's absence is a client that will forget to.

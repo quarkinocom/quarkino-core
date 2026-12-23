@@ -40,6 +40,9 @@ and "the update only did what it said" are different claims and the second is th
 | S5  | a new name                                                     | 200; the name changes and the position does not                                           | happy · round-trip |
 | S6  | an admin without `settings:manage`, then no cookie             | 403, then 401                                                                             | forbidden · unauth |
 | S2b | a rename onto a sibling's name                                 | 409 `geo.sibling_name_taken`; the stored name is unchanged (#977's census — it was a 500) | conflict           |
+| S7  | `{isActive: false}`, then `{isActive: true}`                   | 200 each; the row and an address naming it stay, `isActive` follows                       | happy · round-trip |
+| S8  | `{isActive: "no"}`                                             | 400 naming `isActive`                                                                     | validation         |
+| S9  | `sourceKey` · `packKey`                                        | 400 each — a pack and the importer write them, never this route                           | validation         |
 
 Rows S4–S6 are proved by the blocks this file already carried from M54 T54.4 and are referenced rather
 than rewritten.

@@ -1,0 +1,325 @@
+import { prisma } from "../../../database/prisma.js";
+import type { DivisionPackInstall } from "../../../generated/prisma/client.js";
+import { applyReferenceData, type DefinitionReport } from "../../../data/reference/apply.js";
+import { enqueueDivisionPackJob } from "../../../lib/queue/queues.js";
+import { logger } from "../../../lib/logger.js";
+import {
+  claimPackJob,
+  countDroppedRows,
+  countPackRows,
+  findPackInstall,
+  listPackInstalls,
+  planPackRemoval,
+  removePack,
+  updatePackInstall,
+  type RemovalPlan,
+} from "../../../repositories/geo/division-pack.repository.js";
+import { ConflictError, NotFoundError } from "../../../utils/app-error.js";
+import { AuditAction, AuditTargetType, recordAudit } from "../../audit/audit.service.js";
+import { packDefinition, packDefinitionKey } from "./apply.js";
+import type { DivisionPack } from "./format.js";
+import { divisionPacks, findDivisionPack, packsRequiring } from "./registry.js";
+
+/**
+ * Division packs, as the panel, a recipe, the command line and an upgrade use
+ * them. Installing and uninstalling run in the worker (`runDivisionPackJob`):
+ * a pack is a thousand places or more, more than a request should hold.
+ */
+
+export interface DivisionPackInstallDTO {
+  version: string | null;
+  status: DivisionPackInstall["status"];
+  rowCount: number;
+  error: string | null;
+  installedAt: string | null;
+  updatedAt: string;
+  /** The image carries another version than the one installed. */
+  updateAvailable: boolean;
+}
+
+export interface DivisionPackDTO {
+  key: string;
+  title: string;
+  description: string;
+  country: string;
+  levels: string[];
+  requires: string[];
+  license: string;
+  attribution: string | null;
+  sources: Array<{ name: string; url: string; license: string; retrieved: string }>;
+  version: string;
+  /** Places in the pack's file. */
+  rowCount: number;
+  install: DivisionPackInstallDTO | null;
+}
+
+export interface DivisionPackDetailDTO extends DivisionPackDTO {
+  /** Of the pack's places in the tree now, how many there are and how many are retired. */
+  inTree: { total: number; retired: number };
+}
+
+const inLocale = (names: Record<string, string>, locale: string) => names[locale] ?? names.en!;
+
+function installDTO(pack: DivisionPack, install: DivisionPackInstall | undefined | null) {
+  if (!install) return null;
+  return {
+    version: install.version,
+    status: install.status,
+    rowCount: install.rowCount,
+    error: install.error,
+    installedAt: install.installedAt?.toISOString() ?? null,
+    updatedAt: install.updatedAt.toISOString(),
+    updateAvailable: install.version !== null && install.version !== pack.version,
+  };
+}
+
+function packDTO(
+  pack: DivisionPack,
+  locale: string,
+  install?: DivisionPackInstall | null,
+): DivisionPackDTO {
+  return {
+    key: pack.key,
+    title: inLocale(pack.title, locale),
+    description: inLocale(pack.description, locale),
+    country: pack.country,
+    levels: [...pack.levels],
+    requires: [...pack.requires],
+    license: pack.license,
+    attribution: pack.attribution,
+    sources: pack.sources.map(({ name, url, license, retrieved }) => ({
+      name,
+      url,
+      license,
+      retrieved,
+    })),
+    version: pack.version,
+    rowCount: pack.rows.length,
+    install: installDTO(pack, install),
+  };
+}
+
+function packOr404(key: string): DivisionPack {
+  const pack = findDivisionPack(key);
+  if (!pack) throw new NotFoundError({ messageKey: "division_packs.not_found" });
+  return pack;
+}
+
+export async function listDivisionPacksForAdmin(locale: string): Promise<DivisionPackDTO[]> {
+  const installs = await listPackInstalls();
+  return [...divisionPacks().values()].map((pack) => packDTO(pack, locale, installs.get(pack.key)));
+}
+
+export async function getDivisionPackForAdmin(
+  key: string,
+  locale: string,
+): Promise<DivisionPackDetailDTO> {
+  const pack = packOr404(key);
+  const [install, inTree] = await Promise.all([findPackInstall(key), countPackRows(key)]);
+  return { ...packDTO(pack, locale, install), inTree };
+}
+
+/** Ask for a pack to be installed, or updated to the image's version. 202: the worker does it. */
+export async function requestDivisionPackInstall(
+  key: string,
+  actorId: string | null,
+  locale: string,
+): Promise<DivisionPackDTO> {
+  const pack = packOr404(key);
+  const installs = await listPackInstalls();
+  const missing = pack.requires.filter(
+    (dependency) => installs.get(dependency)?.status !== "INSTALLED",
+  );
+  if (missing.length > 0) {
+    throw new ConflictError({
+      messageKey: "division_packs.requires",
+      params: { packs: missing.join(", ") },
+    });
+  }
+  if (!(await claimPackJob(key, "INSTALLING", actorId))) {
+    throw new ConflictError({ messageKey: "division_packs.busy" });
+  }
+  await recordAudit({
+    actorId,
+    action: AuditAction.DivisionPackRequested,
+    targetType: AuditTargetType.DivisionPackInstall,
+    targetId: key,
+    metadata: {
+      job: "install",
+      version: pack.version,
+      from: installs.get(key)?.version ?? null,
+    },
+  });
+  await enqueueDivisionPackJob({ key, action: "install" });
+  return packDTO(pack, locale, await findPackInstall(key));
+}
+
+export interface RemovalCounts {
+  deleted: number;
+  retired: number;
+  because: RemovalPlan["because"];
+}
+
+const countsOf = (plan: RemovalPlan): RemovalCounts => ({
+  deleted: plan.remove.length,
+  retired: plan.retire.length,
+  because: plan.because,
+});
+
+async function assertUninstallable(key: string): Promise<DivisionPackInstall> {
+  const install = await findPackInstall(key);
+  if (!install) throw new ConflictError({ messageKey: "division_packs.not_installed" });
+  const installs = await listPackInstalls();
+  const dependants = packsRequiring(key)
+    .map((pack) => pack.key)
+    .filter((dependant) => installs.has(dependant));
+  if (dependants.length > 0) {
+    throw new ConflictError({
+      messageKey: "division_packs.required_by",
+      params: { packs: dependants.join(", ") },
+    });
+  }
+  return install;
+}
+
+/** What uninstalling would do, writing nothing. */
+export async function previewDivisionPackUninstall(key: string): Promise<RemovalCounts> {
+  packOr404(key);
+  await assertUninstallable(key);
+  return countsOf(await planPackRemoval(key));
+}
+
+/** Ask for a pack to be uninstalled. 202: the worker does it. */
+export async function requestDivisionPackUninstall(
+  key: string,
+  actorId: string | null,
+  locale: string,
+): Promise<DivisionPackDTO> {
+  const pack = packOr404(key);
+  const install = await assertUninstallable(key);
+  if (!(await claimPackJob(key, "UNINSTALLING", actorId))) {
+    throw new ConflictError({ messageKey: "division_packs.busy" });
+  }
+  await recordAudit({
+    actorId,
+    action: AuditAction.DivisionPackRequested,
+    targetType: AuditTargetType.DivisionPackInstall,
+    targetId: key,
+    metadata: { job: "uninstall", version: install.version },
+  });
+  await enqueueDivisionPackJob({ key, action: "uninstall" });
+  return packDTO(pack, locale, await findPackInstall(key));
+}
+
+export interface PackApplyResult {
+  report: DefinitionReport;
+  /** The pack's places in the tree that the image's version no longer lists: reported, never deleted. */
+  dropped: number;
+}
+
+/**
+ * Apply a pack now, in this process: install it or update it to the image's
+ * version. What the job runs, and what a recipe step and the command line run.
+ * Throws when the apply failed; nothing of it was written then.
+ */
+export async function applyDivisionPack(key: string): Promise<PackApplyResult> {
+  const pack = packOr404(key);
+  const sync = await applyReferenceData(prisma, [packDefinition(pack, divisionPacks())]);
+  const failure = sync.failed[0];
+  if (failure || !sync.definitions[0])
+    throw new Error(failure?.error ?? `Division pack ${key} did not apply.`);
+  const dropped = await countDroppedRows(
+    key,
+    pack.rows.map((row) => row.key),
+  );
+  return { report: sync.definitions[0], dropped };
+}
+
+/** Record a finished job on the install row and in the audit log. */
+async function finish(
+  key: string,
+  install: DivisionPackInstall | null,
+  outcome: { error?: string; metadata: Record<string, unknown> },
+) {
+  await recordAudit({
+    actorId: install?.requestedById ?? null,
+    action: AuditAction.DivisionPackFinished,
+    targetType: AuditTargetType.DivisionPackInstall,
+    targetId: key,
+    metadata: { ...outcome.metadata, ...(outcome.error ? { error: outcome.error } : {}) },
+  });
+}
+
+/** The worker's job: one pack, one action. */
+export async function runDivisionPackJob(job: {
+  key: string;
+  action: "install" | "uninstall";
+}): Promise<void> {
+  const install = await findPackInstall(job.key);
+  if (job.action === "uninstall") {
+    const plan = await removePack(job.key, packDefinitionKey({ key: job.key }));
+    await finish(job.key, install, { metadata: { job: "uninstall", ...countsOf(plan) } });
+    return;
+  }
+  const pack = packOr404(job.key);
+  const { report, dropped } = await applyDivisionPack(job.key);
+  const { total: rowCount } = await countPackRows(job.key);
+  await updatePackInstall(job.key, {
+    status: "INSTALLED",
+    version: pack.version,
+    rowCount,
+    error: null,
+    installedAt: new Date(),
+  });
+  await finish(job.key, install, {
+    metadata: {
+      job: "install",
+      version: pack.version,
+      created: report.created.length,
+      updated: report.defaultUpdated.length,
+      kept: report.customised.length,
+      deletedByOperator: report.deletedByOperator.length,
+      dropped,
+    },
+  });
+}
+
+/**
+ * A job that will not be retried ends its pack's state: an install as FAILED,
+ * an uninstall back to what it was (nothing of it was written).
+ */
+export async function failDivisionPackJob(
+  job: { key: string; action: "install" | "uninstall" },
+  message: string,
+): Promise<void> {
+  const install = await findPackInstall(job.key);
+  if (!install) return;
+  const error = message.split("\n")[0]!.slice(0, 500);
+  // A failed uninstall wrote nothing, so the installed version still stands.
+  // A failed install or update wrote nothing either: FAILED, with the version
+  // that was there before (or none), and why.
+  await updatePackInstall(job.key, {
+    status: job.action === "uninstall" && install.version ? "INSTALLED" : "FAILED",
+    error,
+  });
+  await finish(job.key, install, { error, metadata: { job: job.action } });
+}
+
+/**
+ * After an upgrade: every installed pack whose version differs from the one the
+ * image carries is queued for an update. A pack nobody installed is never
+ * touched. Returns the keys queued.
+ */
+export async function queueDivisionPackUpdates(): Promise<string[]> {
+  const installs = await listPackInstalls();
+  const queued: string[] = [];
+  for (const pack of divisionPacks().values()) {
+    const install = installs.get(pack.key);
+    if (install?.status !== "INSTALLED" || install.version === pack.version) continue;
+    if (!(await claimPackJob(pack.key, "INSTALLING", null))) continue;
+    await enqueueDivisionPackJob({ key: pack.key, action: "install" });
+    queued.push(pack.key);
+  }
+  if (queued.length > 0) logger.info({ packs: queued }, "division packs queued for an update");
+  return queued;
+}

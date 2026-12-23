@@ -38,8 +38,9 @@ export async function listProvinces(countryCode: string) {
     select: { id: true, path: true },
   });
   if (!country) return [];
+  // A retired province leaves the address form; the addresses that name it keep it.
   return prisma.division.findMany({
-    where: { level: "PROVINCE", path: { startsWith: descendantPrefix(country) } },
+    where: { level: "PROVINCE", isActive: true, path: { startsWith: descendantPrefix(country) } },
     orderBy: { name: "asc" },
   });
 }

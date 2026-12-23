@@ -194,6 +194,9 @@ export const KERNEL_TABLE_SCOPE: Readonly<Record<string, TableScope>> = {
   ExchangeRate: global_("reference data; a rate is a fact about the world, not about a tenant."),
   DashboardWidget: global_("a per-person dashboard layout."),
   FeatureFlag: global_("which features this INSTALL has, decided by the operator, not per tenant."),
+  DivisionPackInstall: global_(
+    "a division pack installed on the instance's tree, which is reference data on `Division`'s footing: every organisation sees the same places.",
+  ),
   ReferenceDataLedger: global_(
     "the install's record of the reference data it applied (M71 T71.2); a per-organisation row keeps its organisation in the row key.",
   ),

@@ -2,7 +2,7 @@
 
 The few public answers a website or a phone app needs before it can draw anything: which features
 exist, the brand, the currencies, the public settings, whether this version of the app is still
-served, and the countries and provinces of an address form. All are cacheable, none needs a session,
+served, and the places of an address form: countries, provinces and the places below them. All are cacheable, none needs a session,
 and all must be safe to show to anybody.
 
 ## Who, and what must be true first
@@ -27,6 +27,11 @@ flowchart TD
   CO -->|"a country chosen"| PR["GET /reference/countries/{code}/provinces"]
   PR -->|"a list"| SEL["Choose a province"]
   PR -->|"empty list"| FREE["Type the province by hand"]
+  SEL -->|"hasChildren, and the depth asks for more"| CH["GET /reference/divisions?parentId="]
+  CH --> SEL2["Choose a city, then a neighbourhood"]
+  CO -->|"they type a city"| FIND["GET /reference/divisions/search?country="]
+  FIND --> SEL2
+  SEL2 --> SAVE["Save: divisionId, the city read from it"]
 ```
 
 ## Journeys
@@ -127,37 +132,81 @@ knows at once [src/services/clients/client-versions.ts].
 
 **Can it be taken back.** Not applicable.
 
-### J4. A customer fills in an address
+### J4. A customer fills in an address: province, then city, then neighbourhood
 
-**Where they are.** Checkout (12-buying) or the address book (02-people), on the country field.
+**Where they are.** Checkout (12-buying) or the address book (02-people), on the country field. The
+site has read `address_division_depth` from `GET /settings/` (J3): `PROVINCE`, `CITY` (the default) or
+`NEIGHBOURHOOD`, how far down the form asks. It has read `address_division_required` too (false by
+default): when true, the lists are required and the form cannot be sent without a place, wherever the
+country's tree goes that deep.
 
 1. → `GET /reference/countries` → every country by name: code, name, region, whether it is in the
    EU. A day of cache.
-2. They choose one → `GET /reference/countries/{code}/provinces` → the places of level PROVINCE under
-   that country, by name, each with the code to store.
+2. They choose one → `GET /reference/countries/{code}/provinces` → the active places of level PROVINCE
+   under that country, by name, each with its `id` (the place) and its `code` (ISO 3166-2, for
+   zones).
 3. A list: the form shows a select. An empty list: the form shows a text field.
-4. They go on to the postcode, and the address is saved there.
+4. They choose a province. If the depth asks for more → `GET /reference/divisions?parentId=<id>` →
+   its active cities in the operator's order, each with `hasChildren`. An hour of cache.
+5. If the depth is `NEIGHBOURHOOD` and the city `hasChildren` → the same call with the city's id →
+   its neighbourhoods.
+6. They go on to the street and the postcode. The address is saved with the deepest place as
+   `divisionId`; `city` and `province` may be left out, and are read from the place.
+7. To edit it later → `GET /reference/divisions/{id}` → the place with its ancestors, root first, so
+   each select is set again.
 
-**Result.** An address whose province can be matched by shipping zones and promotions.
+**Result.** An address whose place can be matched by shipping zones and promotions, at the depth the
+shop asks for.
 
 **If, and else.**
 
-| What is different                             | Answer                                                                     | What they see                       | What next                                                                |
-| --------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------ |
-| Unknown code                                  | 404 `reference.country_not_found`                                          | The field keeps the old list        | Choose from the list                                                     |
-| Lower-case code                               | 200                                                                        | —                                   | —                                                                        |
-| The country has no node in the tree           | 200 `[]`                                                                   | A text field                        | Must not block the form                                                  |
-| The country's places start at cities          | 200 `[]`: only level PROVINCE is read                                      | A text field, although places exist | The address cannot name the city's node from here                        |
-| They change the country after choosing        | —                                                                          | The old province would remain       | Clear it: the server may otherwise be sent a province of another country |
-| Persian page                                  | 200, names in the Persian translation where one exists, else the base name | A Persian name                      | Fixed (F-227); a place nobody translated stays in its base name          |
-| A province was renamed or deleted an hour ago | Old for up to 24 h                                                         | A name that is gone                 | The save refuses or stores free text ; re-read on refusal                |
-| The network is lost between the two calls     | none                                                                       | An empty select                     | Fall back to a text field and retry                                      |
+| What is different                               | Answer                                                                     | What they see                       | What next                                                              |
+| ----------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------- |
+| Unknown code                                    | 404 `reference.country_not_found`                                          | The field keeps the old list        | Choose from the list                                                   |
+| Lower-case code                                 | 200                                                                        | —                                   | —                                                                      |
+| The country has no node in the tree             | 200 `[]`                                                                   | A text field                        | Must not block the form                                                |
+| The country's places start at cities            | 200 `[]`: only level PROVINCE is read                                      | A text field, although places exist | Search instead (J5)                                                    |
+| A province with no cities (`hasChildren` false) | —                                                                          | No city select                      | The province is precise enough: the save accepts it, with `city` typed |
+| A place was retired                             | Left out of every list; its children too                                   | It is not offered                   | An address that already names it keeps it                              |
+| They saved a place not deep enough              | 422 `geo.too_shallow` on `divisionId`                                      | "Choose a more precise place"       | Show the next list                                                     |
+| No place, when the shop requires one            | 422 `geo.division_required` on `divisionId`                                | "Choose the place from the list"    | Only where the country's tree reaches the depth; elsewhere it passes   |
+| They change the country after choosing          | 422 `geo.outside_country` on save                                          | The old place would remain          | Clear the selects when the country changes                             |
+| Persian page                                    | 200, names in the Persian translation where one exists, else the base name | A Persian name                      | Fixed (F-227); ancestors too                                           |
+| A place was retired an hour ago                 | Still listed for up to an hour (cache)                                     | A place that is no longer offered   | The save answers `geo.retired`; re-read the list                       |
+| A retired parent is asked for its children      | 404 `geo.not_found`                                                        | —                                   | Re-read the level above                                                |
+| The network is lost between two calls           | none                                                                       | An empty select                     | Fall back to a text field and retry                                    |
 
 **What else changes.** Nothing.
 
-**Order and time.** Two calls; the second depends on the first.
+**Order and time.** One call per level; each depends on the one before.
 
 **Can it be taken back.** Not applicable.
+
+### J5. A customer types the start of their city
+
+**Where they are.** The same form, with a search box instead of, or above, the selects.
+
+1. They type "تهر" → `GET /reference/divisions/search?q=تهر&country=IR&level=CITY` → the active
+   cities whose names contain it, those that start with it first, each with its ancestors so two
+   places of one name are told apart. Arabic or Persian letters, a space or a ZWNJ, digits and
+   accents are folded.
+2. They pick one; the address is saved with it as `divisionId` (J4, step 6).
+3. To narrow to one province → `within=<provinceId>` instead of, or with, `country`.
+
+**Result.** A place picked without walking the lists.
+
+**If, and else.**
+
+| What is different                    | Answer                            | What next                               |
+| ------------------------------------ | --------------------------------- | --------------------------------------- |
+| Neither `country` nor `within`       | 400 `geo.search_scope_required`   | Send the country the form has           |
+| `within` a place of another country  | 400 `geo.within_outside_country`  | Clear `within` when the country changes |
+| A country the tree has no node for   | 404 `reference.country_not_found` | Fall back to the text field             |
+| Nothing matches, or only punctuation | 200, empty                        | "No such place"; offer the text field   |
+| A retired place                      | Not found, nor anything under it  | —                                       |
+
+**What else changes.** Nothing. **Order and time.** One call per keystroke, after a pause; an hour of
+cache per query. **Can it be taken back.** Not applicable.
 
 ## Seen as a product
 
@@ -181,9 +230,12 @@ knows at once [src/services/clients/client-versions.ts].
 
 ## Operations told here
 
-| Operation                                   | Journey | Scenario document                                                          |
-| ------------------------------------------- | ------- | -------------------------------------------------------------------------- |
-| `GET /config/`                              | J1, J2  | [scenario](../../endpoints/scenarios/config/GET_config.md)                 |
-| `GET /settings/`                            | J3      | [scenario](../../endpoints/scenarios/settings/GET_settings.md)             |
-| `GET /reference/countries`                  | J4      | [scenario](../../endpoints/scenarios/reference/GET_reference_countries.md) |
-| `GET /reference/countries/{code}/provinces` | J4      | [scenario](../../endpoints/scenarios/reference/GET_reference_provinces.md) |
+| Operation                                   | Journey | Scenario document                                                                 |
+| ------------------------------------------- | ------- | --------------------------------------------------------------------------------- |
+| `GET /config/`                              | J1, J2  | [scenario](../../endpoints/scenarios/config/GET_config.md)                        |
+| `GET /settings/`                            | J3      | [scenario](../../endpoints/scenarios/settings/GET_settings.md)                    |
+| `GET /reference/countries`                  | J4      | [scenario](../../endpoints/scenarios/reference/GET_reference_countries.md)        |
+| `GET /reference/countries/{code}/provinces` | J4      | [scenario](../../endpoints/scenarios/reference/GET_reference_provinces.md)        |
+| `GET /reference/divisions`                  | J4      | [scenario](../../endpoints/scenarios/reference/GET_reference_divisions.md)        |
+| `GET /reference/divisions/search`           | J5      | [scenario](../../endpoints/scenarios/reference/GET_reference_divisions_search.md) |
+| `GET /reference/divisions/{id}`             | J4      | [scenario](../../endpoints/scenarios/reference/GET_reference_divisions_id.md)     |

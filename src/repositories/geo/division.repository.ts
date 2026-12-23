@@ -1,7 +1,7 @@
 import { prisma } from "../../database/prisma.js";
 import { BadRequestError, NotFoundError } from "../../utils/app-error.js";
 import { assertPermutation, nextSortOrder } from "../../utils/ordering.js";
-import type { Division, Prisma } from "../../generated/prisma/client.js";
+import { Prisma, type Division } from "../../generated/prisma/client.js";
 import {
   childPathDepth,
   descendantPrefix,
@@ -58,6 +58,7 @@ export interface DivisionCreateData {
   longitude?: Prisma.Decimal | number | null;
   isoCode?: string | null;
   countryCode?: string | null;
+  isActive?: boolean;
 }
 
 /**
@@ -116,6 +117,7 @@ export function updateDivision(id: string, data: Partial<Omit<DivisionCreateData
       ...(data.longitude !== undefined ? { longitude: data.longitude } : {}),
       ...(data.isoCode !== undefined ? { isoCode: data.isoCode } : {}),
       ...(data.countryCode !== undefined ? { countryCode: data.countryCode } : {}),
+      ...(data.isActive !== undefined ? { isActive: data.isActive } : {}),
       // 🔴 `sortOrder` is not here (#936 census). `division.schemas.ts` already
       // kept it out of both request bodies — "a create that took a sortOrder
       // would let one caller renumber a set another was ordering" — so this
@@ -354,46 +356,48 @@ export async function listDivisionsPage(params: {
  * operator running a Persian panel, whose whole tree is translated — and the
  * failure would be silent, because an empty result looks like "no such place".
  *
- * The translation half is resolved to ids first and folded into ONE `where`, so
- * the count and the rows come from the same predicate (#531's rule) and the
- * whole search is two queries whatever the tree's depth.
+ * Both now meet in `divisions.search_text`, which database triggers keep as
+ * every name of the place, normalised (the column's comment in `places.prisma`).
+ * The count and the page come from the same predicate (#531's rule), and the
+ * trigram index serves the `LIKE '%…%'`.
  */
 export async function searchDivisionsPage(params: {
   q: string;
   level?: Division["level"];
+  isActive?: boolean;
   skip: number;
   take: number;
 }) {
-  const translated = await prisma.translation.findMany({
-    where: {
-      entityType: "division",
-      field: "name",
-      value: { contains: params.q, mode: "insensitive" },
-    },
-    select: { entityId: true },
-    // Bounded like everything else: a one-character query must not pull the
-    // whole translation table into memory to build an `IN` list.
-    take: 500,
-  });
-
-  const where: Prisma.DivisionWhereInput = {
-    ...(params.level ? { level: params.level } : {}),
-    OR: [
-      { name: { contains: params.q, mode: "insensitive" } },
-      ...(translated.length > 0 ? [{ id: { in: translated.map((t) => t.entityId) } }] : []),
-    ],
-  };
-
-  const [rows, total] = await Promise.all([
-    prisma.division.findMany({
-      where,
-      orderBy: [{ depth: "asc" }, { name: "asc" }, { id: "asc" }],
-      skip: params.skip,
-      take: params.take,
-    }),
-    prisma.division.count({ where }),
+  // One normaliser for the stored text and for the query, in the database
+  // (`division_search_normalise`), so "شاهين شهر" finds "شاهین‌شهر" and
+  // "tehran" finds "Tehrān". `search_text` carries every name of the place in
+  // every locale, kept current by triggers, so a translated name needs no
+  // second read. A query that normalises to nothing (only punctuation or
+  // spaces) matches nothing rather than everything.
+  const level = params.level ?? null;
+  const isActive = params.isActive ?? null;
+  const matches = Prisma.sql`
+    FROM "divisions" d,
+         LATERAL (SELECT division_search_normalise(${params.q}) AS needle) n
+   WHERE n.needle <> ''
+     AND d."search_text" LIKE '%' || n.needle || '%'
+     AND (${level}::"division_level" IS NULL OR d."level" = ${level}::"division_level")
+     AND (${isActive}::boolean IS NULL OR d."is_active" = ${isActive}::boolean)`;
+  const [hits, counted] = await Promise.all([
+    prisma.$queryRaw<{ id: string }[]>`
+      SELECT d."id" ${matches}
+       ORDER BY d."depth" ASC, d."name" ASC, d."id" ASC
+       LIMIT ${params.take} OFFSET ${params.skip}`,
+    prisma.$queryRaw<{ total: bigint }[]>`SELECT count(*) AS total ${matches}`,
   ]);
-  return { rows, total };
+  const ids = hits.map((hit) => hit.id);
+  const found = await prisma.division.findMany({ where: { id: { in: ids } } });
+  const byId = new Map(found.map((row) => [row.id, row]));
+  const rows = ids.flatMap((id) => {
+    const row = byId.get(id);
+    return row ? [row] : [];
+  });
+  return { rows, total: Number(counted[0]?.total ?? 0) };
 }
 
 /**
