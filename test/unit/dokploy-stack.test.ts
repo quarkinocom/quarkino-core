@@ -148,6 +148,16 @@ describe("the Dokploy stack", () => {
     expect(missing).toEqual([]);
   });
 
+  it("passes the address of every front end a link is built for (rc.2: ADMIN_APP_URL)", () => {
+    // A stack names each variable, unlike the Compose bundle's `env_file`, so one
+    // the schema reads but the stack forgets is silently its default: the
+    // password-reset link then lands on the API's host instead of the panel's.
+    for (const key of ["PUBLIC_APP_URL", "PUBLIC_WEB_URL", "ADMIN_APP_URL"]) {
+      expect(services.api!.environment!, key).toHaveProperty(key);
+      expect(services.worker!.environment!, key).toHaveProperty(key);
+    }
+  });
+
   it("offers in .env.example every variable the stack reads, and no secret with a value", () => {
     const readByStack = new Set(
       [...read("stack.yml").matchAll(/\$\{([A-Z][A-Z0-9_]*)/g)].map((m) => m[1]!),

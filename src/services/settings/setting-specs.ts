@@ -481,6 +481,17 @@ export function settingSpecs(): SettingSpec[] {
       value: "stripe",
       isPublic: false,
     },
+    // How long the scheduled re-check asks a gateway about a payment still
+    // waiting for its answer, from the start of the attempt (#174). A gateway
+    // may declare a longer window of its own (Asan Pardakht: a day).
+    {
+      key: "payments_recheck_window_minutes",
+      group: "payments",
+      label: "Stop re-checking a pending gateway payment after (minutes)",
+      type: "NUMBER",
+      value: 30,
+      isPublic: false,
+    },
     {
       key: "lead_notification_emails",
       group: "notifications",

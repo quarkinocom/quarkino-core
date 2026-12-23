@@ -11,7 +11,12 @@ import type {
   PaymentStartResult,
   RefundReference,
 } from "../types.js";
-import { chargeHeldElsewhere, findAttemptById, findGatewayAttempt } from "./attempt.js";
+import {
+  chargeHeldElsewhere,
+  findAttemptById,
+  findGatewayAttempt,
+  keepReturnFields,
+} from "./attempt.js";
 import {
   CALLBACK_URL_FIELD,
   SANDBOX_FIELD,
@@ -84,6 +89,13 @@ export interface VerifyContext {
   amount: number;
 }
 
+/**
+ * What a gateway's `lookup` step is told (#174): the attempt, and nothing a
+ * browser sent. For a payer who never came back, or a gateway that can find a
+ * payment by our reference alone.
+ */
+export type LookupContext = Omit<VerifyContext, "query">;
+
 /** What the gateway said, in its own unit. The kit turns it into the port's outcome. */
 export type VerifyAnswer =
   | {
@@ -126,6 +138,23 @@ export interface IranGatewaySpec {
    */
   attemptOf?(query: Readonly<Record<string, string>>): string | null;
   verify(context: VerifyContext): Promise<VerifyAnswer>;
+  /**
+   * The fields of a return that `verify` reads (#174), kept on the attempt
+   * while it waits so the re-check can ask the bank exactly as a second return
+   * would: Mellat's `SaleReferenceId`, Saman's `RefNum`. Only what `verify`
+   * needs, never a card number. Absent: nothing is kept.
+   */
+  keepFromReturn?(query: Readonly<Record<string, string>>): Record<string, string>;
+  /**
+   * Ask the gateway about the attempt with nothing from a return (#174), where
+   * it can find a payment by our reference alone. Used by the re-check when no
+   * return was kept. Absent: such an attempt is not asked about.
+   */
+  lookup?(context: LookupContext): Promise<VerifyAnswer>;
+  /** A re-check window of the gateway's own, longer than the instance's (`PaymentProvider.recheckWindowMs`). */
+  recheckWindowMs?: number;
+  /** How often it is asked past the instance's window, within its own. */
+  recheckEveryMs?: number;
   /**
    * Give the money back for a verified payment the kit will not confirm (an
    * amount that is not the attempt's). Bank gateways have one; most
@@ -189,6 +218,34 @@ export function queryValue(query: Readonly<Record<string, string>>, ...names: st
     if (wanted.has(key.toLowerCase()) && present(value)) return value.trim();
   }
   return "";
+}
+
+/**
+ * The fields of `query` under any casing of `names`, under the names the
+ * return used: what a gateway keeps for its re-check (#174).
+ */
+export function pickReturnFields(
+  query: Readonly<Record<string, string>>,
+  ...names: string[]
+): Record<string, string> {
+  const wanted = new Set(names.map((name) => name.toLowerCase()));
+  const kept: Record<string, string> = {};
+  for (const [key, value] of Object.entries(query)) {
+    if (wanted.has(key.toLowerCase()) && typeof value === "string" && value.trim() !== "") {
+      kept[key] = value.trim().slice(0, 512);
+    }
+  }
+  return kept;
+}
+
+/** The kept fields of an attempt's return, or `null` where none were kept. */
+function keptReturn(value: unknown): Record<string, string> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const kept: Record<string, string> = {};
+  for (const [key, field] of Object.entries(value)) {
+    if (typeof field === "string") kept[key] = field;
+  }
+  return Object.keys(kept).length > 0 ? kept : null;
 }
 
 export function defineIranGateway(spec: IranGatewaySpec): PaymentProvider {
@@ -283,9 +340,44 @@ export function defineIranGateway(spec: IranGatewaySpec): PaymentProvider {
       // The start refused this; an attempt that holds it was not started here.
       return { kind: "failed", providerRef, reason: "amount_mismatch" };
     }
+    if (attempt.status === "PENDING" && spec.keepFromReturn) {
+      // Before the bank is asked: a verify that times out is what the re-check
+      // then asks about, and it needs what only this return named (#174).
+      const kept = spec.keepFromReturn(input.query);
+      if (Object.keys(kept).length > 0) await keepReturnFields(attempt.id, kept);
+    }
     const context: VerifyContext = { method, query: input.query, attempt, providerRef, amount };
-    const answer = await spec.verify(context);
+    return outcomeOf(await spec.verify(context), context);
+  }
 
+  /**
+   * Ask again about an attempt nobody is waiting on (#174): as a second return
+   * would, from the fields the first one kept, or by our reference alone where
+   * the gateway can and no return was kept. `null`: nothing to ask with.
+   */
+  async function recheck(attempt: PaymentTransaction): Promise<PaymentReturnOutcome | null> {
+    const providerRef = attempt.providerRef;
+    if (attempt.providerKey !== spec.key || !providerRef || attempt.status !== "PENDING") {
+      return null;
+    }
+    const kept = keptReturn(attempt.returnFields);
+    if (!kept && !spec.lookup) return null;
+    const amount = toGatewayUnit(attempt.amountMinor, attempt.currencyCode, spec.unit);
+    if (amount === null) return null;
+    const method = await resolveGatewayMethod(declared, attempt.methodKey);
+    const context: VerifyContext = { method, query: kept ?? {}, attempt, providerRef, amount };
+    const answer = kept
+      ? await spec.verify(context)
+      : await spec.lookup!({ method, attempt, providerRef, amount });
+    return outcomeOf(answer, context);
+  }
+
+  /** The gateway's answer as the port's outcome: the amount compared, a mismatch given back. */
+  async function outcomeOf(
+    answer: VerifyAnswer,
+    context: VerifyContext,
+  ): Promise<PaymentReturnOutcome> {
+    const { attempt, providerRef, amount } = context;
     switch (answer.kind) {
       case "unknown":
         return { kind: "unattributable", reason: "the gateway does not know that payment" };
@@ -365,6 +457,9 @@ export function defineIranGateway(spec: IranGatewaySpec): PaymentProvider {
     supportsCurrency: isIranianCurrency,
     startPayment,
     completeReturn,
+    ...(spec.keepFromReturn || spec.lookup ? { recheck } : {}),
+    ...(spec.recheckWindowMs !== undefined ? { recheckWindowMs: spec.recheckWindowMs } : {}),
+    ...(spec.recheckEveryMs !== undefined ? { recheckEveryMs: spec.recheckEveryMs } : {}),
     refund(): Promise<RefundReference> {
       return Promise.reject(
         new BadRequestError({

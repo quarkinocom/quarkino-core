@@ -287,15 +287,16 @@ workflow's to decide. One after the other is answered as above.
 `opsFlag` is one of these; `GET /admin/payments/transactions?opsFlag=…` lists
 the attempts that carry it.
 
-| `opsFlag`                   | The attempt is | What happened                                                                                                                                   | What the operator does                                                                                                                                                                 |
-| --------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `payments.amount_mismatch`  | as it was      | a confirmation named another amount or currency, or none                                                                                        | checks the gateway's record; if the money for the right amount is there, confirms the attempt at the queue; otherwise returns what was taken                                           |
-| `payments.kind_undeclared`  | settled        | the module that declares what it paid for is not composed                                                                                       | composes the module again, or returns the money: nothing was told                                                                                                                      |
-| `payments.not_applied`      | `CONFIRMED`    | the money arrived and the record did not take it; the alert's `reason` says why                                                                 | a second payment of a paid record is returned at the gateway; money for a record that should still take it is applied by hand (a wallet adjustment, a recorded payment)                |
-| `payments.apply_refused`    | as it was      | the money arrived and the record's own rule refused it (the wallet's ceiling); the alert's `reason` names the rule                              | removes the cause (the person spends) and lets the gateway deliver again or confirms the attempt at the queue; or returns the money. The mark comes off when a confirmation is applied |
-| `payments.follow_up_failed` | `CONFIRMED`    | what follows the confirmation outside its transaction threw (an order's drive to paid): the money is recorded and the record may not have moved | waits for the gateway's next delivery, which tries again and takes the mark off, or presses confirm on the attempt at the queue, which does the same at once                           |
-| `payments.charge_reused`    | as it was      | a confirmation named a gateway's charge that had already paid another attempt; nothing was settled                                              | treats it as a forged or repeated notice until the gateway's own record shows a separate charge for this attempt; never confirms it on the notice alone                                |
-| `payments.second_charge`    | `CONFIRMED`    | the gateway reported a second, different charge for an attempt a charge had already paid                                                        | returns the second charge at the gateway: it has no attempt of its own and bought nothing                                                                                              |
+| `opsFlag`                     | The attempt is | What happened                                                                                                                                   | What the operator does                                                                                                                                                                 |
+| ----------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `payments.amount_mismatch`    | as it was      | a confirmation named another amount or currency, or none                                                                                        | checks the gateway's record; if the money for the right amount is there, confirms the attempt at the queue; otherwise returns what was taken                                           |
+| `payments.kind_undeclared`    | settled        | the module that declares what it paid for is not composed                                                                                       | composes the module again, or returns the money: nothing was told                                                                                                                      |
+| `payments.not_applied`        | `CONFIRMED`    | the money arrived and the record did not take it; the alert's `reason` says why                                                                 | a second payment of a paid record is returned at the gateway; money for a record that should still take it is applied by hand (a wallet adjustment, a recorded payment)                |
+| `payments.apply_refused`      | as it was      | the money arrived and the record's own rule refused it (the wallet's ceiling); the alert's `reason` names the rule                              | removes the cause (the person spends) and lets the gateway deliver again or confirms the attempt at the queue; or returns the money. The mark comes off when a confirmation is applied |
+| `payments.follow_up_failed`   | `CONFIRMED`    | what follows the confirmation outside its transaction threw (an order's drive to paid): the money is recorded and the record may not have moved | waits for the gateway's next delivery, which tries again and takes the mark off, or presses confirm on the attempt at the queue, which does the same at once                           |
+| `payments.charge_reused`      | as it was      | a confirmation named a gateway's charge that had already paid another attempt; nothing was settled                                              | treats it as a forged or repeated notice until the gateway's own record shows a separate charge for this attempt; never confirms it on the notice alone                                |
+| `payments.second_charge`      | `CONFIRMED`    | the gateway reported a second, different charge for an attempt a charge had already paid                                                        | returns the second charge at the gateway: it has no attempt of its own and bought nothing                                                                                              |
+| `payments.recheck_unresolved` | `FAILED`       | the scheduled re-check (#174) asked until the attempt's window ended and the gateway never answered                                             | looks the payment up in the gateway's panel; if the money was taken, confirms the attempt at the queue, or returns it at the gateway                                                   |
 
 ### A decline is not an ending (review P1)
 
@@ -601,6 +602,58 @@ case-insensitive), `providerKey`, `status`, `relatedType`, `kind`, `opsFlag`, an
 (`{ transactions, total, page, pageSize }`) is `cache-control: no-store`. The DTO
 carries only what a payment IS — a `PaymentTransaction` holds no credentials
 (those live encrypted on the payment method), so nothing sensitive is exposed.
+
+## The re-check of pending gateway payments (#174)
+
+A verify that times out leaves its attempt `PENDING`. Before #174 nothing asked
+about it again unless the payer's browser came back, so a bank could hold the
+money while nothing was credited. One job, for every gateway, now asks.
+
+- **Where.** `payment-recheck.service.ts`, run by the kernel's reminder worker
+  every 3 minutes (`PAYMENT_RECHECK_INTERVAL_MS`, installed at boot; the
+  payments module's schedule `payment-recheck`, which runs whatever the
+  switches say).
+- **Whom it asks.** The oldest `PENDING` attempts, at least 2 minutes old and
+  200 at a time, of the providers that implement the port's optional
+  `recheck(attempt)`. A provider without it is never asked and none of its
+  attempts is failed here: an offline receipt waits on an operator.
+- **What it asks with.** The gateway kit keeps, on the attempt
+  (`returnFields`), the fields of a return that the gateway's verify needs
+  (Mellat's `SaleReferenceId`, Saman's `RefNum`), written before the bank is
+  asked; never a card number. The re-check asks as a second return would. A
+  gateway that can find a payment by our reference alone also has a lookup,
+  used where no return came back.
+- **What it does.** A payment the gateway confirms is settled through the
+  return's own path (`settleGatewayOutcome`): the amount compared, written once,
+  safe against a return at the same moment. A different amount is failed, as a
+  return fails it. Anything else (not paid yet, cancelled, unknown, the bank
+  unreachable) waits for the next tick.
+- **The window.** `payments_recheck_window_minutes` (30) from the start of the
+  attempt. A provider may declare a longer one: Asan Pardakht, which settles a
+  payment nobody verified after 12 hours, is asked for 24, hourly once past
+  the instance's window (`recheckWindowMs`, `recheckEveryMs`; the pace is a
+  Redis key per attempt). When the window ends without a payment the attempt
+  is `FAILED`, its `reason` a catalogue key the payer's and the operator's
+  reads resolve in their language (`payment.recheck.window_ended`). Where the
+  gateway never answered at all it is also marked
+  `payments.recheck_unresolved` and the operators are told. A later return
+  still confirms a failed attempt (review P2).
+- **Isolation.** One attempt's fault is that attempt's; a gateway that does not
+  answer is not asked again in the same tick.
+- **Its log.** One line per attempt (`payment recheck: an attempt`, with what
+  the gateway answered and what was done) and one per tick with the counts.
+
+| Gateway                                   | How it is re-checked                                      |
+| ----------------------------------------- | --------------------------------------------------------- |
+| Zibal, Vandar, NextPay, Aqayepardakht     | by our reference (verify, or Vandar's transaction lookup) |
+| Sadad, Parsian, Pasargad                  | by our reference (verify, confirm, inquiry)               |
+| Asan Pardakht                             | by our invoice (`TranResult`), for 24 hours               |
+| Mellat, Saman, BitPay, PayPing, Iran Kish | from the fields the payer's return named                  |
+| ZarinPal, Stripe, offline, relays         | not re-checked                                            |
+
+A Mellat, Saman, BitPay, PayPing or Iran Kish payer who never came back leaves
+nothing to ask with: the attempt is failed when its window ends, and a return
+after that still confirms it.
 
 ## Adding a provider (future)
 

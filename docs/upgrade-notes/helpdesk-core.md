@@ -3,10 +3,10 @@ kind: migration
 action: none
 ---
 
-Two migrations. `20270111100200_departments_composite_target` adds a unique index on
+Two migrations. `20270112100200_departments_composite_target` adds a unique index on
 `departments (organization_id, id)`, built under a lock that blocks writes to `departments` for as
 long as it takes; an organisation has a handful of teams, so that is brief.
-`20270111100300_helpdesk__core` creates the helpdesk's four tables (`helpdesk_conversations`,
+`20270112100300_helpdesk__core` creates the helpdesk's four tables (`helpdesk_conversations`,
 `helpdesk_messages`, `helpdesk_read_states`, `helpdesk_participants`) and three enums. No existing
 row is read or rewritten.
 

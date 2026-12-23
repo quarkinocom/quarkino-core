@@ -32,4 +32,8 @@ export const faPaymentDescriptors: Readonly<Record<string, string>> = {
   "payment.credential.acceptor_id": "شناسه پذیرنده (Acceptor)",
   "payment.credential.rsa_public_key": "کلید عمومی RSA درگاه (PEM)",
   "payment.credential.merchant_configuration_id": "شناسه پیکربندی پذیرنده",
+  "payment.recheck.window_ended":
+    "بانک این پرداخت را به‌موقع تأیید نکرد و پرداخت بسته شد. اگر مبلغی از حساب شما کسر شده باشد، بانک آن را بازمی‌گرداند.",
+  "payment.recheck.unresolved":
+    "برای تأیید این پرداخت به بانک دسترسی نبود؛ پرداخت بسته شد و یک کارشناس آن را بررسی می‌کند.",
 };

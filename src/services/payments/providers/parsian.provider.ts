@@ -5,6 +5,7 @@ import {
   defineIranGateway,
   gatewayRefused,
   queryValue,
+  type LookupContext,
   type VerifyAnswer,
 } from "./iran/gateway.js";
 import { callSoap, soapValue, type SoapValue } from "./iran/soap.js";
@@ -102,48 +103,56 @@ export const parsianPaymentProvider = defineIranGateway({
 
   referenceOf: (query) => queryValue(query, "Token", "token") || null,
 
-  async verify({ method, query, providerRef }): Promise<VerifyAnswer> {
-    const returned = codeOf(queryValue(query, "status", "Status"));
+  async verify(context): Promise<VerifyAnswer> {
+    const returned = codeOf(queryValue(context.query, "status", "Status"));
     if (returned !== 0) {
       return returned === CANCELLED || returned === null
         ? { kind: "cancelled", status: String(returned ?? "not_paid") }
         : { kind: "failed", reason: "declined", status: String(returned) };
     }
-    const xml = await service(
-      method,
-      "confirm",
-      "Confirm/ConfirmService.asmx",
-      "Confirm/ConfirmService",
-      "ConfirmPayment",
-      [["Token", providerRef]],
-    );
-    const status = codeOf(soapValue(xml, "Status"));
-    const rrn = soapValue(xml, "RRN");
-    if (status === 0) {
-      // A confirmation without its receipt number is not one: ask again later.
-      if (!positiveDigits(rrn)) throw unreachable();
-      return {
-        kind: "paid",
-        amount: null,
-        status: "confirmed",
-        chargeId: providerRef,
-        bankRef: rrn,
-      };
-    }
-    if (status !== null && ALREADY_CONFIRMED.has(status)) {
-      return {
-        kind: "paid",
-        amount: null,
-        status: "already_confirmed",
-        chargeId: providerRef,
-        ...(positiveDigits(rrn) ? { bankRef: rrn } : {}),
-      };
-    }
-    if (status !== null && UNKNOWN_TOKEN.has(status)) return { kind: "unknown" };
-    return {
-      kind: "failed",
-      reason: status !== null && CONFIGURATION.has(status) ? "configuration" : "declined",
-      ...(status !== null ? { status: String(status) } : {}),
-    };
+    return ask(context);
   },
+
+  // The same question by our reference alone, for the re-check (#174).
+  lookup: ask,
 });
+
+/** Confirm by the token alone: what a return and a re-check both ask (#174). */
+async function ask({ method, providerRef }: LookupContext): Promise<VerifyAnswer> {
+  const xml = await service(
+    method,
+    "confirm",
+    "Confirm/ConfirmService.asmx",
+    "Confirm/ConfirmService",
+    "ConfirmPayment",
+    [["Token", providerRef]],
+  );
+  const status = codeOf(soapValue(xml, "Status"));
+  const rrn = soapValue(xml, "RRN");
+  if (status === 0) {
+    // A confirmation without its receipt number is not one: ask again later.
+    if (!positiveDigits(rrn)) throw unreachable();
+    return {
+      kind: "paid",
+      amount: null,
+      status: "confirmed",
+      chargeId: providerRef,
+      bankRef: rrn,
+    };
+  }
+  if (status !== null && ALREADY_CONFIRMED.has(status)) {
+    return {
+      kind: "paid",
+      amount: null,
+      status: "already_confirmed",
+      chargeId: providerRef,
+      ...(positiveDigits(rrn) ? { bankRef: rrn } : {}),
+    };
+  }
+  if (status !== null && UNKNOWN_TOKEN.has(status)) return { kind: "unknown" };
+  return {
+    kind: "failed",
+    reason: status !== null && CONFIGURATION.has(status) ? "configuration" : "declined",
+    ...(status !== null ? { status: String(status) } : {}),
+  };
+}
