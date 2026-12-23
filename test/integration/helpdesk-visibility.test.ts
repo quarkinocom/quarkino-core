@@ -285,13 +285,15 @@ async function buildWorld(c: Case): Promise<World> {
   // Built from the membership row itself, so a suspended or expired membership
   // can be expressed: `pickActingOrganization` refuses to act in one at all
   // (asserted below), and these cases prove the department read on its own.
-  const acting: ActingOrganization = {
+  // The cast is the one deliberate bypass of the brand: only
+  // `pickActingOrganization` makes an `ActingOrganization` anywhere else.
+  const acting = {
     id: a.id,
     key: a.key,
     name: a.name,
     isRoot: false,
     roleId: membership.roleId,
-  };
+  } as unknown as ActingOrganization;
   await invalidateUser(me.id);
   const scope = await operatorScopeFor(me.id, acting, await resolveScopedCapabilities(me.id));
   return { scope, ids, byId, access };
