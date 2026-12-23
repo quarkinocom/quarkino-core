@@ -113,22 +113,23 @@ one. **Order and time.** A day of public cache. **Can it be taken back.** Change
 1. "Move" → `PATCH /admin/divisions/{id}/move` `{parentId}` (or `null` for the root) → 200. Everything
    below moves with it, in one transaction.
 2. In the new place they drag it into order → `PATCH /admin/divisions/reorder` with the parent and
-   **every** sibling's id, once each → 200.
+   the ids they placed, once each (at most 500); those come first and the siblings left out follow in
+   their order → 200 with the whole set.
 
 **Result.** Zones and promotions that name the new city now cover it; those of the old no longer do.
 
 **If, and else.**
 
-| What is different                            | Answer                      | What they see                         | What next                                  |
-| -------------------------------------------- | --------------------------- | ------------------------------------- | ------------------------------------------ |
-| Under itself or below itself                 | 400 `geo.cycle`             | —                                     | —                                          |
-| Level not deeper than the new parent's       | 400 `geo.level_not_deeper`  | —                                     | —                                          |
-| Too deep                                     | 400 `geo.too_deep`          | —                                     | —                                          |
-| The new parent has that name already         | 500 "Something went wrong." | Nothing moved                         | Found 1. Rename first                      |
-| A place is added below while it moves        | 200                         | The new one is left with the old path | Found 5: it is missing from prefix matches |
-| Order: one sibling missing or added since    | 400 `geo.reorder_siblings`  | —                                     | Load the siblings again, all pages         |
-| More than 500 siblings                       | 400                         | Cannot be ordered                     | **Dead end**, Found 2                      |
-| After a move the order is equal to another's | 200                         | Two places at one position, by name   | Reorder                                    |
+| What is different                            | Answer                           | What they see                       | What next                           |
+| -------------------------------------------- | -------------------------------- | ----------------------------------- | ----------------------------------- |
+| Under itself or below itself                 | 400 `geo.cycle`                  | —                                   | —                                   |
+| Level not deeper than the new parent's       | 400 `geo.level_not_deeper`       | —                                   | —                                   |
+| Too deep                                     | 400 `geo.too_deep`               | —                                   | —                                   |
+| The new parent has that name already         | 409 `geo.sibling_name_taken`     | Nothing moved                       | Rename first (Fixed, F-321)         |
+| A place is added below while it moves        | One waits for the other          | The new one moves with the subtree  | Fixed (F-324): one lock on the tree |
+| Order: a place of another set, or a repeat   | 400 `geo.reorder_siblings`       | —                                   | Load the siblings again             |
+| More than 500 siblings                       | 200 for each step of 500 at most | Arranged in steps                   | Fixed (F-322)                       |
+| After a move the order is equal to another's | 200                              | Two places at one position, by name | Reorder                             |
 
 **What else changes.** Audit `DivisionMove`, `DivisionReorder`. Customers' addresses inside now fall
 into other shipping zones at the next quote (10-promotions-tax-shipping, 12-buying); nobody is told. **Order and time.** Orders
@@ -164,39 +165,31 @@ back.** Only by writing another name: a **dead end** for removing it.
 
 **If, and else.**
 
-| What is different              | Answer                       | What they see                        | What next                                                                                                                            |
-| ------------------------------ | ---------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Something below                | 400 `geo.has_children`       | —                                    | Delete or move them first, one by one                                                                                                |
-| A published promotion names it | 400 `geo.named_by_promotion` | No word on which                     | Retire it (10-promotions). **Every** version ever published counts: for a promotion that ran once it may be a **dead end** (checked) |
-| A shipping zone names it       | 204                          | Nothing                              | Found 4: the zone keeps an id that names nothing and silently covers less                                                            |
-| Addresses use it               | 204                          | They keep their words, lose the link | Those addresses match zones by code or postcode only                                                                                 |
-| Pressed twice                  | 204, then 404                | —                                    | —                                                                                                                                    |
-| Two people at the same moment  | 204 and possibly 500         | —                                    | Read, not reproduced                                                                                                                 |
+| What is different              | Answer                                             | What they see                        | What next                                                                                                                            |
+| ------------------------------ | -------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Something below                | 400 `geo.has_children`                             | —                                    | Delete or move them first, one by one                                                                                                |
+| A published promotion names it | 400 `geo.named_by_promotion`                       | No word on which                     | Retire it (10-promotions). **Every** version ever published counts: for a promotion that ran once it may be a **dead end** (checked) |
+| A shipping zone names it       | 409 `geo.named_by_shipping_zone`, naming the zones | The zones to edit                    | Take the place out of those zones first (Fixed, F-323)                                                                               |
+| Addresses use it               | 204                                                | They keep their words, lose the link | Those addresses match zones by code or postcode only                                                                                 |
+| Pressed twice                  | 204, then 404                                      | —                                    | —                                                                                                                                    |
+| Two people at the same moment  | 204 and possibly 500                               | —                                    | Read, not reproduced                                                                                                                 |
 
 **Result.** It is gone. **What else changes.** Audit `DivisionDelete`; addresses lose the link; its
-translated names stay in the database, belonging to nothing. **Order and time.** The site may offer a
+translated names are deleted with it, in one transaction, and their cache is dropped (F-325). **Order and time.** The site may offer a
 deleted province for a day. **Can it be taken back.** No: adding it again makes another id.
 
 ## Seen as a product
 
-1. **Found:** moving a place under a parent that has that name at that level is not caught and answers
-   500: `src/services/geo/division-admin.service.ts:291-315` writes through
-   `src/repositories/geo/division.repository.ts:122` with no translation of the unique violation that
-   creation has.
-2. **Found:** ordering demands every sibling and allows 500 (`src/models/geo/division.schemas.ts:136`):
-   a set above that can never be ordered.
+1. **Fixed (F-321):** a move under a parent that has that name at that level answers 409 `geo.sibling_name_taken`, as a creation does (`src/services/geo/division-admin.service.ts`).
+2. **Fixed (F-322):** `orderedIds` may list part of a sibling set, at most 500: the places listed come first and the rest keep their order after them, so a larger set is arranged in steps (`src/models/geo/division.schemas.ts`, `src/services/geo/division-admin.service.ts`).
 3. **Fixed (F-227):** a translated name is read now: `GET /reference/countries/{code}/provinces` answers each
    province in the request's locale (the translation, else the default language's, else the base name; the
    order and the codes stay the base name's), and tells caches it varies by `Accept-Language`. The admin
    reads keep the base name, because that is the one a `PATCH` edits; the search still matches every
    language. `GET /admin/i18n/translatable/division/{id}` stays 404: the type has no surface of its own.
-4. **Found:** deletion ignores shipping zones, which keep places as bare ids
-   (`prisma/schema/commerce/shipping.prisma:47`; the guard at
-   `division-admin.service.ts:363` asks promotions only). A zone that covered one province covers
-   nothing, and its customers are quoted as if it did not exist.
-5. **Found (race):** a move reads the descendants before its transaction
-   (`division.repository.ts:123`), so one added meanwhile keeps the old path (read, not reproduced).
-6. **Found:** deleting leaves translation rows behind (`division-admin.service.ts:353-370`).
+4. **Fixed (F-323):** deleting a place a shipping zone lists is refused with 409 `geo.named_by_shipping_zone`, naming the zones (`findZoneNamesNamingDivision`, `src/services/geo/division-admin.service.ts`).
+5. **Fixed (F-324):** a move reads the subtree inside its transaction, under the one lock every write that depends on the tree's shape takes (`lockTree`, `src/repositories/geo/division.repository.ts`).
+6. **Fixed (F-325):** a place's translations are deleted with it in one transaction, and their cache is dropped (`deleteDivision`, `src/repositories/geo/division.repository.ts`).
 7. No import or export of places: four hundred cities are four hundred forms.
 8. The refusal "a promotion names it" does not say which promotion (checked).
 9. The whole instance shares one tree; an organisation's settings operator renames a province for

@@ -7,7 +7,8 @@ for people who share a role with them, or for everybody, and one of them may be 
 
 - Any **operator** may keep views of the lists they may open: the resource's capability decides, or for `reports` the report's own permission.
 - **Scope.** `PRIVATE`: its owner. `ROLE`: operators who hold, today, a role its owner holds today. `ALL`: everybody who may open the list.
-- Only its owner changes or deletes it.
+- Only its owner changes or deletes it. A shared view whose owner's account was erased is changed or deleted by a holder of
+  `settings:manage`.
 - A view is the person's, not the organisation's: it is there whichever organisation they act in, and the rows it finds are the
   organisation's.
 - The query is the panel's own JSON, 8192 bytes at most. The server checks its size and, for reports, the report in it; not its other words.
@@ -24,7 +25,8 @@ stateDiagram-v2
   Private --> StarredView: POST default, mine only
   StarredView --> Shared: another becomes the default
   Shared --> Orphan: its owner's account is erased
-  Orphan --> Orphan: seen by all, changed by nobody
+  Orphan --> Orphan: seen by all, changed by a holder of settings:manage
+  Orphan --> [*]: DELETE by a holder of settings:manage
   Private --> [*]: DELETE, or its owner is erased
   Shared --> [*]: DELETE
 ```
@@ -74,14 +76,14 @@ stateDiagram-v2
 
 **If, and else.**
 
-| What is different                         | Answer                                  | What they see                                 | What next                                                |
-| ----------------------------------------- | --------------------------------------- | --------------------------------------------- | -------------------------------------------------------- |
-| Not theirs                                | 403 `admin.only_the_owner_may_modify_a` | No menu                                       | Save a copy                                              |
-| Somebody's who was erased                 | 403, for everybody                      | A view nobody can remove: **dead end**        | See Found 1                                              |
-| Gone                                      | 404 `admin.saved_view_not_found`        | Reload                                        | —                                                        |
-| They lost the list's right                | 403 at the list                         | It is invisible and still shared with others  | —                                                        |
-| A colleague is looking at it              | 200                                     | Their screen keeps the old query until reload | —                                                        |
-| Sharing with a role, then losing the role | 200                                     | It leaves those colleagues' menus             | Sharing follows today's roles, not the day it was shared |
+| What is different                         | Answer                                       | What they see                                 | What next                                                     |
+| ----------------------------------------- | -------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------- |
+| Not theirs                                | 403 `admin.only_the_owner_may_modify_a`      | No menu                                       | Save a copy                                                   |
+| Somebody's who was erased                 | 403, except to a holder of `settings:manage` | No menu, unless they hold it                  | A holder of `settings:manage` changes or removes it (Fixed 1) |
+| Gone                                      | 404 `admin.saved_view_not_found`             | Reload                                        | —                                                             |
+| They lost the list's right                | 403 at the list                              | It is invisible and still shared with others  | —                                                             |
+| A colleague is looking at it              | 200                                          | Their screen keeps the old query until reload | —                                                             |
+| Sharing with a role, then losing the role | 200                                          | It leaves those colleagues' menus             | Sharing follows today's roles, not the day it was shared      |
 
 **What else changes.** Nothing recorded. **Order and time.** Last write wins. **Can it be taken back.** A deletion: no.
 
@@ -95,26 +97,27 @@ stateDiagram-v2
 
 **If, and else.**
 
-| What is different                         | Answer                                  | What they see                           | What next                                    |
-| ----------------------------------------- | --------------------------------------- | --------------------------------------- | -------------------------------------------- |
-| Not theirs                                | 403 `admin.only_the_owner_may_modify_a` | A shared view cannot be **my** default  | Copy it, star the copy                       |
-| They want none                            | —                                       | No way to take a star off: **dead end** | Delete the view, or star a "everything" view |
-| Shared with all                           | 200                                     | It becomes everybody's default          | Ask before                                   |
-| A private and a shared default together   | 200                                     | Two stars                               | Private first, by the panel's own rule       |
-| A colleague starred one for the same role | 200                                     | Theirs loses its star, without a word   | —                                            |
-| It was starred, then its scope changed    | 200                                     | Two stars in one audience               | See Found 2                                  |
+| What is different                         | Answer                                  | What they see                                           | What next                                    |
+| ----------------------------------------- | --------------------------------------- | ------------------------------------------------------- | -------------------------------------------- |
+| Not theirs                                | 403 `admin.only_the_owner_may_modify_a` | A shared view cannot be **my** default                  | Copy it, star the copy                       |
+| They want none                            | —                                       | No way to take a star off: **dead end**                 | Delete the view, or star a "everything" view |
+| Shared with all                           | 200                                     | It becomes everybody's default                          | Ask before                                   |
+| A private and a shared default together   | 200                                     | Two stars                                               | Private first, by the panel's own rule       |
+| A colleague starred one for the same role | 200                                     | Theirs loses its star, without a word                   | —                                            |
+| It was starred, then its scope changed    | 200                                     | One star: the new audience's other defaults are cleared | — (Fixed 2)                                  |
 
 **What else changes.** The siblings' stars. **Order and time.** One transaction; two at once: one star or, rarely, two `_unverified_`.
 **Can it be taken back.** Only by another star.
 
 ## Seen as a product
 
-1. **Found (checked):** src/services/admin/saved-view.service.ts:152 with src/repositories/admin/saved-view.repository.ts:101 — a shared view whose owner was
-   erased is shown to everybody (a `ROLE` one is widened to all) and can be changed or removed by nobody, whatever they hold.
-2. **Found (checked):** src/services/admin/saved-view.service.ts:213-240 — changing the scope keeps `isDefault` and clears no sibling, so an audience may have two
-   defaults.
-3. **Found (checked):** src/repositories/admin/saved-view.repository.ts:225-240 — starring a `ROLE` view clears the star of every co-holder's view, an act on
-   colleagues' records that only the owner may otherwise change.
+1. **Fixed (F-306):** `requireOwnedView` (`src/services/admin/saved-view.service.ts`) lets a holder of `settings:manage` change or remove a shared view whose
+   owner is gone. Such a view is still shown to everybody who may open the list (a `ROLE` one widened to all): that is deliberate, recorded in the comment
+   of src/repositories/admin/saved-view.repository.ts:180 (#689), so that it stays visible and removable rather than invisible.
+2. **Fixed (F-307):** `updateView` (`src/repositories/admin/saved-view.repository.ts`) clears the other defaults of the new audience in the same transaction
+   when a default view changes scope.
+3. **Found (F-308, checked):** src/repositories/admin/saved-view.repository.ts:228-262 — starring a `ROLE` view clears the star of every co-holder's view, an
+   act on colleagues' records that only the owner may otherwise change.
 4. A default cannot be unset (checked).
 5. Sharing with **one** role is not possible: a person with three roles shares with the three (checked).
 6. Nothing limits how many views a person may share with all (checked by reading; no bound found).
