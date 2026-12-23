@@ -91,6 +91,12 @@ tag names the digest the tests ran (`skopeo copy --preserve-digests`, checked af
   the package's untagged versions can be deleted from its page.
 - in `publish`, after the tag: _Re-run failed jobs_. The job finds its tag on this commit, skips
   semantic-release, takes the SBOM from the release, and pushes the image.
+- in `publish`, when GitHub refused the release after the tag was pushed (1.0.0-rc.2: notes over
+  its 125,000 characters, fixed since by `scripts/release/notes.mjs`): the tag has no release,
+  so a re-run cannot take the SBOM from it. Create the release by hand at the tag, as a
+  pre-release for a candidate, with the notes and the three files the configuration attaches
+  (`openapi.json` and `recipe.schema.json` from the tag, and `sbom.cdx.json` from
+  `npm run sbom -- --version X.Y.Z-rc.N` in a checkout of the tag). Then _Re-run failed jobs_.
 - in `sign`: _Re-run failed jobs_. A second signature of the same digest is harmless.
 
 ## The stable 1.0.0, when the maintainer decides

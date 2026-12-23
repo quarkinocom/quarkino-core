@@ -166,6 +166,37 @@ for the maintainer's decision in #22; the wrong ones are listed there and droppe
   run `test/integration`, and #104, #105 and #107 failed in CI for tests that nobody had run.
 - Enqueue only when `checks` and all three `tests` shards are green.
 
+**2026-12-23: `1.0.0-rc.2` is released; rc.3 is the helpdesk.** Resume from this list.
+
+- **`v1.0.0-rc.2`** is tag e1c4b1a9, image `ghcr.io/quarkinocom/quarkino-core:1.0.0-rc.2`, signed.
+  Its run (51279414502) passed install, upgrade and rollback from rc.1: their first run.
+  - GitHub then refused the release, because 1,109 commits gave notes of 136,311 characters,
+    over its 125,000.
+  - Recovered by hand: the release was created at the tag, with notes made by the fix of #186
+    and the three files (the SBOM built at the tag), and then _Re-run failed jobs_ pushed and
+    signed the image. `docs/releasing.md` now says so.
+- **In flight, in their own sessions.** Each opens a pull request, and the session that started it
+  lands it after every check is green.
+  - #174, the scheduled re-check of pending gateway payments: one job for every gateway, every 3
+    minutes, a 30-minute window by default, 24 hours for Asan Pardakht.
+  - #178, storage after #158:
+    - a person opens their own private files;
+    - a private asset's `url` is `null`;
+    - a migration racing an upload loses no file;
+    - the storage capabilities can be granted to other roles;
+    - the tests it owes.
+  - Helpdesk P0 to P3 (D-011, design in `docs/proposals/helpdesk/` once P0 lands): tickets, then
+    live chat. All the maintainer's decisions are taken; they are on its ADR issue. This becomes
+    rc.3.
+- **The panel** has its issue for the gateways, storage and private links: quarkinocom/quarkino-panel#41.
+- **Next:**
+  - deploy rc.2 to the staging server for the panel;
+  - rc.3 when the helpdesk is in;
+  - `1.0.0` after the panel's test pass, with the rest of A5 and 1474 of #20.
+  - The error-reporting hook (#19 B7) is optional, off by default, and comes after rc.2.
+- **Waiting for the maintainer:** the locales ADR (#20 D14), the repository settings, the money
+  items left on #172, and a live test of the gateways on the first project.
+
 **2026-12-22 and 23: round 2 is coded and merged, gateways and storage too; `1.0.0-rc.2` next.** Resume from this list.
 
 - Merged since 2026-12-21: #113 to #143, the stack #148 to #152, and #153, #154, #156, #164, #167,

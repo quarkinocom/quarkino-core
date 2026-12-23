@@ -34,9 +34,10 @@ const pluginName = (plugin: (typeof CONFIG.plugins)[number]) =>
   Array.isArray(plugin) ? plugin[0] : plugin;
 const OFFLINE = CONFIG.plugins
   .filter((plugin) => pluginName(plugin) !== "@semantic-release/github")
-  .map((plugin) =>
-    typeof plugin === "string" && plugin.startsWith("./") ? resolve(REPO, plugin) : plugin,
-  );
+  .map((plugin) => {
+    const local = (name: string) => (name.startsWith("./") ? resolve(REPO, name) : name);
+    return Array.isArray(plugin) ? [local(plugin[0]), plugin[1]] : local(plugin);
+  });
 
 afterAll(removeGitFixtures);
 
@@ -84,7 +85,7 @@ describe(".releaserc.json", () => {
   it("uses the conventionalcommits preset in both plugins, then the upgrade notes, the SBOM, then a GitHub release (AC7)", () => {
     expect(CONFIG.plugins.map(pluginName)).toEqual([
       "@semantic-release/commit-analyzer",
-      "@semantic-release/release-notes-generator",
+      "./scripts/release/notes.mjs",
       "./scripts/release/upgrade-notes.mjs",
       "./scripts/release/sbom.mjs",
       "@semantic-release/github",
