@@ -55,6 +55,10 @@ one that stays open, so every case listens on a port and reads with `fetch`
 | S17 | seventeen topics; no `topics`; a cursor nobody issued                                | 400 `realtime.too_many_topics`; 400; 400 `realtime.invalid_cursor`. Sixteen are served                    | validation   |
 | S18 | one client, then five hundred                                                        | the hub holds two Redis connections both times, and one publish reaches all                               | contract     |
 
+**A principal's ticket** over the event stream (#181 B3) is P9 of
+`test/integration/realtime-principal.test.ts`: admitted from the page it was issued to, with CORS
+for exactly that page and no credentials; 403 `auth.origin_not_allowed` from another.
+
 **Not applicable:** `round-trip` and `conflict` (nothing is written), `list` (not a collection: the
 catch-up route is the paged read), `locale` (an event's data is the module's; the response carries
 `Content-Language` as every route does, asserted in S14), `notfound` (a topic that does not exist is
