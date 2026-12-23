@@ -1297,7 +1297,19 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "checkout.in_progress",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "checkout.order_not_payable",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "checkout.payment_in_flight",
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]

@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1555 keys.
+1557 keys.
 
 ## kernel (728)
 
@@ -755,7 +755,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `chat_bots.webhook.not_configured`     | 409    | `CONFLICT`    |
 | `chat_bots.webhook.refused`            | 502    | `BAD_GATEWAY` |
 
-## commerce (338)
+## commerce (340)
 
 | Key                                         | Status        | Code                                                     |
 | ------------------------------------------- | ------------- | -------------------------------------------------------- |
@@ -787,7 +787,9 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `checkout.delivery_window_missing`          | 400           | `BAD_REQUEST`                                            |
 | `checkout.digital_requires_account`         | 400           | `BAD_REQUEST`                                            |
 | `checkout.email_required`                   | 400           | `BAD_REQUEST`                                            |
+| `checkout.in_progress`                      | 409           | `CONFLICT`                                               |
 | `checkout.order_not_payable`                | 409           | `CONFLICT`                                               |
+| `checkout.payment_in_flight`                | 409           | `CONFLICT`                                               |
 | `checkout.piece_unavailable`                | 409           | `CONFLICT`                                               |
 | `checkout.price_changed`                    | 409           | `CONFLICT`                                               |
 | `checkout.shipping_address_required`        | 400           | `BAD_REQUEST`                                            |
