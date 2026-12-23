@@ -46,3 +46,6 @@ timeout-margin-report.json
 
 # The CycloneDX SBOM `npm run sbom` writes (#1224); a release attaches it.
 sbom.cdx.json
+
+# The local media root a test run or a development server writes to (MEDIA_LOCAL_ROOT default).
+/var/
