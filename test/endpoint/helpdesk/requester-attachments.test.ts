@@ -155,9 +155,14 @@ async function aNoteFile(conversationId: string) {
     body: "internal file",
     channel: "panel",
   });
+  // Under the helpdesk's own policy, clean: the door is the only thing that refuses it.
+  const policy = await prisma.uploadPolicy.findUniqueOrThrow({
+    where: { key: "helpdesk_attachment" },
+  });
   const asset = await prisma.asset.create({
     data: {
       organizationId: ROOT_ORGANIZATION_ID,
+      uploadPolicyId: policy.id,
       kind: "RAW",
       storageKey: `media/note-${randomUUID()}.pdf`,
       mimeType: "application/pdf",
