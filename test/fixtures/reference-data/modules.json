@@ -1275,7 +1275,7 @@
       "isPublic": false,
       "key": "helpdesk_guest_link_days",
       "label": "Days a helpdesk guest link opens its conversation",
-      "sortOrder": 190,
+      "sortOrder": 192,
       "type": "NUMBER",
       "value": 30
     },
@@ -1285,7 +1285,7 @@
       "isPublic": false,
       "key": "helpdesk_guest_tickets_enabled",
       "label": "Visitors without an account can open a helpdesk ticket",
-      "sortOrder": 191,
+      "sortOrder": 193,
       "type": "BOOLEAN",
       "value": true
     },
