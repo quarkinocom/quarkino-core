@@ -304,6 +304,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `commerce.wallet_deposits`        | wallet   |
 | `commerce.payment_transactions`   | payments |
 | `commerce.payment_methods`        | payments |
+| `engagement.helpdesk`             | helpdesk |
 
 ## `adminSearch`
 
