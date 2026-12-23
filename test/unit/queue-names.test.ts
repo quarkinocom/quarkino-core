@@ -40,6 +40,7 @@ describe("QueueName", () => {
       DomainEvents: "domain-events",
       BroadcastFanOut: "broadcast-fan-out",
       Webhooks: "webhooks",
+      DivisionPack: "division-pack",
     });
   });
 
