@@ -24,6 +24,7 @@ const { deleteOrganization } =
 const { dischargeDueErasures } =
   await import("../../src/services/privacy/deferred-erasure.service.js");
 const { makePendingErasure } = await import("../helpers/fiscal.js");
+const { buildExportBundle } = await import("../../src/services/privacy/export-bundle.js");
 const { defineSharedSchema, sharedSchemasOf } = await import("../../src/models/shared.schemas.js");
 const { MARKETING_CONSENT } = await import("../../src/modules/kernel/public/marketing-consent.js");
 const { hasMarketingConsent, mergeConsentOnRegistration, recordedConsentFor, unsubscribeUrlFor } =
@@ -210,6 +211,48 @@ describe("erasureDischargeSteps (B8)", () => {
     expect(result).toMatchObject({ due: 1, discharged: 0 });
     expect(await prisma.legalDocument.count({ where: { id: documentId } })).toBe(1);
     expect(await prisma.pendingErasure.count({ where: { dischargedAt: null } })).toBe(1);
+  });
+});
+
+describe("exportSectionBuilders (#182)", () => {
+  beforeEach(async () => resetDatabase());
+
+  it("renders the helpdesk's section with the helpdesk known and off", async () => {
+    // As an instance that does not name the opt-in helpdesk composes it.
+    const withoutHelpdesk = composeSelection(selectModules([bare]), undefined);
+    expect(withoutHelpdesk.slot("exportSectionBuilders").entries).toEqual([]);
+
+    const person = await prisma.user.create({ data: { email: "copy@example.com" } });
+    const org = await prisma.organization.create({ data: { key: "copy-org", name: "Copy" } });
+    await prisma.helpdeskConversation.create({
+      data: {
+        organizationId: org.id,
+        channel: "form",
+        requesterUserId: person.id,
+        requesterName: "Sara",
+      },
+    });
+    const bundle = await runInComposition(withoutHelpdesk, () => buildExportBundle(person.id));
+    expect(bundle.sections.support).toEqual([expect.objectContaining({ requesterName: "Sara" })]);
+  });
+
+  it("refuses a section the kernel renders already, rather than overwrite it", async () => {
+    const clashing = defineModule({
+      id: "export_clashing",
+      label: "Clashing",
+      description: "Renders a section the kernel writes.",
+      contributes: {
+        exportSectionBuilders: [
+          { section: "profile", description: "A second profile.", build: async () => ({}) },
+        ],
+      },
+    });
+    const person = await prisma.user.create({ data: { email: "clash@example.com" } });
+    await expect(
+      runInComposition(composeUnits(selectModules([clashing]).units), () =>
+        buildExportBundle(person.id),
+      ),
+    ).rejects.toThrow(/Export section "profile" is rendered twice/);
   });
 });
 

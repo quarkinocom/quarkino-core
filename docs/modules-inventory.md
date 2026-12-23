@@ -14,6 +14,7 @@ What each unit owns, read off its manifest. What a module is, and how to add one
 | `commerce`   | `content`, `wallet`, `payments` | 5        | 35           | 6       | 10        |
 | `engagement` | `content`                       | 6        | 19           | 0       | 0         |
 | `chat_bots`  | `payments`                      | 1        | 2            | 1       | 0         |
+| `helpdesk`   | —                               | 0        | 0            | 0       | 0         |
 | **all**      |                                 | 37       | 179          | 29      | 28        |
 
 ### `kernel` — The kernel
@@ -391,6 +392,25 @@ A messenger's bot (Telegram, Bale) as a notification channel, a webhook that rec
 **Workers (1)**
 
 - `chat-bot-updates` (`startChatBotUpdatesWorker`)
+
+**Schedules (0)**
+
+None.
+
+### `helpdesk` — Helpdesk
+
+Tickets and live chat: conversations between a requester and an organisation's support agents, routed to the organisation's departments, with internal notes beside the public thread.
+
+- **Depends on:** the kernel only
+- **Features (0):** —
+
+**Route groups (0)**
+
+None.
+
+**Workers (0)**
+
+None.
 
 **Schedules (0)**
 

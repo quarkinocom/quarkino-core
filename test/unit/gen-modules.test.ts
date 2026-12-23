@@ -128,11 +128,11 @@ describe("spliceModuleTable", () => {
 describe("docs/modules.md (T70.9 AC2)", () => {
   const page = readFileSync(new URL("../../docs/modules.md", import.meta.url), "utf8");
 
-  it("stays one page a developer reads: under 265 lines", () => {
+  it("stays one page a developer reads: under 275 lines", () => {
     // 250 while there were three modules. A fourth is a row in each generated
     // table and a line in the list, which is the page doing its job, not growing.
-    // 260 met the sixth module's one row (M81 T81.16).
-    expect(page.split("\n").length).toBeLessThan(265);
+    // 260 met the sixth module's one row (M81 T81.16), 275 the seventh's (#182).
+    expect(page.split("\n").length).toBeLessThan(275);
   });
 
   it("holds the generated block once, where gen:modules:check owns it", () => {

@@ -43,6 +43,11 @@ const FIXTURES = join(import.meta.dirname, "__fixtures__");
  * than silently carrying the exemption along.
  */
 const DELIBERATELY_UNSCOPED: Record<string, string> = {
+  // --- #182: a person's copy of their data -----------------------------------
+  "src/repositories/helpdesk/conversation.repository.ts → findConversationsOfRequester":
+    "the conversations a person opened, in every organisation, for their own copy of their data " +
+    "(`support`). It answers the person, not an operator: a person's conversations are theirs in " +
+    "whichever organisation held them, and it is read by their own id and returns only their rows.",
   // --- #181 B2: whether an account should reach the back office at all ------
   "src/repositories/authz/admin-reach.repository.ts → findReachingMemberships":
     "one person's memberships across every organisation, read to decide whether their account " +

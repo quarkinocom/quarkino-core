@@ -14,8 +14,10 @@
 // ---------------------------------------------------------------------
 
 model Department {
+  /// @contract With `organizationId`, the composite key a module's row routes to (D-004 rule 7).
   id String @id @default(cuid())
 
+  /// @contract With `id`, the composite key a tenant-scoped module row points at.
   organizationId String       @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
@@ -38,7 +40,15 @@ model Department {
 
   members DepartmentMember[]
 
+  /// The helpdesk's conversations routed here (#182). A module's key, so the
+  /// kernel holds no column for it; the delete counts them as references.
+  helpdeskConversations HelpdeskConversation[]
+
   @@unique([organizationId, key])
+  /// The composite-key target (D-004 rule 7, #182): a module's row points at
+  /// `(organization_id, id)`, and the database refuses one joining two
+  /// organisations.
+  @@unique([organizationId, id])
   @@index([organizationId, isActive, sortOrder])
   @@map("departments")
 }

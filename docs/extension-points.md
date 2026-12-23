@@ -73,6 +73,7 @@ until M77, it holds the sample's model to every model-keyed guard.
 | `assetIntents`                 | kernel      | `AssetIntentDefinition`         | `src/services/media/asset-intent.ts`              | open (M81 T81.19) | `test/contract/upload-slots.test.ts`            | `test/contract/extension-slots.test.ts`      |
 | `accountMergeSteps`            | kernel      | `AccountMergeStep`              | `src/services/account/merge/define.ts`            | open (M81 T81.12) | `test/contract/account-merge-steps.test.ts`     | `test/contract/extension-slots.test.ts`      |
 | `erasureDischargeSteps`        | kernel      | `ErasureDischargeStep`          | `src/services/privacy/discharge-steps.ts`         | open (B8)         | `test/contract/kernel-points.test.ts`           | `test/contract/extension-slots.test.ts`      |
+| `exportSectionBuilders`        | kernel      | `ExportSectionBuilder`          | `src/services/privacy/export-section-builders.ts` | open (#182)       | `test/contract/kernel-points.test.ts`           | `test/contract/extension-slots.test.ts`      |
 | `recipeSchemaDefs`             | kernel      | `RecipeSchemaDef`               | `src/recipes/define.ts`                           | open (M76 T76.2)  | `test/contract/recipe-kind-slots.test.ts`       | `test/contract/extension-slots.test.ts`      |
 | `recipeRecords`                | kernel      | `RecordSpec`                    | `src/recipes/define.ts`                           | open (M76 T76.2)  | `test/contract/recipe-kind-slots.test.ts`       | `test/contract/recipe-record-slots.test.ts`  |
 | `recipeStepKinds`              | kernel      | `StepKind`                      | `src/recipes/define.ts`                           | open (M76 T76.2)  | `test/contract/recipe-kind-slots.test.ts`       | `test/contract/extension-slots.test.ts`      |
@@ -170,6 +171,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `kernel.assetIntents`                 | slot        | kernel     | experimental | 2.0.0 | `test/contract/upload-slots.test.ts`             |
 | `kernel.accountMergeSteps`            | slot        | kernel     | experimental | 2.0.0 | `test/contract/account-merge-steps.test.ts`      |
 | `kernel.erasureDischargeSteps`        | slot        | kernel     | experimental | 2.0.0 | `test/contract/kernel-points.test.ts`            |
+| `kernel.exportSectionBuilders`        | slot        | kernel     | experimental | 2.0.0 | `test/contract/kernel-points.test.ts`            |
 | `kernel.recipeSchemaDefs`             | slot        | kernel     | experimental | 1.0.0 | `test/contract/recipe-kind-slots.test.ts`        |
 | `kernel.recipeRecords`                | slot        | kernel     | experimental | 1.0.0 | `test/contract/recipe-kind-slots.test.ts`        |
 | `kernel.recipeStepKinds`              | slot        | kernel     | experimental | 1.0.0 | `test/contract/recipe-kind-slots.test.ts`        |
@@ -261,6 +263,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `notifications.reminders`          | commerce   |
 | `commerce.settings`                | commerce   |
 | `engagement.settings`              | engagement |
+| `helpdesk.settings`                | helpdesk   |
 
 ## `recipes`
 
@@ -817,6 +820,12 @@ No entries yet.
 | `cases:manage`                  | engagement |
 | `cases:author`                  | engagement |
 | `ugc:manage`                    | engagement |
+| `helpdesk:work`                 | helpdesk   |
+| `helpdesk:assign`               | helpdesk   |
+| `helpdesk:oversee`              | helpdesk   |
+| `helpdesk:configure`            | helpdesk   |
+| `helpdesk:moderate`             | helpdesk   |
+| `helpdesk:reports`              | helpdesk   |
 
 ## `locales`
 
@@ -843,6 +852,8 @@ No entries yet.
 | `engagement/fa` | engagement |
 | `chat_bots/en`  | chat_bots  |
 | `chat_bots/fa`  | chat_bots  |
+| `helpdesk/en`   | helpdesk   |
+| `helpdesk/fa`   | helpdesk   |
 
 ## `models`
 
@@ -986,6 +997,10 @@ No entries yet.
 | `FormFieldDefinition`       | engagement |
 | `PublicProfile`             | engagement |
 | `ChatBotUpdate`             | chat_bots  |
+| `HelpdeskConversation`      | helpdesk   |
+| `HelpdeskMessage`           | helpdesk   |
+| `HelpdeskReadState`         | helpdesk   |
+| `HelpdeskParticipant`       | helpdesk   |
 
 ## `slots`
 
@@ -1592,6 +1607,12 @@ No entries yet.
 | Key                         | Owner    |
 | --------------------------- | -------- |
 | `commerce.document_renders` | commerce |
+
+## `exportSectionBuilders`
+
+| Key       | Owner    |
+| --------- | -------- |
+| `support` | helpdesk |
 
 ## `recipeSchemaDefs`
 

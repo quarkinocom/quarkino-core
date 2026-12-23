@@ -5,6 +5,7 @@ import { composeUnits } from "./composition.js";
 import { CONTENT_UNIT } from "./content/unit.js";
 import { defineKernel, defineModule } from "./define.js";
 import { ENGAGEMENT_UNIT } from "./engagement/unit.js";
+import { HELPDESK_UNIT } from "./helpdesk/unit.js";
 import { KERNEL_UNIT } from "./kernel/unit.js";
 import { PAYMENTS_UNIT } from "./payments/unit.js";
 import { PROJECT_MODULES } from "../projects/index.js";
@@ -32,6 +33,7 @@ export const FIRST_PARTY_UNITS: readonly CompositionUnit[] = Object.freeze([
   defineModule(COMMERCE_UNIT),
   defineModule(ENGAGEMENT_UNIT),
   defineModule(CHAT_BOTS_UNIT),
+  defineModule(HELPDESK_UNIT),
 ]);
 
 /** Every registry composed from the first-party units: every entry the core has. */

@@ -121,6 +121,21 @@ export const RESOURCES: readonly ResourceDef[] = [
     actions: [...READ, "create", "edit", "destroy", "export"],
   },
   { key: "cases", group: "engagement", actions: [...READ, "edit", "process", "export"] },
+  // The helpdesk's (D-011 §8.1, #182): its conversations, who owns one, its
+  // settings, its moderation and its metrics, each grantable apart.
+  {
+    key: "helpdesk_conversations",
+    group: "engagement",
+    actions: [...READ, "create", "edit", "process"],
+  },
+  { key: "helpdesk_assignments", group: "engagement", actions: ["view", "list", "edit"] },
+  {
+    key: "helpdesk_settings",
+    group: "engagement",
+    actions: ["view", "list", "create", "edit", "destroy", "config"],
+  },
+  { key: "helpdesk_moderation", group: "engagement", actions: ["edit", "block"] },
+  { key: "helpdesk_reports", group: "engagement", actions: ["report", "export"] },
   {
     key: "ugc",
     group: "engagement",

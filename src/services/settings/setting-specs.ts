@@ -957,6 +957,18 @@ export function settingSpecs(): SettingSpec[] {
       value: true,
       isPublic: false,
     },
+    // #182 C1 (D-011 O4), last so no setting above moves: how long a closed
+    // helpdesk conversation is kept, with its messages. The policy's floor (30)
+    // holds whatever is written here.
+    {
+      key: "helpdesk_retention_days",
+      group: "helpdesk",
+      label: "Days a closed helpdesk conversation is kept (30 or more)",
+      type: "NUMBER",
+      value: 730,
+      config: { integer: true, min: 30 },
+      isPublic: false,
+    },
   ];
   return declared.map((spec, sortOrder) => ({ ...spec, sortOrder }));
 }

@@ -320,6 +320,24 @@ export const LEGACY_ALIASES: Readonly<Record<Capability, LegacyAlias>> = {
   },
   "notifications:manage": { resources: ["notifications"], actions: MANAGE },
   "cases:manage": { resources: ["cases"], actions: MANAGE },
+  // The helpdesk's (D-011 §8.1, #182). Which conversations a grant reaches is
+  // the module's predicate, not these: a permission says what one may do, the
+  // operator's scope where.
+  "helpdesk:work": {
+    resources: ["helpdesk_conversations"],
+    actions: ["view", "list", "search", "create", "edit", "process"],
+  },
+  "helpdesk:assign": { resources: ["helpdesk_assignments"], actions: ["view", "list", "edit"] },
+  "helpdesk:oversee": {
+    resources: ["helpdesk_conversations"],
+    actions: ["view", "list", "search"],
+  },
+  "helpdesk:configure": {
+    resources: ["helpdesk_settings"],
+    actions: ["view", "list", "create", "edit", "destroy", "config"],
+  },
+  "helpdesk:moderate": { resources: ["helpdesk_moderation"], actions: ["edit", "block"] },
+  "helpdesk:reports": { resources: ["helpdesk_reports"], actions: ["report", "export"] },
   "ugc:manage": { resources: ["ugc"], actions: MANAGE },
   // BOTH resources, and that is D64.2a rather than convenience. An operator who
   // may start a writing visit must also be able to start the safe one; a grant

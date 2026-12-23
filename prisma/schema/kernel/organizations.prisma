@@ -158,6 +158,7 @@ model Organization {
   shortLinkKeyClaims          ShortLinkKeyClaim[] // #1124
   storefrontKeys              StorefrontKey[] // #1106
   departments                 Department[] // #181
+  helpdeskConversations       HelpdeskConversation[] // #182, the helpdesk module's
 
   @@index([status])
   @@map("organizations")

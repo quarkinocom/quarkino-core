@@ -281,6 +281,13 @@
       "since": "1.0.0"
     },
     {
+      "id": "kernel.exportSectionBuilders",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "2.0.0"
+    },
+    {
       "id": "kernel.exporters",
       "kind": "slot",
       "owner": "kernel",

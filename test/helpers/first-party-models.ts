@@ -3,6 +3,7 @@ import { CHAT_BOTS_MODELS } from "../../src/modules/chat_bots/models.js";
 import { COMMERCE_MODELS } from "../../src/modules/commerce/models.js";
 import { CONTENT_MODELS } from "../../src/modules/content/models.js";
 import { ENGAGEMENT_MODELS } from "../../src/modules/engagement/models.js";
+import { HELPDESK_MODELS } from "../../src/modules/helpdesk/models.js";
 import { PAYMENTS_MODELS } from "../../src/modules/payments/models.js";
 import { WALLET_MODELS } from "../../src/modules/wallet/models.js";
 
@@ -26,6 +27,7 @@ export const FIRST_PARTY_MODELS: readonly OwnedModel[] = Object.freeze(
       ["commerce", COMMERCE_MODELS],
       ["engagement", ENGAGEMENT_MODELS],
       ["chat_bots", CHAT_BOTS_MODELS],
+      ["helpdesk", HELPDESK_MODELS],
     ] as const
   ).flatMap(([owner, declarations]) =>
     declarations.map((declaration) => Object.freeze({ owner, declaration })),

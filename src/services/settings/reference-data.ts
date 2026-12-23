@@ -47,6 +47,8 @@ export function settingOwner(spec: Pick<SettingSpec, "key" | "group">): string {
     case "cases":
     case "ugc":
       return "engagement";
+    case "helpdesk":
+      return "helpdesk";
     case "seo":
     case "visits":
     case "automation":
@@ -166,6 +168,12 @@ function moduleSettings(
         .map((spec) => ({ spec, value: value(spec, context) })),
   });
 }
+
+/** The helpdesk's (#182): how long a closed conversation is kept. */
+export const helpdeskSettings = moduleSettings(
+  "helpdesk",
+  "The helpdesk's settings: how long a closed conversation is kept.",
+);
 
 /** Commerce's: checkout, holds, warranty. */
 export const commerceSettings = moduleSettings(

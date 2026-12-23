@@ -5074,6 +5074,12 @@
         "departments:manage",
         "features:manage",
         "forms:manage",
+        "helpdesk:assign",
+        "helpdesk:configure",
+        "helpdesk:moderate",
+        "helpdesk:oversee",
+        "helpdesk:reports",
+        "helpdesk:work",
         "impersonation:manage",
         "instance:manage",
         "inventory_cost:manage",
@@ -5170,6 +5176,12 @@
         "departments:manage",
         "features:manage",
         "forms:manage",
+        "helpdesk:assign",
+        "helpdesk:configure",
+        "helpdesk:moderate",
+        "helpdesk:oversee",
+        "helpdesk:reports",
+        "helpdesk:work",
         "impersonation:manage",
         "inventory_cost:manage",
         "media:manage",
@@ -5230,6 +5242,34 @@
       "level": 40,
       "name": "Support",
       "sortOrder": 50
+    },
+    "support_agent": {
+      "description": "Works the helpdesk queues of their departments, and what is assigned to them.",
+      "grants": [
+        "helpdesk:work"
+      ],
+      "id": "role_sys_support_agent",
+      "isSystem": true,
+      "key": "support_agent",
+      "level": 40,
+      "name": "Support agent",
+      "sortOrder": 60
+    },
+    "support_lead": {
+      "description": "Everything an agent does, over the whole organisation's helpdesk, with assignment, moderation and reports.",
+      "grants": [
+        "helpdesk:assign",
+        "helpdesk:moderate",
+        "helpdesk:oversee",
+        "helpdesk:reports",
+        "helpdesk:work"
+      ],
+      "id": "role_sys_support_lead",
+      "isSystem": true,
+      "key": "support_lead",
+      "level": 40,
+      "name": "Support lead",
+      "sortOrder": 70
     }
   },
   "settings": {

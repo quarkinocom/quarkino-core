@@ -1421,6 +1421,46 @@ export const FURNISHES: Record<string, Furnishing> = {
       return value;
     },
   },
+  // #182: a conversation they opened, and the public message in it.
+  HelpdeskConversation: {
+    witnessedBy: "the requester's name on the conversation, in `support`",
+    furnish: async (ctx) => {
+      const org = await organization(ctx);
+      const value = witness(ctx, "HelpdeskConversation");
+      await prisma.helpdeskConversation.create({
+        data: {
+          organizationId: org.id,
+          channel: "form",
+          requesterUserId: ctx.userId,
+          requesterName: value,
+        },
+      });
+      return value;
+    },
+  },
+  HelpdeskMessage: {
+    witnessedBy: "the body of a public message they wrote, in `support`",
+    furnish: async (ctx) => {
+      const org = await organization(ctx);
+      const value = witness(ctx, "HelpdeskMessage");
+      const conversation = await prisma.helpdeskConversation.create({
+        data: { organizationId: org.id, channel: "form", requesterUserId: ctx.userId },
+      });
+      await prisma.helpdeskMessage.create({
+        data: {
+          conversationId: conversation.id,
+          seq: 1,
+          publicSeq: 1,
+          visibility: "PUBLIC",
+          authorType: "REQUESTER",
+          authorUserId: ctx.userId,
+          body: value,
+          channel: "form",
+        },
+      });
+      return value;
+    },
+  },
   DepartmentMember: {
     witnessedBy: "the team's `name`, beside the membership it stands on (#181)",
     furnish: async (ctx) => {
