@@ -252,7 +252,12 @@ describe("a visitor's retention", () => {
   it("takes a visitor nothing has named for 30 days, never one a conversation names", async () => {
     const org = await organization();
     const longAgo = new Date(Date.now() - 400 * DAY);
-    const named = await visitor(org.id, { lastSeenAt: longAgo, firstSeenAt: longAgo });
+    // Unnamed for long, then named: the conversation stops its clock.
+    const named = await visitor(org.id, {
+      lastSeenAt: longAgo,
+      firstSeenAt: longAgo,
+      noConversationSince: longAgo,
+    });
     await conversation(org.id, { requesterVisitorId: named.id, requesterEmail: null });
     const stale = await visitor(org.id, { noConversationSince: new Date(Date.now() - 31 * DAY) });
     const recent = await visitor(org.id, { noConversationSince: new Date(Date.now() - 2 * DAY) });
