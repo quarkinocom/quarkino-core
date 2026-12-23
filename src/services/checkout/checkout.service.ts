@@ -24,6 +24,7 @@ import { currentVersionOf, recordAcceptanceIn } from "../documents/terms.service
 import { getReservationConfig } from "../commerce/commerce-settings.js";
 import { PRODUCT_TYPE_KEY } from "../catalog/catalog-read.service.js";
 import { composeOrder, type AddressSnapshot } from "../order/order-composition.js";
+import { fillFromPlace } from "../geo/address-division.js";
 import { isFeatureEnabled } from "../features/feature-flags.service.js";
 import { walletApi } from "../../modules/wallet/public/index.js";
 import { findOrderById } from "../../repositories/order/order.repository.js";
@@ -241,7 +242,8 @@ export async function createOrderFromCart(
     shipping: {
       methodId: body.shippingMethodId,
       methodKey: body.shippingMethodKey,
-      address: body.address ?? null,
+      // A place named without its city reads the city from the place.
+      address: body.address ? await fillFromPlace(body.address) : null,
       deliverySlotId: body.deliverySlotId ?? null,
       deliveryDate: body.deliveryDate ?? null,
       deliveryFormAnswers: body.deliveryFormAnswers ?? null,

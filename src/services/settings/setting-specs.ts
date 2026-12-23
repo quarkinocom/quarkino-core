@@ -957,6 +957,27 @@ export function settingSpecs(): SettingSpec[] {
       value: "terms",
       isPublic: false,
     },
+    // Last in the list so no setting before it changes its position. How
+    // precise a place the address form and checkout ask for (division
+    // packs, decision 2). Read by the address check and served to the
+    // storefront, which draws one list per level down to this one. A place with
+    // nothing active below it is always precise enough, so a country whose
+    // tree stops at its provinces is never a dead end.
+    {
+      key: "address_division_depth",
+      group: "general",
+      label: "How precise a place an address asks for",
+      type: "SELECT",
+      value: "CITY",
+      config: {
+        options: [
+          { value: "PROVINCE", label: "Province" },
+          { value: "CITY", label: "City" },
+          { value: "NEIGHBOURHOOD", label: "Neighbourhood" },
+        ],
+      },
+      isPublic: true,
+    },
   ];
   return declared.map((spec, sortOrder) => ({ ...spec, sortOrder }));
 }

@@ -187,6 +187,9 @@ job then settles. Show "removing" until `sourceDeletedAt` is set, with `sourceOb
   delete is refused with `geo.named_by_shipping_zone`.
 - `sourceKey` and `packKey` are shown read-only, as where the row came from (a pack, an import). The
   list filters on `packKey`.
+- **Address depth**: show the `address_division_depth` setting (Settings, General: Province, City or
+  Neighbourhood) at the top of the tree, with a link to change it. It decides how far down the
+  address form and the address check ask; a place with nothing active below it always passes.
 
 ### `payment-methods`
 

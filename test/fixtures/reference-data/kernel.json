@@ -5231,6 +5231,31 @@
     }
   },
   "settings": {
+    "address_division_depth": {
+      "config": {
+        "options": [
+          {
+            "label": "Province",
+            "value": "PROVINCE"
+          },
+          {
+            "label": "City",
+            "value": "CITY"
+          },
+          {
+            "label": "Neighbourhood",
+            "value": "NEIGHBOURHOOD"
+          }
+        ]
+      },
+      "group": "general",
+      "isPublic": true,
+      "key": "address_division_depth",
+      "label": "How precise a place an address asks for",
+      "sortOrder": 185,
+      "type": "SELECT",
+      "value": "CITY"
+    },
     "auth_account_merge": {
       "config": {
         "options": [

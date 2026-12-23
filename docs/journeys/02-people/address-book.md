@@ -33,30 +33,36 @@ flowchart TD
 **Where they are.** The address page, or the checkout's "new address".
 
 1. → `GET /me/addresses/` → the default first, then the one edited last; paged.
-2. The form: country, then divisions (reference data), names, street, city, postcode, label, company,
-   phone, contact number, "make default".
+2. The form: country, then its places down to the depth the shop asks for
+   ([site bootstrap](../04-instance/site-bootstrap.md), J4 and J5), names, street, city, postcode,
+   label, company, phone, contact number, "make default". With a place picked, `city` and `province`
+   may be left out: they are read from the place (the city's name, the province's ISO code).
 3. → `POST /me/addresses/` → 201 and the address. It can be chosen at once.
 
 **Result.** The address is in the book; the first one is the default whatever was ticked.
 
 **If, and else.**
 
-| What is different                                 | The answer                                                 | What the person sees         | What next                      |
-| ------------------------------------------------- | ---------------------------------------------------------- | ---------------------------- | ------------------------------ |
-| A name, street, city, postcode or country missing | 400 naming it                                              | By the field                 | —                              |
-| A country without postcodes                       | 400: a postcode is required                                | They invent one              | See below                      |
-| `it`, `ITA`                                       | 400 by the pattern                                         | —                            | Offer a list                   |
-| A country the instance does not know              | 400 `account.country_unknown`, without a field             | A message on the form        | —                              |
-| A country the shop does not ship to               | 201. It is found at the checkout                           | Accepted here, refused there | `10-promotions-tax-shipping`   |
-| A postcode of another country                     | 201: free text by decision                                 | —                            | —                              |
-| An unknown division                               | 422 by `divisionId`                                        | —                            | —                              |
-| A division of another country                     | _unverified_                                               | —                            | —                              |
-| Somebody's contact number                         | 400 `contact.phone_not_yours`                              | —                            | —                              |
-| A phone not in international form                 | 400                                                        | —                            | —                              |
-| A second click                                    | 201 twice: two equal addresses                             | A double                     | Disable the button; delete one |
-| The very first, twice at once                     | 201 twice, each counted none before it: **both** default   | Two defaults                 | Press "default" on one         |
-| A thousand addresses                              | 201: no limit                                              | —                            | —                              |
-| Right to left                                     | Address lines as written, postcode and phone left to right | —                            | —                              |
+| What is different                                 | The answer                                                 | What the person sees          | What next                                                  |
+| ------------------------------------------------- | ---------------------------------------------------------- | ----------------------------- | ---------------------------------------------------------- |
+| A name, street, city, postcode or country missing | 400 naming it                                              | By the field                  | —                                                          |
+| No city, and a place with a city above it         | 201, the city read from the place                          | The city's name               | —                                                          |
+| No city, and a place with none above it           | 422 `validation.required` by `city`                        | By the field                  | Type the city                                              |
+| A country without postcodes                       | 400: a postcode is required                                | They invent one               | See below                                                  |
+| `it`, `ITA`                                       | 400 by the pattern                                         | —                             | Offer a list                                               |
+| A country the instance does not know              | 400 `account.country_unknown`, without a field             | A message on the form         | —                                                          |
+| A country the shop does not ship to               | 201. It is found at the checkout                           | Accepted here, refused there  | `10-promotions-tax-shipping`                               |
+| A postcode of another country                     | 201: free text by decision                                 | —                             | —                                                          |
+| An unknown division                               | 422 `geo.not_found` by `divisionId`                        | —                             | —                                                          |
+| A division of another country                     | 422 `geo.outside_country` by `divisionId`                  | By the place                  | Clear it with the country                                  |
+| A retired division                                | 422 `geo.retired` by `divisionId`                          | "No longer offered"           | Choose another                                             |
+| A place less precise than the shop asks           | 422 `geo.too_shallow` by `divisionId`                      | "Choose a more precise place" | The next list. A place with nothing below it always passes |
+| Somebody's contact number                         | 400 `contact.phone_not_yours`                              | —                             | —                                                          |
+| A phone not in international form                 | 400                                                        | —                             | —                                                          |
+| A second click                                    | 201 twice: two equal addresses                             | A double                      | Disable the button; delete one                             |
+| The very first, twice at once                     | 201 twice, each counted none before it: **both** default   | Two defaults                  | Press "default" on one                                     |
+| A thousand addresses                              | 201: no limit                                              | —                             | —                                                          |
+| Right to left                                     | Address lines as written, postcode and phone left to right | —                             | —                                                          |
 
 **What else changes.** Nothing is audited and no history is kept. The operator sees it at once
 ([find-and-open-a-person.md](find-and-open-a-person.md)).
@@ -78,16 +84,19 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                       | The answer                                         | What the person sees           | What next               |
-| --------------------------------------- | -------------------------------------------------- | ------------------------------ | ----------------------- |
-| Somebody else's id, a gone id           | 404 `address.not_found`, one answer for both       | —                              | Read the list           |
-| An empty edit, an unknown key           | 400                                                | —                              | —                       |
-| `isDefault: false` on the default       | 200, and there is **no** default                   | A checkout with nothing chosen | Do not offer the untick |
-| "Default" on the default                | 200                                                | —                              | —                       |
-| Two tabs, two "default"                 | Both may stand: no rule in the database            | Two marked                     | Press one again         |
-| Deleting the only one                   | 204, an empty book                                 | —                              | —                       |
-| Delete, clicked twice                   | 404; in the same instant 500, from the missing row | An error after a success       | Treat both as gone      |
-| An open cart or an unpaid order uses it | `12-buying`, `11-order-desk`                       | —                              | —                       |
+| What is different                                               | The answer                                         | What the person sees           | What next               |
+| --------------------------------------------------------------- | -------------------------------------------------- | ------------------------------ | ----------------------- |
+| Somebody else's id, a gone id                                   | 404 `address.not_found`, one answer for both       | —                              | Read the list           |
+| An empty edit, an unknown key                                   | 400                                                | —                              | —                       |
+| The place the address names was retired since, and is sent back | 200: an address keeps its place                    | —                              | —                       |
+| A new place: retired, foreign or too shallow                    | 422 by `divisionId`, as on J1                      | By the place                   | —                       |
+| A new country, the old place kept                               | 422 `geo.outside_country` by `divisionId`          | By the place                   | Send the new place too  |
+| `isDefault: false` on the default                               | 200, and there is **no** default                   | A checkout with nothing chosen | Do not offer the untick |
+| "Default" on the default                                        | 200                                                | —                              | —                       |
+| Two tabs, two "default"                                         | Both may stand: no rule in the database            | Two marked                     | Press one again         |
+| Deleting the only one                                           | 204, an empty book                                 | —                              | —                       |
+| Delete, clicked twice                                           | 404; in the same instant 500, from the missing row | An error after a success       | Treat both as gone      |
+| An open cart or an unpaid order uses it                         | `12-buying`, `11-order-desk`                       | —                              | —                       |
 
 **What else changes.** Nothing but the book.
 

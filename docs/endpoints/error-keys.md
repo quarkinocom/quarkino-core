@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1536 keys.
+1540 keys.
 
-## kernel (709)
+## kernel (713)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -239,10 +239,15 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `geo.named_by_promotion`                             | 400      | `BAD_REQUEST`                             |
 | `geo.named_by_shipping_zone`                         | 409      | `CONFLICT`                                |
 | `geo.not_found`                                      | 404, 422 | `NOT_FOUND`, `VALIDATION_FAILED`          |
+| `geo.outside_country`                                | 422      | `VALIDATION_FAILED`                       |
 | `geo.parent_not_found`                               | 400      | `BAD_REQUEST`                             |
 | `geo.reorder_siblings`                               | 400      | `BAD_REQUEST`                             |
+| `geo.retired`                                        | 422      | `VALIDATION_FAILED`                       |
+| `geo.search_scope_required`                          | 400      | `BAD_REQUEST`                             |
 | `geo.sibling_name_taken`                             | 409      | `CONFLICT`                                |
 | `geo.too_deep`                                       | 400      | `BAD_REQUEST`                             |
+| `geo.too_shallow`                                    | 422      | `VALIDATION_FAILED`                       |
+| `geo.within_outside_country`                         | 400      | `BAD_REQUEST`                             |
 | `glossary.import_too_large`                          | 400      | `BAD_REQUEST`                             |
 | `glossary.not_found`                                 | 404      | `NOT_FOUND`                               |
 | `glossary.target_locale_not_enabled`                 | 422      | `VALIDATION_FAILED`                       |
@@ -296,8 +301,6 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `list.invalid_date`                                  | 400      | `BAD_REQUEST`                             |
 | `list.invalid_sort`                                  | 400      | `BAD_REQUEST`                             |
 | `list.page_too_far`                                  | 400      | `BAD_REQUEST`                             |
-| `locale.default_not_enabled`                         | 422      | `VALIDATION_FAILED`                       |
-| `locale.instance_only`                               | 403      | `FORBIDDEN`                               |
 | `locale.not_enabled`                                 | 422      | `VALIDATION_FAILED`                       |
 | `media.asset_moving`                                 | 409      | `CONFLICT`                                |
 | `media.asset_not_found`                              | 404      | `NOT_FOUND`                               |
@@ -712,6 +715,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `user.password_required_promote`                     | 400      | `BAD_REQUEST`                             |
 | `validation.credential_in_plaintext_settings`        | 422      | `VALIDATION_FAILED`                       |
 | `validation.failed`                                  | 400, 422 | `REQUEST_VALIDATION`, `VALIDATION_FAILED` |
+| `validation.required`                                | 422      | `VALIDATION_FAILED`                       |
 | `webhook.delivery_not_found`                         | 404      | `NOT_FOUND`                               |
 | `webhook.delivery_pending`                           | 409      | `CONFLICT`                                |
 | `webhook.event_unknown`                              | 422      | `VALIDATION_FAILED`                       |

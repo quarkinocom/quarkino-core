@@ -1,0 +1,16 @@
+meta {
+  name: List the places inside a place (a province's cities, a city's districts)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/reference/divisions
+  body: none
+  auth: none
+}
+
+docs {
+  GET /reference/divisions
+  Tier: public-unauthenticated · Auth: public
+}

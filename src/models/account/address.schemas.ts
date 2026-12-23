@@ -46,7 +46,14 @@ const addressProps = {
 
 export const createAddressBodySchema = {
   type: "object",
-  required: ["firstName", "lastName", "address1", "city", "countryCode", "zip"],
+  required: ["firstName", "lastName", "address1", "countryCode", "zip"],
+  // `city` may be left out when the address names its place: the city is read
+  // from the place's ancestors, and the service asks for it when the place is
+  // above any city (a province alone). Without a place it is required, as before.
+  anyOf: [
+    { required: ["city"] },
+    { required: ["divisionId"], properties: { divisionId: { type: "string" } } },
+  ],
   properties: addressProps,
   additionalProperties: false,
 } as const;

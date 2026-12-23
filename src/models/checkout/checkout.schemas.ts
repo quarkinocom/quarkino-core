@@ -2,7 +2,14 @@
 
 const addressSchema = {
   type: "object",
-  required: ["address1", "city", "zip", "countryCode"],
+  required: ["address1", "zip", "countryCode"],
+  // `city` may be left out when the address names its place; it is read from
+  // the place. A place that resolves to no city leaves the address incomplete,
+  // and the checkout answers `checkout.shipping_address_required`.
+  anyOf: [
+    { required: ["city"] },
+    { required: ["divisionId"], properties: { divisionId: { type: "string" } } },
+  ],
   properties: {
     firstName: { type: ["string", "null"], maxLength: 100 },
     lastName: { type: ["string", "null"], maxLength: 100 },
