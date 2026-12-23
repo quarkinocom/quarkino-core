@@ -41,6 +41,7 @@ const summarySelect = (userId: string) =>
     lastRequesterMessageAt: true,
     lastAgentMessageAt: true,
     lastPreview: true,
+    version: true,
     createdAt: true,
     updatedAt: true,
     ticket: { select: { number: true, subject: true, status: true, priority: true } },

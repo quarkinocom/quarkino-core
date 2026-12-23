@@ -3775,7 +3775,31 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "helpdesk.already_claimed",
+      "unit": "helpdesk",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "helpdesk.assignee_not_eligible",
+      "unit": "helpdesk",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "helpdesk.bulk_params_invalid",
+      "unit": "helpdesk",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "helpdesk.closed_read_only",
+      "unit": "helpdesk",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "helpdesk.conflict",
       "unit": "helpdesk",
       "statuses": [409],
       "codes": ["CONFLICT"]
@@ -3787,7 +3811,55 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "helpdesk.cross_organization_write",
+      "unit": "helpdesk",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
+      "key": "helpdesk.department_inactive",
+      "unit": "helpdesk",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "helpdesk.invalid_transition",
+      "unit": "helpdesk",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "helpdesk.message_id_taken",
+      "unit": "helpdesk",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "helpdesk.message_not_found",
+      "unit": "helpdesk",
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "helpdesk.message_not_redactable",
+      "unit": "helpdesk",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "helpdesk.not_assigned_to_you",
+      "unit": "helpdesk",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "helpdesk.not_message_author",
+      "unit": "helpdesk",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
+      "key": "helpdesk.note_not_editable",
       "unit": "helpdesk",
       "statuses": [409],
       "codes": ["CONFLICT"]
@@ -3799,10 +3871,34 @@
       "codes": ["RATE_LIMITED"]
     },
     {
+      "key": "helpdesk.requester_not_found",
+      "unit": "helpdesk",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "helpdesk.stale_reply",
       "unit": "helpdesk",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "helpdesk.ticket_not_found",
+      "unit": "helpdesk",
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "helpdesk.transfer_not_allowed",
+      "unit": "helpdesk",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
+      "key": "helpdesk.transfer_note_required",
+      "unit": "helpdesk",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
     },
     {
       "key": "history.batch_not_found",

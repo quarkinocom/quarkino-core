@@ -175,6 +175,12 @@ const conversationProperties = {
     type: "integer",
     description: "`lastSeq − readSeq`, at least 0: the caller's own count, notes included.",
   },
+  version: {
+    type: "integer",
+    description:
+      "Rises with every change of the assignee, the team, the tags or the spam mark, never with " +
+      "a message: what `PATCH /conversations/{id}` takes as `If-Match`.",
+  },
   createdAt: dateTime,
   updatedAt: dateTime,
 } as const;
@@ -414,4 +420,373 @@ export const presenceBodySchema = {
     },
   },
   required: ["state"],
+} as const;
+
+// ---------------------------------------------------------------------------
+// The operator's writes (#182 C5b, D-011 §9.1)
+// ---------------------------------------------------------------------------
+
+/** The longest body a reply or a note takes: C3's `HELPDESK_MESSAGE_BODY_MAX`. */
+export const MESSAGE_BODY_MAX = 10_000;
+/** The statuses an operator sets by hand; CLOSED is the sweep's and NEW is where a ticket starts. */
+export const SETTABLE_STATUSES = ["OPEN", "PENDING", "ON_HOLD", "SOLVED"] as const;
+
+const NULLABLE_ID = { type: ["string", "null"], minLength: 1, maxLength: 64 } as const;
+const body = (description: string) =>
+  ({ type: "string", minLength: 1, maxLength: MESSAGE_BODY_MAX, description }) as const;
+const CLIENT_MESSAGE_ID = {
+  type: "string",
+  format: "uuid",
+  description:
+    "The client's UUID for this write. A retry with the same one stores nothing more and answers " +
+    "what the first stored, with 200.",
+} as const;
+const setStatusSchema = {
+  type: "string",
+  enum: [...SETTABLE_STATUSES],
+  description: "The ticket's status to set with it (C4's machine). Ignored without a ticket.",
+} as const;
+
+export const messageIdParamsSchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: { id: ID, mid: ID },
+  required: ["id", "mid"],
+} as const;
+
+export const postMessageBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    body: body("The text. A public reply is the requester's to read; a note never is."),
+    visibility: {
+      type: "string",
+      enum: ["PUBLIC", "INTERNAL"],
+      description: "`PUBLIC`: a reply the requester sees. `INTERNAL`: a note for operators only.",
+    },
+    clientMessageId: CLIENT_MESSAGE_ID,
+    basedOnSeq: {
+      ...SEQ,
+      description:
+        "The last `seq` the caller had read. A public reply behind somebody else's newer public " +
+        "message is 409 `helpdesk.stale_reply` (`details.latestSeq`) unless `force`.",
+    },
+    force: { type: "boolean", description: "Send the public reply even though it is stale." },
+    setStatus: setStatusSchema,
+  },
+  required: ["body", "visibility", "clientMessageId"],
+} as const;
+
+export const postMessageResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    message: messageSchema,
+    ticket: { ...ticketSchema, description: "The ticket after the write, or null." },
+  },
+  required: ["message", "ticket"],
+} as const;
+
+export const editNoteBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: { body: body("The note's new text.") },
+  required: ["body"],
+} as const;
+
+export const messageResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: { message: messageSchema },
+  required: ["message"],
+} as const;
+
+export const redactBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    reason: {
+      type: "string",
+      minLength: 1,
+      maxLength: 500,
+      description: "Why: kept in the audit entry, never on the thread.",
+    },
+  },
+  required: ["reason"],
+} as const;
+
+export const assignBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    assigneeId: {
+      ...NULLABLE_ID,
+      description: "Who owns it next; null takes the owner away. Absent: kept, or see below.",
+    },
+    departmentId: {
+      ...NULLABLE_ID,
+      description:
+        "Which team holds it next; null leaves it unrouted. With no `assigneeId`, the owner stays " +
+        "if they are on the new team, and the conversation waits in its queue otherwise.",
+    },
+    note: {
+      type: "string",
+      maxLength: 2000,
+      description:
+        "Why, written on the thread as part of the move (internal). Required when the team changes.",
+    },
+  },
+  anyOf: [{ required: ["assigneeId"] }, { required: ["departmentId"] }],
+} as const;
+
+export const patchConversationBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    tags: {
+      type: "array",
+      maxItems: 20,
+      items: { type: "string", minLength: 1, maxLength: 50 },
+      description: "The whole list: trimmed, lower-cased and without repeats when stored.",
+    },
+  },
+  required: ["tags"],
+} as const;
+
+/** The conversation's `version`, as `If-Match` carries it on `PATCH /conversations/{id}`. */
+export const conversationIfMatchHeadersSchema = {
+  type: "object",
+  required: ["if-match"],
+  properties: {
+    "if-match": {
+      type: "string",
+      pattern: '^(W/)?"?[0-9]{1,10}"?$',
+      description:
+        "The conversation's `version` as last read. A conversation changed since (its assignee, " +
+        "team, tags or spam mark; never a message) is 409 `helpdesk.conflict`, and nothing is " +
+        "written. With no header, 400.",
+    },
+  },
+  additionalProperties: true,
+} as const;
+
+/** The ticket's `updatedAt`, as `If-Match` carries it on `PATCH /tickets/{conversationId}`. */
+export const ticketIfMatchHeadersSchema = {
+  type: "object",
+  required: ["if-match"],
+  properties: {
+    "if-match": {
+      type: "string",
+      minLength: 1,
+      maxLength: 40,
+      description:
+        "The ticket's `updatedAt` as last read (ISO 8601). A ticket changed since, by anybody " +
+        "(a reply that reopened it included), is 409 `helpdesk.conflict`, and nothing is " +
+        "written. With no header, 400.",
+    },
+  },
+  additionalProperties: true,
+} as const;
+
+export const spamBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    isSpam: {
+      type: "boolean",
+      default: true,
+      description: "`false` takes the mark off a conversation marked by mistake.",
+    },
+  },
+} as const;
+
+export const participantsResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    participants: {
+      type: "array",
+      description: "Who follows the conversation, or was mentioned in it. Grants no visibility.",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          user: operatorSchema,
+          role: { type: "string", description: "`follower`, `mentioned` or `collaborator`." },
+          createdAt: dateTime,
+        },
+        required: ["user", "role", "createdAt"],
+      },
+    },
+  },
+  required: ["participants"],
+} as const;
+
+export const createTicketBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    requester: {
+      description:
+        "Who the ticket is for: an account (`userId`) or a guest address (`email`, `name`). An " +
+        "address is never matched to an account.",
+      oneOf: [
+        {
+          type: "object",
+          additionalProperties: false,
+          properties: { userId: ID },
+          required: ["userId"],
+        },
+        {
+          type: "object",
+          additionalProperties: false,
+          properties: {
+            email: { type: "string", format: "email", maxLength: 254 },
+            name: { type: "string", minLength: 1, maxLength: 120 },
+          },
+          required: ["email"],
+        },
+      ],
+    },
+    subject: { type: "string", minLength: 1, maxLength: 250 },
+    body: body("The first message, as the operator took it down."),
+    visibility: {
+      type: "string",
+      enum: ["PUBLIC", "INTERNAL"],
+      default: "PUBLIC",
+      description: "`PUBLIC`: the requester's first message. `INTERNAL`: a note to start with.",
+    },
+    priority: { type: "string", enum: [...TICKET_PRIORITIES] },
+    departmentId: { ...ID, description: "The team it goes to; absent, it is unrouted." },
+    clientMessageId: {
+      ...CLIENT_MESSAGE_ID,
+      description:
+        "The client's UUID for this request. A retry with the same one opens nothing more and " +
+        "answers the ticket the first opened, with 200.",
+    },
+  },
+  required: ["requester", "subject", "body", "clientMessageId"],
+} as const;
+
+export const createTicketResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    conversationId: { type: "string" },
+    ticket: ticketSchema,
+  },
+  required: ["conversationId", "ticket"],
+} as const;
+
+export const ticketParamsSchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: { conversationId: ID },
+  required: ["conversationId"],
+} as const;
+
+export const patchTicketBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  minProperties: 1,
+  properties: {
+    status: setStatusSchema,
+    priority: { type: "string", enum: [...TICKET_PRIORITIES] },
+    subject: { type: "string", minLength: 1, maxLength: 250 },
+  },
+} as const;
+
+export const ticketResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: { ticket: ticketSchema },
+  required: ["ticket"],
+} as const;
+
+export const BULK_ACTION_NAMES = [
+  "assign",
+  "release",
+  "status",
+  "priority",
+  "tag",
+  "spam",
+] as const;
+
+export const bulkBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    action: {
+      type: "string",
+      enum: [...BULK_ACTION_NAMES],
+      description:
+        "`assign` (`helpdesk:assign`; `params.assigneeId`, `params.departmentId`, `params.note`), " +
+        "`release` (`helpdesk:assign`: back to the queue, whoever owns it), `status` and " +
+        "`priority` (`params.status`, `params.priority`), `tag` (`params.add`, `params.remove`), " +
+        "`spam` (`helpdesk:moderate`; `params.isSpam`).",
+    },
+    ids: {
+      type: "array",
+      minItems: 1,
+      maxItems: 100,
+      items: ID,
+      description: "Conversation ids; a repeat is done once.",
+    },
+    params: {
+      type: "object",
+      additionalProperties: false,
+      default: {},
+      properties: {
+        assigneeId: NULLABLE_ID,
+        departmentId: NULLABLE_ID,
+        note: { type: "string", maxLength: 2000 },
+        status: { type: "string", enum: [...SETTABLE_STATUSES] },
+        priority: { type: "string", enum: [...TICKET_PRIORITIES] },
+        add: {
+          type: "array",
+          maxItems: 20,
+          items: { type: "string", minLength: 1, maxLength: 50 },
+        },
+        remove: {
+          type: "array",
+          maxItems: 20,
+          items: { type: "string", minLength: 1, maxLength: 50 },
+        },
+        isSpam: { type: "boolean" },
+      },
+    },
+  },
+  required: ["action", "ids"],
+} as const;
+
+export const bulkResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    action: { type: "string", enum: [...BULK_ACTION_NAMES] },
+    processed: { type: "integer", description: "Distinct ids attempted." },
+    succeeded: { type: "integer" },
+    failed: { type: "integer" },
+    results: {
+      type: "array",
+      description: "One per distinct id, in the order sent.",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          id: { type: "string" },
+          ok: { type: "boolean" },
+          error: { type: "string", description: "The refusal's default sentence." },
+          errorKey: {
+            type: "string",
+            description:
+              "The refusal's key, as the single-record route answers it: an id the caller may " +
+              "not see is `helpdesk.conversation_not_found`, as a missing one.",
+          },
+        },
+        required: ["id", "ok"],
+      },
+    },
+  },
+  required: ["action", "processed", "succeeded", "failed", "results"],
 } as const;

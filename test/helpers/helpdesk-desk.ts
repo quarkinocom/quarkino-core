@@ -110,3 +110,61 @@ export async function unroutedToLeads(organizationId: string) {
   });
   await prisma.organizationSetting.create({ data: { organizationId, key, value: "leads" } });
 }
+
+// ---------------------------------------------------------------------------
+// The writes (#182 C5b)
+// ---------------------------------------------------------------------------
+
+/** A fresh `clientMessageId`. */
+export const clientId = () => crypto.randomUUID();
+
+export const TICKETS = "/admin/helpdesk/tickets";
+
+/** Give the conversation a ticket, numbered by hand, in `status`. */
+export function ticketOn(
+  c: { id: string; organizationId: string },
+  status: "NEW" | "OPEN" | "PENDING" | "ON_HOLD" | "SOLVED" | "CLOSED" = "NEW",
+  number = 1,
+) {
+  return prisma.helpdeskTicket.create({
+    data: {
+      conversationId: c.id,
+      organizationId: c.organizationId,
+      number,
+      subject: "Help",
+      status,
+    },
+  });
+}
+
+/** A chat session that has not ended, served by `agentId`. */
+export function liveChat(c: { id: string; organizationId: string }, agentId: string | null) {
+  return prisma.helpdeskChatSession.create({
+    data: {
+      conversationId: c.id,
+      organizationId: c.organizationId,
+      state: "ACTIVE",
+      agentId,
+      firstSeq: 1,
+    },
+  });
+}
+
+/** The conversation as stored. */
+export function stored(id: string) {
+  return prisma.helpdeskConversation.findUniqueOrThrow({ where: { id } });
+}
+
+/** The thread's events of one type, oldest first. */
+export async function eventsOf(conversationId: string, type: string) {
+  const rows = await prisma.helpdeskMessage.findMany({
+    where: { conversationId, kind: "EVENT" },
+    orderBy: { seq: "asc" },
+  });
+  return rows.filter((m) => (m.event as { type?: string } | null)?.type === type);
+}
+
+/** Audit entries of one action, oldest first. */
+export function auditOf(action: string) {
+  return prisma.auditLog.findMany({ where: { action }, orderBy: { createdAt: "asc" } });
+}

@@ -51,6 +51,13 @@ const EXEMPT: Readonly<Record<string, string>> = {
   messageListResponseSchema:
     "a helpdesk conversation's thread: paged by `afterSeq`/`beforeSeq` and `limit` (at most 100), " +
     "answering `lastSeq` and `hasMore`, the one list D-011 §9 takes out of the page contract",
+  // #182 C5b: two answers of a write, each bounded by what was written.
+  participantsResponseSchema:
+    "who follows one helpdesk conversation, answered by the follow and unfollow that change it: " +
+    "a handful of operators on one record, never a list view",
+  bulkResponseSchema:
+    "one result per id a helpdesk bulk was sent (at most 100), in the order sent: the request's " +
+    "own outcome, as `runBulkAction`'s is, never a page of rows",
   // #144, #146: registries the code declares, read whole by a form builder.
   couponRuleTypeListResponseSchema:
     "the rule types the code registers: a fixed, small set a form is built from, never a page",

@@ -24,6 +24,20 @@ import { REPO_ROOT, withoutComments } from "./org-scope-predicates.js";
  *    conversation at all, would pass the first half: it touches no
  *    conversation.
  *
+ * The writes (#182 C5b) add two things, each seen failing on its own too:
+ *
+ * 3. **A write on a resolved conversation.** A write locks or updates the row
+ *    it was handed, by id: that is not a door, as long as the handler resolved
+ *    the id through the predicate first. Those functions are named below
+ *    ({@link RESOLVED_WRITERS}), each with its reason, and every handler that
+ *    reaches one must reach `findVisibleConversation` too, unless it is a
+ *    route that makes a conversation rather than names one
+ *    ({@link MAKES_ONE}). A name here that the graph no longer holds fails.
+ * 4. **Every route but the lists names one.** The second half used to look
+ *    for `:id` in the path; `/tickets/:conversationId` and
+ *    `/conversations/bulk` name conversations too. Now every handler reaches
+ *    the door except the routes listed as naming none ({@link NAMES_NONE}).
+ *
  * The graph is `call-graph.ts`'s: a free call resolved through the module's
  * imports, comments stripped, over the helpdesk's own layers. Its bound is
  * its own (a callback or a member call is no edge), which is why the route
@@ -35,10 +49,52 @@ const LAYERS = ["routes", "controllers", "services", "repositories"].map(
 );
 const VISIBLE = "src/repositories/helpdesk/conversation.repository.ts::findVisibleConversation";
 // The table, not the permission resource of the same name
-// (`helpdesk_conversations.view`), which the audit of a cross-organisation read names.
+// (`helpdesk_conversations.view`), which the audit of a cross-organisation read names,
+// nor its write verbs (`.create`, `.edit`, `.process`), which the desk's writes ask (#182 C5b).
 const TOUCHES =
-  /\bhelpdeskConversation\s*\.|\bhelpdesk_conversations\b(?!\.(?:view|list|search)\b)/;
+  /\bhelpdeskConversation\s*\.|\bhelpdesk_conversations\b(?!\.(?:view|list|search|create|edit|process)\b)/;
 const PREDICATE = /\b(conversationWhere|conversationSql)\s*\(/;
+
+/**
+ * Functions that touch the conversations' table on an id the caller has
+ * already resolved (rule 3). Each locks or writes the row it is handed, or
+ * finds an operator's own earlier request by its key; none answers a reader.
+ */
+const RESOLVED_WRITERS: Readonly<Record<string, string>> = {
+  "src/repositories/helpdesk/message.repository.ts::withLockedConversation":
+    "C3's append: locks the conversation it appends to",
+  "src/repositories/helpdesk/message.repository.ts::lockConversation":
+    "C3's append in the caller's transaction: the same lock",
+  "src/repositories/helpdesk/message.repository.ts::advanceConversation":
+    "C3's append: the counters of the conversation it appended to",
+  "src/repositories/helpdesk/ticket.repository.ts::conversationIsInOrganization":
+    "C4's openTicket: refuses a ticket on a conversation of another organisation",
+  "src/repositories/helpdesk/desk-write.repository.ts::lockDeskConversation":
+    "every desk write: the row lock it decides under",
+  "src/repositories/helpdesk/desk-write.repository.ts::moveAssignment":
+    "the assignment service's conditional write",
+  "src/repositories/helpdesk/desk-write.repository.ts::writeTags":
+    "the tags, conditional on the version the caller read",
+  "src/repositories/helpdesk/desk-write.repository.ts::editTags": "the bulk's tags",
+  "src/repositories/helpdesk/desk-write.repository.ts::writeSpam": "the spam mark",
+  "src/repositories/helpdesk/desk-write.repository.ts::recomputeConversationOpen":
+    "isOpen, after the ticket's status moved",
+  "src/repositories/helpdesk/desk-write.repository.ts::redactMessageBody":
+    "the preview of the conversation the redacted message is in",
+  "src/repositories/helpdesk/desk-write.repository.ts::insertOnBehalfConversation":
+    "makes a conversation; reads none",
+  "src/repositories/helpdesk/desk-write.repository.ts::findOnBehalfConversation":
+    "the caller's own earlier request, by its key in the acting organisation, for its retry",
+};
+
+/** Routes that make a conversation rather than name one (rule 3), with why that is not a door. */
+const MAKES_ONE: Readonly<Record<string, string>> = {
+  "POST /tickets":
+    "opens a conversation in the acting organisation; a retry finds only one the caller made",
+};
+
+/** Routes that name no conversation (rule 4): they AND the predicate into their own query. */
+const NAMES_NONE = new Set(["GET /conversations", "GET /conversations/counts", "POST /tickets"]);
 
 function filesUnder(dir: string): string[] {
   const out: string[] = [];
@@ -138,6 +194,7 @@ describe("every /admin/helpdesk handler reaches a conversation through findVisib
       for (const node of reachedFrom(GRAPH.callees, route.handler)) {
         const source = SOURCE.get(node) ?? "";
         if (node === VISIBLE || !TOUCHES.test(source) || PREDICATE.test(source)) continue;
+        if (node in RESOLVED_WRITERS) continue;
         offenders.add(`${route.method} /admin/helpdesk${route.path} → ${node}`);
       }
     }
@@ -149,7 +206,7 @@ describe("every /admin/helpdesk handler reaches a conversation through findVisib
   });
 
   it("every handler of a route that names a conversation reaches findVisibleConversation", () => {
-    const missing = ROUTES.filter((route) => route.path.includes(":id"))
+    const missing = ROUTES.filter((route) => !NAMES_NONE.has(`${route.method} ${route.path}`))
       .filter((route) => !reachedFrom(GRAPH.callees, route.handler).has(VISIBLE))
       .map((route) => `${route.method} /admin/helpdesk${route.path} → ${route.handler}`);
     expect(
@@ -157,5 +214,27 @@ describe("every /admin/helpdesk handler reaches a conversation through findVisib
       "a handler that takes a conversation id and never resolves it through " +
         "`findVisibleConversation` answers for a conversation the caller may not see",
     ).toEqual([]);
+  });
+
+  it("every handler that writes a resolved conversation resolved it first", () => {
+    const missing: string[] = [];
+    for (const route of ROUTES) {
+      const key = `${route.method} ${route.path}`;
+      const reached = reachedFrom(GRAPH.callees, route.handler);
+      const writers = [...reached].filter((node) => node in RESOLVED_WRITERS);
+      if (writers.length === 0 || reached.has(VISIBLE) || key in MAKES_ONE) continue;
+      missing.push(`${route.method} /admin/helpdesk${route.path} → ${writers.join(", ")}`);
+    }
+    expect(
+      missing,
+      "a handler that locks or writes a conversation by id without resolving the id through " +
+        "`findVisibleConversation` writes one the caller may not see",
+    ).toEqual([]);
+  });
+
+  it("names only functions and routes that exist — a stale entry would excuse nothing, silently", () => {
+    expect(Object.keys(RESOLVED_WRITERS).filter((node) => !SOURCE.has(node))).toEqual([]);
+    const keys = new Set(ROUTES.map((route) => `${route.method} ${route.path}`));
+    expect([...Object.keys(MAKES_ONE), ...NAMES_NONE].filter((key) => !keys.has(key))).toEqual([]);
   });
 });

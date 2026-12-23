@@ -3,6 +3,7 @@ import { QueueName } from "../../lib/queue/queue-names.js";
 import { scheduleHelpdeskRepublish } from "../../lib/queue/queues.js";
 import { startHelpdeskWorker } from "../../lib/queue/workers/helpdesk.worker.js";
 import adminHelpdeskConversationRoutes from "../../routes/helpdesk/admin-conversations.routes.js";
+import adminHelpdeskTicketRoutes from "../../routes/helpdesk/admin-tickets.routes.js";
 import { defineModule } from "../define.js";
 import { HELPDESK_UNIT } from "./unit.js";
 
@@ -19,6 +20,8 @@ export const helpdeskModule = defineModule({
     // #182 C5a: the operator's reads, under `/admin/helpdesk`. No feature: the
     // module being composed is the switch, as the opt-in module's whole surface.
     { scope: "admin", prefix: "/helpdesk", plugin: adminHelpdeskConversationRoutes },
+    // #182 C5b: the operator's ticket writes, beside the conversation's.
+    { scope: "admin", prefix: "/helpdesk", plugin: adminHelpdeskTicketRoutes },
   ],
   workers: [{ queue: QueueName.Helpdesk, start: startHelpdeskWorker }],
   schedules: [

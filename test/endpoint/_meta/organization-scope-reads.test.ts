@@ -76,6 +76,15 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "a conversation's ticket, open session and the caller's read state, keyed by a conversation " +
     "the caller has already resolved through `findVisibleConversation`; " +
     "`helpdesk-visible-loads.test.ts` fails on a handler that reaches it any other way.",
+  // --- #182 C5b: the operator desk's writes, on a conversation already resolved
+  "src/repositories/helpdesk/desk-write.repository.ts → findDeskTicket":
+    "a conversation's ticket, keyed by a conversation the caller has already resolved through " +
+    "`findVisibleConversation` (or just opened in the acting organisation); " +
+    "`helpdesk-visible-loads.test.ts` fails on a handler that reaches a conversation any other way.",
+  "src/repositories/helpdesk/desk-write.repository.ts → hasLiveSession":
+    "whether a conversation the caller has already resolved through `findVisibleConversation` has " +
+    'a chat going: the assignment\'s "own chat" half. Held to the door by ' +
+    "`helpdesk-visible-loads.test.ts`.",
   // --- #181 B2: whether an account should reach the back office at all ------
   "src/repositories/authz/admin-reach.repository.ts → findReachingMemberships":
     "one person's memberships across every organisation, read to decide whether their account " +
@@ -1934,6 +1943,10 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     // membership in the schedule's organisation is what chooses where their
     // rights are read, so the caller again has no acting organisation yet.
     "src/services/reports/schedule.service.ts",
+    // #182 C5b: whether an assignee can work a conversation, as mentions.ts
+    // asks whether a person can read a record: the membership in the
+    // conversation's organisation chooses where their rights are read.
+    "src/services/helpdesk/routing/assignment.service.ts",
   ],
   "ugc-post.repository.ts → ratingBreakdown": [
     "src/services/content/content-page.service.ts",
@@ -2158,6 +2171,13 @@ const UPSTREAM_CLAIM =
  * recorded in the wave's report rather than pretended about here.
  */
 const NOT_A_DELEGATION: Record<string, string> = {
+  "src/repositories/helpdesk/desk-write.repository.ts → findDeskTicket":
+    "names `findVisibleConversation` for the same reason `readConversationParts` does: it is " +
+    "exempted only because the scan cannot see its narrowing (`conversationWhere(scope)`, whose " +
+    "first clause is `whereForOrg`), and the caller is held to it by `helpdesk-visible-loads.test.ts`.",
+  "src/repositories/helpdesk/desk-write.repository.ts → hasLiveSession":
+    "names `findVisibleConversation` as `findDeskTicket` does, and for the same reason: a " +
+    "narrowing the scan cannot see, held structurally by `helpdesk-visible-loads.test.ts`.",
   "src/repositories/helpdesk/desk.repository.ts → readConversationParts":
     "names `findVisibleConversation`, which is exempted only because the scan cannot see its " +
     "narrowing: its `where` is `conversationWhere(scope)`, whose first clause is `whereForOrg`. " +

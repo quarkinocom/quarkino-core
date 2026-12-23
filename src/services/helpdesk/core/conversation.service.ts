@@ -142,6 +142,7 @@ function conversationFields(
     lastPreview: c.lastPreview,
     readSeq,
     unread: Math.max(0, c.lastSeq - readSeq),
+    version: c.version,
     createdAt: c.createdAt,
     updatedAt: c.updatedAt,
   };
