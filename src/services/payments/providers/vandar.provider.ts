@@ -5,6 +5,7 @@ import {
   gatewayRefused,
   queryValue,
   type VerifyAnswer,
+  type LookupContext,
   type VerifyContext,
 } from "./iran/gateway.js";
 import { callGatewayAnswer, unreachable } from "./iran/transport.js";
@@ -88,35 +89,43 @@ export const vandarPaymentProvider = defineIranGateway({
     if (queryValue(context.query, "payment_status") !== "OK") {
       return { kind: "cancelled", status: "not_paid" };
     }
-    const token = context.providerRef;
-    const verified = await call(context, "verify", "/api/v4/verify", { token });
-    if (verified.status === 200 && codeOf(verified.body.status) === 1) {
+    return ask(context);
+  },
+
+  // Verify, then the transaction lookup, by the token alone (#174).
+  lookup: ask,
+});
+
+/** Verify, or what became of the payment: what a return and a re-check both ask (#174). */
+async function ask(context: LookupContext): Promise<VerifyAnswer> {
+  const token = context.providerRef;
+  const verified = await call(context, "verify", "/api/v4/verify", { token });
+  if (verified.status === 200 && codeOf(verified.body.status) === 1) {
+    return {
+      kind: "paid",
+      amount: amountOf(verified.body.amount),
+      status: "verified",
+      chargeId: token,
+      ...(verified.body.transId !== undefined ? { bankRef: String(verified.body.transId) } : {}),
+    };
+  }
+  // Verify answers once: ask what became of the payment instead.
+  const { body: info } = await call(context, "transaction", "/api/v4/transaction", { token });
+  const code = codeOf(info.code);
+  switch (code) {
+    case 2:
       return {
         kind: "paid",
-        amount: amountOf(verified.body.amount),
-        status: "verified",
+        amount: amountOf(info.amount),
+        status: "already_verified",
         chargeId: token,
-        ...(verified.body.transId !== undefined ? { bankRef: String(verified.body.transId) } : {}),
+        ...(info.transId !== undefined ? { bankRef: String(info.transId) } : {}),
       };
-    }
-    // Verify answers once: ask what became of the payment instead.
-    const { body: info } = await call(context, "transaction", "/api/v4/transaction", { token });
-    const code = codeOf(info.code);
-    switch (code) {
-      case 2:
-        return {
-          kind: "paid",
-          amount: amountOf(info.amount),
-          status: "already_verified",
-          chargeId: token,
-          ...(info.transId !== undefined ? { bankRef: String(info.transId) } : {}),
-        };
-      case 0:
-        return { kind: "unknown" };
-      case 3:
-        return { kind: "failed", reason: "declined", status: "expired" };
-      default:
-        return { kind: "failed", reason: "declined", status: `code_${code ?? "none"}` };
-    }
-  },
-});
+    case 0:
+      return { kind: "unknown" };
+    case 3:
+      return { kind: "failed", reason: "declined", status: "expired" };
+    default:
+      return { kind: "failed", reason: "declined", status: `code_${code ?? "none"}` };
+  }
+}

@@ -47,6 +47,11 @@ model PaymentTransaction {
   /// so one charge pays one attempt. Not `bankRef`, which also holds what a
   /// payer typed on a receipt and an operator's reason for refusing one.
   providerChargeId String?                  @map("provider_charge_id")
+  /// What a redirect gateway's return named that a later re-check needs to ask
+  /// the bank again (#174): only the fields the gateway declares (Mellat's
+  /// `SaleReferenceId`, Saman's `RefNum`), never a card number or a status the
+  /// browser claims. Written when a return names a PENDING attempt.
+  returnFields     Json?                    @map("return_fields")
   /// Human, unguessable code (`PAY-<year>-<seq>`) for receipts and the admin grid.
   trackingCode     String?                  @unique @map("tracking_code")
   /// An offline receipt image the customer submitted (M29 T29.25); never public.
@@ -69,7 +74,9 @@ model PaymentTransaction {
   /// composed module declared what it paid for; and the marks of money that
   /// arrived and was not applied (the review of M81): `payments.not_applied`,
   /// `payments.apply_refused`, `payments.follow_up_failed`,
-  /// `payments.charge_reused`, `payments.second_charge`. `docs/payments.md`
+  /// `payments.charge_reused`, `payments.second_charge`; and an attempt the
+  /// re-check failed with no answer from the gateway (#174):
+  /// `payments.recheck_unresolved`. `docs/payments.md`
   /// says what each means and what an operator does with it.
   opsFlag        String? @map("ops_flag")
   /// A retried start writes at most one row; a redelivered webhook confirms once.

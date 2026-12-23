@@ -269,6 +269,7 @@ describe("jobs on another unit's queue (M76 T76.2)", () => {
       "commerce: notification-reminder/claim-sla",
       "commerce: notification-reminder/price-sample",
       "commerce: notification-reminder/watchlist-alerts",
+      "payments: notification-reminder/payment-recheck",
       "wallet: notification-reminder/wallet-hold-sweep",
       "wallet: notification-reminder/wallet-reconciliation",
       "wallet: notification-reminder/wallet-top-up-refund-recheck",

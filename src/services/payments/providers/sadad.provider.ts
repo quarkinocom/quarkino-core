@@ -7,6 +7,7 @@ import {
   defineIranGateway,
   gatewayRefused,
   queryValue,
+  type LookupContext,
   type VerifyAnswer,
 } from "./iran/gateway.js";
 import { tehranTime } from "./iran/tehran-time.js";
@@ -130,47 +131,54 @@ export const sadadPaymentProvider = defineIranGateway({
     return orderId && token ? `${orderId}:${token}` : null;
   },
 
-  async verify({ method, query, providerRef }): Promise<VerifyAnswer> {
-    const returned = codeOf(queryValue(query, "ResCode", "rescode", "resCode"));
+  async verify(context): Promise<VerifyAnswer> {
+    const returned = codeOf(queryValue(context.query, "ResCode", "rescode", "resCode"));
     if (returned !== 0) return { kind: "cancelled", status: String(returned ?? "not_paid") };
-
-    const { orderId, token } = splitRef(providerRef);
-    const body = await callGatewayJson<Answer>({
-      gateway: SADAD_PROVIDER_KEY,
-      stage: "verify",
-      url: `${HOST}/api/v0/Advice/Verify`,
-      json: { Token: token, SignData: sign(method, token) },
-    });
-    const code = codeOf(body.ResCode);
-    if (code === 0) {
-      const amount = codeOf(body.Amount);
-      if (amount === null) throw unreachable();
-      if (String(codeOf(body.OrderId)) !== orderId) {
-        logger.error(
-          { gateway: SADAD_PROVIDER_KEY, stage: "verify" },
-          "payment gateway: verified a token for another order",
-        );
-        return { kind: "failed", reason: "declined", status: "order_mismatch" };
-      }
-      const receipt = body.RetrivalRefNo ? String(body.RetrivalRefNo) : token;
-      return {
-        kind: "paid",
-        amount,
-        status: "verified",
-        chargeId: receipt,
-        bankRef: receipt,
-      };
-    }
-    if (code === INVALID_TOKEN) return { kind: "unknown" };
-    if (code === REVERSED) return { kind: "failed", reason: "declined", status: String(code) };
-    if (code !== null && CONFIGURATION.has(code)) {
-      return { kind: "failed", reason: "configuration", status: String(code) };
-    }
-    // Neither a yes nor a refusal we can call final: see the note above.
-    logger.warn(
-      { gateway: SADAD_PROVIDER_KEY, stage: "verify", code },
-      "payment gateway: an answer left for reconciliation",
-    );
-    throw unreachable();
+    return ask(context);
   },
+
+  // The same question by our reference alone, for the re-check (#174).
+  lookup: ask,
 });
+
+/** Verify by the token alone: what a return and a re-check both ask (#174). */
+async function ask({ method, providerRef }: LookupContext): Promise<VerifyAnswer> {
+  const { orderId, token } = splitRef(providerRef);
+  const body = await callGatewayJson<Answer>({
+    gateway: SADAD_PROVIDER_KEY,
+    stage: "verify",
+    url: `${HOST}/api/v0/Advice/Verify`,
+    json: { Token: token, SignData: sign(method, token) },
+  });
+  const code = codeOf(body.ResCode);
+  if (code === 0) {
+    const amount = codeOf(body.Amount);
+    if (amount === null) throw unreachable();
+    if (String(codeOf(body.OrderId)) !== orderId) {
+      logger.error(
+        { gateway: SADAD_PROVIDER_KEY, stage: "verify" },
+        "payment gateway: verified a token for another order",
+      );
+      return { kind: "failed", reason: "declined", status: "order_mismatch" };
+    }
+    const receipt = body.RetrivalRefNo ? String(body.RetrivalRefNo) : token;
+    return {
+      kind: "paid",
+      amount,
+      status: "verified",
+      chargeId: receipt,
+      bankRef: receipt,
+    };
+  }
+  if (code === INVALID_TOKEN) return { kind: "unknown" };
+  if (code === REVERSED) return { kind: "failed", reason: "declined", status: String(code) };
+  if (code !== null && CONFIGURATION.has(code)) {
+    return { kind: "failed", reason: "configuration", status: String(code) };
+  }
+  // Neither a yes nor a refusal we can call final: see the note above.
+  logger.warn(
+    { gateway: SADAD_PROVIDER_KEY, stage: "verify", code },
+    "payment gateway: an answer left for reconciliation",
+  );
+  throw unreachable();
+}
