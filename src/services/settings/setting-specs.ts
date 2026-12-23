@@ -1010,6 +1010,28 @@ export function settingSpecs(): SettingSpec[] {
       value: "",
       isPublic: false,
     },
+    // #182 C6, last so no setting above moves: how long a guest's link to
+    // their conversation opens it. A credential's lifetime, so the instance's
+    // alone; a new link (an operator's re-send) starts a new one.
+    {
+      key: "helpdesk_guest_link_days",
+      group: "helpdesk",
+      label: "Days a helpdesk guest link opens its conversation",
+      type: "NUMBER",
+      value: 30,
+      config: { integer: true, min: 1, max: 365 },
+      isPublic: false,
+    },
+    // #182 C6: whether somebody with no account may open a ticket by giving an
+    // address. Per organisation, as each organisation runs its own helpdesk.
+    {
+      key: "helpdesk_guest_tickets_enabled",
+      group: "helpdesk",
+      label: "Visitors without an account can open a helpdesk ticket",
+      type: "BOOLEAN",
+      value: true,
+      isPublic: false,
+    },
   ];
   return declared.map((spec, sortOrder) => ({ ...spec, sortOrder }));
 }

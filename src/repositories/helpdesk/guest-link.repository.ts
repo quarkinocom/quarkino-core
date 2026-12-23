@@ -1,0 +1,94 @@
+import { prisma } from "../../database/prisma.js";
+
+/**
+ * A guest's links to their conversation (#182 C6). Only the token's SHA-256 is
+ * stored; the token itself never reaches this file.
+ */
+
+export interface GuestLinkData {
+  organizationId: string;
+  conversationId: string;
+  tokenHash: string;
+  email: string;
+  expiresAt: Date;
+}
+
+/**
+ * Revoke every live link of the conversation and insert the new one, in one
+ * transaction: a re-sent link ends the old one, so a guest has one way in.
+ */
+export function replaceGuestLink(data: GuestLinkData, now: Date) {
+  return prisma.$transaction(async (tx) => {
+    await tx.helpdeskGuestLink.updateMany({
+      where: {
+        organizationId: data.organizationId,
+        conversationId: data.conversationId,
+        revokedAt: null,
+      },
+      data: { revokedAt: now },
+    });
+    return tx.helpdeskGuestLink.create({ data, select: { id: true, expiresAt: true } });
+  });
+}
+
+/**
+ * The link this digest names, if it still opens its conversation: not
+ * revoked, not expired. Deliberately unscoped: the token is the guest's whole
+ * authority, and the conversation it names carries its organisation.
+ */
+export function findLiveGuestLink(tokenHash: string, now: Date) {
+  return prisma.helpdeskGuestLink.findFirst({
+    where: { tokenHash, revokedAt: null, expiresAt: { gt: now } },
+    select: {
+      id: true,
+      organizationId: true,
+      conversationId: true,
+      lastUsedAt: true,
+    },
+  });
+}
+
+/** Stamp a link's use, at most once per `every` ms, so a reading guest is not a write per request. */
+export async function touchGuestLink(id: string, now: Date, every: number): Promise<void> {
+  await prisma.helpdeskGuestLink.updateMany({
+    where: {
+      id,
+      OR: [{ lastUsedAt: null }, { lastUsedAt: { lt: new Date(now.getTime() - every) } }],
+    },
+    data: { lastUsedAt: now },
+  });
+}
+
+/** Revoke the conversation's live links. The number revoked. */
+export async function revokeConversationGuestLinks(
+  organizationId: string,
+  conversationId: string,
+  now: Date,
+): Promise<number> {
+  const { count } = await prisma.helpdeskGuestLink.updateMany({
+    where: { organizationId, conversationId, revokedAt: null },
+    data: { revokedAt: now },
+  });
+  return count;
+}
+
+/**
+ * Revoke every live link sent to this address, in every organisation: what a
+ * guest's erasure owes them (#182 C12). Deliberately unscoped: a person's
+ * address is theirs wherever it was given. The number revoked.
+ */
+export async function revokeGuestLinksOfAddress(email: string, now: Date): Promise<number> {
+  const { count } = await prisma.helpdeskGuestLink.updateMany({
+    where: { email: { equals: email, mode: "insensitive" }, revokedAt: null },
+    data: { revokedAt: now },
+  });
+  return count;
+}
+
+/** A link by its id, if it is still live: what a file link minted through it asks again. */
+export function findLiveGuestLinkById(id: string, now: Date) {
+  return prisma.helpdeskGuestLink.findFirst({
+    where: { id, revokedAt: null, expiresAt: { gt: now } },
+    select: { id: true, organizationId: true, conversationId: true },
+  });
+}
