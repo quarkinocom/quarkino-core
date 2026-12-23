@@ -60,6 +60,16 @@ describe("a credential in a URL (M81 T81.5)", () => {
     expect(redactUrl("/health")).toBe("/health");
   });
 
+  it("censors a one-use document token in the query (#158)", () => {
+    // A case document is opened by `GET /admin/cases/{id}/documents/{docId}?token=`:
+    // the token is the credential, and the request logger writes every URL.
+    expect(redactUrl("/admin/cases/c1/documents/d1?token=SECRET")).toBe(
+      "/admin/cases/c1/documents/d1?token=[redacted]",
+    );
+    expect(redactUrl("/x?page=2&token=SECRET&sort=a")).toBe("/x?page=2&token=[redacted]&sort=a");
+    expect(redactUrl("/x?mytoken=open")).toBe("/x?mytoken=open");
+  });
+
   it("is what the request logger writes: Fastify's fields, with the URL censored", () => {
     let output = "";
     const logger = pino(
