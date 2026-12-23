@@ -55,6 +55,10 @@ one that stays open, so every case listens on a port and reads with `fetch`
 | S17 | seventeen topics; no `topics`; a cursor nobody issued                                | 400 `realtime.too_many_topics`; 400; 400 `realtime.invalid_cursor`. Sixteen are served                    | validation   |
 | S18 | one client, then five hundred                                                        | the hub holds two Redis connections both times, and one publish reaches all                               | contract     |
 
+**A principal's ticket** over the event stream (#181 B3) is P9 of
+`test/integration/realtime-principal.test.ts`: admitted from the page it was issued to, with CORS
+for exactly that page and no credentials; 403 `auth.origin_not_allowed` from another.
+
 **A live kind (#181 B4).** A topic of a kind declared `delivery: "live"` is served on an event stream as any
 other, with three differences proven in `test/endpoint/realtime/live.test.ts`: its events carry
 offset 0 and leave the connection's cursor where it was (L1, L2: `rt.subscribed` lists it as `:0`

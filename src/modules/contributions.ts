@@ -27,6 +27,7 @@ import type {
 import type { RecipeSchemaDef, RecordSpec, StepKind } from "../recipes/define.js";
 import type { DomainEvent, EventHandler } from "../services/events/define.js";
 import type { AnyStreamKind } from "../services/realtime/define.js";
+import type { RealtimePrincipalType } from "../services/realtime/principals.js";
 import type { ClientScope } from "../services/clients/define.js";
 import type { DeclaredBroadcastAudience } from "../services/notifications/broadcasts/define.js";
 import type { IdentityProvider } from "../services/identity/define.js";
@@ -240,6 +241,13 @@ export interface KernelContributions {
    * on a topic whose kind no composed unit declares.
    */
   readonly streamKinds?: readonly AnyStreamKind[];
+  /**
+   * The kinds of somebody who connects and is not a user (`definePrincipalType`,
+   * D-011 K3), each keyed `<unit>.<subject>`: whether one still stands, and how
+   * many connections one holds. The unit mints their tickets from its own route
+   * (`issuePrincipalTicket`); the layer never reads its tables.
+   */
+  readonly realtimePrincipals?: readonly RealtimePrincipalType[];
   /**
    * The systems outside this one that this unit knows people through
    * (`defineIdentityProvider`, M81 T81.11): a messenger, a partner's sign-on.
@@ -603,6 +611,16 @@ export const SLOT_CATALOGUE: readonly SlotInfo[] = Object.freeze([
     status: "open",
     task: "M81 T81.2",
     contractTest: "test/contract/stream-kinds.test.ts",
+    fromOutside: FROM_OUTSIDE,
+  },
+  {
+    slot: "realtimePrincipals",
+    since: "1.0.0",
+    definedIn: "src/services/realtime/principals.ts",
+    entry: "RealtimePrincipalType",
+    status: "open",
+    task: "#181 B3",
+    contractTest: "test/integration/realtime-principal.test.ts",
     fromOutside: FROM_OUTSIDE,
   },
   {
