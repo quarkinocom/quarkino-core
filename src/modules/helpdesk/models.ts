@@ -121,7 +121,7 @@ export const HELPDESK_MODELS: readonly ModelDeclaration[] = Object.freeze([
       erase: "detach",
       // NOT NULL: blanked rather than nulled, and the panel says it was removed.
       replace: { subject: "" },
-      reason:
+      note:
         "the ticket aspect of a person's conversation: its subject is usually their own words, so " +
         "it is exported with the conversation and blanked on erasure, as their messages are. The " +
         "number, status, priority and times are the organisation's record of the case and survive; " +
