@@ -5,7 +5,8 @@ import {
 import { installMessageOverrides } from "../../i18n/message-catalog.js";
 import {
   instanceMessageOverrideFingerprint,
-  listInstanceMessageOverrides,
+  fingerprintOf,
+  snapshotInstanceMessageOverrides,
 } from "../../repositories/i18n/message-override.repository.js";
 import { overrideApplies, overrideState } from "./message-override-rules.js";
 
@@ -62,10 +63,9 @@ export function loadMessageOverrides(): Promise<Loaded> {
   inFlight ??= (async () => {
     const started = performance.now();
     const stamp = await readMessageOverrideStamp();
-    const [rows, fingerprint] = await Promise.all([
-      listInstanceMessageOverrides(),
-      instanceMessageOverrideFingerprint(),
-    ]);
+    const rows = await snapshotInstanceMessageOverrides();
+    // Taken from the rows loaded, so it describes exactly this snapshot.
+    const fingerprint = fingerprintOf(rows);
     const snapshot = new Map<string, Map<string, string>>();
     let applied = 0;
     for (const row of rows) {

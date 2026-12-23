@@ -44,6 +44,34 @@ export function listInstanceMessageOverrides(): Promise<MessageOverrideRow[]> {
   });
 }
 
+/** What a process's snapshot is built from: the five columns it reads. */
+export interface MessageOverrideSnapshotRow {
+  locale: string;
+  key: string;
+  message: string;
+  baseDigest: string;
+  updatedAt: Date;
+}
+
+/**
+ * Every instance override, as a reload reads it (D-012 E: 5,000 rows under
+ * 50 ms). Raw and narrow on purpose: decoding the full rows through the client
+ * took most of a reload's time, measured (#20 D14).
+ */
+export function snapshotInstanceMessageOverrides(): Promise<MessageOverrideSnapshotRow[]> {
+  return prisma.$queryRaw<MessageOverrideSnapshotRow[]>`
+    SELECT "locale", "key", "message", "base_digest" AS "baseDigest", "updated_at" AS "updatedAt"
+    FROM "message_overrides"
+    WHERE "organization_id" IS NULL`;
+}
+
+/** The fingerprint of a set of rows, as `instanceMessageOverrideFingerprint` answers it. */
+export function fingerprintOf(rows: readonly { updatedAt: Date }[]): string {
+  let latest: Date | null = null;
+  for (const row of rows) if (!latest || row.updatedAt > latest) latest = row.updatedAt;
+  return `${rows.length}:${latest?.toISOString() ?? "-"}`;
+}
+
 /** One instance override, or null. */
 export function findInstanceMessageOverride(
   locale: string,

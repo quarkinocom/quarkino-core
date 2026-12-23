@@ -100,12 +100,35 @@ function chain(
 ): string | undefined {
   const own = find(locale, key);
   if (own !== undefined) return own;
-  // Only on a miss: the common path never computes a parent.
-  for (let parent = parentLocale(locale); parent; parent = parentLocale(parent)) {
+  // Only on a miss: the common path never reads a parent.
+  for (const parent of parentsOf(locale)) {
     const found = find(parent, key);
     if (found !== undefined) return found;
   }
   return locale === FALLBACK_LOCALE ? undefined : find(FALLBACK_LOCALE, key);
+}
+
+const NO_PARENTS: readonly string[] = Object.freeze([]);
+const parentLists = new Map<string, readonly string[]>();
+/** Bounds the memo: a locale tag is negotiated, but a test may pass any string. */
+const PARENT_LISTS_HELD = 512;
+
+/**
+ * Every parent of `locale`, nearest first, remembered: on a miss this is one
+ * map read rather than slicing the tag on every lookup (#20 D14, measured).
+ */
+function parentsOf(locale: string): readonly string[] {
+  let parents = parentLists.get(locale);
+  if (parents === undefined) {
+    const found: string[] = [];
+    for (let parent = parentLocale(locale); parent; parent = parentLocale(parent)) {
+      found.push(parent);
+    }
+    parents = found.length === 0 ? NO_PARENTS : Object.freeze(found);
+    if (parentLists.size >= PARENT_LISTS_HELD) parentLists.clear();
+    parentLists.set(locale, parents);
+  }
+  return parents;
 }
 
 /**
