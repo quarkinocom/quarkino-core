@@ -5,7 +5,9 @@ import {
   RecipeFailedError,
   removeRecipe,
 } from "../../src/recipes/engine.js";
+import { resolutionProblems } from "../../src/recipes/draft.js";
 import { loadFirstPartyRecipe } from "../../src/recipes/first-party.js";
+import { recipeVocabulary } from "../../src/recipes/vocabulary.js";
 import type { Recipe } from "../../src/recipes/types.js";
 import { installDivisionPackNow } from "../../src/services/geo/packs/division-pack.service.js";
 import { findDivisionPack } from "../../src/services/geo/packs/registry.js";
@@ -223,5 +225,23 @@ describe("a divisionPack step's refusals", () => {
     const report = await applyRecipe(recipe("divisions-ir"), OPTIONS);
     expect(report.steps).toEqual([{ key: "ir", outcome: "created" }]);
     expect(await installOf("ir")).toMatchObject({ status: "INSTALLED", error: null });
+  });
+
+  it("holds a drafted recipe to its requires before any plan: an earlier step, or a pack installed", async () => {
+    const vocabulary = recipeVocabulary();
+    const kind = vocabulary.kinds.get("divisionPack")!.entry;
+    const problems = async (keys: string[]) =>
+      resolutionProblems(
+        packsRecipe("packs-drafted", keys),
+        vocabulary,
+        new Set(["kernel"]),
+        await kind.names!.existing(),
+      );
+    expect(await problems(["ir-tehran-neighbourhoods"])).toEqual([
+      '#ir-tehran-neighbourhoods: "ir" (divisionPack) does not exist here, and no earlier step makes it',
+    ]);
+    expect(await problems(["ir", "ir-tehran-neighbourhoods"])).toEqual([]);
+    await installDivisionPackNow("ir", null);
+    expect(await problems(["ir-tehran-neighbourhoods"])).toEqual([]);
   });
 });
