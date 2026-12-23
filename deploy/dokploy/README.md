@@ -8,8 +8,9 @@ Use it for a stage box. For an instance that holds real data, read "Before real 
 
 ## The first deploy
 
-1. **Let Dokploy pull the image.** Releases are public on `ghcr.io/quarkinocom/quarkino-core` (and
-   mirrored on Docker Hub), so no credential is needed. An image in a private registry (a project's
+1. **Let Dokploy pull the image.** Releases are public on Docker Hub
+   (`docker.io/quarkino/quarkino-core`) and on GHCR (`ghcr.io/quarkinocom/quarkino-core`), the same
+   digest on both, so no credential is needed. Use whichever registry the server reaches. An image in a private registry (a project's
    own build) needs a registry credential in Dokploy, so the Swarm node can pull.
 2. **Create a Stack** and paste `stack.yml` as its compose file.
 3. **Fill in the Environment tab** from `.env.example`. Set the image, the five secrets (each its
