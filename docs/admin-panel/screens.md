@@ -190,6 +190,11 @@ job then settles. Show "removing" until `sourceDeletedAt` is set, with `sourceOb
 - **Address depth**: show the `address_division_depth` setting (Settings, General: Province, City or
   Neighbourhood) at the top of the tree, with a link to change it. It decides how far down the
   address form and the address check ask; a place with nothing active below it always passes.
+- **Place required**: beside it, the `address_division_required` setting (Settings, General, a
+  switch, off by default). Off: an address may name its place, and one with only text is saved. On:
+  an address must name a place down to that depth, wherever its country's tree reaches it (else 422
+  `geo.division_required` on `divisionId`); a country whose tree stops above the depth is never
+  asked. Say so beside the switch, and warn that clients sending only text are refused once it is on.
 
 ### `payment-methods`
 

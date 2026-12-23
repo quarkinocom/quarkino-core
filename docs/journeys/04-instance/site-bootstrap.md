@@ -136,7 +136,9 @@ knows at once [src/services/clients/client-versions.ts].
 
 **Where they are.** Checkout (12-buying) or the address book (02-people), on the country field. The
 site has read `address_division_depth` from `GET /settings/` (J3): `PROVINCE`, `CITY` (the default) or
-`NEIGHBOURHOOD`, how far down the form asks.
+`NEIGHBOURHOOD`, how far down the form asks. It has read `address_division_required` too (false by
+default): when true, the lists are required and the form cannot be sent without a place, wherever the
+country's tree goes that deep.
 
 1. → `GET /reference/countries` → every country by name: code, name, region, whether it is in the
    EU. A day of cache.
@@ -167,6 +169,7 @@ shop asks for.
 | A province with no cities (`hasChildren` false) | —                                                                          | No city select                      | The province is precise enough: the save accepts it, with `city` typed |
 | A place was retired                             | Left out of every list; its children too                                   | It is not offered                   | An address that already names it keeps it                              |
 | They saved a place not deep enough              | 422 `geo.too_shallow` on `divisionId`                                      | "Choose a more precise place"       | Show the next list                                                     |
+| No place, when the shop requires one            | 422 `geo.division_required` on `divisionId`                                | "Choose the place from the list"    | Only where the country's tree reaches the depth; elsewhere it passes   |
 | They change the country after choosing          | 422 `geo.outside_country` on save                                          | The old place would remain          | Clear the selects when the country changes                             |
 | Persian page                                    | 200, names in the Persian translation where one exists, else the base name | A Persian name                      | Fixed (F-227); ancestors too                                           |
 | A place was retired an hour ago                 | Still listed for up to an hour (cache)                                     | A place that is no longer offered   | The save answers `geo.retired`; re-read the list                       |
