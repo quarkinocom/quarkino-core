@@ -75,7 +75,9 @@ export default function realtimeRoutes(fastify: FastifyInstance) {
           "browser resumes by itself (`Last-Event-ID`); another client sends `cursor`. The " +
           "connection ends when the session's access token does, and after " +
           "`realtime_max_connection_minutes` at the latest (`rt.reauth` both times). A client " +
-          "that can set no header presents a `ticket` in place of the session. A person holds " +
+          "that can set no header presents a `ticket` in place of the session. A ticket a module " +
+          "issued for somebody without an account (a principal) reads only its own topics, from " +
+          "the page it was issued to; the stream then answers CORS for that page. A person holds " +
           "at most `realtime_max_connections_per_user` connections at once, over both " +
           "transports and every API process: one more is 429 `realtime.too_many_connections`. " +
           "A process that is full answers 503. Both carry `Retry-After`. Opening is limited to " +
@@ -145,7 +147,9 @@ export default function realtimeRoutes(fastify: FastifyInstance) {
         "The same topics, authorisation and cursor as the event stream, with subscriptions that " +
         "change during the connection. Signed in by the session cookie, by `Authorization`, or by " +
         "a `ticket` (the only credential read from the query: a browser's `WebSocket` can set no " +
-        "header). A browser's `Origin` must be an allowed one. The connection opens with no topic; " +
+        "header). A browser's `Origin` must be an allowed one; a principal's ticket, which a module " +
+        "issued for somebody without an account, is accepted from the page it was issued to and " +
+        "from no other. The connection opens with no topic; " +
         "a ping is sent every 25 seconds and a peer that misses two is closed. The limits of the " +
         "event stream hold here: 429 `realtime.too_many_connections` for a person's connection " +
         "past `realtime_max_connections_per_user`, 503 from a process that is full, each with " +

@@ -285,9 +285,10 @@ describe("an instance that ran payments as a part of commerce (AC2, AC6)", () =>
     expect(first.failed).toEqual([]);
 
     // The previous release recorded the default provider under commerce's
-    // definition. Put the ledger back the way that release left it.
+    // definition. Put the ledger back the way that release left it. (The
+    // re-check's window, #174, is a setting that release did not have.)
     const moved = await prisma.referenceDataLedger.updateMany({
-      where: { definition: "payments.settings" },
+      where: { definition: "payments.settings", rowKey: "payments_default_provider" },
       data: { definition: "commerce.settings", owner: "commerce" },
     });
     expect(moved.count).toBe(1);

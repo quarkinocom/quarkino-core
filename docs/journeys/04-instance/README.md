@@ -29,7 +29,7 @@ flowchart TD
   P["Probes and metrics"] --> RUN["Running the instance: build, queues"]
   SITE["Site bootstrap: config, settings, countries"]
   SET["Settings"] -->|"public keys"| SITE
-  SET -->|"group locales"| LANG["Enabled languages"]
+  SET -->|"group locales"| LANG["Languages: enabled, default"]
   FEAT["Feature switches"] -->|"404 feature.not_found on gated routes"| ALL["Every other folder"]
   FEAT --> SITE
   FEAT --> SHELL["Panel shell: menu, search"]
@@ -71,21 +71,22 @@ the shipped default; a **ticket** for a live connection is unused, spent or laps
 
 ## Files
 
-| File                                               | What it tells                                                          |
-| -------------------------------------------------- | ---------------------------------------------------------------------- |
-| [probes-and-metrics.md](probes-and-metrics.md)     | Is it up, is it ready, what is it doing: the platform's four addresses |
-| [site-bootstrap.md](site-bootstrap.md)             | What a site or app reads before its first screen, and the address form |
-| [panel-shell.md](panel-shell.md)                   | The menu, its badges, arranging it, and one search over everything     |
-| [dashboard.md](dashboard.md)                       | The operator's home page: reading it, adding and moving tiles          |
-| [settings.md](settings.md)                         | Finding, changing, overriding, defining and deleting a setting         |
-| [features.md](features.md)                         | Switching parts of the product on and off                              |
-| [places.md](places.md)                             | Countries, provinces, cities: building, moving, deleting, naming       |
-| [translating-records.md](translating-records.md)   | Copy in a second language, coverage, and translating fifty entries     |
-| [glossary-and-memory.md](glossary-and-memory.md)   | Words that must not be translated, and translations already paid for   |
-| [translation-review.md](translation-review.md)     | A person between the machine's text and the public                     |
-| [assist.md](assist.md)                             | Asking for a draft, a summary, alt text, search strings, terms         |
-| [realtime.md](realtime.md)                         | Holding a live connection, losing it, and resuming; watching them      |
-| [running-the-instance.md](running-the-instance.md) | What build is this, what is stuck on the queues, what plugs in where   |
+| File                                               | What it tells                                                           |
+| -------------------------------------------------- | ----------------------------------------------------------------------- |
+| [probes-and-metrics.md](probes-and-metrics.md)     | Is it up, is it ready, what is it doing: the platform's four addresses  |
+| [site-bootstrap.md](site-bootstrap.md)             | What a site or app reads before its first screen, and the address form  |
+| [panel-shell.md](panel-shell.md)                   | The menu, its badges, arranging it, and one search over everything      |
+| [dashboard.md](dashboard.md)                       | The operator's home page: reading it, adding and moving tiles           |
+| [settings.md](settings.md)                         | Finding, changing, overriding, defining and deleting a setting          |
+| [features.md](features.md)                         | Switching parts of the product on and off                               |
+| [languages.md](languages.md)                       | Which languages are offered, the default, and what a new default leaves |
+| [places.md](places.md)                             | Countries, provinces, cities: building, moving, deleting, naming        |
+| [translating-records.md](translating-records.md)   | Copy in a second language, coverage, and translating fifty entries      |
+| [glossary-and-memory.md](glossary-and-memory.md)   | Words that must not be translated, and translations already paid for    |
+| [translation-review.md](translation-review.md)     | A person between the machine's text and the public                      |
+| [assist.md](assist.md)                             | Asking for a draft, a summary, alt text, search strings, terms          |
+| [realtime.md](realtime.md)                         | Holding a live connection, losing it, and resuming; watching them       |
+| [running-the-instance.md](running-the-instance.md) | What build is this, what is stuck on the queues, what plugs in where    |
 
 ## Neighbouring folders
 

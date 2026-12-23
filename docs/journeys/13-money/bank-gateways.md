@@ -37,6 +37,8 @@ stateDiagram-v2
   Verify --> FAILED: "declined, or another amount (reversed where it can be)"
   Verify --> CANCELLED: "the payer left the bank's page"
   Verify --> PENDING: "no answer in 10 s, 502, nothing written"
+  PENDING --> CONFIRMED: "the re-check: the bank says paid, our amount"
+  PENDING --> FAILED: "the re-check: its window ended, or another amount"
   FAILED --> CONFIRMED: "a later return the gateway confirms"
   CANCELLED --> CONFIRMED: "a later return the gateway confirms"
   CONFIRMED --> [*]
@@ -151,24 +153,42 @@ a refund is refused with `payment_gateway.refund_not_supported`, and money goes 
 
 **Where they are.** The payer paid and closed the tab, lost the network, or met the 502 of J2.
 
-1. The attempt stays `PENDING`. A re-check of pending gateway payments is **not built yet**: nothing in
-   the worker asks the gateway about an old attempt, and nothing expires one.
-2. The payer may come back to the record and withdraw (`POST /me/payments/{id}/cancel`,
-   [paying for a record](paying-for-a-record.md) J4) or pay again.
-3. If the bank verified nothing in its window, it gives the money back by its own rules. If a later
-   return does arrive and the gateway confirms, the withdrawn attempt is reopened to `CONFIRMED`.
+1. The attempt stays `PENDING` while the payer may still come back. From 2 minutes after the start, the
+   worker's re-check (#174) asks the attempt's own gateway about it every 3 minutes, at most 200
+   attempts a run, oldest first [src/services/payments/payment-recheck.service.ts].
+2. It asks as a return would: with what the payer's return carried, or by our reference where the
+   gateway can find a payment by it. Mellat, Saman, BitPay, PayPing and Iran Kish can only be asked
+   with what the return carried, so for a payer who never came back they are not asked at all.
+3. If the bank says paid, in our amount, the attempt is settled exactly as a return settles it:
+   compared, written once, the payer told. Another amount fails it, and the kit gives the money back
+   where the gateway can.
+4. Any other answer inside the window (not paid yet, cancelled, unknown, the bank unreachable) changes
+   nothing. The window is `payments_recheck_window_minutes` (30) from the start; Asan Pardakht, which
+   settles a payment by itself after 12 hours, is asked for 24 hours, hourly after the first 30 minutes.
+5. When the window ends without a payment, the attempt is `FAILED`, and `GET /me/payments/{id}` shows
+   `rejectionReason` in the payer's language ("the bank did not confirm this payment in time…"). Where
+   the bank never answered at all, it is flagged `payments.recheck_unresolved` and an operator is told.
+6. The payer may withdraw before that (`POST /me/payments/{id}/cancel`,
+   [paying for a record](paying-for-a-record.md) J4) or pay again. A later return the gateway confirms
+   still reopens a withdrawn or failed attempt to `CONFIRMED`.
 
-**Result.** An attempt that may be paid at the bank and shows "waiting" here, with no flag.
+**Result.** Within the window (24 hours for Asan Pardakht) the attempt is `CONFIRMED` or `FAILED`; it no
+longer waits for ever.
 
 **If, and else.**
 
-| What is different                               | The answer     | What the person sees           | What they can do                              |
-| ----------------------------------------------- | -------------- | ------------------------------ | --------------------------------------------- |
-| Paid, the bank later gave the money back        | Nothing here   | "Waiting", until they withdraw | Pay again                                     |
-| Paid, the bank kept the money (it was verified) | `PENDING` here | "Waiting"                      | Support compares the bank's statement by hand |
+| What is different                                       | The answer                              | What the person sees               | What they can do                              |
+| ------------------------------------------------------- | --------------------------------------- | ---------------------------------- | --------------------------------------------- |
+| Paid, the bank confirms it to the re-check              | `CONFIRMED`, as a return confirms it    | Paid; told by `payments.confirmed` | Nothing                                       |
+| Paid, the bank gave the money back (never verified)     | `FAILED` at the window's end            | The reason: not confirmed in time  | Pay again                                     |
+| The bank never answered within the window               | `FAILED`, flagged; an operator told     | The same reason                    | Support compares the bank's statement by hand |
+| A gateway that can only be asked with the return's data | Not asked; `FAILED` at the window's end | The same reason                    | Pay again; a later return still confirms      |
 
-**What else changes.** Nothing. **Order and time.** No expiry. **Can it be taken back.** Withdraw (J4
-of [paying for a record](paying-for-a-record.md)).
+**What else changes.** The payer is told of a confirmation as on a return; an operator is told of an
+attempt the bank never answered for. **Order and time.** Asked every 3 minutes from minute 2 to the
+window's end (30 minutes, or 24 hours for Asan Pardakht, hourly past 30 minutes); a return arriving at the
+same moment settles nothing twice. **Can it be taken back.** Withdraw (J4 of
+[paying for a record](paying-for-a-record.md)); a failed attempt is reopened by a later confirmation.
 
 ## Seen as a product
 
@@ -190,10 +210,10 @@ of [paying for a record](paying-for-a-record.md)).
 3. **Found:** the 502 of a timed-out verification reaches a person as JSON on the API's address, and the
    route declares only 303, 400 and 404 [src/routes/payments/payments.routes.ts:114-119]. A 303 to the
    result page with `status=pending` would leave nobody stranded.
-4. **Found:** the code promises a reconciliation that does not exist. "The next return, or a
-   reconciliation, asks again" [src/services/payments/providers/iran/transport.ts:16-18], and a row of
-   [the API changes](../../api-versioning.md) ("left pending for reconciliation") for one gateway. A bank
-   sends one return; nothing else asks (J3).
+4. **Fixed (#174):** the reconciliation the code promised now exists: the re-check of J3 asks the gateway
+   again [src/services/payments/payment-recheck.service.ts]. It asks only with what the return carried
+   for Mellat, Saman, BitPay, PayPing and Iran Kish, so a payer who never came back is failed at the
+   window's end without the bank being asked.
 5. **Found:** a method disabled while the payer is at the bank: the return verifies with the first other
    enabled method of the same provider [src/services/payments/providers/iran/config.ts:67], whose
    terminal may not know the payment, or answers 400 `payment_gateway.not_configured` as JSON.

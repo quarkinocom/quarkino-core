@@ -177,3 +177,26 @@ model StorageMigrationItem {
   @@index([migrationId, status])
   @@map("storage_migration_items")
 }
+
+// An object about to be written at a location (#178): the write journal.
+//
+// A writer records the location and the key BEFORE it writes the bytes, under
+// an advisory lock on the pair, and the row that will name the object comes
+// later. Everything that deletes an object no row names (the source clearing
+// of a migration, the hourly reconciliation) takes the same lock and reads
+// this table first, so it never deletes what a writer is about to name, and
+// what a race left behind (a writer's first copies at a location its row has
+// left, an object whose row was never written) is found here rather than lost.
+model StorageWrite {
+  id         String   @id @default(cuid())
+  location   String
+  key        String
+  /// When the write began, renewed by a later write of the same key there.
+  createdAt  DateTime @default(now()) @map("created_at")
+  /// Settled by the reconciliation as a copy left at a location its row has left; the source clearing takes it.
+  leftBehind Boolean  @default(false) @map("left_behind")
+
+  @@unique([location, key])
+  @@index([leftBehind, createdAt])
+  @@map("storage_writes")
+}

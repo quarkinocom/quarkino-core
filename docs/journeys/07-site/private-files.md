@@ -4,8 +4,9 @@ Some files are not for visitors: a claim's photograph, a comment's attachment he
 file under an operator's own private rule. Their public address answers 404, and an operator who must
 look at one, or hand it to a colleague for a few minutes, asks for a signed link that opens that one
 file. The link is the whole credential: whoever holds it may open the file until it expires (ADR
-[D-010](../../decisions/D-010-storage-locations.md), part E). Customers' own links are not offered yet:
-the only way to mint one today is the operator's route below.
+[D-010](../../decisions/D-010-storage-locations.md), part E). This file tells the operator's
+route; a person opens a private file they sent themselves through their own route, told in
+[my private files](my-private-files.md).
 
 ## Who, and what must be true first
 
@@ -161,10 +162,11 @@ link minted before it. Every failure is the same 404, so the route cannot be ask
    scenario document's table [docs/endpoints/scenarios/admin-media/POST_admin_media_id_private_link.md]
    leaves out that a form file and a receipt map to `submissions.view` and `payments.list` before they
    are refused with 409: a reader without those meets 404, not 409. Checked in the code.
-7. Customers have no link to their own private files yet (a claim photograph they sent, for example).
-8. The library's answer for a file carries a `url` built for every asset, private or not, and no word
-   that it is private [src/models/media/media-view.ts:92-106, 122-137]; a screen cannot tell which files
-   need a link without trying. Checked in the code.
+7. A person's own link to a private file they sent (a claim photograph, for example) is told in
+   [my private files](my-private-files.md): `POST /me/media/{id}/private-link`.
+8. **Fixed (#178):** the library's answer for a file carries `isPrivate`, and a private file's `url`
+   is null, with every size's and the cover's [src/models/media/media-view.ts]: a screen knows which
+   files need a link without trying.
 
 ## Operations told here
 

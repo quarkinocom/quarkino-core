@@ -13,7 +13,7 @@ import { REALTIME_FEATURE } from "./api.js";
 import { authoriseTopics, subjectStillStands } from "./authorize.js";
 import { decodeConnectionCursor } from "./cursor.js";
 import { START, type Cursor } from "./keys.js";
-import { admitConnection } from "./limits.js";
+import { admitConnection, holderOf } from "./limits.js";
 import { connectionEndsAt, getRealtimeSettings, TOPICS_CEILING } from "./settings.js";
 import { createSseTransport, DEFAULT_RETRY_MS } from "./sse.js";
 import { admissionOf, withinTicket } from "./tickets.js";
@@ -72,6 +72,11 @@ export async function serveSse(
   }
   const admission = await admissionOf(request, options.ticket);
   const { subject } = admission;
+  // 🔒 A principal's ticket is good on the page it was issued to, and no other.
+  const requestOrigin = request.headers.origin ?? null;
+  if (admission.origin !== undefined && requestOrigin !== admission.origin) {
+    throw new ForbiddenError({ messageKey: "auth.origin_not_allowed" });
+  }
   // A ticket issued for a list of topics reads no other: the same answer as a
   // topic that is refused.
   const { asked, outside } = withinTicket(admission, topics);
@@ -81,7 +86,7 @@ export async function serveSse(
   // the topic needs a person, is refused or does not exist: one answer. A topic
   // that needs a person is only one of the refused where others are served (F-327):
   // the stream starts for the ones allowed and the others are told denied.
-  if (verdicts.allowed.length === 0 && subject.userId === null)
+  if (verdicts.allowed.length === 0 && subject.userId === null && subject.principal === null)
     throw new UnauthorizedError({ messageKey: "auth.missing_or_invalid_access_token" });
   if (verdicts.allowed.length === 0) {
     throw new ForbiddenError({ messageKey: "realtime.no_topic_allowed" });
@@ -95,7 +100,14 @@ export async function serveSse(
   }
   // The last thing that can refuse, and the first that holds something: a
   // place is taken only for a connection that will be opened (T81.4).
-  const seat = await admitConnection(request, reply, hub, subject.userId, settings);
+  const seat = await admitConnection(request, reply, hub, holderOf(subject), settings);
+  if (admission.origin !== undefined && admission.origin !== null) {
+    // The page a principal's ticket was issued to may read the stream, though
+    // it is not on the instance's list: exactly that origin, and no cookie.
+    reply.header("access-control-allow-origin", admission.origin);
+    reply.removeHeader("access-control-allow-credentials");
+    appendVary(reply, "Origin");
+  }
 
   try {
     reply.header("content-language", await resolveRequestLocale(request));

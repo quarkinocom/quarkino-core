@@ -550,6 +550,11 @@ export const KERNEL_RETENTION_POLICY: Readonly<Record<string, RetentionEntry>> =
     "the manifest of one migration: the keys each row had at the source, which nothing else " +
       "remembers once the row has moved; removed with its migration",
   ),
+  StorageWrite: retained(
+    "the write journal (#178): an entry lives until the hourly reconciliation settles it, an " +
+      "hour after its write, or the source clearing takes its copy; a clock that deleted one " +
+      "earlier would let a deleter take an object a writer is about to name",
+  ),
   StorageLocation: retained(
     "a configured storage location: rows of stored objects name it, and deleting it would " +
       "strand every object that lives there; removal is an operator's, refused while it holds any",

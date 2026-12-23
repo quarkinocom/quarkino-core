@@ -260,6 +260,9 @@ appears on a migration that ended (`COMPLETED`, `FAILED` or `CANCELLED`), was no
 `…source_deletion_requested` (and `…migration_unrecorded` while rows name no location). It removes only what this migration moved and the target still holds.
 Confirm it by typing the source's name. A 409 `storage.source_in_use` names what still points at the
 source (the active, private, fallback or mirror location, or an upload rule).
+The removal may finish later than the 202 (#178): it first moves the rows written to the source
+after the migration's last pass, and keeps any file written there in the last hour, which an hourly
+job then settles. Show "removing" until `sourceDeletedAt` is set, with `sourceObjectsDeleted` so far.
 
 ### `currencies`
 
@@ -376,6 +379,19 @@ the rows it deletes are not restored. Show the dry run first and confirm. It ans
 `model`, `windowDays`, `cutoff`, `deleted`) and `totalDeleted`; 409 `retention.purge_running` means a
 purge (this or the schedule's) is running and nothing was deleted.
 
+### `languages`
+
+**Nav** `system.languages`, developer tier (`locales:manage`); an operator acting inside an
+organisation is refused (`locale.instance_only`). One row per known language: its own name
+(`nativeName`), drawn right to left where `direction` is `rtl`, where it comes from (`source`), a
+switch for `enabled`, a mark for `default`, and `catalogueCoverage` as a share with its units. Save
+sends both at once, `PUT /admin/i18n/locales` `{enabled, default}`, and redraws from the answer.
+Before a new default is saved, call `GET /admin/i18n/locales/impact?default=xx` and show
+`withoutLocale` of each type ("312 of 480 entries have no Persian version") in the confirmation; it
+does not refuse. Say on the screen that switching a language off deletes nothing, and that `fallback`
+(`en`) answers every missing message whatever is enabled. Journey:
+[languages](../journeys/04-instance/languages.md).
+
 ## Phase 5: Content modelling
 
 ### `content-types`
@@ -473,7 +489,9 @@ not enabled (422 `locale.not_enabled`), scheduling a published entry (409
 poster, usages (show them before a delete), orphans. Build the picker as a component: many screens use
 it. Alt text, title and caption (a map per locale) and the folder are edited with `PATCH /admin/media/{id}`;
 the library is searched with `q`, `folder`, `unfiled` and `mimeFamily`, and `GET /admin/media/folders`
-feeds a folder picker. Experimental. A private file has no public address: to open one, `POST /admin/media/{id}/private-link`
+feeds a folder picker. Experimental. Every asset carries `isPrivate`; a private one answers `url` null,
+and so do each size and the video's cover (#178). Branch on `isPrivate`, never build an `<img>` from a
+private asset, and draw an icon by kind in the library and the picker. A private file has no public address: to open one, `POST /admin/media/{id}/private-link`
 (`private_links.create`, from the capability `media:private_link`, plus the permission of the file's
 content), with an optional `variant` (`original` by default, or one of the file's renditions), answers
 201 `{ url, expiresAt, expiresInSeconds, variant }`, good for a few minutes (the setting
@@ -502,9 +520,9 @@ a run over the hour's allowance is 422 `automation.run_exceeds_hourly_limit` (`d
 `details.remaining`), and with automation off a start is 400 `automation.disabled`. In the review queue,
 send the draft's `version` with an approval (409 `common.changed_since_read` when it was rewritten) and
 offer a `reason` with a rejection (shown as `rejectionReason`). A glossary target's language must be
-enabled (422 `glossary.target_locale_not_enabled`). Languages are
-the settings `i18n_active_locales` and `i18n_default_locale`. Gap D14: the system's own messages cannot
-be reworded in the panel.
+enabled (422 `glossary.target_locale_not_enabled`). Which languages exist is the [`languages`](#languages)
+screen. Gap D14: the system's own messages cannot be reworded in the panel yet (D-012 C, a later
+change).
 
 ## Phase 8: Commerce
 
@@ -558,6 +576,7 @@ The list filters by `orderId` (one order's payments, for the order page) and `re
 (one payable's). Confirming an outgoing attempt is 409 `payment.outgoing_not_confirmable`. A rejection's
 reason is in `reason`; `bankRef` is what the payer gave. Every read of a receipt is audited (`payment_receipt.opened`). An attempt a reused
 gateway receipt tried to confirm carries `opsFlag: "payments.charge_reused"`: show `opsFlag` for review.
+A row's `reason` is shown as `GET /admin/payments/transactions` gives it: an operator's own words, or, for a gateway attempt the scheduled re-check closed (#174), a sentence already in the operator's language. A filter on `opsFlag=payments.recheck_unresolved` is the list to work: attempts the bank never answered for, to look up in the gateway's panel and confirm here or return there.
 
 ### `reservations`
 

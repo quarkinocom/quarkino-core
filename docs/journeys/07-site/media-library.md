@@ -41,21 +41,22 @@ flowchart TD
    the enabled languages), `folder` or `unfiled=true`, `mimeFamily`, dates; newest first, or by name or
    size; 20 a page, at most 100.
 2. The folders at the side → `GET /admin/media/folders` → name and count.
-3. Open → `GET /admin/media/{id}` → address, sizes, dimensions, texts, folder, focus, poster.
+3. Open → `GET /admin/media/{id}` → address, sizes, dimensions, texts, folder, focus, poster, and
+   `isPrivate`.
 
-**Result.** The file, with an address that can be shown.
+**Result.** The file, with an address that can be shown; a private file has none (`url` null).
 
 **If, and else.**
 
-| What is different                  | The answer                     | What the person sees                                   | What they can do                                                   |
-| ---------------------------------- | ------------------------------ | ------------------------------------------------------ | ------------------------------------------------------------------ |
-| Empty library                      | 200, empty                     | "Drop a file here"                                     | Upload                                                             |
-| Folder and unfiled together        | 400 `media.folder_and_unfiled` | The screen offers one of the two                       |                                                                    |
-| Another organisation's id, or none | 404 `media.asset_not_found`    | The same for both                                      |                                                                    |
-| Being scanned, infected, or failed | 200                            | A broken picture: the state is **not in the answer**   | Nothing on screen explains it: **dead end**                        |
-| A private file                     | 200                            | Its public address answers 404                         | Draw an icon by kind; open it by a [signed link](private-files.md) |
-| The same picture twice             | 200                            | One row: identical bytes under one policy are one file |                                                                    |
-| Folder names `Team` and `team`     | 200                            | Two folders                                            | J2 one by one                                                      |
+| What is different                  | The answer                                                                      | What the person sees                                   | What they can do                                                                                   |
+| ---------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| Empty library                      | 200, empty                                                                      | "Drop a file here"                                     | Upload                                                                                             |
+| Folder and unfiled together        | 400 `media.folder_and_unfiled`                                                  | The screen offers one of the two                       |                                                                                                    |
+| Another organisation's id, or none | 404 `media.asset_not_found`                                                     | The same for both                                      |                                                                                                    |
+| Being scanned, infected, or failed | 200                                                                             | A broken picture: the state is **not in the answer**   | Nothing on screen explains it: **dead end**                                                        |
+| A private file                     | 200, `isPrivate: true`, `url` null, and every size's and the cover's too (#178) | No address to show                                     | Open it through a short-lived link, `POST /admin/media/{id}/private-link`, or draw an icon by kind |
+| The same picture twice             | 200                                                                             | One row: identical bytes under one policy are one file |                                                                                                    |
+| Folder names `Team` and `team`     | 200                                                                             | Two folders                                            | J2 one by one                                                                                      |
 
 **What else changes.** Nothing. **Order and time.** A fresh upload is first at once. **Can it be taken
 back.** Reading only.

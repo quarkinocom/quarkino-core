@@ -137,7 +137,9 @@ the server stays. **Order and time.** Above. **Can it be taken back.** Yes, the 
 
 ### J4. A developer adds a language to the instance
 
-**Where they are.** Group `locales`, seen only with `locales:manage`.
+**Where they are.** Group `locales`, seen only with `locales:manage`. The
+[languages screen](languages.md) writes both settings at once and is the way the panel does it; this
+journey is the same change one setting at a time.
 
 1. They check that the code is known to this build: English, Persian, those a module brings, and those
    in the folder of language files the deployment names. The boot log lists messages a language lacks.
@@ -150,16 +152,16 @@ the server stays. **Order and time.** Above. **Can it be taken back.** Yes, the 
 
 **If, and else.**
 
-| What is different                         | Answer                                           | What they see                                | What next                                       |
-| ----------------------------------------- | ------------------------------------------------ | -------------------------------------------- | ----------------------------------------------- |
-| `en,fa` instead of a JSON list            | 422 `settings.locales_not_a_list`                | Nothing saved                                | Write a JSON list (Fixed, F-332)                |
-| An empty list                             | 422 `settings.locales_empty`                     | Nothing saved                                | Keep one language                               |
-| A code this build does not know           | 422 `settings.locales_unknown`, naming the codes | Nothing saved                                | Add its files and restart first                 |
-| The list leaves out the default           | 422 `settings.locales_missing_default`           | Nothing saved                                | Change the default first                        |
-| The default set to a code not in the list | 200, the first of the list is used               | Another default than written                 | Read it back from the site's answers            |
-| A language is taken away                  | 200                                              | Its pages are no longer offered; rows remain | Put back, everything is there again             |
-| A person whose preferred language went    | —                                                | The default language                         | Their stored preference is ignored, not changed |
-| No right                                  | 404 on reading, 403 on writing                   | —                                            | —                                               |
+| What is different                      | Answer                                           | What they see                                | What next                                                             |
+| -------------------------------------- | ------------------------------------------------ | -------------------------------------------- | --------------------------------------------------------------------- |
+| `en,fa` instead of a JSON list         | 422 `settings.locales_not_a_list`                | Nothing saved                                | Write a JSON list (Fixed, F-332)                                      |
+| An empty list                          | 422 `settings.locales_empty`                     | Nothing saved                                | Keep one language                                                     |
+| A code this build does not know        | 422 `settings.locales_unknown`, naming the codes | Nothing saved                                | Add its files and restart first                                       |
+| The list leaves out the default        | 422 `settings.locales_missing_default`           | Nothing saved                                | Change the default first, or use the [languages screen](languages.md) |
+| A default that is not in the list      | 422 `locale.default_not_enabled`                 | "Activate it first"                          | Enable it first, or use the [languages screen](languages.md)          |
+| A language is taken away               | 200                                              | Its pages are no longer offered; rows remain | Put back, everything is there again                                   |
+| A person whose preferred language went | —                                                | The default language                         | Their stored preference is ignored, not changed                       |
+| No right                               | 404 on reading, 403 on writing                   | —                                            | —                                                                     |
 
 **What else changes.** The language cache (60 s, shared) is cleared. E-mails not yet sent are written
 in the language at the moment of sending. **Order and time.** Extend the list before the default.
@@ -244,11 +246,17 @@ back.** Setting and clearing undo each other; the previous override value is not
 
 ## Seen as a product
 
-1. **Fixed (F-330):** an edit does not move a setting to another group: a key the kernel declares answers 422 `settings.key_belongs_to_its_group` (`assertKeepsDeclaredGroup`), any other key 422 `settings.group_cannot_change`, both naming `group`; a restore may still put back the group a row held (`updateSettingForAdmin`, `src/services/settings/settings.service.ts`).
-2. **Fixed (F-044):** creating a setting is held to the group the key is declared in (422 `settings.key_belongs_to_its_group`), and the capability of that group is asked too (403) (`createSettingForAdmin` in `src/services/settings/settings.service.ts`), so `i18n_active_locales` cannot be created under `general`.
-3. **Fixed (F-331):** a new `type` or `config` sent without `value` is checked against the stored value (422 naming `value`), and a new type passes the allowed-types check creation makes (`updateSettingForAdmin`, `src/services/settings/settings.service.ts`). A secret's stored envelope is not checked.
-4. **Fixed (F-332):** `i18n_active_locales` is written only as a JSON list of known codes, at least one, that holds the default (`assertLocalesRule`, `src/services/settings/settings.service.ts`; keys `settings.locales_not_a_list`, `_empty`, `_unknown`, `_missing_default`). The reader still falls back to English alone for a value stored before (`src/services/i18n/locale-settings.ts`).
-5. **Fixed (F-598):** the scenario documents now tell the list of keys that may be public (#810) and the secret encrypted on the way in (`docs/endpoints/scenarios/admin-settings/PATCH_admin_settings_key.md`).
+1. **Fixed (F-330):** a key the kernel declares keeps the group it was declared in: `assertKeepsDeclaredGroup` in `src/services/settings/settings.service.ts` refuses a re-group of such a key on update, so moving `site_title` out of `general` is a 422.
+2. **Fixed (F-044):** creating a setting is held to the group the key is declared in, and the capability of that group is asked too (`createSettingForAdmin` in `src/services/settings/settings.service.ts`), so `i18n_active_locales` cannot be created under `general`.
+3. **Found:** changing `type` or `config` without `value` leaves the stored value unchecked, and the
+   write does not repeat the check of allowed types that creation makes
+   (`settings.service.ts:536-572` against `:342`).
+4. **Fixed (F-332):** `i18n_active_locales` is refused unless it is a non-empty JSON list of known
+   codes holding the default (`assertLocalesRule` in `src/services/settings/settings.service.ts`), and
+   since D-012 the default is refused unless it is enabled (`src/services/i18n/locale-rules.ts`).
+5. **Found:** the scenario documents of these addresses still say there is no list of keys that may
+   be public and that a secret can be wedged; both are fixed in the code
+   (`settings.service.ts:459` and `:416` against `docs/endpoints/scenarios/admin-settings/PATCH_admin_settings_key.md:25` and `:50`). Stale.
 6. **Fixed (F-045):** the `setting` translatable asks the group of each row (`allows: canAccessGroup(...)` in `src/services/i18n/kernel.translatables.ts`), so labels of gated groups are not read or written with `settings:manage` alone.
 7. A version travels with a save only if the panel sends it back (#95): without it two people editing one setting still lose one edit silently.
 8. No save of several at once. A screen of twelve fields is twelve calls, twelve audit rows, and may

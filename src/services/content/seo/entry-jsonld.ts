@@ -47,7 +47,7 @@ export interface EntryJsonLdContext {
     key: string;
     label: string;
     /** `images`: the value's own photographs (#1347), which its variants show. */
-    values: readonly { value: string; label: string; images?: readonly { url: string }[] }[];
+    values: readonly { value: string; label: string; images?: readonly { url: string | null }[] }[];
   }[];
 }
 
@@ -166,7 +166,10 @@ const productJsonLd: Builder = (ctx) => {
         "@type": "Product",
         name: [node.name, ...chosen.map((option) => option.value)].join(" · "),
         ...(variant.code ? { sku: variant.code } : {}),
-        ...(images.length > 0 ? { image: images.map((image) => image.url) } : {}),
+        // A private image has no address to publish (#178).
+        ...(images.some((image) => image.url !== null)
+          ? { image: images.flatMap((image) => (image.url === null ? [] : [image.url])) }
+          : {}),
         additionalProperty: chosen.map((option) => ({ "@type": "PropertyValue", ...option })),
         ...(variant.price
           ? {

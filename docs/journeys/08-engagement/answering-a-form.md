@@ -45,9 +45,9 @@ flowchart TD
 2. The client draws the questions, hides those whose `visibleWhen` is not met, and draws the trap
    where no person sees it.
 3. Choose the drawing → `POST /forms/{slug}/upload/{fieldKey}` (multipart, one file) →
-   `{assetId, kind, isPrivate}`, and `url` only for a public file. Under the seeded `form_file`
-   policy the file is private, so there is no `url`; it is tied to this form, this question and this
-   uploader.
+   `{assetId, kind, isPrivate, url}`. The file is private (the `form_file` rule) and tied to this form,
+   this question and this uploader, so `isPrivate` is true and `url` is null (#178): nobody opens it
+   from the form, an operator opens it from the submission.
 4. Send → `POST /forms/{slug}/submissions` with `{values: {name, email, message, drawing: assetId}}` →
    201 `{id, message}`.
 5. Mails leave: the lead to the form's people and, only when the sender is signed in with a verified

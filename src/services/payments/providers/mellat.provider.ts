@@ -4,6 +4,7 @@ import { credential, type GatewayMethod } from "./iran/config.js";
 import {
   defineIranGateway,
   gatewayRefused,
+  pickReturnFields,
   queryValue,
   type VerifyAnswer,
 } from "./iran/gateway.js";
@@ -109,6 +110,11 @@ export const mellatPaymentProvider = defineIranGateway({
     const refId = queryValue(query, "RefId", "refId", "RefID");
     return orderId && refId ? `${orderId}:${refId}` : null;
   },
+
+  // What verify, settle and inquiry are asked with: the bank's sale reference
+  // is in the return and nowhere else (#174).
+  keepFromReturn: (query) =>
+    pickReturnFields(query, "SaleOrderId", "RefId", "ResCode", "SaleReferenceId"),
 
   async verify({ method, query, providerRef }): Promise<VerifyAnswer> {
     const resCode = queryValue(query, "ResCode", "resCode");

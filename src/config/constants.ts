@@ -175,6 +175,8 @@ export const ORDER_CLOSE_SWEEP_INTERVAL_MS = 24 * 60 * 60 * 1000;
 export const UPLOAD_GRANT_SWEEP_INTERVAL_MS = 60 * 60 * 1000;
 /** #158 G: the opt-in orphan purge, once a day; it does nothing while it is off. */
 export const ORPHAN_PURGE_INTERVAL_MS = 24 * 60 * 60 * 1000;
+/** #178 — the write journal's reconciliation: hourly, the grace a write has to be named. */
+export const STORAGE_RECONCILE_INTERVAL_MS = 60 * 60 * 1000;
 
 /**
  * How often the scans of assets still `PENDING` are queued again, and how old
@@ -385,3 +387,10 @@ export const TAX_RATE_EXPIRING_DAYS_DEFAULT = 30;
  */
 export const EXPORT_QUOTA_ROWS_DEFAULT = 10_000;
 export const EXPORT_QUOTA_PERIOD_DAYS_DEFAULT = 30;
+
+/**
+ * How often the worker re-checks gateway payments still waiting for an answer
+ * (#174). Installed at boot, so a constant; the window it asks within is the
+ * setting `payments_recheck_window_minutes`.
+ */
+export const PAYMENT_RECHECK_INTERVAL_MS = 3 * 60_000;

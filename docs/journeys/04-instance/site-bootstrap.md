@@ -174,8 +174,9 @@ knows at once [src/services/clients/client-versions.ts].
 5. `maintenance` closes nothing. An owner who writes "we are closed" still receives orders from a
    site that shows the banner and leaves the button.
 6. `branding.default_locale` (a brand setting) and the instance's default language (group `locales`)
-   are two settings. Nothing keeps them equal (checked); a site that trusts the first may ask for a
-   language the second has switched off.
+   are two settings. The [languages screen](languages.md) moves the first with the second at the
+   instance's level (D-012 D); an organisation's own brand value, or a PATCH of the brand setting
+   itself, can still differ, and a site that trusts it may ask for a language that is switched off.
 7. Country names are not translated (checked); a Persian form lists "Germany".
 
 ## Operations told here

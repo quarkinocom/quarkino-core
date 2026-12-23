@@ -91,8 +91,10 @@ the sizes are cut: a large picture takes seconds.
 
 ### J2. Paste a picture into a text
 
-1. In the text editor → `POST /admin/media/editor`, the same form → 200 `{assetId, kind, url}`.
+1. In the text editor → `POST /admin/media/editor`, the same form → 200 `{assetId, kind, isPrivate, url}`.
 2. The editor puts the address in the text. The file is in the library, without alternative text.
+   When the library's rule keeps files private, `isPrivate` is true and `url` is null (#178): there is
+   no address a reader could open, and the editor has nothing to put in the text.
 
 It is the upload of J1 with a smaller answer: the same permission, organisation, policy and pipeline.
 

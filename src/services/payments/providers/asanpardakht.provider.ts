@@ -6,6 +6,7 @@ import {
   defineIranGateway,
   gatewayRefused,
   queryValue,
+  type LookupContext,
   type VerifyAnswer,
 } from "./iran/gateway.js";
 import { tehranTime } from "./iran/tehran-time.js";
@@ -131,57 +132,65 @@ export const asanpardakhtPaymentProvider = defineIranGateway({
   referenceOf: () => null,
   attemptOf: (query) => queryValue(query, ATTEMPT_PARAM) || null,
 
-  async verify({ method, providerRef, amount }): Promise<VerifyAnswer> {
-    const { invoice, refId } = splitRef(providerRef);
-    const merchantConfigurationId = method.value("merchant_configuration_id");
-    const found = await call(method, "result", "/TranResult", {
-      get: { merchantConfigurationId, localInvoiceId: invoice },
-    });
-    // Not found, or not paid: the payer left the bank's page.
-    if (found.status === NOT_FOUND) return { kind: "cancelled", status: "not_paid" };
-    if (found.status !== 200) {
-      return {
-        kind: "failed",
-        reason: CONFIGURATION.has(found.status) ? "configuration" : "declined",
-        status: `result_${found.status}`,
-      };
-    }
-    let result: TranResult;
-    try {
-      result = JSON.parse(found.text) as TranResult;
-    } catch {
-      throw unreachable();
-    }
-    const reported = codeOf(result.amount);
-    const payGateTranId = codeOf(result.payGateTranID ?? result.payGateTranId);
-    if (reported === null || payGateTranId === null) throw unreachable();
-    if ((result.refID ?? result.RefID) !== refId) {
-      logger.error(
-        { gateway: ASANPARDAKHT_PROVIDER_KEY, stage: "result" },
-        "payment gateway: a result for another RefId",
-      );
-      return { kind: "failed", reason: "declined", status: "ref_mismatch" };
-    }
-    // Not ours to take: never verified, so AP gives it back.
-    if (reported !== amount) return { kind: "failed", reason: "amount_mismatch", status: "result" };
-
-    const ids = { merchantConfigurationId: Number(merchantConfigurationId), payGateTranId };
-    const verified = await call(method, "verify", "/Verify", { json: ids });
-    if (verified.status !== 200 && !VERIFIED_BEFORE.has(verified.status)) {
-      return { kind: "failed", reason: "declined", status: `verify_${verified.status}` };
-    }
-    const settled = await call(method, "settle", "/Settlement", { json: ids });
-    if (settled.status !== 200 && !SETTLED_BEFORE.has(settled.status)) {
-      // Verified and not settled: AP has Shaparak settle it within hours. The
-      // money is taken either way, so it is not failed; ask again later.
-      throw unreachable();
-    }
-    return {
-      kind: "paid",
-      amount: reported,
-      status: verified.status === 200 ? "verified" : "already_verified",
-      chargeId: String(payGateTranId),
-      ...(result.rrn ? { bankRef: String(result.rrn) } : {}),
-    };
-  },
+  verify: ask,
+  lookup: ask,
+  // AP settles a payment nobody verified after 12 hours, on its own: it is
+  // asked for a day, hourly once the instance's window has passed (#174).
+  recheckWindowMs: 24 * 60 * 60 * 1000,
+  recheckEveryMs: 60 * 60 * 1000,
 });
+
+/** TranResult by our invoice, then Verify and Settlement: what a return and a re-check both ask (#174). */
+async function ask({ method, providerRef, amount }: LookupContext): Promise<VerifyAnswer> {
+  const { invoice, refId } = splitRef(providerRef);
+  const merchantConfigurationId = method.value("merchant_configuration_id");
+  const found = await call(method, "result", "/TranResult", {
+    get: { merchantConfigurationId, localInvoiceId: invoice },
+  });
+  // Not found, or not paid: the payer left the bank's page.
+  if (found.status === NOT_FOUND) return { kind: "cancelled", status: "not_paid" };
+  if (found.status !== 200) {
+    return {
+      kind: "failed",
+      reason: CONFIGURATION.has(found.status) ? "configuration" : "declined",
+      status: `result_${found.status}`,
+    };
+  }
+  let result: TranResult;
+  try {
+    result = JSON.parse(found.text) as TranResult;
+  } catch {
+    throw unreachable();
+  }
+  const reported = codeOf(result.amount);
+  const payGateTranId = codeOf(result.payGateTranID ?? result.payGateTranId);
+  if (reported === null || payGateTranId === null) throw unreachable();
+  if ((result.refID ?? result.RefID) !== refId) {
+    logger.error(
+      { gateway: ASANPARDAKHT_PROVIDER_KEY, stage: "result" },
+      "payment gateway: a result for another RefId",
+    );
+    return { kind: "failed", reason: "declined", status: "ref_mismatch" };
+  }
+  // Not ours to take: never verified, so AP gives it back.
+  if (reported !== amount) return { kind: "failed", reason: "amount_mismatch", status: "result" };
+
+  const ids = { merchantConfigurationId: Number(merchantConfigurationId), payGateTranId };
+  const verified = await call(method, "verify", "/Verify", { json: ids });
+  if (verified.status !== 200 && !VERIFIED_BEFORE.has(verified.status)) {
+    return { kind: "failed", reason: "declined", status: `verify_${verified.status}` };
+  }
+  const settled = await call(method, "settle", "/Settlement", { json: ids });
+  if (settled.status !== 200 && !SETTLED_BEFORE.has(settled.status)) {
+    // Verified and not settled: AP has Shaparak settle it within hours. The
+    // money is taken either way, so it is not failed; ask again later.
+    throw unreachable();
+  }
+  return {
+    kind: "paid",
+    amount: reported,
+    status: verified.status === 200 ? "verified" : "already_verified",
+    chargeId: String(payGateTranId),
+    ...(result.rrn ? { bankRef: String(result.rrn) } : {}),
+  };
+}

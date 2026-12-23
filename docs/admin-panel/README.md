@@ -13,6 +13,28 @@ order, and where every detail of every endpoint is written. They replace the old
 | [experimental.md](experimental.md) | When each experimental operation becomes stable                                                 |
 | [`screens.json`](screens.json)     | The source of that page: screen, phase, navigation key, path prefixes, gaps                     |
 
+## Catching up after a change
+
+Never read everything again. Keep the ref you last built against (a release tag such as
+`v1.0.0-rc.2`, or a commit of `main`), and ask what changed since:
+
+```bash
+npm run changes -- --since v1.0.0-rc.2              # up to the working tree
+npm run changes -- --since v1.0.0-rc.2 --to v1.0.0-rc.3 --out changes.md
+```
+
+The report lists:
+
+- **Operations** added, removed and changed in shape, under the screen that owns them (outside
+  `/admin`, under their journey folder). A change made to many operations at once (a new header,
+  a new error field) is told once, in "Across the whole API".
+- **Changes of meaning**: the notes added to [`docs/api-versioning.md`](../api-versioning.md), which
+  say what a call now does or refuses. No schema comparison shows these, so read every one.
+- **Documents to read again**: the sections of [screens.md](screens.md) and the journey files that
+  changed. Read those, not the rest.
+
+When you are done, record the ref you have now read up to, and start from it the next time.
+
 ## How to look up an endpoint
 
 Never guess a path, a field or a status. Look the operation up, in this order:

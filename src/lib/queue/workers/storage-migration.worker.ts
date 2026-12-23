@@ -2,9 +2,10 @@ import { Worker, type Job } from "bullmq";
 import { createRedisConnection } from "../connection.js";
 import { QueueName } from "../queue-names.js";
 import { logger } from "../../logger.js";
-import { STORAGE_DELETE_SOURCE_JOB } from "../queues.js";
+import { STORAGE_DELETE_SOURCE_JOB, STORAGE_RECONCILE_JOB } from "../queues.js";
 import {
   abandonStorageJob,
+  reconcileStorageWrites,
   runMigration,
   runSourceDeletion,
 } from "../../../services/storage/storage-migration.service.js";
@@ -15,6 +16,11 @@ import {
  * the instance, and a second one beside it would compete for the same rows.
  */
 export async function processStorageMigration(job: Job<{ migrationId: string }>): Promise<void> {
+  // The write journal's reconciliation (#178) shares the queue: one job at a time.
+  if (job.name === STORAGE_RECONCILE_JOB) {
+    await reconcileStorageWrites();
+    return;
+  }
   if (job.name === STORAGE_DELETE_SOURCE_JOB) {
     await runSourceDeletion(job.data.migrationId);
     return;
@@ -30,7 +36,7 @@ export async function onStorageMigrationJobFailed(
   job: Pick<Job<{ migrationId: string }>, "name" | "data" | "attemptsMade" | "opts"> | undefined,
   err: Error,
 ): Promise<void> {
-  if (!job) return;
+  if (!job || job.name === STORAGE_RECONCILE_JOB) return;
   const final = job.attemptsMade >= (job.opts.attempts ?? 1) || /stalled/i.test(err.message);
   if (!final) return;
   await abandonStorageJob(job.name, job.data.migrationId, err.message);

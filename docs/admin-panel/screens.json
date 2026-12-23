@@ -264,6 +264,14 @@
       "match": ["/admin/system", "/admin/retention", "/admin/realtime"]
     },
     {
+      "id": "languages",
+      "phase": 4,
+      "title": "Languages: enabled, the default, coverage, what a new default leaves",
+      "navigation": "system.languages",
+      "match": ["/admin/i18n/locales"],
+      "gaps": ["D14"]
+    },
+    {
       "id": "content-types",
       "phase": 5,
       "title": "Content types, fields, field sets",

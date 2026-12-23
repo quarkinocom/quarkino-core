@@ -1,0 +1,24 @@
+meta {
+  name: Request a change of the account's email address (two-phase)
+  type: http
+  seq: 50
+}
+
+post {
+  url: {{baseUrl}}/me/profile/email
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /me/profile/email
+  Tier: metered · Auth: user
+}

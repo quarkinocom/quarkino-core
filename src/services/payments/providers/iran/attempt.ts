@@ -62,3 +62,11 @@ export async function findAttemptById(id: string): Promise<PaymentTransaction | 
 export function mintOrderId(now: number = Date.now()): number {
   return now * 1000 + randomInt(1000);
 }
+
+/** Keep the fields a re-check needs from a return that named a waiting attempt (#174). */
+export async function keepReturnFields(
+  id: string,
+  fields: Readonly<Record<string, string>>,
+): Promise<void> {
+  await (await repository()).keepReturnFields(id, fields);
+}

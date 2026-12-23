@@ -35,7 +35,7 @@ flowchart TD
 
 **Where they are.** The queue.
 
-1. `GET /admin/payments/transactions?status=CLAIMED` (or `?orderId=` for one order's payments, `?kind=&relatedId=` for one payable's) → rows: code, amount and currency, payer, what it is for, provider, when claimed, any flag. Newest first; narrowed by code (part of it), provider, kind, amount from and to, dates, or `q` (code, gateway reference, bank reference); sorted by `createdAt`, `amount` or `status`.
+1. `GET /admin/payments/transactions?status=CLAIMED` (or `?orderId=` for one order's payments, `?kind=&relatedId=` for one payable's) → rows: code, amount and currency, payer, what it is for, provider, when claimed, any flag, and the reason a closed attempt carries (an operator's words as written; the re-check's, #174, in the operator's language). `?opsFlag=payments.recheck_unresolved` lists the attempts the re-check closed with no answer from the bank: look each up in the gateway's panel, then confirm it here or return the money there. Newest first; narrowed by code (part of it), provider, kind, amount from and to, dates, or `q` (code, gateway reference, bank reference); sorted by `createdAt`, `amount` or `status`.
 2. They open a row. There is no call for one transaction: the row of the list is all there is.
 3. They open the file: `GET /admin/payments/transactions/{id}/receipt` → a download, never a page drawn in the panel (attachment, no type sniffing, sandboxed). Each read writes an audit row `payment_receipt.opened`.
 4. They compare it with the bank's statement. The statement is not here; the amount is.
