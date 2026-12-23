@@ -159,9 +159,9 @@ const SPANS_SIDES: Record<string, Record<string, { side: Side; why: string }>> =
     } as never,
   },
   "geo.not_found": {
-    "src/services/account/address.service.ts": {
+    "src/services/geo/address-division.ts": {
       side: "named",
-      why: "`divisionId` on an address body. Answered 400 until #932.",
+      why: "`divisionId` on an address body, checked here for the address book. Answered 400 until #932.",
     },
     "*": { side: "addressed", why: "`/admin/divisions/{id}` — the path's own subject." },
   },

@@ -39,6 +39,7 @@ export const QueueName = {
   BroadcastFanOut: "broadcast-fan-out", // M81 T81.17: page a broadcast's audience and enqueue its deliveries
   StorageMigration: "storage-migration", // #158 C: move every stored object between two locations; remove the source's copies on request
   Webhooks: "webhooks", // #1246: send one event to one subscribed URL, signed, and record what it answered
+  DivisionPack: "division-pack", // division packs: install, update or uninstall one pack of places
   Helpdesk: "helpdesk", // #182 C3: the helpdesk's jobs; first, republishing messages the append could not publish
 } as const;
 

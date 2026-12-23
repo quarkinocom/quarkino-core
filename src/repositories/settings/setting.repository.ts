@@ -176,6 +176,41 @@ export function updateSetting(
   });
 }
 
+/** One value of {@link writeSettingValues}: the row to create when none exists yet. */
+export interface SettingValueWrite {
+  key: string;
+  value: Prisma.InputJsonValue;
+  create: SettingRequired;
+}
+
+/**
+ * Several settings' values in ONE transaction, each change captured (D-012 D):
+ * the instance's languages and its default are held to each other, so they
+ * change together or not at all. A row that is absent (an instance that never
+ * stored the key and answered with its declared value) is created from its
+ * specification; a row that already holds the value is left as it is, so an
+ * unchanged key writes no history.
+ */
+export function writeSettingValues(writes: readonly SettingValueWrite[]) {
+  return prisma.$transaction(async (tx) => {
+    const changed: string[] = [];
+    for (const { key, value, create } of writes) {
+      const before = await tx.setting.findUnique({ where: { key } });
+      if (!before) {
+        const after = await tx.setting.create({ data: toCreate(key, { ...create, value }) });
+        await captureChange(tx, "setting", { before: null, after });
+        changed.push(key);
+        continue;
+      }
+      if (JSON.stringify(before.value) === JSON.stringify(value)) continue;
+      const after = await tx.setting.update({ where: { key }, data: { value } });
+      await captureChange(tx, "setting", { before, after, operation: "UPDATE" });
+      changed.push(key);
+    }
+    return changed;
+  });
+}
+
 export function deleteSetting(key: string) {
   return prisma.$transaction(async (tx) => {
     const before = await tx.setting.findUnique({ where: { key } });

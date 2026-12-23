@@ -766,6 +766,10 @@ export const AuditAction = {
   StorageFallbackSet: "storage.fallback_set",
   /** An operator chose where writes are repeated (#158 B): before and after. */
   StorageMirrorSet: "storage.mirror_set",
+  /** An operator asked for a division pack to be installed, updated or uninstalled: the pack and the version. */
+  DivisionPackRequested: "division_pack.requested",
+  /** A division pack's job ended, in the name of whoever asked: the version, its counts, or why it failed. */
+  DivisionPackFinished: "division_pack.finished",
   /** #181 — an organisation's team was made, changed or deleted: what changed. */
   DepartmentCreate: "department.create",
   DepartmentUpdate: "department.update",
@@ -1015,6 +1019,8 @@ export const AuditTargetType = {
   StorageLocation: "storage_location",
   Storage: "storage",
   StorageMigration: "storage_migration",
+  /// Division packs — a pack installed on, or removed from, the place tree, by its key.
+  DivisionPackInstall: "division_pack",
 } as const;
 
 export interface RecordAuditEntry {

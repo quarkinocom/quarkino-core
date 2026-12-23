@@ -64,7 +64,7 @@ Generated from the manifests by `npm run gen:modules`; the gate fails when it is
 
 | Unit         | Depends on                      | Features | Route groups | Workers | Schedules |
 | ------------ | ------------------------------- | -------- | ------------ | ------- | --------- |
-| `kernel`     | —                               | 17       | 83           | 17      | 13        |
+| `kernel`     | —                               | 17       | 84           | 18      | 13        |
 | `content`    | —                               | 6        | 30           | 5       | 3         |
 | `wallet`     | —                               | 1        | 5            | 0       | 3         |
 | `payments`   | `wallet`                        | 1        | 6            | 0       | 1         |
@@ -72,7 +72,7 @@ Generated from the manifests by `npm run gen:modules`; the gate fails when it is
 | `engagement` | `content`                       | 6        | 19           | 0       | 0         |
 | `chat_bots`  | `payments`                      | 1        | 2            | 1       | 0         |
 | `helpdesk`   | —                               | 0        | 2            | 1       | 1         |
-| **all**      |                                 | 37       | 182          | 30      | 31        |
+| **all**      |                                 | 37       | 183          | 31      | 31        |
 
 Every route group, worker, schedule and feature, per unit: [the inventory](modules-inventory.md).
 

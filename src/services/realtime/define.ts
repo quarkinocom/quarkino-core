@@ -1,6 +1,7 @@
 import { assertLifecycle, type PointLifecycle } from "../../modules/extension-point.js";
 import { shapeProblems, type SchemaNode } from "../../recipes/define.js";
 import { NEVER_IN_A_PAYLOAD, payloadProperties } from "../events/define.js";
+import type { StreamPrincipal } from "./principals.js";
 
 /**
  * A kind of stream a unit declares (M81 T81.2, D81.1).
@@ -15,22 +16,28 @@ import { NEVER_IN_A_PAYLOAD, payloadProperties } from "../events/define.js";
 
 /** Who is asking to read a topic. */
 export interface StreamSubject {
-  /** Null: nobody is signed in. */
+  /** Null: nobody is signed in, or the subject is a principal. */
   readonly userId: string | null;
   readonly sessionId: string | null;
   readonly isOperator: boolean;
   can(capability: string): boolean;
+  /**
+   * Somebody who is not a user, admitted by a module's ticket (D-011 K3): the
+   * helpdesk widget's visitor. Null for a person and for nobody. A principal
+   * has no user id, no session and no capability.
+   */
+  readonly principal: StreamPrincipal | null;
 }
 
 export type StreamAudience =
-  /** The topic's id is a user id, and only that person reads it. */
+  /** The topic's id is a user id, and only that person reads it. Never a principal. */
   | { readonly type: "owner" }
   /** The module answers, per topic. Asked at subscribe and again at every recheck. */
   | {
       readonly type: "authorize";
       authorize(subject: StreamSubject, topicId: string): Promise<boolean>;
     }
-  /** Operators holding a capability. */
+  /** Operators holding a capability. Never a principal. */
   | { readonly type: "capability"; readonly capability: string }
   /** Anybody, signed in or not. */
   | { readonly type: "public" };
