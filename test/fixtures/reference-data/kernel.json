@@ -20,7 +20,7 @@
   },
   "divisions": {
     "rows": 1539,
-    "sha256": "56990e1ae2836cbe03db50bb3337b97b3d6d93a58890257da61013d2f4280928"
+    "sha256": "e827a31a22521ceb308d58a44e45846b0441f6b75f7cd00f1fc125a0708e8a11"
   },
   "fieldSets": {
     "certificate_details": {
@@ -5233,6 +5233,41 @@
     }
   },
   "settings": {
+    "address_division_depth": {
+      "config": {
+        "options": [
+          {
+            "label": "Province",
+            "value": "PROVINCE"
+          },
+          {
+            "label": "City",
+            "value": "CITY"
+          },
+          {
+            "label": "Neighbourhood",
+            "value": "NEIGHBOURHOOD"
+          }
+        ]
+      },
+      "group": "general",
+      "isPublic": true,
+      "key": "address_division_depth",
+      "label": "How precise a place an address asks for",
+      "sortOrder": 186,
+      "type": "SELECT",
+      "value": "CITY"
+    },
+    "address_division_required": {
+      "config": null,
+      "group": "general",
+      "isPublic": true,
+      "key": "address_division_required",
+      "label": "An address must name its place",
+      "sortOrder": 187,
+      "type": "BOOLEAN",
+      "value": false
+    },
     "auth_account_merge": {
       "config": {
         "options": [

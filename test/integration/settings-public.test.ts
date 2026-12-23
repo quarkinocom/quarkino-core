@@ -23,6 +23,34 @@ describe("public settings API", () => {
     await resetDatabase();
   });
 
+  it("serves the address form both of its settings: how deep it asks, and whether it must end on a place", async () => {
+    await prisma.setting.createMany({
+      data: [
+        {
+          key: "address_division_depth",
+          group: "general",
+          label: "How precise a place an address asks for",
+          type: "SELECT",
+          value: "NEIGHBOURHOOD",
+          isPublic: true,
+        },
+        {
+          key: "address_division_required",
+          group: "general",
+          label: "An address must name its place",
+          type: "BOOLEAN",
+          value: true,
+          isPublic: true,
+        },
+      ],
+    });
+    const res = await app.inject({ method: "GET", url: "/settings" });
+    expect(res.statusCode).toBe(200);
+    const { settings } = res.json();
+    expect(settings.general.address_division_depth).toBe("NEIGHBOURHOOD");
+    expect(settings.general.address_division_required).toBe(true);
+  });
+
   it("returns only public settings, grouped, with logos as /media URLs", async () => {
     const asset = await prisma.asset.create({
       data: {

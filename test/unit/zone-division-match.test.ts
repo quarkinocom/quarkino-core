@@ -149,10 +149,10 @@ describe("a zone that names a place (M54 T54.6)", () => {
     // The readable form must win over the unreadable one, or the feature does
     // not deliver the property it exists for.
     const zones = [
-      zone({ id: "region", regionCodes: ["IR-07"] }),
+      zone({ id: "region", regionCodes: ["IR-23"] }),
       zone({ id: "province", divisionIds: [TEHRAN_PROVINCE] }),
     ];
-    const match = matchZone(zones, dest({ regionCode: "IR-07" }));
+    const match = matchZone(zones, dest({ regionCode: "IR-23" }));
     expect(match?.zone.id).toBe("province");
     expect(match?.specificity).toBe("division");
   });

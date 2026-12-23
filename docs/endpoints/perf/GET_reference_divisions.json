@@ -1,0 +1,21 @@
+{
+  "id": "GET /reference/divisions",
+  "tier": 2,
+  "p50": 12,
+  "p90": 21,
+  "p95": 28,
+  "p99": 34,
+  "mean": 13.2,
+  "rps": 729.2,
+  "successRate": 1,
+  "target": {
+    "good": 80,
+    "great": 40
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "9fb3e705",
+  "date": "2026-12-23T13:52:08.073Z",
+  "seedProfile": "default",
+  "note": "the children of Tehran province on the kernel's tree, before any pack: the parent's visibility check and an empty page"
+}

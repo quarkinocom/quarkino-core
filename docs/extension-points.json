@@ -407,6 +407,13 @@
       "since": "1.0.0"
     },
     {
+      "id": "kernel.realtimePrincipals",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
       "id": "kernel.recipeRecords",
       "kind": "slot",
       "owner": "kernel",

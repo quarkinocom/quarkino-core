@@ -2539,6 +2539,37 @@ endpoints:
     dependsOn:
       - GET /reference/countries
     settings: []
+  - id: GET /reference/divisions
+    method: GET
+    path: /reference/divisions
+    tier: 2
+    area: reference
+    auth: public
+    featureFlag: —
+    dependsOn:
+      - GET /reference/countries/{code}/provinces
+    settings:
+      - address_division_depth
+  - id: GET /reference/divisions/{id}
+    method: GET
+    path: /reference/divisions/{id}
+    tier: 2
+    area: reference
+    auth: public
+    featureFlag: —
+    dependsOn:
+      - GET /reference/divisions
+    settings: []
+  - id: GET /reference/divisions/search
+    method: GET
+    path: /reference/divisions/search
+    tier: 2
+    area: reference
+    auth: public
+    featureFlag: —
+    dependsOn:
+      - GET /reference/countries
+    settings: []
   - id: GET /s/{key}
     method: GET
     path: /s/{key}

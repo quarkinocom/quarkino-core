@@ -32,3 +32,14 @@ export {
   type WriterOptions,
 } from "../../../services/realtime/writer.js";
 export { streamTopic } from "../../../services/realtime/serve.js";
+/**
+ * Somebody who connects and is not a user (D-011 K3): a unit declares the type
+ * (`definePrincipalType`, contributed through `realtimePrincipals`) and mints a
+ * ticket for one from its own route (`issuePrincipalTicket`).
+ */
+export {
+  definePrincipalType,
+  type RealtimePrincipalType,
+  type StreamPrincipal,
+} from "../../../services/realtime/principals.js";
+export { issuePrincipalTicket } from "../../../services/realtime/tickets.js";

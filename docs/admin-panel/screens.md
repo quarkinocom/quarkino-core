@@ -177,6 +177,25 @@ job then settles. Show "removing" until `sourceDeletedAt` is set, with `sourceOb
 
 **Nav** `system.divisions`. Countries to cities, as a tree with move, reorder and translation.
 
+- **Search** (`GET /admin/divisions/search`) matches any part of any name in any language, and folds
+  how a name is written (Arabic or Persian letters, a space or a ZWNJ, digits, accents). Show each hit
+  with its ancestors.
+- **Retired** filter: `isActive=false` on the list and the search. A retired row is drawn muted, with
+  a "Retired" badge.
+- **Retire / Restore** on a place: `PATCH /admin/divisions/{id}` with `isActive`. Retiring keeps every
+  address, zone and promotion that names the place; say so in the confirmation. Offer it where a
+  delete is refused with `geo.named_by_shipping_zone`.
+- `sourceKey` and `packKey` are shown read-only, as where the row came from (a pack, an import). The
+  list filters on `packKey`.
+- **Address depth**: show the `address_division_depth` setting (Settings, General: Province, City or
+  Neighbourhood) at the top of the tree, with a link to change it. It decides how far down the
+  address form and the address check ask; a place with nothing active below it always passes.
+- **Place required**: beside it, the `address_division_required` setting (Settings, General, a
+  switch, off by default). Off: an address may name its place, and one with only text is saved. On:
+  an address must name a place down to that depth, wherever its country's tree reaches it (else 422
+  `geo.division_required` on `divisionId`); a country whose tree stops above the depth is never
+  asked. Say so beside the switch, and warn that clients sending only text are refused once it is on.
+
 ### `payment-methods`
 
 **Nav** `commerce.payment_methods`. Offline and gateway methods, with restore after delete. Credentials are write-only.

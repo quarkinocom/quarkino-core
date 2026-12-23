@@ -143,10 +143,6 @@ const SITES: Record<string, { rule: Rule; why: string }> = {
     rule: "not-a-selection",
     why: "F-325 put a translation delete beside it. A page of the place tree for the panel; the order only arranges the page, and the file's delete removes one place by id",
   },
-  "src/repositories/geo/division.repository.ts::searchDivisionsPage": {
-    rule: "not-a-selection",
-    why: "F-325 put a translation delete beside it. A page of search hits and the count of them; nothing is kept or destroyed by this order",
-  },
   "src/repositories/notifications/user-notification.repository.ts::listUserNotificationsPage": {
     rule: "contract",
     why: "the caller's own inbox, paged. Nothing is chosen for deletion by this order",

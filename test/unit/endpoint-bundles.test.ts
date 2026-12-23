@@ -284,9 +284,9 @@ describe("the real bundle map", () => {
   // M45 landed. The next parallel round refills it.
   const RESERVED_BY_ANOTHER_LANE: Readonly<Record<number, string>> = {
     // The 2026-12-23 round (#20 D14 and its neighbours) reserved blocks by
-    // session: helpdesk 236 and 241 upward, divisions 237–240, locales 250
-    // upward. Each entry goes when its bundle lands.
-    236: "helpdesk's.",
+    // session: helpdesk 241 upward, divisions 237–240, locales 250 upward.
+    // Each entry goes when its bundle lands. (236, first given to helpdesk,
+    // was the division packs' public place tree.)
     237: "divisions'.",
     238: "divisions'.",
     239: "divisions'.",
