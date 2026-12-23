@@ -97,6 +97,13 @@ export interface RowSurface {
    * `sisterhood`, the one shape its route declares (#1328).
    */
   read(id: string, access: RowAccess): Promise<TranslationRowGroup>;
+  /**
+   * How many groups the type has across the instance, and how many have no row
+   * in `locale` (D-012 D): what making `locale` the default leaves without a
+   * sister to fall back to. Optional: a type that does not count is listed by
+   * the impact read as not counted, never as zero.
+   */
+  countWithout?(locale: string): Promise<{ groups: number; without: number }>;
 }
 
 /** One row of a group: the record in one locale. */

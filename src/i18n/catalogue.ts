@@ -173,3 +173,59 @@ export function describeParityGaps(gaps: readonly ParityGap[], shown = 5): strin
       .join(" "),
   );
 }
+
+export interface UnitCoverage {
+  readonly unit: string;
+  /** Keys the unit's baseline has. */
+  readonly keys: number;
+  /** Of those, the keys this locale has a message for. */
+  readonly translated: number;
+}
+
+export interface LocaleCoverage {
+  readonly locale: string;
+  readonly keys: number;
+  readonly translated: number;
+  /** Per unit, in unit order; a unit with no baseline catalogue is not counted. */
+  readonly units: readonly UnitCoverage[];
+}
+
+/**
+ * How much of the baseline each locale translates, unit by unit (D-012 A): what
+ * the language list answers, so an operator sees "82 %" before enabling one.
+ * A key the locale has and the baseline does not is not counted: it is never
+ * looked up. The baseline itself is complete by construction.
+ */
+export function catalogueCoverage(
+  catalogues: readonly MessageCatalogue[],
+  locales: readonly string[],
+  baseline: string = FALLBACK_LOCALE,
+): LocaleCoverage[] {
+  const keys = new Map<string, Map<string, Set<string>>>();
+  for (const { unit, locale, messages } of catalogues) {
+    const byLocale = keys.get(unit) ?? new Map<string, Set<string>>();
+    keys.set(unit, byLocale);
+    const set = byLocale.get(locale) ?? new Set<string>();
+    for (const key of Object.keys(messages)) set.add(key);
+    byLocale.set(locale, set);
+  }
+  const units = [...keys.keys()].sort();
+  return locales.map((locale) => {
+    const perUnit: UnitCoverage[] = [];
+    for (const unit of units) {
+      const byLocale = keys.get(unit)!;
+      const base = byLocale.get(baseline);
+      if (!base || base.size === 0) continue;
+      const present = byLocale.get(locale) ?? new Set<string>();
+      let translated = 0;
+      for (const key of base) if (present.has(key)) translated += 1;
+      perUnit.push({ unit, keys: base.size, translated });
+    }
+    return {
+      locale,
+      keys: perUnit.reduce((sum, u) => sum + u.keys, 0),
+      translated: perUnit.reduce((sum, u) => sum + u.translated, 0),
+      units: perUnit,
+    };
+  });
+}

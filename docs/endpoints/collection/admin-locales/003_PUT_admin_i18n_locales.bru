@@ -1,0 +1,24 @@
+meta {
+  name: Replace the enabled languages and the default together
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseUrl}}/admin/i18n/locales
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PUT /admin/i18n/locales
+  Tier: authenticated-write · Auth: admin
+}

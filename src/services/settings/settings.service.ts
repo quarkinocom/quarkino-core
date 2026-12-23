@@ -44,10 +44,12 @@ import { CLIENT_VERSIONS_KEY, parseClientVersions } from "../clients/client-vers
 import { canAccessGroup, deniedGroups } from "./setting-groups.js";
 import { settingSpecs } from "./setting-specs.js";
 import {
+  DEFAULT_ACTIVE_LOCALES,
   getDefaultLocale,
   I18N_ACTIVE_LOCALES_KEY,
   I18N_DEFAULT_LOCALE_KEY,
 } from "../i18n/locale-settings.js";
+import { localePairProblem } from "../i18n/locale-rules.js";
 import { isKnownLocale } from "../../i18n/locales.js";
 import { loadEntityTranslations, type EntityTranslations } from "../i18n/translation-store.js";
 import { resolveField, resolveOptionLabels } from "../../i18n/translatable.js";
@@ -171,11 +173,40 @@ async function assertSessionLifetimeRule(key: string, value: SettingValue): Prom
  * missing was a 200. Refused where it is written instead. The default is read
  * from its ROW, not the cache, as the session lifetimes read each other.
  */
+/** The enabled languages as stored, read as the locale reader reads them. */
+async function storedEnabledLocales(): Promise<string[]> {
+  const stored = (await findSetting(I18N_ACTIVE_LOCALES_KEY))?.value;
+  if (stored === undefined || stored === null) return [...DEFAULT_ACTIVE_LOCALES];
+  try {
+    const parsed: unknown = typeof stored === "string" ? JSON.parse(stored) : stored;
+    return Array.isArray(parsed)
+      ? parsed.filter((code): code is string => typeof code === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}
+
 async function assertLocalesRule(key: string, value: SettingValue): Promise<void> {
-  if (key !== I18N_ACTIVE_LOCALES_KEY || value === null) return;
+  if (value === null) return;
   const refuse = (messageKey: string, params?: Record<string, string>): never => {
     throw new ValidationError({ value: messageKey }, { messageKey, ...(params ? { params } : {}) });
   };
+  if (key === I18N_DEFAULT_LOCALE_KEY) {
+    // The default is held to the languages that are on (D-012 D), as the
+    // language surface holds it: the select's options are every KNOWN language,
+    // and a default outside the enabled set was stored with a 200 and then
+    // quietly answered as the first enabled one.
+    const problem = localePairProblem(await storedEnabledLocales(), String(value));
+    if (problem) {
+      throw new ValidationError(
+        { value: problem.messageKey },
+        { messageKey: problem.messageKey, ...(problem.params ? { params: problem.params } : {}) },
+      );
+    }
+    return;
+  }
+  if (key !== I18N_ACTIVE_LOCALES_KEY) return;
   let parsed: unknown;
   try {
     parsed = typeof value === "string" ? JSON.parse(value) : value;
