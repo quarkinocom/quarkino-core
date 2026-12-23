@@ -236,6 +236,29 @@ describe("applyTicketEvent", () => {
       firstResponseAt: at("2027-01-01T11:00:00Z"),
       reopenCount: 1,
     });
+    // A closed ticket closes its conversation: it takes no more messages, and
+    // its retention clock starts when it closed. A solved one stayed open.
+    const conv = await prisma.helpdeskConversation.findUniqueOrThrow({
+      where: { id: thread.id },
+      select: { isOpen: true, closedAt: true },
+    });
+    expect(conv).toEqual({ isOpen: false, closedAt: at("2027-01-09T10:00:00Z") });
+  });
+
+  it("leaves the conversation open while the ticket is only solved", async () => {
+    const org = await organization();
+    const thread = await conversation(org.id);
+    await open({ conversationId: thread.id, organizationId: org.id });
+    await apply(
+      thread.id,
+      { type: "agent_replied", setStatus: "SOLVED" },
+      at("2027-01-01T11:00:00Z"),
+    );
+    const conv = await prisma.helpdeskConversation.findUniqueOrThrow({
+      where: { id: thread.id },
+      select: { isOpen: true, closedAt: true },
+    });
+    expect(conv).toEqual({ isOpen: true, closedAt: null });
   });
 
   it("writes nothing for an event the machine refuses, or one that changes nothing", async () => {
