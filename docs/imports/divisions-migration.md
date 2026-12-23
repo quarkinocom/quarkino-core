@@ -48,13 +48,21 @@ countries you import places of.
 
 ### Columns with no equivalent
 
-| Old column                                                           | Why there is none                                                                                                               |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `uuid`, `slug`                                                       | A place is named by its key; the tree has no slug.                                                                              |
-| `capital_id`                                                         | The tree does not record which city is a province's capital.                                                                    |
-| `language`, `currency`, `timezone`, `country_code`                   | Facts about a country, not a place. Languages and currencies are the instance's settings; the country codes are reference data. |
-| `meta`, `converted`                                                  | The older system's own bookkeeping.                                                                                             |
-| `created_at`, `updated_at`, `created_by`, `updated_by`, `deleted_by` | Written by this system when the row is imported; the history of the old one does not carry over.                                |
+Leave them in the file if that is easier: the import ignores a column it does not know, and names
+it under "ignored columns" in the preview, so a misspelt header is still noticed.
+
+| Old column                                                           | Why there is none                                                                                                      |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `uuid`                                                               | A second identifier of the same row; the place is named by your key, which you may make from `id`.                     |
+| `slug`                                                               | The tree has no slugs: a place is shown by its name in the reader's language, and found by searching any of its names. |
+| `capital_id`                                                         | The tree does not record which city is a province's capital.                                                           |
+| `language`                                                           | A fact about a country. The languages a place is named in are the instance's enabled languages, one column each.       |
+| `currency`                                                           | A fact about a country. The currencies are the instance's settings, not the tree's.                                    |
+| `timezone`                                                           | The tree keeps no time zone; dates are shown in the instance's.                                                        |
+| `country_code`                                                       | A dialling code, not a place's code. A country is named by its ISO 3166-1 code in `parent`.                            |
+| `meta`                                                               | The older system's own bookkeeping, with no meaning a place here could carry.                                          |
+| `converted`                                                          | The older system's own flag for rows it had migrated once; nothing here reads it.                                      |
+| `created_at`, `updated_at`, `created_by`, `updated_by`, `deleted_by` | Written by this system when the row is imported; the history of the old one does not carry over.                       |
 
 ## The world spreadsheet (cities, named by name)
 
@@ -76,12 +84,27 @@ update the places rather than add them again.
 
 ## How big a file
 
-A preview, and an apply in the default all-or-nothing mode, run in one transaction of at most 120
-seconds, inside the request. Measured on a development machine, a place costs about 17 ms to preview
-or apply, so keep a file to **about 5,000 rows**. The older system's table is far larger: split it by
-level and by province, parents first (all the provinces in the first file, then each province's
-cities, then their neighbourhoods), and import the files in that order. A row names a parent another
-file already loaded by its key, as it would one on an earlier row.
+**Up to 50,000 rows in one file**, run in the worker: preview and apply with `?background=true`
+(the panel's "big file" option), and watch the job's progress. The older system's table, about
+27,000 rows, goes in as one file. Measured with `scripts/perf/import-divisions.ts` on a development
+machine, 30,000 places (a province, 300 cities, 99 neighbourhoods each) in one all-or-nothing run:
+
+| Step                                    | Time    | Per row |
+| --------------------------------------- | ------- | ------- |
+| Parse the 1.6 MB CSV                    | 0.1 s   | —       |
+| Preview (one rolled-back transaction)   | 5.5 min | 11 ms   |
+| Apply, all-or-nothing (one transaction) | 7.4 min | 15 ms   |
+
+The worker's transaction holds up to 30 minutes, and all-or-nothing takes up to 50,000 rows there.
+While an all-or-nothing apply runs (about seven minutes for 30,000 rows), a place created or moved in
+the panel waits for it. A preview does not hold the tree: only the places it would update, until it
+ends. If that wait matters, apply with `best_effort`: each row is its own transaction, and a
+refused row is left out and reported rather than undoing the file.
+
+Without `?background=true` the preview and the apply run inside the request, which stops at two
+minutes: keep such a file to about 5,000 rows. Split a larger file by level, parents first (all the
+provinces, then their cities, then their neighbourhoods), and import the files in that order. A row
+names a parent another file already loaded by its key, as it would one on an earlier row.
 
 ## Before applying
 

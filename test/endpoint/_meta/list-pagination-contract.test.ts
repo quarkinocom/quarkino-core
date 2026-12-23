@@ -47,6 +47,8 @@ const REQUEST_SCHEMA = /(?:Body|Query|Querystring|Params)\w*Schema$/;
  * an exemption from a MISCLASSIFICATION belongs in `NOT_A_LIST` instead.
  */
 const EXEMPT: Readonly<Record<string, string>> = {
+  applyImportResponseSchema:
+    "one apply's outcome; `skips` is a bounded report inside it (a number of rows per reason, the counts whole), not a list to page",
   // D-012 D: the languages this build knows, and the translated types a new default touches.
   localesResponseSchema:
     "the languages this build knows (the kernel's, each module's, the directory's): a closed set the language screen reads whole",

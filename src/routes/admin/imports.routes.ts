@@ -17,6 +17,9 @@ import {
   listTouchedRecordsQuerySchema,
   listTouchedRecordsResponseSchema,
   previewImportResponseSchema,
+  backgroundApplyResponseSchema,
+  backgroundPreviewResponseSchema,
+  importBackgroundQuerySchema,
 } from "../../models/import/import.schemas.js";
 import { errorRef } from "../../models/common.schemas.js";
 import type { PageRequest } from "../../utils/pagination.js";
@@ -197,7 +200,7 @@ export default function adminImportRoutes(fastify: FastifyInstance) {
     createImportJob,
   );
 
-  fastify.post<{ Params: { id: string } }>(
+  fastify.post<{ Params: { id: string }; Querystring: { background?: boolean } }>(
     "/jobs/:id/preview",
     {
       schema: {
@@ -208,15 +211,20 @@ export default function adminImportRoutes(fastify: FastifyInstance) {
           "Runs the whole decision — match, scope, per-row validation — inside a transaction that " +
           "is ALWAYS rolled back, so a preview cannot write even if a definition's own code " +
           "would. Returns counts, a bounded sample of each category, and a one-time token that " +
-          "confirms the apply. The token is returned once and only its hash is kept.",
+          "confirms the apply. The token is returned once and only its hash is kept. With " +
+          "`background=true` the preview runs in the worker: 202 with the token, the job RUNNING " +
+          "with its progress until it is PREVIEWED, and the summary on " +
+          "`GET /admin/exports/jobs/{id}` as `importPreview`. For a file of many thousand rows.",
         security: [secured],
         params: {
           type: "object",
           required: ["id"],
           properties: { id: { type: "string" } },
         },
+        querystring: importBackgroundQuerySchema,
         response: {
           200: previewImportResponseSchema,
+          202: backgroundPreviewResponseSchema,
           400: errorRef,
           401: errorRef,
           403: errorRef,
@@ -231,6 +239,7 @@ export default function adminImportRoutes(fastify: FastifyInstance) {
 
   fastify.post<{
     Params: { id: string };
+    Querystring: { background?: boolean };
     Body: { previewToken: string; mode?: "all_or_nothing" | "best_effort" };
   }>(
     "/jobs/:id/apply",
@@ -246,16 +255,21 @@ export default function adminImportRoutes(fastify: FastifyInstance) {
           "The token names the job and the job names its own upload, so the file applied is the " +
           "file previewed by construction. Omitting `mode` gives all-or-nothing: one bad row " +
           "undoes the whole run, which is what an operator who did not think about it should " +
-          "get. `best_effort` applies each row in its own transaction and reports the rest.",
+          "get. `best_effort` applies each row in its own transaction and reports the rest. With " +
+          "`background=true` the apply runs in the worker: 202, the job RUNNING with its " +
+          "progress, and what it did on `GET /admin/exports/jobs/{id}` as `importResult`. " +
+          "All-or-nothing takes up to 50,000 rows there, 20,000 in the request.",
         security: [secured],
         params: {
           type: "object",
           required: ["id"],
           properties: { id: { type: "string" } },
         },
+        querystring: importBackgroundQuerySchema,
         body: applyImportBodySchema,
         response: {
           200: applyImportResponseSchema,
+          202: backgroundApplyResponseSchema,
           400: errorRef,
           401: errorRef,
           403: errorRef,

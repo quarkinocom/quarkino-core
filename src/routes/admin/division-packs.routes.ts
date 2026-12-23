@@ -12,6 +12,7 @@ import {
   divisionPackRemovalResponseSchema,
   divisionPackSchema,
   divisionPackUninstallQuerySchema,
+  divisionPackInstallQuerySchema,
 } from "../../models/geo/division-pack.schemas.js";
 import { errorRef } from "../../models/common.schemas.js";
 
@@ -68,7 +69,7 @@ export default function adminDivisionPackRoutes(fastify: FastifyInstance) {
     getDivisionPack,
   );
 
-  fastify.post<{ Params: { key: string } }>(
+  fastify.post<{ Params: { key: string }; Querystring: { adopt?: boolean } }>(
     "/:key/install",
     {
       onRequest: can_create,
@@ -78,10 +79,13 @@ export default function adminDivisionPackRoutes(fastify: FastifyInstance) {
         description:
           "An operator's renamed, translated, moved or deleted place is kept; an untouched one " +
           "follows the new version. The provinces with an ISO code are the kernel's, and gain " +
-          "only the pack's names in other languages.",
+          "only the pack's names in other languages. A place another source holds where the pack " +
+          "would put its own stops the install, which writes nothing and lists every such place " +
+          "in `install.conflicts`; `adopt=true` takes over the ones a spreadsheet import made.",
         operationId: "installDivisionPack",
         security: sec,
         params: divisionPackKeyParamsSchema,
+        querystring: divisionPackInstallQuerySchema,
         response: {
           202: divisionPackSchema,
           400: errorRef,

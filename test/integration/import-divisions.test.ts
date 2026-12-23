@@ -49,16 +49,21 @@ vi.mock("../../src/lib/storage/s3-storage.js", async (importOriginal) => ({
 
 const { buildApp } = await import("../../src/app.js");
 const { prisma, resetDatabase } = await import("../helpers/db.js");
-const { plantIran, namesOf, bySource } = await import("../helpers/division-packs.js");
+const { plantIran, namesOf, bySource, applyPacksWith, fixturePack } =
+  await import("../helpers/division-packs.js");
 const { asAdminWithCapability } = await import("../helpers/actors.js");
 const { runExport } = await import("../../src/services/export/export.service.js");
 const { resolvePermissions } = await import("../../src/services/authz/permission-resolver.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
 const { getImporter } = await import("../../src/services/import/registry.js");
+const { runTransferJob } = await import("../../src/lib/queue/workers/transfer-run.worker.js");
+const { transferRunQueue } = await import("../../src/lib/queue/queues.js");
 const { getExporter } = await import("../../src/services/export/registry.js");
 const { parseImportFile } = await import("../../src/services/import/parse-file.js");
 const { previewImport } = await import("../../src/services/import/preview.js");
 const { applyImport } = await import("../../src/services/import/apply.js");
+const { lockTree } = await import("../../src/repositories/geo/division.repository.js");
+const { DIVISION_SKIP } = await import("../../src/services/import/definitions/divisions.import.js");
 const { resolveImportColumns } = await import("../../src/services/import/dynamic-columns.js");
 const { resolveExportScope } = await import("../../src/services/export/gate.js");
 const { updateDivisionForAdmin, deleteDivisionForAdmin, translateDivisionForAdmin } =
@@ -214,6 +219,137 @@ describe("the shipped sample", () => {
     );
   });
 
+  it("runs in the worker with background=true: progress on the job, the outcome read back from it", async () => {
+    const file = await readFile(SAMPLE);
+    const boundary = "----divisions";
+    const created = await app.inject({
+      method: "POST",
+      url: `/admin/imports/${KEY}`,
+      headers: { "content-type": `multipart/form-data; boundary=${boundary}`, cookie: who.cookie },
+      payload: Buffer.concat([
+        Buffer.from(
+          `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="places.csv"\r\n` +
+            "Content-Type: text/csv\r\n\r\n",
+        ),
+        file,
+        Buffer.from(`\r\n--${boundary}--\r\n`),
+      ]),
+    });
+    const jobId = created.json().job.id as string;
+    const job = async () =>
+      (
+        await app.inject({
+          method: "GET",
+          url: `/admin/exports/jobs/${jobId}`,
+          headers: { cookie: who.cookie },
+        })
+      ).json().job;
+    const add = vi.mocked(transferRunQueue.add);
+    add.mockClear();
+
+    const previewing = await app.inject({
+      method: "POST",
+      url: `/admin/imports/jobs/${jobId}/preview?background=true`,
+      headers: { cookie: who.cookie },
+    });
+    expect(previewing.statusCode, previewing.body.slice(0, 300)).toBe(202);
+    const { previewToken } = previewing.json();
+    expect(previewing.json().status).toBe("RUNNING");
+    expect(add).toHaveBeenLastCalledWith(
+      "run",
+      { jobId, phase: "preview" },
+      expect.objectContaining({ attempts: 1 }),
+    );
+    expect(await job()).toMatchObject({ status: "RUNNING", progress: 0, importPreview: null });
+    // Until the worker has recorded the preview, its token applies nothing.
+    const early = await app.inject({
+      method: "POST",
+      url: `/admin/imports/jobs/${jobId}/apply?background=true`,
+      headers: { cookie: who.cookie },
+      payload: { previewToken },
+    });
+    expect(early.statusCode).toBe(400);
+
+    await runTransferJob(add.mock.calls.at(-1)![1] as { jobId: string; phase: "preview" });
+    const previewed = await job();
+    expect(previewed).toMatchObject({ status: "PREVIEWED", progress: 100, rowCount: 12 });
+    expect(previewed.importPreview.counts).toMatchObject({ create: 10, update: 2, error: 0 });
+    expect(await prisma.division.count({ where: { sourceKey: { startsWith: "custom:" } } })).toBe(
+      0,
+    );
+
+    const applying = await app.inject({
+      method: "POST",
+      url: `/admin/imports/jobs/${jobId}/apply?background=true`,
+      headers: { cookie: who.cookie },
+      payload: { previewToken, mode: "best_effort" },
+    });
+    expect(applying.statusCode, applying.body.slice(0, 300)).toBe(202);
+    expect(add).toHaveBeenLastCalledWith(
+      "run",
+      { jobId, phase: "apply", mode: "best_effort" },
+      expect.objectContaining({ attempts: 1 }),
+    );
+    const delivery = add.mock.calls.at(-1)![1] as { jobId: string; phase: "apply" };
+    // A delivery of a job a worker already took (BullMQ puts a stalled one
+    // back) runs nothing: the file is never applied twice.
+    await prisma.transferJob.update({ where: { id: jobId }, data: { progress: 7 } });
+    await runTransferJob(delivery);
+    expect(await prisma.division.count({ where: { sourceKey: { startsWith: "custom:" } } })).toBe(
+      0,
+    );
+    expect(await job()).toMatchObject({ status: "RUNNING", progress: 7 });
+    await prisma.transferJob.update({ where: { id: jobId }, data: { progress: 0 } });
+    await runTransferJob(delivery);
+    const done = await job();
+    expect(done).toMatchObject({ status: "READY", progress: 100 });
+    expect(done.importResult).toMatchObject({
+      mode: "best_effort",
+      counts: { created: 10, updated: 2, skipped: 0, failed: 0 },
+      skips: [],
+    });
+    expect(await prisma.division.count({ where: { sourceKey: { startsWith: "custom:" } } })).toBe(
+      12,
+    );
+
+    // The same file again, in the request: the reasons reach the client.
+    const again = await app.inject({
+      method: "POST",
+      url: `/admin/imports/${KEY}`,
+      headers: { "content-type": `multipart/form-data; boundary=${boundary}`, cookie: who.cookie },
+      payload: Buffer.concat([
+        Buffer.from(
+          `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="places.csv"\r\n` +
+            "Content-Type: text/csv\r\n\r\n",
+        ),
+        file,
+        Buffer.from(`\r\n--${boundary}--\r\n`),
+      ]),
+    });
+    const second = again.json().job.id as string;
+    const previewedAgain = await app.inject({
+      method: "POST",
+      url: `/admin/imports/jobs/${second}/preview`,
+      headers: { cookie: who.cookie },
+    });
+    expect(previewedAgain.json().summary.samples.skip[0].reason).toEqual({
+      key: DIVISION_SKIP.unchanged,
+      column: "key",
+    });
+    const appliedAgain = await app.inject({
+      method: "POST",
+      url: `/admin/imports/jobs/${second}/apply`,
+      headers: { cookie: who.cookie },
+      payload: { previewToken: previewedAgain.json().previewToken },
+    });
+    expect(appliedAgain.json().skips[0]).toEqual({
+      rowNumber: 2,
+      key: DIVISION_SKIP.unchanged,
+      column: "key",
+    });
+    expect(appliedAgain.json().skipCounts).toEqual({ [DIVISION_SKIP.unchanged]: 12 });
+  });
+
   it("has a template with a column per enabled language", async () => {
     const template = await app.inject({
       method: "GET",
@@ -226,6 +362,110 @@ describe("the shipped sample", () => {
   });
 });
 
+describe("a preview and the panel", () => {
+  it("previews while the panel holds the tree's lock: the preview writes nothing that stays", async () => {
+    const resolved = await importer();
+    const parsed = await parseImportFile(csv([province(), city()]), "csv", resolved);
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let locked!: () => void;
+    const taken = new Promise<void>((resolve) => (locked = resolve));
+    const panel = prisma.$transaction(
+      async (tx) => {
+        await lockTree(tx);
+        locked();
+        await held;
+      },
+      { timeout: 30_000 },
+    );
+    await taken;
+    const outcome = await Promise.race([
+      previewImport(resolved, parsed, await contextFor()).then((summary) => summary.counts),
+      new Promise((resolve) => setTimeout(() => resolve("blocked"), 8_000)),
+    ]);
+    release();
+    await panel;
+    expect(outcome).toMatchObject({ create: 1, update: 1, error: 0 });
+  });
+});
+
+describe("a preview's progress", () => {
+  it("is told as the rows are decided, every PROGRESS_BATCH rows, below 100 until recorded", async () => {
+    const rows = [
+      province(),
+      ...Array.from({ length: 449 }, (_, index) =>
+        city({ key: `c-${index}`, name: `City ${index}`, name_fa: `شهر ${index}` }),
+      ),
+    ];
+    const resolved = await importer();
+    const parsed = await parseImportFile(csv(rows), "csv", resolved);
+    const seen: number[] = [];
+    const summary = await previewImport(resolved, parsed, await contextFor(), {
+      onProgress: async (percent) => void seen.push(percent),
+    });
+    expect(summary.counts).toMatchObject({ create: 449, update: 1, error: 0 });
+    expect(seen).toEqual([44, 88, 99]);
+  });
+});
+
+describe("a re-import's skip reasons", () => {
+  it("are kept per reason, so many unchanged rows never crowd out an edited one", async () => {
+    const rows = [
+      province(),
+      ...Array.from({ length: 250 }, (_, index) =>
+        city({ key: `c-${index}`, name: `City ${index}`, name_fa: `شهر ${index}` }),
+      ),
+    ];
+    await run(csv(rows));
+    await updateDivisionForAdmin((await bySource("custom:c-249")).id, { name: "Renamed" });
+    const { applied } = await run(csv(rows));
+    expect(applied.skipCounts).toEqual({
+      [DIVISION_SKIP.unchanged]: 250,
+      [DIVISION_SKIP.edited]: 1,
+    });
+    expect(applied.skips).toHaveLength(201);
+    expect(applied.skips.at(-1)).toEqual({
+      rowNumber: 252,
+      key: DIVISION_SKIP.edited,
+      column: "name",
+    });
+  });
+});
+
+describe("an older system's columns", () => {
+  it("are ignored and named, and the rest of the row is imported", async () => {
+    const OLD = [
+      "uuid",
+      "slug",
+      "capital_id",
+      "language",
+      "currency",
+      "timezone",
+      "country_code",
+      "meta",
+    ];
+    const header = [...HEADER, ...OLD];
+    const values = {
+      ...province(),
+      uuid: "u-1",
+      slug: "tehran",
+      capital_id: "8",
+      language: "fa",
+      currency: "IRR",
+      timezone: "Asia/Tehran",
+      country_code: "+98",
+      meta: "{}",
+    } as Record<string, string>;
+    const file = Buffer.from(
+      `${header.join(",")}\r\n${header.map((column) => values[column] ?? "").join(",")}\r\n`,
+      "utf8",
+    );
+    const { preview, applied } = await run(file);
+    expect(preview.extraColumns).toEqual(OLD);
+    expect(applied.counts).toMatchObject({ updated: 1, failed: 0 });
+  });
+});
+
 describe("re-importing", () => {
   it("writes nothing the second time", async () => {
     const file = await readFile(SAMPLE);
@@ -235,6 +475,16 @@ describe("re-importing", () => {
     const { preview, applied } = await run(file, "all_or_nothing");
     expect(preview.counts).toMatchObject({ create: 0, update: 0, skip: 12, error: 0 });
     expect(applied.counts).toMatchObject({ created: 0, updated: 0, skipped: 12, failed: 0 });
+    // Each skipped row says why, with the row it is and the column it concerns.
+    expect(applied.skips).toHaveLength(12);
+    expect(applied.skips[0]).toEqual({ rowNumber: 2, key: DIVISION_SKIP.unchanged, column: "key" });
+    expect(new Set(applied.skips.map((skip) => skip.key))).toEqual(
+      new Set([DIVISION_SKIP.unchanged]),
+    );
+    expect(preview.samples.skip[0]!.reason).toEqual({
+      key: DIVISION_SKIP.unchanged,
+      column: "key",
+    });
     expect(await prisma.division.count()).toBe(before);
     expect(await prisma.referenceDataLedger.findMany({ orderBy: { rowKey: "asc" } })).toEqual(
       ledger,
@@ -287,6 +537,46 @@ describe("re-importing", () => {
   });
 });
 
+describe("a pack installed with adopt over the import's places", () => {
+  it("takes the import's city over, and a re-import skips it and still finds the places under it", async () => {
+    const rows = [
+      province(),
+      city({
+        key: "tehran-city",
+        name: "Tehran",
+        name_fa: "تهرانِ من",
+        latitude: "",
+        longitude: "",
+      }),
+      city({
+        key: "darband",
+        parent: "tehran-city",
+        level: "NEIGHBOURHOOD",
+        name: "Darband",
+        name_fa: "دربند",
+        latitude: "",
+        longitude: "",
+      }),
+    ];
+    await run(csv(rows));
+    const place = await bySource("custom:tehran-city");
+    expect((await applyPacksWith({ adopt: true }, fixturePack())).failed).toEqual([]);
+    expect((await prisma.division.findUniqueOrThrow({ where: { id: place.id } })).sourceKey).toBe(
+      "wd:Q10",
+    );
+
+    const { preview, applied } = await run(csv(rows), "all_or_nothing");
+    expect(preview.counts).toMatchObject({ error: 0, create: 0, update: 0, skip: 3 });
+    expect(applied.counts).toMatchObject({ created: 0, updated: 0, skipped: 3, failed: 0 });
+    expect(applied.skips).toEqual([
+      { rowNumber: 2, key: DIVISION_SKIP.unchanged, column: "key" },
+      { rowNumber: 3, key: DIVISION_SKIP.adopted, column: "key" },
+      { rowNumber: 4, key: DIVISION_SKIP.unchanged, column: "key" },
+    ]);
+    expect(await namesOf(place.id)).toEqual({ name: "Tehran", fa: "تهرانِ من" });
+  });
+});
+
 describe("binding by ISO code", () => {
   it("binds a province to the kernel's and never duplicates it", async () => {
     const kernel = tree.provinces.get("IR-23")!;
@@ -316,6 +606,13 @@ describe("binding by ISO code", () => {
     const { applied } = await run(csv([province(), city()]));
     expect(applied.counts).toMatchObject({ created: 1, updated: 1, failed: 0 });
     expect(await namesOf(kernel.id)).toEqual({ name: "Tehran", fa: "استان تهران" });
+    // Once bound, the province is skipped because it keeps its own names.
+    const again = await run(csv([province(), city()]));
+    expect(again.applied.skips[0]).toEqual({
+      rowNumber: 2,
+      key: DIVISION_SKIP.ownNames,
+      column: "name_fa",
+    });
     expect((await bySource("custom:teh-rey")).parentId).toBe(kernel.id);
   });
 
@@ -386,6 +683,11 @@ describe("an operator's edit in the panel survives a re-import", () => {
     const { preview, applied } = await run(csv([province(), city({ name: "Rey City" })]));
     expect(preview.counts).toMatchObject({ update: 0, skip: 2, error: 0 });
     expect(applied.counts).toMatchObject({ updated: 0, skipped: 2 });
+    expect(applied.skips).toEqual([
+      { rowNumber: 2, key: DIVISION_SKIP.unchanged, column: "key" },
+      { rowNumber: 3, key: DIVISION_SKIP.edited, column: "name" },
+    ]);
+    expect(preview.samples.skip[1]!.reason).toEqual({ key: DIVISION_SKIP.edited, column: "name" });
     expect((await bySource("custom:teh-rey")).name).toBe("Ray");
   });
 
@@ -395,6 +697,11 @@ describe("an operator's edit in the panel survives a re-import", () => {
     await translateDivisionForAdmin(rey.id, "fa", "شهرری");
     const { applied } = await run(csv([province(), city({ name_fa: "ری (شهر)" })]));
     expect(applied.counts).toMatchObject({ updated: 0 });
+    expect(applied.skips[1]).toEqual({
+      rowNumber: 3,
+      key: DIVISION_SKIP.edited,
+      column: "name_fa",
+    });
     expect(await namesOf(rey.id)).toEqual({ name: "Rey", fa: "شهرری" });
   });
 
@@ -403,6 +710,7 @@ describe("an operator's edit in the panel survives a re-import", () => {
     await deleteDivisionForAdmin((await bySource("custom:teh-rey")).id);
     const { applied } = await run(csv([province(), city()]));
     expect(applied.counts).toMatchObject({ created: 0, skipped: 2, failed: 0 });
+    expect(applied.skips[1]).toEqual({ rowNumber: 3, key: DIVISION_SKIP.deleted, column: "key" });
     expect(await prisma.division.findUnique({ where: { sourceKey: "custom:teh-rey" } })).toBeNull();
   });
 });
@@ -426,6 +734,10 @@ describe("an operator's deletion of a subtree survives a re-import", () => {
     const { preview, applied } = await run(csv(rows), "all_or_nothing");
     expect(preview.counts).toMatchObject({ error: 0, skip: 3 });
     expect(applied.counts).toMatchObject({ created: 0, skipped: 3, failed: 0 });
+    expect(applied.skips.slice(1)).toEqual([
+      { rowNumber: 3, key: DIVISION_SKIP.deleted, column: "key" },
+      { rowNumber: 4, key: DIVISION_SKIP.deletedWithParent, column: "parent" },
+    ]);
   });
 });
 
@@ -587,6 +899,10 @@ describe("a row is refused with the column at fault", () => {
     );
     const reasons = [...source.matchAll(/ERR\("[a-z_]+", "([a-z_]+)"/g)].map((m) => m[1]!);
     expect(reasons.length).toBeGreaterThan(10);
+    for (const key of Object.values(DIVISION_SKIP)) {
+      expect(enDivisionImports[key], key).toBeTruthy();
+      expect(faDivisionImports[key], key).toBeTruthy();
+    }
     for (const reason of reasons) {
       const key = `transfer.import.division.${reason}`;
       expect(enDivisionImports[key], key).toBeTruthy();

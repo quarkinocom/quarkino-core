@@ -85,12 +85,28 @@ export type RowOutcome =
 /** What one row will do, decided in preview and re-decided at apply. */
 export type RowAction = "create" | "update" | "skip";
 
+/**
+ * Why a row was skipped, when the definition says (the operator asked "why did
+ * row 812 not change?"). A message-catalogue key and the column it concerns.
+ * Optional: an importer that does not give one reports a skip as it always has.
+ */
+export interface SkipReason {
+  key: string;
+  column: string;
+}
+
 /** Everything a definition's hooks are handed. */
 export interface ImportRunContext {
   scope: ExportScope;
   now: Date;
   /** The transaction the row is being applied in, for `apply`. */
   tx: Prisma.TransactionClient;
+  /**
+   * True while a preview runs `apply` in its rolled-back transaction. A
+   * definition may skip a lock that only orders WRITES (the division tree's):
+   * a long preview holding it would stop every edit in the panel for nothing.
+   */
+  previewing?: boolean;
 }
 
 /**
@@ -323,7 +339,7 @@ export interface ImporterDefinition {
     values: Record<string, ImportValue>,
     existing: { id: string } | null,
     context: ImportRunContext,
-  ) => Promise<{ action: RowAction; recordId: string; model: string }>;
+  ) => Promise<{ action: RowAction; recordId: string; model: string; reason?: SkipReason }>;
   /**
    * What the file does to what a BUYER is charged (M57 T57.9, #673).
    *

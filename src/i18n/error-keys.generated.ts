@@ -502,6 +502,7 @@ export const ERROR_KEYS: readonly string[] = [
   "department.member_not_in_organization",
   "department.not_found",
   "division_packs.busy",
+  "division_packs.conflicts",
   "division_packs.not_found",
   "division_packs.not_installed",
   "division_packs.required_by",
