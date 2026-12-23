@@ -57,6 +57,12 @@ interface MirroredIssue {
  * or that no document holds, fails as stale.
  */
 const CARRIED_ELSEWHERE: Readonly<Record<string, { by: string; reason: string }>> = {
+  "T30.234": {
+    by: "T30.67",
+    reason:
+      "the departments' endpoints (ADR D-011) extend an organisation's memberships, which T30.67 " +
+      "covers; the work is tracked on the new tracker's epic #181, which carries their checklist.",
+  },
   "T30.231": {
     by: "T60.9",
     reason:

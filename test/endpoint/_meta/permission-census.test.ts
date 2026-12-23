@@ -143,6 +143,9 @@ const COLLAPSED: readonly string[] = [
   "coupons",
   "currencies",
   "customer_groups",
+  // #181: five verbs, all carried by `departments:manage`. A role that may see
+  // the teams and not change them is the split an issue would ask for.
+  "departments",
   "divisions",
   "export_destinations",
   "features",
