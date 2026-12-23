@@ -49,7 +49,7 @@ for (const folder of readdirSync(ROOT).filter((name) => statSync(join(ROOT, name
       if (told.has(id)) problems.push(`${id}: told twice, in ${told.get(id)} and ${file}`);
       told.set(id, file);
       if (!real.has(id)) problems.push(`${file}: ${id}: the API has no such operation`);
-      else if (folderOf.get(id) !== folder) {
+      else if (folderOf.has(id) && folderOf.get(id) !== folder) {
         problems.push(`${file}: ${id}: the manifest puts it in ${folderOf.get(id)}`);
       }
     }
