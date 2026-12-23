@@ -53,6 +53,15 @@ export const divisionListQuerySchema = {
     parentId: { type: "string", maxLength: 64 },
     level: LEVEL_ENUM,
     countryCode: COUNTRY_CODE,
+    isActive: {
+      type: "boolean",
+      description: "`false` lists only retired places, `true` only active ones; absent, both.",
+    },
+    packKey: {
+      type: "string",
+      maxLength: 64,
+      description: "Only the places one division pack wrote.",
+    },
   },
 } as const;
 
@@ -62,8 +71,18 @@ export const divisionSearchQuerySchema = {
   required: ["q"],
   properties: {
     ...paginationQueryProperties,
-    q: { type: "string", minLength: 1, maxLength: 200 },
+    q: {
+      type: "string",
+      minLength: 1,
+      maxLength: 200,
+      description:
+        "Any part of any of the place's names, in any locale. Arabic and Persian letter forms, digits, accents, spaces and ZWNJ are folded, so `شاهين شهر` finds `شاهین‌شهر` and `tehran` finds `Tehrān`.",
+    },
     level: LEVEL_ENUM,
+    isActive: {
+      type: "boolean",
+      description: "`false` finds only retired places, `true` only active ones; absent, both.",
+    },
   },
 } as const;
 
@@ -113,6 +132,11 @@ export const updateDivisionBodySchema = {
     longitude: LONGITUDE,
     isoCode: { type: ["string", "null"], maxLength: 12 },
     countryCode: { ...COUNTRY_CODE, type: ["string", "null"] },
+    isActive: {
+      type: "boolean",
+      description:
+        "`false` retires the place: it leaves the public reads and a new address cannot name it, while every address, order and zone that already does keeps its link. `true` restores it.",
+    },
   },
 } as const;
 
@@ -152,7 +176,7 @@ export const translateDivisionBodySchema = {
 
 const divisionSchema = {
   type: "object",
-  required: ["id", "name", "level", "parentId", "path", "depth", "sortOrder"],
+  required: ["id", "name", "level", "parentId", "path", "depth", "sortOrder", "isActive"],
   properties: {
     id: { type: "string" },
     name: { type: "string" },
@@ -167,6 +191,12 @@ const divisionSchema = {
     isoCode: { type: ["string", "null"] },
     countryCode: { type: ["string", "null"] },
     sortOrder: { type: "integer" },
+    // Where the row came from: a stable outside key (`wd:Q3616`, `custom:…`)
+    // and the division pack that wrote it. Both are written by packs and the
+    // importer, never by this API.
+    sourceKey: { type: ["string", "null"] },
+    packKey: { type: ["string", "null"] },
+    isActive: { type: "boolean" },
     createdAt: { type: "string", format: "date-time" },
     updatedAt: { type: "string", format: "date-time" },
   },

@@ -76,6 +76,9 @@ const ENTITY_AS_RESPONSE: readonly string[] = [
   //   specSheetSchema        — one entry's spec sheet, and the `specs` section
   //                            of the composed page.
   "adminUgcPostSchema",
+  // Division packs: the install and the uninstall answer the pack itself, 202, so the panel
+  // redraws its card from the answer; the list's items are the same shape.
+  "divisionPackSchema",
   "adminUgcProfileSchema",
   "bulkEstimateResponseSchema",
   "caseDocumentSchema",

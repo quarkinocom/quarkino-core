@@ -63,11 +63,6 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "the helpdesk's file door asking again whether a guest link is still live (#182 C6), by the " +
     "id a signed file link carries; the door compares the link's organisation and conversation " +
     "with the file's message itself.",
-  "src/repositories/helpdesk/intake.repository.ts → findIntakeConversation":
-    "narrowed, though the scan cannot see it: the `where` names `organizationId` with the " +
-    "channel and key of the unique index the intake is idempotent on (#182 C7), and every " +
-    "caller passes the organisation it already resolved (the form's, the order's, the " +
-    "storefront's). Listed by C6, which reuses it for the portal's own opening.",
   // --- #182: a person's copy of their data -----------------------------------
   "src/repositories/helpdesk/ticket.repository.ts → findTicket":
     "a conversation's ticket, keyed by the conversation (#182 C4). Its callers have resolved the " +

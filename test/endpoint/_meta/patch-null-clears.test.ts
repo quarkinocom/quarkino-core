@@ -85,6 +85,10 @@ import { withoutComments } from "./org-scope-predicates.js";
 
 /** `<file>::<function>::<binding>.<column>` → why an explicit null cannot reach it. */
 const SAFE: Record<string, string> = {
+  "src/services/account/address.service.ts::editAddress::existing.countryCode":
+    "The STORED country, read to check a new `divisionId` against it when the patch names no " +
+    "country. The update schema types `countryCode` as a string with a pattern, so an explicit " +
+    "null is refused by validation and `body.countryCode` is read first.",
   "src/services/shipping/carrier.service.ts::updateCarrierAdmin::existing.providerKey":
     "The STORED carrier's provider, read to check `settings` when the patch names no provider " +
     "(#145). The body schema types `providerKey` as a string, so an explicit null is refused by " +

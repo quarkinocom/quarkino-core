@@ -1,0 +1,20 @@
+meta {
+  name: What making a language the default would leave without a fallback
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/admin/i18n/locales/impact
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/i18n/locales/impact
+  Tier: authenticated-read · Auth: admin
+}

@@ -98,6 +98,8 @@ const WORKERS_BEFORE = [
   "webhooks",
   // B8: the sweep of postponed erasures.
   "deferred-erasure",
+  // Division packs: install, update or uninstall one pack of places.
+  "division-pack",
   // #158 C: migrations between storage locations, and clearing a migration's source.
   "storage-migration",
   // #182 C3: the helpdesk's one queue, started because this worker is asked

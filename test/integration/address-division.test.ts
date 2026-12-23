@@ -21,6 +21,7 @@ const {
   findAddressesWithinDivision,
   groupAddressesByAncestorLevel,
 } = await import("../../src/repositories/geo/division.repository.js");
+const { setAddressDepth } = await import("../helpers/division-tree.js");
 const { REFERENCE_DATA, scopingColumns } =
   await import("../../src/services/authz/scoped-tables.js");
 
@@ -36,6 +37,10 @@ beforeEach(async () => {
   await resetDatabase();
   vi.clearAllMocks();
   await prisma.country.create({ data: { code: "IR", name: "Iran", isEu: false } });
+  // This file is about what a link to a place buys, at every level, so the
+  // address asks for no more than a province. How precise it must be is the
+  // depth rule's, in `address-division-rules.test.ts`.
+  await setAddressDepth("PROVINCE");
 });
 
 /** Iran → Tehran province → Tehran city → Yousef Abad. Four levels, so a prefix has work to do. */

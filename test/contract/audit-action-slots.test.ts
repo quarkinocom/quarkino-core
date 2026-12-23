@@ -93,7 +93,7 @@ describe("what a definition is held to", () => {
 });
 
 describe("the kernel's registry, through the slot", () => {
-  it("no existing key changes: the registry's values are the 352 they are, in their order", () => {
+  it("no existing key changes: the registry's values are the 354 they are, in their order", () => {
     // Taken from the registry before the list was opened. A renamed value would
     // orphan every row already written under it; an added one changes this
     // digest on purpose, in the commit that adds it.
@@ -219,14 +219,16 @@ describe("the kernel's registry, through the slot", () => {
     // #158 (part 4): + five `storage_migration.*` actions, `storage.fallback_set` and
     // `storage.mirror_set`, appended. The 337 before them are held to part 3's digest.
     //
+    // Division packs: + `division_pack.requested` and `division_pack.finished`, appended. The
+    // 344 before them are held to #158 part 4's digest.
     // #181 (departments): + the six of a team (`department.create`, `.update`, `.delete`,
-    // `.member_add`, `.member_update`, `.member_remove`), appended. The 344 before them are
-    // held to part 4's digest.
+    // `.member_add`, `.member_update`, `.member_remove`), appended after the packs'. The 346
+    // before them are held to the digest the division packs pinned.
     //
     // #181 B2: + `account.admin_reach_granted` and `account.admin_reach_revoked`, appended.
-    // The 350 before them are held to the departments' digest.
-    expect(values).toHaveLength(352);
-    expect(new Set(values).size).toBe(352);
+    // The 352 before them are held to the departments' digest.
+    expect(values).toHaveLength(354);
+    expect(new Set(values).size).toBe(354);
     expect(createHash("sha256").update(values.slice(0, 243).join("\n")).digest("hex")).toBe(
       "636ae3f11f75421505002eeac3f2517ea193e25e917de1878d693d4e19bf9d53",
     );
@@ -332,11 +334,14 @@ describe("the kernel's registry, through the slot", () => {
     expect(createHash("sha256").update(values.slice(0, 344).join("\n")).digest("hex")).toBe(
       "3eacc27d7cb40f28eb9d26144dcf05d1896762fcddcac16a45401462a2e0108c",
     );
-    expect(createHash("sha256").update(values.slice(0, 350).join("\n")).digest("hex")).toBe(
-      "afdb2f7f03eaa6f2673f9ab51dcde6278dbf8b18b0b6af30e84ab489a9f9236d",
+    expect(createHash("sha256").update(values.slice(0, 346).join("\n")).digest("hex")).toBe(
+      "1d54760e9727202ee961cb0de4310d7c3db099e4f696383f6a869c6f8a519cba",
+    );
+    expect(createHash("sha256").update(values.slice(0, 352).join("\n")).digest("hex")).toBe(
+      "3243a44f4e7743747b46a129c24b2af8dfdf33977bd77445b90b5460dc0f0707",
     );
     expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
-      "b4d37ab7714941ffa08ddf012418d02ba3cc0fa8ad88fc0f12b28b1cf3f56539",
+      "417eb75965cc7b140a0cc79c63d02a3b3a82ae60918bcb8760b4d09904bb6a89",
     );
   });
 

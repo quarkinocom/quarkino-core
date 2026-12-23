@@ -111,7 +111,7 @@ model Division {
   latitude  Decimal? @db.Decimal(9, 6)
   longitude Decimal? @db.Decimal(9, 6)
 
-  /// ISO 3166-2, for the first-level subdivisions that have one — `IR-07`,
+  /// ISO 3166-2, for the first-level subdivisions that have one — `IR-23`,
   /// `IT-25`. Optional because most of the tree is below the level ISO names.
   /// It is here so the tree does not become a private vocabulary:
   /// `ShippingZone.regionCodes` already stores these, so an existing zone and a
@@ -128,6 +128,31 @@ model Division {
   /// sibling set and never global: a global order makes inserting one node
   /// renumber the world.
   sortOrder Int @default(0) @map("sort_order")
+
+  /// A stable key from outside the tree: `wd:Q3616` (Wikidata), `gn:112931`
+  /// (GeoNames), `custom:<key>` (an operator's own spreadsheet). A division
+  /// pack and the importer find a row they wrote before by it, so a second run
+  /// updates instead of adding a duplicate. Null on rows the kernel seeds (they
+  /// are found by `isoCode` or `countryCode`) and on rows an operator adds by
+  /// hand. Unique, because two rows claiming one source place is a duplicate.
+  sourceKey String? @unique @map("source_key")
+
+  /// Which division pack wrote the row; null for the kernel's rows and an
+  /// operator's. It answers "what would uninstalling this pack remove".
+  packKey String? @map("pack_key")
+
+  /// False once an operator retires the place. A retired place is left out of
+  /// the public reads and is refused on a new address, but it is never deleted:
+  /// the addresses, orders and zones that already name it keep their link.
+  isActive Boolean @default(true) @map("is_active")
+
+  /// Every name of the place, in every locale, normalised for search and joined
+  /// by `|`. Maintained by database triggers (`divisions_search_text_trg` and the
+  /// three on `translations`), so every writer keeps it current, the reference
+  /// sync and an import included. Never written from the application. The
+  /// normaliser is `division_search_normalise()` in the migration that added
+  /// this column; a search runs the query through the same function.
+  searchText String @default("") @map("search_text")
 
   /// Addresses resolved to this place (M54 T54.5). `SetNull` on that side, so
   /// removing a place never removes somebody's address.
@@ -151,5 +176,45 @@ model Division {
   /// "every province of this country", which is T54.8's retired lookup.
   @@index([countryCode, level])
   @@index([level])
+  @@index([packKey])
+  /// Search by any part of any name: a trigram index serves `LIKE '%…%'`.
+  @@index([searchText(ops: raw("gin_trgm_ops"))], type: Gin, map: "divisions_search_text_trgm_idx")
   @@map("divisions")
+}
+
+/// Where a division pack's job stands (division packs).
+enum DivisionPackStatus {
+  /// An install or an update is queued or running.
+  INSTALLING
+  INSTALLED
+  /// The last install or update failed; `error` says why, and nothing of it was written.
+  FAILED
+  /// An uninstall is queued or running.
+  UNINSTALLING
+
+  @@map("division_pack_status")
+}
+
+/// A division pack this instance installed (division packs): one row per pack,
+/// from the first install to the uninstall that deletes it. The places are on
+/// `Division`, marked with the pack's key; this row says which version they
+/// are and how the last job went, and is what an upgrade compares with the
+/// version the image carries.
+model DivisionPackInstall {
+  /// The pack's key, as `src/services/geo/packs/registry.ts` names it.
+  key           String             @id
+  /// The version last applied in full. Null until the first install succeeds.
+  version       String?
+  status        DivisionPackStatus
+  /// The pack's places in the tree after the last job.
+  rowCount      Int                @default(0) @map("row_count")
+  /// Why the last job failed, in one line.
+  error         String?
+  /// The operator who asked for the last job; null for an upgrade or a recipe.
+  requestedById String?            @map("requested_by_id")
+  installedAt   DateTime?          @map("installed_at")
+  createdAt     DateTime           @default(now()) @map("created_at")
+  updatedAt     DateTime           @updatedAt @map("updated_at")
+
+  @@map("division_pack_installs")
 }

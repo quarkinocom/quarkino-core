@@ -33,12 +33,13 @@ could not hold at all.
 
 | #   | Given / When                             | Then                                                   | Class     |
 | --- | ---------------------------------------- | ------------------------------------------------------ | --------- |
-| S1  | a country with subdivisions              | 200, each row `{ code, name }` and nothing else        | happy 200 |
+| S1  | a country with subdivisions              | 200, each row `{ id, code, name }` and nothing else    | happy 200 |
 | S2  | the same request in lower case           | identical answer — the code is case-insensitive        | happy 200 |
 | S3  | a country genuinely without subdivisions | 200 with `provinces: []`                               | edge      |
 | S4  | an unknown country code                  | 404 in the standard envelope — distinguishable from S3 | notfound  |
 | S5  | a country whose tree holds deeper places | only PROVINCE-level rows, never everything inside it   | contract  |
 | S6  | the returned order                       | by name — part of the contract, not an accident        | list      |
+| S7  | a retired province                       | left out; the addresses that name it keep it           | list      |
 
 **Round-trip:** not applicable — read-only.
 
