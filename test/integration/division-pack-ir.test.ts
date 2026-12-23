@@ -90,13 +90,31 @@ describe("the Iran packs", () => {
     expect(await service.previewDivisionPackUninstall("ir")).toMatchObject({
       deleted: cities,
       retired: 0,
+      namesKept: 31,
     });
     await service.requestDivisionPackUninstall("ir", null, "en");
     await service.runDivisionPackJob({ key: "ir", action: "uninstall" });
 
+    // Every place the packs made is gone; the kernel's provinces stay, and keep
+    // the Persian names the pack gave them, as the uninstall's counts said.
     expect(await prisma.division.count({ where: { packKey: { not: null } } })).toBe(0);
     expect(await provinces()).toBe(31);
+    const named = await prisma.translation.count({
+      where: {
+        entityType: "division",
+        locale: "fa",
+        entityId: {
+          in: (await prisma.division.findMany({ where: { level: "PROVINCE" } })).map((d) => d.id),
+        },
+      },
+    });
+    expect(named).toBeGreaterThan(0);
     expect(await prisma.divisionPackInstall.count()).toBe(0);
+    const audit = await prisma.auditLog.findFirst({
+      where: { action: "division_pack.finished", targetId: "ir" },
+      orderBy: { createdAt: "desc" },
+    });
+    expect(audit?.metadata).toMatchObject({ job: "uninstall", namesKept: 31 });
   });
 
   it("refuses a second job while one is running, and marks a failed one with why", async () => {

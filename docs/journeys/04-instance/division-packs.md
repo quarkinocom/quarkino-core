@@ -80,15 +80,15 @@ names. An address can name a city, a zone can list one.
 
 **If, and else.**
 
-| What is different                                            | Answer                                                                    | What next                                                       |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| A job for this pack is already running                       | 409 `division_packs.busy`                                                 | Keep polling                                                    |
-| The pack requires one not installed                          | 409 `division_packs.requires`, naming it                                  | Install that one first                                          |
-| The operator already made a city of the same name there      | Adopted: it gains the pack's key, keeps its own names                     | —                                                               |
-| A place of that name there is another source's (an import's) | `FAILED`; `error` names the place and the key holding it; nothing written | Rename or delete that place, or leave the pack uninstalled      |
-| A province of the pack is not in the tree                    | The pack creates it                                                       | —                                                               |
-| The job fails (the database goes away)                       | `FAILED`, `error` says why                                                | Nothing was written: the pack is one transaction. Install again |
-| Installed already, same version                              | 202; the job writes nothing                                               | —                                                               |
+| What is different                                            | Answer                                                                    | What next                                                                        |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| A job for this pack is already running                       | 409 `division_packs.busy`                                                 | Keep polling                                                                     |
+| The pack requires one not installed                          | 409 `division_packs.requires`, naming it                                  | Install that one first                                                           |
+| The operator already made a city of the same name there      | Adopted: it gains the pack's key, keeps its own names                     | —                                                                                |
+| A place of that name there is another source's (an import's) | `FAILED`; `error` names the place and the key holding it; nothing written | Rename or delete that place, or leave the pack uninstalled ([places](places.md)) |
+| A province of the pack is not in the tree                    | The pack creates it                                                       | —                                                                                |
+| The job fails (the database goes away)                       | `FAILED`, `error` says why                                                | Nothing was written: the pack is one transaction. Install again                  |
+| Installed already, same version                              | 202; the job writes nothing                                               | —                                                                                |
 
 **What else changes.** Audit `division_pack.requested` and `division_pack.finished`, with the counts.
 The search finds the new places by any of their names. **Order and time.** About two seconds for
@@ -127,14 +127,17 @@ worker takes each job. **Can it be taken back.** Not to the older version: the i
 
 1. "Uninstall" first asks → `POST /admin/division-packs/{key}/uninstall?dryRun=true` → 200: how many
    places would be deleted, how many retired, and why (an address, a shipping zone or a promotion
-   names them, or an operator's own place sits under them). Nothing changes.
+   names them, or an operator's own place sits under them), and `namesKept`: how many of the
+   country's existing provinces the pack named. Nothing changes.
 2. They confirm → the same without `dryRun` → 202, `UNINSTALLING`.
 3. The job deletes what nothing needs, retires the rest with the pack's places above them, and
    removes the install: `GET …/{key}` answers `install: null`.
 
 **Result.** The pack's places that nothing named are gone; the rest are retired, so every address,
-zone and promotion keeps its place. The kernel's provinces stay, with the Persian names the pack gave
-them.
+zone and promotion keeps its place. The names this pack gave the country's existing provinces are
+kept: those provinces were the kernel's before the pack, so they stay, with the Persian names it gave
+them (`namesKept`, in the dry run and in the audit entry). Every place the pack itself created that
+nothing names is deleted.
 
 **If, and else.**
 
@@ -163,7 +166,7 @@ installed`, `installed`, `installed <old>; <new> available`, `installing`, `unin
 3. `quarkino division-pack uninstall ir --dry-run` → the counts J4's dry run answers: places that
    would be deleted, retired, and why. Nothing changes.
 4. `quarkino division-pack uninstall ir` → the uninstall runs in that process. Exit 0 with what it
-   deleted and retired.
+   deleted and retired, and that the names this pack gave the country's existing provinces are kept.
 
 **Result.** As J2 and J4, without the worker and without polling. `--locale fa` answers in Persian;
 the default is `en`. Every line is the message catalogue's (`division_packs.cli.*`).

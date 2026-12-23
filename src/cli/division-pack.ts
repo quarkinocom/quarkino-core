@@ -83,6 +83,7 @@ export const divisionPackCommand: Command = async (args, context) => {
             key: packKey,
             deleted: preview.deleted,
             retired: preview.retired,
+            namesKept: preview.namesKept,
             ...preview.because,
           }),
         );
@@ -94,6 +95,7 @@ export const divisionPackCommand: Command = async (args, context) => {
           key: packKey,
           deleted: outcome.deleted,
           retired: outcome.retired,
+          namesKept: outcome.namesKept,
         }),
       );
       return { exitCode: EXIT.ok, result: { key: packKey, ...outcome } };

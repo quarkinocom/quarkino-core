@@ -46,7 +46,7 @@ const linesOf = (res: { json: () => unknown }) =>
  * orders do not hold, less the stop-sell threshold. A single piece is one or
  * nothing. The refusal names no number: how much a shop has is not said.
  */
-describe("cart money follows each line's quantity", () => {
+describe("GET /cart/ — the money follows each line's quantity", () => {
   let app: FastifyInstance;
 
   beforeAll(async () => {
@@ -127,7 +127,7 @@ describe("cart money follows each line's quantity", () => {
   }
 });
 
-describe("POST /cart/lines with a quantity, and PATCH /cart/lines/{lineKey}", () => {
+describe("PATCH /cart/lines/{lineKey} — a line's quantity, and POST /cart/lines with one", () => {
   let app: FastifyInstance;
 
   beforeAll(async () => {

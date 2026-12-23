@@ -73,7 +73,7 @@ flowchart TD
 
 | File                                             | What it tells                                                                      | Operations |
 | ------------------------------------------------ | ---------------------------------------------------------------------------------- | ---------- |
-| [cart.md](cart.md)                               | Putting pieces in a basket, how many, taking them out, gift wrapping, holding them | 6          |
+| [cart.md](cart.md)                               | Putting pieces in a basket, how many, taking them out, gift wrapping, holding them | 7          |
 | [codes-in-the-cart.md](codes-in-the-cart.md)     | A discount code: entering, losing, removing                                        | 3          |
 | [checkout.md](checkout.md)                       | From basket to order, and the ways to pay that are offered                         | 2          |
 | [paying-an-order.md](paying-an-order.md)         | Card, gateway page, payment link, bank transfer with a receipt                     | 6          |

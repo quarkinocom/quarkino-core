@@ -344,6 +344,11 @@ export const CORE_STEPS: readonly CoreStepDecision[] = [
     as: "left-out",
     why: "the admin panel's index of the core's own operations in `docs/admin-panel/endpoints.md`, read from the core's committed document",
   },
+  {
+    core: "journeys:check",
+    as: "left-out",
+    why: "the user journeys in `docs/journeys/` tell the core's own operations, read from the core's committed document. A project's operations are not in it",
+  },
   { core: "format:check", as: "same" },
   {
     core: "gen:inventory:check",

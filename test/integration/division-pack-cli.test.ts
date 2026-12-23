@@ -150,9 +150,10 @@ describe("quarkino division-pack uninstall", () => {
       deleted: cities,
       retired: 0,
       because: { address: 0, shippingZone: 0, promotion: 0, placeBelow: 0 },
+      namesKept: 31,
     });
     expect(run.stderr[0]).toBe(
-      `ir would be uninstalled: ${cities} places deleted and 0 retired (named by 0 addresses, 0 shipping zones and 0 promotions; 0 other places below them). Nothing was changed.`,
+      `ir would be uninstalled: ${cities} places deleted and 0 retired (named by 0 addresses, 0 shipping zones and 0 promotions; 0 other places below them). The names this pack gave the country's 31 existing provinces would be kept. Nothing was changed.`,
     );
     expect(await placesOf("ir")).toBe(cities);
     expect(await prisma.divisionPackInstall.findUnique({ where: { key: "ir" } })).toMatchObject({
@@ -165,7 +166,7 @@ describe("quarkino division-pack uninstall", () => {
     const run = await pack("uninstall", "ir");
     expect(run.code).toBe(0);
     expect(run.stderr).toEqual([
-      `✓ ir uninstalled: ${cities} places deleted, 0 retired because something still names them.`,
+      `✓ ir uninstalled: ${cities} places deleted, 0 retired because something still names them. The names this pack gave the country's 31 existing provinces are kept.`,
     ]);
     expect(await placesOf("ir")).toBe(0);
     expect(await prisma.divisionPackInstall.count()).toBe(0);

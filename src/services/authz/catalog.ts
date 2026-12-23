@@ -440,7 +440,10 @@ export const RESOURCES: readonly ResourceDef[] = [
   // No `trash`/`restore`: a division has no soft-delete column, and declaring a
   // verb the surface cannot perform is a permission somebody can be granted and
   // can never use.
-  { key: "divisions", group: "system", actions: [...READ, "create", "edit", "destroy"] },
+  //
+  // `export` takes the places an operator loaded from a spreadsheet out as one
+  // (the `geo.divisions` exporter); loading one back is `create`.
+  { key: "divisions", group: "system", actions: [...READ, "create", "edit", "destroy", "export"] },
   // A division pack: a thousand places or more, installed (`create`, which also
   // updates it to the image's version) or uninstalled (`destroy`) in one act.
   // Its own resource rather than verbs on `divisions`: an operator trusted to

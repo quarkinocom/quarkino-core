@@ -20,6 +20,7 @@ A back-office person takes a list out of the system as a file: the customers, th
 | `commerce.orders`, `commerce.order_lines` | `orders.export`        | the order list        |                               | Saved views of orders; tax columns are per instance                                          |
 | `engagement.form_submissions`             | `submissions.export`   |                       | `submissions.personal.export` | The filter `formId` is required                                                              |
 | `seo.redirects`                           | `links.export`         |                       |                               | [Redirects](../07-site/redirects.md)                                                         |
+| `geo.divisions`                           | `divisions.export`     | `divisions.list`      |                               | [Places](../04-instance/places.md) J8                                                        |
 
 Reports are exported through the same jobs, from their own page: [reading reports](reading-reports.md).
 

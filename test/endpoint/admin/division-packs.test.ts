@@ -195,6 +195,8 @@ describe("POST /admin/division-packs/{key}/uninstall", () => {
       deleted: cities,
       retired: 0,
       because: { address: 0, shippingZone: 0, promotion: 0, placeBelow: 0 },
+      // The kernel's 31 provinces: not the pack's, so they stay, with the names it gave them.
+      namesKept: 31,
     });
     expect(await prisma.division.count({ where: { packKey: "ir" } })).toBe(cities);
     expect(enqueueDivisionPackJob).toHaveBeenCalledTimes(1);
