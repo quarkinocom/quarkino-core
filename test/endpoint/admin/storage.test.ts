@@ -465,4 +465,15 @@ describe("GET /admin/storage/status — S9, the status read", () => {
     expect(local).toMatchObject({ kind: "disk", isPublic: false, reachable: true });
     expect(local.objects.assets).toBe(2);
   });
+
+  it("🔴 says a location that refuses its canary is not reachable (#178)", async () => {
+    // No canary yet, and the store refuses the write: the probe answers false, and the
+    // status says so rather than taking the location's word.
+    stores.failPut.add("local");
+    const admin = await asAdmin(app);
+    const res = await send(admin.cookie, "GET", `${BASE}/status`);
+    expect(res.statusCode, res.body).toBe(200);
+    const local = res.json().locations.find((l: { name: string }) => l.name === "local");
+    expect(local).toMatchObject({ name: "local", reachable: false });
+  });
 });
