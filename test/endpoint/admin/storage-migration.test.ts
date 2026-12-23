@@ -152,6 +152,28 @@ describe("POST /admin/storage/migrations — M1, who may", () => {
     expect((await send(mover.cookie, "POST", `${BASE}/migrations`, payload)).statusCode).toBe(202);
   });
 
+  it("🔒 cancelling and clearing a source need storage:migrate too, not storage:configure (#178)", async () => {
+    const admin = await asAdmin(app);
+    const started = await send(admin.cookie, "POST", `${BASE}/migrations`, {
+      source: "alpha",
+      target: "beta",
+    });
+    const id = started.json().migration.id as string;
+    const configurer = await asAdminWithCapability(app, ["storage:status", "storage:configure"]);
+    for (const step of ["cancel", "delete-source"]) {
+      expectError(await send(configurer.cookie, "POST", `${BASE}/migrations/${id}/${step}`), 403);
+    }
+    // The mover passes the permission: what it meets is the migration's own state.
+    const mover = await asAdminWithCapability(app, ["storage:migrate"]);
+    const clear = await send(mover.cookie, "POST", `${BASE}/migrations/${id}/delete-source`);
+    expectError(clear, 409);
+    expect(clear.json().error.key).toBe("storage.migration_not_completed");
+    const cancel = await send(mover.cookie, "POST", `${BASE}/migrations/${id}/cancel`);
+    expect(cancel.statusCode, cancel.body).toBe(200);
+    const row = await prisma.storageMigration.findUniqueOrThrow({ where: { id } });
+    expect(row.cancelRequested).toBe(true);
+  });
+
   it("🔒 refuses a company's operator who holds it: the files are the instance's", async () => {
     const company = await prisma.organization.create({ data: { key: "tenant", name: "Tenant" } });
     const operator = await asOperatorIn(app, company, ["storage:migrate", "storage:configure"]);
@@ -615,6 +637,13 @@ describe("POST /admin/storage/migrations/{id}/delete-source — M10", () => {
     expectError(inUse, 409);
     expect(inUse.json().error.key).toBe("storage.source_in_use");
     expect(store("alpha").objects.size).toBe(3);
+  });
+
+  it("answers 404 for an unknown migration (#178)", async () => {
+    const admin = await asAdmin(app);
+    const res = await send(admin.cookie, "POST", `${BASE}/migrations/nowhere/delete-source`);
+    expectError(res, 404);
+    expect(res.json().error.key).toBe("storage.migration_not_found");
   });
 
   it("🔴 removes only keys no row at the source names, and that the target holds", async () => {
