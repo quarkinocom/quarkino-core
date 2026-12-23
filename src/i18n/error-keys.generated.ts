@@ -496,6 +496,7 @@ export const ERROR_KEYS: readonly string[] = [
   "dashboard.widget_title_too_long",
   "dashboard.widget_unknown_config_option",
   "division_packs.busy",
+  "division_packs.conflicts",
   "division_packs.not_found",
   "division_packs.not_installed",
   "division_packs.required_by",
