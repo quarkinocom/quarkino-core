@@ -420,6 +420,15 @@ describe("S11 validateCalendar", () => {
     });
   });
 
+  it("refuses a bare offset, which is no IANA zone, and takes UTC and Etc zones", () => {
+    expect(validateCalendar({ timeZone: "+03:30", weekly: {} })).toEqual({
+      ok: false,
+      issues: [{ code: "unknown_time_zone", path: ["timeZone"], timeZone: "+03:30" }],
+    });
+    expect(validateCalendar({ timeZone: "UTC", weekly: {} }).ok).toBe(true);
+    expect(validateCalendar({ timeZone: "Etc/GMT-3", weekly: {} }).ok).toBe(true);
+  });
+
   it("refuses minutes out of range or not whole", () => {
     const result = validateCalendar({
       timeZone: "UTC",
@@ -555,7 +564,8 @@ describe("S12 a seeded property loop", () => {
       const minutes = businessMinutesBetween(cal, loDate, hiDate);
       expect(minutes, label).toBeGreaterThanOrEqual(0);
       expect(minutes, label).toBeLessThanOrEqual((hi - lo) / 60_000);
-      expect(businessMinutesBetween(cal, hiDate, loDate), label).toBe(-minutes);
+      expect(businessMinutesBetween(cal, hiDate, loDate) + minutes, label).toBe(0);
+      if (minutes === 0) expect(businessMinutesBetween(cal, hiDate, loDate), label).toBe(0);
       if (cal === berlinAlways) expect(minutes * 60_000, label).toBeCloseTo(hi - lo, 3);
 
       // The identity: adding the minutes between lands on b, aligned to opening.

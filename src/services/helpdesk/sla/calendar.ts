@@ -315,7 +315,8 @@ export function addBusinessMinutes(
 export function businessMinutesBetween(cal: BusinessCalendar, from: Date, to: Date): number {
   const a = instant(from, "from");
   const b = instant(to, "to");
-  if (b < a) return -businessMinutesBetween(cal, to, from);
+  // `0 - x`, not `-x`: an empty reversed range is 0, never -0.
+  if (b < a) return 0 - businessMinutesBetween(cal, to, from);
   let total = 0;
   for (const [x, y] of openSpans(cal, a, { until: b })) total += y - x;
   return total / MS_PER_MINUTE;
@@ -329,7 +330,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/**
+ * A zone Intl knows by name. Intl also takes a bare offset (`+03:30`), which is
+ * not an IANA zone and has no DST rules to follow, so it is refused here.
+ */
 function isKnownTimeZone(timeZone: string): boolean {
+  if (/^[+-]/.test(timeZone)) return false;
   try {
     formatterFor(timeZone);
     return true;
