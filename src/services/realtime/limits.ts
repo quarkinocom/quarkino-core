@@ -1,7 +1,14 @@
 import { randomUUID } from "node:crypto";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { LimitReachedError, ServiceUnavailableError } from "../../utils/app-error.js";
+import type { StreamSubject } from "./define.js";
 import type { RealtimeHub } from "./hub.js";
+import {
+  DEFAULT_PRINCIPAL_CONNECTIONS,
+  declaredPrincipalType,
+  principalCeiling,
+  principalHolder,
+} from "./principals.js";
 import { RealtimeStoreError, withStore } from "./log.js";
 import type { RealtimeSettings } from "./settings.js";
 import { noteRealtime } from "./stats.js";
@@ -42,13 +49,25 @@ import { noteRealtime } from "./stats.js";
  *
  * Nobody signed in has no place to be counted in: the per-process ceiling and
  * the route's own limit on opening (per address) are what hold a guest.
+ *
+ * A principal (D-011 K3) is counted as a person is, under a holder no user id
+ * can take (`p:<type>:<id>`), against its type's own ceiling
+ * (`maxConnections`) rather than the instance's per-person setting.
  */
 
 /** A place somebody was let in for, to be opened or given back. */
 export interface Seat {
   /** The connection's id: the member of the person's set. */
   readonly id: string;
-  readonly userId: string | null;
+  /** Whose count it is in: a user id, a principal's `p:<type>:<id>`, or null for nobody. */
+  readonly holder: string | null;
+}
+
+/** Who a place is counted for, and how many such places they may hold. */
+export interface SeatHolder {
+  readonly key: string | null;
+  /** The ceiling for this holder; absent, the instance's per-person setting. */
+  readonly max?: number;
 }
 
 /** Heartbeats after which a member nobody refreshed no longer counts. */
@@ -58,7 +77,7 @@ const UNOPENED_SEAT_MS = 10_000;
 /** A full process is asked again within this many seconds, spread so the askers do not arrive together. */
 const FULL_RETRY_SECONDS = { min: 1, max: 5 };
 
-const connectionsKey = (userId: string): string => `rt:conns:${userId}`;
+const connectionsKey = (holder: string): string => `rt:conns:${holder}`;
 
 /** KEYS[1] the person's set. ARGV: stale-before, ceiling, now, member, the set's own lifetime. */
 const TAKE_SCRIPT = `
@@ -103,20 +122,25 @@ export class ConnectionSeats {
    * must be opened (`hub.open`) or given back (`release`).
    */
   async take(
-    userId: string | null,
+    who: string | null | SeatHolder,
     settings: Pick<RealtimeSettings, "maxPerUser" | "maxPerProcess" | "heartbeatMs">,
     open: number,
     reply?: FastifyReply,
   ): Promise<Seat> {
+    const holder = who !== null && typeof who === "object" ? who.key : who;
+    const max =
+      who !== null && typeof who === "object" && who.max !== undefined
+        ? who.max
+        : settings.maxPerUser;
     if (open + this.unopened >= settings.maxPerProcess) {
       const { min, max } = FULL_RETRY_SECONDS;
       void reply?.header("retry-after", String(min + Math.floor(Math.random() * (max - min + 1))));
       noteRealtime("refusedPerProcess");
       throw new ServiceUnavailableError({ messageKey: "realtime.unavailable" });
     }
-    const seat: Seat = Object.freeze({ id: randomUUID(), userId });
+    const seat: Seat = Object.freeze({ id: randomUUID(), holder });
     this.heartbeatMs = settings.heartbeatMs;
-    if (userId !== null) {
+    if (holder !== null) {
       const now = clock();
       const window = settings.heartbeatMs * STALE_AFTER_HEARTBEATS;
       let taken: unknown;
@@ -125,9 +149,9 @@ export class ConnectionSeats {
           redis.eval(
             TAKE_SCRIPT,
             1,
-            connectionsKey(userId),
+            connectionsKey(holder),
             String(now - window),
-            String(settings.maxPerUser),
+            String(max),
             String(now),
             seat.id,
             // Gone by itself once nobody could still be counted in it.
@@ -144,7 +168,7 @@ export class ConnectionSeats {
         // The soonest the count can fall by itself is a heartbeat away.
         throw new LimitReachedError(settings.heartbeatMs / 1_000, {
           messageKey: "realtime.too_many_connections",
-          params: { max: settings.maxPerUser },
+          params: { max },
         });
       }
     }
@@ -169,9 +193,9 @@ export class ConnectionSeats {
     if (!entry) return;
     if (entry.unopened) clearTimeout(entry.unopened);
     this.held.delete(seat.id);
-    const { userId } = seat;
-    if (userId !== null) {
-      void withStore((redis) => redis.zrem(connectionsKey(userId), seat.id)).catch(() => {});
+    const { holder } = seat;
+    if (holder !== null) {
+      void withStore((redis) => redis.zrem(connectionsKey(holder), seat.id)).catch(() => {});
     }
   }
 
@@ -184,11 +208,11 @@ export class ConnectionSeats {
     const seats = [...this.held.values()].map((entry) => entry.seat);
     for (const entry of this.held.values()) if (entry.unopened) clearTimeout(entry.unopened);
     this.held.clear();
-    const counted = seats.filter((seat) => seat.userId !== null);
+    const counted = seats.filter((seat) => seat.holder !== null);
     if (counted.length === 0) return;
     await withStore((redis) => {
       const pipeline = redis.pipeline();
-      for (const seat of counted) pipeline.zrem(connectionsKey(seat.userId!), seat.id);
+      for (const seat of counted) pipeline.zrem(connectionsKey(seat.holder!), seat.id);
       return pipeline.exec();
     }).catch(() => {});
   }
@@ -198,13 +222,13 @@ export class ConnectionSeats {
     const now = clock();
     if (!this.refreshing || now - this.lastRefreshAt < this.heartbeatMs) return;
     this.lastRefreshAt = now;
-    const counted = [...this.held.values()].filter((entry) => entry.seat.userId !== null);
+    const counted = [...this.held.values()].filter((entry) => entry.seat.holder !== null);
     if (counted.length === 0) return;
     const lifetime = this.heartbeatMs * STALE_AFTER_HEARTBEATS * 2;
     void withStore((redis) => {
       const pipeline = redis.pipeline();
       for (const { seat } of counted) {
-        const key = connectionsKey(seat.userId!);
+        const key = connectionsKey(seat.holder!);
         pipeline.zadd(key, now, seat.id);
         pipeline.pexpire(key, lifetime);
       }
@@ -213,6 +237,23 @@ export class ConnectionSeats {
       // The store did not answer: said again at the next heartbeat.
     });
   }
+}
+
+/**
+ * Who a subject's connection is counted for: a person by their id, a
+ * principal under its own holder and its type's ceiling, nobody by nothing.
+ * 🔒 Read from the admitted subject only: a session cookie that rode along with
+ * a principal's ticket is not who the connection is.
+ */
+export function holderOf(subject: StreamSubject): string | null | SeatHolder {
+  if (subject.principal !== null) {
+    const type = declaredPrincipalType(subject.principal.type);
+    return {
+      key: principalHolder(subject.principal),
+      max: type ? principalCeiling(type) : DEFAULT_PRINCIPAL_CONNECTIONS,
+    };
+  }
+  return subject.userId;
 }
 
 const seats = new WeakMap<FastifyRequest, Seat>();
@@ -226,10 +267,10 @@ export async function admitConnection(
   request: FastifyRequest,
   reply: FastifyReply,
   hub: RealtimeHub,
-  userId: string | null,
+  who: string | null | SeatHolder,
   settings: Pick<RealtimeSettings, "maxPerUser" | "maxPerProcess" | "heartbeatMs">,
 ): Promise<Seat> {
-  const seat = await hub.seats.take(userId, settings, hub.stats().connections, reply);
+  const seat = await hub.seats.take(who, settings, hub.stats().connections, reply);
   seats.set(request, seat);
   return seat;
 }

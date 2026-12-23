@@ -317,4 +317,37 @@ describe("POST /admin/media/{id}/private-link — L7, the lifetime is a few minu
       expect(res.json().expiresInSeconds, String(stored)).toBe(expected);
     }
   });
+
+  it("🔴 a link lives as long as the setting says, not the default (#178)", async () => {
+    const admin = await asAdmin(app);
+    const asset = await aPrivateFile();
+    await prisma.setting.upsert({
+      where: { key: "media_private_link_ttl_seconds" },
+      create: {
+        key: "media_private_link_ttl_seconds",
+        type: "NUMBER",
+        value: 300,
+        group: "media",
+        label: "Private link lifetime",
+      },
+      update: { value: 300 },
+    });
+    const minted = await mint(admin.cookie, asset.id);
+    expect(minted.statusCode, minted.body).toBe(201);
+    const { url } = minted.json() as { url: string };
+    const start = Date.now();
+    try {
+      // Past the default lifetime of 120 s, inside the 300 the setting gives.
+      vi.useFakeTimers({ toFake: ["Date"], now: start + 200_000 });
+      const open = await app.inject({ method: "GET", url });
+      expect(open.statusCode).toBe(200);
+      expect(open.rawPayload.equals(BYTES)).toBe(true);
+      vi.setSystemTime(start + 301_000);
+      const late = await app.inject({ method: "GET", url });
+      expect(late.statusCode).toBe(404);
+      expect(late.json().error.key).toBe("media.private_link_invalid");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

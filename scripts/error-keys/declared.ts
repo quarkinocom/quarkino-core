@@ -39,6 +39,18 @@ export interface DeclaredSite {
 
 export const DECLARED_SITES: readonly DeclaredSite[] = [
   {
+    file: "src/services/i18n/locale-admin.service.ts",
+    expression: "problem.messageKey",
+    from: [{ property: "messageKey", under: ["src/services/i18n/locale-rules.ts"] }],
+    why: "the instance's languages are held to one rule both doors ask (`localePairProblem`, D-012 D), which returns the key of the problem it found",
+  },
+  {
+    file: "src/services/settings/settings.service.ts",
+    expression: "problem.messageKey",
+    from: [{ property: "messageKey", under: ["src/services/i18n/locale-rules.ts"] }],
+    why: "the settings PATCH of the default language asks the language surface's rule (`localePairProblem`, D-012 D) and refuses with the key it returns",
+  },
+  {
     file: "src/repositories/content/entry.repository.ts",
     expression: "refusal.messageKey",
     from: [{ keys: [] }],

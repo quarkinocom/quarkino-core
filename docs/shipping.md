@@ -20,7 +20,7 @@ postcode pattern  →  region code  →  country code  →  union
 
 So an overlapping country zone and postcode zone resolve to the postcode zone,
 and "an on-demand courier serves Tehran and Karaj only" is a zone with
-`regionCodes: ["IR-07", "IR-30"]`. Matching is a pure function
+`regionCodes: ["IR-23", "IR-30"]`. Matching is a pure function
 (`src/services/shipping/zone-match.ts`) with a table-driven test; postcode
 patterns are a simple `*`/`?` glob, anchored and injection-safe.
 

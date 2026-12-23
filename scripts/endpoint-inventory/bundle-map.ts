@@ -4185,4 +4185,42 @@ export const BUNDLES: BundleDef[] = [
       "A company's operator is shown that company's locations only.",
     ],
   },
+  {
+    id: "T30.234",
+    title: "A person's own private files",
+    lane: "L7",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: ["POST /me/media/{id}/private-link"],
+    routes: ["src/routes/account/me-media.routes.ts"],
+    focus:
+      "A signed link to a private file the caller owns (#178, ADR D-010). The scenario class is " +
+      "OWNERSHIP DECIDED BEFORE ANY OTHER ANSWER: a stranger's file, and one of the caller's " +
+      "attached to somebody else's record, are the 404 of a file that does not exist.",
+    extraAcs: [
+      "Only the uploader, through an upload door, while every record that uses the file is theirs.",
+      "Neither the mint nor the download writes an audit row.",
+      "A link minted before the file was attached to somebody else's record stops opening.",
+    ],
+  },
+  {
+    id: "T30.235",
+    title: "The instance's languages",
+    lane: "L7",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: ["GET /admin/i18n/locales", "PUT /admin/i18n/locales", "GET /admin/i18n/locales/impact"],
+    routes: ["src/routes/admin/i18n.routes.ts"],
+    focus:
+      "Which languages the instance offers and which is the default (#20 D14, ADR D-012 D). The " +
+      "scenario class is A PAIR HALF WRITTEN: an enabled set without its default, or a default " +
+      "outside the set, at either door that writes them.",
+    extraAcs: [
+      "The enabled set and the default change together or not at all, and the settings PATCH refuses what the language write refuses.",
+      "Disabling a language deletes nothing, and the catalogue coverage of fa is complete.",
+      "A company's operator is refused, whatever their role there grants.",
+    ],
+  },
 ];

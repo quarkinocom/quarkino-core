@@ -119,6 +119,7 @@ in `details.fields` are technical names and never translated.
 | [media-library.md](media-library.md)                                   | Find, sort, describe, see where a file is used, delete, clean up                            |
 | [uploading-files.md](uploading-files.md)                               | Through the API, from the text editor, and straight to storage                              |
 | [pictures-and-video.md](pictures-and-video.md)                         | Where the crop looks, the video's cover, and what a visitor is served                       |
+| [my-private-files.md](my-private-files.md)                             | A person opens a private file they sent, through a short-lived link                         |
 | [upload-policies.md](upload-policies.md)                               | The rules a file must meet, trying one, rebuilding the sizes                                |
 | [menus.md](menus.md)                                                   | Make a menu, switch it, remove it; what the storefront reads                                |
 | [menu-items.md](menu-items.md)                                         | Add, change, nest, order and remove the entries of a menu                                   |

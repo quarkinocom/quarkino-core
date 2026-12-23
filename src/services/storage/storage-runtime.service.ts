@@ -1,6 +1,7 @@
 import { decryptSecret } from "../../lib/crypto/secret-box.js";
 import {
   onStorageWindowUsed,
+  setStorageWriteJournal,
   setStorageRuntime,
   type PanelLocation,
   type StorageWindowEvent,
@@ -8,6 +9,7 @@ import {
 import { notify } from "../notifications/notify.js";
 import { findStorageConfig } from "../../repositories/storage/storage-config.repository.js";
 import { findStorageLocationsWithSecrets } from "../../repositories/storage/storage-location.repository.js";
+import { journalWrite } from "../../repositories/storage/storage-write.repository.js";
 
 /**
  * Keep this process's view of the stored storage configuration current (#158).
@@ -121,6 +123,9 @@ export async function startStorageRuntime(log: {
   warn(object: object, message: string): void;
 }): Promise<() => void> {
   onStorageWindowUsed((event) => void alertOnWindowUse(event));
+  // Every write is journaled before its bytes move (#178), so no deleter takes an object
+  // a writer is about to name.
+  setStorageWriteJournal(journalWrite);
   await loadStorageRuntime();
   const timer = setInterval(() => {
     loadStorageRuntime().catch((err: unknown) => {

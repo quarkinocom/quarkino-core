@@ -1,11 +1,11 @@
 meta {
-  name: Begin storing a card for automatic renewal
+  name: Record an onboarding step as complete
   type: http
-  seq: 46
+  seq: 44
 }
 
 post {
-  url: {{baseUrl}}/me/payment-cards/setup
+  url: {{baseUrl}}/me/onboarding/complete
   body: json
   auth: none
 }
@@ -19,6 +19,6 @@ body:json {
 }
 
 docs {
-  POST /me/payment-cards/setup
+  POST /me/onboarding/complete
   Tier: authenticated-write · Auth: user
 }

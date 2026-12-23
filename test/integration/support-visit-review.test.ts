@@ -160,7 +160,17 @@ describe("🔴 an empty visit does not claim nothing happened (AC 3)", () => {
     });
     expect(read.statusCode).toBe(200);
 
-    const detail = await supportVisit(visit.visitId);
+    // The read is counted after the response has gone out (`flushVisitReads`,
+    // fire-and-forget in `src/app.ts`), so the review is read once that write
+    // has landed: on a loaded runner it had not, and `reads` was false.
+    const detail = await vi.waitFor(
+      async () => {
+        const found = await supportVisit(visit.visitId);
+        if (!found.visit.recording.reads) throw new Error("the read is not counted yet");
+        return found;
+      },
+      { timeout: 5_000, interval: 50 },
+    );
     expect(detail.actions).toEqual([]);
     expect(detail.visit.actionCount).toBe(0);
     // The whole point: the payload distinguishes "no action recorded" from

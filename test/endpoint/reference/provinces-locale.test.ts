@@ -44,7 +44,7 @@ beforeEach(async () => {
       parentId: country.id,
       path: `/${country.id}/`,
       depth: 1,
-      isoCode: "IR-07",
+      isoCode: "IR-23",
     },
   });
   await prisma.division.create({
@@ -54,7 +54,7 @@ beforeEach(async () => {
       parentId: country.id,
       path: `/${country.id}/`,
       depth: 1,
-      isoCode: "IR-14",
+      isoCode: "IR-07",
     },
   });
   await prisma.translation.create({
@@ -84,16 +84,16 @@ describe("GET /reference/countries/{code}/provinces — F-227: the name in the r
     const byCode = Object.fromEntries(
       res.json().provinces.map((p: { code: string; name: string }) => [p.code, p.name]),
     );
-    expect(byCode["IR-07"]).toBe("تهران");
+    expect(byCode["IR-23"]).toBe("تهران");
     // Fars has no Persian name: the base name stands, never a blank.
-    expect(byCode["IR-14"]).toBe("Fars");
+    expect(byCode["IR-07"]).toBe("Fars");
   });
 
   it("answers the base name for the default locale, and keeps the order and the codes", async () => {
     const res = await provinces("en");
     expect(res.json().provinces).toEqual([
-      { code: "IR-14", name: "Fars" },
-      { code: "IR-07", name: "Tehran" },
+      { code: "IR-07", name: "Fars" },
+      { code: "IR-23", name: "Tehran" },
     ]);
   });
 

@@ -73,6 +73,13 @@ type Rule = "total" | "contract" | "not-a-selection";
  * application. `not-a-selection` means nothing is chosen by the order at all.
  */
 const SITES: Record<string, { rule: Rule; why: string }> = {
+  "src/repositories/storage/storage-write.repository.ts::unsettledWritesBefore": {
+    rule: "total",
+    why:
+      "#178. One batch of the hourly reconciliation, oldest first: the batch decides which " +
+      "journaled objects are settled (and perhaps deleted) this run, so two writes in one " +
+      "instant must not swap between runs. The order ends on `id`",
+  },
   "src/services/auth/password-policy.ts::assertPasswordAcceptable": {
     rule: "total",
     why: "#697 itself: the reuse window. Decides whether a password is refused, and leaves no artefact either way",
