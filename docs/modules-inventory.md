@@ -7,14 +7,14 @@ What each unit owns, read off its manifest. What a module is, and how to add one
 
 | Unit         | Depends on                      | Features | Route groups | Workers | Schedules |
 | ------------ | ------------------------------- | -------- | ------------ | ------- | --------- |
-| `kernel`     | —                               | 17       | 82           | 17      | 13        |
+| `kernel`     | —                               | 17       | 82           | 18      | 12        |
 | `content`    | —                               | 6        | 30           | 5       | 3         |
 | `wallet`     | —                               | 1        | 5            | 0       | 3         |
-| `payments`   | `wallet`                        | 1        | 6            | 0       | 1         |
+| `payments`   | `wallet`                        | 1        | 6            | 0       | 0         |
 | `commerce`   | `content`, `wallet`, `payments` | 5        | 35           | 6       | 10        |
 | `engagement` | `content`                       | 6        | 19           | 0       | 0         |
 | `chat_bots`  | `payments`                      | 1        | 2            | 1       | 0         |
-| **all**      |                                 | 37       | 179          | 29      | 30        |
+| **all**      |                                 | 37       | 179          | 30      | 28        |
 
 ### `kernel` — The kernel
 
@@ -40,7 +40,6 @@ Identity, access, settings, languages, media, notifications, audit, fields, priv
 | me     | `/me`                             | —                   | `dataExportRoutes`                |
 | me     | `/me`                             | —                   | `inboxRoutes`                     |
 | me     | `/me`                             | —                   | `meOrganizationRoutes`            |
-| me     | `/me`                             | —                   | `meMediaRoutes`                   |
 | me     | `/me/addresses`                   | —                   | `addressRoutes`                   |
 | me     | `/me/phones`                      | —                   | `userPhoneRoutes`                 |
 | me     | `/me/security`                    | —                   | `meSecurityRoutes`                |
@@ -61,6 +60,7 @@ Identity, access, settings, languages, media, notifications, audit, fields, priv
 | admin  | `/admin/bulk`                     | `bulk_actions`      | `adminBulkRoutes`                 |
 | admin  | `/admin/dashboard`                | `dashboard_widgets` | `adminDashboardRoutes`            |
 | admin  | `/admin/divisions`                | —                   | `adminDivisionRoutes`             |
+| admin  | `/admin/division-packs`           | —                   | `adminDivisionPackRoutes`         |
 | admin  | `/admin/media`                    | —                   | `adminMediaRoutes`                |
 | admin  | `/admin/media`                    | —                   | `adminMediaUploadRoutes`          |
 | admin  | `/admin/upload-policies`          | —                   | `adminUploadPolicyRoutes`         |
@@ -110,7 +110,7 @@ Identity, access, settings, languages, media, notifications, audit, fields, priv
 | public | `/documents`                      | —                   | `documentRoutes`                  |
 | me     | `/me`                             | —                   | `meDocumentRoutes`                |
 
-**Workers (17)**
+**Workers (18)**
 
 - `notification-delivery` (`startNotificationDeliveryWorker`)
 - `broadcast-fan-out` (`startBroadcastFanOutWorker`)
@@ -124,18 +124,18 @@ Identity, access, settings, languages, media, notifications, audit, fields, priv
 - `transfer-run` (`startTransferRunWorker`)
 - `upload-grant-sweep` (`startUploadGrantSweepWorker`)
 - `storage-migration` (`startStorageMigrationWorker`)
+- `division-pack` (`startDivisionPackWorker`)
 - `deferred-erasure` (`startDeferredErasureWorker`)
 - `media-scan` (`startMediaScanWorker`)
 - `exchange-rate` (`startExchangeRateWorker`)
 - `domain-events` (`startDomainEventWorker`)
 - `webhooks` (`startWebhookWorker`)
 
-**Schedules (13)**
+**Schedules (12)**
 
 - `security-retention` on the `security-retention` queue
 - `upload-grant-sweep` on the `upload-grant-sweep` queue
 - `orphan-asset-purge` on the `upload-grant-sweep` queue
-- `storage-write-reconcile` on the `storage-migration` queue
 - `media-scan-requeue` on the `media-scan` queue
 - `deferred-erasure` on the `deferred-erasure` queue
 - `grant-expiry` on the `grant-expiry` queue
@@ -257,13 +257,9 @@ Payment providers and the methods configured on them, the ledger of payment atte
 
 None.
 
-**Schedules (1)**
+**Schedules (0)**
 
-- `payment-recheck` on the `notification-reminder` queue
-
-**Jobs on another unit's queue (1)**
-
-- `payment-recheck` on the `notification-reminder` queue
+None.
 
 ### `commerce` — Commerce
 

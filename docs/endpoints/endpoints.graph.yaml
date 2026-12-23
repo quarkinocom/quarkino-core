@@ -3907,6 +3907,45 @@ endpoints:
     dependsOn:
       - GET /admin/dashboard/widgets
     settings: []
+  - id: GET /admin/division-packs/
+    method: GET
+    path: /admin/division-packs/
+    tier: 4
+    area: admin-division-packs
+    auth: admin
+    featureFlag: —
+    dependsOn: []
+    settings: []
+  - id: GET /admin/division-packs/{key}
+    method: GET
+    path: /admin/division-packs/{key}
+    tier: 4
+    area: admin-division-packs
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/division-packs/
+    settings: []
+  - id: POST /admin/division-packs/{key}/install
+    method: POST
+    path: /admin/division-packs/{key}/install
+    tier: 4
+    area: admin-division-packs
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/division-packs/
+    settings: []
+  - id: POST /admin/division-packs/{key}/uninstall
+    method: POST
+    path: /admin/division-packs/{key}/uninstall
+    tier: 4
+    area: admin-division-packs
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/division-packs/{key}/install
+    settings: []
   - id: GET /admin/divisions/
     method: GET
     path: /admin/divisions/
