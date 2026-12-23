@@ -49,6 +49,10 @@ const ACCESS_PARAMS = ["viewer", "scope"] as const;
  * re-opens the question.
  */
 const DELIBERATELY_UNSCOPED: Record<string, string> = {
+  countGroupsWithoutLocale:
+    "D-012 D: the default language is the instance's, so it counts the translation groups of every " +
+    "organisation with no record in a language; it returns two counts, never a row, and only the " +
+    "developer-tier language surface calls it",
   listUrlEncodesForType:
     "collision avoidance for url-key generation — returns keys, never rows, and must " +
     "see every key or it mints a duplicate",

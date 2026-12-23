@@ -167,7 +167,7 @@ export default function adminI18nRoutes(fastify: FastifyInstance) {
       schema: {
         tags: [localesTag],
         summary: "Replace the enabled languages and the default together",
-        operationId: "updateLocales",
+        operationId: "replaceLocales",
         description:
           "Both settings change in one transaction, or neither does. The default must be one of " +
           "the enabled languages. Disabling a language deletes nothing: its content, its people's " +

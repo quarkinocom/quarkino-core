@@ -328,6 +328,9 @@ describe("M30 bundle map covers the whole surface", () => {
       // ten-endpoint cap, and its route file is claimed there.
       "T30.230",
       "T30.233",
+      // #20 D14 (D-012 D): the instance's languages. Three endpoints on the i18n route file, whose
+      // bundle T30.63 is the workbench's; these ask whether a pair of settings is ever half written.
+      "T30.241",
       "T30.69",
       "T30.70",
       // M37 T37.1c: one polymorphic history route. Its scenario class is six
