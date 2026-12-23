@@ -95,7 +95,9 @@ export function overrideProblem(
 }
 
 function listOf(names: readonly string[]): string {
-  return names.length === 0 ? "—" : names.map((name) => `{${name}}`).join(", ");
+  // Bare names: a value in braces would read, to the reader and to the
+  // contract's own check, as a placeholder the throw site never bound.
+  return names.length === 0 ? "—" : names.join(", ");
 }
 
 /** The stored fields the state is read from. */

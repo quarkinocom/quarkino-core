@@ -6,7 +6,7 @@ export const faMessageOverride: Readonly<Record<string, string>> = {
   "message_override.blank": "پیام نمی‌تواند خالی باشد.",
   "message_override.too_long": "پیام حداکثر می‌تواند {max} نویسه باشد.",
   "message_override.placeholders":
-    "پیام باید دقیقاً جای‌نگهدارهای {expected} را داشته باشد؛ این پیام {given} دارد.",
+    "پیام باید دقیقاً این جای‌نگهدارها را، هر یک در آکولاد، داشته باشد: {expected}. این پیام دارد: {given}.",
   "message_override.markup": "پیام نمی‌تواند < یا > داشته باشد.",
   "message_override.limit":
     "این سامانه هم‌اکنون {max} جایگزین دارد، بیشترین شماری که می‌تواند نگه دارد. نخست یکی را بردارید.",

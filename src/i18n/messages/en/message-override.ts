@@ -6,7 +6,7 @@ export const enMessageOverride: Readonly<Record<string, string>> = {
   "message_override.blank": "The message cannot be empty.",
   "message_override.too_long": "The message can be at most {max} characters long.",
   "message_override.placeholders":
-    "The message must carry exactly the placeholders {expected}; it has {given}.",
+    "The message must carry exactly these placeholders, each in braces: {expected}. It has: {given}.",
   "message_override.markup": "The message cannot contain < or >.",
   "message_override.limit":
     "This instance already has {max} overrides, the most it can hold. Remove one first.",
