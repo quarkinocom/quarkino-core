@@ -52,6 +52,8 @@ import {
   markLeftBehind,
   unsettledWritesBefore,
   withWriteLock,
+  type JournalCursor,
+  type JournalEntry,
 } from "../../repositories/storage/storage-write.repository.js";
 import { ConflictError, NotFoundError } from "../../utils/app-error.js";
 import { cursorPage, resolveCursor, type CursorRequest } from "../../utils/cursor.js";
@@ -780,7 +782,10 @@ export interface ReconcileReport {
  * It does nothing while any row records no location (D): such a row names its
  * key at a location no query here can see.
  */
-export async function reconcileStorageWrites(now = Date.now()): Promise<ReconcileReport> {
+export async function reconcileStorageWrites(
+  now = Date.now(),
+  batch = STORAGE_RECONCILE_BATCH,
+): Promise<ReconcileReport> {
   const report: ReconcileReport = {
     synced: 0,
     leftBehind: 0,
@@ -800,10 +805,24 @@ export async function reconcileStorageWrites(now = Date.now()): Promise<Reconcil
   }
 
   const before = new Date(now - STORAGE_WRITE_GRACE_MS);
-  for (const candidate of await unsettledWritesBefore(before, STORAGE_RECONCILE_BATCH)) {
+  // Every page, not one: every write on the instance is journaled, so one batch an hour would
+  // fall behind. Paged by cursor, so what is skipped does not come back at the head of the next.
+  let after: JournalCursor | undefined;
+  for (;;) {
+    const page = await unsettledWritesBefore(before, batch, after);
+    if (page.length === 0) break;
+    after = page[page.length - 1]!;
+    for (const candidate of page) await reconcileOne(candidate);
+  }
+  if (report.removed + report.leftBehind > 0) {
+    logger.info({ ...report }, "storage: the write journal was reconciled");
+  }
+  return report;
+
+  async function reconcileOne(candidate: JournalEntry): Promise<void> {
     if (!isLocationConfigured(candidate.location)) {
       report.skipped += 1;
-      continue;
+      return;
     }
     const outcome = await withWriteLock(candidate.location, candidate.key, async (entry) => {
       // Gone, renewed or settled since it was listed: a later run decides again.
@@ -823,10 +842,6 @@ export async function reconcileStorageWrites(now = Date.now()): Promise<Reconcil
     });
     report[outcome] += 1;
   }
-  if (report.removed + report.leftBehind > 0) {
-    logger.info({ ...report }, "storage: the write journal was reconciled");
-  }
-  return report;
 }
 
 // --- reads -------------------------------------------------------------------

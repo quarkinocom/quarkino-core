@@ -455,7 +455,8 @@ export function isPublicLocation(name: string): boolean {
  * later finds it wherever the active location has moved since.
  */
 export function getMediaStorage(): MediaStorage {
-  return withWindow(activeLocation());
+  // Through the journal like every other write to a location (#178).
+  return storageForTarget(activeLocation());
 }
 
 /** Drivers by location name, built once each. See {@link driverFor}. */

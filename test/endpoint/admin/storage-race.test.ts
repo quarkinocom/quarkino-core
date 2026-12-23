@@ -344,6 +344,32 @@ describe("POST /admin/storage/migrations/{id}/delete-source — W3, the reconcil
     expect(await prisma.storageWrite.count()).toBe(0);
   });
 
+  it("🔴 settles every page, past entries it must leave at a location no longer configured", async () => {
+    const oldest = Date.now() - 2 * HOUR;
+    // Three entries at a location this instance no longer has, older than everything else.
+    for (let i = 0; i < 3; i += 1) {
+      await prisma.storageWrite.create({
+        data: {
+          id: `sw_gone_${i}`,
+          location: "gone",
+          key: `media/gone-${i}.bin`,
+          createdAt: new Date(oldest + i),
+        },
+      });
+    }
+    for (let i = 0; i < 3; i += 1) {
+      await journaledAt("alpha", `media/orphan-${i}.bin`, new Date(oldest + 1_000 + i));
+    }
+
+    // Pages of two: the skipped entries fill the first page and part of the second.
+    const report = await migration.reconcileStorageWrites(Date.now(), 2);
+    expect(report).toMatchObject({ skipped: 3, removed: 3 });
+    for (let i = 0; i < 3; i += 1) {
+      expect(store("alpha").objects.has(`media/orphan-${i}.bin`)).toBe(false);
+    }
+    expect(await prisma.storageWrite.count({ where: { location: "alpha" } })).toBe(0);
+  });
+
   it("does nothing while a row records no location", async () => {
     await journaledAt("alpha", "media/orphan.bin", new Date(Date.now() - HOUR - 60_000));
     const image = await anImage("alpha");
