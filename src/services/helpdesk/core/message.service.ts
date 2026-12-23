@@ -6,8 +6,11 @@ import {
   findMessageByIdempotencyKey,
   insertMessage,
   latestPublicSeqByOthers,
+  lockConversation,
   withLockedConversation,
+  type AppendTx,
   type HelpdeskMessageRow,
+  type LockedConversation,
 } from "../../../repositories/helpdesk/message.repository.js";
 import { AppError, ConflictError, NotFoundError } from "../../../utils/app-error.js";
 import { publishAndMark } from "../realtime/republish.js";
@@ -133,6 +136,72 @@ type Appended =
   | { kind: "created"; message: HelpdeskMessageRow }
   | { kind: "replay"; message: HelpdeskMessageRow };
 
+/** The append itself, on the conversation the caller has locked in `tx`. */
+async function appendLocked(
+  tx: AppendTx,
+  conversation: LockedConversation,
+  input: AppendInput,
+): Promise<Appended> {
+  if (!conversation.isOpen) {
+    const original = await originalOf(input, tx);
+    if (original) return { kind: "replay", message: original } as const;
+    throw new ConflictError({ messageKey: "helpdesk.closed_read_only" });
+  }
+  if (
+    input.author.type === "AGENT" &&
+    input.visibility === "PUBLIC" &&
+    input.basedOnSeq !== undefined &&
+    !input.force
+  ) {
+    const latestSeq = await latestPublicSeqByOthers(
+      tx,
+      conversation.id,
+      input.author.userId,
+      input.basedOnSeq,
+    );
+    if (latestSeq !== null) {
+      const original = await originalOf(input, tx);
+      if (original) return { kind: "replay", message: original } as const;
+      throw new HelpdeskStaleReplyError(latestSeq, { messageKey: "helpdesk.stale_reply" });
+    }
+  }
+
+  const isPublic = input.visibility === "PUBLIC";
+  const seq = conversation.lastSeq + 1;
+  const publicSeq = isPublic ? conversation.lastPublicSeq + 1 : null;
+  const message = await insertMessage(tx, {
+    conversationId: conversation.id,
+    seq,
+    publicSeq,
+    kind: input.kind,
+    visibility: input.visibility,
+    authorType: input.author.type,
+    ...authorColumns(input.author),
+    body: input.kind === "TEXT" ? input.body! : null,
+    event: input.kind === "EVENT" ? (input.event as Prisma.InputJsonObject) : undefined,
+    channel: input.channel,
+    clientMessageId: input.clientMessageId ?? null,
+    externalId: input.externalId ?? null,
+  });
+
+  const at = message.createdAt;
+  await advanceConversation(tx, conversation.id, {
+    lastSeq: seq,
+    lastPublicSeq: publicSeq ?? conversation.lastPublicSeq,
+    // Only what the requester can see moves the times: `lastMessageAt` orders
+    // and dates the requester's own list, and `lastAgentMessageAt` is the
+    // last public reply that pending-auto-solve and the SLA read. A note
+    // moving either would tell the requester that internal work happened.
+    ...(isPublic ? { lastMessageAt: at } : {}),
+    ...(isPublic && input.kind === "TEXT"
+      ? { lastPreview: Array.from(input.body!).slice(0, PREVIEW_LENGTH).join("") }
+      : {}),
+    ...(isPublic && input.author.type === "REQUESTER" ? { lastRequesterMessageAt: at } : {}),
+    ...(isPublic && input.author.type === "AGENT" ? { lastAgentMessageAt: at } : {}),
+  });
+  return { kind: "created", message } as const;
+}
+
 /**
  * Append one message (D-011 §4.5), in one transaction with the conversation's
  * row locked:
@@ -155,66 +224,9 @@ export async function appendMessage(input: AppendInput): Promise<AppendResult> {
   assertShape(input);
   let appended: Appended | null;
   try {
-    appended = await withLockedConversation(input.conversationId, async (tx, conversation) => {
-      if (!conversation.isOpen) {
-        const original = await originalOf(input, tx);
-        if (original) return { kind: "replay", message: original } as const;
-        throw new ConflictError({ messageKey: "helpdesk.closed_read_only" });
-      }
-      if (
-        input.author.type === "AGENT" &&
-        input.visibility === "PUBLIC" &&
-        input.basedOnSeq !== undefined &&
-        !input.force
-      ) {
-        const latestSeq = await latestPublicSeqByOthers(
-          tx,
-          conversation.id,
-          input.author.userId,
-          input.basedOnSeq,
-        );
-        if (latestSeq !== null) {
-          const original = await originalOf(input, tx);
-          if (original) return { kind: "replay", message: original } as const;
-          throw new HelpdeskStaleReplyError(latestSeq, { messageKey: "helpdesk.stale_reply" });
-        }
-      }
-
-      const isPublic = input.visibility === "PUBLIC";
-      const seq = conversation.lastSeq + 1;
-      const publicSeq = isPublic ? conversation.lastPublicSeq + 1 : null;
-      const message = await insertMessage(tx, {
-        conversationId: conversation.id,
-        seq,
-        publicSeq,
-        kind: input.kind,
-        visibility: input.visibility,
-        authorType: input.author.type,
-        ...authorColumns(input.author),
-        body: input.kind === "TEXT" ? input.body! : null,
-        event: input.kind === "EVENT" ? (input.event as Prisma.InputJsonObject) : undefined,
-        channel: input.channel,
-        clientMessageId: input.clientMessageId ?? null,
-        externalId: input.externalId ?? null,
-      });
-
-      const at = message.createdAt;
-      await advanceConversation(tx, conversation.id, {
-        lastSeq: seq,
-        lastPublicSeq: publicSeq ?? conversation.lastPublicSeq,
-        // Only what the requester can see moves the times: `lastMessageAt` orders
-        // and dates the requester's own list, and `lastAgentMessageAt` is the
-        // last public reply that pending-auto-solve and the SLA read. A note
-        // moving either would tell the requester that internal work happened.
-        ...(isPublic ? { lastMessageAt: at } : {}),
-        ...(isPublic && input.kind === "TEXT"
-          ? { lastPreview: Array.from(input.body!).slice(0, PREVIEW_LENGTH).join("") }
-          : {}),
-        ...(isPublic && input.author.type === "REQUESTER" ? { lastRequesterMessageAt: at } : {}),
-        ...(isPublic && input.author.type === "AGENT" ? { lastAgentMessageAt: at } : {}),
-      });
-      return { kind: "created", message } as const;
-    });
+    appended = await withLockedConversation(input.conversationId, (tx, conversation) =>
+      appendLocked(tx, conversation, input),
+    );
   } catch (error) {
     // The transaction is rolled back. A duplicate key is a retry when a row
     // carries the caller's key; any other unique violation (a `seq` taken
@@ -229,4 +241,27 @@ export async function appendMessage(input: AppendInput): Promise<AppendResult> {
   if (!appended) throw new NotFoundError({ messageKey: "helpdesk.conversation_not_found" });
   if (appended.kind === "replay") return { message: appended.message, created: false };
   return { message: await publishAndMark(appended.message), created: true };
+}
+
+/**
+ * Append one message inside the caller's transaction (#182 C7): the same
+ * steps as {@link appendMessage}, on the conversation's row locked in `tx`,
+ * for a caller that writes the message with other rows that must land with it
+ * or not at all (a conversation opened with its first message and its
+ * ticket).
+ *
+ * Two things move to the caller, because only it knows when the transaction
+ * ends: a unique violation aborts `tx` and is the caller's to resolve, and the
+ * publish is the caller's after the commit (`publishAndMark`). A message the
+ * caller never publishes is still taken by the `helpdesk.republish` sweep.
+ */
+export async function appendMessageInTransaction(
+  tx: Prisma.TransactionClient,
+  input: AppendInput,
+): Promise<AppendResult> {
+  assertShape(input);
+  const conversation = await lockConversation(tx, input.conversationId);
+  if (!conversation) throw new NotFoundError({ messageKey: "helpdesk.conversation_not_found" });
+  const appended = await appendLocked(tx, conversation, input);
+  return { message: appended.message, created: appended.kind === "created" };
 }
