@@ -16,6 +16,7 @@ export function findConversationsOfRequester(userId: string) {
         orderBy: { seq: "asc" },
         select: { authorType: true, body: true, createdAt: true },
       },
+      ticket: { select: { number: true, subject: true, status: true } },
     },
   });
 }

@@ -288,7 +288,7 @@ describe("the data lifecycle", () => {
     expect(next.number).toBe(2);
   });
 
-  it("holds nothing about the requester: no export of its own, and an erasure leaves it", async () => {
+  it("is the requester's: its subject is in their copy, and an erasure blanks it and keeps the case", async () => {
     const org = await organization();
     const sara = await prisma.user.create({ data: { email: `sara.${unique()}@example.com` } });
     const thread = await conversation(org.id, { requesterUserId: sara.id, requesterName: "Sara" });
@@ -298,17 +298,20 @@ describe("the data lifecycle", () => {
       subject: "Ticket subject witness",
     });
 
-    // The person's copy is the conversation's (`support`); the ticket adds nothing to it.
+    // Her copy carries the ticket inside its conversation, in `support`.
     const bundle = await buildExportBundle(sara.id);
-    expect(bundle.sections.support).toHaveLength(1);
-    expect(JSON.stringify(bundle)).not.toContain("Ticket subject witness");
+    expect(bundle.sections.support).toEqual([
+      expect.objectContaining({
+        ticket: { number: ticket.number, subject: "Ticket subject witness", status: "NEW" },
+      }),
+    ]);
 
     await prisma.$transaction((tx) => eraseUserData(tx, { id: sara.id, email: sara.email }));
     const after = await prisma.helpdeskTicket.findUniqueOrThrow({
       where: { conversationId: thread.id },
     });
-    expect(after).toEqual(ticket);
-    // The conversation it belongs to is what stops naming her.
+    // Her words go; the organisation's record of the case stays.
+    expect(after).toEqual({ ...ticket, subject: "", updatedAt: after.updatedAt });
     const detached = await prisma.helpdeskConversation.findUniqueOrThrow({
       where: { id: thread.id },
     });

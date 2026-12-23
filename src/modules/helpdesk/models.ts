@@ -110,11 +110,24 @@ export const HELPDESK_MODELS: readonly ModelDeclaration[] = Object.freeze([
   defineModel({
     model: "HelpdeskTicket",
     scope: scoped(),
-    // Who the ticket is with is the conversation's to say, and the
-    // conversation's registries decide what an export and an erasure do with
-    // it; the ticket's own columns are a number, a subject line the
-    // organisation keeps, a status and their times (#182 C4).
-    personalData: NO,
+    // Reached through its conversation, which names the requester. The subject
+    // line is usually what the requester wrote, so it is in their copy and goes
+    // blank with what else they wrote; the number, status and times are the
+    // organisation's record of the case and stay (#182 C4).
+    personalData: {
+      holds: "personal",
+      link: { by: "parent", via: "HelpdeskConversation", through: "conversation" },
+      export: "full",
+      erase: "detach",
+      // NOT NULL: blanked rather than nulled, and the panel says it was removed.
+      replace: { subject: "" },
+      reason:
+        "the ticket aspect of a person's conversation: its subject is usually their own words, so " +
+        "it is exported with the conversation and blanked on erasure, as their messages are. The " +
+        "number, status, priority and times are the organisation's record of the case and survive; " +
+        "the conversation's own detach is what stops the ticket naming them.",
+    },
+    exportSection: "support",
     // No merge decision: it names no account, and the merge plan refuses a
     // decision on a model that names nobody. The conversation's `moves` carries
     // the requester.
