@@ -7,7 +7,7 @@ An operator writes one message, in each language, chooses a channel and an audie
 - **Operator** "Broadcasts": `broadcasts.list`, `.view`, `.create`, `.edit`, `.process` (send, cancel). Developer and super-admin roles only. There is no delete permission: a broadcast is kept for good.
 - An active [channel](channels.md); its kind's feature on; the kill switch off.
 - To send: a fresh [step-up](../01-access/password-and-step-up.md), and an `Idempotency-Key`.
-- The class: `service` (no consent is asked) or `marketing` (consent, way out). No default: the operator says which.
+- The class: `marketing` (consent, way out), the default, or `service` (no consent is asked; only the rules for transactional messages apply), which must be confirmed with `confirmService: true`.
 
 ## The map
 
@@ -21,6 +21,8 @@ stateDiagram-v2
   QUEUED --> CANCELLED: "cancel"
   SENDING --> CANCELLED: "cancel"
   SENDING --> FAILED: "eight tries of the fan-out"
+  QUEUED --> DRAFT: "the queue refuses the job"
+  FAILED --> CANCELLED: "cancel"
 ```
 
 **Audiences.** `all_users`: active accounts with no role. `with_identity` with a provider: those who linked that identity. A module may add its own.
@@ -30,7 +32,7 @@ stateDiagram-v2
 ### J1. An operator announces new opening hours to everybody by mail
 
 1. `GET /admin/broadcasts/` (status, dates, sort) → the past ones. Nobody duplicates one; they copy the text by hand.
-2. `POST /admin/broadcasts/` with channel, audience, class `service`, content per language → 201, `DRAFT`.
+2. `POST /admin/broadcasts/` with channel, audience, class `service` and `confirmService: true`, content per language → 201, `DRAFT`.
 3. They go to lunch. `GET /admin/broadcasts/{id}`; `PATCH /admin/broadcasts/{id}` with the correction.
 4. `POST /admin/broadcasts/{id}/preview` with the language → one **real** message to themselves, and `estimate: {recipients, metered, unitCostMinor, unitKind, currencyCode, unitsPerMessage, costMinor}`.
 5. Step-up; `POST /admin/broadcasts/{id}/send` with the key → 202 with `audienceCount`.
@@ -40,28 +42,29 @@ stateDiagram-v2
 
 **If, and else.**
 
-| What is different                                          | Answer                                                                                                   | What the person sees         | What next                                                   |
-| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------- | ----------------------------------------------------------- |
-| Channel inactive, gone or without provider                 | 422 `broadcast.channel_unusable`                                                                         | —                            | Another channel                                             |
-| Audience unknown / its parameters wrong                    | 422 `broadcast.audience_unknown` / `audience_params_invalid`                                             | —                            | —                                                           |
-| The default language has no text                           | 422 `broadcast.default_locale_missing`                                                                   | On that tab                  | Write it: everybody without a language of their own gets it |
-| A language that is off                                     | 422 `broadcast.locale_not_enabled`                                                                       | —                            | —                                                           |
-| Empty text / no subject on mail, inbox or push             | 422 `broadcast.text_required` / `subject_required` with the language                                     | On that tab                  | —                                                           |
-| A picture or buttons on a kind without them                | 422 `broadcast.content_not_for_kind`; bad buttons `buttons_invalid`; file gone `asset_unknown`           | —                            | —                                                           |
-| No class / not a date                                      | 422 `broadcast.class_invalid` / `schedule_invalid`                                                       | —                            | —                                                           |
-| Preview: the operator has no verified address or no device | 400 `notification.test_send_email_unverified` / `_phone_unverified` / `_no_push_device`, and no estimate | Why                          | Verify own address                                          |
-| Preview: kill switch, number in no list, no linked chat    | 200, `SKIPPED` with the reason, and the estimate all the same                                            | Why they got nothing         | —                                                           |
-| The channel has no price                                   | `costMinor: null`                                                                                        | "Unknown cost", never 0      | Set the price                                               |
-| No fresh step-up                                           | 403 with the step-up code                                                                                | The password sheet           | Confirm and send again with the **same** key                |
-| No key / a key with another body / still running           | 400 `idempotency.key_required` / 409 `key_reused` / 409 `in_progress`                                    | —                            | One key per press of "Send"                                 |
-| Second click, two tabs, two operators                      | The first answer replayed, or 409 `broadcast.not_a_draft`                                                | Sent once                    | —                                                           |
-| The network dies after "Send"                              | Unknown                                                                                                  | Read it: `QUEUED` means yes  | Or repeat with the same key                                 |
-| Class switched off in events / kind off / kill switch      | 409 `broadcast.class_switched_off` / `kind_feature_off` / `kill_switch`                                  | Told now, not as 5 000 skips | Switch, send again                                          |
-| Nobody in the audience                                     | 202, `audienceCount: 0`, `SENT` at once                                                                  | —                            | The screen should have said so at preview                   |
-| The queue does not answer                                  | 5xx, **and the broadcast is already `QUEUED`**                                                           | Looks sent; nothing moves    | Cancel it and write it anew (see **Found** 1)               |
-| Edited after sending                                       | 409 `broadcast.not_a_draft`                                                                              | —                            | —                                                           |
+| What is different                                          | Answer                                                                                                   | What the person sees         | What next                                                          |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------ |
+| Channel inactive, gone or without provider                 | 422 `broadcast.channel_unusable`                                                                         | —                            | Another channel                                                    |
+| Audience unknown / its parameters wrong                    | 422 `broadcast.audience_unknown` / `audience_params_invalid`                                             | —                            | —                                                                  |
+| The default language has no text                           | 422 `broadcast.default_locale_missing`                                                                   | On that tab                  | Write it: everybody without a language of their own gets it        |
+| A language that is off                                     | 422 `broadcast.locale_not_enabled`                                                                       | —                            | —                                                                  |
+| Empty text / no subject on mail, inbox or push             | 422 `broadcast.text_required` / `subject_required` with the language                                     | On that tab                  | —                                                                  |
+| A picture or buttons on a kind without them                | 422 `broadcast.content_not_for_kind`; bad buttons `buttons_invalid`; file gone `asset_unknown`           | —                            | —                                                                  |
+| An unknown class / not a date                              | 422 `broadcast.class_invalid` / `schedule_invalid`                                                       | —                            | —                                                                  |
+| `service` without `confirmService: true`                   | 422 `broadcast.service_needs_confirmation` on `confirmService` (F-540)                                   | "Does this sell anything?"   | Confirm, or choose marketing                                       |
+| Preview: the operator has no verified address or no device | 400 `notification.test_send_email_unverified` / `_phone_unverified` / `_no_push_device`, and no estimate | Why                          | Verify own address                                                 |
+| Preview: kill switch, number in no list, no linked chat    | 200, `SKIPPED` with the reason, and the estimate all the same                                            | Why they got nothing         | —                                                                  |
+| The channel has no price                                   | `costMinor: null`                                                                                        | "Unknown cost", never 0      | Set the price                                                      |
+| No fresh step-up                                           | 403 with the step-up code                                                                                | The password sheet           | Confirm and send again with the **same** key                       |
+| No key / a key with another body / still running           | 400 `idempotency.key_required` / 409 `key_reused` / 409 `in_progress`                                    | —                            | One key per press of "Send"                                        |
+| Second click, two tabs, two operators                      | The first answer replayed, or 409 `broadcast.not_a_draft`                                                | Sent once                    | —                                                                  |
+| The network dies after "Send"                              | Unknown                                                                                                  | Read it: `QUEUED` means yes  | Or repeat with the same key                                        |
+| Class switched off in events / kind off / kill switch      | 409 `broadcast.class_switched_off` / `kind_feature_off` / `kill_switch`                                  | Told now, not as 5 000 skips | Switch, send again                                                 |
+| Nobody in the audience                                     | 202, `audienceCount: 0`, `SENT` at once                                                                  | —                            | The screen should have said so at preview                          |
+| The queue does not answer                                  | 503 `broadcast.queue_unavailable`; the broadcast is a draft again (F-238)                                | Not sent                     | Send again; a process that died in between is re-queued by a sweep |
+| Edited after sending                                       | 409 `broadcast.not_a_draft`                                                                              | —                            | —                                                                  |
 
-**What else changes.** Audits Created, Updated, Previewed, Sent (with the audience's size), Cancelled. Deliveries in the log. Cost in usage.
+**What else changes.** Audits Created, Updated, Previewed, Sent (with the audience's size), Cancelled. Deliveries in the log. Cost in usage. When the fan-out gives up, the event `broadcasts.failed` tells the sender by email and inbox (F-539).
 
 **Order and time.** Sending writes the state first, the job second. The fan-out writes pages of 100 and paces itself at 90 % of the channel's rate, behind every ordinary message: a sign-in code overtakes it. Ten thousand SMS at two a minute is three and a half days: the screen should divide. **Can it be taken back.** J3, for what has not gone.
 
@@ -83,13 +86,13 @@ stateDiagram-v2
 
 **If, and else.**
 
-| What is different                      | Answer                                                | What the person sees         | What next                                                         |
-| -------------------------------------- | ----------------------------------------------------- | ---------------------------- | ----------------------------------------------------------------- |
-| A draft                                | 409 `broadcast.not_cancellable`                       | —                            | Leave it: drafts cannot be deleted                                |
-| Already cancelled                      | 200, the same                                         | —                            | —                                                                 |
-| Already sent                           | 409                                                   | —                            | A correction is a new broadcast                                   |
-| `FAILED`                               | 409, while rows it had queued **are still going out** | No brake                     | **Dead end**: the kill switch (SMS, push) or the channel's switch |
-| A row is at the gateway at that moment | It goes                                               | Counts settle after a moment | —                                                                 |
+| What is different                      | Answer                                                      | What the person sees         | What next                          |
+| -------------------------------------- | ----------------------------------------------------------- | ---------------------------- | ---------------------------------- |
+| A draft                                | 409 `broadcast.not_cancellable`                             | —                            | Leave it: drafts cannot be deleted |
+| Already cancelled                      | 200, the same                                               | —                            | —                                  |
+| Already sent                           | 409                                                         | —                            | A correction is a new broadcast    |
+| `FAILED`                               | 200 `CANCELLED`; the rows it had queued are skipped (F-539) | The rest stops               | —                                  |
+| A row is at the gateway at that moment | It goes                                                     | Counts settle after a moment | —                                  |
 
 **What else changes.** Audit; the final counts stay. **Order and time.** The row's lock orders cancel and page. **Can it be taken back.** No: it cannot be resumed.
 
@@ -107,9 +110,9 @@ stateDiagram-v2
 ## Seen as a product
 
 1. **Fixed (F-238):** a broadcast whose queue refuses its job is put back to its previous state and the sender gets a 503 (`sendBroadcast`, `revertQueuedBroadcast`, broadcast.service.ts), and `redriveStrandedBroadcasts` (broadcasts/redrive.ts) gives a stranded `QUEUED` one its job.
-2. **Found:** when the fan-out gives up, the broadcast is `FAILED`, the sender is not told (a log line, src/lib/queue/workers/broadcast-fan-out.worker.ts:47), and its queued deliveries can no longer be cancelled.
-3. **Found:** `service` asks no consent and nothing looks at the words. One wrong radio button is an advertisement to people who said no. Make marketing the more comfortable choice, and ask "does this sell something?".
-4. **Found:** the preview of a marketing message carries another link than the real one: the operator's **own** [account way out](preferences-and-opt-out.md) (`marketingOptOutUrl`, broadcast.service.ts, `previewBroadcast`), where recipients get the newsletter's. It is live: whoever tests it has switched marketing off for themselves, and so does a mail scanner.
+2. **Fixed (F-539):** when the fan-out gives up, the event `broadcasts.failed` tells the sender, and a `FAILED` broadcast can be cancelled, which skips its queued deliveries (`src/services/notifications/broadcasts/settle.ts`, `src/repositories/notifications/broadcast.repository.ts`).
+3. **Fixed (F-540):** the class defaults to `marketing`, and `service` needs `confirmService: true`, else 422 `broadcast.service_needs_confirmation` (`src/services/notifications/broadcasts/broadcast.service.ts` `checkedClass`). Nothing still looks at the words.
+4. **Fixed (F-541):** the preview carries the consent record's sample way-out link, the one recipients get; the operator's own account link is used only when no consent record gives one (`previewUnsubscribeUrl`, broadcast.service.ts).
 5. The estimate is of everybody in the audience. Show beside it how many have no address or no consent; today that is learned afterwards.
 6. Ask for the number ("type 4 218 to send") instead of a second "are you sure".
 7. Wanted: duplicate, delete a draft, retry the failed, a test to a colleague, a send window in hours.

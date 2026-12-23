@@ -55,16 +55,18 @@ no change record.**
 
 **Order and time.** The checks run inside the transaction without locking rows: two opposite moves in
 the same instant may both pass (_unverified_ by a run). Deleting a page lifts its children to their
-grandparent ([versions and trash](versions-trash-and-restore.md)).
+grandparent ([versions and trash](versions-trash-and-restore.md)); that lift writes the redirects of the
+composed addresses it changes and refreshes every page below, as a move does.
 
 **Can it be taken back.** Move it back: the redirects made for the first move are folded, not left as
 a chain (_unverified_ for a full round trip).
 
 ## Seen as a product
 
-1. **Found:** a move writes redirects, and the lift of children at a delete writes none
-   (src/services/content/entry-hierarchy.service.ts:395). Deleting a hub breaks the address of every
-   page below it. Checked.
+1. **Fixed (F-385):** the lift of children at a delete computes the new composed paths and writes their
+   redirects in the same transaction (`recordPathMoves`), and returns every row that was below so their
+   pages are refreshed (`src/services/content/entry-hierarchy.service.ts`). Deleting a hub no longer
+   breaks the addresses below it.
 2. Missing: who moved a page. Nothing records it.
 3. Missing: an order among siblings on the move; `sortOrder` is a separate save of the entry.
 4. To decide: should sisters move together, or the screen offer it?

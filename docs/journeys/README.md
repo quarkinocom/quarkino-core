@@ -107,8 +107,10 @@ built: numbered, each concrete enough to become an issue. Mark which are checked
 
 [`FINDINGS.md`](FINDINGS.md) gathers the **Found** items of every folder, ranked, with the serious ones
 opened a second time in the code. CONFIRMED there means read twice and not run: a finding is reproduced
-by a failing test before it is fixed, and its row and its **Found** line go with the fix. Until then this
-folder describes open weaknesses: it is not for publishing outside the team.
+by a failing test before it is fixed. The fix turns the journey's **Found (F-nnn)** line into **Fixed
+(F-nnn)**, with what the code does now, and corrects the steps that told the old behaviour; the register's
+row stays as the first reading. A finding still open is told as **Found (F-nnn)**: this folder still
+describes open weaknesses, and is not for publishing outside the team.
 
 ## Rules
 

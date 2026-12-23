@@ -43,20 +43,21 @@ stateDiagram-v2
 
 **If, and else.**
 
-| What is different                                           | The answer                                                            | What the person sees          | What next                                                      |
-| ----------------------------------------------------------- | --------------------------------------------------------------------- | ----------------------------- | -------------------------------------------------------------- |
-| The id has the wrong form                                   | 422 `tax.vat_id_<reason>` on `vatId`; nothing is stored               | By the field                  | —                                                              |
-| The registry says no                                        | 200, stored, `vatIdValid: false`                                      | "Not found in the registry"   | They are taxed as a private buyer                              |
-| The registry does not answer                                | 200, stored, unconfirmed                                              | "We could not check it now"   | Save again later; nothing checks by itself here (_unverified_) |
-| `vatId` empty or null                                       | 200, number, country, validity, source and name all cleared           | —                             | —                                                              |
-| A key left out                                              | It keeps its value, although this is a `PUT`                          | —                             | —                                                              |
-| `taxExempt` or any exemption key                            | 400: unknown field                                                    | —                             | Ask the desk                                                   |
-| A name over 200 letters, a text for `isBusiness`            | 400 naming it                                                         | —                             | —                                                              |
-| `isBusiness` without a name or id                           | 200                                                                   | A business without anything   | The form may ask more than the API                             |
-| The whole form saved again after an operator's confirmation | The id is validated again and may become "form only": **unconfirmed** | Taxed again, with no word why | The desk confirms again. **Found** below                       |
-| A second click                                              | 200, the same                                                         | —                             | —                                                              |
-| An order already placed                                     | Keeps its tax                                                         | —                             | `11-order-desk`                                                |
-| Right to left                                               | The id left to right                                                  | —                             | —                                                              |
+| What is different                                           | The answer                                                              | What the person sees        | What next                                                      |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------- | --------------------------- | -------------------------------------------------------------- |
+| The id has the wrong form                                   | 422 `tax.vat_id_<reason>` on `vatId`; nothing is stored                 | By the field                | —                                                              |
+| The registry says no                                        | 200, stored, `vatIdValid: false`                                        | "Not found in the registry" | They are taxed as a private buyer                              |
+| The registry does not answer                                | 200, stored, unconfirmed                                                | "We could not check it now" | Save again later; nothing checks by itself here (_unverified_) |
+| `vatId` empty or null                                       | 200, number, country, validity, source and name all cleared             | —                           | —                                                              |
+| A key left out                                              | It keeps its value, although this is a `PUT`                            | —                           | —                                                              |
+| `taxExempt` or any exemption key                            | 400: unknown field                                                      | —                           | Ask the desk                                                   |
+| A name over 200 letters, a text for `isBusiness`            | 400 naming it                                                           | —                           | —                                                              |
+| `isBusiness` without a name or id                           | 200                                                                     | A business without anything | The form may ask more than the API                             |
+| The whole form saved again after an operator's confirmation | 200; the number on file is not checked again and keeps its confirmation | Nothing changes             | —                                                              |
+| A different number after a confirmation                     | Validated afresh; the confirmation and its note are cleared             | Taxed as the registry says  | The desk confirms again                                        |
+| A second click                                              | 200, the same                                                           | —                           | —                                                              |
+| An order already placed                                     | Keeps its tax                                                           | —                           | `11-order-desk`                                                |
+| Right to left                                               | The id left to right                                                    | —                           | —                                                              |
 
 **What else changes.** The registry is asked with the id. No audit, no history, nobody told: neither the
 person when an operator decides, nor the operator when the person changes a confirmed id.

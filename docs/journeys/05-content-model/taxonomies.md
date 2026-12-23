@@ -8,7 +8,8 @@ a whole, from its making to its end, and the public tree.
 ## Who, and what must be true first
 
 - **Operator** with `taxonomy.list`, `.view`, `.create`, `.edit`, `.destroy` (`taxonomy:manage`).
-  Speaking for the instance is not asked, although a taxonomy belongs to the whole instance.
+  Every write also asks the operator to speak for the instance, since a taxonomy belongs to the whole
+  instance: otherwise 403 with the area's `…_are_the_instances` key (F-041).
 - **Visitor**: no session. A storefront may send its key (`X-Storefront-Key`), and then counts are that
   shop's.
 - The content types it is limited to must exist. Nothing else.
@@ -31,9 +32,9 @@ stateDiagram-v2
     authors still assign
   end note
   note right of Gone
-    all terms and every
-    classification gone,
-    fields still name the key
+    all terms gone; refused
+    while a field names the key
+    or an entry holds its terms
   end note
 ```
 
@@ -89,7 +90,8 @@ stateDiagram-v2
 | Two operators                                             | the later wins field by field                                                  | —                           | reload before editing                                                                                    |
 
 **What else changes.** Audit `TaxonomyUpdate` (which fields is not said). The cached tree and term
-pages of the vocabulary are dropped in every language. Composed pages that show its terms are not.
+pages of the vocabulary are dropped in every language, and so are the composed pages that show its
+terms (page dependency `taxonomy`, F-365).
 
 **Order and time.** Immediate, plus up to five minutes in browsers and shared caches (`public,
 max-age=300`).
@@ -112,7 +114,7 @@ max-age=300`).
 | --------------------------------- | -------------------------------------------------------------------------------------------- | -------------------- | ---------------------------------- |
 | An author still assigns its terms | 200                                                                                          | a normal picker      | expected; the classification waits |
 | A breadcrumb through it           | the breadcrumb answers as if absent [src/services/content/content-breadcrumb.service.ts:164] | a shorter trail      | —                                  |
-| A page cached before              | may still show the term                                                                      | the old label        | it turns over within the hour      |
+| A page cached before              | refreshed by the update (F-365)                                                              | the term gone        | —                                  |
 
 **What else changes.** Audit `TaxonomyUpdate`.
 
@@ -125,23 +127,22 @@ max-age=300`).
 **Where they are.** Its editor, Delete. The screen must ask for the key to be typed: this is the
 widest delete of content.
 
-1. → `DELETE /admin/taxonomies/{id}` → **204**. All its terms, at every depth, and every entry's
-   membership in them are gone. Entries remain.
+1. → `DELETE /admin/taxonomies/{id}` → **204**, only when no field names its key and no entry holds
+   one of its terms. All its terms, at every depth, are gone.
 
 **Result.** The public tree is 404; the key may be used again, for a vocabulary that starts empty.
 
 **If, and else.**
 
-| What is different                                                      | The answer                 | What the person sees | What they can do next                                                                                                                                                    |
-| ---------------------------------------------------------------------- | -------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Entries are classified with it                                         | 204, no count, no question | nothing              | no undo: export first (15-data-support)                                                                                                                                  |
-| A TAXONOMY field names it                                              | 204                        | nothing              | entries of types with that field keep the old term ids in their data and are refused on their next save with 422 `term.invalid_terms`, until the author clears the field |
-| A type's sale rules name its terms (a root category, tax-exempt terms) | 204                        | nothing              | the rule points at nothing; correct it                                                                                                                                   |
-| A second press                                                         | 404 `taxonomy.not_found`   | not found            | done                                                                                                                                                                     |
-| A tenant operator does it                                              | 204, for everybody         | —                    | see "Seen as a product"                                                                                                                                                  |
+| What is different                                                      | The answer                                                              | What the person sees | What they can do next                                                                   |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------------- | -------------------- | --------------------------------------------------------------------------------------- |
+| Entries are classified with it, or a TAXONOMY field names it           | 409 `taxonomy.in_use` with the counts of `fields` and `entries` (F-364) | the counts           | take the terms off the entries and change those fields first, or retire it instead (J3) |
+| A type's sale rules name its terms (a root category, tax-exempt terms) | 204                                                                     | nothing              | the rule points at nothing; correct it                                                  |
+| A second press                                                         | 404 `taxonomy.not_found`                                                | not found            | done                                                                                    |
+| A tenant operator does it                                              | 403, the area's `…_are_the_instances` key                               | a refusal            | ask an operator of the root organisation                                                |
 
-**What else changes.** Audit `TaxonomyDelete`. The cached tree is dropped; composed pages are not and
-show the old terms until they turn over, at most an hour.
+**What else changes.** Audit `TaxonomyDelete`. The cached tree and the composed pages that show its
+terms are refreshed.
 
 **Order and time.** An author saving at that moment is refused; a listing read a second earlier shows
 links that now lead to 404.
@@ -172,8 +173,8 @@ links that now lead to 404.
 | A restricted entry                          | not counted: the count is what a public reader may open                | —                               | —                                                                       |
 
 **What else changes.** The tree is kept for an hour per language and storefront, and dropped by every
-write to the vocabulary or its terms. Publishing, unpublishing or re-classifying an entry drops
-nothing, so counts may lag up to an hour.
+write to the vocabulary or its terms, and by every entry write (publish, unpublish, delete, restore)
+of an entry classified in it (F-367), so counts follow at once.
 
 **Order and time.** Up to five minutes behind for browsers.
 
@@ -182,20 +183,20 @@ nothing, so counts may lag up to an hour.
 ## Seen as a product
 
 1. **Fixed (F-041):** creating, updating and deleting a vocabulary take the caller's reach and refuse one who does not speak for the instance (`assertSpeaksForTheInstance` in `src/services/taxonomy/taxonomy-admin.service.ts`; the same in `term-admin.service.ts`).
-2. **Found:** deletion is not refused and not counted while fields name the key and entries hold its
-   terms [taxonomy-admin.service.ts:88]; the damage surfaces as 422 on innocent saves.
+2. **Fixed (F-364):** deletion is refused while fields name the key or entries hold its terms: 409
+   `taxonomy.in_use` with both counts (`src/services/taxonomy/taxonomy-admin.service.ts`
+   `deleteTaxonomyForAdmin`).
 3. **Fixed (F-610):** the refusals of `term.invalid_terms` are message keys with the taxonomy key as a parameter (`term.not_found`, `term.of_another_taxonomy`), localised by the error handler in the reader's language [src/services/taxonomy/entry-term.service.ts `assertEntryDataTermsValid`].
-4. **Found:** update and delete refresh no composed page; a term's rename and delete do
-   [taxonomy-admin.service.ts:77 to :92 against
-   src/services/taxonomy/term-admin.service.ts:181, :222].
-5. **Found:** turning a tree flat is allowed over nested terms [taxonomy-admin.service.ts:77]; the
-   scenario calls it intended. A screen must say it.
+4. **Fixed (F-365):** update and delete refresh the composed pages that show the vocabulary's terms
+   (page dependency `taxonomy`, `taxonomy-admin.service.ts`).
+5. **Deliberate (F-366):** turning a tree flat is allowed over nested terms
+   [src/services/taxonomy/taxonomy-admin.service.ts:updateTaxonomyForAdmin]; the decision is recorded in
+   [docs/endpoints/scenarios/admin-taxonomies/PATCH_admin_taxonomies_id.md:58]. A screen must say it.
 6. A taxonomy's own name is translatable but has no translation route beside the term's; it goes
    through the general translation screen (04-instance).
-7. **Found:** the cached tree and term pages are dropped by taxonomy and term writes and by nothing
-   else: `bustTaxonomy` is called only in `src/services/taxonomy/` [src/lib/cache/taxonomy-cache.ts:64].
-   A newly published entry is missing from its category page, and an unpublished one stays listed
-   there, for up to an hour.
+7. **Fixed (F-367):** an entry's write (publish, unpublish, delete, restore) also drops the cached tree
+   and term pages of every vocabulary the entry is classified in
+   (`src/services/content/content-page.service.ts`, the entry's page bust).
 8. `count` counts direct members only. To decide: offer the subtree count, which is what a menu shows.
 
 ## Operations told here

@@ -26,9 +26,10 @@ flowchart TD
   edit -->|"save"| ok{"Valid?"}
   ok -->|"422"| edit
   ok -->|"409: address or code taken"| edit
-  ok -->|"200: last save wins"| saved["Saved, versioned; online at once if published"]
+  ok -->|"409: changed since read"| edit
+  ok -->|"200"| saved["Saved, versioned; online at once if published"]
   edit --> terms["Set terms directly"]
-  terms -->|"next save of the fields"| lost["Terms not named by a field are removed"]
+  terms -->|"next save of the fields"| kept["Kept, unless a TAXONOMY field names their taxonomy"]
   edit --> eff["See what is inherited"]
 ```
 
@@ -50,21 +51,26 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                             | The answer                                   | What the person sees                           | What they can do                      |
-| --------------------------------------------- | -------------------------------------------- | ---------------------------------------------- | ------------------------------------- |
-| Nothing yet                                   | 200, empty                                   | "Write the first", with the button if they may | J2                                    |
-| Narrowed to their own, all by others          | 200, empty                                   | Must not say "nothing exists"                  | Say "nothing of yours"                |
-| Asking for another person's without the grant | 403                                          | Hide the author filter                         |                                       |
-| `q` with `sort`                               | 400 `content.sort_with_search`               | Switch off column sorting while searching      |                                       |
-| `q` with the template filter                  | **500**                                      | "Something went wrong"                         | **Dead end**; drop one of the two     |
-| `q` on an instance that is not English        | 200, almost nothing                          | An empty search on a full list                 | **Dead end**; see "Seen as a product" |
-| Trash without `content.*.destroy`             | 403 `entry.deleted_filter_forbidden`         | Hide the trash                                 |                                       |
-| Pinned                                        | Lead, with a type chosen, no sort, no search | Rows out of date order                         | Say "pinned"                          |
-| Unknown surface                               | 400 `content.surface_unknown`                |                                                |                                       |
-| Session expired                               | 401 `auth.access_expired`                    | Nothing: refreshed and asked again             |                                       |
+| What is different                             | The answer                                   | What the person sees                                 | What they can do                                    |
+| --------------------------------------------- | -------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------- |
+| Nothing yet                                   | 200, empty                                   | "Write the first", with the button if they may       | J2                                                  |
+| Narrowed to their own, all by others          | 200, empty                                   | Must not say "nothing exists"                        | Say "nothing of yours"                              |
+| Asking for another person's without the grant | 403                                          | Hide the author filter                               |                                                     |
+| `q` with `sort`                               | 400 `content.sort_with_search`               | Switch off column sorting while searching            |                                                     |
+| `q` with the template filter                  | 200, templates filtered                      | The search among templates, or without them          | (F-382)                                             |
+| `q` on an instance that is not English        | 200, searched in the default language        | Entries of another language are not found by the box | The panel's global search; see "Seen as a product"  |
+| `q` names a word only in a restricted field   | 200, not found                               | The entry is missing, whatever the operator holds    | Filter, or open the entry: the field is not indexed |
+| Trash without `content.*.destroy`             | 403 `entry.deleted_filter_forbidden`         | Hide the trash                                       |                                                     |
+| Pinned                                        | Lead, with a type chosen, no sort, no search | Rows out of date order                               | Say "pinned"                                        |
+| Unknown surface                               | 400 `content.surface_unknown`                |                                                      |                                                     |
+| Session expired                               | 401 `auth.access_expired`                    | Nothing: refreshed and asked again                   |                                                     |
 
 **What else changes.** Nothing. **Order and time.** Offset pages: a new entry shifts them. The default
-order is the manual one, then age, so the newest is last. **Can it be taken back.** Not a write.
+order is the manual one, then age, so the newest is last. `q` searches the same index as the public
+list, which holds only the fields the public may read: a field whose assignment names a
+`readPermission`, and a computed field that reads one, is matched for no operator, whatever they hold
+(F-654). Setting or lifting a field's read permission or computation rebuilds the type's index in the
+same transaction, so the box follows the change at once. **Can it be taken back.** Not a write.
 
 ### J2. Write something new
 
@@ -78,22 +84,23 @@ frozen public key made from its title.
 
 **If, and else.** In this order:
 
-| What is different                       | The answer                                                                                                             | What the person sees                             | What they can do                                 |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------ |
-| Missing title, slug, type or data       | 400 `REQUEST_VALIDATION`                                                                                               | Error at the field                               | Fill in                                          |
-| Type removed                            | 404 `content.type_not_found`                                                                                           | Leave                                            |                                                  |
-| Half-filled: a required field is empty  | 422 `validation.failed`, by field                                                                                      | Nothing was saved                                | Finish it. **A draft cannot be saved half-done** |
-| Unknown, computed, or forbidden field   | 422 `field.unknown_key`, `field.computed_not_writable`, or refused                                                     | Reload: the type changed                         |                                                  |
-| Terms that do not apply                 | 422 `term.invalid_terms`                                                                                               | Error at the field                               | Choose others                                    |
-| Tax class gone, price wrong             | 422 `tax.class_not_found`, the price keys                                                                              | Error at the field                               | Correct                                          |
-| Address without letters, or reserved    | 422 `entry.slug_needs_alnum`, `entry.slug_reserved`                                                                    | Error at the address                             | Another. `filters` and `by-url` are reserved     |
-| Persian address                         | 201; letters kept, unless the setting turns them to Latin or removes them; ZWNJ becomes a dash                         | The address under the title changes after saving | Show the answer's, not the typed                 |
-| Source of the translation               | 404 `entry.translation_source_not_found`, 422 `entry.translation_type_mismatch`, 409 `entry.translation_locale_exists` |                                                  | [Translations](translations.md)                  |
-| SEO not valid                           | 422 `entry.seo_fields_invalid`                                                                                         | Error in the SEO tab                             |                                                  |
-| A unique code another product holds     | 409 `entry.shared_field_value_taken`                                                                                   | Error at the code                                | Another, even if the other is in the trash       |
-| Address taken in this type and language | 409 `entry.slug_exists`                                                                                                | Error at the address                             | Another                                          |
-| No `locale` sent                        | 201 in the instance's default language                                                                                 | A draft in a language the site does not have     | The screen must always send it                   |
-| Lost network, second click              | The second is 409 `entry.slug_exists`                                                                                  | "Taken", by their own                            | Find it in the list and open it                  |
+| What is different                       | The answer                                                                                                             | What the person sees                             | What they can do                                                                              |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| Missing title, slug, type or data       | 400 `REQUEST_VALIDATION`                                                                                               | Error at the field                               | Fill in                                                                                       |
+| Type removed                            | 404 `content.type_not_found`                                                                                           | Leave                                            |                                                                                               |
+| Half-filled: a required field is empty  | 422 `validation.failed`, by field                                                                                      | Nothing was saved                                | Finish it. **A draft cannot be saved half-done**                                              |
+| Unknown, computed, or forbidden field   | 422 `field.unknown_key`, `field.computed_not_writable`, or refused                                                     | Reload: the type changed                         |                                                                                               |
+| Terms that do not apply                 | 422 `term.invalid_terms`                                                                                               | Error at the field                               | Choose others                                                                                 |
+| Tax class gone, price wrong             | 422 `tax.class_not_found`, the price keys                                                                              | Error at the field                               | Correct                                                                                       |
+| Address without letters, or reserved    | 422 `entry.slug_needs_alnum`, `entry.slug_reserved`                                                                    | Error at the address                             | Another. `filters` and `by-url` are reserved                                                  |
+| Persian address                         | 201; letters kept, unless the setting turns them to Latin or removes them; ZWNJ becomes a dash                         | The address under the title changes after saving | Show the answer's, not the typed                                                              |
+| Source of the translation               | 404 `entry.translation_source_not_found`, 422 `entry.translation_type_mismatch`, 409 `entry.translation_locale_exists` |                                                  | [Translations](translations.md)                                                               |
+| SEO not valid                           | 422 `entry.seo_fields_invalid`                                                                                         | Error in the SEO tab                             |                                                                                               |
+| A unique code another product holds     | 409 `entry.shared_field_value_taken`                                                                                   | Error at the code                                | Another. A code held only by a group whose entries are all in the trash is free again (F-403) |
+| Address taken in this type and language | 409 `entry.slug_exists`                                                                                                | Error at the address                             | Another                                                                                       |
+| No `locale` sent                        | 201 in the instance's default language                                                                                 | A draft in the default language                  | The screen should send it all the same                                                        |
+| A `locale` the instance has not enabled | 422 `locale.not_enabled` on `locale`                                                                                   | Error at the language                            | Choose an enabled one (F-383)                                                                 |
+| Lost network, second click              | The second is 409 `entry.slug_exists`                                                                                  | "Taken", by their own                            | Find it in the list and open it                                                               |
 
 **What else changes.** Version `SAVE`, change record, short link made behind (`07-site`), sitemap asked
 to rebuild, shared values written to sisters, references and files put on record.
@@ -114,22 +121,23 @@ may leave an entry without its references (a save repairs that). **Can it be tak
 
 **If, and else.** The 422 and 409 of J2, and:
 
-| What is different                       | The answer                                         | What the person sees                                      | What they can do                                  |
-| --------------------------------------- | -------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------- |
-| Somebody else saved meanwhile           | 200: the later save wins whole                     | The other's work is gone, unless the history is looked at | The screen must compare `updatedAt` before saving |
-| Out of reach, deleted                   | 404 `entry.not_found`                              | Their text is still in the form                           | Copy it                                           |
-| Published, made a template              | 400 `entry.template_needs_unpublish`               |                                                           | Unpublish                                         |
-| A parent that inherits from it          | 400 `content.inherit_cycle`                        | Error at the parent                                       | Another                                           |
-| Changed the address of a published page | 200; the old address is redirected                 | "The old address leads here"                              | An operator's own redirect for it wins            |
-| Restricted it to roles they do not hold | 200, then 404 for themselves                       | They lock themselves out                                  | The screen should warn                            |
-| Fields they may not see                 | Kept as they are                                   | Nothing                                                   |                                                   |
-| An override emptied                     | An empty text overrides; null inherits             | "Use the parent's" must send null                         |                                                   |
-| Language or type                        | Cannot be changed                                  |                                                           | Copy                                              |
-| Step-up, expired session                | 403 `STEP_UP_REQUIRED`, 401                        | The factor; the text must stay                            |                                                   |
-| Lost network                            | Unknown; saving again is safe if nobody else saved |                                                           | Read first                                        |
+| What is different                                | The answer                                         | What the person sees                                           | What they can do                           |
+| ------------------------------------------------ | -------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------ |
+| Somebody else saved meanwhile, `version` sent    | 409 `common.changed_since_read`                    | "Changed since you opened it"; their text is still in the form | Read again and merge (F-384)               |
+| Somebody else saved meanwhile, no `version` sent | 200: the later save wins whole                     | The other's work is gone, unless the history is looked at      | The screen must send the `version` it read |
+| Out of reach, deleted                            | 404 `entry.not_found`                              | Their text is still in the form                                | Copy it                                    |
+| Published, made a template                       | 400 `entry.template_needs_unpublish`               |                                                                | Unpublish                                  |
+| A parent that inherits from it                   | 400 `content.inherit_cycle`                        | Error at the parent                                            | Another                                    |
+| Changed the address of a published page          | 200; the old address is redirected                 | "The old address leads here"                                   | An operator's own redirect for it wins     |
+| Restricted it to roles they do not hold          | 200, then 404 for themselves                       | They lock themselves out                                       | The screen should warn                     |
+| Fields they may not see                          | Kept as they are                                   | Nothing                                                        |                                            |
+| An override emptied                              | An empty text overrides; null inherits             | "Use the parent's" must send null                              |                                            |
+| Language or type                                 | Cannot be changed                                  |                                                                | Copy                                       |
+| Step-up, expired session                         | 403 `STEP_UP_REQUIRED`, 401                        | The factor; the text must stay                                 |                                            |
+| Lost network                                     | Unknown; saving again is safe if nobody else saved |                                                                | Read first                                 |
 
 **What else changes.** Version `SAVE`, change record, shared values in all sisters, machine marks removed
-on the fields that changed (and, for a declared human edit, the translation memory fed), references,
+on the fields that changed (and the `seo` mark when the search strings change) (and, for a declared human edit, the translation memory fed), references,
 files and terms recomputed, pages of this entry and of whatever shows it refreshed, the storefront told,
 the redirect written with the save. Sisters become stale.
 
@@ -144,14 +152,14 @@ this call would fill the 50 versions in minutes. **Can it be taken back.** By th
 **Where they are.** The editor's side panel. **Result.** The entry is under them, at once.
 
 **If, and else.** Unknown term → 400 `term.unknown`; a taxonomy that does not apply to the type → 400
-`term.taxonomy_not_applicable`; entry out of reach → 404. An empty set clears. A type that has a
-taxonomy field → accepted, and undone by the next save.
+`term.taxonomy_not_applicable`; entry out of reach → 404. An empty set clears. A term of a taxonomy that
+a TAXONOMY field of the type names → accepted, and replaced by that field's value at the next save.
 
-**What else changes.** Facets and taxonomy pages refreshed. The entry's own page is not; no version, no
-audit, no change record.
+**What else changes.** Facets and taxonomy pages refreshed. A change of the assignment clears the entry's
+`terms` machine mark. The entry's own page is not refreshed; no version, no audit, no change record.
 
-**Order and time.** **The next save of the entry's fields removes these terms**, as do a rollback and a
-restore (below). **Can it be taken back.** Set the old ones.
+**Order and time.** A later save of the entry's fields, a rollback or a restore keeps these terms; only
+terms of a taxonomy a TAXONOMY field names follow that field (F-180). **Can it be taken back.** Set the old ones.
 
 ### J5. Start from a copy or a template
 
@@ -180,18 +188,21 @@ one by one or in bulk.
    English. The list still has no `locale` parameter, so entries in another language are found by the
    panel's global search, not by this box. [src/services/content/entry-admin.service.ts;
    src/repositories/content/entry.repository.ts]
-2. **Found:** src/repositories/content/entry.repository.ts:631 does not know `isTemplate`; the service
-   puts it in the filter, so `q` with `isTemplate` throws a plain error, a 500. Checked by reading.
+2. **Fixed (F-382):** the raw search branch maps `isTemplate` to the `is_template` column
+   (`SEARCHABLE_COLUMNS` in `src/repositories/content/entry.repository.ts`), so `q` with `isTemplate`
+   filters templates instead of answering 500.
 3. **Fixed (F-180):** `syncEntryTerms` (and the importer's reconcile) now touch only the terms of the
    taxonomies a TAXONOMY field of the type names. A term set through `PUT …/terms` survives every data
    save, rollback and restore. A detached field's terms also stay, since nothing can tell them from
    hand-set ones; `PUT …/terms` removes them.
 4. **Fixed (F-047):** `getEntryEffectiveForAdmin` in src/services/content/entry-admin.service.ts walks parents as the caller (`findEntryInOrganization`) and redacts fields the caller may not read from own, inherited and effective data.
-5. **Found:** `locale` of a new entry defaults to the instance's default language (F-257) and is not compared
-   with the enabled ones, while adding a translation is. [src/services/content/entry-admin.service.ts] Checked.
+5. **Fixed (F-383):** a new entry's `locale` defaults to the instance's default language (F-257) and is
+   checked with `assertEnabledLocale`: a language not enabled is 422 `locale.not_enabled`, as adding a
+   translation is (`createEntryForAdmin` in `src/services/content/entry-admin.service.ts`).
 6. **Fixed (F-049):** `planSubtree` in src/services/content/entry-duplicate.service.ts skips, with everything under it, any child the caller cannot open (`findEntryInOrganization`), so such children are not copied.
-7. **Found:** no version on `PATCH`: the last save wins in silence
-   (src/services/content/entry-admin.service.ts:422). Rows have such a token; the text does not. Checked.
+7. **Fixed (F-384):** `PATCH` takes the `version` the read returned and answers 409
+   `common.changed_since_read` when the entry moved since (`src/services/content/entry-admin.service.ts`,
+   `versionRead`). Without `version` the last save still wins: the screen must send it.
 8. A half-done draft cannot be kept. Writers will type "x" in required fields. To decide: lenient
    drafts, strict publishing.
 9. Missing: a language filter on the list.

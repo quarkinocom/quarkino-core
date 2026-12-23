@@ -40,26 +40,26 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                      | Answer                                                             | What the person sees                       | What next                                   |
-| -------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------ | ------------------------------------------- |
-| No category yet                        | The form cannot be completed                                       | An empty list in the form                  | Make one; the form should offer it in place |
-| Category key taken                     | 409 `membership.category_key_exists`                               | —                                          | —                                           |
-| Key not letters, digits, `-`, `_`      | 422 `membership.key_malformed`; capitals are made small            | —                                          | —                                           |
-| Name of spaces                         | 422 `membership.name_required`                                     | —                                          | —                                           |
-| TIME or BOTH without a term            | 422 `membership.term_required` on the missing half                 | —                                          | —                                           |
-| QUOTA with a term                      | 422 `membership.term_not_allowed`                                  | —                                          | Use BOTH                                    |
-| QUOTA or BOTH without amount or unit   | 422 `membership.quota_required`, `membership.quota_unit_required`  | —                                          | —                                           |
-| TIME with an amount                    | 422 `membership.quota_not_allowed`                                 | —                                          | —                                           |
-| Unknown entitlements                   | 422 `membership.entitlement_unknown`, naming them                  | —                                          | —                                           |
-| Product unknown, or not such a service | `membership.product_not_found`, `membership.product_not_a_service` | —                                          | Mend it in the catalogue                    |
-| Group unknown                          | `membership.customer_group_not_found`                              | —                                          | —                                           |
-| Category of another organisation       | 404 `membership.category_not_found`                                | —                                          | —                                           |
-| Key taken                              | 409 `membership.plan_key_exists`, also on a second click           | —                                          | —                                           |
-| No product                             | 201; on the shelf, unbuyable                                       | Visitors see a plan with no way to buy     | Add the product                             |
-| No entitlements                        | 201; a membership that unlocks nothing                             | —                                          | —                                           |
-| QUOTA plan                             | 201; nothing in the product counts its use                         | "10 downloads" that never run out          | See the first Found                         |
-| `trialOffered`                         | 201; every purchase is recorded as the trial                       | A member can buy it **once in their life** | Leave it off                                |
-| No permission                          | 403                                                                | —                                          | —                                           |
+| What is different                      | Answer                                                             | What the person sees                                     | What next                                         |
+| -------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------- | ------------------------------------------------- |
+| No category yet                        | The form cannot be completed                                       | An empty list in the form                                | Make one; the form should offer it in place       |
+| Category key taken                     | 409 `membership.category_key_exists`                               | —                                                        | —                                                 |
+| Key not letters, digits, `-`, `_`      | 422 `membership.key_malformed`; capitals are made small            | —                                                        | —                                                 |
+| Name of spaces                         | 422 `membership.name_required`                                     | —                                                        | —                                                 |
+| TIME or BOTH without a term            | 422 `membership.term_required` on the missing half                 | —                                                        | —                                                 |
+| QUOTA with a term                      | 422 `membership.term_not_allowed`                                  | —                                                        | Use BOTH                                          |
+| QUOTA or BOTH without amount or unit   | 422 `membership.quota_required`, `membership.quota_unit_required`  | —                                                        | —                                                 |
+| TIME with an amount                    | 422 `membership.quota_not_allowed`                                 | —                                                        | —                                                 |
+| Unknown entitlements                   | 422 `membership.entitlement_unknown`, naming them                  | —                                                        | —                                                 |
+| Product unknown, or not such a service | `membership.product_not_found`, `membership.product_not_a_service` | —                                                        | Mend it in the catalogue                          |
+| Group unknown                          | `membership.customer_group_not_found`                              | —                                                        | —                                                 |
+| Category of another organisation       | 404 `membership.category_not_found`                                | —                                                        | —                                                 |
+| Key taken                              | 409 `membership.plan_key_exists`, also on a second click           | —                                                        | —                                                 |
+| No product                             | 201; on the shelf, unbuyable                                       | Visitors see a plan with no way to buy                   | Add the product                                   |
+| No entitlements                        | 201; a membership that unlocks nothing                             | —                                                        | —                                                 |
+| QUOTA plan                             | 201; use is counted only when an operator records it               | "10 downloads" that the product does not count by itself | The desk records use (F-151, Seen as a product 1) |
+| `trialOffered`                         | 201; the trial is recorded on the first purchase only              | A second purchase is an ordinary one                     | —                                                 |
+| No permission                          | 403                                                                | —                                                        | —                                                 |
 
 **What else changes.** Audit rows for category and plan. **Order and time.** — **Can it be taken back.** J3.
 
@@ -85,7 +85,7 @@ flowchart TD
 | Two editors                                        | 200, 200; last wins per field                    | —                                                          | —                                       |
 | Empty body                                         | 400                                              | —                                                          | —                                       |
 
-**What else changes.** Audit with the plan's key only: not what changed. **Order and time.** Cached rights are dropped after the write; a request between the two reads the old. **Can it be taken back.** By typing it back.
+**What else changes.** Audit `membership_plan.update` with the plan's key and `metadata.changes`: every field that changed, as `{ from, to }` (F-523). **Order and time.** Cached rights are dropped after the write; a request between the two reads the old. **Can it be taken back.** By typing it back.
 
 ### J3. An operator clears away an old plan
 
@@ -96,7 +96,7 @@ flowchart TD
 
 **Result.** Gone, or kept for history.
 
-**If, and else.** Second press: 404. Deactivating a plan does not take its product off sale: a buyer pays and gets no membership ([memberships](memberships-and-renewal.md) J1). A category's name cannot be changed: delete and make anew, impossible once used (**dead end**).
+**If, and else.** Second press: 404. Deactivating a plan takes its product off sale: the cart add and the checkout refuse it with 409 `membership.plan_not_on_sale`, before any money (F-161, [memberships](memberships-and-renewal.md) J1). A category's name cannot be changed: delete and make anew, impossible once used (**dead end**).
 
 **What else changes.** Audit. The shelf is up to a minute behind. **Order and time.** A purchase of a plan between the count and the delete is refused by the database (_unverified_ how it is answered). **Can it be taken back.** Deletion no, deactivation yes.
 
@@ -109,7 +109,7 @@ flowchart TD
 
 **Result.** They know what it gives.
 
-**If, and else.** No plans: an empty list. Already a member of that category: the shelf does not know; the checkout does not either (see [memberships](memberships-and-renewal.md) J1). Names in one language only. Changed a minute ago: the old text.
+**If, and else.** No plans: an empty list. Already a member of that category: the shelf does not know; the cart add and the checkout refuse another plan of the category with 409 `membership.already_active_in_category`, and the same plan again extends the membership (F-153, see [memberships](memberships-and-renewal.md) J1). Names in one language only. Changed a minute ago: the old text.
 
 **What else changes.** Nothing. **Order and time.** Cached a minute, also by proxies. **Can it be taken back.** —
 
@@ -118,7 +118,7 @@ flowchart TD
 1. **Fixed (F-151):** `POST /admin/commerce/customers/{userId}/memberships/{subscriptionId}/usage` (permission `subscriptions.process`, organisation-scoped like the grant and the revoke) takes `amount`, `reason` and `idempotencyKey` and calls `consumeQuota`, so the ledger row names the operator and the figure still reconciles; it is audited as `subscription.usage`, and a replay takes nothing twice. Crossing `membership_allowance_low_percent` (default 20) sends `membership.allowance_low` once per period.
 2. **Fixed (F-152):** a trial is recorded the first time only (`recordTrial` writes with `ON CONFLICT DO NOTHING` and never refuses). A second purchase of the same plan is an ordinary purchase and is no longer refused with `membership.trial_already_taken` after the money; the key is gone. `trialEligibility` still says the trial was taken and when. Nothing here makes the first period cheaper: that is the catalogue's price, as before.
 3. **Fixed (F-644):** the response schema of the entitlement list names all four surfaces (`content`, `media`, `catalog`, `fulfilment`), so the spec and a client generated from it agree with the registry.
-4. **Found (checked):** src/services/membership/plan.service.ts:480 — a change of price, product, term or benefits is audited by the plan's key alone.
+4. **Fixed (F-523):** the audit row `membership_plan.update` carries `metadata.changes`, each changed field (key, name, description, category, term, quota, benefits, product, customer group, visibility, active, grace days, trial) as `{ from, to }`, beside the key (`src/services/membership/plan.service.ts`).
 5. Deactivating does not stop renewals, and the screen does not say how many still renew.
 6. No renaming of a category (checked).
 7. A plan's name and description are in one language (checked).

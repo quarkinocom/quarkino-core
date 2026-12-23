@@ -8,11 +8,13 @@ it. How files get in is told in [uploading files](uploading-files.md), what visi
 ## Who, and what must be true first
 
 - **Reader** `media.list` and `media.view`; **writer** also `media.create` and `media.edit`; **manager**
-  also `media.destroy`. Search across the panel and bulk deletion ask for `media:manage`, the whole.
+  also `media.destroy`. Search across the panel asks for `media.list` and bulk deletion for
+  `media.destroy`, as the routes one by one do (`media:manage`, the whole, also passes).
 - The library is the acting organisation's, for everybody, whatever the reach of the grant.
 - Languages are those switched on at the instance.
 - Private files (receipts, evidence, paid albums) are here too; their bytes are not served by the public
-  address.
+  address, and an operator opens one through a signed link ([private files](private-files.md)). Each file
+  lives in the storage location its row records ([storage locations](storage-locations.md)).
 
 ## The map
 
@@ -23,8 +25,7 @@ flowchart TD
   one --> folder["A folder: a word on the file"]
   one --> use["Where is it used?"]
   use --> del{"Delete"}
-  del -->|"attached, or an icon, avatar, poster"| c1["409, how many"]
-  del -->|"its id stands in some text"| c2["409, no word where"]
+  del -->|"attached, an icon, avatar, poster, or its id in a page's text"| c1["409, how many"]
   del -->|"force"| gone["Row gone, bytes gone, pages refreshed"]
   del -->|"used nowhere"| gone
   orphan["Report: used nowhere for a week"] --> del
@@ -90,16 +91,18 @@ back.** Reading only.
 ### J3. Where is it used?
 
 1. → `GET /admin/media/{id}/usages` → kind of owner, its id, and the place (gallery, cover, icon …); all at
-   once: attachments of entries, menu icons, term images, avatars, case documents, visitors' posts, posters.
+   once: attachments of entries, menu icons, term images, avatars, case documents, visitors' posts, posters,
+   and the entries whose text or blocks name the file (`group: body`), counted once when the entry also
+   attaches it [src/services/media/attachments/attachment.service.ts `usagesOf`].
 
 **If, and else.**
 
-| What is different               | The answer             | What the person sees                             |
-| ------------------------------- | ---------------------- | ------------------------------------------------ |
-| Nowhere                         | 200, empty             | "Not used", and yet deletion may be refused (J4) |
-| In a text or block only         | 200, may not be listed | The same                                         |
-| In three hundred places         | 200, all               | A long list of ids: each title is another call   |
-| A place the reader may not open | 200                    | The id all the same                              |
+| What is different               | The answer  | What the person sees                                                                                           |
+| ------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------- |
+| Nowhere                         | 200, empty  | "Not used"; deletion goes through (J4)                                                                         |
+| In a text or block only         | 200, listed | The entry, as `ownerType: entry`, `group: body`; only entries of the file's organisation and outside the trash |
+| In three hundred places         | 200, all    | A long list of ids: each title is another call                                                                 |
+| A place the reader may not open | 200         | The id all the same                                                                                            |
 
 **Result.** Somewhere to look. **What else changes.** Nothing. **Order and time.** As of now. **Can it be
 taken back.** Reading only.
@@ -109,22 +112,25 @@ taken back.** Reading only.
 1. `DELETE /admin/media/{id}` → 204.
 2. Refused: show the usages, let them be emptied, or "delete anyway" → the same with `?force=true` → 204.
 
-**Result.** The row goes first, then the bytes and all sizes, unless another file has the same bytes.
+**Result.** The row goes first, then the bytes and all sizes in the location the row records, unless
+another file holds the same bytes in the same location; a twin in another location keeps its own copies
+and does not keep these.
 
 **If, and else.**
 
-| What is different                          | The answer                                             | What the person sees                         | What they can do                                                                                |
-| ------------------------------------------ | ------------------------------------------------------ | -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Attached somewhere                         | 409 `attachment.asset_still_attached`, with the number | "Used in 4 places": J3                       | Empty them, or force                                                                            |
-| Its id stands in some entry or block       | 409 `media.this_media_is_in_use_by`                    | "In use", no word where; J3 may be empty     | Force, blindly: **dead end** otherwise. A trashed entry, or one of another organisation, counts |
-| Forced while on the home page              | 204                                                    | Pages show a hole, refreshed at once         | None                                                                                            |
-| Second click                               | 404 `media.asset_not_found`                            | Treat as done                                |                                                                                                 |
-| Storage does not answer after the row went | 500 (_unverified_)                                     | An error, and the file is gone from the list | The bytes stay behind, unseen                                                                   |
-| Writer without destroy                     | 403                                                    | No button                                    |                                                                                                 |
-| Forty at once                              | [bulk actions](../03-governance/bulk-actions.md)       | Never forces; refuses one by one             | Needs `media:manage`                                                                            |
+| What is different                                                 | The answer                                             | What the person sees                         | What they can do                                                                          |
+| ----------------------------------------------------------------- | ------------------------------------------------------ | -------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Attached somewhere, or its id stands in an entry's text or blocks | 409 `attachment.asset_still_attached`, with the number | "Used in 4 places": J3 lists the same places | Empty them, or force. Only entries of the file's organisation and outside the trash count |
+| Forced while on the home page                                     | 204                                                    | Pages show a hole, refreshed at once         | None                                                                                      |
+| Second click                                                      | 404 `media.asset_not_found`                            | Treat as done                                |                                                                                           |
+| Storage does not answer after the row went                        | 500 (_unverified_)                                     | An error, and the file is gone from the list | The bytes stay behind, unseen                                                             |
+| Writer without destroy                                            | 403                                                    | No button                                    |                                                                                           |
+| Forty at once                                                     | [bulk actions](../03-governance/bulk-actions.md)       | Never forces; refuses one by one             | Needs `media.destroy`                                                                     |
 
-**What else changes.** Pages and menus with it are dropped from the cache, at once. **Audit only when it was
-forced over an attachment.** A video whose poster it was loses the poster.
+**What else changes.** Pages and menus with it are dropped from the cache, at once. Every deletion is
+audited: `media.deleted`, or `media.force_deleted` when it was forced over usages, with `forced`, the
+number of usages and the file's name (and `reason: orphan_purge` when the daily purge did it). A video
+whose poster it was loses the poster.
 
 **Order and time.** Attaching it at the same moment may slip through between the check and the deletion
 (_unverified_). Browsers keep the bytes up to a year.
@@ -149,26 +155,30 @@ forced over an attachment.** A video whose poster it was loses the poster.
 | Uploaded yesterday for tomorrow's page | not listed                        |                                                | The week protects it            |
 | Bytes without a row                    | not listed                        | The sentence says so                           | The sweep of uploads            |
 
-**Result.** A shorter bill. **What else changes.** Nothing by reading. **Order and time.** The week is read
-from `orphan_asset_grace_days`. **Can it be taken back.** Reading yes; deletion no.
+**Result.** A shorter bill. **What else changes.** Nothing by reading. With the setting
+`media_orphan_purge_enabled` on (off by default), a daily job deletes at most 100 such public files
+through the ordinary deletion, each with its audit row (`reason: orphan_purge`)
+[src/services/media/orphan-purge.service.ts]. **Order and time.** The week is read from
+`orphan_asset_grace_days`. **Can it be taken back.** Reading yes; deletion no.
 
 ## Seen as a product
 
 1. Works well: deletion asks the same relations as the report, the report says how sure it is. Checked.
-2. **Found:** an ordinary deletion, and a forced one over a text, leave no audit row; only a forced one over
-   an attachment does (src/services/media/media.service.ts:631). "Who deleted our logo" has no answer.
-   Checked.
-3. **Found:** the second refusal names nothing (src/services/media/media.service.ts:598), searches the raw
-   text of all organisations and of trashed entries, and the usages may be empty beside it. Checked.
+2. **Fixed (F-406):** every deletion writes an audit row, `media.deleted`, or `media.force_deleted` when
+   forced over usages, with `forced` and the file's name (`src/services/media/media.service.ts`
+   `deleteMedia`).
+3. **Fixed (F-407):** the text references are one more source of the usages, read in the file's own
+   organisation and outside the trash, so the one refusal (`attachment.asset_still_attached`) counts what
+   the usages list (`src/repositories/media/asset.repository.ts` `entriesNamingAsset`).
 4. **Fixed (F-217):** `orphan_asset_grace_days` (7 days, at least 1) is declared among the settings (group `media`, src/services/settings/read-setting-specs.ts), so the screen offers it and the save holds the minimum.
-5. **Found:** the search of the panel and bulk deletion ask for `media:manage`
-   (src/services/admin-search/media.search.ts:12, src/services/admin-bulk/media.bulk.ts:17); a writer who
-   may delete one by one, and a reader who may list, are refused there. Checked.
+5. **Fixed (F-408):** the search provider also admits `media.list` and the bulk deletion `media.destroy`,
+   the permissions of the routes one by one (`src/services/admin-search/media.search.ts`,
+   `src/services/admin-bulk/media.bulk.ts`).
 6. Missing: the state of the scan in the answer, and "scan again".
 7. Missing: titles of the places of use; a page of them.
 8. Missing: rename, join and nest folders; put many into one; who uploaded it, as a filter.
 9. Missing: replace the bytes and keep the file and all its places.
-10. To decide: a trash for files; audit of every deletion.
+10. To decide: a trash for files.
 
 ## Operations told here
 
