@@ -47,6 +47,11 @@ const REQUEST_SCHEMA = /(?:Body|Query|Querystring|Params)\w*Schema$/;
  * an exemption from a MISCLASSIFICATION belongs in `NOT_A_LIST` instead.
  */
 const EXEMPT: Readonly<Record<string, string>> = {
+  // D-012 D: the languages this build knows, and the translated types a new default touches.
+  localesResponseSchema:
+    "the languages this build knows (the kernel's, each module's, the directory's): a closed set the language screen reads whole",
+  localeImpactResponseSchema:
+    "one row per type translated as whole rows, a closed set the composition decides; read whole before a new default is confirmed",
   // #144, #146: registries the code declares, read whole by a form builder.
   couponRuleTypeListResponseSchema:
     "the rule types the code registers: a fixed, small set a form is built from, never a page",

@@ -5199,6 +5199,41 @@ endpoints:
     dependsOn:
       - POST /admin/i18n/glossary/
     settings: []
+  - id: GET /admin/i18n/locales
+    method: GET
+    path: /admin/i18n/locales
+    tier: 4
+    area: admin-locales
+    auth: admin
+    featureFlag: —
+    dependsOn: []
+    settings:
+      - i18n_active_locales
+      - i18n_default_locale
+  - id: PUT /admin/i18n/locales
+    method: PUT
+    path: /admin/i18n/locales
+    tier: 4
+    area: admin-locales
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/i18n/locales
+    settings:
+      - i18n_active_locales
+      - i18n_default_locale
+      - default_locale
+  - id: GET /admin/i18n/locales/impact
+    method: GET
+    path: /admin/i18n/locales/impact
+    tier: 4
+    area: admin-locales
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/i18n/locales
+    settings:
+      - i18n_default_locale
   - id: GET /admin/i18n/review/
     method: GET
     path: /admin/i18n/review/

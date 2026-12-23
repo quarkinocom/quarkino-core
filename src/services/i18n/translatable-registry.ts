@@ -86,3 +86,12 @@ export function sourceLabelMap(
 ): Record<string, string> {
   return entitySource(entityType)?.labels?.(row, field) ?? {};
 }
+
+/** Every composed type translated as whole rows (an entry's sisterhood), with its surface. */
+export function rowTranslatedTypes(): { type: string; surface: RowSurface }[] {
+  return REGISTRY.values().flatMap((definition) =>
+    definition.surface?.kind === "rows"
+      ? [{ type: definition.type, surface: definition.surface }]
+      : [],
+  );
+}
