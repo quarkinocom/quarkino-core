@@ -4224,4 +4224,26 @@ export const BUNDLES: BundleDef[] = [
       "Removing a person from an organisation removes their places on its teams, and only its.",
     ],
   },
+  {
+    // Reserved across sessions: T30.236 is #188's, T30.237–T30.240 the divisions'.
+    id: "T30.241",
+    title: "The helpdesk desk's reads: queues, counts, a conversation and its thread",
+    lane: "L6",
+    phase: 3,
+    effort: "M",
+    areas: ["admin-helpdesk"],
+    routes: ["src/routes/helpdesk/admin-conversations.routes.ts"],
+    focus:
+      "What an operator reads at the helpdesk (#182 C5a, ADR D-011 §9.1), behind the opt-in " +
+      "`helpdesk` module. The scenario class is A ROW THAT EXISTS BESIDE THE ONES RETURNED: " +
+      "another organisation's, another team's, an unrouted one under `leads`, and one an `@own` " +
+      "grant does not reach must each be absent from the list and the counts, and the same 404 " +
+      "as a missing one on every route that names a conversation.",
+    extraAcs: [
+      "Each count equals the list's open total of the view of the same name.",
+      "A receipt only rises, is held at the conversation's last seq, and is read back as `readSeq` and `unread`.",
+      "Presence is held in Redis for 30 s and never in the database; `left` is never refused.",
+      "A meta-test fails on a handler that reaches a conversation other than through `findVisibleConversation`.",
+    ],
+  },
 ];

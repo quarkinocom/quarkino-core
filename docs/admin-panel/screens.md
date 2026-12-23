@@ -382,6 +382,18 @@ balance is its own capability and is audited. Deposits (experimental) and top-up
 **Nav** `engagement.cases`, `engagement.case_documents`. Queue, assign, status, review of private
 documents. A download goes through a short token: never a permanent link.
 
+### `helpdesk-desk`
+
+**Nav** none yet: the module is opt-in, and its menu entry comes with the writes (#182 C5b). Only
+where the `helpdesk` module runs (experimental). An operator's queues (`/admin/helpdesk/conversations`,
+`view=mine|unassigned|department|all`, with filters that only narrow) and their badges (`…/counts`,
+each equal to the open total of its view); one conversation with its ticket, its chat session that
+has not ended and the requester panel; its thread by `seq`, notes included (`afterSeq` to catch up,
+`beforeSeq` to scroll back). Mark read with `POST …/receipts { readSeq }` as the thread is shown,
+and post `POST …/presence { viewing | typing | left }` at most every 2 s while it is open (`left` on
+closing it). What the caller may see is the helpdesk's own predicate: a conversation outside it is
+the 404 of one that does not exist, so the panel shows "not found", never "no access".
+
 ### `ugc`
 
 **Nav** `engagement.ugc`, `engagement.ugc_reported`. Moderation queue, replies, reported items,

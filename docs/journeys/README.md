@@ -34,7 +34,7 @@ and what expires and overtakes what ([order and time](00-whole-journeys/order-an
 | [`12-buying`](12-buying/README.md)                                   | Buying, returning and documents                 | 57         |
 | [`13-money`](13-money/README.md)                                     | Payments, wallets and memberships               | 69         |
 | [`14-messaging`](14-messaging/README.md)                             | Notifications, broadcasts and webhooks          | 63         |
-| [`15-data-support`](15-data-support/README.md)                       | Exports, imports, reports and support cases     | 62         |
+| [`15-data-support`](15-data-support/README.md)                       | Exports, imports, reports and support cases     | 68         |
 
 ## Folder
 

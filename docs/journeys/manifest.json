@@ -1004,7 +1004,13 @@
       "POST /me/cases/{id}/submit",
       "GET /admin/exports/jobs/{id}/download",
       "GET /admin/imports/jobs/{id}/failures",
-      "GET /admin/cases/documents"
+      "GET /admin/cases/documents",
+      "GET /admin/helpdesk/conversations",
+      "GET /admin/helpdesk/conversations/counts",
+      "GET /admin/helpdesk/conversations/{id}",
+      "GET /admin/helpdesk/conversations/{id}/messages",
+      "POST /admin/helpdesk/conversations/{id}/receipts",
+      "POST /admin/helpdesk/conversations/{id}/presence"
     ]
   }
 }

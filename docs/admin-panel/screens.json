@@ -437,6 +437,13 @@
       "match": ["/admin/cases"]
     },
     {
+      "id": "helpdesk-desk",
+      "phase": 9,
+      "title": "The helpdesk desk: queues, a conversation and its thread",
+      "navigation": null,
+      "match": ["/admin/helpdesk/conversations"]
+    },
+    {
       "id": "ugc",
       "phase": 9,
       "title": "Reviews and comments",

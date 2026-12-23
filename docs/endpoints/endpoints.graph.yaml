@@ -5167,6 +5167,68 @@ endpoints:
       - POST /admin/forms/
       - POST /forms/{slug}/submissions
     settings: []
+  - id: GET /admin/helpdesk/conversations
+    method: GET
+    path: /admin/helpdesk/conversations
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn: []
+    settings:
+      - helpdesk_unrouted_visible_to
+  - id: GET /admin/helpdesk/conversations/{id}
+    method: GET
+    path: /admin/helpdesk/conversations/{id}
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/conversations
+    settings:
+      - helpdesk_unrouted_visible_to
+  - id: GET /admin/helpdesk/conversations/{id}/messages
+    method: GET
+    path: /admin/helpdesk/conversations/{id}/messages
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/conversations/{id}
+    settings: []
+  - id: POST /admin/helpdesk/conversations/{id}/presence
+    method: POST
+    path: /admin/helpdesk/conversations/{id}/presence
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/conversations/{id}
+    settings: []
+  - id: POST /admin/helpdesk/conversations/{id}/receipts
+    method: POST
+    path: /admin/helpdesk/conversations/{id}/receipts
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/conversations/{id}/messages
+    settings: []
+  - id: GET /admin/helpdesk/conversations/counts
+    method: GET
+    path: /admin/helpdesk/conversations/counts
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/conversations
+    settings:
+      - helpdesk_unrouted_visible_to
   - id: GET /admin/history/{targetType}/{targetId}
     method: GET
     path: /admin/history/{targetType}/{targetId}

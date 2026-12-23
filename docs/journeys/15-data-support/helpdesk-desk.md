@@ -1,0 +1,147 @@
+# The helpdesk desk: what an operator reads
+
+An organisation's support operators work the conversations people opened with it: tickets and
+live chats, in one thread each, with internal notes beside the public messages. This file tells
+what an operator reads at the desk (#182 C5a, D-011 §9.1): the queues, their badges, one
+conversation, its thread, and the two small writes that say what the operator has read and is
+looking at. Answering, assigning and tagging are told when they are built (C5b).
+
+## Who, and what must be true first
+
+| Who                             | What they reach                                                                                                  |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Agent (`helpdesk:work`)         | The conversations of their teams, the unrouted ones (unless the organisation keeps them to leads), and their own |
+| Lead of a team                  | The same, and the unrouted ones when `helpdesk_unrouted_visible_to` is `leads`                                   |
+| Overseer (`helpdesk:oversee`)   | Every conversation of the acting organisation; with `@all_orgs`, of every organisation                           |
+| Operator with an `@own` grant   | Only what is assigned to them                                                                                    |
+| Anybody else in the back office | Nothing: 403 on every route, even on a conversation assigned to them                                             |
+
+- The `helpdesk` module is opt-in: where `QUARKINO_MODULES` does not name it, these paths do not
+  exist (404).
+- The acting organisation is the one `X-Organization` names. A conversation outside what the
+  operator may see answers exactly as one that does not exist: 404 `helpdesk.conversation_not_found`.
+- Teams are the kernel's [departments](../03-governance/departments.md); a suspended membership or a
+  deactivated team gives no reach on the next request.
+
+## The map
+
+```mermaid
+flowchart TD
+  C["Counts: the badges"] --> L["A queue: mine, unassigned, department, all"]
+  L --> D["One conversation: ticket, chat, requester"]
+  D --> M["Its thread, notes included"]
+  M -->|"as it is shown"| R["Receipt: readSeq"]
+  R -->|"unread falls"| L
+  D -->|"while open, every few seconds"| P["Presence: viewing, typing"]
+  P -->|"on closing it"| X["Presence: left"]
+```
+
+## Journeys
+
+### J1. See what is waiting, and pick a queue
+
+**Where they are.** The desk, just opened in an organisation.
+
+1. The badges → `GET /admin/helpdesk/conversations/counts` → `{ mine, unassigned, department, all,
+byDepartment, chatsWaiting }`, each over open conversations the operator may see.
+2. A queue → `GET /admin/helpdesk/conversations?view=unassigned&isOpen=true` → a page of rows, each
+   with its ticket summary, the chat session that has not ended, the assignee by name, the last
+   public preview and the operator's own `unread`. Filters (`departmentId`, `assigneeId`, `tag`,
+   `channel`, `kind`, `status`, `priority`, `sessionState`, `q`) narrow the page.
+
+**Result.** The operator sees each queue's size and its rows; each badge equals the total of the
+list's view of the same name with `isOpen=true`.
+
+**If, and else.**
+
+| What is different                                | Answer                           | What the person sees                 | Next               |
+| ------------------------------------------------ | -------------------------------- | ------------------------------------ | ------------------ |
+| A filter names another team or another person    | 200, an empty page               | "Nothing here"                       | Clear the filter   |
+| The organisation keeps the unrouted to its leads | 200, without them                | The unassigned badge leaves them out | A lead routes them |
+| The operator has neither `work` nor `oversee`    | 403 `FORBIDDEN`                  | No desk                              | Ask for the role   |
+| The module is not on this instance               | 404                              | No desk in the menu                  | —                  |
+| A conversation with no public message yet        | 200, last under the default sort | At the bottom                        | —                  |
+
+**What else changes.** Nothing: both are reads.
+
+**Order and time.** The badges are read live, not cached. Between two reads a conversation may be
+claimed by a colleague and leave `unassigned`; the panel re-reads the counts and the list after a
+realtime reset.
+
+**Can it be taken back.** Nothing to take back.
+
+### J2. Open a conversation and read it
+
+**Where they are.** A queue, on a row.
+
+1. The conversation → `GET /admin/helpdesk/conversations/{id}` → the conversation, its ticket or
+   null, its chat session that has not ended or null, and the requester panel (name, email, phone,
+   locale and how many other conversations of theirs the operator may see).
+2. The thread → `GET /admin/helpdesk/conversations/{id}/messages` → the newest 50 by `seq`, oldest
+   first, notes marked `INTERNAL`, with `lastSeq` and `hasMore`. Scrolling back →
+   `?beforeSeq=<first shown>`; after a reconnect → `?afterSeq=<last seen>` until `hasMore` is false.
+3. As the thread is shown → `POST …/receipts { readSeq: <last shown> }` → 204.
+
+**Result.** The operator's `readSeq` is the last `seq` shown; the row's `unread` and the
+conversation's fall to what came after it.
+
+**If, and else.**
+
+| What is different                               | Answer                                | What the person sees | Next              |
+| ----------------------------------------------- | ------------------------------------- | -------------------- | ----------------- |
+| Another team's, another organisation's, or gone | 404 `helpdesk.conversation_not_found` | "Not found"          | Back to the queue |
+| A `readSeq` older than the one stored           | 204, nothing lowered                  | Nothing changes      | —                 |
+| A `readSeq` past the last message               | 204, held at `lastSeq`                | Nothing changes      | —                 |
+| A `limit` over 100                              | 400 `REQUEST_VALIDATION`              | —                    | A client bug      |
+
+**What else changes.** One read-state row of the operator's own. No audit row, no event.
+
+**Order and time.** Two tabs posting receipts at once leave the higher one. A colleague's receipt
+never moves this operator's `unread`.
+
+**Can it be taken back.** A receipt only rises; there is no "mark unread" yet.
+
+### J3. Say that they are looking, and that they have left
+
+**Where they are.** A conversation, open.
+
+1. While it is open, every few seconds → `POST …/presence { state: "viewing" }`, or `"typing"` while
+   they type → 204.
+2. On closing it → `POST …/presence { state: "left" }` → 204.
+
+**Result.** Their state is held for 30 s in Redis, never in the database; `left` removes it at once.
+The live desk (C9) will tell colleagues who is looking; push suppression reads the same hash.
+
+**If, and else.**
+
+| What is different                        | Answer                                     | What the person sees | Next          |
+| ---------------------------------------- | ------------------------------------------ | -------------------- | ------------- |
+| Two posts within 2 s on one conversation | 429 `helpdesk.rate_limited`, `Retry-After` | Nothing              | The next tick |
+| `left` right after `viewing`             | 204, never refused                         | Nothing              | —             |
+| Redis is away                            | 204, nothing held                          | Nobody sees them     | —             |
+
+**What else changes.** Nothing stored. `publishPresence` is called and answers `skipped` until the
+live desk kind exists.
+
+**Order and time.** A state not posted again lapses after 30 s: a closed laptop shows nobody.
+
+**Can it be taken back.** `left`.
+
+## Seen as a product
+
+1. The badges have no `mentioned` and no `slaAtRisk` yet: mentions and SLA are later steps.
+2. There is no "mark as unread"; a receipt only rises.
+3. A read through `helpdesk:oversee@all_orgs` of another organisation's conversation is not yet
+   audited, which D-011 §8.1 asks for (owed, checked in the code).
+4. The detail does not list participants or who is viewing: both come with C5b and C9.
+
+## Operations told here
+
+| Operation                                          | Journey | Scenario document                                                                                     |
+| -------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------- |
+| `GET /admin/helpdesk/conversations/counts`         | J1      | [scenario](../../endpoints/scenarios/admin-helpdesk/GET_admin_helpdesk_conversations_counts.md)       |
+| `GET /admin/helpdesk/conversations`                | J1      | [scenario](../../endpoints/scenarios/admin-helpdesk/GET_admin_helpdesk_conversations.md)              |
+| `GET /admin/helpdesk/conversations/{id}`           | J2      | [scenario](../../endpoints/scenarios/admin-helpdesk/GET_admin_helpdesk_conversations_id.md)           |
+| `GET /admin/helpdesk/conversations/{id}/messages`  | J2      | [scenario](../../endpoints/scenarios/admin-helpdesk/GET_admin_helpdesk_conversations_id_messages.md)  |
+| `POST /admin/helpdesk/conversations/{id}/receipts` | J2      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_conversations_id_receipts.md) |
+| `POST /admin/helpdesk/conversations/{id}/presence` | J3      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_conversations_id_presence.md) |

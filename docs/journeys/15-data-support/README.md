@@ -8,6 +8,7 @@ Three pieces of back-office work that share little but their place in the menu. 
 | ------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | Visitor                         | Follows a case with its code and an email, when the content type allows it                              |
 | Signed-in customer              | Applies, answers, hands in documents, reads the outcome                                                 |
+| Helpdesk operator               | `helpdesk:work` or `helpdesk:oversee`: the queues, a conversation and its thread (opt-in module)        |
 | Case officer                    | `cases.list`, `cases.view`, `cases.process`, `cases.edit`: the queue, the decision, the documents       |
 | Operator who takes data out     | The export permission **and** the list scope of the list, and a second one for columns that name people |
 | Operator who brings data in     | The write permission of the importer                                                                    |
@@ -86,6 +87,7 @@ The journeys end in "Seen as a product". Four of those findings stop a whole job
 | [own-cases.md](own-cases.md)                     | A person applies, answers and follows                 | 6          |
 | [case-documents.md](case-documents.md)           | Papers: handed in, opened once, approved or rejected  | 8          |
 | [case-desk.md](case-desk.md)                     | Officers find, take, decide and explain               | 4          |
+| [helpdesk-desk.md](helpdesk-desk.md)             | The helpdesk: queues, a conversation, its thread      | 6          |
 | [exporting-a-list.md](exporting-a-list.md)       | A list becomes a file; jobs, downloads, the quota     | 7          |
 | [export-presets.md](export-presets.md)           | A personal choice of columns                          | 5          |
 | [export-destinations.md](export-destinations.md) | A bucket outside, and its key                         | 5          |

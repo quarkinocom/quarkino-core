@@ -47,6 +47,9 @@ const SERVICE_CLIENTS =
 const DEPARTMENTS =
   "shipped with #181 and no panel calls it yet; the helpdesk (#182) is the first module to route by teams, and what a lead may do there may change what a member row carries";
 
+const HELPDESK_DESK =
+  "shipped with #182 C5a and no panel calls it yet; the desk's views, counts and the requester panel will grow with the writes (C5b), mentions and SLA, and the live desk kind may change what presence answers";
+
 const BROADCASTS =
   "shipped with M81 and no panel calls it yet; what a broadcast's content may hold, and how its counts outlive the delivery log, may change with the owner's answers to the questions the task put";
 
@@ -187,6 +190,12 @@ export const EXPERIMENTAL_ENDPOINTS: Readonly<Record<string, string>> = {
   "POST /admin/departments/{id}/members": DEPARTMENTS,
   "PATCH /admin/departments/{id}/members/{userId}": DEPARTMENTS,
   "DELETE /admin/departments/{id}/members/{userId}": DEPARTMENTS,
+  "GET /admin/helpdesk/conversations": HELPDESK_DESK,
+  "GET /admin/helpdesk/conversations/counts": HELPDESK_DESK,
+  "GET /admin/helpdesk/conversations/{id}": HELPDESK_DESK,
+  "GET /admin/helpdesk/conversations/{id}/messages": HELPDESK_DESK,
+  "POST /admin/helpdesk/conversations/{id}/receipts": HELPDESK_DESK,
+  "POST /admin/helpdesk/conversations/{id}/presence": HELPDESK_DESK,
   "GET /realtime/sse": REALTIME,
   "GET /realtime/probe": REALTIME,
   "GET /admin/realtime/":
