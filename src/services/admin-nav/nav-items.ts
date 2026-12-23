@@ -302,6 +302,16 @@ export const kernelNavGroups: NavGroupDefinition[] = [
         capability: "instance:manage",
         order: 50,
       },
+      // The instance's languages (D-012 D): developer tier, like the instance.
+      {
+        key: "system.languages",
+        label: "Languages",
+        labelKey: "nav.item.system_languages",
+        icon: "languages",
+        path: "/system/languages",
+        capability: "locales:manage",
+        order: 52,
+      },
     ],
   }),
 ];

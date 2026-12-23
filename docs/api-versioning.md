@@ -8933,6 +8933,17 @@ Additive unless a row says fix. A fix changes an answer that was a defect; nothi
 | `POST /admin/storage/migrations/{id}/delete-source`                                                                      | behaviour | Before deciding the keys of a completed migration, moves the rows written to the source after its last sweep. Also removes the copies a race left at the source, and the source copy of a file deleted after its row moved. Keeps a key written there in the last hour and finishes later (`sourceDeletedAt` stays null until then) |
 | Job `reconcile-writes` on `storage-migration`                                                                            | additive  | Hourly. Removes journaled objects no row names, keeps for the source clearing a copy left at a location its row has left, and resumes a clearing that waited                                                                                                                                                                        |
 
+### Additive and behaviour: the instance's languages (#20 D14, D-012 D)
+
+| Surface                                     | Change    | Detail                                                                                                                                                                                                                                  |
+| ------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/i18n/locales`                   | additive  | New, `locales:manage`, the instance only (`locale.instance_only`). Every known language with `source`, `direction`, `enabled`, `default` and `catalogueCoverage`; `fallback` is `en`                                                    |
+| `PUT /admin/i18n/locales`                   | additive  | New. `{enabled, default}` in one transaction, held to each other (422 `locale.default_not_enabled`, `settings.locales_unknown`). Moves the instance's brand `default_locale` with the default. One `setting.update` row per key changed |
+| `GET /admin/i18n/locales/impact?default=`   | additive  | New. Per type translated as rows, the live groups with no record in the language. Advisory                                                                                                                                              |
+| `PATCH /admin/settings/i18n_default_locale` | behaviour | A language that is not enabled is refused with 422 `locale.default_not_enabled`. It used to be stored with a 200, and the reader then answered with the first enabled language                                                          |
+| Nav item `system.languages`                 | additive  | `locales:manage`, in the `system` group                                                                                                                                                                                                 |
+| Translatable surface `countWithout`         | additive  | An optional method of a type translated as rows, so its owner counts what a new default leaves without a sister; content's `entry` contributes it                                                                                       |
+
 ## The helpdesk (D-011)
 
 The helpdesk module and the kernel foundations it rests on, step by step. Every row is additive

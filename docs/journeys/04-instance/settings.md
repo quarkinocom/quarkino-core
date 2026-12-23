@@ -133,7 +133,9 @@ the server stays. **Order and time.** Above. **Can it be taken back.** Yes, the 
 
 ### J4. A developer adds a language to the instance
 
-**Where they are.** Group `locales`, seen only with `locales:manage`.
+**Where they are.** Group `locales`, seen only with `locales:manage`. The
+[languages screen](languages.md) writes both settings at once and is the way the panel does it; this
+journey is the same change one setting at a time.
 
 1. They check that the code is known to this build: English, Persian, those a module brings, and those
    in the folder of language files the deployment names. The boot log lists messages a language lacks.
@@ -146,14 +148,15 @@ the server stays. **Order and time.** Above. **Can it be taken back.** Yes, the 
 
 **If, and else.**
 
-| What is different                      | Answer                             | What they see                                | What next                                       |
-| -------------------------------------- | ---------------------------------- | -------------------------------------------- | ----------------------------------------------- |
-| `en,fa` instead of a JSON list         | 200 (Found 4)                      | The whole instance turns English             | Correct the text; nothing told them             |
-| A code this build does not know        | 200, the code is ignored           | The language does not appear                 | Add its files and restart                       |
-| The default is not in the list         | 200, the first of the list is used | Another default than written                 | Read it back from the site's answers            |
-| A language is taken away               | 200                                | Its pages are no longer offered; rows remain | Put back, everything is there again             |
-| A person whose preferred language went | —                                  | The default language                         | Their stored preference is ignored, not changed |
-| No right                               | 404 on reading, 403 on writing     | —                                            | —                                               |
+| What is different                      | Answer                                 | What they see                                | What next                                       |
+| -------------------------------------- | -------------------------------------- | -------------------------------------------- | ----------------------------------------------- |
+| `en,fa` instead of a JSON list         | 422 `settings.locales_not_a_list`      | The example of a list                        | Write a JSON list                               |
+| A code this build does not know        | 422 `settings.locales_unknown`         | The codes named                              | Add its files and restart                       |
+| A list without the default             | 422 `settings.locales_missing_default` | "Change the default first"                   | Step 3 before step 2, or the languages screen   |
+| A default that is not in the list      | 422 `locale.default_not_enabled`       | "Activate it first"                          | Step 2 before step 3, or the languages screen   |
+| A language is taken away               | 200                                    | Its pages are no longer offered; rows remain | Put back, everything is there again             |
+| A person whose preferred language went | —                                      | The default language                         | Their stored preference is ignored, not changed |
+| No right                               | 404 on reading, 403 on writing         | —                                            | —                                               |
 
 **What else changes.** The language cache (60 s, shared) is cleared. E-mails not yet sent are written
 in the language at the moment of sending. **Order and time.** Extend the list before the default.
@@ -241,8 +244,9 @@ back.** Setting and clearing undo each other; the previous override value is not
 3. **Found:** changing `type` or `config` without `value` leaves the stored value unchecked, and the
    write does not repeat the check of allowed types that creation makes
    (`settings.service.ts:536-572` against `:342`).
-4. **Found:** `i18n_active_locales` accepts anything and an unreadable value silently means English
-   only (`src/services/i18n/locale-settings.ts:36`). One comma turns a Persian shop English with a 200.
+4. **Fixed (F-332):** `i18n_active_locales` is refused unless it is a non-empty JSON list of known
+   codes holding the default (`assertLocalesRule` in `src/services/settings/settings.service.ts`), and
+   since D-012 the default is refused unless it is enabled (`src/services/i18n/locale-rules.ts`).
 5. **Found:** the scenario documents of these addresses still say there is no list of keys that may
    be public and that a secret can be wedged; both are fixed in the code
    (`settings.service.ts:459` and `:416` against `docs/endpoints/scenarios/admin-settings/PATCH_admin_settings_key.md:25` and `:50`). Stale.
