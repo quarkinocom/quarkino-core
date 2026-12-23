@@ -4272,4 +4272,24 @@ export const BUNDLES: BundleDef[] = [
       "A dry run of an uninstall writes nothing and says what would be deleted and retired, and why.",
     ],
   },
+  {
+    id: "T30.238",
+    title: "Departments: an organisation's teams, and who is on them",
+    lane: "L6",
+    phase: 3,
+    effort: "M",
+    areas: ["admin-departments"],
+    routes: ["src/routes/admin/departments.routes.ts"],
+    focus:
+      "The teams a desk routes work to (#181, ADR D-011), in the kernel because more than one " +
+      "module routes by them. The scenario class is A PLACE THAT OUTLIVES ITS GRANT: a person " +
+      "stays on a team while their membership is suspended or expired, and the read every reach " +
+      "decision makes must leave them out until it is lifted.",
+    extraAcs: [
+      "Another organisation's team answers the same 404 body as one that does not exist, on all nine routes.",
+      "A team still referred to by a row whose key refuses the delete is the documented 409 naming the count, read off the database's own keys.",
+      "Only a person whose membership of the organisation is active and unexpired may be added; a suspended or expired membership makes the place inert, and lifting it restores it.",
+      "Removing a person from an organisation removes their places on its teams, and only its.",
+    ],
+  },
 ];

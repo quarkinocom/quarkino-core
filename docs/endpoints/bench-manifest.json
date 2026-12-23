@@ -2546,6 +2546,34 @@
     "note": "the default page of twenty, each client with a live key and a revoked one to count (`perf:seed --back-office`)"
   },
   {
+    "id": "GET /admin/departments/",
+    "method": "GET",
+    "path": "/admin/departments/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "department",
+    "note": "the default page of twenty, of sixty-one teams in the root organisation, each counting its members (`perf:seed --back-office`)"
+  },
+  {
+    "id": "GET /admin/departments/{id}/members",
+    "method": "GET",
+    "path": "/admin/departments/{id}/members",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "departmentMember",
+    "resolve": {
+      "id": "department.id"
+    },
+    "lookup": {
+      "department": {
+        "where": {
+          "key": "perf_roster"
+        }
+      }
+    },
+    "note": "the default page of twenty of `perf_roster`, which holds every account with a root membership, each read beside its membership (`perf:seed --back-office`)"
+  },
+  {
     "id": "GET /admin/broadcasts/",
     "method": "GET",
     "path": "/admin/broadcasts/",

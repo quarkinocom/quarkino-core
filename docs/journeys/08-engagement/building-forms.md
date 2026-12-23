@@ -49,7 +49,7 @@ flowchart TD
    `maxLength`, `config.uploadPolicyKey` (`FILE` only) → 201.
 3. Open one to read it whole → `GET /admin/form-fields/{id}`.
 4. Correct it → `PATCH /admin/form-fields/{id}` → 200, and every form of every organisation that uses
-   it has changed.
+   it has changed. Its `key` can change only while no form has it.
 
 **Result.** A question with a key, ready to be chosen.
 
@@ -64,10 +64,14 @@ flowchart TD
 | `config` on something other than a file                | 422 `upload_policy.config_not_supported`                 | Not here                                                 | Send `config: null`                        |
 | An upload policy that does not exist                   | 422 naming `uploadPolicyKey`                             | Unknown policy                                           | Choose another                             |
 | Type changed to one without choices                    | 200                                                      | The choices are gone                                     | Change back and type them again            |
+| Another `key` while a form has the question            | 409 `form.field_key_in_use`                              | The key stays                                            | Change the label, or take it off the forms |
+| Not acting for the instance                            | 403 `form.questions_are_the_instances`                   | Not allowed                                              | Ask an instance operator                   |
 
-**What else changes.** Each create and edit writes an audit row (`FormFieldCreate` with the key and
-type, `FormFieldUpdate` with the key and the names of the fields sent); the earlier text is not kept,
-and no version guards two people. Labels, help and choices can be translated
+**What else changes.** Each create and edit writes an audit row with the actor (`form_field.create` with
+the key and type, `form_field.update` with the key and the names of the fields sent); the earlier text
+is not kept, and no version guards two people. Labels, help and choices can be translated, by an
+operator who speaks for the instance (otherwise 403 `translation.rows_are_the_instances`), and the
+public form shows them in the reader's language
 ([translating records](../04-instance/translating-records.md)).
 
 **Order and time.** At once on the next read of every published form (its answer may be cached for a
@@ -84,7 +88,7 @@ minute).
    `fields: [{fieldId, required, sortOrder, labelOverride, visibleWhen: {field, equals}}]`.
 3. Say who is told and what the sender reads → the same call with `notifyEmails`, `ackSubject`,
    `ackHeadline`, `ackBody`.
-4. Name a trap for robots → `honeypotKey`, a name no question has.
+4. Name a trap for robots → `honeypotKey`, a name no question of the form has.
 5. Open it → `PATCH /admin/forms/{id}` with `{status: "PUBLISHED"}`.
 6. Look at it as a visitor → `GET /forms/{slug}` ([answering a form](answering-a-form.md)).
 
@@ -92,21 +96,23 @@ minute).
 
 **If, and else.**
 
-| What is different                                     | Answer                                                                               | What the operator sees                                                            | What they can do next |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- | --------------------- |
-| The slug is taken, even by a form they cannot see     | 409 `form.a_form_with_that_slug_already`                                             | Taken, and not in the list                                                        | Another slug          |
-| A question twice                                      | 422 `form.a_field_can_only_be_added`, `fields`                                       | Once only                                                                         | Remove one            |
-| A question deleted meanwhile                          | 422 `form.one_or_more_field_ids_do`                                                  | Does not say which                                                                | Reload the questions  |
-| A condition names itself, a stranger, or makes a ring | 422 `field.condition_self`, `field.condition_unknown_field`, `field.condition_cycle` | Named under `fields`                                                              | Repair                |
-| A wrong address to tell                               | 400 `REQUEST_VALIDATION`, or 422 `form.invalid_email` with the value                 | The bad address                                                                   | Repair                |
-| No address to tell                                    | 200                                                                                  | The instance's setting for leads is used; if that is empty, nobody is mailed      | Fill the setting      |
-| Published without one email question                  | 200                                                                                  | Nothing. A visitor without an account email can never send it                     | Add one               |
-| Published empty                                       | 200                                                                                  | A form with a button                                                              | Add questions         |
-| The trap's name is a real question's key              | 200                                                                                  | Nothing. Everybody who answers that question is thanked and **nothing is stored** | Rename the trap       |
+| What is different                                     | Answer                                                                               | What the operator sees                                                       | What they can do next |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- | --------------------- |
+| The slug is taken, even by a form they cannot see     | 409 `form.a_form_with_that_slug_already`                                             | Taken, and not in the list                                                   | Another slug          |
+| A question twice                                      | 422 `form.a_field_can_only_be_added`, `fields`                                       | Once only                                                                    | Remove one            |
+| A question deleted meanwhile                          | 422 `form.one_or_more_field_ids_do`                                                  | Does not say which                                                           | Reload the questions  |
+| A deactivated question the form does not have yet     | 422 `form.field_inactive` on `fields`                                                | Named by key; one the form already has is kept                               | Choose another        |
+| A `fields` entry without `required`                   | 200                                                                                  | `required` is the question's `requiredByDefault`; a sent `required` wins     | —                     |
+| A condition names itself, a stranger, or makes a ring | 422 `field.condition_self`, `field.condition_unknown_field`, `field.condition_cycle` | Named under `fields`                                                         | Repair                |
+| A wrong address to tell                               | 400 `REQUEST_VALIDATION`, or 422 `form.invalid_email` with the value                 | The bad address                                                              | Repair                |
+| No address to tell                                    | 200                                                                                  | The instance's setting for leads is used; if that is empty, nobody is mailed | Fill the setting      |
+| Published without one email question                  | 200                                                                                  | Nothing. A visitor without an account email can never send it                | Add one               |
+| Published empty                                       | 200                                                                                  | A form with a button                                                         | Add questions         |
+| The trap's name is a real question's key              | 422 `form.honeypot_is_a_question` on `honeypotKey`                                   | The clash, counted over the questions the form will have                     | Rename the trap       |
 
-**What else changes.** An audit row per save: `FormCreate`, then `FormUpdate`, or `FormPublish` when
-the status becomes PUBLISHED, with the slug, the names of the fields sent and the status before and
-after. No [change history](../03-governance/change-history.md) of the content. Cases use a form by slug in the content type's
+**What else changes.** An audit row per save, with the actor: `form.create` (slug and status), then
+`form.update`, or `form.publish` when the status becomes PUBLISHED, with the slug, the names of the
+fields sent and, when the status changed, `from` and `to`. No [change history](../03-governance/change-history.md) of the content. Cases use a form by slug in the content type's
 configuration, shipping methods by id; both are checked when _they_ are saved, not when the form is
 ([content types](../05-content-model/content-types.md)).
 
@@ -133,10 +139,12 @@ configuration, shipping methods by id; both are checked when _they_ are saved, n
 | Foreign or gone               | 404 `form.form_not_found`       | Not there                    | Reload                |
 | A visitor sends while closing | their call: 404                 | Their typed answers are lost | —                     |
 
-**What else changes.** Case and shipping flows that named the form break without a warning on this
-screen. The translations stay.
+**What else changes.** An audit row `form.delete` with the slug and the actor. Case and shipping flows
+that named the form break without a warning on this screen. The translations stay.
 
-**Order and time.** The leads are counted, then the form is deleted in a second step.
+**Order and time.** The form's row is locked, the leads counted and the form deleted in one
+transaction: a lead being written at that moment makes the delete answer 409, and a lead that comes
+after fails on the missing form instead of being deleted with it.
 
 **Can it be taken back.** A deletion, no. A retirement, yes.
 
@@ -150,13 +158,13 @@ screen. The translations stay.
 
 **If, and else.**
 
-| What is different        | Answer                     | What the operator sees                                                         | What they can do next                             |
-| ------------------------ | -------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------- |
-| Some form holds it       | 409 `form.field_in_use`    | Not which. If it is another organisation's form, it can never be found         | Open each form; otherwise leave it (**dead end**) |
-| Unknown                  | 404 `form.field_not_found` | Gone                                                                           | Reload                                            |
-| Wants to hide it instead | 200 for `isActive: false`  | Nothing changes anywhere: the switch filters this list and has no other effect | Take it out of each form                          |
+| What is different        | Answer                     | What the operator sees                                                      | What they can do next                             |
+| ------------------------ | -------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------- |
+| Some form holds it       | 409 `form.field_in_use`    | Not which. If it is another organisation's form, it can never be found      | Open each form; otherwise leave it (**dead end**) |
+| Unknown                  | 404 `form.field_not_found` | Gone                                                                        | Reload                                            |
+| Wants to hide it instead | 200 for `isActive: false`  | It can no longer be added to a form; forms that have it keep it and show it | Take it out of each form                          |
 
-**What else changes.** An audit row `FormFieldDelete` with the key. **Order and time.** At once.
+**What else changes.** An audit row `form_field.delete` with the key and the actor. **Order and time.** At once.
 **Can it be taken back.** Make it again under the same key.
 
 ### J5. See which forms carry a question before changing or deleting it
@@ -194,10 +202,10 @@ make `total` differ from the list by one. A form added afterwards is not in an a
 
 ## Seen as a product
 
-1. **Fixed:** questions have no organisation, and an edit reaches every organisation's live forms;
+1. **Fixed (F-041):** questions have no organisation, and an edit reaches every organisation's live forms;
    only an operator who speaks for the instance may now create, edit or delete one, anyone else is 403
-   `form.questions_are_the_instances`. [src/services/form/form-admin.service.ts:208, :264 and :349]
-   Checked.
+   `form.questions_are_the_instances`. [src/services/form/form-admin.service.ts
+   `assertSpeaksForTheInstance` in `createField`, `editField` and `removeField`] Checked.
 2. **Fixed (F-191):** saving a form whose trap (`honeypotKey`) has the key of one of its own questions is
    refused with 422 `form.honeypot_is_a_question`, naming `honeypotKey`. The check looks at the resulting
    form: it runs when the trap is set, when the question set is replaced, and when both change at once.
@@ -205,7 +213,8 @@ make `total` differ from the list by one. A form added afterwards is not in an a
 3. **Fixed (F-229):** `requiredByDefault` of a question is the `required` of a form assignment that does
    not send one, and a deactivated question cannot be added to a form (422 `form.field_inactive`); one a
    form already has stays when the form is saved. The public form still shows a retired question it
-   already has.
+   already has, on purpose (recorded in docs/api-versioning.md, "The content model stops losing data on
+   edit") [src/services/form/form-admin.service.ts:400–428].
 4. **Fixed (F-192):** deleting a form locks its row, counts the leads and deletes in one transaction. A
    lead being written holds the form, so the delete waits for it, sees it and answers 409
    `form.form_has_submissions`; a lead that comes after the lock fails on the missing form instead of being
@@ -214,9 +223,9 @@ make `total` differ from the list by one. A form added afterwards is not in an a
    answers 409 `form.field_key_in_use`. Conditions, uploads and export columns are stored under the key, so
    the label is what is changed instead. A question no form has can still be renamed. Answers kept after a
    question was taken off every form are not looked at: nothing reads them by that key again.
-6. **Found:** the public form translates title and description and leaves every label, help text and
-   choice in the base language, although these can be translated in the panel.
-   [src/services/form/form-public.service.ts:23] Checked.
+6. **Fixed (F-431):** `getPublishedForm` passes each field through `localizeFields`: label, help text and
+   choice labels are the requested language's translation (else the default, else the base); a choice's
+   `value` and a per-form label override are unchanged (src/services/form/form-public.service.ts).
 7. Forms and questions write audit rows that name the fields changed, not their values, and neither
    appears in [change history](../03-governance/change-history.md): an earlier label or set of
    questions cannot be read back.

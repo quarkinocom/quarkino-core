@@ -10,9 +10,11 @@ instance asks before any marketing message.
 - **Anybody** subscribes; five times in ten minutes from one place.
 - **The owner of the address**, signed in, is believed at once. Being signed in as somebody else counts
   as being nobody.
-- **Newsletter owner** in the panel with `newsletter.list` for the list and for one row, and
-  `newsletter.export` for the file.
-- **The switch `newsletter`.** Off, all six answer 404, the links in mails already sent included.
+- **Newsletter owner** in the panel with `newsletter.list` (the capability `newsletter:view` grants it)
+  for the list and for one row, and `newsletter.export` for the file, a grant of its own.
+- **The switch `newsletter`.** Off, subscribing, confirming and the three panel reads answer 404. The way
+  out, `GET /newsletter/unsubscribe/{token}`, is mounted outside the switch and keeps working, so the
+  links in mails already sent still answer.
 - **Mail works.** Without it the first step can never be finished.
 - **Scope:** the list is the instance's, not an organisation's.
 
@@ -28,7 +30,8 @@ flowchart TD
   P -->|"link late"| X["Page: expired"]
   S -->|"link in any mail"| U["Unsubscribed, account consent cleared"]
   P -->|"link in any mail"| U
-  U -->|"typed again"| P
+  U -->|"typed again: still unsubscribed, link by mail"| P2["Unsubscribed, link armed"]
+  P2 -->|"link opened in time"| S
   S --> M["Marketing mail allowed"]
   U --> NO["Marketing mail refused, soft opt-in too"]
 ```
@@ -49,20 +52,25 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                        | Answer                            | What the person sees                                                             | What they can do next                                                      |
-| ---------------------------------------- | --------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| The address is already subscribed        | 200 `pending`, no mail            | "Look in your mailbox", for nothing. The answer must not tell who is on the list | Nothing is needed                                                          |
-| Not an address                           | 400 `REQUEST_VALIDATION`, `email` | Check the spelling                                                               | Type                                                                       |
-| An unknown `source`                      | 400                               | A fault of the site                                                              | —                                                                          |
-| The sixth try                            | 429                               | Wait                                                                             | Wait                                                                       |
-| The link is older than seven days        | 302 `status=expired`              | Expired; subscribe again                                                         | Subscribe again: accepted, and **no mail comes** (**dead end**, see below) |
-| The link was used, replaced, or mistyped | 302 `status=invalid`              | Not valid, also for somebody who is subscribed and pressed twice                 | Nothing is needed, and the page cannot say so                              |
-| The mail was lost                        | 200 `pending` on a second try     | The same promise, no second mail, and the first link is now dead                 | Nothing (**dead end**)                                                     |
-| The feature was switched off meanwhile   | 404                               | A bare error page                                                                | —                                                                          |
+| What is different                        | Answer                            | What the person sees                                                             | What they can do next                             |
+| ---------------------------------------- | --------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------- |
+| The address is already subscribed        | 200 `pending`, no mail            | "Look in your mailbox", for nothing. The answer must not tell who is on the list | Nothing is needed                                 |
+| Not an address                           | 400 `REQUEST_VALIDATION`, `email` | Check the spelling                                                               | Type                                              |
+| An unknown `source`                      | 400                               | A fault of the site                                                              | —                                                 |
+| The sixth try                            | 429                               | Wait                                                                             | Wait                                              |
+| The link is older than seven days        | 302 `status=expired`              | Expired; subscribe again                                                         | Subscribe again: a new mail with a new link comes |
+| The link was used, replaced, or mistyped | 302 `status=invalid`              | Not valid, also for somebody who is subscribed and pressed twice                 | Nothing is needed, and the page cannot say so     |
+| The mail was lost                        | 200 `pending` on a second try     | The same promise, and a second mail; the first link is now dead                  | Press the link of the second mail                 |
+| The address had unsubscribed             | 200 `pending`, a mail             | "Look in your mailbox"; the row stays UNSUBSCRIBED with its time                 | Press the link: only then is it SUBSCRIBED again  |
+| The feature was switched off meanwhile   | 404                               | A bare error page                                                                | —                                                 |
 
-**What else changes.** A second typing replaces the link, the way out, the time of proof, the time of
-leaving and the `source`. Confirming does not touch an account with the same address; registering
-later does: the account's consent is set from the list at that moment.
+**What else changes.** A second typing of a pending address replaces the link, clears the time of proof
+and sets the `source`; it keeps the way out, so the unsubscribe link of an earlier mail still works. A
+typing of an address that objected arms a new link and changes nothing else. Every typing that issues a
+link mails it (the delivery key is the address and the new link), so the IP limit of five in ten minutes
+is the only thing that stops repeated mail to one address. Confirming links the account with that
+address, if one exists and no other row names it, and sets its marketing consent; registering later
+also sets the account's consent from the list at that moment.
 
 **Order and time.** Row first, then mail. Two people typing one address: the last link holds.
 
@@ -87,8 +95,8 @@ later does: the account's consent is set from the list at that moment.
 | The account has only a phone       | 200 `pending`    | As a visitor                             | J1                    |
 | Had unsubscribed before            | 200 `subscribed` | Subscribed: this is the owner's own word | —                     |
 
-**What else changes.** The stored way out is replaced, so the link of an older newsletter mail stops
-working; the links that the engine signs keep working.
+**What else changes.** The stored way out is kept, so the link of an older newsletter mail keeps
+working; a row that had none takes a new one. A pending link is cleared.
 
 **Order and time.** The account's consent first, the list second, not in one transaction.
 
@@ -105,12 +113,12 @@ The row stays as the proof of the objection. Reminders to customers stop as well
 
 **If, and else.**
 
-| What is different             | Answer             | What the person sees                 | What they can do next            |
-| ----------------------------- | ------------------ | ------------------------------------ | -------------------------------- |
-| Pressed twice                 | 302 `unsubscribed` | The same; the first time stands      | —                                |
-| A replaced or wrong link      | 302 `invalid`      | Not valid, and the mails keep coming | Press the link of a newer mail   |
-| Their mail system opens links | 302                | Unsubscribed without having pressed  | Subscribe again                  |
-| The feature is off            | 404                | A way out that does not exist        | Write to somebody (**dead end**) |
+| What is different             | Answer             | What the person sees                        | What they can do next          |
+| ----------------------------- | ------------------ | ------------------------------------------- | ------------------------------ |
+| Pressed twice                 | 302 `unsubscribed` | The same; the first time stands             | —                              |
+| A replaced or wrong link      | 302 `invalid`      | Not valid, and the mails keep coming        | Press the link of a newer mail |
+| Their mail system opens links | 302                | Unsubscribed without having pressed         | Subscribe again                |
+| The feature is off            | 302 `unsubscribed` | The same: the way out is outside the switch | —                              |
 
 **What else changes.** Transactional mail is not touched. **Order and time.** At once, for every message
 not yet sent.
@@ -181,9 +189,10 @@ is not seen until the row is read again.
    unsubscribe link of an earlier confirmation mail still works; the new mail carries the signed link
    that names the subscriber. [newsletter-subscriber.repository.ts; newsletter.service.ts]
 4. **Fixed (F-086):** `confirmSubscription` in src/modules/engagement/newsletter/services/newsletter.service.ts gives the consent to the account that holds the address (`setMarketingConsent`).
-5. **Fixed (F-061):** `GET /admin/newsletter/subscribers/export` is guarded by `newsletter.export`, the list by `newsletter.list` (src/modules/engagement/newsletter/routes/admin-newsletter.routes.ts).
-6. **Found:** switching the feature off kills the unsubscribe link of mails already delivered.
-   [src/modules/engagement/module.ts, the gate on `/newsletter`] Read.
+5. **Fixed (F-061):** `GET /admin/newsletter/subscribers/export` is guarded by `newsletter.export`, the list by `newsletter.list`, which the capability `newsletter:view` grants without the export; no system role holds `newsletter:view` by default (src/modules/engagement/newsletter/routes/admin-newsletter.routes.ts, `src/services/authz/legacy-aliases.ts`).
+6. **Fixed (F-443):** the way out is its own plugin mounted with no feature, so with the newsletter
+   switched off `GET /newsletter/unsubscribe/{token}` still answers; subscribe and confirm stay behind the
+   switch, and the method is still a GET (`src/modules/engagement/newsletter/routes/newsletter-unsubscribe.routes.ts`, `src/modules/engagement/module.ts`).
 7. Both links act on a plain GET. Mail scanners open links: they confirm people who never did, and remove
    people who wanted to stay. A page with one button, or the one-click header for leaving, is the cure.
 8. The instance's list is shown to every tenant's operator. Is the newsletter the instance's or the shop's?

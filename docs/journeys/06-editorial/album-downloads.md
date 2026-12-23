@@ -63,7 +63,7 @@ flowchart TD
 | Forged link, or a link of another file                             | 403 `album.link_invalid`       |                                                                    | Ask for a new one                                                       |
 | Link too old                                                       | 403 `album.link_expired`       | "This link is too old", with the form                              | J2 again                                                                |
 | Link used                                                          | 410 `album.link_used`          | "Already used"                                                     | J2 again                                                                |
-| Link withdrawn (a refunded order)                                  | 410 `album.link_used`          | "Already used", which is not true                                  | Ask support                                                             |
+| Link withdrawn (a refunded order)                                  | 410 `album.link_revoked`       | Told the link was withdrawn                                        | Ask support                                                             |
 | Asked on one network, opened on another                            | 403 `album.link_network_bound` | The commonest failure: asked on a desk computer, opened on a phone | Open it on the first network. The link is not spent                     |
 | File removed, entry unpublished, position beyond the end           | 404 `album.not_found`          |                                                                    | Nothing                                                                 |
 | File not cleared by the scan, or quarantined                       | 404 `media.media_not_found`    | "Not found"                                                        | Try later; the link is not spent                                        |
@@ -129,11 +129,11 @@ leads (_unverified_ beyond this folder).
    the default needs `locale` on the download link. [src/services/content/album-lead.service.ts;
    src/controllers/content/album.controller.ts]
 2. **Fixed (F-054):** without a purchase, `album-download.service.ts` checks the entry's own gate (`entryReadableBy`) for every access tier, and a storefront gets 404 for another shop's entry.
-3. **Found:** src/routes/content/album.routes.ts declares 200, 400, 401, 404 and 410 for the download,
-   while three 403s and a 429 are answered. Checked.
-4. **Found:** a withdrawn grant passes `assertUsable` (src/services/content/album-lead.service.ts) and
-   is refused only by the spend, as 410 `album.link_used`, after the file was fetched. A refunded
-   buyer is told "already used". Checked.
+3. **Fixed (F-613):** the download route declares 403 and 429 beside 200, 400, 401, 404 and 410, so
+   every refusal it answers is in the document (`src/routes/content/album.routes.ts`).
+4. **Fixed (F-372):** `assertUsable` refuses a withdrawn grant with 410 `album.link_revoked` before any
+   file is fetched, ahead of the "already used" check, so a refunded buyer is no longer told the link
+   was used (`src/services/content/album-lead.service.ts`).
 5. **Fixed (F-186):** a grant records the asset it was minted for (`download_grants.asset_id`, filled
    for existing grants from the album as it stands), and the download is matched on it, wherever the
    album holds the file now. Reordering no longer redirects a link mailed or sold. When the file

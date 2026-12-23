@@ -115,19 +115,19 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                          | Answer                                    | What they see                             | What next                                         |
-| ------------------------------------------ | ----------------------------------------- | ----------------------------------------- | ------------------------------------------------- |
-| Only spaces                                | 400 `search.query_required`               | —                                         | Do not send it                                    |
-| `limit=50`                                 | 400 `REQUEST_VALIDATION`                  | —                                         | 20 at most; the rest is on the list screen        |
-| `types=somethingelse`                      | 200, no groups                            | "No results"                              | —                                                 |
-| Feature off                                | 404 `feature.not_found`                   | No box                                    | Hide it: the key is in the panel's feature list   |
-| A read-only role                           | 200, groups missing                       | Nothing, though the menu lists the screen | The list screen's own filter (Found 4)            |
-| One kind's query fails                     | 200 without that group                    | "No orders" when orders could not be read | Nothing says so; try the list                     |
-| The page is in Persian                     | 200; entries are searched in English only | Their Persian page is not found           | **Dead end** for a Persian-only shop: Found 2     |
-| A case by an account with no e-mail        | 200, subtitle starts with "null"          | "null · OPEN"                             | Found 3                                           |
-| More hits than shown                       | `total` is the number returned            | "5" where there are 500                   | Offer "open the list"                             |
-| A very long paste                          | 200 or 429                                | Slow                                      | The server sets no length limit; the panel should |
-| A faster second answer overtakes the first | —                                         | Hits of the older word                    | Drop answers that are not for the present text    |
+| What is different                          | Answer                                              | What they see                             | What next                                         |
+| ------------------------------------------ | --------------------------------------------------- | ----------------------------------------- | ------------------------------------------------- |
+| Only spaces                                | 400 `search.query_required`                         | —                                         | Do not send it                                    |
+| `limit=50`                                 | 400 `REQUEST_VALIDATION`                            | —                                         | 20 at most; the rest is on the list screen        |
+| `types=somethingelse`                      | 200, no groups                                      | "No results"                              | —                                                 |
+| Feature off                                | 404 `feature.not_found`                             | No box                                    | Hide it: the key is in the panel's feature list   |
+| A read-only role                           | 200, groups missing                                 | Nothing, though the menu lists the screen | The list screen's own filter (Found 4)            |
+| One kind's query fails                     | 200 without that group                              | "No orders" when orders could not be read | Nothing says so; try the list                     |
+| The page is in Persian                     | 200; entries are searched in every enabled language | Their Persian page is found               | Fixed (F-257)                                     |
+| A case by an account with no e-mail        | 200, subtitle is the status alone                   | "OPEN"                                    | Fixed (F-597)                                     |
+| More hits than shown                       | `total` is the number returned                      | "5" where there are 500                   | Offer "open the list"                             |
+| A very long paste                          | 200 or 429                                          | Slow                                      | The server sets no length limit; the panel should |
+| A faster second answer overtakes the first | —                                                   | Hits of the older word                    | Drop answers that are not for the present text    |
 
 **What else changes.** Nothing. Not audited, `private, no-store`.
 
@@ -144,8 +144,7 @@ are not searched.
    built; the write still replaces the whole arrangement, so showing one again is a save without its key.
 2. **Fixed (F-257):** the panel's search looks in every enabled language, each with its own text-search
    configuration, so entries in a language other than `en` are found. [src/services/admin-search/entries.search.ts]
-3. **Found:** `src/services/admin-search/cases.search.ts:40` prints the account's e-mail, which may be
-   null, so the subtitle reads "null · …". The comment above says prefix; line 24 searches anywhere.
+3. **Fixed (F-597):** a case whose account has no e-mail has the status alone as its subtitle (`src/services/admin-search/cases.search.ts`). Still true: the code number and the e-mail are matched anywhere in the text (`contains`), not by prefix.
 4. The menu is filtered by the fine permission, the search by the coarse capability (checked). A role
    with `orders.list` only sees "Orders" in the menu and never an order in the search.
 5. A failed badge and a badge of zero look the same. For "documents waiting" that hides work.

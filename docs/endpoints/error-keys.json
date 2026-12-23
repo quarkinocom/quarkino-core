@@ -2971,6 +2971,42 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "department.already_a_member",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "department.in_use",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "department.key_taken",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "department.member_not_found",
+      "unit": "kernel",
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "department.member_not_in_organization",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "department.not_found",
+      "unit": "kernel",
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
+    },
+    {
       "key": "division_packs.busy",
       "unit": "kernel",
       "statuses": [409],

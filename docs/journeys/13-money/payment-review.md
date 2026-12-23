@@ -35,9 +35,9 @@ flowchart TD
 
 **Where they are.** The queue.
 
-1. `GET /admin/payments/transactions?status=CLAIMED` → rows: code, amount and currency, payer, what it is for, provider, when claimed, any flag, and the reason a closed attempt carries (an operator's words as written; the re-check's, #174, in the operator's language). `?opsFlag=payments.recheck_unresolved` lists the attempts the re-check closed with no answer from the bank: look each up in the gateway's panel, then confirm it here or return the money there. Newest first; narrowed by code (part of it), provider, kind, amount from and to, dates, or `q` (code, gateway reference, bank reference); sorted by `createdAt`, `amount` or `status`.
+1. `GET /admin/payments/transactions?status=CLAIMED` (or `?orderId=` for one order's payments, `?kind=&relatedId=` for one payable's) → rows: code, amount and currency, payer, what it is for, provider, when claimed, any flag, and the reason a closed attempt carries (an operator's words as written; the re-check's, #174, in the operator's language). `?opsFlag=payments.recheck_unresolved` lists the attempts the re-check closed with no answer from the bank: look each up in the gateway's panel, then confirm it here or return the money there. Newest first; narrowed by code (part of it), provider, kind, amount from and to, dates, or `q` (code, gateway reference, bank reference); sorted by `createdAt`, `amount` or `status`.
 2. They open a row. There is no call for one transaction: the row of the list is all there is.
-3. They open the file: `GET /admin/payments/transactions/{id}/receipt` → a download, never a page drawn in the panel (attachment, no type sniffing, sandboxed).
+3. They open the file: `GET /admin/payments/transactions/{id}/receipt` → a download, never a page drawn in the panel (attachment, no type sniffing, sandboxed). Each read writes an audit row `payment_receipt.opened`.
 4. They compare it with the bank's statement. The statement is not here; the amount is.
 5. "Confirm" → `POST /admin/payments/transactions/{id}/confirm` → 200 with the row `CONFIRMED`. The amount is the row's own: an operator cannot confirm "some of it".
 6. Next row. One at a time; there is no confirming of many.
@@ -62,9 +62,10 @@ flowchart TD
 | What followed failed                                           | 5xx or the record's error; row is `CONFIRMED`, `payments.follow_up_failed` | An error though the money is confirmed          | Confirm again                                                         |
 | Nothing left to pay (a second payment for one order)           | 200, `CONFIRMED`, `payments.not_applied`                                   | Confirmed and flagged                           | Refund by hand: **dead end** in the panel, nothing here sends it back |
 | A `PENDING` **online** attempt nobody paid                     | 200: it is confirmed                                                       | The record is paid with no money                | Nothing here undoes it                                                |
+| An outgoing attempt (a refund on its way back)                 | 409 `payment.outgoing_not_confirmable` (F-169)                             | Refused                                         | The refund's own answer settles it                                    |
 | Session ended                                                  | 401                                                                        | Sign in                                         | Nothing was written                                                   |
 
-**What else changes.** Audit `PaymentTransactionConfirmed` (again on a repeated press). Payer told `payments.confirmed` or `wallet.credited`. What an order does: 11-order-desk.
+**What else changes.** Audit `payment_transaction.confirmed`, written only by the call that settled the attempt: not on a repeated press, not by the loser of a race (F-531). Payer told `payments.confirmed` or `wallet.credited`. What an order does: 11-order-desk.
 
 **Order and time.** The check "may you move it" comes before writing; the record takes the money in the same transaction as the state; what follows comes after.
 
@@ -90,18 +91,18 @@ flowchart TD
 | Confirmed or withdrawn                            | 409 `payment.not_rejectable`          | —                                              | —         |
 | Reason in another language than the payer's       | Sent as typed                         | The payer reads the operator's language        | —         |
 
-**What else changes.** Audit `PaymentTransactionRejected` with the reason. The reason is kept in the attempt's `reason` only; the bank reference the payer gave stays. An order becomes payable again; a top-up closes when no attempt is open.
+**What else changes.** Audit `payment_transaction.rejected` with the reason, only by the call that settled it (F-531). The reason is kept in the attempt's `reason` only; the bank reference the payer gave stays. An order becomes payable again; a top-up closes when no attempt is open.
 
 **Order and time.** An operator's "confirm" cannot reopen it; a gateway's notice can.
 
-**Can it be taken back.** No. The payer starts a new payment, where the record's own door lets them: for an order paid by transfer the door answers 409 `payments.attempt_closed` from then on (12-buying), so it is another way of paying or the desk.
+**Can it be taken back.** No. The payer starts a new payment: for an order paid by transfer, sending it again opens a new attempt (201), and each method is its own attempt (12-buying).
 
 ### J3. An operator hunts money that went nowhere
 
 **Where they are.** A message says `payments.amount_mismatch` or `payments.needs_review` with a code.
 
 1. `GET /admin/payments/transactions?trackingCode=PAY-2026-000123`.
-2. `payments.amount_mismatch`: still open; the gateway named another amount or currency. They look at the gateway, then confirm (which takes the **row's** amount as true) or reject.
+2. `payments.amount_mismatch`: still open; the card gateway's or a generic gateway's notice named another amount or currency (a redirecting bank's mismatch is `FAILED` with no flag: [bank gateways](bank-gateways.md)). They look at the gateway, then confirm (which takes the **row's** amount as true) or reject.
 3. `payments.follow_up_failed`: confirm again.
 4. `payments.not_applied`, `payments.second_charge`, `payments.charge_reused`: the money is real and unused. They refund at the gateway.
 
@@ -109,12 +110,12 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                                 | Answer                      | What the person sees            | What next                        |
-| ------------------------------------------------- | --------------------------- | ------------------------------- | -------------------------------- |
-| They refunded outside                             | Nothing to press            | The flag stays                  | **Dead end**: no "resolved" mark |
-| `payments.kind_undeclared` (a module was removed) | Only a log line, no message | Nobody looks                    | Search by that flag              |
-| A second cause on the same row                    | The flag holds one value    | The first cause is gone         | The log                          |
-| Mismatch later confirmed rightly                  | The flag stays              | A settled row that looks broken | —                                |
+| What is different                                 | Answer                                                     | What the person sees    | What next                        |
+| ------------------------------------------------- | ---------------------------------------------------------- | ----------------------- | -------------------------------- |
+| They refunded outside                             | Nothing to press                                           | The flag stays          | **Dead end**: no "resolved" mark |
+| `payments.kind_undeclared` (a module was removed) | Only a log line, no message                                | Nobody looks            | Search by that flag              |
+| A second cause on the same row                    | The flag holds one value                                   | The first cause is gone | The log                          |
+| Mismatch later confirmed rightly                  | The confirmation clears `payments.amount_mismatch` (F-532) | A settled row, no flag  | —                                |
 
 **What else changes.** —
 
@@ -124,10 +125,10 @@ flowchart TD
 
 ## Seen as a product
 
-1. **Found (checked):** src/services/payments/payment-settlement.service.ts:754 (`confirmInReach`) — it refuses only `FAILED` and `CANCELLED`: an operator can confirm an online attempt nobody paid, while the route speaks of `CLAIMED → CONFIRMED`. Direction is not checked either.
+1. **Found (F-169, part left):** src/services/payments/payment-settlement.service.ts:772 (`confirmInReach`) — the direction is now checked: an outgoing attempt is 409 `payment.outgoing_not_confirmable`. It still refuses only `FAILED` and `CANCELLED` otherwise: an operator can confirm a `PENDING` online attempt nobody paid, while the route speaks of `CLAIMED → CONFIRMED`.
 2. **Fixed (F-165):** src/services/payments/payment-settlement.service.ts — a rejection writes its reason to the attempt's `reason` and leaves the payer's bank reference.
-3. **Found (checked):** src/controllers/payments/offline-payment.controller.ts:90 and :118 — "confirmed" and "rejected" are audited even when another settlement won the race, and again on every repeat.
-4. **Found (checked):** `payments.amount_mismatch` is never cleared by the confirmation that settles it; only `apply_refused` is [payment-settlement.service.ts:428].
+3. **Fixed (F-531):** the desk's confirm and reject say whether this call settled the attempt (`changed`), and only that call writes the audit row; a repeat or the loser of a race writes none, and the answer is unchanged (`src/controllers/payments/offline-payment.controller.ts`).
+4. **Fixed (F-532):** the confirmation that settles an attempt clears `payments.amount_mismatch` as it clears `payments.apply_refused` (`src/services/payments/payment-settlement.service.ts`, `settle`).
 5. No single-transaction read: a link in a message cannot open a row (checked).
 6. No "resolved" for a flag and no "any flag" filter (checked). This queue is the only place these are seen, and it cannot be emptied.
 7. Refund of a wallet top-up or an unapplied payment has no button anywhere (checked for this folder).

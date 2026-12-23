@@ -103,7 +103,7 @@ entity tag they ask again and get 304 while it is unchanged.
 | The site still draws it    | 204                       | Nothing; the header goes empty | Switch off first, look, then delete |
 | It has forty items         | 204, no second question   | Forty items gone               | None: **dead end**                  |
 
-**What else changes.** Audit row holding only the id; cache dropped; icon files remain and may turn up as
+**What else changes.** Audit row with the id, the slug and the name; cache dropped; icon files remain and may turn up as
 [orphans](media-library.md) a week later.
 
 **Order and time.** An editor with the tree open gets 404 on the next save of an item.
@@ -147,8 +147,9 @@ file; `max-age=300` outside.
 
 1. Works well: one batch read for a page, with entity tags, and unsafe addresses never leave the server.
    Checked.
-2. **Found:** the audit row of a deleted menu holds only the id, so "who removed the footer" cannot be
-   answered by name (src/controllers/menu/admin-menu.controller.ts:97). Checked.
+2. **Fixed (F-621):** the audit row of a deleted menu holds its `slug` and `name` beside the id, so "who
+   removed the footer" is answered after the row is gone (`src/controllers/menu/admin-menu.controller.ts`
+   `deleteMenuHandler`).
 3. Missing: a locale on the menu is a label only. No translation group ties "Main, English" to "Main,
    Persian", no negotiation picks one. The storefront must know a slug for every language.
 4. Missing: duplicate a menu, and a draft of a menu. A large rebuild is done live, or in a second menu

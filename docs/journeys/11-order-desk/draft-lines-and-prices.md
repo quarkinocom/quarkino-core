@@ -6,7 +6,7 @@ What is on the order and what it costs: pieces from the catalogue, lines that ar
 
 - **All of it**: `order_desk.edit` on a live draft of the operator's organisation.
 - **A price, a discount**: the capability `order_discounts:manage` as well. The button should be hidden without it.
-- Every call carries `If-Match: <version>` from the last answer, and every answer carries the new version.
+- Every call carries `If-Match: <version>` from the last answer, and every answer carries the new version. Adding a line, a free line and an agreed price also take an optional `Idempotency-Key`: a repeat with the same key is answered with the first attempt's status and body and does nothing.
 - Settings: the two bounds of a free line (by default 500 000 for a unit, 2 000 000 for the line, in minor units).
 
 ## The map
@@ -36,20 +36,20 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                         | Answer                                                                | What the person sees                                       | What next                                           |
-| ----------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------- |
-| No `If-Match`                             | 400                                                                   | —                                                          | —                                                   |
-| A colleague changed the draft             | 409 `order_desk.version_stale` `{expected, actual}`                   | "Changed by someone else"                                  | Read, show the difference, press again              |
-| Piece held or sold                        | 409 `order_desk.piece_unavailable` with its reference                 | "Held by a customer until 18:00" after a look in the holds | [Holds](holds.md)                                   |
-| Not sellable, size not chosen, module off | 422 `order_desk.piece_not_sellable`, 422 `cart.variant_required`, 503 | —                                                          | As at opening                                       |
-| Last line                                 | 409 `order_desk.lines_required`                                       | —                                                          | Add first, or give the draft up                     |
-| Line is not there                         | 404 `order_desk.line_not_found`                                       | Somebody removed it                                        | Read                                                |
-| Total over the column's ceiling           | 422 `money.amount_too_large`, nothing written                         | —                                                          | Less                                                |
-| The draft is an order or is dead          | 409 `order_desk.not_a_draft`                                          | —                                                          | [Editing a placed order](editing-a-placed-order.md) |
-| Second click                              | 409 stale: the first moved the version                                | Not an error to show; read                                 | —                                                   |
-| Network lost                              | —                                                                     | —                                                          | Read; the version tells whether it worked           |
-| Price lock is on                          | The new line takes today's price and is then locked too               | —                                                          | —                                                   |
-| The money cannot be computed              | The refusal, 400 or 422, and nothing is written                       | What stands in the way, often the courier                  | Fix what was named                                  |
+| What is different                                                                                   | Answer                                                                                          | What the person sees                                       | What next                                           |
+| --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------- |
+| No `If-Match`                                                                                       | 400 `validation.failed`                                                                         | —                                                          | —                                                   |
+| A colleague changed the draft                                                                       | 409 `order_desk.version_stale` `{expected, actual}`                                             | "Changed by someone else"                                  | Read, show the difference, press again              |
+| Piece held or sold (a counted unit: fewer free than the quantity)                                   | 409 `order_desk.piece_unavailable` with its reference                                           | "Held by a customer until 18:00" after a look in the holds | [Holds](holds.md)                                   |
+| Not sellable (unpublished without `order_desk.unpublished.create` too), size not chosen, module off | 422 `order_desk.piece_not_sellable`, 422 `cart.variant_required`, 503                           | —                                                          | As at opening                                       |
+| Last line                                                                                           | 409 `order_desk.lines_required`                                                                 | —                                                          | Add first, or give the draft up                     |
+| Line is not there                                                                                   | 404 `order_desk.line_not_found`                                                                 | Somebody removed it                                        | Read                                                |
+| Total over the column's ceiling                                                                     | 422 `money.amount_too_large`, nothing written                                                   | —                                                          | Less                                                |
+| The draft is an order or is dead                                                                    | 409 `order_desk.not_a_draft`                                                                    | —                                                          | [Editing a placed order](editing-a-placed-order.md) |
+| Second click                                                                                        | 409 stale: the first moved the version; with the same `Idempotency-Key`, the first answer again | Not an error to show; read                                 | —                                                   |
+| Network lost                                                                                        | —                                                                                               | —                                                          | Read; the version tells whether it worked           |
+| Price lock is on                                                                                    | The new line takes today's price and is then locked too                                         | —                                                          | —                                                   |
+| The money cannot be computed                                                                        | The refusal, 400 or 422, and nothing is written                                                 | What stands in the way, often the courier                  | Fix what was named                                  |
 
 **What else changes.** Stock availability, unmet-demand report on a release, change history of the order. No mail, no audit row for a catalogue line.
 
@@ -75,7 +75,7 @@ flowchart TD
 | Over a bound, with `order_discounts:manage`      | 201, and `boundOverriddenBy` written                                                 | —                    | —                          |
 | Negative price                                   | 400                                                                                  | —                    | Use the discount, J4       |
 | The kind's module is off                         | 503                                                                                  | —                    | —                          |
-| Second click                                     | 409 stale                                                                            | One line             | Read                       |
+| Second click                                     | 409 stale; with the same `Idempotency-Key`, the first answer again                   | One line             | Read                       |
 
 **What else changes.** Audit `OrderFreeLineAdd` with who and why. **Order and time.** As J1. **Can it be taken back.** Delete the line; the audit stays. There is no editing of a free line: delete and write again.
 

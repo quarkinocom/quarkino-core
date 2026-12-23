@@ -1,0 +1,29 @@
+meta {
+  name: Make a member the department's lead, or not
+  type: http
+  seq: 7
+}
+
+patch {
+  url: {{baseUrl}}/admin/departments/:id/members/:userId
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+  userId: replace-me-userId
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/departments/{id}/members/{userId}
+  Tier: authenticated-write · Auth: admin
+}

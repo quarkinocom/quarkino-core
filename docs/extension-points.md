@@ -759,6 +759,7 @@ No entries yet.
 | `users:read`                    | kernel     |
 | `organizations:manage`          | kernel     |
 | `memberships:manage`            | kernel     |
+| `departments:manage`            | kernel     |
 | `settings:manage`               | kernel     |
 | `notifications:manage`          | kernel     |
 | `notifications:author`          | kernel     |
@@ -1500,6 +1501,12 @@ No entries yet.
 | `storage.mirror_set`                          | kernel |
 | `division_pack.requested`                     | kernel |
 | `division_pack.finished`                      | kernel |
+| `department.create`                           | kernel |
+| `department.update`                           | kernel |
+| `department.delete`                           | kernel |
+| `department.member_add`                       | kernel |
+| `department.member_update`                    | kernel |
+| `department.member_remove`                    | kernel |
 
 ## `clientScopes`
 

@@ -8969,6 +8969,29 @@ Additive unless a row says fix. A fix changes an answer that was a defect; nothi
 | Nav item `system.languages`                 | additive  | `locales:manage`, in the `system` group                                                                                                                                                                                                 |
 | Translatable surface `countWithout`         | additive  | An optional method of a type translated as rows, so its owner counts what a new default leaves without a sister; content's `entry` contributes it                                                                                       |
 
+## The helpdesk (D-011)
+
+The helpdesk module and the kernel foundations it rests on, step by step. Every row is additive
+before 1.0.
+
+### Additive: departments in the kernel (#181, D-011)
+
+| Surface                                             | Change    | Detail                                                                                                                                   |
+| --------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/departments/`                           | additive  | New, `departments.list`. The acting organisation's teams, by `sortOrder` then key, each with `memberCount`; `isActive` narrows           |
+| `POST /admin/departments/`                          | additive  | New, `departments.create`. 201; a key unique in the organisation, else 409 `department.key_taken`                                        |
+| `GET /admin/departments/{id}`                       | additive  | New, `departments.view`. Another organisation's team is the same 404 as a missing one                                                    |
+| `PATCH /admin/departments/{id}`                     | additive  | New, `departments.edit`. Audited with the fields that changed                                                                            |
+| `DELETE /admin/departments/{id}`                    | additive  | New, `departments.destroy`. 204 with its members; 409 `department.in_use` with the count while a row still refers to it                  |
+| `GET /admin/departments/{id}/members`               | additive  | New, `departments.view`. Leads first; each member with `membershipStatus` and `inForce`                                                  |
+| `POST /admin/departments/{id}/members`              | additive  | New, `departments.edit`. 422 on `userId` unless the person's membership of the organisation is active; 409 `department.already_a_member` |
+| `PATCH /admin/departments/{id}/members/{userId}`    | additive  | New, `departments.edit`. `isLead`                                                                                                        |
+| `DELETE /admin/departments/{id}/members/{userId}`   | additive  | New, `departments.edit`. 204; the organisation membership stays                                                                          |
+| `DELETE /admin/organizations/{id}/members/{userId}` | behaviour | Also removes the person's places on that organisation's teams, in the same transaction                                                   |
+| `GET /me/data-export` bundle                        | additive  | `organizations.departments`: each team the person is on, by key and name, with `isLead` and `joinedAt`; never the other members          |
+| Capability `departments:manage`                     | additive  | Held by `super_admin` and `developer`; resource `departments` (CRUD), group `people`                                                     |
+| Audit actions `department.*`                        | additive  | `create`, `update`, `delete`, `member_add`, `member_update`, `member_remove`; target type `department`                                   |
+
 ### Behaviour: realtime principals (#181 B3, D-011 K3)
 
 | Surface                                                                                             | Change    | Detail                                                                                                                                                                                                                                                                                                                                                              |

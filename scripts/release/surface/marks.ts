@@ -44,6 +44,9 @@ const CHAT_BOTS =
 const SERVICE_CLIENTS =
   "shipped with M81 and no panel calls it yet; the owner has open questions on step-up for the reads, on organisation-owned clients and on the audit list's view of a client";
 
+const DEPARTMENTS =
+  "shipped with #181 and no panel calls it yet; the helpdesk (#182) is the first module to route by teams, and what a lead may do there may change what a member row carries";
+
 const BROADCASTS =
   "shipped with M81 and no panel calls it yet; what a broadcast's content may hold, and how its counts outlive the delivery log, may change with the owner's answers to the questions the task put";
 
@@ -175,6 +178,15 @@ export const EXPERIMENTAL_ENDPOINTS: Readonly<Record<string, string>> = {
   "PATCH /admin/service-clients/{id}": SERVICE_CLIENTS,
   "POST /admin/service-clients/{id}/keys": SERVICE_CLIENTS,
   "DELETE /admin/service-clients/{id}/keys/{keyId}": SERVICE_CLIENTS,
+  "GET /admin/departments/": DEPARTMENTS,
+  "POST /admin/departments/": DEPARTMENTS,
+  "GET /admin/departments/{id}": DEPARTMENTS,
+  "PATCH /admin/departments/{id}": DEPARTMENTS,
+  "DELETE /admin/departments/{id}": DEPARTMENTS,
+  "GET /admin/departments/{id}/members": DEPARTMENTS,
+  "POST /admin/departments/{id}/members": DEPARTMENTS,
+  "PATCH /admin/departments/{id}/members/{userId}": DEPARTMENTS,
+  "DELETE /admin/departments/{id}/members/{userId}": DEPARTMENTS,
   "GET /realtime/sse": REALTIME,
   "GET /realtime/probe": REALTIME,
   "GET /admin/realtime/":

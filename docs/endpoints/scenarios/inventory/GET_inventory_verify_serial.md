@@ -49,7 +49,7 @@ margin. S7 is the assertion that proves it: the setting is written naming `acqui
 field does not appear — because `disclosedFields()` filters the operator's list against the constant
 rather than trusting it.
 
-## Scoped to the root organisation, stated rather than hidden
+## Scoped to the storefront's organisation, stated rather than hidden
 
 A public request carries no acting organisation, and serials are unique PER organisation, so an unscoped
 lookup would answer with whichever tenant happened to match. The service narrows to the storefront's

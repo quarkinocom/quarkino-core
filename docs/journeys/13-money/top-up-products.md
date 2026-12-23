@@ -42,18 +42,18 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                                   | Answer                                    | What the person sees                                     | What next                                                 |
-| --------------------------------------------------- | ----------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------- |
-| Key not small letters, digits, `_ . -`, 2 to 64     | 400                                       | —                                                        | —                                                         |
-| Key taken                                           | 409 `wallet.top_up_product_key_taken`     | —                                                        | Another; also after a second click on "Save"              |
-| Store chosen without its product id, or the reverse | 422 `wallet.top_up_store_incomplete`      | Error at the missing half                                | Fill it                                                   |
-| Enabling with a store that is not there             | 422 `wallet.receipt_provider_unavailable` | —                                                        | Add "sold by payment", or configure the store             |
-| Enabling with no way                                | 422 `wallet.top_up_product_unsellable`    | —                                                        | Same                                                      |
-| Price under the least                               | 422 `wallet.top_up_price_below_minimum`   | —                                                        | Higher, or change the setting                             |
-| Too large for a wallet                              | 422 `wallet.amount_too_large`             | —                                                        | —                                                         |
-| A currency the instance does not have               | 201: not checked                          | Saved; no wallet can ever take it                        | **Dead end** for that product: currency cannot be changed |
-| Mode is `free_amount`                               | 201, on sale nowhere                      | The operator sees "enabled"; customers see an empty list | Change the setting                                        |
-| No permission                                       | 403                                       | —                                                        | —                                                         |
+| What is different                                   | Answer                                                                         | What the person sees                                     | What next                                     |
+| --------------------------------------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------- | --------------------------------------------- |
+| Key not small letters, digits, `_ . -`, 2 to 64     | 400                                                                            | —                                                        | —                                             |
+| Key taken                                           | 409 `wallet.top_up_product_key_taken`                                          | —                                                        | Another; also after a second click on "Save"  |
+| Store chosen without its product id, or the reverse | 422 `wallet.top_up_store_incomplete`                                           | Error at the missing half                                | Fill it                                       |
+| Enabling with a store that is not there             | 422 `wallet.receipt_provider_unavailable`                                      | —                                                        | Add "sold by payment", or configure the store |
+| Enabling with no way                                | 422 `wallet.top_up_product_unsellable`                                         | —                                                        | Same                                          |
+| Price under the least                               | 422 `wallet.top_up_price_below_minimum`                                        | —                                                        | Higher, or change the setting                 |
+| Too large for a wallet                              | 422 `wallet.amount_too_large`                                                  | —                                                        | —                                             |
+| A currency the instance does not have               | 422 `currency.not_found`, naming `currencyCode` or `priceCurrencyCode` (F-533) | Field error                                              | Add the currency first, or pick another       |
+| Mode is `free_amount`                               | 201, on sale nowhere                                                           | The operator sees "enabled"; customers see an empty list | Change the setting                            |
+| No permission                                       | 403                                                                            | —                                                        | —                                             |
 
 **What else changes.** Audit row on create and change (names of the changed fields and the resulting amounts).
 
@@ -65,7 +65,7 @@ flowchart TD
 
 1. `PATCH …/{key}` with a new `priceMinor` → 200.
 2. Deposits already begun keep the price and credit they began with. New ones get the new price.
-3. Key and currency cannot be changed: a new product, the old one disabled.
+3. Key and the credit's currency cannot be changed: a new product, the old one disabled. The price's currency can, and is checked to exist (422 `currency.not_found`).
 
 **Result.** Two prices are payable at once until the old deposits close.
 
@@ -85,7 +85,7 @@ flowchart TD
 
 ## Seen as a product
 
-1. **Found (checked):** src/services/wallet/wallet-top-up.service.ts:304 (`createTopUpProduct`) — neither currency is checked to exist, and it can never be changed afterwards.
+1. **Fixed (F-533):** both currencies, on create, and the price's on an edit, must be among the instance's currencies: 422 `currency.not_found` naming the field (`src/services/wallet/wallet-top-up.service.ts`, `assertCurrenciesExist`). The credit's currency stays fixed after creation, by decision (api-versioning, "payments, orders and wallets, round 2"): a deposit opened with it keeps it.
 2. The audit row has no old amounts (checked). "Who made the 20 cost 2" can be answered, "what was it" cannot.
 3. Warn when a product is enabled while the mode hides products.
 4. Warn before changing a store's product id, with the number of open store deposits.

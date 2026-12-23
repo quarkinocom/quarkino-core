@@ -73,6 +73,14 @@ type Rule = "total" | "contract" | "not-a-selection";
  * application. `not-a-selection` means nothing is chosen by the order at all.
  */
 const SITES: Record<string, { rule: Rule; why: string }> = {
+  "src/repositories/department/department.repository.ts::listDepartments": {
+    rule: "contract",
+    why: "a page of the operator's teams; the order is `departmentListContract`'s, and the deletes in the file never read it",
+  },
+  "src/repositories/department/department.repository.ts::listDepartmentMembers": {
+    rule: "not-a-selection",
+    why: "a page of one team's roster for the panel; the order (leads first, then by joining, then `userId`) only arranges the page, and the file's deletes remove rows by key",
+  },
   "src/repositories/storage/storage-write.repository.ts::unsettledWritesBefore": {
     rule: "total",
     why:
