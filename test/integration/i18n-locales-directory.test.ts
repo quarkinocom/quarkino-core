@@ -377,7 +377,7 @@ describe("an entry the directory cannot load fails the boot, naming it (AC5)", (
       "commerce",
       "content",
       "engagement",
-      // Not the helpdesk: its catalogue has no key yet, so nothing is missing (#182).
+      "helpdesk",
       "kernel",
       "payments",
       "wallet",

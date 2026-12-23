@@ -143,6 +143,11 @@ const UNDERIVABLE_PARENT_LINK: Record<string, string> = {
  * two is how a defect acquires the appearance of a design.
  */
 const DELIBERATELY_UNNARROWED: Record<string, string> = {
+  "src/repositories/helpdesk/message.repository.ts → findUnpublishedMessages":
+    "the republish sweep (#182 C3), a worker job that acts for no organisation: it takes every " +
+    "message whose realtime publish has not gone out, in every organisation, oldest first, and " +
+    "republishes it to its own conversation's topics. A sweep narrowed to one organisation would " +
+    "leave the rest unpublished; it returns rows only to the publisher, never to a person.",
   "src/repositories/commerce/customer-group.repository.ts → countPriceListPrices":
     "the count a price list's delete is refused with (F-150). A price list is the instance's, " +
     "and its delete cascades to its prices in EVERY organisation; a count narrowed to the acting " +
