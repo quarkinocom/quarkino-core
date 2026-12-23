@@ -48,13 +48,21 @@ countries you import places of.
 
 ### Columns with no equivalent
 
-| Old column                                                           | Why there is none                                                                                                               |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `uuid`, `slug`                                                       | A place is named by its key; the tree has no slug.                                                                              |
-| `capital_id`                                                         | The tree does not record which city is a province's capital.                                                                    |
-| `language`, `currency`, `timezone`, `country_code`                   | Facts about a country, not a place. Languages and currencies are the instance's settings; the country codes are reference data. |
-| `meta`, `converted`                                                  | The older system's own bookkeeping.                                                                                             |
-| `created_at`, `updated_at`, `created_by`, `updated_by`, `deleted_by` | Written by this system when the row is imported; the history of the old one does not carry over.                                |
+Leave them in the file if that is easier: the import ignores a column it does not know, and names
+it under "ignored columns" in the preview, so a misspelt header is still noticed.
+
+| Old column                                                           | Why there is none                                                                                                      |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `uuid`                                                               | A second identifier of the same row; the place is named by your key, which you may make from `id`.                     |
+| `slug`                                                               | The tree has no slugs: a place is shown by its name in the reader's language, and found by searching any of its names. |
+| `capital_id`                                                         | The tree does not record which city is a province's capital.                                                           |
+| `language`                                                           | A fact about a country. The languages a place is named in are the instance's enabled languages, one column each.       |
+| `currency`                                                           | A fact about a country. The currencies are the instance's settings, not the tree's.                                    |
+| `timezone`                                                           | The tree keeps no time zone; dates are shown in the instance's.                                                        |
+| `country_code`                                                       | A dialling code, not a place's code. A country is named by its ISO 3166-1 code in `parent`.                            |
+| `meta`                                                               | The older system's own bookkeeping, with no meaning a place here could carry.                                          |
+| `converted`                                                          | The older system's own flag for rows it had migrated once; nothing here reads it.                                      |
+| `created_at`, `updated_at`, `created_by`, `updated_by`, `deleted_by` | Written by this system when the row is imported; the history of the old one does not carry over.                       |
 
 ## The world spreadsheet (cities, named by name)
 

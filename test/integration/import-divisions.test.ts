@@ -226,6 +226,40 @@ describe("the shipped sample", () => {
   });
 });
 
+describe("an older system's columns", () => {
+  it("are ignored and named, and the rest of the row is imported", async () => {
+    const OLD = [
+      "uuid",
+      "slug",
+      "capital_id",
+      "language",
+      "currency",
+      "timezone",
+      "country_code",
+      "meta",
+    ];
+    const header = [...HEADER, ...OLD];
+    const values = {
+      ...province(),
+      uuid: "u-1",
+      slug: "tehran",
+      capital_id: "8",
+      language: "fa",
+      currency: "IRR",
+      timezone: "Asia/Tehran",
+      country_code: "+98",
+      meta: "{}",
+    } as Record<string, string>;
+    const file = Buffer.from(
+      `${header.join(",")}\r\n${header.map((column) => values[column] ?? "").join(",")}\r\n`,
+      "utf8",
+    );
+    const { preview, applied } = await run(file);
+    expect(preview.extraColumns).toEqual(OLD);
+    expect(applied.counts).toMatchObject({ updated: 1, failed: 0 });
+  });
+});
+
 describe("re-importing", () => {
   it("writes nothing the second time", async () => {
     const file = await readFile(SAMPLE);
