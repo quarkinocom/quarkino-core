@@ -116,10 +116,10 @@ const TABLE: Record<TicketStatus, Row> = {
     // Solved when it was solved: the time stays.
     auto_close: "CLOSED keep set",
   },
-  // Terminal. Looking at it is not an error; nothing moves it or replies on it.
+  // Terminal. What asks for no status changes nothing; what asks for one is refused.
   CLOSED: {
     agent_acted: "same",
-    agent_replied: "refused",
+    agent_replied: "same",
     "agent_replied+OPEN": "refused",
     "agent_replied+PENDING": "refused",
     "agent_replied+ON_HOLD": "refused",

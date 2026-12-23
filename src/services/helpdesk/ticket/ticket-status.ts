@@ -13,9 +13,11 @@
  *   ticket that is no longer solved). The caller decides what that means:
  *   C6 opens a follow-up, a sweep skips the row.
  *
- * CLOSED is terminal: only `agent_acted` is accepted there, as `same`
- * (looking at an old ticket is not an error); every event that would move it,
- * or reply on it, is refused.
+ * CLOSED is terminal: nothing moves it. The two events that ask for no status
+ * (`agent_acted`, and `agent_replied` without `setStatus`) are `same` there, as
+ * they are on every status but NEW; every event that asks for one is refused,
+ * the requester's reply among them. (Whether a reply may be appended to a
+ * closed conversation at all is the append's question, not this machine's.)
  */
 
 export type TicketStatus = "NEW" | "OPEN" | "PENDING" | "ON_HOLD" | "SOLVED" | "CLOSED";
@@ -68,7 +70,11 @@ function move(from: TicketStatus, to: TicketStatus, reopened = false): StatusOut
 }
 
 export function nextStatus(from: TicketStatus, e: TicketEvent): StatusOutcome {
-  if (from === "CLOSED") return e.type === "agent_acted" ? SAME : REFUSED;
+  if (from === "CLOSED") {
+    const leavesStatus =
+      e.type === "agent_acted" || (e.type === "agent_replied" && e.setStatus === undefined);
+    return leavesStatus ? SAME : REFUSED;
+  }
   switch (e.type) {
     case "agent_acted":
       return from === "NEW" ? move(from, "OPEN") : SAME;

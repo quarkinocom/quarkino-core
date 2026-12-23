@@ -1,5 +1,6 @@
 import type { Prisma } from "../../generated/prisma/client.js";
 import type { HelpdeskPriority, HelpdeskTicketStatus } from "../../generated/prisma/enums.js";
+import { whereForOrg } from "../../services/authz/scope.js";
 
 /**
  * The helpdesk's tickets and their per-organisation counter (#182 C4). Every
@@ -8,16 +9,17 @@ import type { HelpdeskPriority, HelpdeskTicketStatus } from "../../generated/pri
  * work, so a rollback undoes all of it together.
  */
 
-/** The organisation a conversation belongs to, or null when there is no such conversation. */
-export async function findConversationOrganization(
+/** Whether the conversation is one of the organisation's. */
+export async function conversationIsInOrganization(
   tx: Prisma.TransactionClient,
   conversationId: string,
-): Promise<string | null> {
-  const row = await tx.helpdeskConversation.findUnique({
-    where: { id: conversationId },
-    select: { organizationId: true },
+  organizationId: string,
+): Promise<boolean> {
+  const row = await tx.helpdeskConversation.findFirst({
+    where: { id: conversationId, ...whereForOrg("own_org", organizationId) },
+    select: { id: true },
   });
-  return row?.organizationId ?? null;
+  return row !== null;
 }
 
 /**
@@ -60,7 +62,10 @@ export function insertTicket(tx: Prisma.TransactionClient, data: InsertTicketDat
   return tx.helpdeskTicket.create({ data });
 }
 
-/** The conversation's ticket, locked until the transaction ends, or null when it has none. */
+/**
+ * The conversation's ticket, locked until the transaction ends, or null when
+ * it has none. By the conversation alone, as `findTicket`.
+ */
 export async function lockTicket(
   tx: Prisma.TransactionClient,
   conversationId: string,
@@ -81,6 +86,12 @@ export function updateTicket(
   return tx.helpdeskTicket.update({ where: { conversationId }, data });
 }
 
+/**
+ * The conversation's ticket, by the conversation alone. The caller has
+ * already resolved the conversation (through the operator's scope, the
+ * requester's own id, or a sweep over every organisation), and a ticket is
+ * keyed by it.
+ */
 export function findTicket(tx: Prisma.TransactionClient, conversationId: string) {
   return tx.helpdeskTicket.findUniqueOrThrow({ where: { conversationId } });
 }

@@ -9,11 +9,11 @@ import { nextStatus, type StatusOutcome, type TicketEvent } from "./ticket-statu
  * moves it, so either all of it lands or none of it does.
  *
  * The number comes from the helpdesk's own counter, `HelpdeskCounter`. The
- * kernel's `numbering` service solves the same "never burned, never reused"
- * problem for fiscal documents, but its series are instance-wide rows that a
- * seed declares, and it belongs to commerce, which the helpdesk does not
- * depend on; a per-organisation counter made on first use fits, and is one
- * statement.
+ * `numbering` service (`src/services/numbering/`) solves the same "never
+ * burned, never reused" problem for fiscal documents, but its series are
+ * instance-wide rows (`NumberingSeries`, commerce's table, keyed by a global
+ * `key` and declared by a seed) and the helpdesk does not depend on commerce.
+ * A per-organisation row made on first use fits, and is one statement.
  */
 
 export interface OpenTicketInput {
@@ -35,8 +35,8 @@ export interface OpenTicketInput {
  * is the number it took, which goes back with the rollback.
  */
 export async function openTicket(tx: Prisma.TransactionClient, input: OpenTicketInput) {
-  const organizationId = await tickets.findConversationOrganization(tx, input.conversationId);
-  if (organizationId !== input.organizationId) {
+  const { organizationId } = input;
+  if (!(await tickets.conversationIsInOrganization(tx, input.conversationId, organizationId))) {
     throw new Error(
       `openTicket: conversation ${input.conversationId} is not in organisation ${input.organizationId}.`,
     );

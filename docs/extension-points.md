@@ -1001,6 +1001,8 @@ No entries yet.
 | `HelpdeskMessage`           | helpdesk   |
 | `HelpdeskReadState`         | helpdesk   |
 | `HelpdeskParticipant`       | helpdesk   |
+| `HelpdeskTicket`            | helpdesk   |
+| `HelpdeskCounter`           | helpdesk   |
 
 ## `slots`
 
