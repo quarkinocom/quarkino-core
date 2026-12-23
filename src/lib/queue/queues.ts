@@ -349,6 +349,15 @@ export async function scheduleWalletHoldSweep(everyMs: number): Promise<void> {
   );
 }
 
+/** Install the re-check of pending gateway payments (#174) — idempotent. */
+export async function schedulePaymentRecheck(everyMs: number): Promise<void> {
+  await notificationReminderQueue.upsertJobScheduler(
+    "payment-recheck",
+    { every: everyMs },
+    { name: "payment-recheck" },
+  );
+}
+
 /** Install the wallet's daily reconciliation (M80 T80.3) — idempotent. */
 export async function scheduleWalletReconciliation(everyMs: number): Promise<void> {
   await notificationReminderQueue.upsertJobScheduler(

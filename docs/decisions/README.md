@@ -16,3 +16,4 @@ the task that implements it.
 | [D-008](D-008-real-time-and-services-for-a-second-product.md) | Real-time delivery, payments as a module, outside identities, service clients, channel providers          | M81       |
 | [D-009](D-009-starting-a-project.md)                          | Starting a project on the core: one project file, its own API document and client, its CI and its version | M82       |
 | [D-010](D-010-storage-locations.md)                           | Storage locations: where a file lives, who may read it, and how it moves between stores                   | #158      |
+| [D-011](D-011-helpdesk.md)                                    | The helpdesk: tickets and live chat on one conversation, departments in the kernel                        | helpdesk  |

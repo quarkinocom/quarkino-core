@@ -159,7 +159,7 @@ Each item below has a row in the new section at the end of `docs/api-versioning.
 
 ## Migrations and operations
 
-- `20270111100000_storage_writes` creates `storage_writes` with its unique and plain indexes. It holds no data to move. `RELEASED.lock` is updated.
+- `20270112100000_storage_writes` creates `storage_writes` with its unique and plain indexes. It holds no data to move. `RELEASED.lock` is updated.
 - A new schedule, `storage-write-reconcile`, runs hourly on the `storage-migration` queue (concurrency 1, so never beside a migration).
 - No new environment variables. `S3_PUBLIC` is documented as a per-project choice.
 

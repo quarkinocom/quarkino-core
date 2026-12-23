@@ -93,13 +93,19 @@ export function makeRedisDouble(): RedisDouble {
   };
 
   /**
-   * `set(key, value)` and `set(key, value, "EX", seconds)`, which is the only
-   * expiry form this codebase uses.
+   * `set(key, value)`, with an expiry in seconds (`"EX", n`) or milliseconds
+   * (`"PX", n`, kept here in seconds), and `"NX"`: only where the key is not
+   * there, answering `null` where it is (the payment re-check's pace, #174).
+   * Nothing expires on its own: a test that needs the time to have passed
+   * deletes the key.
    */
-  const set = (key: string, value: string, ...args: unknown[]): Promise<string> => {
+  const set = (key: string, value: string, ...args: unknown[]): Promise<string | null> => {
+    const flags = args.map((arg) => (typeof arg === "string" ? arg.toUpperCase() : arg));
+    if (flags.includes("NX") && (store.has(key) || sets.has(key))) return Promise.resolve(null);
     store.set(key, value);
-    const mode = typeof args[0] === "string" ? args[0].toUpperCase() : null;
+    const mode = flags[0];
     if (mode === "EX" && typeof args[1] === "number") ttls.set(key, args[1]);
+    if (mode === "PX" && typeof args[1] === "number") ttls.set(key, Math.ceil(args[1] / 1000));
     return Promise.resolve("OK");
   };
 

@@ -72,6 +72,7 @@ export function makeQueueMocks() {
     scheduleOrderAutoTransitions: vi.fn(),
     scheduleCommerceOpsAlerts: vi.fn(),
     scheduleClaimSlaSweep: vi.fn(),
+    schedulePaymentRecheck: vi.fn(),
     scheduleWalletHoldSweep: vi.fn(),
     scheduleWalletReconciliation: vi.fn(),
     scheduleWalletTopUpRefundRecheck: vi.fn(),

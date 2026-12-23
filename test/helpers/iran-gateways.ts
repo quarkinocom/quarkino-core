@@ -119,6 +119,8 @@ export interface StartedDeposit {
   transactionId: string;
   providerRef: string;
   redirectUrl: string;
+  /** The payer's session, as `headers: { cookie }` takes it. */
+  cookie: string;
 }
 
 /** A top-up of `amountMinor` paid through this provider's method, started through the real route. */
@@ -149,6 +151,7 @@ export async function startDeposit(
     transactionId: transaction.id,
     providerRef: transaction.providerRef ?? "",
     redirectUrl: next?.redirectUrl ?? "",
+    cookie: user.cookie,
   };
 }
 

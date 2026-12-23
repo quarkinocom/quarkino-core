@@ -387,3 +387,10 @@ export const TAX_RATE_EXPIRING_DAYS_DEFAULT = 30;
  */
 export const EXPORT_QUOTA_ROWS_DEFAULT = 10_000;
 export const EXPORT_QUOTA_PERIOD_DAYS_DEFAULT = 30;
+
+/**
+ * How often the worker re-checks gateway payments still waiting for an answer
+ * (#174). Installed at boot, so a constant; the window it asks within is the
+ * setting `payments_recheck_window_minutes`.
+ */
+export const PAYMENT_RECHECK_INTERVAL_MS = 3 * 60_000;
