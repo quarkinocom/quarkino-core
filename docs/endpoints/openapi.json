@@ -55671,6 +55671,560 @@
         "x-rate-limit-tier": "authenticated-write"
       }
     },
+    "/admin/i18n/locales": {
+      "get": {
+        "description": "Every language the build knows (the kernel's, each enabled module's and the operator's directory's), with its direction, where it comes from, whether it is enabled or the default, and how much of the system's messages it translates.",
+        "operationId": "listLocales",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "default": {
+                      "type": "string"
+                    },
+                    "enabled": {
+                      "description": "The enabled codes, in their stored order (the panel's tab order).",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "fallback": {
+                      "description": "The language every missing message falls back to, enabled or not (`en`).",
+                      "type": "string"
+                    },
+                    "locales": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "catalogueCoverage": {
+                            "additionalProperties": false,
+                            "description": "How much of the system's messages the language translates: keys of the `en` baseline, and how many of them it has. A missing message answers in English. Not the content coverage of `GET /admin/i18n/coverage`.",
+                            "properties": {
+                              "keys": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "translated": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "units": {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "keys": {
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    },
+                                    "translated": {
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    },
+                                    "unit": {
+                                      "description": "`kernel` or a module's id.",
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "unit",
+                                    "keys",
+                                    "translated"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              }
+                            },
+                            "required": [
+                              "keys",
+                              "translated",
+                              "units"
+                            ],
+                            "type": "object"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "default": {
+                            "type": "boolean"
+                          },
+                          "direction": {
+                            "enum": [
+                              "ltr",
+                              "rtl"
+                            ],
+                            "type": "string"
+                          },
+                          "enabled": {
+                            "type": "boolean"
+                          },
+                          "name": {
+                            "description": "The language's name in English.",
+                            "type": "string"
+                          },
+                          "nativeName": {
+                            "description": "The language's own name.",
+                            "type": "string"
+                          },
+                          "source": {
+                            "description": "Who brings the language: `kernel`, the id of a module, or `directory` (the operator's `QUARKINO_LOCALES_DIR`).",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "name",
+                          "nativeName",
+                          "direction",
+                          "source",
+                          "enabled",
+                          "default",
+                          "catalogueCoverage"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "enabled",
+                    "default",
+                    "fallback",
+                    "locales"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The languages this instance knows, which are enabled, and the default",
+        "tags": [
+          "admin-locales"
+        ],
+        "x-authorization": "capability",
+        "x-capability": "locales:manage",
+        "x-rate-limit-tier": "authenticated-read"
+      },
+      "put": {
+        "description": "Both settings change in one transaction, or neither does. The default must be one of the enabled languages. Disabling a language deletes nothing: its content, its people's stored preferences and its translations stay, and come back when it is enabled again.",
+        "operationId": "replaceLocales",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "default": {
+                    "maxLength": 35,
+                    "minLength": 2,
+                    "type": "string"
+                  },
+                  "enabled": {
+                    "items": {
+                      "maxLength": 35,
+                      "minLength": 2,
+                      "type": "string"
+                    },
+                    "maxItems": 50,
+                    "minItems": 1,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "enabled",
+                  "default"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "default": {
+                      "type": "string"
+                    },
+                    "enabled": {
+                      "description": "The enabled codes, in their stored order (the panel's tab order).",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "fallback": {
+                      "description": "The language every missing message falls back to, enabled or not (`en`).",
+                      "type": "string"
+                    },
+                    "locales": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "catalogueCoverage": {
+                            "additionalProperties": false,
+                            "description": "How much of the system's messages the language translates: keys of the `en` baseline, and how many of them it has. A missing message answers in English. Not the content coverage of `GET /admin/i18n/coverage`.",
+                            "properties": {
+                              "keys": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "translated": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "units": {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "keys": {
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    },
+                                    "translated": {
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    },
+                                    "unit": {
+                                      "description": "`kernel` or a module's id.",
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "unit",
+                                    "keys",
+                                    "translated"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              }
+                            },
+                            "required": [
+                              "keys",
+                              "translated",
+                              "units"
+                            ],
+                            "type": "object"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "default": {
+                            "type": "boolean"
+                          },
+                          "direction": {
+                            "enum": [
+                              "ltr",
+                              "rtl"
+                            ],
+                            "type": "string"
+                          },
+                          "enabled": {
+                            "type": "boolean"
+                          },
+                          "name": {
+                            "description": "The language's name in English.",
+                            "type": "string"
+                          },
+                          "nativeName": {
+                            "description": "The language's own name.",
+                            "type": "string"
+                          },
+                          "source": {
+                            "description": "Who brings the language: `kernel`, the id of a module, or `directory` (the operator's `QUARKINO_LOCALES_DIR`).",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "name",
+                          "nativeName",
+                          "direction",
+                          "source",
+                          "enabled",
+                          "default",
+                          "catalogueCoverage"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "enabled",
+                    "default",
+                    "fallback",
+                    "locales"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Replace the enabled languages and the default together",
+        "tags": [
+          "admin-locales"
+        ],
+        "x-authorization": "capability",
+        "x-capability": "locales:manage",
+        "x-rate-limit-tier": "authenticated-write"
+      }
+    },
+    "/admin/i18n/locales/impact": {
+      "get": {
+        "description": "Per type translated as whole rows, how many translation groups have no record in the language. A content read falls back to the default's record, so those would have none. Advisory: the write does not refuse on it.",
+        "operationId": "getLocaleDefaultImpact",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "default",
+            "required": true,
+            "schema": {
+              "maxLength": 35,
+              "minLength": 2,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "isDefault": {
+                      "type": "boolean"
+                    },
+                    "locale": {
+                      "type": "string"
+                    },
+                    "types": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "entityType": {
+                            "type": "string"
+                          },
+                          "groups": {
+                            "minimum": 0,
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "withoutLocale": {
+                            "description": "Groups with no record in the language: after the change they have no default to fall back to. Null where the type does not count.",
+                            "minimum": 0,
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "entityType",
+                          "groups",
+                          "withoutLocale"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "locale",
+                    "isDefault",
+                    "enabled",
+                    "types"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "What making a language the default would leave without a fallback",
+        "tags": [
+          "admin-locales"
+        ],
+        "x-authorization": "capability",
+        "x-capability": "locales:manage",
+        "x-rate-limit-tier": "authenticated-read"
+      }
+    },
     "/admin/i18n/review/": {
       "get": {
         "description": "DERIVED from what D45.3 already records — a DRAFT carrying machine-origin rows IS the review state (AC 1). There is no status field to get out of sync with the truth below.",
@@ -187496,6 +188050,8 @@
     "list.invalid_date",
     "list.invalid_sort",
     "list.page_too_far",
+    "locale.default_not_enabled",
+    "locale.instance_only",
     "locale.not_enabled",
     "media.asset_moving",
     "media.asset_not_found",
