@@ -246,7 +246,8 @@ describe("an erasure", () => {
       UNION ALL SELECT 'helpdesk_participants', 'user_id', count(*)
         FROM helpdesk_participants WHERE user_id = ${sara.id}`;
     expect(reaching.filter((row) => Number(row.n) > 0)).toEqual([]);
-    // Every column of these tables that can hold an account id is in the list above.
+    // Every column of these tables that can hold an account id: each is in the
+    // query above, or names an operator who acted (assignee, creator), kept on purpose.
     const userColumns = await prisma.$queryRaw<{ column: string }[]>`
       SELECT c.conrelid::regclass::text || '.' || a.attname AS "column"
         FROM pg_constraint c
