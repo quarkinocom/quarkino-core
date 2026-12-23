@@ -69,7 +69,10 @@ export interface CreateDivisionInput {
   countryCode?: string | null;
 }
 
-export type UpdateDivisionInput = Partial<Omit<CreateDivisionInput, "parentId">>;
+export type UpdateDivisionInput = Partial<Omit<CreateDivisionInput, "parentId">> & {
+  /** `false` retires the place, `true` restores it; see `Division.isActive`. */
+  isActive?: boolean;
+};
 
 async function load(id: string): Promise<Division> {
   const division = await findDivision(id);
@@ -137,9 +140,15 @@ async function attachAncestors(rows: Division[]): Promise<DivisionWithAncestorsD
 }
 
 export async function listDivisionsForAdmin(
-  query: ListQueryInput & { parentId?: string; level?: DivisionLevel; countryCode?: string } = {},
+  query: ListQueryInput & {
+    parentId?: string;
+    level?: DivisionLevel;
+    countryCode?: string;
+    isActive?: boolean;
+    packKey?: string;
+  } = {},
 ) {
-  const { parentId, level, countryCode, ...listQuery } = query;
+  const { parentId, level, countryCode, isActive, packKey, ...listQuery } = query;
   // Built only when the request declares a calendar — one settings read saved on
   // every plain list. Omitting it would not fail open: the contract throws on a
   // calendar request with no context (the `payment-transaction-admin` precedent).
@@ -153,6 +162,8 @@ export async function listDivisionsForAdmin(
     ...(parentId !== undefined ? { parentId: parentId === "" ? null : parentId } : {}),
     ...(level ? { level } : {}),
     ...(countryCode ? { countryCode: countryCode.toUpperCase() } : {}),
+    ...(isActive !== undefined ? { isActive } : {}),
+    ...(packKey ? { packKey } : {}),
   };
   const { rows, total } = await listDivisionsPage({
     filter,
@@ -175,6 +186,7 @@ export async function listDivisionsForAdmin(
 export async function searchDivisionsForAdmin(query: {
   q: string;
   level?: DivisionLevel;
+  isActive?: boolean;
   page?: number;
   pageSize?: number;
 }) {
@@ -182,6 +194,7 @@ export async function searchDivisionsForAdmin(query: {
   const { rows, total } = await searchDivisionsPage({
     q: query.q,
     ...(query.level ? { level: query.level } : {}),
+    ...(query.isActive !== undefined ? { isActive: query.isActive } : {}),
     skip: page.skip,
     take: page.take,
   });
@@ -275,6 +288,11 @@ export async function updateDivisionForAdmin(
       ...(input.countryCode !== undefined
         ? { countryCode: input.countryCode ? input.countryCode.toUpperCase() : null }
         : {}),
+      // Retiring is a flag and never a delete: the addresses, orders, zones and
+      // promotions that name the place keep their link, and restoring it is the
+      // same PATCH with `true`. The public reads and a new address leave a
+      // retired place out.
+      ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
     }),
   );
   const [dto] = await attachAncestors([updated]);
