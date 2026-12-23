@@ -111,7 +111,7 @@ model Division {
   latitude  Decimal? @db.Decimal(9, 6)
   longitude Decimal? @db.Decimal(9, 6)
 
-  /// ISO 3166-2, for the first-level subdivisions that have one — `IR-07`,
+  /// ISO 3166-2, for the first-level subdivisions that have one — `IR-23`,
   /// `IT-25`. Optional because most of the tree is below the level ISO names.
   /// It is here so the tree does not become a private vocabulary:
   /// `ShippingZone.regionCodes` already stores these, so an existing zone and a

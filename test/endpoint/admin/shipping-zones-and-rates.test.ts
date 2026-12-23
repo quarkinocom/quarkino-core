@@ -130,7 +130,7 @@ describe("GET /admin/shipping/zones — where the shop will ship", () => {
     await makeZone(admin.cookie, {
       name: "Tehran",
       countryCodes: ["IR"],
-      regionCodes: ["IR-07"],
+      regionCodes: ["IR-23"],
       postcodePatterns: ["1001?"],
       divisionIds: ["d_tehran"],
       matchesUnion: false,
@@ -146,7 +146,7 @@ describe("GET /admin/shipping/zones — where the shop will ship", () => {
     expect(row).toMatchObject({
       name: "Tehran",
       countryCodes: ["IR"],
-      regionCodes: ["IR-07"],
+      regionCodes: ["IR-23"],
       postcodePatterns: ["1001?"],
       divisionIds: ["d_tehran"],
       matchesUnion: false,
@@ -444,7 +444,7 @@ describe("POST /admin/shipping/zones — naming a place the shop serves", () => 
     const admin = await asAdmin(app, ["shipping:manage"]);
     const only: Record<string, unknown>[] = [
       { countryCodes: ["US"] },
-      { regionCodes: ["IR-07"] },
+      { regionCodes: ["IR-23"] },
       { postcodePatterns: ["SW1*"] },
       { divisionIds: ["div_tehran"] },
       { matchesUnion: true },
