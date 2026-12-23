@@ -170,6 +170,22 @@ export function catalogKeys(locale: string): string[] {
   ];
 }
 
+const sortedKeys = new Map<string, { table: unknown; overlay: unknown; keys: readonly string[] }>();
+
+/**
+ * The keys of a locale, sorted, remembered while the catalogue is the same: the
+ * messages screen pages through them on every request (#20 D14). A new table
+ * (a recomposition) or a test's `registerCatalog` is a new list.
+ */
+export function sortedCatalogKeys(locale: string): readonly string[] {
+  const current = { table: table(), overlay: overlay.get(locale) };
+  const held = sortedKeys.get(locale);
+  if (held && held.table === current.table && held.overlay === current.overlay) return held.keys;
+  const keys = Object.freeze(catalogKeys(locale).sort());
+  sortedKeys.set(locale, { ...current, keys });
+  return keys;
+}
+
 /** The union of keys across every registered locale (parity tooling). */
 export function allCatalogKeys(): string[] {
   const set = new Set<string>();

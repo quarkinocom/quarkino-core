@@ -41,6 +41,24 @@ export function digestOf(text: string): string {
   return createHash("sha256").update(text, "utf8").digest("hex");
 }
 
+/**
+ * The digest of a base, remembered by its text: the bases are the build's, so
+ * a state read over 5,000 overrides hashes each base once per process, not on
+ * every list. Keyed by the text itself, so a changed base is a new entry.
+ */
+const baseDigests = new Map<string, string>();
+const BASE_DIGESTS_HELD = 20_000;
+
+function baseDigestOf(text: string): string {
+  let digest = baseDigests.get(text);
+  if (digest === undefined) {
+    if (baseDigests.size >= BASE_DIGESTS_HELD) baseDigests.clear();
+    digest = digestOf(text);
+    baseDigests.set(text, digest);
+  }
+  return digest;
+}
+
 function sameSet(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((name, index) => name === b[index]);
 }
@@ -114,7 +132,7 @@ export function overrideState(row: StoredOverride): OverrideState {
   if (english === undefined || !isKnownLocale(row.locale)) return "orphaned";
   if (!sameSet(placeholdersOf(english), placeholdersOf(row.message))) return "invalid";
   const base = baseMessageFor(row.locale, row.key) ?? english;
-  return digestOf(base) === row.baseDigest ? "overridden" : "outdated";
+  return baseDigestOf(base) === row.baseDigest ? "overridden" : "outdated";
 }
 
 /** Whether a stored override answers: `overridden` and `outdated` do; the rest are skipped. */

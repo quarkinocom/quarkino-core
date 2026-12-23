@@ -2,7 +2,7 @@ import { FALLBACK_LOCALE, isKnownLocale } from "../../i18n/locales.js";
 import {
   baseMessage,
   baseMessageFor,
-  catalogKeys,
+  sortedCatalogKeys,
   messageNamespaceOwners,
   resolveMessage,
 } from "../../i18n/message-catalog.js";
@@ -158,6 +158,35 @@ export interface ListMessagesQuery {
 }
 
 /**
+ * What `q` is matched against for each catalogued key in a locale, lowercased
+ * once: the key, its `en` base and its base in the locale. Remembered while
+ * both key lists are the same arrays, which `sortedCatalogKeys` keeps for as
+ * long as the catalogue does not change.
+ */
+const haystacks = new Map<
+  string,
+  { english: readonly string[]; here: readonly string[]; texts: ReadonlyMap<string, string> }
+>();
+
+function searchTexts(locale: string): ReadonlyMap<string, string> {
+  const english = sortedCatalogKeys(FALLBACK_LOCALE);
+  const here = sortedCatalogKeys(locale);
+  const held = haystacks.get(locale);
+  if (held && held.english === english && held.here === here) return held.texts;
+  const texts = new Map<string, string>();
+  for (const key of english) {
+    texts.set(
+      key,
+      [key, baseMessage(FALLBACK_LOCALE, key), baseMessage(locale, key) ?? ""]
+        .join("\u0000")
+        .toLowerCase(),
+    );
+  }
+  haystacks.set(locale, { english, here, texts });
+  return texts;
+}
+
+/**
  * Browse the catalogue in one locale: every key of the `en` baseline, and every
  * override of this locale whose key is gone (orphaned), by key.
  */
@@ -167,25 +196,33 @@ export async function listMessagesForAdmin(query: ListMessagesQuery) {
   const here = new Map(
     rows.filter((row) => row.locale === query.locale).map((row) => [row.key, row]),
   );
-  const keys = [...new Set([...catalogKeys(FALLBACK_LOCALE), ...here.keys()])].sort();
+  const catalogued = sortedCatalogKeys(FALLBACK_LOCALE);
+  // An orphaned override's key is not in the catalogue; there are few, so the
+  // list is sorted again only when one exists.
+  const orphans = [...here.keys()].filter((key) => baseMessage(FALLBACK_LOCALE, key) === undefined);
+  const keys = orphans.length === 0 ? catalogued : [...catalogued, ...orphans].sort();
   const needle = query.q?.trim().toLowerCase();
-  const items = keys
-    .map((key) => viewOf(query.locale, key, here.get(key) ?? null))
-    .filter((view) => !query.unit || view.unit === query.unit)
-    .filter((view) => !query.state || view.state === query.state)
-    .filter(
-      (view) =>
-        !needle ||
-        [view.key, view.english, view.base, view.override?.message]
-          .filter((text): text is string => typeof text === "string")
-          .some((text) => text.toLowerCase().includes(needle)),
-    );
+  const texts = needle ? searchTexts(query.locale) : null;
+  const has = (text: string | undefined) =>
+    text !== undefined && text.toLowerCase().includes(needle!);
+  // Filtered on the raw texts, and a view built for the page alone: a view
+  // resolves the message and reads its placeholders, and the catalogue is
+  // thousands of keys (#20 D14, measured).
+  const matching = keys.filter((key) => {
+    const row = here.get(key);
+    if (query.unit && unitOf(key) !== query.unit) return false;
+    if (query.state && (row ? overrideState(row) : "base") !== query.state) return false;
+    return !needle || (texts!.get(key)?.includes(needle) ?? has(key)) || has(row?.message);
+  });
   const start = (query.page - 1) * query.pageSize;
+  const page = matching
+    .slice(start, start + query.pageSize)
+    .map((key) => viewOf(query.locale, key, here.get(key) ?? null));
   return {
     locale: query.locale,
     summary: summaryOf(rows),
-    items: await withActors(items.slice(start, start + query.pageSize)),
-    total: items.length,
+    items: await withActors(page),
+    total: matching.length,
     page: query.page,
     pageSize: query.pageSize,
   };
