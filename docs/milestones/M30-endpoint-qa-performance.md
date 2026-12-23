@@ -8617,7 +8617,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-### T30.238 — The system's messages, overridden `effort:M` · deps: T30.6
+### T30.239 — The system's messages, overridden `effort:M` · deps: T30.6
 
 **Goal / why:** An operator's replacement for one sentence of the catalogues (#20 D14, ADR D-012 C and E). The scenario class is A SENTENCE THAT LOSES ITS DATA: an override missing a placeholder, carrying markup, or kept after an upgrade changed or removed what it replaced.
 
