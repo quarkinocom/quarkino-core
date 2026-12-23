@@ -38,16 +38,17 @@ This one declares `Zeta` before `Alpha` under a parent that already holds `Iran`
 answer (`Iran, Zeta, Alpha`) and the tiebroken one (`Alpha, Iran, Zeta`) are different sequences and
 neither is the other.
 
-| #   | Given / When                                                                           | Then                                                                                         | Class              |
-| --- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------ |
-| S1  | `?page=0` · `?pageSize=101` · `?sort=path` · `?depthFrom=2`                            | 400 each; the bad sort names what it accepts; the unknown key is refused rather than ignored | validation         |
-| S2  | siblings declared out of alphabetical order; then the same set forced to a tie         | 🔴 first the arranged order, then alphabetical — two different sequences, one per sort key   | happy · list       |
-| S3  | `?level=CITY`, then `?countryCode=IT`                                                  | each narrows to the one row                                                                  | list               |
-| S4  | an admin without `settings:manage`, then no cookie                                     | 403, then 401                                                                                | forbidden · unauth |
-| S5  | six siblings, `?pageSize=2`                                                            | 200; two rows and `total` 6 — a client never infers the missing rows from the array's length | list               |
-| S6  | `?parentId=` (empty)                                                                   | the roots, and only the roots                                                                | list               |
-| S7  | `?createdFrom=1405-01-01&dateCalendar=jalali`                                          | bounded at the instance's midnight, not UTC's                                                | list               |
-| S8  | a civil day the Persian calendar does not have; a calendar the contract never declared | refused rather than rolled; refused rather than ignored                                      | validation         |
+| #   | Given / When                                                                           | Then                                                                                          | Class              |
+| --- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------ |
+| S1  | `?page=0` · `?pageSize=101` · `?sort=path` · `?depthFrom=2`                            | 400 each; the bad sort names what it accepts; the unknown key is refused rather than ignored  | validation         |
+| S2  | siblings declared out of alphabetical order; then the same set forced to a tie         | 🔴 first the arranged order, then alphabetical — two different sequences, one per sort key    | happy · list       |
+| S3  | `?level=CITY`, then `?countryCode=IT`                                                  | each narrows to the one row                                                                   | list               |
+| S4  | an admin without `settings:manage`, then no cookie                                     | 403, then 401                                                                                 | forbidden · unauth |
+| S5  | six siblings, `?pageSize=2`                                                            | 200; two rows and `total` 6 — a client never infers the missing rows from the array's length  | list               |
+| S6  | `?parentId=` (empty)                                                                   | the roots, and only the roots                                                                 | list               |
+| S7  | `?createdFrom=1405-01-01&dateCalendar=jalali`                                          | bounded at the instance's midnight, not UTC's                                                 | list               |
+| S8  | a civil day the Persian calendar does not have; a calendar the contract never declared | refused rather than rolled; refused rather than ignored                                       | validation         |
+| S9  | `?isActive=false` · `?isActive=true` · `?packKey=ir`                                   | the retired place only · the others · the pack's row, with `sourceKey`, `packKey`, `isActive` | list               |
 
 Rows S5–S8 are proved by the blocks this file already carried from M54 T54.4 and are referenced rather
 than rewritten.
