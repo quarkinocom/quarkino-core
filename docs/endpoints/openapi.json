@@ -154173,6 +154173,7 @@
                       {
                         "properties": {
                           "divisionId": {
+                            "maxLength": 64,
                             "type": "string"
                           }
                         },
@@ -161967,6 +161968,7 @@
                   {
                     "properties": {
                       "divisionId": {
+                        "maxLength": 64,
                         "type": "string"
                       }
                     },

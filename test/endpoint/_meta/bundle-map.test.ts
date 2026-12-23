@@ -332,6 +332,10 @@ describe("M30 bundle map covers the whole surface", () => {
       // #20 D14 (D-012 D): the instance's languages. Three endpoints on the i18n route file, whose
       // bundle T30.63 is the workbench's; these ask whether a pair of settings is ever half written.
       "T30.235",
+      // Division packs: the public place tree's three reads (children, search, one place). Not
+      // in T30.8, which is at the cap of ten, and its scenario class (a picker that offers only
+      // what the address check accepts) is shared with nothing else there.
+      "T30.236",
       "T30.69",
       "T30.70",
       // M37 T37.1c: one polymorphic history route. Its scenario class is six

@@ -8,7 +8,7 @@ const addressSchema = {
   // and the checkout answers `checkout.shipping_address_required`.
   anyOf: [
     { required: ["city"] },
-    { required: ["divisionId"], properties: { divisionId: { type: "string" } } },
+    { required: ["divisionId"], properties: { divisionId: { type: "string", maxLength: 64 } } },
   ],
   properties: {
     firstName: { type: ["string", "null"], maxLength: 100 },

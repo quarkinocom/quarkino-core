@@ -52,7 +52,7 @@ export const createAddressBodySchema = {
   // above any city (a province alone). Without a place it is required, as before.
   anyOf: [
     { required: ["city"] },
-    { required: ["divisionId"], properties: { divisionId: { type: "string" } } },
+    { required: ["divisionId"], properties: { divisionId: { type: "string", maxLength: 64 } } },
   ],
   properties: addressProps,
   additionalProperties: false,
