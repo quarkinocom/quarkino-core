@@ -201,7 +201,7 @@ const out = {
     ],
     subdivisionFootprint: SUBDIVISION_FOOTPRINT,
     isoCorrections: Object.fromEntries(
-      Object.entries(ISO_CORRECTIONS).map(([country, table]) => [
+      Object.keys(ISO_CORRECTIONS).map((country) => [
         country,
         "renumbered 2020-11-24 (ISO 3166-2 changelog); upstream codes mapped to today's",
       ]),
