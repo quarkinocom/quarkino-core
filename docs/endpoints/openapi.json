@@ -156901,6 +156901,15 @@
         "operationId": "placeOrder",
         "parameters": [
           {
+            "description": "A key the client chooses for this attempt, 16 to 128 characters (a UUID is the documented choice). A repeat with the same key is answered with the first attempt's status and body and `Idempotent-Replayed: true`, and the write happens once.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "$ref": "#/components/parameters/AcceptLanguage"
           }
         ],

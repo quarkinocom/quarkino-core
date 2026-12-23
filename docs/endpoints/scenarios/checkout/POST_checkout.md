@@ -10,7 +10,7 @@ settings:
   - checkout_guest_enabled
   - reserve_ttl_hours
 i18n: n/a
-notes: "🔴 Issue #863 — a repeated checkout on the same cart makes a SECOND order for the same one-of-one piece. Count orders FOR THE CART; a global count is a different question wearing the same shape."
+notes: "🔴 Issue #863 — a repeated checkout on the same cart WITHOUT an Idempotency-Key makes a SECOND order for the same one-of-one piece; with one, the repeat is answered with the first order. Count orders FOR THE CART; a global count is a different question wearing the same shape."
 perf:
   notBenchable: "places an order from a cart: every request changes what the next one finds (the cart, its reservations, each piece's availability), so no two requests measure the same operation; the placement's cost is held by the query and write budgets"
 ---
@@ -45,6 +45,31 @@ if (active) {
 That `continue` is right for a customer resuming a checkout that failed at the payment step, and
 wrong once the first one succeeded — then the hold means "an order already exists for this", not
 "you may proceed".
+
+## A repeat with an `Idempotency-Key` is answered with the order it placed
+
+A client may send `Idempotency-Key` (16 to 128 characters; a UUID per press of "Place order"). A
+repeat with the same key and the same body is answered with the first answer, `201` and the same
+order, with `Idempotent-Replayed: true`, and places nothing. The same key with another body is 422
+`idempotency.key_reused`. A repeat that arrives while the first is still running waits for it, up to
+two seconds, then 409 `idempotency.in_progress`. A 5xx is not kept, so a retry after one runs again.
+
+This closes #863 for a client that sends the key. A client that sends none is answered as before.
+
+- **Whose record.** A signed-in buyer's is the account's, as on every other route. A guest's is named
+  by the SHA-256 of this storefront's cart token; the token is in no column. A guest without a cart
+  cookie has no cart to check out and is served without a record. The route opts in by naming its
+  guest (`idempotency.guestOwner`); the plugin refuses any other route that is not authenticated.
+- **The storefront is part of the attempt.** The fingerprint carries the storefront's organisation,
+  so one person's key sent again on another storefront is refused, never answered with the first
+  shop's order.
+- **The answer is kept secret-boxed**: it is an order with an address, an email and a phone.
+- **Known hole, left on purpose:** a guest who signs in between the two presses is a new owner, so the
+  second press runs. Its handling is a pending order superseded by the next checkout of the same
+  buyer and cart, which is separate work.
+
+K1 to K6 are held by `test/endpoint/checkout/idempotency.test.ts`; the registration rule and the
+storefront by `test/integration/idempotency-key.test.ts`.
 
 ## 🔴 Count orders FOR THE CART — the acceptance criterion's phrasing is load-bearing
 
@@ -107,6 +132,12 @@ disagree the day the rule changes.
 | S23 | M with its own price, L at the product's                                         | each order line carries the price its cart line showed                                                | happy              |
 | S24 | a variant retired while it is in the cart                                        | 409 `cart.variant_retired`, naming the product; no order; the cart then drops the line and checks out | conflict           |
 | S25 | an order placed before its product was given variants, then paid and cancelled   | settles and restocks on the unit the line named, which the first variant promoted                     | round-trip         |
+| K1  | a guest's checkout, then the same request with the same key                      | 201 twice, the same order, `Idempotent-Replayed: true`; one order; the token in no column             | happy + round-trip |
+| K2  | a signed-in buyer, the same                                                      | the same order; the record is the account's                                                           | happy              |
+| K3  | the same key with another email                                                  | 422 `idempotency.key_reused`; one order                                                               | validation         |
+| K4  | another guest with the same key                                                  | 201, their own order, nothing of the first in the answer                                              | ownership          |
+| K5  | a key with no cart cookie                                                        | 400 for the empty cart, and no record                                                                 | validation         |
+| K6  | 🔴 two presses with one key at once, met at a rendezvous                         | one order; both answered with it, the second replayed                                                 | conflict           |
 
 **Not applicable:** `unauth` (public by design — a guest checkout is the point; S1 is the shop's own
 gate), `forbidden` in the capability sense, `notfound` (no id in the path), `ownership` (the cart
