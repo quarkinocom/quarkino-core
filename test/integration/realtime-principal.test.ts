@@ -68,6 +68,15 @@ const threadKind = defineStreamKind({
   retention: { maxEvents: 100, ttlSeconds: 120 },
   slowConsumer: "disconnect",
 });
+/** The same conversation's typing (#181 B4): live, behind the same door. */
+const threadLiveKind = defineStreamKind({
+  key: "probe_vis.threadLive",
+  since: "1.0.0",
+  description: "Who is typing in a visitor's conversation.",
+  audience: threadKind.audience,
+  events: { typing: DATA({ on: { type: "boolean" } }) },
+  delivery: "live",
+});
 const mineKind = defineStreamKind({
   key: "probe_vis.mine",
   since: "1.0.0",
@@ -105,7 +114,7 @@ const probeVisitorModule = defineModule({
   description: "Declares a principal type and a kind per audience, for the principal's tests.",
   dependsOn: [],
   contributes: {
-    streamKinds: [threadKind, mineKind, opsKind, boardKind],
+    streamKinds: [threadKind, threadLiveKind, mineKind, opsKind, boardKind],
     realtimePrincipals: [visitorType],
   },
 });
@@ -403,6 +412,76 @@ describe("a realtime principal (#181 B3)", () => {
     await expect(ticketFor({ type: VISITOR, id: "has space" }, [thread])).rejects.toThrow(/id/);
     await expect(ticketFor({ type: VISITOR, id: "abc" }, [])).rejects.toThrow(/1 to 16 topics/);
     await expect(ticketFor({ type: VISITOR, id: "abc" }, ["no-kind"])).rejects.toThrow(/<kind>/);
+  });
+
+  it("P14 — a visitor reads its conversation's live topic beside the logged one, and is told typing with offset 0", async () => {
+    const { principal, thread } = visitor();
+    const live = realtimeApi.topic(threadLiveKind, thread.slice(thread.lastIndexOf(":") + 1));
+    const socket = await openWs(app, {
+      ticket: await ticketFor(principal, [thread, live]),
+      origin: WIDGET,
+    });
+    expect(await socket.next()).toEqual({ type: "rt.subscribed", topics: [] });
+    socket.send({ op: "subscribe", topics: [thread, live] });
+    expect(await socket.next()).toEqual({
+      type: "rt.subscribed",
+      topics: [
+        { topic: thread, cursor: ":0", closed: false },
+        { topic: live, cursor: ":0", closed: false },
+      ],
+    });
+    await inProbe(() =>
+      realtimeApi.publish(live, { name: "typing", data: { on: true } }, { strict: true }),
+    );
+    const frame = await socket.next();
+    expect(frame).toMatchObject({ type: "event", topic: live, name: "typing", offset: 0 });
+    expect(frame.data).toEqual({ on: true });
+    // Another visitor's typing is behind the same door as its messages.
+    const other = visitor();
+    const theirs = realtimeApi.topic(
+      threadLiveKind,
+      other.thread.slice(other.thread.lastIndexOf(":") + 1),
+    );
+    socket.send({ op: "subscribe", topics: [theirs] });
+    expect(await socket.nextOf("rt.denied")).toEqual({ type: "rt.denied", topic: theirs });
+  });
+
+  it("🔒 P15 — a handshake refused for its Origin spends the ticket, and neither refusal says more than its status", async () => {
+    const { principal, thread } = visitor();
+    const ticket = await ticketFor(principal, [thread]);
+    const foreign = await handshakeWs(app, { ticket, origin: "https://elsewhere.example" });
+    expect(foreign.status).toBe(403);
+    // Spent by the refusal: from the page it was issued to, it is no ticket any more.
+    const retried = await handshakeWs(app, { ticket, origin: WIDGET });
+    expect(retried.status).toBe(401);
+    expect(errorKey((retried as { body: string }).body)).toBe("realtime.ticket_invalid");
+
+    // A person's ticket from a page not on the list: refused, and spent the same way.
+    const user = await asUser(app);
+    const res = await app.inject({
+      method: "POST",
+      url: "/realtime/tickets",
+      headers: { cookie: user.cookie },
+      payload: {},
+    });
+    const own = (res.json() as { ticket: string }).ticket;
+    expect((await handshakeWs(app, { ticket: own, origin: WIDGET })).status).toBe(403);
+    expect((await handshakeWs(app, { ticket: own })).status).toBe(401);
+
+    // The two answers are the error envelope and nothing else: no ticket, no
+    // origin, no principal, no topic in either.
+    const bodies = [foreign, retried].map(
+      (answer) =>
+        JSON.parse((answer as { body: string }).body) as { error: Record<string, unknown> },
+    );
+    expect(Object.keys(bodies[0]!).sort()).toEqual(Object.keys(bodies[1]!).sort());
+    expect(Object.keys(bodies[0]!.error).sort()).toEqual(Object.keys(bodies[1]!.error).sort());
+    for (const answer of [foreign, retried]) {
+      const body = (answer as { body: string }).body;
+      for (const secret of [ticket, "elsewhere.example", WIDGET, principal.id, thread]) {
+        expect(body).not.toContain(secret);
+      }
+    }
   });
 
   it("P12 — a type is keyed for the unit that declares it", () => {

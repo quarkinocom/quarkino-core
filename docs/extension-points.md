@@ -60,7 +60,7 @@ until M77, it holds the sample's model to every model-keyed guard.
 | `currencyUses`                 | kernel      | `CurrencyUse`                   | `src/services/currency/uses/define.ts`            | open (M76 T76.2)  | `test/contract/currency-uses.test.ts`           | `test/contract/extension-slots.test.ts`      |
 | `domainEvents`                 | kernel      | `DomainEvent`                   | `src/services/events/define.ts`                   | open (M76 T76.3)  | `test/contract/domain-events.test.ts`           | `test/contract/extension-slots.test.ts`      |
 | `eventHandlers`                | kernel      | `EventHandler`                  | `src/services/events/define.ts`                   | open (M76 T76.3)  | `test/contract/domain-events.test.ts`           | `test/contract/extension-slots.test.ts`      |
-| `streamKinds`                  | kernel      | `StreamKind`                    | `src/services/realtime/define.ts`                 | open (M81 T81.2)  | `test/contract/stream-kinds.test.ts`            | `test/contract/extension-slots.test.ts`      |
+| `streamKinds`                  | kernel      | `AnyStreamKind`                 | `src/services/realtime/define.ts`                 | open (M81 T81.2)  | `test/contract/stream-kinds.test.ts`            | `test/contract/extension-slots.test.ts`      |
 | `realtimePrincipals`           | kernel      | `RealtimePrincipalType`         | `src/services/realtime/principals.ts`             | open (#181 B3)    | `test/integration/realtime-principal.test.ts`   | `test/contract/extension-slots.test.ts`      |
 | `identityProviders`            | kernel      | `IdentityProvider`              | `src/services/identity/define.ts`                 | open (M81 T81.11) | `test/contract/identity-providers.test.ts`      | `test/contract/extension-slots.test.ts`      |
 | `notificationChannelProviders` | kernel      | `NotificationChannelProvider`   | `src/services/notifications/providers/define.ts`  | open (M81 T81.15) | `test/contract/channel-provider-slots.test.ts`  | `test/contract/extension-slots.test.ts`      |
@@ -266,12 +266,14 @@ deprecated point that goes needs the merge request to be a breaking one.
 
 ## `recipes`
 
-| Key              | Owner    |
-| ---------------- | -------- |
-| `demo-users`     | kernel   |
-| `corporate-site` | content  |
-| `showcase`       | content  |
-| `shop`           | commerce |
+| Key                                  | Owner    |
+| ------------------------------------ | -------- |
+| `demo-users`                         | kernel   |
+| `divisions-ir`                       | kernel   |
+| `divisions-ir-tehran-neighbourhoods` | kernel   |
+| `corporate-site`                     | content  |
+| `showcase`                           | content  |
+| `shop`                               | commerce |
 
 ## `preferences`
 
@@ -419,6 +421,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | Key                           | Owner      |
 | ----------------------------- | ---------- |
 | `system.audit_logs`           | kernel     |
+| `geo.divisions`               | kernel     |
 | `content.entries`             | content    |
 | `seo.redirects`               | content    |
 | `catalog.prices`              | commerce   |
@@ -433,6 +436,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 
 | Key                         | Owner    |
 | --------------------------- | -------- |
+| `geo.divisions`             | kernel   |
 | `content.entries`           | content  |
 | `seo.redirects`             | content  |
 | `catalog.prices`            | commerce |
@@ -1608,6 +1612,7 @@ No entries yet.
 | `Setting`                | kernel     |
 | `FeatureFlag`            | kernel     |
 | `User`                   | kernel     |
+| `DivisionPackInstall`    | kernel     |
 | `ContentFieldDefinition` | content    |
 | `ContentType`            | content    |
 | `ContentTypeField`       | content    |
@@ -1634,6 +1639,7 @@ No entries yet.
 | `setting`         | kernel     |
 | `feature`         | kernel     |
 | `user`            | kernel     |
+| `divisionPack`    | kernel     |
 | `fieldDefinition` | content    |
 | `contentType`     | content    |
 | `entry`           | content    |

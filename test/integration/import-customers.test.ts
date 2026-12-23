@@ -708,6 +708,8 @@ describe("M57 T57.9 (#673) — an importer with no effect hook is byte-for-byte 
     expect(withoutHook).toEqual([
       "catalog.units",
       "content.entries",
+      // The places import: a place has no price to resolve.
+      "geo.divisions",
       "inventory.stock_movements",
       "people.customers",
       "seo.redirects",

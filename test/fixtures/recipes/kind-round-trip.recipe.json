@@ -14,6 +14,7 @@
       "data": { "key": "site_title", "value": "Round trip" }
     },
     { "key": "reviews-on", "kind": "feature", "data": { "key": "reviews", "enabled": true } },
+    { "key": "places-ir", "kind": "divisionPack", "data": { "key": "ir" } },
     {
       "key": "field-headline",
       "kind": "fieldDefinition",
