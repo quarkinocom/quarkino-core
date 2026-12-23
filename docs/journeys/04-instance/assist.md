@@ -23,7 +23,7 @@ flowchart TD
   ED["Entry editor"] --> LIST["GET /admin/assist/actions"]
   LIST --> RUN["POST .../actions/{action}/run"]
   RUN --> GATE{"capability, feature, provider, limit"}
-  GATE -->|"refused"| WHY["403, 404, 400, 429 or 500"]
+  GATE -->|"refused"| WHY["403, 404, 400, 429 or 502"]
   GATE -->|"passed"| SEND["Declared fields of this entry, or one public image"]
   SEND --> SUG["Suggestions, what was sent, what was left out"]
   SUG -->|"edit and accept"| ACC["POST .../accept: ordinary validated write, field marked"]
@@ -52,22 +52,22 @@ field names, not their values.
 
 **If, and else.**
 
-| What is different                                        | Answer                                   | What they see                         | What next                                                                 |
-| -------------------------------------------------------- | ---------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------- |
-| No such action                                           | 404 `assist.action_unknown`              | —                                     | —                                                                         |
-| Not their capability                                     | 403 `auth.you_do_not_have_permission_to` | The button should not have been there | —                                                                         |
-| Entry gone, restricted, or another organisation's        | 404 `entry.not_found`                    | —                                     | —                                                                         |
-| A `prompt` in the body                                   | 400 `REQUEST_VALIDATION`                 | —                                     | By design                                                                 |
-| An image named for a text action                         | 400 `assist.asset_not_applicable`        | —                                     | —                                                                         |
-| Feature off                                              | 400 `automation.disabled`                | "Switched off"                        | The list still offers the actions (checked): the panel must read features |
-| No provider                                              | 400 `automation.not_configured`          | —                                     | **Dead end**, Found 1                                                     |
-| The provider cannot write text                           | 404 `assist.provider_cannot_generate`    | —                                     | A configuration error                                                     |
-| Limit reached                                            | 429 `automation.rate_limited`            | "Later"                               | Within the hour                                                           |
-| The provider times out, refuses, or all are cooling down | 500 "Something went wrong."              | No reason                             | Found 2. The failed call is in the ledger                                 |
-| The entry has unsaved changes                            | 200, from what is **saved**              | Suggestions from the old text         | Save first                                                                |
-| Too thin                                                 | 200, short or no suggestions             | An empty box                          | Show `omitted`                                                            |
-| Pressed twice, network lost                              | Two calls, two costs                     | —                                     | No idempotency; disable the button                                        |
-| Persian entry                                            | Suggestions in Persian                   | Right to left                         | The voice of that language                                                |
+| What is different                                        | Answer                                                 | What they see                                 | What next                                                                 |
+| -------------------------------------------------------- | ------------------------------------------------------ | --------------------------------------------- | ------------------------------------------------------------------------- |
+| No such action                                           | 404 `assist.action_unknown`                            | —                                             | —                                                                         |
+| Not their capability                                     | 403 `auth.you_do_not_have_permission_to`               | The button should not have been there         | —                                                                         |
+| Entry gone, restricted, or another organisation's        | 404 `entry.not_found`                                  | —                                             | —                                                                         |
+| A `prompt` in the body                                   | 400 `REQUEST_VALIDATION`                               | —                                             | By design                                                                 |
+| An image named for a text action                         | 400 `assist.asset_not_applicable`                      | —                                             | —                                                                         |
+| Feature off                                              | 400 `automation.disabled`                              | "Switched off"                                | The list still offers the actions (checked): the panel must read features |
+| No provider                                              | 400 `automation.not_configured`                        | —                                             | An operator of the instance adds one (J5)                                 |
+| The provider cannot write text                           | 404 `assist.provider_cannot_generate`                  | —                                             | A configuration error                                                     |
+| Limit reached                                            | 429 `automation.rate_limited`                          | "Later"                                       | Within the hour                                                           |
+| The provider times out, refuses, or all are cooling down | 502 `automation.provider_failed`, `details.errorClass` | The kind of failure, never the vendor's words | Try later (Fixed, F-313). The failed call is in the ledger                |
+| The entry has unsaved changes                            | 200, from what is **saved**                            | Suggestions from the old text                 | Save first                                                                |
+| Too thin                                                 | 200, short or no suggestions                           | An empty box                                  | Show `omitted`                                                            |
+| Pressed twice, network lost                              | Two calls, two costs                                   | —                                             | No idempotency; disable the button                                        |
+| Persian entry                                            | Suggestions in Persian                                 | Right to left                                 | The voice of that language                                                |
 
 **What else changes.** The provider (a third party) receives the declared fields; spend alerts may be sent to the admin audience; a failing provider opens its breaker. **Order and time.** Waits for the
 provider in the request. **Can it be taken back.** What was sent was sent.
@@ -88,19 +88,20 @@ digest of what was produced; audit `AssistAccepted`.
 
 **If, and else.**
 
-| What is different                              | Answer                                        | What they see                    | What next                                                               |
-| ---------------------------------------------- | --------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------- |
-| The type has no such field                     | 422 `validation.failed`, `field.unknown_key`  | It cannot be used                | **Dead end** after a paid call: the action list is not filtered by type |
-| Too long, or against a rule                    | 422 `validation.failed`                       | On the field                     | Shorten it                                                              |
-| Another required field of the entry is invalid | 422 for that field                            | An unrelated error               | Repair the entry first                                                  |
-| The editor had unsaved changes                 | 200 on the saved entry                        | Their next save may overwrite it | Save before                                                             |
-| A term that does not exist                     | 400 `assist.suggested_term_unknown` naming it | Nothing assigned                 | Remove it from the text                                                 |
-| A term of a taxonomy not for this type         | 400 `term.taxonomy_not_applicable`            | —                                | —                                                                       |
-| "No alt text needed" (an empty answer)         | 400: `value` needs one character              | It cannot be accepted            | Found 5                                                                 |
-| A `suggestion` that was never produced         | 200                                           | —                                | The verdict stays unknown                                               |
-| Another organisation's entry                   | 404 `entry.not_found`                         | —                                | —                                                                       |
-| Pressed twice                                  | 200, 200                                      | —                                | —                                                                       |
-| The entry is published                         | 200, and the site shows it                    | Public at once                   | Found 3                                                                 |
+| What is different                              | Answer                                                       | What they see                    | What next                                                               |
+| ---------------------------------------------- | ------------------------------------------------------------ | -------------------------------- | ----------------------------------------------------------------------- |
+| The type has no such field                     | 422 `validation.failed`, `field.unknown_key`                 | It cannot be used                | **Dead end** after a paid call: the action list is not filtered by type |
+| Too long, or against a rule                    | 422 `validation.failed`                                      | On the field                     | Shorten it                                                              |
+| Another required field of the entry is invalid | 422 for that field                                           | An unrelated error               | Repair the entry first                                                  |
+| The editor had unsaved changes                 | 200 on the saved entry                                       | Their next save may overwrite it | Save before                                                             |
+| A term that does not exist                     | 400 `assist.suggested_term_unknown` naming it                | Nothing assigned                 | Remove it from the text                                                 |
+| A term of a taxonomy not for this type         | 400 `term.taxonomy_not_applicable`                           | —                                | —                                                                       |
+| "No alt text needed" (an empty answer)         | 200 for the two alt-text actions, the field is written empty | "Decorative" is kept             | Fixed (F-314)                                                           |
+| An empty `value` for any other action          | 422 on `value`, `assist.value_required`                      | Nothing written                  | —                                                                       |
+| A `suggestion` that was never produced         | 200                                                          | —                                | The verdict stays unknown                                               |
+| Another organisation's entry                   | 404 `entry.not_found`                                        | —                                | —                                                                       |
+| Pressed twice                                  | 200, 200                                                     | —                                | —                                                                       |
+| The entry is published                         | 200, and the site shows it                                   | Public at once                   | Found 3 (F-187)                                                         |
 
 **What else changes.** Everything an entry's save changes (06-editorial): history, pages, references;
 the mark that keeps a draft from being published until
@@ -127,7 +128,7 @@ Restore an earlier version of the entry.
 | Session ended, network lost                     | 401, or none                             | The box is closed anyway | Nothing depends on it                                                         |
 | Feature switched off meanwhile                  | 200                                      | —                        | Neither this nor accepting asks for the switch: what was paid for can be used |
 
-**Result.** The cost of a kept suggestion can be worked out, by nobody yet (product 7). **What else
+**Result.** The cost of a kept suggestion is read by `GET /admin/automation/suggestion-quality` (product 7). **What else
 changes.** One column of the ledger row. **Order and time.** Any time later. **Can it be taken back.**
 By accepting.
 
@@ -152,7 +153,7 @@ picture itself leaves the house.
 | Over 10 MB                            | 400 `assist.asset_too_large`                     | The original is sent, not a smaller copy   |
 | The file is missing from storage      | 500                                              | _Unverified_ which error the storage gives |
 | The provider cannot see images        | 404 `assist.provider_cannot_describe`            | —                                          |
-| The picture is decoration             | 200 with an empty suggestion                     | Found 5                                    |
+| The picture is decoration             | 200 with an empty suggestion                     | Accept it empty (J2; Fixed, F-314)         |
 
 **Result, side effects.** A ledger row with the image as its target: "which of our pictures has this
 provider seen" can be answered, failed calls included. **Order and time, taking back.** As J1.
@@ -164,18 +165,14 @@ The operator lists the vendors (`GET /admin/automation/providers`): each row nam
 ## Seen as a product
 
 1. **Fixed (F-226):** providers are configured through `GET/POST/PATCH/DELETE` in `src/routes/admin/automation-providers.routes.ts`, which call `provider-config.service.ts`.
-2. **Found:** a provider's failure is a 500 without a reason: `ProviderError` extends `Error`
-   (`src/services/automation/providers/types.ts:200`), the run lets it through
-   (`src/services/automation/invoke.ts:192-203`), and the error handler knows no such class. A timeout,
-   refused content and "all cooling down" look like a bug of ours.
-3. **Found:** accepting writes to a published entry and the text is public, unreviewed (`src/services/assist/assist.service.ts:458`; the public read serves the same row, `src/repositories/content/entry.repository.ts:188`, and the save rebuilds its pages); "Nothing here publishes" holds for drafts.
+2. **Fixed (F-313):** the error handler turns a `ProviderError` into 502 `BAD_GATEWAY` with the key `automation.provider_failed` and `details.errorClass`, never the vendor's words (`src/plugins/errorHandler.plugin.ts`).
+3. **Found (F-187), partly fixed:** a forced translation now demotes a published sister ([translating records](translating-records.md)), but accepting an assist answer still writes to a published entry and the text is public, unreviewed (`applyAccepted`, `src/services/assist/assist.service.ts:412-488`; the public read serves the same row, `src/repositories/content/entry.repository.ts:188`, and the save rebuilds its pages); "Nothing here publishes" holds for drafts.
 4. **Fixed (F-190):** `suggest_terms` is given `candidateTerms`, the names of the terms of every active
    taxonomy that applies to the entry's type (at most 200), beside the `terms` it already has, and
    accepting ADDS the named terms to the assignment instead of replacing it. Still true: names are
    matched over all taxonomies and the last of two equal names wins (`setEntryTermsDirect` then refuses a
    term whose taxonomy does not apply to the type).
-5. **Found:** "decorative" is an empty answer, and `accept` needs one character
-   (`src/models/assist/assist.schemas.ts:30`): the right answer cannot be used.
+5. **Fixed (F-314):** `value` may be empty; `acceptSuggestion` keeps an empty answer for the alt-text actions ("decorative") and refuses it for the others with 422 `assist.value_required` (`src/services/assist/assist.service.ts`).
 6. The access narrowing is the organisation and the restricted-entry rule, not "own entries only" (checked, `src/controllers/assist/assist.controller.ts:28`); the ordinary entry update does the same (`src/controllers/content/content-entry-admin.controller.ts:143`), so this is 06-editorial's question first. What differs is that a media operator with no editorial right may write an entry's `alt` field here.
 7. **Fixed (F-261):** the figure "cost per kept suggestion" is read by `GET /admin/automation/suggestion-quality`, which answers what each assist action cost and how much of it was kept (`suggestionQualityByAction`, `src/services/automation/suggestion-quality.service.ts`).
 8. Alt text goes to the entry's field, one per entry, while a gallery has ten pictures and an image has
@@ -183,7 +180,7 @@ The operator lists the vendors (`GET /admin/automation/providers`): each row nam
 9. An action is offered whatever the type; the first sign that it cannot be used is a refusal after the
    money is spent.
 10. Labels are English only (checked).
-11. **Found:** the scenario documents of the list, the run and the accept still describe a blanket editorial gate that hides the media actions and two actions that write to the wrong place (their notes on #1001 and #1000); both are repaired in the code (`src/routes/admin/assist.routes.ts`, `assist.service.ts:370-459`). Stale.
+11. **Fixed (F-593):** the scenario documents of the list, the run and the accept now tell the per-action capability (no blanket gate, #1001) and each action's own destination (#1000) (`docs/endpoints/scenarios/admin-assist/`).
 
 ## Operations told here
 

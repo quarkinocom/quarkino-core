@@ -35,13 +35,12 @@ registry, each 422 naming the field. An unknown capability is refused at configu
 the right place: a typo that became a requirement nobody can hold would lock the transition
 permanently while looking configured. S5 asserts it.
 
-## 🔴 And a capability configured here is not enforced on the main admin path (#930)
+## A capability configured here is enforced on the main admin path (#930, F-640)
 
-The requirement this endpoint stores is applied by `permitted()` — which
-`PATCH /admin/orders/{id}/status` never reaches as an admin, because its handler passes no actor and
-the workflow evaluates the move as the system. So a capability set here is honoured by the engine and
-ignored by the endpoint operators actually use. Written up on
-`PATCH /admin/orders/{id}/status`; the scenario proving it lives there and is skipped against #930.
+The requirement this endpoint stores is applied by `permitted()`, and
+`PATCH /admin/orders/{id}/status` reaches it as an admin: its handler passes the acting admin, with
+their capabilities, as the actor. So a capability set here is honoured by the endpoint operators use.
+Written up on `PATCH /admin/orders/{id}/status`.
 
 | #   | Given / When                                                               | Then                                                                | Class              |
 | --- | -------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------ |

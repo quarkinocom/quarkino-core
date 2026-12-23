@@ -45,13 +45,13 @@ flowchart TD
 | Event, route step    | On or off. Reference data puts the rows there; an operator's switch is never overwritten by a deployment.                                                                                                              |
 | Template             | The code's copy, refreshed at each boot, until somebody saves it; then customised, and never touched again until it is reset.                                                                                          |
 | Delivery             | `QUEUED` → `SENT` or `FAILED`; or written `SKIPPED` at once. `SENT` means the gateway took it; the receipt on the attempt is what says it arrived.                                                                     |
-| Attempt's receipt    | `pending` → `delivered` or `failed`; `unknown` after 24 h where the gateway is asked; `not_supported` where it never says.                                                                                             |
+| Attempt's receipt    | `pending` → `delivered` or `failed`; `unknown` after 24 h, whether the gateway is asked or was to call back (F-549); `not_supported` where it never says.                                                              |
 | Digest window        | Open → closed (claimed by one worker) → delivered.                                                                                                                                                                     |
 | Reminder occurrence  | `PENDING` → `SENT`, `SKIPPED` or `CANCELLED`, the last two with a reason. One per reminder, subject and offset, kept for good.                                                                                         |
-| Broadcast            | `DRAFT` → `QUEUED` → `SENDING` → `SENT`; `QUEUED` or `SENDING` → `CANCELLED` or `FAILED`.                                                                                                                              |
+| Broadcast            | `DRAFT` → `QUEUED` → `SENDING` → `SENT`; `QUEUED` or `SENDING` → `CANCELLED` or `FAILED`; `FAILED` → `CANCELLED`; `QUEUED` → `DRAFT` when the queue refuses the job.                                                   |
 | Webhook subscription | Enabled; off by an operator; off by the system: `gone` (the receiver answered 410) or `failing` (nothing but failures for three days).                                                                                 |
 | Webhook delivery     | `PENDING` → `DELIVERED` or `FAILED`; resent under the same message id.                                                                                                                                                 |
-| Chat-bot update      | `PENDING` → `HANDLED`, `FAILED`, or `KEPT` (a payment nobody could place).                                                                                                                                             |
+| Chat-bot update      | `PENDING` → `HANDLED`, `FAILED`, `KEPT` (a payment nobody could place) or `UNHANDLED` (no handler composed); `FAILED` or `KEPT` → `PENDING` (retry) or `SETTLED` (an operator closed it).                              |
 | Inbox row            | Unread → read. Never back.                                                                                                                                                                                             |
 
 ## Rules that hold everywhere here
@@ -63,7 +63,7 @@ flowchart TD
 - **Secrets go in and do not come out.** A channel answers `has<Field>`; a webhook secret is shown once.
 - **Addresses are masked in the log, and the text is not kept.** Hence no resend of a notification.
 - **At least once.** A worker that dies between the gateway's yes and its own write sends again. Nothing here can promise exactly one SMS.
-- **The limits are settings read by key** (group `notifications`): `notifications_metered_kill_switch`, `notifications_spend_alert_minor` (50 000), `notifications_rate_alert_sends` (500) in `notifications_rate_alert_window_minutes` (10), `notifications_usage_currency` (EUR), `notifications_channel_rate_per_window`, `notifications_channel_rate_window_seconds` and the attempts override, `notifications_breaker_threshold` (5), `notifications_breaker_cooldown_seconds` (300), the tracking base URL and the quiet hours. No row ships for them: until somebody defines the key in [settings](../04-instance/settings.md), the number in brackets holds [src/services/notifications/limits.ts].
+- **The limits are settings read by key** (group `notifications`): `notifications_metered_kill_switch`, `notifications_spend_alert_minor` (50 000), `notifications_rate_alert_sends` (500) in `notifications_rate_alert_window_minutes` (10), `notifications_usage_currency` (EUR), `notifications_channel_rate_per_window`, `notifications_channel_rate_window_seconds` and the attempts override, each also per channel kind as `notifications_channel_*_<kind>` (F-543), `notifications_breaker_threshold` (5), `notifications_breaker_cooldown_seconds` (300), the tracking base URL and the quiet hours. No row ships for them: until somebody defines the key in [settings](../04-instance/settings.md), the number in brackets holds [src/services/notifications/limits.ts].
 
 ## Neighbours
 
@@ -75,9 +75,9 @@ Reference: [channel providers](../../notification-channel-providers.md) · [SMS 
 
 | File                                                         | What it tells                                                        | Operations |
 | ------------------------------------------------------------ | -------------------------------------------------------------------- | ---------- |
-| [channels.md](channels.md)                                   | Connect, prove, test, switch off and delete a way out                | 7          |
+| [channels.md](channels.md)                                   | Connect, prove, test, switch off and delete a way out                | 8          |
 | [approved-patterns.md](approved-patterns.md)                 | Texts a gateway must approve first, and where they are bound         | 3          |
-| [chat-bots.md](chat-bots.md)                                 | Point a bot at the instance; read what it could not place            | 2          |
+| [chat-bots.md](chat-bots.md)                                 | Point a bot at the instance; read what it could not place            | 4          |
 | [events-and-routing.md](events-and-routing.md)               | What is announced, on or off, through which channels, in which order | 8          |
 | [templates.md](templates.md)                                 | What it reads like, per kind, audience and language                  | 5          |
 | [reminders.md](reminders.md)                                 | Messages sent by the clock                                           | 4          |

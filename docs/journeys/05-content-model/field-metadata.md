@@ -69,7 +69,7 @@ Each field carries `key`, `type`, `kind`, `label`, `help`, `control`, `required`
 | A field they may not write, or a computed one   | `readOnly: true`                                                                             | shown, not editable                  | —                                           |
 | The definition changed after the form was drawn | the save is judged by the new one                                                            | an error on a field that looks right | reload the form, keeping what was typed     |
 | Another language                                | labels follow; keys do not                                                                   | —                                    | —                                           |
-| The help text the model owner wrote             | `help` is null on content fields                                                             | no help                              | see "Seen as a product"                     |
+| The help text the model owner wrote             | `help` is the definition's `helpText`, or its translation in the reader's language (F-346)   | the help under the field             | —                                           |
 
 **What else changes.** Nothing.
 
@@ -172,10 +172,9 @@ module was switched off keeps it.
 
 ## Seen as a product
 
-1. **Found:** content fields are described without their help text. The localiser is told where the
-   translation of `help` is (`help: "helpText"`) and is never given the value, unlike forms, profiles
-   and specs which pass it [src/services/content/field-metadata.service.ts:67 to :95; compare
-   src/services/form/field-metadata.service.ts:45 and src/services/fields/metadata.service.ts:97].
+1. **Fixed (F-346):** content fields carry their help text: the definition's `helpText` is given to
+   the localiser, which replaces it with a translation when one exists
+   (`src/services/content/field-metadata.service.ts`, the content field mapping).
 
 2. Nothing in the answer says that the content type or the spec form is inactive
    [field-metadata.service.ts:45, :117]. Checked; a panel draws a form that cannot be saved.

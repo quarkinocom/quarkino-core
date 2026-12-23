@@ -77,23 +77,23 @@ sequenceDiagram
 - **Money back or a wallet credit?** A goodwill part is [a credit](../13-money/wallet-desk.md): it needs no
   return and no gateway, and it has its own audit row.
 - **Paid by cash or transfer**: a return finalises, sends nothing, and the order says `refund_due` with the amount. Give it back and record it ([refunds](../11-order-desk/refunds.md) J3).
-- **A membership or a file in the order**: refund and cancel end both. A **return ends neither**: its finalising has no effect for rights or memberships [src/services/order/claim/default-process.ts:177-184]. Revoke by hand ([granted memberships](../09-catalogue/granted-memberships.md)).
-- **The wallet's part**: goes back unless `wallet_refundable` is off.
+- **A membership or a file in the order**: refund and cancel end both. A return now does too, for the returned lines only: its finalising revokes the downloads those lines granted and ends the memberships only they bought; other lines keep theirs (F-195) [src/services/order/claim/default-process.ts:178-185].
+- **The wallet's part**: the refund is split once in the order's proportion: the card gets its share, the wallet its own where `wallet_refundable` allows, and nothing moves across (F-097). The delivery fee comes back with the first claim that gives anything back, when the reason says `refundsShipping`.
 
 ## Where it breaks off, and how it is picked up
 
-| Where                          | What is left                                      | How to go on                                                                    |
-| ------------------------------ | ------------------------------------------------- | ------------------------------------------------------------------------------- |
-| The window has passed          | 409 `claim.not_eligible`, or the reason's refusal | The desk may raise it only if the reason's days are widened. Otherwise a credit |
-| A guest asks                   | Nothing of their own                              | The desk raises it: [return desk](../12-buying/return-desk.md) J1               |
-| The parcel never comes         | `raised` for ever                                 | Reject it; the line is then **closed for good**, whatever comes later           |
-| Part of the line was refused   | The line is closed for good                       | A credit, by hand                                                               |
-| Two operators finalise at once | **Refunded twice**                                | One at a time, until it is mended                                               |
-| Card and store credit together | Too much may go back                              | Compare with the order before finalising                                        |
-| A damaged piece                | Written off a second time                         | A correcting movement                                                           |
-| A good piece                   | In stock, still `sold`                            | Set it buyable by hand in [units](../09-catalogue/variants-and-units.md)        |
+| Where                          | What is left                                                                                                                                 | How to go on                                                                    |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| The window has passed          | 409 `claim.not_eligible`, or the reason's refusal                                                                                            | The desk may raise it only if the reason's days are widened. Otherwise a credit |
+| A guest asks                   | Nothing of their own                                                                                                                         | The desk raises it: [return desk](../12-buying/return-desk.md) J1               |
+| The parcel never comes         | `raised` for ever                                                                                                                            | Reject it; the line is then **closed for good**, whatever comes later           |
+| Part of the line was refused   | The line is closed for good                                                                                                                  | A credit, by hand                                                               |
+| Two operators finalise at once | The refund is keyed by the claim: a paid one is answered from, one still at the gateway is 409 `refund_resolution.attempt_in_flight` (F-096) | Wait and read the claim                                                         |
+| Card and store credit together | Split once in the order's proportion (F-097)                                                                                                 | —                                                                               |
+| A damaged piece                | Written off a second time                                                                                                                    | A correcting movement                                                           |
+| A good piece                   | In stock, still `sold`                                                                                                                       | Set it buyable by hand in [units](../09-catalogue/variants-and-units.md)        |
 
-The last five are **Found** in [return desk](../12-buying/return-desk.md) and
+The last two are **Found** in [return desk](../12-buying/return-desk.md) and
 [asking](../12-buying/asking-for-a-return.md), with their places in the code.
 
 ## What others see at the same moment
@@ -116,4 +116,4 @@ gateway → bank; operator → accountant, through the credit note.
    start; the same effects for the same meaning would be the end.
 2. Money moves three ways without an audit row (claim, refund attempt's decision, buyer's own cancel).
 3. A buyer can cancel what an operator cannot.
-4. **Returning a file or a membership gives the money and leaves the thing.** checked: raising asks state, window, reason and quantity and not what kind of line it is (`src/services/order/claim/claim.service.ts:271-280`). **Found:** `src/services/order/claim/default-process.ts:178` lists stock, credit note, wallet and the date; `effect.revoke_downloads` and `effect.cancel_subscription` exist only for the order's own moves (`src/services/order/workflow/default-workflow.ts:362`, `:386`).
+4. **Fixed (F-195):** finalising a return runs `effect.revoke_returned_lines`: the returned lines' download grants are revoked and the memberships only they bought end; other lines keep theirs (`src/services/order/claim/default-process.ts:180`). Raising still does not ask what kind of line it is.

@@ -99,13 +99,13 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                                     | Answer                     | What the person sees                               | What next                                                      |
-| ----------------------------------------------------- | -------------------------- | -------------------------------------------------- | -------------------------------------------------------------- |
-| The header widget read it first and ignores the lists | 200, then 200 with nothing | A line vanished with no word                       | **Dead end** for the explanation: it cannot be asked for again |
-| Two tabs                                              | The first one is told      | The second tab keeps the old figure until it reads | —                                                              |
-| Their own paid order is why the piece is sold         | `removed` as `sold`        | "Your piece was sold" under a piece they bought    | See Seen as a product, 3                                       |
-| Everything was dropped                                | 200, no lines              | Empty basket with a list of what went              | Shop                                                           |
-| The network dies after the server pruned              | Nothing arrives            | Next read shows fewer lines and no list            | As above                                                       |
+| What is different                                     | Answer                                                                                               | What the person sees                               | What next                                                      |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------- |
+| The header widget read it first and ignores the lists | 200, then 200 with nothing                                                                           | A line vanished with no word                       | **Dead end** for the explanation: it cannot be asked for again |
+| Two tabs                                              | The first one is told                                                                                | The second tab keeps the old figure until it reads | —                                                              |
+| Their own paid order is why the piece is sold         | the line already left the basket when the order was paid (F-130); a line added after the order stays | nothing about it                                   | —                                                              |
+| Everything was dropped                                | 200, no lines                                                                                        | Empty basket with a list of what went              | Shop                                                           |
+| The network dies after the server pruned              | Nothing arrives                                                                                      | Next read shows fewer lines and no list            | As above                                                       |
 
 **What else changes.** Cart rows only.
 
@@ -146,7 +146,8 @@ flowchart TD
 
 **Order and time.** One active hold per one-of-a-kind unit, enforced by a partial unique index. The release job runs on an interval; until it runs, a hold past its end still holds. It runs even when `cart` is off.
 
-**Can it be taken back.** Not by the buyer: there is no "let go", and removing the line does not do it.
+**Can it be taken back.** Yes, line by line: removing a held piece's line gives its hold back and the
+piece is on the shelf again (F-128). There is no "let go" of the whole basket.
 
 ### J4. A buyer wants it wrapped, with a card
 
@@ -241,7 +242,7 @@ public routes applies.
 8. There is no quantity. For counted goods a person adds one and cannot add a second.
 9. No "empty the basket", no "save for later", no sharing a basket between devices as a guest.
 10. Whether holding is offered (`reserve_enabled`) is not in the cart's answer.
-11. **Fixed (F-015):** in `authenticateOptional` (`src/plugins/auth.plugin.ts`) only `jwtVerify` sits in the `try`, and `assertImpersonationStillLive` runs outside it, so an ended visit is refused and not made a guest.
+11. **Fixed (F-015):** in `authenticateOptional` (`src/plugins/auth.plugin.ts`) only `jwtVerify` sits in the `try`, and `assertImpersonationStillLive` runs outside it, so an ended visit is refused and not made a guest; a token whose session was ended (`sessionIsLive`) is read as a guest.
 12. **Found:** the quote never applies a code's free delivery, while the checkout sets the fee to 0
     when any code in the basket gives it, so the basket shows a fee the order will not charge, against
     the route's own description ("the same answer checkout charges").

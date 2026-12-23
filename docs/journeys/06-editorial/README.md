@@ -17,7 +17,7 @@ What an entry may hold (its type, fields, taxonomies, spec forms and layout temp
 | Writer              | `content.*.list`, `view`, `create`, `edit`: finds, writes, duplicates, translates, rolls back. May be narrowed to their own entries (`:own`) or kept out of single fields.                                                                         |
 | Publisher           | `content.*.publish`: publish, unpublish, schedule, pin. Nothing else here asks for it.                                                                                                                                                             |
 | Keeper of the trash | `content.*.destroy`: delete, restore, see deleted rows, remove a block.                                                                                                                                                                            |
-| Page builder        | Rows, columns and templates ask for `content_types.view`, `create`, `edit` or `destroy`, not `content.*`; so do prices. The umbrella grant `content:manage` carries both families, a hand-made role may carry only one.                            |
+| Page builder        | Rows, columns, templates and prices ask for the entry's own `content.*` grants (`view`, `edit`, `destroy`), as blocks do; they asked for `content_types.*` until F-380 and F-399 were fixed.                                                       |
 | Visitor             | Anonymous or signed in. Signing in adds reactions, the memory of their own reaction, entitlements, and a pre-filled comment form.                                                                                                                  |
 | The system          | A sweep every 60 seconds (scheduled publish and unpublish, lapsed pins, the stale-translation digest), a translation worker, a visit worker with a 15-minute fold, a daily "related" run, the page cache, the revalidation call to the storefront. |
 
@@ -62,7 +62,7 @@ stateDiagram-v2
   Draft --> Published: "publish now"
   Draft --> Waiting: "schedule a publish time"
   Waiting --> Published: "sweep, when nothing refuses"
-  Waiting --> Waiting: "sweep refused, tries again every minute"
+  Waiting --> Waiting: "sweep refused, tries again every minute, operators mailed once"
   Published --> Draft: "unpublish, scheduled unpublish, rollback"
   Draft --> Trash: "delete"
   Published --> Trash: "delete"

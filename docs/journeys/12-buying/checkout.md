@@ -28,7 +28,7 @@ flowchart TD
   W --> O["Order, slot, code uses: one transaction"]
   O -->|"credit covers all"| P["Paid at once"]
   O --> Q["Waiting for payment, 48 hours"]
-  B -.->|"delivery window or form"| Z["Dead end: the body cannot carry them"]
+  D -.->|"delivery window, form or service"| Z["sent as deliverySlotId, deliveryDate,<br/>deliveryFormAnswers, shippingMethodKey"]
 ```
 
 ## Journeys
@@ -44,7 +44,7 @@ flowchart TD
 5. The server, in this order [src/services/checkout/checkout.service.ts]: may they; consent; email; plan lines; retired variants; basket read and pruned; delivery, tax and money composed afresh ([src/services/order/order-composition.ts]); the tax place; the total compared; the pieces held; store credit held; then one transaction: order and lines, number from its series, holds moved from the cart to the order, delivery slot booked, a use of each code claimed, store credit put on the order's clock.
 6. 201 with the order, in `pending_payment`, or already `paid` when credit covered all. The page goes to paying with `order.id`.
 
-**Result.** An order with net, tax per rate, delivery, discount, currency, rules, place of taxation and evidence, consent time and version, language, all frozen. The basket is still there, and loses what was bought when the order is paid. Its pieces are kept for the order until the hold's own end.
+**Result.** An order with net, tax per rate, delivery, discount, currency, rules, place of taxation and evidence, consent time and version, the version of the terms document it was placed under (`agreedTerms`, F-522), language, all frozen. The basket is still there, and loses what was bought when the order is paid. Its pieces are kept for the order until it is paid, cancelled or expires (F-091).
 
 **If, and else.**
 
@@ -84,9 +84,9 @@ flowchart TD
 | Another currency                                                                  | The order takes the price context's currency; a mixed basket cannot be built      | —                                           | —                                                                                                               |
 | Another language                                                                  | Errors in the request's language; the order keeps it for its messages             | —                                           | —                                                                                                               |
 
-**What else changes.** Holds become the order's; the code's counted uses; a slot's seats; a wallet's free balance; the abandoned-basket reminder is cancelled; the operators' order list shows it. No email yet: `order.confirmation` is sent when it is paid, so a buyer who leaves now has nothing in writing. No audit row.
+**What else changes.** Holds become the order's; the code's counted uses; a slot's seats; a wallet's free balance; the abandoned-basket reminder is cancelled; the operators' order list shows it. When `checkout_terms_document` names a document with a published version, the order records it and, for a signed-in buyer acting for themselves, an acceptance of that version is written in the same transaction (as `POST /me/documents/{key}/accept` would; not when an operator acts as the buyer). No email yet: `order.confirmation` is sent when it is paid, so a buyer who leaves now has nothing in writing. No audit row.
 
-**Order and time.** The hold keeps the end it was given when the cart took it: 48 hours from _then_. The order's own end is 48 hours after its last change. A piece held a day before checkout is therefore released a day before the order is cancelled, and may be sold to somebody else while the order still says "pay". Delivery and tax are priced after the basket is pruned, so a line that died in between changes the total and is caught by `expectedTotalMinor`.
+**Order and time.** Once the order takes a hold, the hold has no clock of its own: the release job skips holds that carry an order, and the hold ends when the order is paid (sold), cancelled or expires, 48 hours after its last change (F-091). Delivery and tax are priced after the basket is pruned, so a line that died in between changes the total and is caught by `expectedTotalMinor`. Several checkouts of one basket at the same moment (two tabs, a retry, a double press) make one order: one answers 201 and every other 409 `checkout.piece_unavailable`, because the basket's holds move to the first order inside its transaction and the rest find none left to claim. A loser no longer answers 500 when the order transactions hold the whole connection pool: the order number's prefix is read before the transaction opens (#126).
 
 **Can it be taken back.** Cancel the order ([own orders](own-orders.md)). The basket does not need to be rebuilt; it never left.
 
@@ -113,15 +113,18 @@ flowchart TD
 1. `GET /checkout/payment-methods?currency=EUR` → enabled methods whose provider is there and which take the currency: `id`, `key`, `title`, `displayTitle`, `providerKey`, `isOffline`, `logoAssetId`. Without `currency`, the instance's default.
 2. The page lists them.
 
-**If, and else.** None: an empty list; the page still may call "pay", which uses the default provider and not this list. A lower-case currency: not matched against a method that lists its currencies. Instructions are not here; they come when the payment starts. Titles are as the operator typed them, in one language. The online methods in the list cannot be chosen: `POST /checkout/{orderId}/pay` takes no method. Only an offline one's `key` is used. To choose an online one, a signed-in buyer needs the `payments` switch and [paying for a record](../13-money/paying-for-a-record.md).
+**If, and else.** None: an empty list; the page still may call "pay", which uses the default provider and not this list. A method whose provider declares a required credential or setting the method does not hold is not listed [src/services/payments/method-credentials.ts]. A lower-case currency: not matched against a method that lists its currencies. Instructions are not here; they come when the payment starts. Titles are as the operator typed them, in one language. The online methods in the list cannot be chosen: `POST /checkout/{orderId}/pay` takes no method. Only an offline one's `key` is used. To choose an online one, a signed-in buyer needs the `payments` switch and [paying for a record](../13-money/paying-for-a-record.md).
 
 ## Seen as a product
 
 1. **Fixed (F-203, F-140):** a delivery method with windows, a form or several services can be bought: the body takes `deliverySlotId`, `deliveryDate`, `deliveryFormAnswers` and `shippingMethodKey`.
 2. **Fixed (F-091):** a hold under an order ends with the order, not on its own clock: `releaseExpiredReservations` skips holds that have an `orderId`, and a draft's expiry or the unpaid order's cancellation releases them (`src/repositories/cart/reservation.repository.ts`).
 3. **Fixed (F-131):** of two presses with store credit, the one that fails leaves the credit the other's order counts on.
-4. **An account without an email cannot check out.** checked. **Found:** `src/services/checkout/checkout.service.ts:154`.
-5. The consent kept on the order is a setting's string, not the version of any document; changing the terms does not change it. See [terms documents](terms-documents.md).
+4. **Found (F-205):** an account without an email cannot check out, even when `email` is sent
+   [src/services/checkout/checkout.service.ts:169]. Checked.
+5. **Fixed (F-522):** the order records the current published version of the document
+   `checkout_terms_document` names, as `agreedTerms`; the setting's string `consent_doc_version` is
+   still frozen beside it. See [terms documents](terms-documents.md).
 6. A 409 that names no piece, and is the same for one's own open order.
 7. No `Idempotency-Key`: the one step a lost answer hurts most.
 8. A buyer gets nothing in writing until the order is paid, and a guest gets no link back to it.

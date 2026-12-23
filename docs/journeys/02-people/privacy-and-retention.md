@@ -21,10 +21,11 @@ stateDiagram-v2
   Pending --> Building: the worker claims it
   Building --> Ready: file stored, link mailed
   Building --> Failed: recorded, nobody told
-  Building --> Building: the worker died, nothing recovers it
+  Pending --> Failed: unfinished after an hour, the sweep
+  Building --> Failed: unfinished after an hour, the sweep
   Ready --> Collected: the link, once
   Ready --> Expired: the hours passed, the file is removed
-  Collected --> Expired: the same sweep, with the wrong reason
+  Collected --> Expired: the same sweep; still told as collected
   Failed --> [*]
   Expired --> [*]
 ```
@@ -40,38 +41,41 @@ stateDiagram-v2
 2. "Ask for a copy" → the proof ([`POST /me/security/step-up`](../../endpoints/scenarios/account-security/POST_me_security_step-up.md), `01-access`) → `POST /me/data-export` → 202 `{ request }`, `PENDING`.
 3. They may leave. A worker collects the account's records section by section, stores one JSON file, and
    mails `account.data_export_ready` to the address the account has **now**, not to a pending one.
-4. The link → `GET /me/data-export/{token}/download` → signed in as the same person, the file comes as an
-   attachment, not cached, sandboxed. The link is spent **before** the first byte.
+4. The mailed link opens a page of the site, `{storefront_url}/account/data-export/{token}`, which the
+   front end owes; the page calls `GET /me/data-export/{token}/download` → signed in as the same person,
+   the file comes as an attachment, not cached, sandboxed. The link is spent **before** the first byte.
 
 **Result.** The file is on their device. The copy here goes when its hours are over.
 
 **If, and else.**
 
-| What is different                                              | The answer                                                                   | What the person sees            | What next                                                                         |
-| -------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------- | --------------------------------------------------------------------------------- |
-| No fresh proof                                                 | 403 code `STEP_UP_REQUIRED`                                                  | The proof                       | Repeat                                                                            |
-| One is on its way                                              | 409 `account.export_already_pending`                                         | "We are preparing it"           | Wait                                                                              |
-| The fourth in 24 hours, failed ones counted                    | 429 `account.export_rate_limited`                                            | —                               | Tomorrow                                                                          |
-| The sixth try in an hour                                       | 429                                                                          | —                               | —                                                                                 |
-| The queue could not be reached after the row was made          | 500, and the row is PENDING                                                  | Then always "already pending"   | **Dead end**                                                                      |
-| The worker dies while building                                 | PENDING to the person, for ever                                              | A spinner, and 409 on every try | **Dead end**: no operation frees it                                               |
-| The build fails                                                | `FAILED` with a short reason; no message is sent                             | Only if they look               | Ask again                                                                         |
-| The database fails after the file was stored                   | `FAILED`, and the file stays in the store                                    | —                               | **Found** below                                                                   |
-| The link, not signed in, or the session is past its 15 minutes | 401: the link is the API's, the browser follows it with no chance to refresh | A bare error page               | Sign in on the site, then the mail again. **Dead end** for who does not know that |
-| Somebody else's link, an unknown one                           | 404 `account.export_not_found`, one answer; not spent                        | —                               | —                                                                                 |
-| A second time                                                  | 410 `account.export_already_collected`, written down as a replay             | "It was already fetched"        | Ask again, within the limits                                                      |
-| The download breaks half way                                   | The link is spent                                                            | Half a file                     | Ask again                                                                         |
-| The hours are over                                             | 410 `account.export_expired`; after the sweep 404                            | —                               | Ask again                                                                         |
-| The twenty-first try in an hour                                | 429                                                                          | —                               | —                                                                                 |
-| A mail scanner opens the link                                  | 401: it has no session. Not spent                                            | —                               | —                                                                                 |
-| An account without email                                       | The notice goes to the phone, with a long link                               | —                               | —                                                                                 |
-| The public address of the site is not configured               | A link without a host                                                        | Cannot be opened                | The owner sets it                                                                 |
+| What is different                                     | The answer                                                                                                                  | What the person sees          | What next                                            |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | ---------------------------------------------------- |
+| No fresh proof                                        | 403 code `STEP_UP_REQUIRED`                                                                                                 | The proof                     | Repeat                                               |
+| One is on its way                                     | 409 `account.export_already_pending`                                                                                        | "We are preparing it"         | Wait                                                 |
+| The fourth in 24 hours, failed ones counted           | 429 `account.export_rate_limited`                                                                                           | —                             | Tomorrow                                             |
+| The sixth try in an hour                              | 429                                                                                                                         | —                             | —                                                    |
+| The queue could not be reached after the row was made | 500, and the row is PENDING                                                                                                 | "Already pending" for an hour | After an hour the sweep marks it `FAILED`; ask again |
+| The worker dies while building                        | PENDING to the person, for an hour                                                                                          | A spinner, and 409 meanwhile  | Then `FAILED` by the sweep; ask again                |
+| The build fails                                       | `FAILED` with a short reason; no message is sent                                                                            | Only if they look             | Ask again                                            |
+| The database fails after the file was stored          | `FAILED`, and the file is removed                                                                                           | —                             | Ask again                                            |
+| The link, not signed in                               | The site's page; its call is 401 until the person signs in there                                                            | The site's sign-in            | Sign in, and the page calls again                    |
+| Somebody else's link, an unknown one                  | 404 `account.export_not_found`, one answer; not spent                                                                       | —                             | —                                                    |
+| A second time                                         | 410 `account.export_already_collected`, written down as a replay                                                            | "It was already fetched"      | Ask again, within the limits                         |
+| The download breaks half way                          | The link is spent                                                                                                           | Half a file                   | Ask again                                            |
+| The hours are over                                    | 410 `account.export_expired`; after the sweep 404, but 410 `account.export_already_collected` for a copy that was collected | —                             | Ask again                                            |
+| The twenty-first try in an hour                       | 429                                                                                                                         | —                             | —                                                    |
+| A mail scanner opens the link                         | It opens the site's page, with no session: 401. Not spent                                                                   | —                             | —                                                    |
+| An account without email                              | The notice goes to the phone, with a long link                                                                              | —                             | —                                                    |
+| The site's address is not configured                  | A link without a host (_unverified_)                                                                                        | Cannot be opened              | The owner sets the storefront address                |
 
 **What else changes.** `data_export.collected` and `data_export.replayed` in the audit, with the address. The
 request itself is not audited. The desk shows it (J2).
 
 **Order and time.** One build at a time for the whole instance. Two requests in the same instant may both
-pass the check for a pending one (it is a read): two copies. The sweep runs hourly.
+pass the check for a pending one (it is a read): two copies. The sweeps run hourly: one expires READY
+copies past their hours, one marks a request unfinished after an hour (`DATA_EXPORT_STALE_MS`) as
+`FAILED` and removes a file a failed row still names.
 
 **Can it be taken back.** It cannot be cancelled. An erasure removes the copies first.
 
@@ -83,23 +87,23 @@ pass the check for a pending one (it is a read): two copies. The sweep runs hour
    whose id) and `erasure` (the masked address, the document's number, when it may be executed, `overdue`).
    Not cached.
 2. They filter by `kind`, `status`, `userId`, `dueBefore`.
-3. Something overdue, or a copy that is BUILDING since yesterday → there is nothing to press. They tell the
+3. Something overdue → there is nothing to press. They tell the
    developers.
 
 **Result.** It is known what is open. Nothing can be done from here.
 
 **If, and else.**
 
-| What is different                       | The answer                           | What the operator sees           | What next                |
-| --------------------------------------- | ------------------------------------ | -------------------------------- | ------------------------ |
-| Acting in an organisation               | 403 `privacy.requests_instance_only` | —                                | Switch to the instance   |
-| Nothing                                 | 200, empty                           | —                                | —                        |
-| `kind=export&status=DISCHARGED`         | 200, empty: the pair does not exist  | —                                | —                        |
-| Beyond ten thousand rows                | 400 `list.page_too_far`              | —                                | Narrow                   |
-| A bad date, an unknown key              | 400 naming it                        | —                                | —                        |
-| A copy past its hours, before the sweep | READY here, EXPIRED to the person    | Two truths for an hour           | —                        |
-| A request with no date yet              | Left out by `dueBefore`              | The stuck ones are exactly these | Filter by status instead |
-| Whose export it is                      | An id, no name                       | —                                | Open the person          |
+| What is different                       | The answer                                                                                            | What the operator sees           | What next                |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------- | ------------------------ |
+| Acting in an organisation               | 403 `privacy.requests_instance_only`                                                                  | —                                | Switch to the instance   |
+| Nothing                                 | 200, empty                                                                                            | —                                | —                        |
+| `kind=export&status=DISCHARGED`         | 200, empty: the pair does not exist                                                                   | —                                | —                        |
+| Beyond ten thousand rows                | 400 `list.page_too_far`                                                                               | —                                | Narrow                   |
+| A bad date, an unknown key              | 400 naming it                                                                                         | —                                | —                        |
+| A copy past its hours, before the sweep | EXPIRED, by the clock, as the person sees it; `status=READY` and `status=EXPIRED` filter the same way | —                                | —                        |
+| A request with no date yet              | Left out by `dueBefore`                                                                               | The stuck ones are exactly these | Filter by status instead |
+| Whose export it is                      | An id, no name                                                                                        | —                                | Open the person          |
 
 **What else changes.** Nothing, and the read is not audited.
 
@@ -196,10 +200,12 @@ a database backup taken before holds them. The audit rows say what was taken by 
 1. **Fixed (F-258):** `sweepAbandonedExports` (`src/services/privacy/data-export.service.ts`) marks a copy stuck in PENDING or BUILDING as FAILED after `DATA_EXPORT_STALE_MS`, so the person can ask again.
 2. **Fixed (F-071):** a failure after the file was stored removes the file in `src/services/privacy/data-export.service.ts`, and `sweepAbandonedExports` removes a file a failed row still names.
 3. **Fixed (F-259):** the mailed link of a data copy leads to a page of the site, not to the API route (`src/services/privacy/data-export.service.ts`).
-4. **Found:** the sweep tells a collected copy as "not collected before it expired" (`:439`) and empties the
-   token, so the second click changes from 410 to 404.
-5. **Found:** the desk shows the stored status and not the one by the clock
-   (`src/services/privacy/privacy-request.service.ts:106`).
+4. **Fixed (F-288):** `sweepExpiredExports` keeps the token of a collected copy and writes no "not
+   collected" reason for it, so its link stays `410 account.export_already_collected`
+   (`src/services/privacy/data-export.service.ts`).
+5. **Fixed (F-289):** the desk shows an export by the clock: READY past its `expiresAt` reads EXPIRED,
+   and the status filter reads the same way (`exportStatusByTheClock`, `exportStatusWhere` in
+   `src/services/privacy/privacy-request.service.ts`).
 6. A retried job is a no-op: the row is FAILED before the retry, and only PENDING is claimed
    (`src/services/privacy/data-export.service.ts:173`). The queue's retries look like safety and are none.
 7. A failure is told to nobody, for a request the law gives a term. Checked.

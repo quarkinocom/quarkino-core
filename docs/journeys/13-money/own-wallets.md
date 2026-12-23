@@ -116,7 +116,7 @@ flowchart TD
 ## Seen as a product
 
 1. **Fixed (F-166):** src/repositories/wallet/wallet.repository.ts — a customer's transfer or conversion checks both wallets' status again under the wallets' locks, and freezing a wallet takes the same lock, so a freeze that lands after the first check is met. An operator's own moves do not ask it.
-2. **Found (checked):** src/models/wallet/wallet.schemas.ts:53 — a customer is shown `drifted` and `driftMinor`, the instance's internal alarm.
+2. **Found (F-645):** src/models/wallet/wallet.schemas.ts:53 — a customer is shown `drifted` and `driftMinor`, the instance's internal alarm.
 3. No quote before a conversion (checked). Nobody should move money without seeing the rate, the fee and the result. Proposal: a read that answers what would happen, and a rate the customer accepted sent back with the move.
 4. The fee is on top, so "move everything" cannot be expressed. Offer "from this amount" beside it.
 5. "Store credit" is stored in English (checked) and cannot be renamed by anyone. Use the key and translate it.

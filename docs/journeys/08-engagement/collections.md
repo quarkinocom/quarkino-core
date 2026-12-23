@@ -50,14 +50,14 @@ this now": a draft may be added in advance.
 
 **If, and else.**
 
-| What is different                                                        | Answer                                        | What the curator sees                               | What they can do next                |
-| ------------------------------------------------------------------------ | --------------------------------------------- | --------------------------------------------------- | ------------------------------------ |
-| The key is taken in this organisation                                    | 409 `collection.key_exists`                   | Taken                                               | Another key: it can never be changed |
-| The member is missing, deleted, a template, foreign, or hidden from them | 422 `collection.member_not_found`, `memberId` | Not a member                                        | Choose another                       |
-| Already there                                                            | 409 `collection.member_exists`                | Already there                                       | —                                    |
-| The same piece in another language                                       | 201                                           | Two members; a reader sees **the same piece twice** | Remove one                           |
-| Two curators add at once                                                 | 201, 201                                      | The order is whichever came first                   | Arrange                              |
-| More than 100 members                                                    | 200                                           | Pages, and the screen needs every id to arrange     | Read all pages                       |
+| What is different                                                        | Answer                                        | What the curator sees                           | What they can do next                |
+| ------------------------------------------------------------------------ | --------------------------------------------- | ----------------------------------------------- | ------------------------------------ |
+| The key is taken in this organisation                                    | 409 `collection.key_exists`                   | Taken                                           | Another key: it can never be changed |
+| The member is missing, deleted, a template, foreign, or hidden from them | 422 `collection.member_not_found`, `memberId` | Not a member                                    | Choose another                       |
+| Already there                                                            | 409 `collection.member_exists`                | Already there                                   | —                                    |
+| The same piece in another language                                       | 409 `collection.member_exists`                | The piece is already on the shelf, by a sister  | —                                    |
+| Two curators add at once                                                 | 201, 201                                      | The order is whichever came first               | Arrange                              |
+| More than 100 members                                                    | 200                                           | Pages, and the screen needs every id to arrange | Read all pages                       |
 
 **What else changes.** Audit `CollectionCreated`, `CollectionMemberAdded`.
 
@@ -73,7 +73,8 @@ this now": a draft may be added in advance.
 2. Drop → `PATCH /admin/collections/{id}/order` with `{version, itemIds: [every member, in the
 new order]}` → 200 with the new version.
 3. Rename → `PATCH /admin/collections/{id}` with `title` or `purpose` → 200; the version moves.
-4. Take one out → `DELETE /admin/collections/{id}/items/{itemId}` → 204; the rest close up.
+4. Take one out → `DELETE /admin/collections/{id}/items/{itemId}` → 204; the rest close up, from the
+   position read under the collection's row lock.
 
 **Result.** The order is whole or unchanged, never half.
 
@@ -119,41 +120,41 @@ touched. The site's call answers 404.
 **Where they are.** On the home page, in Persian.
 
 1. `GET /collections/start-here?page=1&pageSize=20` with the reader's language → the collection (`key`,
-   `title`, `purpose`) and items: `ordinal`, and an entry `{id, title, slug, locale}`, a term
-   `{id, name, slug, taxonomyKey}`, or a person `{id, displayName, avatarUrl, deleted}`; `total`.
+   `title`; the editor's `purpose` is not published) and items: `ordinal`, and an entry
+   `{id, title, slug, locale, typeKey, path, image}` (`path` its canonical path, else `/{slug}`;
+   `image` its social image as an asset, or null), a term `{id, name, slug, taxonomyKey}`, or a person
+   `{id, displayName, avatarUrl, deleted}`; `total`.
 
 **Result.** Only what this reader may see, numbered 1, 2, 3 without gaps, with a total that counts the
 same set: how many are hidden cannot be read from it.
 
 **If, and else.**
 
-| What is different                                   | Answer                     | What the reader sees                                                          | What they can do next |
-| --------------------------------------------------- | -------------------------- | ----------------------------------------------------------------------------- | --------------------- |
-| A piece is not translated                           | 200                        | It is left out, not shown in another language                                 | —                     |
-| A piece for members                                 | 200                        | Left out for a guest, shown to who holds the entitlement in this organisation | Sign in               |
-| A person without an approved, public profile        | 200                        | Left out                                                                      | —                     |
-| Everything is hidden                                | 200, empty                 | An empty rail; the client should draw nothing                                 | —                     |
-| No such key in this organisation                    | 404 `collection.not_found` | The client draws nothing                                                      | —                     |
-| The piece itself was deleted, its translation lives | 200                        | The shelf was re-attached to the living one                                   | —                     |
+| What is different                                              | Answer                     | What the reader sees                                                              | What they can do next |
+| -------------------------------------------------------------- | -------------------------- | --------------------------------------------------------------------------------- | --------------------- |
+| A piece is not translated                                      | 200                        | It is left out, not shown in another language                                     | —                     |
+| Two sisters of one piece are members (stored before the check) | 200                        | The piece once, at the place of the member stored first, in the reader's language | —                     |
+| A piece for members                                            | 200                        | Left out for a guest, shown to who holds the entitlement in this organisation     | Sign in               |
+| A person without an approved, public profile                   | 200                        | Left out                                                                          | —                     |
+| Everything is hidden                                           | 200, empty                 | An empty rail; the client should draw nothing                                     | —                     |
+| No such key in this organisation                               | 404 `collection.not_found` | The client draws nothing                                                          | —                     |
+| The piece itself was deleted, its translation lives            | 200                        | The shelf was re-attached to the living one                                       | —                     |
 
 **What else changes.** Nothing; reads are not counted. **Order and time.** A guest's answer may be cached
 for a minute, separately per language and storefront; a signed-in one never. **Can it be taken back.** —
 
 ## Seen as a product
 
-1. **Found:** the public entry of a shelf has no content type, no path and no image, so a client cannot
-   make a link or a card without one more call per item, and that call needs the missing type.
-   [src/services/content/collection-read.service.ts:95] Checked.
-2. **Found:** `purpose`, described as the editor's note, is published to everybody.
-   [prisma/schema/content/taxonomy.prisma:155 calls it a note for the next editor; src/services/content/collection-read.service.ts, `toPublicCollection`] Checked. If it is meant as a
-   subtitle, its name and its label in the panel mislead.
-3. **Found:** one piece can be added once per language, and then shows twice, because members are unique by
-   entry and each resolves to the sister of the reader's language.
-   [src/repositories/content/collection.repository.ts:173] Read, not run.
-4. **Found:** removing uses the position read before the transaction, so a removal beside a reorder can
-   close the wrong gap. [src/repositories/content/collection.repository.ts:272–281] Read, not run. Positions
-   are for order only, so the visible effect is small. Two removals of one item: the second's answer
-   (404 or 500) is _unverified_.
+1. **Fixed (F-432):** an entry member carries `typeKey`, `path` (`declaredCanonicalPathOf`) and `image`
+   (its social image, read in one query for the page) (src/services/content/collection-read.service.ts).
+2. **Fixed (F-433):** `purpose` is left out of `PublicCollection`; the admin read keeps it
+   (src/services/content/collection-read.service.ts).
+3. **Fixed (F-434):** adding an entry whose sister (same translation group) is already a member is 409
+   `collection.member_exists`, and the public read shows one piece once, from the member stored first
+   (src/repositories/content/collection.repository.ts, src/repositories/content/collection-read.repository.ts:157).
+4. **Fixed (F-435):** the removal locks the collection's row and reads the item's position under the lock
+   before closing the gap (src/repositories/content/collection.repository.ts:302–316). Two removals of one
+   item: the second's answer (404 or 500) is _unverified_.
 5. A visible mark "in the first language only" is what `visible` says; the curator cannot see that the
    Persian page has two of eight.
 6. Title and purpose cannot be translated; the name of a term is not either.

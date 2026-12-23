@@ -83,12 +83,13 @@ authenticate.
 
 **If, and else.**
 
-| What is different                                                               | Answer                                                                       | What they see                            | What next        |
-| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------- | ---------------- |
-| Gone                                                                            | 404 `service_client.not_found`                                               | Cannot happen by the API                 | —                |
-| It holds a scope whose module was switched off, and the whole list is sent back | 422 `service_client.scope_unknown`                                           | An error about a line they did not touch | Untick it        |
-| Two operators                                                                   | 200, 200                                                                     | Last writer wins per field               | Reload           |
-| Narrowed while the partner is calling                                           | The partner gets 403 `client.scope_required` or `client.address_not_allowed` | Their alarms                             | Tell them before |
+| What is different                                                               | Answer                                                                       | What they see                       | What next        |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------- | ---------------- |
+| Gone                                                                            | 404 `service_client.not_found`                                               | Cannot happen by the API            | —                |
+| It holds a scope whose module was switched off, and the whole list is sent back | 200                                                                          | The scope stays on the client's row | —                |
+| A scope **added** that no module declares                                       | 422 `service_client.scope_unknown`                                           | The scope named                     | Reload the list  |
+| Two operators                                                                   | 200, 200                                                                     | Last writer wins per field          | Reload           |
+| Narrowed while the partner is calling                                           | The partner gets 403 `client.scope_required` or `client.address_not_allowed` | Their alarms                        | Tell them before |
 
 **What else changes.** Audit `ServiceClientUpdated`. **Order and time.** Immediate.
 **Can it be taken back.** By another edit.
@@ -140,9 +141,8 @@ server's log and in no answer.
 
 ## Seen as a product
 
-1. **Found (checked):** src/services/clients/service-clients.ts:218 — the whole scope list is judged: a client holding a scope of a module
-   now off cannot be saved from the form without dropping it, while [service clients](../../service-clients.md) says such a scope "stays on the
-   client's row".
+1. **Fixed (F-309):** `updateServiceClient` checks only the scopes being added against the declared ones (`assertScopesAddable`, `src/services/clients/service-clients.ts`):
+   a scope already on the client stays and is no reason to refuse, as [service clients](../../service-clients.md) says.
 2. No warning before a key expires (checked: no notification). It fails at the partner, at night.
 3. The refusal reason lives in the log only. The operator on the telephone cannot see "wrong secret" or "address" from the panel (checked).
 4. Audit rows of a client's writes have the client's id as actor, and the audit list has no name for it `_unverified_`.

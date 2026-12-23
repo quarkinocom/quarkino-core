@@ -16,8 +16,8 @@ film, and what the public address gives to a visitor, a browser and a proxy.
 flowchart TD
   asset["A picture in the library"] --> focus["Focus point set"]
   focus --> recut["Sizes with a height are cut again, at once"]
-  recut --> addr["The same address, other bytes"]
-  addr --> cache["Browsers and proxies keep the old for a year"]
+  recut --> addr["The same address, other bytes, a new entity tag"]
+  addr --> cache["Browsers and proxies ask again and get the new cut"]
   film["A film"] --> poster["Poster: a picture of the library"]
   ask["GET /media/{assetId}"] --> ok{"Public, and clean or never scanned?"}
   ok -->|"no, or no such file"| none["404, one answer"]
@@ -31,24 +31,28 @@ flowchart TD
 **Where they are.** The panel of a picture, with its cuts beside it.
 
 1. Click on the face → `PUT /admin/media/{id}/focal-point` `{focalPoint: {x, y}}`, 0 to 1 from the top left, or null for
-   the middle → the sizes with a height are cut anew → 200 with the file.
+   the middle → the sizes with a height are cut anew, in the storage location the file is in → 200 with
+   the file.
 
 **Result.** The point is kept exactly; the cut follows the nearest of nine places (corner, edge, middle).
 
 **If, and else.**
 
-| What is different                  | The answer                           | What the person sees                                   | What they can do                                 |
-| ---------------------------------- | ------------------------------------ | ------------------------------------------------------ | ------------------------------------------------ |
-| A film, an SVG, a document         | 400 `media.focal_point_not_an_image` | No focus tool                                          |                                                  |
-| Outside 0 to 1, half a point       | 400 `REQUEST_VALIDATION`             |                                                        |                                                  |
-| Gone, or another organisation's    | 404 `media.asset_not_found`          |                                                        |                                                  |
-| No size has a height (the default) | 200                                  | Nothing changes; a storefront may use the point itself | Sizes with a height in the policy                |
-| A large picture                    | 200 after seconds                    | Disable the button                                     |                                                  |
-| The old crop still shows           | 200                                  | The browser kept it, up to a year                      | Nothing helps the visitors: **dead end** (below) |
-| Right to left                      | 200                                  | The point is of the picture, never mirrored            |                                                  |
-| A second click, a retry            | 200                                  | The same                                               | Safe                                             |
+| What is different                                             | The answer                           | What the person sees                                                                  | What they can do                                                 |
+| ------------------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| A film, an SVG, a document                                    | 400 `media.focal_point_not_an_image` | No focus tool                                                                         |                                                                  |
+| Outside 0 to 1, half a point                                  | 400 `REQUEST_VALIDATION`             |                                                                                       |                                                                  |
+| Gone, or another organisation's                               | 404 `media.asset_not_found`          |                                                                                       |                                                                  |
+| No size has a height (the default)                            | 200                                  | Nothing changes; a storefront may use the point itself                                | Sizes with a height in the policy                                |
+| A large picture                                               | 200 after seconds                    | Disable the button                                                                    |                                                                  |
+| The old crop still shows                                      | 200                                  | Not for long: a size is asked again on every view, and its entity tag holds the point | Reload                                                           |
+| The file was moved to another location twice while it was cut | 409 `media.asset_moving`             | "Try again"                                                                           | Set the point again; a single move is redone where the file went |
+| Right to left                                                 | 200                                  | The point is of the picture, never mirrored                                           |                                                                  |
+| A second click, a retry                                       | 200                                  | The same                                                                              | Safe                                                             |
 
-**What else changes.** New bytes under old keys. No audit, no refresh of pages.
+**What else changes.** New bytes under the keys of this organisation and policy; the cuts of the same
+picture in another organisation or under another policy are their own files and do not move. Pages that
+show the picture are refreshed. Audit `media.focal_point_set`, with the point before and after.
 
 **Order and time.** Last writer wins; two at once may leave cuts of one and the point of the other
 (_unverified_). **Can it be taken back.** Null, and the cuts are made in the middle again.
@@ -69,50 +73,60 @@ flowchart TD
 | The film is gone                  | 404 `media.asset_not_found`     |                                |                  |
 | The cover is deleted later        | (its deletion is refused first) | Forced: the film has none      |                  |
 
-**Result.** Players show it before the film. **What else changes.** Pages with the film are refreshed. No
-audit. **Order and time.** Last writer wins. **Can it be taken back.** Null.
+**Result.** Players show it before the film. **What else changes.** Pages with the film are refreshed.
+Audit `media.poster_set`. **Order and time.** Last writer wins. **Can it be taken back.** Null.
 
 ### J3. The visitor sees it
 
 1. The page names `GET /media/{assetId}` or, for a size, `GET /media/{assetId}/{variant}`; `original` is
-   the file itself → the bytes, with "keep for a year, will never change" and "do not guess the type".
-2. A picture's sizes are WebP whatever the original. An SVG comes locked so that it cannot run. A document
-   is always downloaded, under its own name.
+   the file itself → the bytes, with "do not guess the type". The original is sent with "keep for a year,
+   will never change"; a size with `public, max-age=0, must-revalidate` and an `ETag` made of its key, its
+   dimensions and the focus, and a repeat with that tag gets `304` without reading the object
+   [src/controllers/media/media.controller.ts `streamAsset`].
+2. A picture's sizes are WebP whatever the original, unless the policy names another encoding. A size names
+   its `format` (`webp`, `avif`, `jpeg` or `png`) in the file's `variants`; a size made before the encoding
+   could be chosen names none and is WebP. A size in another encoding is stored under its own extension
+   and sent with its own content type (`image/avif`, …). An SVG
+   comes locked so that it cannot run. A document is always downloaded, under its own name: a name with
+   letters outside ASCII is sent as `filename*=UTF-8''…` beside an ASCII `filename`
+   [src/utils/http-encoding.ts `attachmentDisposition`].
 
 **If, and else.**
 
-| What is different                        | The answer                              | What the visitor sees                                                 |
-| ---------------------------------------- | --------------------------------------- | --------------------------------------------------------------------- |
-| No such file, private, waiting, infected | 404 `media.media_not_found`, one answer | A broken picture; nothing is told                                     |
-| No such size                             | 404 `media.media_variant_not_found`     | The same. A size added yesterday, old picture: rebuild it             |
-| A document with a Persian name           | an error (below)                        | No download: **dead end**                                             |
-| Seeking in a long film                   | 200, the whole from the start           | Phones that ask for parts may not play it (_unverified_ in a browser) |
-| Read again                               | nothing is asked: kept a year           | There is no tag to ask with, either                                   |
-| Deleted or infected since                | 404 for new visitors                    | Who has it keeps it, also proxies                                     |
-| The bytes are missing in storage         | 500 (_unverified_)                      | A broken picture                                                      |
-| Signed out, another language             | the same                                | The same: nobody is identified                                        |
+| What is different                        | The answer                                                         | What the visitor sees                                                     |
+| ---------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| No such file, private, waiting, infected | 404 `media.media_not_found`, one answer                            | A broken picture; nothing is told                                         |
+| No such size                             | 404 `media.media_variant_not_found`                                | The same. A size added yesterday, old picture: rebuild it                 |
+| A document with a Persian name           | 200, downloaded                                                    | Under its Persian name; an old client shows the ASCII fallback            |
+| Seeking in a long film                   | 200, the whole from the start                                      | Phones that ask for parts may not play it (_unverified_ in a browser)     |
+| Read again, the original                 | nothing is asked: kept a year                                      | Its key is its content, so it cannot change                               |
+| Read again, a size                       | 304 while the tag matches                                          | A new focus or a rebuild changes the tag: the new cut                     |
+| Deleted or infected since                | 404 for new visitors                                               | Who has it keeps it, also proxies                                         |
+| The bytes are missing in storage         | 500 (_unverified_); with a fallback location set, answered from it | A broken picture, or the file ([storage locations](storage-locations.md)) |
+| Signed out, another language             | the same                                                           | The same: nobody is identified                                            |
 
 **What else changes.** Nothing; views are not counted. Private files go out elsewhere:
-[album downloads](../06-editorial/album-downloads.md).
+[album downloads](../06-editorial/album-downloads.md), [signed links](private-files.md).
 
-**Order and time.** As the cache says. **Can it be taken back.** Not from caches.
+**Order and time.** As the cache says: an original for a year, a size until its tag changes. **Can it be
+taken back.** An original not from caches.
 
 ## Seen as a product
 
 1. Works well: one 404 for every reason; documents and SVG cannot run in the site's name. Checked.
-2. **Found:** the address promises a year without change (src/controllers/media/media.controller.ts:50),
-   and the focus, a rebuild and another file with the same fingerprint change the bytes behind it
-   (src/services/media/image-pipeline.ts:330). Visitors keep the old crop; the editor sees "it does not
-   work". Checked. A version in the address would end it.
-3. **Found:** a document's name goes into the header as it is (src/controllers/media/media.controller.ts:65;
-   the cleaning at :73 leaves letters outside Latin-1). Node refuses such a header (`ERR_INVALID_CHAR`):
-   every Persian-named PDF fails. Checked, including Node's refusal; the status of 500 is _unverified_ by a
-   run.
-4. **Found:** setting the focus refreshes no page (src/services/media/media.service.ts:702), and neither it
-   nor the poster is audited. Checked.
-5. **Found:** the same picture in two organisations, or under two policies, shares its cut files: the focus
-   of one moves the crop of the other (src/lib/storage/keys.ts:103,
-   src/services/media/image-pipeline.ts:330). Checked.
+2. **Fixed (F-410):** a size is served `public, max-age=0, must-revalidate` with an `ETag` of its key,
+   dimensions and focus, and `304` on a match; only the original keeps the immutable year. Chosen over a
+   version in the address so that addresses already printed keep working
+   (`src/controllers/media/media.controller.ts` `streamAsset`, `variantEtag`).
+3. **Fixed (F-411):** the download name goes through `attachmentDisposition`: a name outside ASCII is sent
+   as `filename*=UTF-8''…` (RFC 6266) beside an ASCII `filename` (`src/utils/http-encoding.ts`).
+4. **Fixed (F-412):** setting the focus refreshes the pages that show the picture and is audited
+   (`media.focal_point_set`); so is the poster (`media.poster_set`) (`src/services/media/media.service.ts`
+   `setFocalPoint`, `setPoster`).
+5. **Fixed (F-413):** a cut is stored under `media/<checksum>/<organisation>/<policy>/<name>`, so the same
+   bytes in two organisations or under two policies have their own cuts (`src/lib/storage/keys.ts`
+   `variantKey`). Cuts made before this keep the old shared key until the file is rebuilt (_unverified_ for
+   how many such rows exist).
 6. Missing: parts of a film (Range), sizes of a film, a still taken from it.
 7. Missing: AVIF, and a size by request.
 8. To decide: nine places of cut, or the exact point.

@@ -10,7 +10,8 @@ file.
   file. `users:manage` and `users:read` both give the three.
 - No feature switch: accounts are the kernel's. The counts of submissions are zero where the forms
   module holds none.
-- Erased and absorbed accounts are not people any more: they are in no answer here.
+- Erased and absorbed accounts are not people any more: they are in no list; opened by id, an absorbed one
+  answers 410 and names its survivor.
 
 ## The map
 
@@ -19,11 +20,11 @@ flowchart TD
   L["GET /admin/users/"] -->|"nothing found"| Z["Empty list: try the last four digits, the outside id, or create"]
   L -->|"a row"| D["GET /admin/users/{id}"]
   L -->|"the same filters"| E["GET /admin/users/export"]
-  D -->|"404"| G["Gone: erased, absorbed or never there"]
+  D -->|"404"| G["Gone: erased or never there"]
+  D -->|"410 user.merged"| S["The survivor, by details.mergedIntoId"]
   D --> A["GET /admin/users/{id}/addresses"]
   D --> W["Correct, close, roles, sessions, visit, merge"]
   E --> F["users.csv, and an audit row that says so"]
-  G --> DE["Dead end: nothing names the survivor of a merge"]
 ```
 
 ## Journeys
@@ -89,14 +90,14 @@ Rows created while paging by newest shift the pages by one: a person may be seen
 
 **If, and else.**
 
-| What is different                           | The answer                                      | What the person sees        | What next                                                                           |
-| ------------------------------------------- | ----------------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------- |
-| Erased, absorbed, or never existed          | 404 `user.not_found`, the same for the three    | "This account is not there" | Deliberate for an erasure. For a merge it is a **dead end**: no way to the survivor |
-| A bookmark of an account absorbed yesterday | 404                                             | The same                    | The audit row `user.absorbed` names both; that is a search in another folder        |
-| No addresses                                | 200, an empty list                              | "No addresses"              | The operator cannot add one; only the person can                                    |
-| The person holds roles                      | The detail does not say so                      | `role: ADMIN` and no more   | Read the roles tab                                                                  |
-| An outside identity of a module that is off | 200, the label falls back to the provider's key | A bare key                  | Still can be unlinked                                                               |
-| The panel is in Persian                     | Labels in Persian, right to left                | `subject` left to right     | Isolate it in the line                                                              |
+| What is different                             | The answer                                                         | What the person sees          | What next                                        |
+| --------------------------------------------- | ------------------------------------------------------------------ | ----------------------------- | ------------------------------------------------ |
+| Erased, or never existed                      | 404 `user.not_found`, the same for the two                         | "This account is not there"   | Deliberate for an erasure                        |
+| Absorbed by a merge (a bookmark of yesterday) | 410 `user.merged`, `error.details.mergedIntoId` names the survivor | "Merged into another account" | Open the survivor                                |
+| No addresses                                  | 200, an empty list                                                 | "No addresses"                | The operator cannot add one; only the person can |
+| The person holds roles                        | The detail does not say so                                         | `role: ADMIN` and no more     | Read the roles tab                               |
+| An outside identity of a module that is off   | 200, the label falls back to the provider's key                    | A bare key                    | Still can be unlinked                            |
+| The panel is in Persian                       | Labels in Persian, right to left                                   | `subject` left to right       | Isolate it in the line                           |
 
 **What else changes.** Nothing is written and nothing is audited, unlike the session and activity tabs.
 
@@ -110,7 +111,7 @@ version on the record: the later save wins, field by field (see
 
 **Where they are.** The list, with filters on.
 
-1. They press "Export" → `GET /admin/users/export?q=&role=&status=` → `text/csv`, downloaded as
+1. They press "Export" → `GET /admin/users/export` with the list's filters → `text/csv`, downloaded as
    `users.csv`. The columns: id, email, first and last name, role, status, whether the email is
    verified, counts of addresses and submissions, the day created, and the phone last.
 2. The browser saves the file. The whole filtered set is in it, not the page.
@@ -119,17 +120,18 @@ version on the record: the later save wins, field by field (see
 
 **If, and else.**
 
-| What is different                     | The answer                                                | What the person sees                   | What next                                                               |
-| ------------------------------------- | --------------------------------------------------------- | -------------------------------------- | ----------------------------------------------------------------------- |
-| A date filter or a sort is on         | 400: the export knows only `q`, `role`, `status`          | An error for what the list accepts     | Drop the other keys before the call, and say that the file ignores them |
-| The thirty-first time in an hour      | 429                                                       | "Try again in …"                       | Wait                                                                    |
-| Nothing matches                       | 200, the header row alone                                 | An empty table in the spreadsheet      | —                                                                       |
-| A name beginning with `=`             | 200, the cell is neutralised                              | The name as text                       | — (the scenario document still says the opposite: see below)            |
-| A very large instance                 | One answer built in memory, no streaming                  | A long wait, perhaps a proxy's timeout | Use the generic exports, which run in a worker                          |
-| The connection is lost half way       | The audit row is already there                            | No file                                | Press again: a second row in the log                                    |
-| No step-up, even where it is required | 200: it is a GET, and the wall stands before changes only | The file                               | A decision to make: see below                                           |
+| What is different                      | The answer                                                                                    | What the person sees                   | What next                                      |
+| -------------------------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------- | ---------------------------------------------- |
+| A date filter, a label or a sort is on | 200: every filter of the list applies; `page`, `pageSize` and `sort` are accepted and ignored | The whole filtered set                 | —                                              |
+| The thirty-first time in an hour       | 429                                                                                           | "Try again in …"                       | Wait                                           |
+| Nothing matches                        | 200, the header row alone                                                                     | An empty table in the spreadsheet      | —                                              |
+| A name beginning with `=`              | 200, the cell is neutralised                                                                  | The name as text                       | —                                              |
+| A very large instance                  | One answer built in memory, no streaming                                                      | A long wait, perhaps a proxy's timeout | Use the generic exports, which run in a worker |
+| The connection is lost half way        | The audit row is already there                                                                | No file                                | Press again: a second row in the log           |
+| No step-up, even where it is required  | 200: it is a GET, and the wall stands before changes only                                     | The file                               | A decision to make: see below                  |
 
-**What else changes.** An audit row with the number of rows and the filters, written **before** the
+**What else changes.** An audit row `bulk_export.taken` with the number of rows and the filters used
+(not the page or the sort), written **before** the
 answer goes out [src/controllers/user/admin-user.controller.ts].
 
 **Order and time.** The file is the state of one moment. Whoever is erased a second later is still in it.
@@ -144,14 +146,15 @@ answer goes out [src/controllers/user/admin-user.controller.ts].
 2. The list has no filter for "holds a role", "has no email", "never signed in" or for a profile
    field. "Every operator" is `role=ADMIN`, which is the panel door and not the roles.
 3. One search box, and a full name finds nobody. Checked in the list's condition.
-4. **Found:** an absorbed account answers a plain 404 with no pointer to the survivor
-   (`src/services/user/admin-user.service.ts:74`), though `mergedIntoId` is on the row. Every bookmark,
-   order note and ticket made before the merge leads nowhere.
-5. **Found:** the export accepts fewer filters than the list it is the button of, and answers 400 for
-   the rest (`src/services/user/admin-user.service.ts:107`).
-6. **Found:** the scenario document of the export is stale: it says that a formula is not neutralised
-   and that nothing is audited. Both were repaired (`src/utils/csv.ts:11`,
-   `src/controllers/user/admin-user.controller.ts:85`).
+4. **Fixed (F-284):** `readUserForAdmin` answers `410 user.merged` with `details.mergedIntoId` for an
+   absorbed account, so a bookmark leads to the survivor; writes keep the plain 404
+   (`src/services/user/admin-user.service.ts`).
+5. **Fixed (F-285):** the export takes every filter the list takes, through the list's own contract, and
+   ignores the page and the sort (`src/services/user/admin-user.service.ts`,
+   `src/controllers/user/admin-user.controller.ts`).
+6. **Fixed (F-583):** the scenario document of the export
+   (`docs/endpoints/scenarios/admin-users/GET_admin_users_export.md`) now says that formula cells are
+   neutralised and that the export is audited with its row count and filters.
 7. The export is the largest disclosure of the panel and the one admin act on people without a
    step-up: the wall is for changes, and this is a read. Decide whether an export is a change.
 8. The admin address row drops `userPhoneId` and `divisionId`

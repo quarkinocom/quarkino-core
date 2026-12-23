@@ -36,23 +36,23 @@ stateDiagram-v2
 
 **If, and else.**
 
-| What is different                               | Answer                                                | What the person sees                                                             | What they can do next                  |
-| ----------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------- |
-| The switch is off                               | `400 transfer.schedule.feature_off`                   | Where to enable it                                                               | [Features](../04-instance/features.md) |
-| No destination yet                              | an empty list in step 1                               | They cannot finish                                                               | [Make one](export-destinations.md)     |
-| Destination of another organization             | `404 transfer.destination.not_found`                  |                                                                                  |                                        |
-| No right to see destinations                    | `403`                                                 | Being allowed to export is not being allowed to choose where files go            | Ask a colleague who holds both         |
-| Unknown or forbidden exporter                   | `404 transfer.unknown_definition`                     | One answer for both; without a list scope `403 transfer.export_forbidden`        | Choose another                         |
-| A bad filter, column or preset                  | as in [exporting a list](exporting-a-list.md)         |                                                                                  |                                        |
-| Personal columns, no reason                     | `400 transfer.reason_required`                        | Asked now, because nobody can be asked at night                                  | Write it                               |
-| No personal columns, **with** a reason          | `201`                                                 | Looks right; every firing fails (Seen as a product, 1)                           | Delete, make it again without a reason |
-| `WEEKLY` without a day, `MONTHLY` without a day | `500`                                                 | "Something went wrong" (Seen as a product, 2)                                    | Choose a day                           |
-| Day 29, 30 or 31                                | `400 REQUEST_VALIDATION`                              | No "last day of the month"                                                       | 28                                     |
-| `jsonl`                                         | `400 REQUEST_VALIDATION`                              | A hand-made export offers it, a schedule does not                                |                                        |
-| The same promise already exists (any name)      | `409 transfer.schedule.duplicate`, naming its id      |                                                                                  | Open that one                          |
-| Second click                                    | `409` on the second                                   | The first is there                                                               |                                        |
-| Instance in another time zone or calendar       | the instance's `reports_timezone` and report calendar | "Two in the morning" is the shop's; "day 1" is the first of the shop's own month | [Settings](../04-instance/settings.md) |
-| Session expired                                 | `401`                                                 | Form lost                                                                        |                                        |
+| What is different                               | Answer                                                      | What the person sees                                                                | What they can do next                  |
+| ----------------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------- |
+| The switch is off                               | `400 transfer.schedule.feature_off`                         | Where to enable it                                                                  | [Features](../04-instance/features.md) |
+| No destination yet                              | an empty list in step 1                                     | They cannot finish                                                                  | [Make one](export-destinations.md)     |
+| Destination of another organization             | `404 transfer.destination.not_found`                        |                                                                                     |                                        |
+| No right to see destinations                    | `403`                                                       | Being allowed to export is not being allowed to choose where files go               | Ask a colleague who holds both         |
+| Unknown or forbidden exporter                   | `404 transfer.unknown_definition`                           | One answer for both; without a list scope `403 transfer.export_forbidden`           | Choose another                         |
+| A bad filter, column or preset                  | as in [exporting a list](exporting-a-list.md)               |                                                                                     |                                        |
+| Personal columns, no reason                     | `400 transfer.reason_required`                              | Asked now, because nobody can be asked at night                                     | Write it                               |
+| No personal columns, **with** a reason          | `400 transfer.reason_not_required`                          | As a hand-made export answers; a blank reason counts as none (Seen as a product, 1) | Leave the reason out                   |
+| `WEEKLY` without a day, `MONTHLY` without a day | `400 REQUEST_VALIDATION` naming `dayOfWeek` or `dayOfMonth` | The field to fill in (Seen as a product, 2)                                         | Choose a day                           |
+| Day 29, 30 or 31                                | `400 REQUEST_VALIDATION`                                    | No "last day of the month"                                                          | 28                                     |
+| `jsonl`                                         | `400 REQUEST_VALIDATION`                                    | A hand-made export offers it, a schedule does not                                   |                                        |
+| The same promise already exists (any name)      | `409 transfer.schedule.duplicate`, naming its id            |                                                                                     | Open that one                          |
+| Second click                                    | `409` on the second                                         | The first is there                                                                  |                                        |
+| Instance in another time zone or calendar       | the instance's `reports_timezone` and report calendar       | "Two in the morning" is the shop's; "day 1" is the first of the shop's own month    | [Settings](../04-instance/settings.md) |
+| Session expired                                 | `401`                                                       | Form lost                                                                           |                                        |
 
 **What else changes.** An audit entry. **Order and time.** The first run is the next matching moment after now. **Can it be taken back.** J3.
 
@@ -61,7 +61,7 @@ stateDiagram-v2
 **Where they are.** Nobody, then somebody in the morning.
 
 1. A sweep every five minutes finds what is due, at most 25 schedules a time, and claims each `(schedule, due moment)` once, whatever the number of workers. `nextRunAt` moves forward from the due moment.
-2. The run asks for an export as the creator, builds it, and puts it in the bucket as `<prefix>/<day>-<name>-<run id>.<format>`.
+2. The run asks for an export as the creator and builds it itself (nothing is queued for the transfer worker), and puts it in the bucket as `<prefix>/<day>-<name>-<run id>.<format>`.
 3. `GET /admin/export-schedules/{id}/runs` → the last 50: `DELIVERED` with bytes and the key, `SKIPPED` or `FAILED` with a sentence.
 
 **Result.** A file in the bucket. A copy also sits in the instance's own storage for the usual days, and the job appears in the creator's own job list and counts in their quota.
@@ -78,7 +78,7 @@ stateDiagram-v2
 | The module of the exporter is off                      | `SKIPPED` with the reason, stays enabled                        | nobody                                                                                     |
 | The bucket refuses or the network fails                | `FAILED`, stays enabled, no retry until the next moment         | after three in a row, at **every** further failure, `export_schedule.failing`              |
 | The worker was down for a week                         | a daily schedule then fires seven times, one every five minutes | each file is named by its due day, but all seven hold **today's** rows                     |
-| Two workers race for the new job                       | the run may say "the export produced no file"                   | Seen as a product, 3                                                                       |
+| The firing's job cannot be queued                      | the claim is deleted and `nextRunAt` returns to the owed moment | nobody; the next sweep fires it again (Seen as a product, 4)                               |
 | Nothing matches the filters                            | `DELIVERED`, a file with a header                               |                                                                                            |
 | A column was removed from the exporter                 | `FAILED` (`transfer.unknown_column`)                            | from the third                                                                             |
 | A filter of "this month" was wanted                    | impossible: filters are fixed values                            | the same two dates every night                                                             |
@@ -91,32 +91,33 @@ stateDiagram-v2
 2. `PATCH` `{ isEnabled: true }` → `200`; the next moment is counted from now, so paused nights are not made up.
 3. `DELETE /admin/export-schedules/{id}` → `204`, history included.
 
-| What is different                                  | Answer                              | What happens                                                                                              |
-| -------------------------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Enabling with the switch off                       | `400 transfer.schedule.feature_off` |                                                                                                           |
-| Enabling one that was disabled for a lost right    | `200`                               | Not re-checked; the next firing disables it again                                                         |
-| Any other field                                    | `400 REQUEST_VALIDATION`            | Nothing else is editable: delete and make it again                                                        |
-| Not the creator                                    | `200`                               | Anyone in the organization who may run that exporter may pause or delete it; it still runs as the creator |
-| May not run that exporter, or another organization | `404 transfer.schedule.not_found`   |                                                                                                           |
-| A cross-organization operator                      | listed, then `404` when opened      | Seen as a product, 5                                                                                      |
-| The exporter's module is off                       | `404 transfer.unknown_definition`   | It cannot be read, paused or deleted: **dead end** until the module is back                               |
-| Paused between the claim and the delivery          | that run is `SKIPPED`               |                                                                                                           |
-| Deleted in that moment                             | nothing is delivered                |                                                                                                           |
-| Second click on delete                             | `404 transfer.schedule.not_found`   |                                                                                                           |
+| What is different                                  | Answer                                                                          | What happens                                                                                                                                                                          |
+| -------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Enabling with the switch off                       | `400 transfer.schedule.feature_off`                                             |                                                                                                                                                                                       |
+| Enabling one that was disabled for a lost right    | `200`                                                                           | Not re-checked; the next firing disables it again                                                                                                                                     |
+| Any other field                                    | `400 REQUEST_VALIDATION`                                                        | Nothing else is editable: delete and make it again                                                                                                                                    |
+| Not the creator                                    | `200`                                                                           | Anyone in the organization who may run that exporter may pause or delete it; it still runs as the creator                                                                             |
+| May not run that exporter, or another organization | `404 transfer.schedule.not_found`                                               |                                                                                                                                                                                       |
+| A cross-organization operator                      | `GET` and `/runs` `200`; `PATCH` and `DELETE` `404 transfer.schedule.not_found` | The grant `export_destinations.list:all_orgs` is a reading reach: a schedule of another organization opens, and only its own organization pauses or deletes it (Seen as a product, 5) |
+| The exporter's module is off                       | `404 transfer.unknown_definition`                                               | It cannot be read, paused or deleted: **dead end** until the module is back (Seen as a product, 10)                                                                                   |
+| Paused between the claim and the delivery          | that run is `SKIPPED`                                                           |                                                                                                                                                                                       |
+| Deleted in that moment                             | nothing is delivered                                                            |                                                                                                                                                                                       |
+| Second click on delete                             | `404 transfer.schedule.not_found`                                               |                                                                                                                                                                                       |
 
 **Can it be taken back.** Pausing, yes. Deleting, no: the run history goes too; only the audit log keeps the traces.
 
 ## Seen as a product
 
-1. **Fixed (F-247):** `createSchedule` runs the reason through `resolveExportReason`, so a reason on a non-personal column set is refused at save; firing passes the stored reason only when the set is personal (src/services/export/schedule.service.ts).
-2. **Found:** `WEEKLY` without `dayOfWeek` or `MONTHLY` without `dayOfMonth` is a `500`: the body schema does not ask for it (src/models/export/export.schemas.ts:535) and `nextRunAfter` throws a plain error (src/services/reports/schedule-cadence.ts:114). Checked.
-3. **Fixed (F-248):** a firing calls `requestExport` with `enqueue: false` and runs the job itself, so no queue worker can claim it first (src/services/export/schedule.service.ts).
-4. **Found:** a run whose enqueue fails after the claim stays `PENDING` for ever: the claim and the new `nextRunAt` are already written (src/services/export/schedule.service.ts, `scanDueExportSchedules`). Checked.
-5. **Found:** the list honours the cross-organization grant, `requireOwnExportSchedule` does not, so a listed schedule opens as `404` (src/services/export/schedule.service.ts). The same function's `requireExporter` makes a schedule of a switched-off module impossible to delete, which then blocks deleting its destination.
+1. **Fixed (F-247):** `createSchedule` runs the reason through `resolveExportReason`, so a reason on a non-personal column set is `400 transfer.reason_not_required` at save; firing passes the stored reason only when the set is personal (`src/services/export/schedule.service.ts`, `src/services/export/gate.ts`).
+2. **Fixed (F-564):** the body schema asks for `dayOfWeek` when the cadence is `WEEKLY` and `dayOfMonth` when it is `MONTHLY` (`if`/`then`), so a body without it is a 400 naming the field (`src/models/export/export.schemas.ts`).
+3. **Fixed (F-248):** a firing calls `requestExport` with `enqueue: false` and runs the job itself, so no queue worker can claim it first (`src/services/export/schedule.service.ts`).
+4. **Fixed (F-565):** when the firing's job cannot be queued, `releaseExportRun` deletes the claim and puts `nextRunAt` back to the owed moment, so the next sweep tries again (`src/services/export/schedule.service.ts`, `scanDueExportSchedules`).
+5. **Fixed (F-566):** the list and `requireOwnExportSchedule` read one reach (`scheduleOrgScope`), so a schedule the list shows opens, with its runs. Pausing and deleting stay inside the operator's own organization (`requireOwnExportScheduleToWrite`), on purpose, as the comment there records (`src/services/export/schedule.service.ts`).
 6. Filters are literal, so a "yesterday" or "this month" schedule does not exist; the file grows or goes stale. Checked: no relative value in the filter schemas.
 7. A creator who loses only the list right makes the schedule fail nightly instead of disabling it. Checked.
 8. `export_schedule.failing` repeats every night after the third failure. Checked.
 9. The disable reasons and run reasons are English sentences stored in the record, not message keys. Checked.
+10. **Found:** the same open's `requireExporter` still makes a schedule of a switched-off module impossible to read, pause or delete, which then blocks deleting its destination (src/services/export/schedule.service.ts:316). Checked.
 
 ## Operations told here
 

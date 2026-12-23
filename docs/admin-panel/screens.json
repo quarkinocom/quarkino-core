@@ -226,8 +226,7 @@
       "phase": 4,
       "title": "Tax",
       "navigation": "commerce.tax",
-      "match": ["/admin/tax"],
-      "gaps": ["D7"]
+      "match": ["/admin/tax"]
     },
     {
       "id": "order-workflow",
@@ -442,8 +441,7 @@
       "phase": 9,
       "title": "Newsletter",
       "navigation": "engagement.newsletter",
-      "match": ["/admin/newsletter"],
-      "gaps": ["D7"]
+      "match": ["/admin/newsletter"]
     },
     {
       "id": "cases",

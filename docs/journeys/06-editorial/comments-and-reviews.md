@@ -11,9 +11,11 @@ entry's page; approving, the author's own list, and reporting one post are in `0
   from the account and are never asked again; a guest types what the configuration requires.
 - **Content type** with `config.ugc.enabled` and `isActive`. Off is 404
   `ugc.this_content_type_does_not_accept`; an unknown or inactive type is 404 `content.type_not_found`.
-- **Entry** published, in the locale asked for. Otherwise 404 `entry.not_found`.
+- **Entry** published, in the locale asked for, and readable by this reader: a members-only entry
+  without the entitlement, or another storefront's entry, is the same 404 `entry.not_found` (F-054).
 - **Feature switches** `comments` and `reviews`, each separate, each a 404 when off. The form
-  description and the attachment upload are behind neither switch.
+  description is behind neither switch; the attachment upload is 404 `feature.not_found` only when both
+  are off (F-085).
 - **Defaults of a newly enabled type** [src/models/content/content-relations.config.ts:454]:
   submissions open, shown, manual moderation, guests allowed, no login needed, replies by readers
   allowed, no private posts, depth 3 (at most 5), rating off with scale 5, name, text and email
@@ -53,7 +55,9 @@ reviews, so the section can be drawn before its list arrives.
    replies, oldest first, nested to the type's depth; replies are not paged, so one busy root can be a
    very long answer. `sort` is `newest` or `oldest` and orders roots.
 2. For reviews → `GET /content/{typeKey}/{slug}/reviews?sort=recent` (or `top`, `helpful`) → the list
-   plus `summary {average, count, breakdown}`. The summary is over the whole entry, not the page.
+   plus `summary {average, count, breakdown}`. The summary is over the whole entry, not the page. A
+   review with approved, public answers (the operator's official reply is one) carries them as
+   `replies`, nested as a comment's are (F-220).
 3. Each item shows name, company, country, website if given, the rendered body, rating, like and
    dislike counts, and whether it is official. For a signed-in reader `myReaction` is theirs. Email,
    phone and address never leave the server.
@@ -75,8 +79,10 @@ reviews, so the section can be drawn before its list arrives.
 
 **What else changes.** Nothing. No view is counted.
 
-**Order and time.** The answer is cacheable for 30 seconds, so a post approved now may appear half a
-minute later, and the reader's own like may look undone on reload for as long. Pages are offset-based:
+**Order and time.** For a guest the answer is cacheable for 30 seconds (`public, max-age=30`), so a post
+approved now may appear half a minute later. A signed-in reader's answer carries their own reactions and
+is sent `private, max-age=0, no-store` with `Vary: Cookie, Authorization` (F-057), so their own like
+does not look undone on reload. Pages are offset-based:
 a comment approved between page 1 and page 2 repeats one item.
 
 **Can it be taken back.** Not a write.
@@ -133,33 +139,34 @@ for the plan again.
 
 **If, and else.** Refusals come in this order [src/services/ugc/ugc-post.service.ts]:
 
-| What is different                                           | The answer                                                             | What the person sees                        | What they can do                                                                                                   |
-| ----------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Eleventh post in 10 minutes from one address                | 429                                                                    | "Too many, try in a few minutes"            | Wait; an office behind one address shares the budget                                                               |
-| Feature off                                                 | 404                                                                    | The form should vanish                      | Nothing                                                                                                            |
-| Body missing, too long, unknown property                    | 400 `REQUEST_VALIDATION`                                               | Error at the field                          | Correct                                                                                                            |
-| Puzzle missing, stale, or solved on another network         | 428 with a fresh challenge                                             | "Checking" a little longer                  | Automatic. A phone that changes from wireless to mobile data solves twice                                          |
-| Type not taking comments                                    | 404 `ugc.this_content_type_does_not_accept`                            |                                             | Nothing                                                                                                            |
-| Login required                                              | 401 `ugc.you_must_be_signed_in_to`                                     | Sign-in, keeping the text                   | Sign in, send again                                                                                                |
-| Guests not allowed                                          | 403 `ugc.posting_requires_account`                                     | The same, though the status differs         | Sign in                                                                                                            |
-| Closed                                                      | 403 `ugc.posting_closed`                                               | A sentence                                  | **Dead end**                                                                                                       |
-| Entry not published, or not in the instance's language      | 404 `entry.not_found`                                                  | "Could not send" on a page that reads fine  | **Dead end** on an entry that exists only in a language other than the default: the call has no locale             |
-| Only spaces                                                 | 422 `validation.failed`, field `text`                                  | Error at the text                           | Write                                                                                                              |
-| A required matrix field is empty, or the email is not one   | 422 `validation.failed`, the field named, the sentence English         | An English sentence in a Persian form       | Correct. Company, phone and website have no format check                                                           |
-| Parent removed, or of another entry                         | 404 `ugc.the_comment_you_re_replying_to`                               | "That comment is gone"                      | Send without `parentId` as a new comment                                                                           |
-| Readers may not reply                                       | 403 `ugc.replies_are_disabled_here`                                    |                                             | Send as a root                                                                                                     |
-| Too deep                                                    | 400 `ugc.reply_too_deep` with `maxDepth`                               | The reply button should not have been there | Answer one level up                                                                                                |
-| Attachment wanted and missing                               | 422 `ugc.attachment_required`                                          |                                             | J5                                                                                                                 |
-| Banned word, more links than allowed, same text within 24 h | 201, stored as SPAM, shown to the author as what a clean post would be | "Waiting for approval", or "published"      | Nothing to do: they are not told, on purpose. Under automatic approval the page says published and it is not there |
-| Private ticked, and allowed                                 | 201                                                                    | "Only the site will read this"              | It never appears in public, even approved                                                                          |
-| Private ticked, not allowed                                 | 201, and the tick is ignored                                           | Their private remark may become public      | Do not draw the box unless `allowPrivate`                                                                          |
-| Second click                                                | Two posts; the second is a duplicate and becomes SPAM                  | "Sent" twice                                | Disable the button. The moderator sees one of the two in the spam list                                             |
-| Network lost after sending                                  | Unknown                                                                | Retry                                       | A retry within 24 h lands in SPAM, which hides the double but also counts as a spam mark in the queue              |
+| What is different                                           | The answer                                                                                                 | What the person sees                            | What they can do                                                                                                   |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Eleventh post in 10 minutes from one address                | 429                                                                                                        | "Too many, try in a few minutes"                | Wait; an office behind one address shares the budget                                                               |
+| Feature off                                                 | 404                                                                                                        | The form should vanish                          | Nothing                                                                                                            |
+| Body missing, too long, unknown property                    | 400 `REQUEST_VALIDATION`                                                                                   | Error at the field                              | Correct                                                                                                            |
+| Puzzle missing, stale, or solved on another network         | 428 with a fresh challenge                                                                                 | "Checking" a little longer                      | Automatic. A phone that changes from wireless to mobile data solves twice                                          |
+| Type not taking comments                                    | 404 `ugc.this_content_type_does_not_accept`                                                                |                                                 | Nothing                                                                                                            |
+| Login required                                              | 401 `ugc.you_must_be_signed_in_to`                                                                         | Sign-in, keeping the text                       | Sign in, send again                                                                                                |
+| Guests not allowed                                          | 403 `ugc.posting_requires_account`                                                                         | The same, though the status differs             | Sign in                                                                                                            |
+| Closed                                                      | 403 `ugc.posting_closed`                                                                                   | A sentence                                      | **Dead end**                                                                                                       |
+| Entry not published, or not in the instance's language      | 404 `entry.not_found`                                                                                      | "Could not send" on a page that reads fine      | **Dead end** on an entry that exists only in a language other than the default: the call has no locale             |
+| Only spaces                                                 | 422 `validation.failed`, field `text`                                                                      | Error at the text                               | Write                                                                                                              |
+| A required matrix field is empty, or the email is not one   | 422 `validation.failed`, the field named with a message key (`validation.required`, `ugc.email_malformed`) | The page words the key in the reader's language | Correct. Company, phone and website have no format check                                                           |
+| A `rating` sent on a comment                                | 422 `validation.failed`, field `rating` = `ugc.rating_not_accepted`                                        | A bug in the page                               | Send without it (F-377)                                                                                            |
+| Parent removed, or of another entry                         | 404 `ugc.the_comment_you_re_replying_to`                                                                   | "That comment is gone"                          | Send without `parentId` as a new comment                                                                           |
+| Readers may not reply                                       | 403 `ugc.replies_are_disabled_here`                                                                        |                                                 | Send as a root                                                                                                     |
+| Too deep                                                    | 400 `ugc.reply_too_deep` with `maxDepth`                                                                   | The reply button should not have been there     | Answer one level up                                                                                                |
+| Attachment wanted and missing                               | 422 `ugc.attachment_required`                                                                              |                                                 | J5                                                                                                                 |
+| Banned word, more links than allowed, same text within 24 h | 201, stored as SPAM, shown to the author as what a clean post would be                                     | "Waiting for approval", or "published"          | Nothing to do: they are not told, on purpose. Under automatic approval the page says published and it is not there |
+| Private ticked, and allowed                                 | 201                                                                                                        | "Only the site will read this"                  | It never appears in public, even approved                                                                          |
+| Private ticked, not allowed                                 | 201, and the tick is ignored                                                                               | Their private remark may become public          | Do not draw the box unless `allowPrivate`                                                                          |
+| Second click                                                | Two posts; the second is a duplicate and becomes SPAM                                                      | "Sent" twice                                    | Disable the button. The moderator sees one of the two in the spam list                                             |
+| Network lost after sending                                  | Unknown                                                                                                    | Retry                                           | A retry within 24 h lands in SPAM, which hides the double but also counts as a spam mark in the queue              |
 
 **What else changes.** One audit row (`UgcCreated`, with the true status); one message to the
 operators' addresses (`ugc.submitted.ops`, once per post); the attachment's one-time right is spent.
-The composed page is **not** refreshed, so under automatic approval its count is up to an hour behind
-the list.
+The entry's composed pages are refreshed, as moderation refreshes them, so their counts follow the list
+(F-375).
 
 **Order and time.** The body is rendered to safe HTML when it is written: later changes to what is
 allowed do not reach old posts. Links are forced to open apart and to carry no endorsement. A reply
@@ -182,16 +189,16 @@ moderator can reject or remove it.
 
 **If, and else.** As J3, and also:
 
-| What is different                | The answer                               | What the person sees      | What they can do                                                                                                                 |
-| -------------------------------- | ---------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Already reviewed by this account | 409 `ugc.you_have_already_reviewed_this` | Show their review instead | Edit it if still pending; otherwise delete and write again. A rejected or spam review also blocks, and the author sees no reason |
-| Rating outside 1 to the scale    | 422 `ugc.rating_out_of_range` with `max` | Error at the stars        | Correct                                                                                                                          |
-| Rating needed, missing           | 422 `ugc.rating_required`                | Error at the stars        | Pick                                                                                                                             |
-| `parentId` sent                  | 400 `REQUEST_VALIDATION`                 | A bug in the page         |                                                                                                                                  |
-| A guest                          | 201, each time                           |                           | Nothing limits a guest to one review but the 10 per 10 minutes and the same-text rule                                            |
-| Rating not enabled on the type   | 201, the rating is kept                  |                           | Do not draw stars; the server does not look at `rating.enabled`                                                                  |
-| Double send at the same moment   | Two 201                                  | Two reviews               | The one-per-account rule is looked up, then written: two calls in the same instant both pass                                     |
-| Has not bought it                | 201                                      |                           | Reviews are not tied to a purchase here                                                                                          |
+| What is different                               | The answer                                                          | What the person sees      | What they can do                                                                                                                                          |
+| ----------------------------------------------- | ------------------------------------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Already reviewed by this account                | 409 `ugc.you_have_already_reviewed_this`                            | Show their review instead | Edit it if still pending; otherwise delete and write again. A rejected or spam review also blocks (any review not deleted), and the author sees no reason |
+| Rating outside 1 to the scale                   | 422 `ugc.rating_out_of_range` with `max`                            | Error at the stars        | Correct                                                                                                                                                   |
+| Rating needed, missing                          | 422 `ugc.rating_required`                                           | Error at the stars        | Pick                                                                                                                                                      |
+| `parentId` sent                                 | 400 `REQUEST_VALIDATION`                                            | A bug in the page         |                                                                                                                                                           |
+| A guest                                         | 201, each time                                                      |                           | Nothing limits a guest to one review but the 10 per 10 minutes and the same-text rule: the one-review rule is by account                                  |
+| Rating not enabled on the type, a `rating` sent | 422 `validation.failed`, field `rating` = `ugc.rating_not_accepted` | Error at the stars        | Do not draw stars (F-377)                                                                                                                                 |
+| Double send at the same moment, by an account   | One 201, one 409 `ugc.you_have_already_reviewed_this`               | One review                | The partial unique index `ugc_posts_one_review_per_user` settles the race (F-376)                                                                         |
+| Has not bought it                               | 201                                                                 |                           | Reviews are not tied to a purchase here                                                                                                                   |
 
 **What else changes.** As J3. The average is computed at reading time from approved, public reviews;
 nothing is stored on the entry.
@@ -213,18 +220,20 @@ on a scale of 10 then counts as 9 on a scale of 5.
 
 **If, and else.**
 
-| What is different                                     | The answer                                                                 | What the person sees        | What they can do                                                                                      |
-| ----------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------- |
-| No file in the form                                   | 400 `media.file_required`                                                  |                             | Choose one                                                                                            |
-| Login required / not allowed / closed                 | 401 `ugc.you_must_be_signed_in_to` / 403 `ugc.posting_is_not_allowed_here` |                             | Sign in                                                                                               |
-| The form takes no files                               | 400 `ugc.attachments_aren_t_accepted_here`                                 |                             | Send without                                                                                          |
-| Kind not allowed on the type, or by the upload policy | 422 `ugc.attachment_type_not_allowed` or the policy's own 422              | "This kind is not accepted" | Another file                                                                                          |
-| The bytes are not what the name says                  | 422                                                                        | The same                    | Another file                                                                                          |
-| Too large                                             | 413 at the server's limit, 422 at the policy's                             | "Too large"                 | Make it smaller                                                                                       |
-| Entry not in the instance's language                  | 404 `entry.not_found`                                                      |                             | **Dead end**, as in J3                                                                                |
-| Reference: not this person's, other entry, or used    | 403 `ugc.that_attachment_isn_t_yours` on the post                          | "Attach the file again"     | Upload again. A guest who signs in between upload and send meets this: their upload belongs to nobody |
-| Reference: not a private file at all                  | 400 `ugc.invalid_attachment`                                               |                             | Upload again                                                                                          |
-| Uploaded and then never posted                        | Nothing                                                                    |                             | The file stays until the orphan clean-up of `07-site`                                                 |
+| What is different                                     | The answer                                                                 | What the person sees             | What they can do                                                                                      |
+| ----------------------------------------------------- | -------------------------------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| No file in the form                                   | 400 `media.file_required`                                                  |                                  | Choose one                                                                                            |
+| Comments and reviews both off                         | 404 `feature.not_found`                                                    |                                  | Nothing (F-085)                                                                                       |
+| Login required / not allowed / closed                 | 401 `ugc.you_must_be_signed_in_to` / 403 `ugc.posting_is_not_allowed_here` |                                  | Sign in                                                                                               |
+| More than 20 uploads in 10 minutes from one address   | 429                                                                        | "Too many, try in a few minutes" | Wait (F-085)                                                                                          |
+| The form takes no files                               | 400 `ugc.attachments_aren_t_accepted_here`                                 |                                  | Send without                                                                                          |
+| Kind not allowed on the type, or by the upload policy | 422 `ugc.attachment_type_not_allowed` or the policy's own 422              | "This kind is not accepted"      | Another file                                                                                          |
+| The bytes are not what the name says                  | 422                                                                        | The same                         | Another file                                                                                          |
+| Too large                                             | 413 at the server's limit, 422 at the policy's                             | "Too large"                      | Make it smaller                                                                                       |
+| Entry not in the instance's language                  | 404 `entry.not_found`                                                      |                                  | **Dead end**, as in J3                                                                                |
+| Reference: not this person's, other entry, or used    | 403 `ugc.that_attachment_isn_t_yours` on the post                          | "Attach the file again"          | Upload again. A guest who signs in between upload and send meets this: their upload belongs to nobody |
+| Reference: not a private file at all                  | 400 `ugc.invalid_attachment`                                               |                                  | Upload again                                                                                          |
+| Uploaded and then never posted                        | Nothing                                                                    |                                  | The file stays until the orphan clean-up of `07-site`                                                 |
 
 **What else changes.** An audit row (`UgcAttachmentUploaded`); a scan where the instance scans files.
 
@@ -244,11 +253,14 @@ cannot tell why.
    src/services/ugc/ugc-attachment.service.ts; src/services/ugc/ugc-config.service.ts;
    src/services/ugc/ugc-read.service.ts]
 2. **Fixed (F-057):** the thread read answers `Cache-Control: private` to a signed-in reader and carries `Vary: Cookie, Authorization`. `sendCached` in src/controllers/ugc/ugc.controller.ts goes through `setReaderCacheControl`.
-3. **Found:** src/services/ugc/ugc-post.service.ts (`createPost`, `deleteOwnPost`) never refreshes the
-   composed page, while moderation does (src/services/ugc/ugc-admin.service.ts:175). With automatic
-   approval the page's `ugc` counts are stale for up to 3600 seconds. Checked.
-4. **Found:** src/services/ugc/ugc-post.service.ts:297: one review per account is read, then written,
-   with no unique rule in the database, and does not apply to guests. Checked.
+3. **Fixed (F-375):** `createPost` and `deleteOwnPost` refresh the entry's composed pages
+   (`bustContentPagesForEntry`), as moderation does, so the page's `ugc` counts are no longer up to an
+   hour stale (`src/services/ugc/ugc-post.service.ts`).
+4. **Partly fixed (F-376):** the partial unique index `ugc_posts_one_review_per_user` (one live review
+   per account and entry) closes the race; a lost race is 409 `ugc.you_have_already_reviewed_this`
+   (`src/services/ugc/ugc-post.service.ts`, migration `20270108100000_ugc_one_review_per_account`). Left:
+   a guest's review is outside the rule by the index's own condition, so a guest may still review one
+   entry many times.
 5. **Fixed (F-224):** `perEntryOverride` is removed from the type's UGC configuration, with the overlay
    that nothing called: an entry has nowhere to store an override, so the switch could not have worked.
    A configuration that still carries the key is read as before and the key is dropped. A per-entry
@@ -256,11 +268,11 @@ cannot tell why.
 6. **Fixed (F-614):** the field map of the own-post writes holds message keys (`validation.required`, `ugc.email_malformed`, `ugc.rating_required`), not English sentences. See src/services/ugc/ugc-post.service.ts.
 7. **Fixed (F-085):** the upload route has its own limit (20 per 10 minutes), and `uploadAttachment` in src/services/ugc/ugc-attachment.service.ts answers 404 `feature.not_found` when comments and reviews are both off.
 8. **Fixed (F-054):** reading and writing a thread resolve the entry through `findReadableEntry` with the reader and the storefront (`resolveEntry` in src/services/ugc/ugc-read.service.ts), so a members-only entry or another shop's is the same 404 as a missing one.
-9. **Found:** `rating.enabled` is never consulted on write (src/services/ugc/ugc-post.service.ts,
-   `createPost`), and a comment may carry a rating that nothing counts. Checked.
-10. **Found:** the banned-word match treats only `a-z0-9` as word characters
-    (src/services/ugc/ugc-spam.ts, `screenBody`), so a Persian word is also found inside a longer
-    Persian word and innocent text is put in spam. Checked by reading.
+9. **Fixed (F-377):** a `rating` on a comment, or on a review while `rating.enabled` is off, is 422
+   with `ugc.rating_not_accepted` on `rating` (`createPost` in `src/services/ugc/ugc-post.service.ts`).
+10. **Fixed (F-378):** a banned word matches on Unicode letter and digit boundaries (`\p{L}\p{N}`), so a
+    word of the list inside a longer Persian word no longer matches (`screenBody` in
+    `src/services/ugc/ugc-spam.ts`).
 11. An impatient second click leaves a twin in the spam queue; the moderation screen
     (`08-engagement`) should mark "same text as …" so that the moderator does not judge it twice.
 12. To decide: should a SPAM verdict under automatic approval show the author a list without their

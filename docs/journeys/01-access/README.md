@@ -60,11 +60,15 @@ stateDiagram-v2
   Live --> Live: refresh (old row revoked, new row linked)
   Live --> Revoked: sign out, ended by the owner, by support, by a password change
   Live --> Expired: idle or maximum lifetime passed
-  Revoked --> AllRevoked: its token is presented for refresh
+  Revoked --> AllRevoked: an exchanged token is presented again
   Expired --> [*]
   Revoked --> [*]
   AllRevoked --> [*]
 ```
+
+A token that was ended rather than exchanged (signed out, ended by the owner) is only refused when it
+is presented; the account's other sessions stay. A refresh for an account that is disabled or erased
+revokes all its chains.
 
 The default lifetimes are 15 minutes for the access token and 30 days for the refresh token.
 `auth_session_idle_days` replaces the second; `auth_session_max_days` (0 is none) ends a session a
@@ -91,12 +95,17 @@ stateDiagram-v2
   Authenticator --> None: disable
   PasskeyOnly --> None: last passkey removed
   Both --> Authenticator: passkeys removed
+  Authenticator --> None: an operator removes it
+  PasskeyOnly --> None: an operator removes it
+  Both --> None: an operator removes it
 ```
 
 ### An address block
 
 `live` → `lifted` (an operator) or `expired` (its time passed). The row is kept either way, because
-the next automatic block of the same address is longer for it.
+the next automatic block of the same address is longer for it. A first automatic block covers the
+action that tripped it; a second within 24 hours, or a trip of the sum across actions, covers every
+action (`*`). Lifting a block resets the counters it was earned from.
 
 ## Rules that hold in every file here
 
@@ -111,10 +120,13 @@ the next automatic block of the same address is longer for it.
   `auth.support_session_has_ended`, `auth.user_gone`. Any other 401 key is about what was typed, and
   must not be answered by a refresh. In a browser the access cookie ends with
   its token, so a lapsed session usually answers `auth.missing_or_invalid_access_token` there.
-- **Support visits.** Inside one, every write under `/me/security` is 403
-  `auth.a_support_session_may_not_do_this`, and so are the sign-outs; a read-only visit is refused
+- **Support visits.** Inside one, every write under `/me/security`, `/me/identities` and `/me/profile`
+  is 403 `auth.a_support_session_may_not_do_this`, whether the visit's token comes as a cookie or as
+  `Authorization: Bearer`, and so are the sign-outs; a read-only visit is refused
   every write but the stop. Each refusal is recorded with both identities.
-- **Limits.** Each door below names its own limit, counted per IP address. Beyond it: 429
+- **Limits.** Each door below names its own limit, counted per IP address (behind a proxy, the
+  forwarded address only when `TRUST_PROXY` is `true` or lists the proxy; the lockout and the sign-in
+  log see the same address). Beyond it: 429
   `RATE_LIMITED` with `Retry-After` and `details.retryAfterSeconds`. The rest use the ordinary tiers
   ([RATE-LIMITS.md](../../endpoints/RATE-LIMITS.md)). A blocked address gets the very same answer.
 - **Language.** Messages follow the request's language; keys do not change. A right-to-left panel
@@ -151,14 +163,15 @@ All folders are listed in [../README.md](../README.md).
 
 ## What to know first
 
-The most serious points, each told with its file and line in "Seen as a product" of the file named:
+The five most serious points found when these files were written are fixed: a suspicious sign-in is
+challenged until its code is answered ([signing-in.md](signing-in.md)); the support-visit rules read the
+`Bearer` token too, and a device ended by its owner signs out nobody else ([sessions.md](sessions.md));
+replacing the authenticator or adding and removing a passkey needs a step-up
+([authenticator-and-recovery.md](authenticator-and-recovery.md), [passkeys.md](passkeys.md)); and
+automatic blocks are enforced, while a made-up cookie lifts none ([abuse-control.md](abuse-control.md)).
 
-1. A suspicious password sign-in is challenged once and let through on the second try
-   ([signing-in.md](signing-in.md)).
-2. The support-visit rules read the cookie only ([sessions.md](sessions.md)).
-3. A device ended by its owner signs the owner out everywhere when it next refreshes
-   ([sessions.md](sessions.md)).
-4. The authenticator and passkeys can be replaced or added with no proof of the old factor
-   ([authenticator-and-recovery.md](authenticator-and-recovery.md), [passkeys.md](passkeys.md)).
-5. Automatic address blocks for password guessing are recorded and enforced nowhere, and any
-   made-up cookie steps past a block ([abuse-control.md](abuse-control.md)).
+What is still open is told in "Seen as a product" of each file, for example: disconnecting an outside
+identity asks no proof and sends no notice ([identities-and-hand-off.md](identities-and-hand-off.md)),
+a password reset keeps remembered browsers ([second-step.md](second-step.md)), and an administrator
+may come in by the customer's code and Google doors
+([administrator-access.md](administrator-access.md)).

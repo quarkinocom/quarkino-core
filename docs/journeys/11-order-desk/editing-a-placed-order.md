@@ -47,7 +47,7 @@ flowchart TD
 | Finished or cancelled        | 409 `order_desk.edit_terminal`               | —                            | Close and [reopen](closing-and-reopening.md): the address may then be corrected, the lines not |
 | Closed                       | 409 `order_close.edit_closed`                | —                            | [Reopen](closing-and-reopening.md)                                                             |
 | State removed from the graph | 409 `order_desk.edit_state_unknown`          | —                            | The owner                                                                                      |
-| `address: null`              | 400                                          | —                            | An address is corrected, not cleared                                                           |
+| `address: null`              | 400 `validation.failed`                      | —                            | An address is corrected, not cleared                                                           |
 | Another country              | 200, old tax                                 | Nothing warns                | Look at the tax by hand                                                                        |
 | Two operators at once        | 200 and 200, the second stands               | There is no version here     | —                                                                                              |
 | Second click, same address   | 200; nothing is written and nobody is mailed | —                            | Every real correction is mailed                                                                |
@@ -65,22 +65,22 @@ flowchart TD
 1. "Add line" → `POST /admin/orders/{id}/lines` `{productEntryId, productUnitId?, title, reference?, unitPriceCents, quantity?, kind}` → 201 `{order, settlement}`. **Title, price and kind are typed**, by anybody with `orders.edit`.
 2. The whole order is computed again: subtotal, total, net and VAT, and every line's share of them. Discount and fee stay.
 3. The page shows "owed", which is what is not paid yet. Any live payment link now reads `amount_changed`; mint another ([taking the money](taking-the-money.md)).
-4. The seeded `pending_payment` counts as stock-committed, so the piece is marked **sold** at once.
+4. The seeded `pending_payment` counts as stock-committed, so the piece is **sold to this order** at once, after the line is written. A piece the order cannot have is not taken from anybody: the line stays and an order event `stock_unavailable_at_sale` names it.
 
 **Result.** A line, a larger total, a piece off the shelf.
 
 **If, and else.**
 
-| What is different                                      | Answer                                                        | What the person sees                                  | What next                                                    |
-| ------------------------------------------------------ | ------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------ |
-| Invoice exists                                         | 409 `order_desk.edit_invoiced`                                | The normal case after payment                         | **Dead end** in the panel: a second order for the difference |
-| Fulfilled                                              | 409 `order_desk.edit_lines_frozen`                            | —                                                     | —                                                            |
-| Product unknown, deleted, of another organisation      | 422 `order_desk.piece_not_sellable`                           | —                                                     | —                                                            |
-| Size not chosen / wrong                                | 422 `cart.variant_required` / `order_desk.piece_not_sellable` | —                                                     | —                                                            |
-| A kind nobody answers to                               | 422 on `kind`                                                 | —                                                     | —                                                            |
-| **The piece is already sold or held by somebody else** | **201**                                                       | A line without a piece, or another's held piece taken | Seen as a product 1                                          |
-| Second click                                           | 201 again: two lines                                          | Twice the price; the piece sold once                  | J3 on one of them                                            |
-| Network lost                                           | —                                                             | —                                                     | Read before retrying                                         |
+| What is different                                      | Answer                                                                                                                    | What the person sees                            | What next                                                    |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------ |
+| Invoice exists                                         | 409 `order_desk.edit_invoiced`                                                                                            | The normal case after payment                   | **Dead end** in the panel: a second order for the difference |
+| Fulfilled                                              | 409 `order_desk.edit_lines_frozen`                                                                                        | —                                               | —                                                            |
+| Product unknown, deleted, of another organisation      | 422 `order_desk.piece_not_sellable`                                                                                       | —                                               | —                                                            |
+| Size not chosen / wrong                                | 422 `cart.variant_required` / `order_desk.piece_not_sellable`                                                             | —                                               | —                                                            |
+| A kind nobody answers to                               | 422 on `kind`                                                                                                             | —                                               | —                                                            |
+| **The piece is already sold or held by somebody else** | **201**, and an order event `stock_unavailable_at_sale`                                                                   | A line without a piece; the holder keeps theirs | Seen as a product 1                                          |
+| Second click                                           | 201 again: two lines; with the same `Idempotency-Key`, the first answer (`Idempotent-Replayed: true`) and nothing written | Twice the price without a key                   | J3 on one of them                                            |
+| Network lost                                           | —                                                                                                                         | —                                               | Read before retrying                                         |
 
 **What else changes.** Audit `OrderEdited` with what is owed, change history with the old totals, mail `order.edited` "added …" in the order's language.
 
@@ -94,14 +94,14 @@ flowchart TD
 
 **If, and else.**
 
-| What is different            | Answer                                                  | What the person sees | What next                  |
-| ---------------------------- | ------------------------------------------------------- | -------------------- | -------------------------- |
-| The last line                | 409 `order_desk.lines_required`                         | —                    | Cancel, which staff cannot |
-| Not on the order             | 404 `order_desk.line_not_found`                         | —                    | Read                       |
-| The line had an agreed price | 200, the agreed price comes off                         | —                    | —                          |
-| The order has a discount     | 200, the discount stays, up to what the goods are worth | —                    | —                          |
-| Second click                 | 404                                                     | Done                 | —                          |
-| Invoice, frozen, closed      | As J2                                                   | —                    | —                          |
+| What is different            | Answer                                                  | What the person sees | What next                                                                 |
+| ---------------------------- | ------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------- |
+| The last line                | 409 `order_desk.lines_required`                         | —                    | Cancel the order, with a reason ([working an order](working-an-order.md)) |
+| Not on the order             | 404 `order_desk.line_not_found`                         | —                    | Read                                                                      |
+| The line had an agreed price | 200, the agreed price comes off                         | —                    | —                                                                         |
+| The order has a discount     | 200, the discount stays, up to what the goods are worth | —                    | —                                                                         |
+| Second click                 | 404                                                     | Done                 | —                                                                         |
+| Invoice, frozen, closed      | As J2                                                   | —                    | —                                                                         |
 
 **What else changes.** Audit, history, mail "removed …". The line itself is deleted; the history knows the totals, not the line. **Order and time.** Two operators taking one of two lines at once: the second is told the last line cannot go. **Can it be taken back.** Add it again, with a typed price.
 
@@ -130,7 +130,7 @@ flowchart TD
 
 ## Seen as a product
 
-1. **Found (checked):** adding a line marks the piece sold and ignores the answer (src/services/order/order-edit.service.ts:341), outside the transaction that wrote the line. An already sold piece gives a line with nothing behind it; a piece held in a shopper's cart is taken from them. And an unpaid order that is then cancelled only releases **held** pieces (src/services/order/workflow/effects.ts:260), so this piece stays sold for ever.
+1. **Partly fixed (F-090):** adding a line sells the piece to this order only (`sellPieceToOrder`), so a piece held in a shopper's cart is no longer taken from them, and removing the line gives back what this order sold (`returnOrderPiece`). **Still found:** the sale is made after the transaction that wrote the line (src/services/order/order-edit.service.ts:419-435), so an already sold or held piece gives a 201 and a line with nothing behind it; only an order event `stock_unavailable_at_sale` says so. And the seeded `cancel_unpaid` carries `effect.release_reservations` (src/services/order/workflow/default-workflow.ts:320-331), which ends only `ACTIVE` holds (`releaseOrderReservations`, src/repositories/cart/reservation.repository.ts:852-877): the piece this line sold is a `CONSUMED` hold, so an unpaid order cancelled after the edit leaves it sold for ever.
 2. **Fixed (F-114):** an edit computes the order again under its frozen rules, so net + VAT makes the total and an agreed price comes off as agreed.
 3. **Fixed (F-115):** these routes refuse a draft.
 4. **Fixed (F-113):** the release of a code refuses an invoiced and a closed order, knows every code the order carries, and gives back the VAT inside the discount.

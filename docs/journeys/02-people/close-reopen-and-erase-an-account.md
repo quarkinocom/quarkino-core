@@ -111,18 +111,18 @@ years the instance keeps such documents, fixed now and not moved by a later chan
 
 **If, and else.**
 
-| What is different                    | The answer                                                                                           | What the operator sees | What next                                                                        |
-| ------------------------------------ | ---------------------------------------------------------------------------------------------------- | ---------------------- | -------------------------------------------------------------------------------- |
-| Their own account                    | 409 `user.no_self_delete`                                                                            | —                      | A colleague                                                                      |
-| A peer or a senior                   | 403 rank, before anything was removed                                                                | —                      | —                                                                                |
-| The last operator or instance holder | 409 `user.last_admin` / `user.last_instance_admin`; **their stored data copies are already deleted** | —                      | Promote first. The copy they had asked for is gone while its row says READY      |
-| Already erased, unknown              | 404, never a second 204                                                                              | —                      | Treat it as done                                                                 |
-| The network dies                     | Unknown                                                                                              | —                      | Again: 404 is the proof                                                          |
-| A signed-in person                   | Their next request is 401                                                                            | —                      | —                                                                                |
-| Money in the wallet                  | 204. The balance stays on a wallet nobody can open                                                   | Nothing said so        | Pay it out first. A decision to make                                             |
-| An open order                        | 204. The order stays with its own snapshot                                                           | —                      | The desk finishes it without an account                                          |
-| The file store is slow               | Each stored copy is given two seconds, then left; the erasure goes on                                | —                      | A leftover object has no pointer: its row is erased (_unverified_ what finds it) |
-| Somebody is bulk-erasing twenty      | Each row by its own rules; one refused row does not stop the rest                                    | A result per row       | —                                                                                |
+| What is different                    | The answer                                                                                              | What the operator sees | What next                                                                        |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------- | ---------------------- | -------------------------------------------------------------------------------- |
+| Their own account                    | 409 `user.no_self_delete`                                                                               | —                      | A colleague                                                                      |
+| A peer or a senior                   | 403 rank, before anything was removed                                                                   | —                      | —                                                                                |
+| The last operator or instance holder | 409 `user.last_admin` / `user.last_instance_admin`; the stored data copies and their rows are untouched | —                      | Promote first                                                                    |
+| Already erased, unknown              | 404, never a second 204                                                                                 | —                      | Treat it as done                                                                 |
+| The network dies                     | Unknown                                                                                                 | —                      | Again: 404 is the proof                                                          |
+| A signed-in person                   | Their next request is 401                                                                               | —                      | —                                                                                |
+| Money in the wallet                  | 204. The balance stays on a wallet nobody can open                                                      | Nothing said so        | Pay it out first. A decision to make                                             |
+| An open order                        | 204. The order stays with its own snapshot                                                              | —                      | The desk finishes it without an account                                          |
+| The file store is slow               | Each stored copy is given two seconds, then left; the erasure goes on                                   | —                      | A leftover object has no pointer: its row is erased (_unverified_ what finds it) |
+| Somebody is bulk-erasing twenty      | Each row by its own rules; one refused row does not stop the rest                                       | A result per row       | —                                                                                |
 
 **What else changes.** Audit `user.delete`, with the operator and the id. Where documents were postponed:
 one `privacy.erasure_deferred` to the address the account had, with the count, the numbers and the
@@ -130,8 +130,9 @@ earliest date; in every other case the person gets **no** word that it was done.
 appear on the privacy desk. Search and lists drop the person at once. Files already exported are
 outside.
 
-**Order and time.** One transaction under the floor lock for the database, the stored copies before
-it, the notice after the commit. A sign-in, an order or a message written by the person while it runs
+**Order and time.** The keys of the stored copies are read first, then one transaction under the floor
+lock for the database, then the files are removed (only once the erasure went through) and the notice
+sent after the commit. A sign-in, an order or a message written by the person while it runs
 either is before it, and goes, or meets a disabled account. The sweep of postponed documents runs about
 every six hours, takes credit notes before the invoices they correct, and one it cannot delete is
 raised to the operators once a day.

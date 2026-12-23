@@ -74,14 +74,15 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                         | Answer                                   | What they see                             | What next                                            |
-| ----------------------------------------- | ---------------------------------------- | ----------------------------------------- | ---------------------------------------------------- |
-| A name with a typing mistake              | 201, no mention                          | Nothing at all                            | The panel should link only known handles             |
-| The colleague lost the right in between   | 403                                      | A note in the inbox that cannot be opened | Ask                                                  |
-| Remark deleted                            | 404 `remark.not_found`                   | "That remark does not exist"              | Open the record: the rest of the thread may be there |
-| The thread's first note was deleted       | 404 for it; its answers went with it     | The whole thread is gone                  | —                                                    |
-| Four hundred replies                      | 200, all of them                         | A long answer, no pages                   | —                                                    |
-| Acting in an organisation other than root | 201, everybody in `mentionsNotDelivered` | Nobody can be called                      | See Found 2                                          |
+| What is different                         | Answer                               | What they see                                                                              | What next                                            |
+| ----------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| A name with a typing mistake              | 201, no mention                      | Nothing at all                                                                             | The panel should link only known handles             |
+| The colleague lost the right in between   | 403                                  | A note in the inbox that cannot be opened                                                  | Ask                                                  |
+| Remark deleted                            | 404 `remark.not_found`               | "That remark does not exist"                                                               | Open the record: the rest of the thread may be there |
+| The thread's first note was deleted       | 404 for it; its answers went with it | The whole thread is gone                                                                   | —                                                    |
+| Four hundred replies                      | 200, all of them                     | A long answer, no pages                                                                    | —                                                    |
+| Acting in an organisation other than root | 201                                  | Told: colleagues who are active members of the record's organisation and may read it there | — (Fixed 2)                                          |
+| A blocked, erased or demoted colleague    | 201, the handle is plain text        | Nothing at all                                                                             | — (Fixed 1)                                          |
 
 **What else changes.** Notifications only. The excerpt travels in a letter: it leaves the building.
 
@@ -118,8 +119,9 @@ flowchart TD
 
 1. **Fixed (F-034):** `resolveMentions` (`src/services/remarks/mentions.ts`) finds only an active, undeleted `ADMIN` account, so a blocked, erased or demoted one is left as plain text.
 2. **Fixed (F-034):** `canRead` in `src/services/remarks/mentions.ts` judges the colleague's right in the record's own organisation (`organizationOfTarget`), not the one they would land in by default.
-3. Deleting is final and unrecorded, while the code says these notes are the account of a decision (checked: no `recordAudit` at
-   src/services/remarks/remark.service.ts:332). An operator can remove their own words about a disputed order without a trace.
+3. Deleting is final. It is audited (`remark.delete`, with the record and how many answers went with it,
+   src/services/remarks/remark.service.ts:372), but the words are not kept: an operator can still remove their own words about a
+   disputed order, and the log says only that they did (checked).
 4. An edit leaves no earlier text (checked).
 5. A mistyped mention is silent (checked: decided).
 6. Remarks are kept when the customer is erased (checked: comment at src/services/remarks/remark.service.ts:250). The box should say

@@ -60,19 +60,19 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                                                                             | Answer                                               | What they see                                         | What next                                                                |
-| --------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------ |
-| An address of spaces                                                                          | 400 `organization.invitation_email_required`         | The field marked                                      | Type one                                                                 |
-| Already a member, suspended or expired ones too                                               | 409 `organization.already_a_member`                  | "Already belongs"                                     | Find them in the members and reactivate                                  |
-| The role is gone                                                                              | 404 `role.not_found`                                 | The choice marked                                     | Choose another                                                           |
-| The role is at or above the inviter's level (global, or inside this organisation, the higher) | 403 `role.cannot_act_on_role_at_or_above_your_level` | The choice marked                                     | Lower role, or somebody of higher rank                                   |
-| One is pending for that address                                                               | 409 `organization.invitation_already_pending`        | "Revoke it before sending another"                    | J2                                                                       |
-| One **expired** for that address, never revoked                                               | the same 409                                         | The list says _Expired_ and the server says _pending_ | Revoke the expired one first; nothing on the screen suggests it          |
-| The database failed for any other reason                                                      | the same 409                                         | A false reason                                        | See Found 4                                                              |
-| Second click                                                                                  | 409 pending                                          | An error over a success                               | Reload the invitations                                                   |
-| The mail bounces                                                                              | 201                                                  | A green tick                                          | Nothing here shows the delivery; see the notification log (14-messaging) |
-| They never got it                                                                             | —                                                    | No _send again_                                       | Revoke and invite anew                                                   |
-| A person with a phone and no email                                                            | —                                                    | They cannot be invited: **dead end**                  | Give the account an email first (02-people)                              |
+| What is different                                                                             | Answer                                               | What they see                                    | What next                                                                |
+| --------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------ |
+| An address of spaces                                                                          | 400 `organization.invitation_email_required`         | The field marked                                 | Type one                                                                 |
+| Already a member, suspended or expired ones too                                               | 409 `organization.already_a_member`                  | "Already belongs"                                | Find them in the members and reactivate                                  |
+| The role is gone                                                                              | 404 `role.not_found`                                 | The choice marked                                | Choose another                                                           |
+| The role is at or above the inviter's level (global, or inside this organisation, the higher) | 403 `role.cannot_act_on_role_at_or_above_your_level` | The choice marked                                | Lower role, or somebody of higher rank                                   |
+| One is pending for that address                                                               | 409 `organization.invitation_already_pending`        | "Revoke it before sending another"               | J2                                                                       |
+| One **expired** for that address, never revoked                                               | 201                                                  | The new one; the expired one now reads _Revoked_ | — (it is closed in the same transaction as the insert)                   |
+| The database failed for any other reason                                                      | 500, the fault itself                                | "Something went wrong"                           | Try again                                                                |
+| Second click                                                                                  | 409 pending                                          | An error over a success                          | Reload the invitations                                                   |
+| The mail bounces                                                                              | 201                                                  | A green tick                                     | Nothing here shows the delivery; see the notification log (14-messaging) |
+| They never got it                                                                             | —                                                    | No _send again_                                  | Revoke and invite anew                                                   |
+| A person with a phone and no email                                                            | —                                                    | They cannot be invited: **dead end**             | Give the account an email first (02-people)                              |
 
 **What else changes.** One email, to that address, in the channel configuration of 14-messaging. Audit: `organization.invitation_create`.
 
@@ -117,24 +117,25 @@ given the role.
 
 **If, and else.**
 
-| What is different                                                 | Answer                                                                          | What they see                             | What next                                                                                                 |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Signed out, or the session lapsed                                 | 401                                                                             | The sign-in page                          | Sign in and return; keep the token through it                                                             |
-| Signed in with another address                                    | 404 `organization.invitation_not_found`                                         | "Not found", the same as for a wrong link | Sign out, sign in with the invited address. The page must suggest it: the server will not                 |
-| A wrong or cut link                                               | 404, the same                                                                   | the same                                  | Open the whole link                                                                                       |
-| Signed in by phone, no email on the account                       | 404, the same                                                                   | the same                                  | Add and verify the email; **dead end** until they guess it                                                |
-| Accepted before (second click, retry after a lost answer)         | 410 `organization.invitation_already_accepted`                                  | An error over a success                   | Check `GET /me/organizations`: if it is there, greet them                                                 |
-| Withdrawn / older than seven days / the organisation is suspended | 410 `…_revoked` / `…_expired` / `organization.invitation_organization_inactive` | Which of the three                        | Ask for another                                                                                           |
-| They were a suspended member (added between)                      | 200                                                                             | Active again                              | See Found 5                                                                                               |
-| A customer account                                                | 200                                                                             | Success, and `/admin` still refuses       | An administrator must make the account an operator (02-people). No message says so: **dead end** for them |
-| Two tabs                                                          | One 200, one 410                                                                | —                                         | —                                                                                                         |
-| Another language                                                  | Same keys                                                                       | Sentences in theirs                       | —                                                                                                         |
+| What is different                                                 | Answer                                                                           | What they see                             | What next                                                                                                 |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Signed out, or the session lapsed                                 | 401                                                                              | The sign-in page                          | Sign in and return; keep the token through it                                                             |
+| Signed in with another address                                    | 404 `organization.invitation_not_found`                                          | "Not found", the same as for a wrong link | Sign out, sign in with the invited address. The page must suggest it: the server will not                 |
+| A wrong or cut link                                               | 404, the same                                                                    | the same                                  | Open the whole link                                                                                       |
+| Signed in by phone, no email on the account                       | 404, the same                                                                    | the same                                  | Add and verify the email; **dead end** until they guess it                                                |
+| Accepted before (second click, retry after a lost answer)         | 410 `organization.invitation_already_accepted`                                   | An error over a success                   | Check `GET /me/organizations`: if it is there, greet them                                                 |
+| Withdrawn / older than seven days / the organisation is suspended | 410 `…_revoked` / `…_expired` / `organization.invitation_organization_inactive`  | Which of the three                        | Ask for another                                                                                           |
+| They were a suspended member (added between)                      | 410 `organization.invitation_membership_suspended`; the invitation stays unspent | "Your membership is suspended"            | An administrator lifts the suspension (J4)                                                                |
+| Already an active member (added between)                          | 200                                                                              | In, with the role they already had        | —                                                                                                         |
+| A customer account                                                | 200                                                                              | Success, and `/admin` still refuses       | An administrator must make the account an operator (02-people). No message says so: **dead end** for them |
+| Two tabs                                                          | One 200, one 410                                                                 | —                                         | —                                                                                                         |
+| Another language                                                  | Same keys                                                                        | Sentences in theirs                       | —                                                                                                         |
 
 **What else changes.** The inviter, if they have an email, gets `organization.invitation_accepted`. The person's cached
 rights are dropped. Audit: `organization.invitation_accept`.
 
-**Order and time.** The invitation is claimed first, the membership written second, not in one transaction: if the second
-fails, the invitation is spent and the person is out; they must be invited again.
+**Order and time.** The invitation is claimed and the membership written in one transaction: if the second part fails or is
+refused, the invitation is not spent and the same link can be used again.
 
 **Can it be taken back.** They cannot leave by themselves (no operation); an administrator removes them.
 
@@ -150,18 +151,19 @@ fails, the invitation is spent and the person is out; they must be invited again
 
 **If, and else.**
 
-| What is different                                                | Answer                                               | What they see                                             | What next                                                    |
-| ---------------------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------ |
-| Not a member                                                     | 404 `organization.member_not_found`                  | Reload                                                    | —                                                            |
-| The role is gone                                                 | 404 `role.not_found`                                 | The choice marked                                         | —                                                            |
-| The new role, **or the one they have**, is at or above the actor | 403 `role.cannot_act_on_role_at_or_above_your_level` | Read only                                                 | Somebody of higher rank                                      |
-| The last person who administers it: demoting, suspending, dating | 409 `organization.would_leave_no_administrator`      | "This would leave the organization with no administrator" | Make another first                                           |
-| It has no administrator at all                                   | 200                                                  | —                                                         | The rule protects what exists                                |
-| Several fields in one body, the last of them refused             | 403 or 404, **with the first already written**       | An error, and a suspension that happened                  | Reload. Order is status, date, role. Send one field per call |
-| `status: INVITED` sent                                           | 200                                                  | A member put back to a state no invitation made           | Do not offer it                                              |
-| Themselves                                                       | 200, if not the last                                 | Locked out at the next click                              | Ask before                                                   |
-| A superior, suspended by a junior with `memberships:manage`      | 200                                                  | —                                                         | See Found 1                                                  |
-| Already past date                                                | 200                                                  | Expired at once                                           | Extend it before the sweep takes the row                     |
+| What is different                                                | Answer                                               | What they see                                             | What next                                |
+| ---------------------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------------- | ---------------------------------------- |
+| Not a member                                                     | 404 `organization.member_not_found`                  | Reload                                                    | —                                        |
+| The role is gone                                                 | 404 `role.not_found`                                 | The choice marked                                         | —                                        |
+| The new role, **or the one they have**, is at or above the actor | 403 `role.cannot_act_on_role_at_or_above_your_level` | Read only                                                 | Somebody of higher rank                  |
+| The last person who administers it: demoting, suspending, dating | 409 `organization.would_leave_no_administrator`      | "This would leave the organization with no administrator" | Make another first                       |
+| It has no administrator at all                                   | 200                                                  | —                                                         | The rule protects what exists            |
+| Several fields in one body, one of them refused                  | 403, 404 or 409, **nothing written**, no audit row   | An error; the member as before                            | Correct the refused field and send again |
+| Their own end date                                               | 403 `role.cannot_act_on_role_at_or_above_your_level` | Read only                                                 | Somebody of higher rank                  |
+| `status: INVITED` sent                                           | 200                                                  | A member put back to a state no invitation made           | Do not offer it                          |
+| Themselves                                                       | 200, if not the last                                 | Locked out at the next click                              | Ask before                               |
+| A superior, suspended, dated or removed by a junior              | 403 `role.cannot_act_on_role_at_or_above_your_level` | Read only                                                 | Somebody of higher rank (Fixed 1)        |
+| Already past date                                                | 200                                                  | Expired at once                                           | Extend it before the sweep takes the row |
 
 **What else changes.** Letters: `organization.role_changed` (carries the role's **key**, "—" for none) and
 `organization.membership_suspended`. None for reactivating, none for a date. Audit: `membership.expiry` for a date,
@@ -184,11 +186,12 @@ check, which is not under a lock (checked by reading).
 
 **If, and else.**
 
-| What is different             | Answer                                          | What they see          | What next          |
-| ----------------------------- | ----------------------------------------------- | ---------------------- | ------------------ |
-| Root                          | 409 `organization.cannot_leave_root`            | "Suspend them instead" | J4                 |
-| The last administrator        | 409 `organization.would_leave_no_administrator` | —                      | Make another first |
-| Not a member, or second click | 404 `organization.member_not_found`             | Gone already           | Reload             |
+| What is different                                                       | Answer                                               | What they see          | What next               |
+| ----------------------------------------------------------------------- | ---------------------------------------------------- | ---------------------- | ----------------------- |
+| Root                                                                    | 409 `organization.cannot_leave_root`                 | "Suspend them instead" | J4                      |
+| A member whose role here (in root, any role) is at or above the actor's | 403 `role.cannot_act_on_role_at_or_above_your_level` | Read only              | Somebody of higher rank |
+| The last administrator                                                  | 409 `organization.would_leave_no_administrator`      | —                      | Make another first      |
+| Not a member, or second click                                           | 404 `organization.member_not_found`                  | Gone already           | Reload                  |
 
 **What else changes.** Letter `organization.membership_removed`. Their work stays under their name. Audit: `organization.member_remove`. Their places on the organisation's teams go in the same transaction ([departments](departments.md)); the grant sweep does the same for a membership that expires.
 
@@ -222,18 +225,20 @@ check, which is not under a lock (checked by reading).
 ## Seen as a product
 
 1. **Fixed (F-028):** suspending, dating and removing a member run `assertMayActOnMember` (`src/services/organization/membership-admin.service.ts`), which asks the rank, and in root every role the person holds.
-2. **Found (checked):** src/services/organization/membership-admin.service.ts:144 — the count of administrators does not exclude
-   expired or dated memberships, so the rule "refused at the moment it is scheduled" passes when the other administrator has an
-   end date too, and an organisation can run out of administrators by the clock.
-3. **Found (checked):** src/routes/admin/organizations.routes.ts:303-331 — status, date and role are three writes in one request. A refusal
-   of the third leaves the first two standing behind an error.
-4. **Found (checked):** src/services/organization/invitation.service.ts:189 — `catch {}` answers `invitation_already_pending` for every
-   database error; and the partial unique index (prisma/migrations/00000000000000_baseline/migration.sql:6977) does not know the date, so
-   an **expired** invitation blocks a new one until somebody revokes it.
+2. **Partly fixed (F-029):** `countOrganizationAdmins` (`src/services/organization/membership-admin.service.ts:149`) now leaves out
+   a membership already past its end date (`liveGrantFilter`). One with an end date still to come still counts, so dating the
+   other administrator passes when the first holds until Friday too, and the organisation can still run out of administrators by
+   the clock. Counting only undated ones, as the instance's own lock-out floor does (`UNBOUNDED_GRANT`), would close it.
+3. **Fixed (F-299):** `updateMember` (`src/services/organization/membership-admin.service.ts`) decides every refusal of status, date
+   and role first and writes the three in one statement, so a refusal of any leaves none written and no audit row.
+4. **Fixed (F-300):** `inviteToOrganization` (`src/services/organization/invitation.service.ts`) answers
+   `invitation_already_pending` only for a unique violation and lets any other failure through; an expired pending invitation for
+   the address is closed (`revokedAt`) in the same transaction as the insert, so it no longer blocks a new one.
 5. **Fixed (F-030):** `acceptInvitation` (`src/services/organization/invitation.service.ts`) claims the invitation and writes the membership in one transaction, refuses a suspended membership and leaves an existing role alone.
 6. **Fixed (F-039):** invitations (sent, revoked, accepted), role changes (from which role to which), suspensions and removals each
    write a row under `organization.*`. An invitation is named by its id, never by the address it went to.
-7. **Found (checked):** `GET /me/organizations` describes `status` as the membership's own and returns the effective one.
+7. **Fixed (F-590):** the description of `GET /me/organizations` says `status` is the effective one, narrowed by the end date and
+   the organisation's status, which is what it returns (`src/routes/account/me-organizations.routes.ts`).
 8. An invited person cannot see who invited them, to what, or as what, before accepting (checked: no read by token).
 9. A customer who accepts is in and can do nothing. Either the invitation should say "you need an operator account", or accepting
    should not be offered (checked).

@@ -42,24 +42,24 @@ The rules. **Who and when:** `WINDOW`, `USAGE_LIMIT` (in all, per customer; per 
 
 **If, and else.**
 
-| What is different                                                                  | The answer                                                               | What the person sees                                       | What they can do next |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------- | --------------------- |
-| a wrong rule, an unknown key in one, an empty `SCOPE`, a limit that limits nothing | `400`: one English sentence "rules[1] (PERCENTAGE): …"                   | the first mistake only, not at its field                   | correct, send again   |
-| the code is taken; second click                                                    | `409` `coupon.code_exists`                                               |                                                            | another               |
-| **taken by another organisation**                                                  | the same `409`                                                           | learns that it exists somewhere, finds it on no list       | another               |
-| only spaces as a code                                                              | `201`, stored as the empty word                                          | a code that cannot be typed                                | delete it             |
-| no rules                                                                           | `201`: a code that takes nothing off                                     |                                                            | J2                    |
-| no limit                                                                           | anybody, any number of times                                             | the screen should ask "really?"                            |                       |
-| `FIXED` without `CURRENCY`                                                         | the same number in whatever the basket's currency is                     | 10 of a weak coin or of a strong one                       | add `CURRENCY`        |
-| `MIN_TOTAL` not reached                                                            | the buyer is told a sum with a euro sign, in every currency and language |                                                            | see below             |
-| `MIN_ITEMS`, `BUY_X_GET_Y`                                                         | count pieces: five of one thing on a desk's draft are five               |                                                            |                       |
-| `COUNTRY` with lower-case codes                                                    | accepted; never equal to the upper-case destination                      | `in`: refused for everybody; **`notIn`: shuts nobody out** | type capitals         |
-| the shop takes no codes                                                            | `201` all the same                                                       | nobody can use it                                          | the sale rule         |
-| session gone                                                                       | `401`                                                                    | the form is kept by the screen                             |                       |
+| What is different                                                                  | The answer                                                                                            | What the person sees                                 | What they can do next |
+| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | --------------------- |
+| a wrong rule, an unknown key in one, an empty `SCOPE`, a limit that limits nothing | `400`: one English sentence "rules[1] (PERCENTAGE): …"                                                | the first mistake only, not at its field             | correct, send again   |
+| the code is taken; second click                                                    | `409` `coupon.code_exists`                                                                            |                                                      | another               |
+| **taken by another organisation**                                                  | the same `409`                                                                                        | learns that it exists somewhere, finds it on no list | another               |
+| only spaces as a code                                                              | `201`, stored as the empty word                                                                       | a code that cannot be typed                          | delete it             |
+| no rules                                                                           | `201`: a code that takes nothing off                                                                  |                                                      | J2                    |
+| no limit                                                                           | anybody, any number of times                                                                          | the screen should ask "really?"                      |                       |
+| `FIXED` without `CURRENCY`                                                         | the same number in whatever the basket's currency is                                                  | 10 of a weak coin or of a strong one                 | add `CURRENCY`        |
+| `MIN_TOTAL` not reached                                                            | `coupon.min_subtotal` with `amount`, written in the basket's currency and the shop's language (F-635) | the sum still to reach                               | add to the basket     |
+| `MIN_ITEMS`, `BUY_X_GET_Y`                                                         | count pieces: five of one thing on a desk's draft are five                                            |                                                      |                       |
+| `COUNTRY` with lower-case codes                                                    | accepted; compared upper-cased on both sides, so `it` is `IT` (F-488)                                 | the rule works as meant                              |                       |
+| the shop takes no codes                                                            | `201` all the same                                                                                    | nobody can use it                                    | the sale rule         |
+| session gone                                                                       | `401`                                                                                                 | the form is kept by the screen                       |                       |
 
 **What else changes.** Audit `coupon.create` with the id and not the word. The text can be [translated](../04-instance/translating-records.md). Global search finds it.
 
-**Order and time.** The end of a `WINDOW` is included, that of a campaign is not.
+**Order and time.** The end of a `WINDOW` is not included: at `endsAt` the code is expired, as a campaign is (F-488).
 
 **Can it be taken back.** J3.
 
@@ -68,20 +68,21 @@ The rules. **Who and when:** `WINDOW`, `USAGE_LIMIT` (in all, per customer; per 
 1. `GET /admin/coupons/{id}` → the code, `rules`, `rulebookId`, `rulebookPublishedVersionId`. If the last is set, the screen shows the rules of the version (from [the promotion](coupon-rulebooks.md)), **not** these.
 2. `PATCH /admin/coupons/{id}` `{description}`, `{code}`, `{rules}`, `{isActive}` → `200`.
 
-**Result.** Baskets carrying it: an unpublished code's new rules count at their next read; a published one's, as below.
+**Result.** Baskets carrying it: an unpublished code's new rules count at their next read, and they are written to the promotion's draft as well, so a later publish freezes them (F-486); a published one's, as below.
 
 **If, and else.**
 
-| What is different                            | The answer                                                                      | What the person sees                          | What they can do next |
-| -------------------------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------- | --------------------- |
-| **rules, and its promotion is published**    | `409` `coupon.rules_governed_by_rulebook` with `rulebookId`                     | "Change them in the promotion"                | the link              |
-| **rules, unpublished**                       | `200`; the promotion's draft keeps the **old** ones                             | publishing it later brings the old rules back | change the draft too  |
-| a new word, taken                            | `409`                                                                           |                                               |                       |
-| a new word, while baskets carry it           | they follow by id                                                               | another word in the basket                    |                       |
-| a new word, and orders that recorded the old | `timesUsed` no longer rises for those still to be paid: it is found by the word |                                               |                       |
-| unknown, another organisation's              | `404` `coupon.not_found`                                                        |                                               |                       |
-| deleted between the look and the write       | a bare `500` (from the code)                                                    |                                               | reload                |
-| two people                                   | last wins                                                                       |                                               |                       |
+| What is different                                      | The answer                                                                                                                                          | What the person sees                                                 | What they can do next |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | --------------------- |
+| **rules, and its promotion is published**              | `409` `coupon.rules_governed_by_rulebook` with `rulebookId`                                                                                         | "Change them in the promotion"                                       | the link              |
+| **rules, unpublished**                                 | `200`; the same rules become the promotion's whole draft, in one transaction (F-486)                                                                | for a promotion of several codes, the draft is now this code's rules | publish when ready    |
+| a stored `GIFT_WITH_PURCHASE` rule sent back unchanged | `200`: kept; a new or edited one is `400`                                                                                                           |                                                                      |                       |
+| a new word, taken                                      | `409`                                                                                                                                               |                                                                      |                       |
+| a new word, while baskets carry it                     | they follow by id                                                                                                                                   | another word in the basket                                           |                       |
+| a new word, and orders that recorded the old           | `timesUsed` still rises when they are paid: the code is found through the order's held use, by id (_unverified_ beyond `effect.count_coupon_usage`) |                                                                      |                       |
+| unknown, another organisation's                        | `404` `coupon.not_found`                                                                                                                            |                                                                      |                       |
+| deleted between the look and the write                 | `404` `coupon.not_found` (F-487)                                                                                                                    |                                                                      | reload                |
+| two people                                             | last wins                                                                                                                                           |                                                                      |                       |
 
 **What else changes.** Audit `coupon.update`, the id only: neither the word nor what changed.
 
@@ -115,21 +116,21 @@ The rules. **Who and when:** `WINDOW`, `USAGE_LIMIT` (in all, per customer; per 
 
 **Where they are.** A code with `FREE_SHIPPING`; the order has a delivery fee.
 
-1. Open the code: is the rule there, and was the code still on the order when it was placed? If so the fee is 0; an order placed before F-136 was mended has the full fee.
+1. Open the code: is the rule there, and was the code still on the order when it was placed? If so the fee is 0 (F-136, fixed); an order placed before that fix has the full fee.
 2. The other ways to give free delivery: a rate of 0 for a zone, `free_over_threshold`, a [membership](../13-money/membership-plans.md), or the desk's own discount on a draft.
 
-**If, and else.** `GIFT_WITH_PURCHASE` is refused on a new code (400): nothing puts a gift in the basket or on the order. A free item is `BUY_X_GET_Y` at 100 %. The basket's `gift` is wrapping.
+**If, and else.** `GIFT_WITH_PURCHASE` is refused on a new or edited rule (400): nothing puts a gift in the basket or on the order. One stored before and sent back unchanged is kept. A free item is `BUY_X_GET_Y` at 100 %. The basket's `gift` is wrapping.
 
 ## Seen as a product
 
 1. **Fixed (F-136):** a free delivery code makes the chosen delivery cost nothing, at the checkout and on a desk's draft.
 2. **Fixed (F-137):** a rule `GIFT_WITH_PURCHASE` is refused where it is written, since nothing puts the gift on an order. One stored before still answers in the preview.
 3. **Fixed (F-138):** `MIN_ITEMS` and `BUY_X_GET_Y` count pieces and not lines. The preview takes a `quantity` for each line.
-4. **Found (checked):** src/services/coupon/rules/gates.ts:17: the euro sign and two decimals are fixed, for every currency and language.
+4. **Fixed (F-635):** `MIN_TOTAL` hands back `amountMinor`, and the refusal's `amount` is written with the basket's currency (its symbol and decimals) in the shop's language, in the cart, the dropped-code list and the rulebook preview (`src/services/coupon/reason-params.ts`).
 5. Deleting gives the uses back: **deliberate** by its comment (prisma/schema/commerce/coupons.prisma:225-233), and still a way to spend a budget twice, also for the other codes of the promotion. The screen must say it; the scenario says the opposite.
-6. **Found (checked):** src/services/coupon/coupon-admin.service.ts:111-116 changes the rules of an unpublished code and not the draft of its promotion.
-7. **Found (from the code):** src/services/coupon/coupon-admin.service.ts:118-121 has no answer for a row that went: `500`.
-8. **Found (checked):** `COUNTRY` compares as typed; `WINDOW` includes its end while campaigns do not (src/services/coupon/rules/gates.ts:124).
+6. **Fixed (F-486):** editing the rules of a code whose promotion has no published version also writes the promotion's draft, in one transaction (`src/repositories/coupon/coupon.repository.ts`, `updateCoupon`).
+7. **Fixed (F-487):** a code whose row goes between the read and the write answers `404` `coupon.not_found` (`src/services/coupon/coupon-admin.service.ts`, `updateCouponForAdmin`).
+8. **Fixed (F-488):** `COUNTRY` compares country codes upper-cased on both sides, and `WINDOW` excludes its end, as a campaign does (`src/services/coupon/rules/gates.ts`).
 9. **Fixed (F-489):** `effect.count_coupon_usage` in `src/services/order/workflow/effects.ts` raises `timesUsed` for every code the order claimed, not only the first.
 10. The audit rows of codes hold an id and no word; after a deletion nobody can tell which code it was.
 11. No list of the orders or customers who used a code from here.

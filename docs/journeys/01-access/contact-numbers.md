@@ -38,20 +38,21 @@ label, isPrimary }`. 201 `{ phone }` with the cleaned number; `verifiedAt` is al
 
 **If, and else.**
 
-| What is different                                             | Answer                                                              | What the person sees                    | Next                                                      |
-| ------------------------------------------------------------- | ------------------------------------------------------------------- | --------------------------------------- | --------------------------------------------------------- |
-| No country code (`0912…`), too short, letters, Persian digits | 400 `contact.phone_malformed`                                       | "Begin with + and the country"          | The screen should add the code and turn digits into Latin |
-| `00` at the start, spaces, brackets, dashes                   | accepted and cleaned                                                | The clean form                          | Nothing                                                   |
-| Under 6 or over 32 characters, label over 50, unknown field   | 400 `REQUEST_VALIDATION`                                            | Box marked                              | Fix                                                       |
-| They have it already                                          | 400 `contact.phone_duplicate`                                       | "Already on your list"                  | Nothing                                                   |
-| Somebody else has it                                          | accepted                                                            | Nothing                                 | A shared home phone is fine                               |
-| The same add twice at one moment                              | one succeeds, the other meets the unique index (Found 2)            | An error over a number that is there    | Read again                                                |
-| "Make main" on the main one                                   | 200, same                                                           | Nothing                                 | Nothing                                                   |
-| Deleted in another tab                                        | 404 `contact.phone_not_found`                                       | The row goes                            | Read again                                                |
-| Another person's id                                           | 404 `contact.phone_not_found`                                       | The same                                | Nothing                                                   |
-| Session ran out with the form filled                          | 401 `auth.access_expired` or `auth.missing_or_invalid_access_token` | One refresh, form kept                  | Repeat                                                    |
-| A read-only support visit                                     | 403 `auth.a_support_session_may_not_do_this`                        | "Not during a visit"                    | Leave                                                     |
-| An ordinary support visit                                     | accepted                                                            | Support may keep numbers for a customer | No audit line is written by these routes                  |
+| What is different                                           | Answer                                                                                               | What the person sees                    | Next                                     |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------- | ---------------------------------------- |
+| No country code (`0912…`)                                   | accepted, completed with `auth_default_calling_code`; 400 `contact.phone_malformed` when none is set | The full number                         | Nothing                                  |
+| Too short, letters, Persian digits                          | 400 `contact.phone_malformed`                                                                        | "Begin with + and the country"          | The screen should turn digits into Latin |
+| `00` at the start, spaces, brackets, dashes                 | accepted and cleaned                                                                                 | The clean form                          | Nothing                                  |
+| Under 6 or over 32 characters, label over 50, unknown field | 400 `REQUEST_VALIDATION`                                                                             | Box marked                              | Fix                                      |
+| They have it already                                        | 400 `contact.phone_duplicate`                                                                        | "Already on your list"                  | Nothing                                  |
+| Somebody else has it                                        | accepted                                                                                             | Nothing                                 | A shared home phone is fine              |
+| The same add twice at one moment                            | one 201, the other 400 `contact.phone_duplicate`                                                     | "Already on your list"                  | Read again                               |
+| "Make main" on the main one                                 | 200, same                                                                                            | Nothing                                 | Nothing                                  |
+| Deleted in another tab                                      | 404 `contact.phone_not_found`                                                                        | The row goes                            | Read again                               |
+| Another person's id                                         | 404 `contact.phone_not_found`                                                                        | The same                                | Nothing                                  |
+| Session ran out with the form filled                        | 401 `auth.access_expired` or `auth.missing_or_invalid_access_token`                                  | One refresh, form kept                  | Repeat                                   |
+| A read-only support visit                                   | 403 `auth.a_support_session_may_not_do_this`                                                         | "Not during a visit"                    | Leave                                    |
+| An ordinary support visit                                   | accepted                                                                                             | Support may keep numbers for a customer | No audit line is written by these routes |
 
 **What else changes.** Nothing: no message, no audit line, no notice. The number is not used to sign in
 and no code is sent to it.
@@ -93,12 +94,12 @@ the promotion too. Between them a list can show no main number.
 
 1. `contact.phone_malformed` and `contact.phone_duplicate` are 400, while the sign-in's own malformed
    identifier is 422: a form cannot treat them alike. (checked in code)
-2. **Found:** src/services/account/user-phone.service.ts:72 (`addPhone`): asked, then written. Its own
-   comment says the violation "would surface as a 500", and two adds at one moment reach it; the same for a
-   double delete (`deletePhone`). _Status on a running instance unverified._
-3. `auth_default_calling_code` completes a number at the sign-in door and not here, so the same typed
-   text is good in one box and malformed in the next. **Found:** src/services/account/user-phone.service.ts:51
-   (`normaliseOrRefuse` calls `normalisePhoneNumber`, not `completePhoneNumber`).
+2. **Fixed (F-269):** `addPhone` and `editPhone` answer a unique violation of a race as 400
+   `contact.phone_duplicate`, and `removePhone` answers a delete that removed nothing as 404
+   `contact.phone_not_found` (`src/services/account/user-phone.service.ts`).
+3. **Fixed (F-270):** `normaliseOrRefuse` calls `completePhoneNumber` with `auth_default_calling_code`, as
+   the sign-in door does, so a national number is good in both boxes
+   (`src/services/account/user-phone.service.ts`).
 4. `verifiedAt` is exposed and can never be set. Open question: a "confirm by text" step, or hide it?
 5. Deleting tells nobody which addresses lose their number. The screen cannot ask beforehand. (checked in code)
 
