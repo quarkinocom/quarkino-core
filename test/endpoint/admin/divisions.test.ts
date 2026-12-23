@@ -809,6 +809,175 @@ describe("GET /admin/divisions/search — find a place by any of its names", () 
   });
 });
 
+describe("GET /admin/divisions/search — the ways one name is written are one name", () => {
+  const search = (cookie: string, q: string, extra = "") =>
+    app.inject({
+      method: "GET",
+      url: `${URL}/search?q=${encodeURIComponent(q)}${extra}`,
+      headers: { cookie },
+    });
+  const ids = (res: { json: () => { divisions: { id: string }[] } }) =>
+    res.json().divisions.map((d) => d.id);
+
+  it("S5 200 — Arabic letter forms, a space for a ZWNJ, and Persian digits find the Persian name", async () => {
+    const admin = await asAdmin(app);
+    const { country } = await seeded(admin.cookie);
+    const city = (
+      await post(admin.cookie, { name: "Shahin Shahr", level: "CITY", parentId: country.id })
+    ).json().division;
+    await app.inject({
+      method: "PUT",
+      url: `${URL}/${city.id}/translations/fa`,
+      headers: { cookie: admin.cookie },
+      payload: { name: "شاهین‌شهر ۲" },
+    });
+
+    // Arabic yeh (ي) for Persian yeh (ی), a space where the name has a ZWNJ,
+    // a tatweel, and an ASCII digit for the Persian one: what a phone keyboard
+    // and a copy from another site actually produce.
+    for (const q of ["شاهين شهر", "شاهینـشهر", "شاهینشهر 2", "شاهي"]) {
+      expect(ids(await search(admin.cookie, q)), q).toEqual([city.id]);
+    }
+  });
+
+  it("S6 200 — an accent in the stored name does not hide it from a plain query, nor the reverse", async () => {
+    const admin = await asAdmin(app);
+    const { country } = await seeded(admin.cookie);
+    const fars = (
+      await post(admin.cookie, { name: "Fārs", level: "PROVINCE", parentId: country.id })
+    ).json().division;
+    expect(ids(await search(admin.cookie, "fars"))).toEqual([fars.id]);
+    expect(ids(await search(admin.cookie, "FĀRS"))).toEqual([fars.id]);
+  });
+
+  it("S7 200 — 🔴 a query of wildcards or punctuation matches nothing, never everything", async () => {
+    const admin = await asAdmin(app);
+    await seeded(admin.cookie);
+    // `%` and `_` are LIKE's wildcards. The normaliser strips punctuation, so
+    // they never reach the pattern, and a query left empty is refused a match.
+    for (const q of ["%", "_", "%%", " ", "‌", "-"]) {
+      const res = await search(admin.cookie, q);
+      expect(res.statusCode, q).toBe(200);
+      expect(res.json().total, q).toBe(0);
+    }
+  });
+
+  it("S8 200 — a match never spans two names of one place", async () => {
+    const admin = await asAdmin(app);
+    const { country } = await seeded(admin.cookie);
+    const city = (
+      await post(admin.cookie, { name: "Rasht", level: "CITY", parentId: country.id })
+    ).json().division;
+    await app.inject({
+      method: "PUT",
+      url: `${URL}/${city.id}/translations/fa`,
+      headers: { cookie: admin.cookie },
+      payload: { name: "رشت" },
+    });
+    // The names are stored joined; "rasht" followed by "رشت" is not a name.
+    expect(ids(await search(admin.cookie, "rashtرشت"))).toEqual([]);
+    expect(ids(await search(admin.cookie, "rasht"))).toEqual([city.id]);
+  });
+
+  it("S9 200 — `isActive` finds the retired places, or only the active ones", async () => {
+    const admin = await asAdmin(app);
+    const { country } = await seeded(admin.cookie);
+    const old = (
+      await post(admin.cookie, { name: "Old Town", level: "CITY", parentId: country.id })
+    ).json().division;
+    const live = (
+      await post(admin.cookie, { name: "Old Port", level: "CITY", parentId: country.id })
+    ).json().division;
+    await patch(admin.cookie, `/${old.id}`, { isActive: false });
+
+    expect(ids(await search(admin.cookie, "old")).sort()).toEqual([old.id, live.id].sort());
+    expect(ids(await search(admin.cookie, "old", "&isActive=false"))).toEqual([old.id]);
+    expect(ids(await search(admin.cookie, "old", "&isActive=true"))).toEqual([live.id]);
+  });
+});
+
+describe("PATCH /admin/divisions/{id} with `isActive` — retire a place and restore it", () => {
+  it("S1 200 — retiring keeps the row and every address that names it; restoring undoes it", async () => {
+    const admin = await asAdmin(app);
+    const { province } = await seeded(admin.cookie);
+    const user = await prisma.user.create({
+      data: { email: "retire@example.test" },
+    });
+    const address = await prisma.address.create({
+      data: {
+        userId: user.id,
+        firstName: "R",
+        lastName: "T",
+        address1: "1 Street",
+        city: "Tehran",
+        zip: "11111",
+        countryCode: "IR",
+        divisionId: province.id,
+      },
+    });
+
+    const retired = await patch(admin.cookie, `/${province.id}`, { isActive: false });
+    expect(retired.statusCode).toBe(200);
+    expect(retired.json().division.isActive).toBe(false);
+    await expectPersisted("division", { id: province.id }, { isActive: false, name: "Tehran" });
+    // Never a delete: the address keeps its link.
+    await expectPersisted("address", { id: address.id }, { divisionId: province.id });
+
+    const restored = await patch(admin.cookie, `/${province.id}`, { isActive: true });
+    expect(restored.json().division.isActive).toBe(true);
+    await expectPersisted("division", { id: province.id }, { isActive: true });
+  });
+
+  it("S2 400 — `isActive` is a boolean", async () => {
+    const admin = await asAdmin(app);
+    const { province } = await seeded(admin.cookie);
+    expectValidationError(await patch(admin.cookie, `/${province.id}`, { isActive: "no" }), "isActive");
+  });
+
+  it("S3 400 — the outside key and the pack are not this API's to write", async () => {
+    const admin = await asAdmin(app);
+    const { province } = await seeded(admin.cookie);
+    for (const field of ["sourceKey", "packKey"]) {
+      expectError(
+        await patch(admin.cookie, `/${province.id}`, { [field]: "wd:Q1" }),
+        400,
+        "REQUEST_VALIDATION",
+      );
+    }
+  });
+
+  it("S4 200 — the list filters on `isActive` and on `packKey`", async () => {
+    const admin = await asAdmin(app);
+    const { country, province } = await seeded(admin.cookie);
+    const packed = await prisma.division.create({
+      data: {
+        name: "Karaj",
+        level: "CITY",
+        parentId: country.id,
+        path: `${country.path}${country.id}/`,
+        depth: country.depth + 1,
+        sourceKey: "wd:Q182027",
+        packKey: "ir",
+      },
+    });
+    await patch(admin.cookie, `/${province.id}`, { isActive: false });
+    const list = async (query: string) =>
+      (
+        await app.inject({ method: "GET", url: `${URL}?${query}`, headers: { cookie: admin.cookie } })
+      )
+        .json()
+        .divisions.map((d: { id: string }) => d.id);
+
+    expect(await list("isActive=false")).toEqual([province.id]);
+    expect(await list("isActive=true")).not.toContain(province.id);
+    expect(await list("packKey=ir")).toEqual([packed.id]);
+    const [row] = (
+      await app.inject({ method: "GET", url: `${URL}?packKey=ir`, headers: { cookie: admin.cookie } })
+    ).json().divisions;
+    expect([row.sourceKey, row.packKey, row.isActive]).toEqual(["wd:Q182027", "ir", true]);
+  });
+});
+
 describe("POST /admin/divisions/ — the only way the tree gains a city", () => {
   it("S1 400 — the malformed shapes, each naming the field it refused", async () => {
     const admin = await asAdmin(app);
@@ -968,14 +1137,17 @@ describe("GET /admin/divisions/{id} — one place and its breadcrumb", () => {
         "createdAt",
         "depth",
         "id",
+        "isActive",
         "isoCode",
         "latitude",
         "level",
         "longitude",
         "name",
+        "packKey",
         "parentId",
         "path",
         "sortOrder",
+        "sourceKey",
         "updatedAt",
       ].sort(),
     );
