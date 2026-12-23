@@ -89,6 +89,9 @@ export async function applyTicketEvent(
     if (t.closedAt === "set") data.closedAt = now;
     if (t.reopened) data.reopenCount = { increment: 1 };
   }
+  if (outcome.kind === "change" && outcome.t.to === "CLOSED") {
+    await tickets.closeConversation(tx, conversationId, now);
+  }
   const ticket =
     Object.keys(data).length > 0
       ? await tickets.updateTicket(tx, conversationId, data)

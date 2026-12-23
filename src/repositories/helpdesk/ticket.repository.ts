@@ -87,6 +87,19 @@ export function updateTicket(
 }
 
 /**
+ * A ticket that closes closes its conversation, in the caller's transaction:
+ * it stops taking messages (`isOpen`, which the append reads) and starts the
+ * retention clock (`closedAt`, which the purge ages). CLOSED is terminal, so
+ * this is written once and never undone.
+ */
+export function closeConversation(tx: Prisma.TransactionClient, conversationId: string, at: Date) {
+  return tx.helpdeskConversation.update({
+    where: { id: conversationId },
+    data: { isOpen: false, closedAt: at },
+  });
+}
+
+/**
  * The conversation's ticket, by the conversation alone. The caller has
  * already resolved the conversation (through the operator's scope, the
  * requester's own id, or a sweep over every organisation), and a ticket is
