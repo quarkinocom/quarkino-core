@@ -166,6 +166,56 @@ for the maintainer's decision in #22; the wrong ones are listed there and droppe
   run `test/integration`, and #104, #105 and #107 failed in CI for tests that nobody had run.
 - Enqueue only when `checks` and all three `tests` shards are green.
 
+**2026-12-22 and 23: round 2 is coded and merged, gateways and storage too; `1.0.0-rc.2` next.** Resume from this list.
+
+- Merged since 2026-12-21: #113 to #143, the stack #148 to #152, and #153, #154, #156, #164, #167,
+  #168. Every round-2 category is in. Closed: #3 to #18 (#12 with F-205 carried by #68; the
+  deferred items of #8 and #16, F-454, F-457 and F-319, moved to #162 for after 1.0), #126, and
+  the panel's #127 to #135, #144 to #147 and #155.
+- From #19, done: 1420 (the channel type's enum is dropped, migration
+  `20270109100000_channel_type_enum_contract`), 1421 stop writing `google_identities` (the drop is
+  a release later), 1447 (a two-stage image, about 276 MB compressed, with an image SBOM). From
+  #20: D7, the form audit rows, and 8 more named OpenAPI components (33).
+- **Decided on 2026-12-22:** one setting, `term_path_pattern` (default `/{key}/{slug}`), is the
+  path of a term's page for both the sitemap and search (F-625). A checkout agrees to the document
+  named by `checkout_terms_document`, and the order records its version (F-522).
+- **Merged on 2026-12-23 (overnight):**
+  - Iranian gateways (#157), #159 to #165: 14 gateways, IDPay not built because it is defunct; #63
+    (Saman) closed. #157 stays open for the maintainer's questions listed there. No gateway has been
+    tried against a live terminal, and a scheduled re-check of pending payments is #174 (it blocks
+    live use of the bank gateways, not rc.2).
+  - Media storage (#158), #161, #166, #169, #170: per-object locations, panel-configured S3
+    locations, signed short-lived links to private files, migration between locations with a
+    fallback and a mirror. #158 is closed; its seven questions for the maintainer are on it.
+  - #171 (this file), #173 (a flaky test: a concurrent refusal was held too late), #175 (a
+    `?token=` is censored in the request log, storage question 5).
+  - #176, the safe part of #172 (idempotent desk writes, `twoFactor.hasPasskey`, `scopesSecret`,
+    the carrier lockout, `GET /admin/inventory/locations`); the rest is sorted on #172.
+  - Helpdesk (ticketing and live chat): designed and reviewed, implementation not started; the
+    maintainer starts it.
+- **Lesson (#170):** a CI run started by hand (`workflow_dispatch`) runs the six `gate` shards and
+  skips the `tests` matrix, whose file grouping differs. Read the pull request's own check rollup,
+  all three `tests` shards, before enqueueing. A test-database reset that leaves module state behind
+  shows up only in one grouping.
+- **Lesson (#176):** before a push that changes routes, run `test/integration` too (about 15
+  minutes with three workers); a pinned list of idempotent routes lives there.
+- **Not yet proved for rc.2:** the bundle's upgrade and rollback tests from rc.1 have never run (they
+  need rc.1's image from GHCR); the release workflow is their first run. Main now adds the
+  channel-type contract migration and storage's backfill.
+- **Waiting for the maintainer:** #97 (three permissions to confirm) and #86 (whether amounts stay JSON
+  numbers once their ceiling is raised). Neither is started until answered.
+- F-240, decided while working: switching marketing on for somebody who never consented starts the double
+  opt-in.
+- **Fixed since the pause:** the double block of `abuse-failure-counting` (#57, #84).
+- **Do not start** #63 to #80 until the maintainer says so.
+- **Before a push**, beside the static and generators groups: the whole of `test/unit`, and
+  `test/endpoint/_meta`, `test/endpoint/_conformance` and `test/contract`. A new migration owes
+  `npm run db:lock`. Run `gen:inventory` a second time after `gen:error-keys`. Use at most six
+  vitest workers, and one vitest run at a time in a checkout.
+- **And the whole suite once** (`npx vitest run --maxWorkers=6`, about eight minutes): the groups above do not
+  run `test/integration`, and #104, #105 and #107 failed in CI for tests that nobody had run.
+- Enqueue only when `checks` and all three `tests` shards are green.
+
 **2026-12-22: round 2 is coded and merged; `1.0.0-rc.2` next.** Resume from this list.
 
 - Merged since 2026-12-21: #113 to #143, the stack #148 to #152, and #153, #154, #156, #164, #167,
@@ -190,7 +240,8 @@ for the maintainer's decision in #22; the wrong ones are listed there and droppe
     maintainer starts it.
 - **Waiting for the maintainer:** the error-reporting hook of #19 (B7); the locales ADR (#20 D14);
   the repository settings (private vulnerability reporting, Dependabot security updates, secret
-  scanning with push protection, a `dependabot.yml`, rulesets beyond `main`); the go-ahead for the
+  scanning with push protection, a `dependabot.yml`, rulesets beyond `main`); the gateway questions
+  on #157 and the storage questions on #158; the money items left on #172; the go-ahead for the
   rc.2 release workflow.
 - **Next:** `1.0.0-rc.2`, so the panel can run against a staging server
   (`deploy/compose/` with `docker-compose.stage.yml`, `QUARKINO_IMAGE` pinned, `TRUST_PROXY` and
