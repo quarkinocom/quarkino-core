@@ -960,7 +960,7 @@ declared frozen for M31.
 
 ## Phases 1–3 — the bundles
 
-**160 bundles · 974 endpoints · 7 lanes.**
+**162 bundles · 989 endpoints · 7 lanes.**
 Every bundle inherits § _The bundle contract_ and § _Parallel execution policy_.
 
 | Lane                    | Phase(s) | Bundles | Endpoints |
@@ -971,7 +971,7 @@ Every bundle inherits § _The bundle contract_ and § _Parallel execution policy
 | L4 member-services      | 2, 3     | 8       | 38        |
 | L5 content-back-office  | 3        | 22      | 148       |
 | L6 commerce-back-office | 3        | 40      | 265       |
-| L7 platform-back-office | 3        | 60      | 353       |
+| L7 platform-back-office | 3        | 62      | 368       |
 
 ---
 
@@ -1992,7 +1992,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-## Phase 3 bundles — 139 bundles, 818 endpoints
+## Phase 3 bundles — 141 bundles, 833 endpoints
 
 ### T30.29 — Admin content fields `effort:S` · deps: T30.6
 
@@ -8657,6 +8657,99 @@ repeated here. On top of it, this bundle must show:
 - [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
 - [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
 - [ ] No file outside lane L6 was touched (§ _Parallel execution policy_ rule 2).
+
+**Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
+(`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.
+
+**Risks / edge cases:** a 2xx is not proof — every write needs its round-trip; a scenario that only
+passes because a fixture happens to be present is worse than no scenario.
+
+---
+
+### T30.240 — The helpdesk: a signed-in requester's own tickets and files `effort:M` · deps: T30.6
+
+**Goal / why:** A person's own support tickets (#182 C6, ADR D-011). The scenario class is WHOSE CONVERSATION THIS IS: a ticket is reached only through its requester's id, and another person's ticket, a note, and a file on a note answer what a missing one answers.
+
+**Personas:** 🧪 QA · 🌐 API · 🔒 Security
+
+**Current state:** Phase 3 · lane L7 platform-back-office · 9 endpoints. Every one already has a scenario document. 9 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+
+**Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
+
+**Affected files (likely):** `src/routes/helpdesk/requester.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
+
+**Sub-tasks:**
+
+- [ ] `GET /me/helpdesk/attachments/{id}/link`
+- [ ] `GET /me/helpdesk/tickets`
+- [ ] `POST /me/helpdesk/tickets`
+- [ ] `GET /me/helpdesk/tickets/{id}`
+- [ ] `POST /me/helpdesk/tickets/{id}/attachments`
+- [ ] `GET /me/helpdesk/tickets/{id}/messages`
+- [ ] `POST /me/helpdesk/tickets/{id}/messages`
+- [ ] `POST /me/helpdesk/tickets/{id}/receipts`
+- [ ] `POST /me/helpdesk/tickets/{id}/solve`
+
+**Acceptance Criteria (AC):**
+
+The whole of § _The bundle contract_ (B-AC1 … B-AC7) applies to every endpoint above and is not
+repeated here. On top of it, this bundle must show:
+
+1. Another requester's ticket, a guest's conversation and a missing one are the same 404 body on every route.
+2. A thread never carries an internal note, an operator's id or address, or a visibility.
+3. A ticket about an order goes to the order's organisation, and another person's order is the 404 of a missing one.
+4. A retry with the same `clientMessageId` stores nothing and never moves the ticket twice; another account's key is 409.
+
+**Definition of Done (DoD):**
+
+- [ ] § _The bundle contract_ B-DoD satisfied: full green gate, branch pushed, MR opened with this issue linked.
+- [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
+- [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
+- [ ] No file outside lane L7 was touched (§ _Parallel execution policy_ rule 2).
+
+**Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
+(`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.
+
+**Risks / edge cases:** a 2xx is not proof — every write needs its round-trip; a scenario that only
+passes because a fixture happens to be present is worse than no scenario.
+
+---
+
+### T30.241 — The helpdesk: a guest's ticket through an emailed link `effort:S` · deps: T30.6
+
+**Goal / why:** A person without an account (#182 C6). The scenario class is A LINK IS A CREDENTIAL: the token is stored hashed, travels in a fragment and a redacted header, and an unknown, revoked and expired link are one 401.
+
+**Personas:** 🧪 QA · 🌐 API
+
+**Current state:** Phase 3 · lane L7 platform-back-office · 6 endpoints. Every one already has a scenario document. 6 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+
+**Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
+
+**Affected files (likely):** `src/routes/helpdesk/requester-guest.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
+
+**Sub-tasks:**
+
+- [ ] `GET /helpdesk/guest/attachments/{id}/link`
+- [ ] `GET /helpdesk/guest/tickets/current`
+- [ ] `GET /helpdesk/guest/tickets/current/messages`
+- [ ] `POST /helpdesk/guest/tickets/current/messages`
+- [ ] `POST /helpdesk/guest/tickets/current/receipts`
+- [ ] `POST /helpdesk/tickets`
+
+**Acceptance Criteria (AC):**
+
+The whole of § _The bundle contract_ (B-AC1 … B-AC7) applies to every endpoint above and is not
+repeated here. On top of it, this bundle must show:
+
+1. Opening answers 202 with one body whether or not the address has an account.
+2. A revoked guest link closes the file links minted through it.
+
+**Definition of Done (DoD):**
+
+- [ ] § _The bundle contract_ B-DoD satisfied: full green gate, branch pushed, MR opened with this issue linked.
+- [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
+- [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
+- [ ] No file outside lane L7 was touched (§ _Parallel execution policy_ rule 2).
 
 **Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
 (`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.

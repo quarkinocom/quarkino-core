@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1558 keys.
+1560 keys.
 
 ## kernel (727)
 
@@ -1514,14 +1514,16 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `ugc.you_have_already_reviewed_this`            | 409      | `CONFLICT`                |
 | `ugc.you_must_be_signed_in_to`                  | 401      | `UNAUTHORIZED`            |
 
-## helpdesk (4)
+## helpdesk (6)
 
-| Key                               | Status | Code        |
-| --------------------------------- | ------ | ----------- |
-| `helpdesk.closed_read_only`       | 409    | `CONFLICT`  |
-| `helpdesk.conversation_not_found` | 404    | `NOT_FOUND` |
-| `helpdesk.message_id_taken`       | 409    | `CONFLICT`  |
-| `helpdesk.stale_reply`            | 409    | `CONFLICT`  |
+| Key                               | Status | Code           |
+| --------------------------------- | ------ | -------------- |
+| `helpdesk.closed_read_only`       | 409    | `CONFLICT`     |
+| `helpdesk.conversation_not_found` | 404    | `NOT_FOUND`    |
+| `helpdesk.guest_link_invalid`     | 401    | `UNAUTHORIZED` |
+| `helpdesk.guest_tickets_off`      | 403    | `FORBIDDEN`    |
+| `helpdesk.message_id_taken`       | 409    | `CONFLICT`     |
+| `helpdesk.stale_reply`            | 409    | `CONFLICT`     |
 
 ## payments (29)
 
