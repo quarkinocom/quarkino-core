@@ -89,7 +89,7 @@ pins. `npm run project:gate -- --list` prints both lists.
 core's gate has no decision, when a decision names a step the gate no longer has, and when an entry
 names a file that is gone or that no longer says what the entry says it holds.
 
-**Steps** (eleven of the core's twenty-one):
+**Steps** (twelve of the core's twenty-two):
 
 | Core step                                                               | Why a fork does not run it                                                                                                                        |
 | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -100,6 +100,7 @@ names a file that is gone or that no longer says what the entry says it holds.
 | `gen:modules:check`, `gen:extension-points:check`, `gen:realtime:check` | `docs/modules.md`, `docs/extension-points.md` and `docs/realtime-kinds.md` list every registered module, contribution and first-party stream kind |
 | `gen:index:check`, `gen:data-contract:check`                            | the core's issue index, and a page read from the kernel's schema, which `project:check` shows unchanged                                           |
 | `gen:admin-panel:check`                                                 | the admin panel's index of the core's own operations, read from the core's committed document                                                     |
+| `journeys:check`                                                        | the user journeys tell the core's own operations, read from the core's committed document                                                         |
 
 **Run on a merge request, on the project's document** (one of the core's steps): `spec:diff`.
 `npm run spec:diff -- --file docs/projects/openapi.json --base $CI_MERGE_REQUEST_DIFF_BASE_SHA`

@@ -5,7 +5,7 @@ A rulebook is the promotion behind codes: one set of rules, written as a draft, 
 ## Who, and what must be true first
 
 - **Merchandiser** with `coupons.list`, `.view`, `.create`, `.edit`. **Publisher** with `coupons.publish.create` (`coupon_publish:manage`), which `coupons:manage` does not hold.
-- The `coupons` feature. A rulebook belongs to one organisation.
+- The `coupons` feature. A rulebook belongs to one organisation. The rule-type list needs `coupons.list`.
 - For an audience: a [saved view](../03-governance/saved-views.md) of the users' list, made by the very person who sets and publishes it.
 - **Screen.** `coupons`, the Promotions tab.
 
@@ -28,22 +28,27 @@ stateDiagram-v2
 **Where they are.** Promotions: `GET /admin/coupon-rulebooks/` → every promotion, those that were made by themselves with a single code as well, each with its draft and the published version.
 
 1. `POST /admin/coupon-rulebooks/` `{name: "Spring", draftRules: []}` → `201`.
-2. Add rules, save as you go → `PATCH /admin/coupon-rulebooks/{id}` `{draftRules}` → `200`. The list is replaced whole; up to 100. Half a rule is saved too: nothing is checked until it is published.
-3. For a segment: an `AUDIENCE` rule and `audienceViewId` of one's own saved view. Only role, status and from/to dates of the view count.
-4. Come back later → `GET /admin/coupon-rulebooks/{id}`.
+2. "Add a rule" opens a picker → `GET /admin/coupons/rule-types` → `{items}`: every rule type the instance registers, a module's included, sorted by type. Each says `type`, `kind` (`gate`: whether the code applies; `effect`: what it takes off), `labelKey` and `descriptionKey` (`coupon.rule_type.<TYPE>` and `.description` in the catalogue), `legacy`, and its `settings`: `name`, `labelKey` (`coupon.rule_setting.<TYPE>.<name>`), `type`, `kind` (`number`, `text`, `select`, `list`, `rows`), `required`, and where they apply `min`, `max`, `options`, `unit` (`minor`, `percent`, `count`, `datetime`), `currency: "order"` on an amount (minor units of the basket's currency), `refersTo` (`product`, `collection`, `brand`, `user`, `division`, `country`, `currency`, `customer_group`) for a picker, and `fields` for the settings of one row. It is read from the same declarations a code's write is checked against [src/services/coupon/rule-descriptors.ts:95-107], so a required setting there is refused when missing, with the same bounds. Not paginated: the list is the code's. The same picker serves a single code's rules ([coupons](coupons.md), J1).
+3. Add rules, save as you go → `PATCH /admin/coupon-rulebooks/{id}` `{draftRules}` → `200`. The list is replaced whole; up to 100. Half a rule is saved too: nothing is checked until it is published.
+4. For a segment: an `AUDIENCE` rule and `audienceViewId` of one's own saved view. Only role, status and from/to dates of the view count.
+5. Come back later → `GET /admin/coupon-rulebooks/{id}`.
 
 **Result.** A draft. Nobody is affected.
 
 **If, and else.**
 
-| What is different                                   | The answer                             | What the person sees                | What they can do next |
-| --------------------------------------------------- | -------------------------------------- | ----------------------------------- | --------------------- |
-| no name, over 200, over 100 rules                   | `400`                                  |                                     |                       |
-| an unknown rule type, a wrong key                   | `200`                                  | looks fine                          | J2 tells              |
-| a view that is somebody else's, shared or not; none | `404` `coupon.audience_view_not_found` | "not found" of a view on their list | make their own copy   |
-| another organisation's, unknown                     | `404` `coupon.rulebook_not_found`      |                                     |                       |
-| second click on New                                 | two promotions of one name             | no route deletes one                | use either            |
-| two people write                                    | the last list of rules wins whole      | work lost                           | reload; no `If-Match` |
+| What is different                                                                            | The answer                                                    | What the person sees                | What they can do next                            |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------ |
+| no name, over 200, over 100 rules                                                            | `400`                                                         |                                     |                                                  |
+| an unknown rule type, a wrong key                                                            | `200`                                                         | looks fine                          | J2 tells                                         |
+| a rule type marked `legacy` (`GIFT_WITH_PURCHASE`)                                           | listed, for reading stored rules                              | a choice that a new rule cannot use | hide it from "Add"; a stored one saves unchanged |
+| a rule a module brings, the module off                                                       | not in the rule-type list                                     | no such choice                      |                                                  |
+| no `coupons.list`; the `coupons` feature off                                                 | rule types: `403`; `404`                                      | no picker                           |                                                  |
+| `SCOPE` with an empty list, a limit that limits nothing, a window that ends before it starts | the rule types say none of it: each setting alone is optional | a rule the picker allowed           | refused at publish (J3), or at a code's save     |
+| a view that is somebody else's, shared or not; none                                          | `404` `coupon.audience_view_not_found`                        | "not found" of a view on their list | make their own copy                              |
+| another organisation's, unknown                                                              | `404` `coupon.rulebook_not_found`                             |                                     |                                                  |
+| second click on New                                                                          | two promotions of one name                                    | no route deletes one                | use either                                       |
+| two people write                                                                             | the last list of rules wins whole                             | work lost                           | reload; no `If-Match`                            |
 
 **What else changes.** Nothing is audited: neither making nor changing a draft.
 
@@ -64,7 +69,7 @@ stateDiagram-v2
 | an unknown division                           | the same                                                                                                |                      |                        |
 | no lines, over 100, a currency of two letters | `400`                                                                                                   |                      |                        |
 | a rule of an unknown type in the draft        | `200`, not eligible, `coupon.unknown_rule`; a wrong key of a known type is read as if it were not there |                      | publishing tells which |
-| `freeShipping: true`                          | shown; not kept at an order ([coupons](coupons.md))                                                     |                      |                        |
+| `freeShipping: true`                          | shown; the checkout and the desk apply it to the order (F-136, [coupons](coupons.md))                   |                      |                        |
 | quantities                                    | a line is one; write the line three times                                                               |                      |                        |
 | the reason in the reader's language           | a key and its parameters; the screen has the words                                                      |                      |                        |
 
@@ -127,11 +132,13 @@ stateDiagram-v2
 7. Promotions made by themselves with single codes fill the list; nothing tells them apart, none can be deleted.
 8. The repository can move a code to another promotion; the route does not offer it.
 9. Open: should publishing one's own draft be refused, as a second pair of eyes?
+10. The rule types describe each setting alone. What holds between settings (a `SCOPE` list that is not empty, a `USAGE_LIMIT` that limits something, a `WINDOW` whose end is after its start [src/services/coupon/rules/gates.ts:117-119]) is not in the answer, so a form drawn from it can still be refused, with one English sentence.
 
 ## Operations told here
 
 | Operation                                   | Where | Scenario                                                                                               |
 | ------------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------ |
+| `GET /admin/coupons/rule-types`             | J1    | [scenario](../../endpoints/scenarios/admin-coupons/GET_admin_coupons_rule-types.md)                    |
 | `GET /admin/coupon-rulebooks/`              | J1    | [scenario](../../endpoints/scenarios/admin-coupon-rulebooks/GET_admin_coupon-rulebooks.md)             |
 | `POST /admin/coupon-rulebooks/`             | J1    | [scenario](../../endpoints/scenarios/admin-coupon-rulebooks/POST_admin_coupon-rulebooks.md)            |
 | `GET /admin/coupon-rulebooks/{id}`          | J1    | [scenario](../../endpoints/scenarios/admin-coupon-rulebooks/GET_admin_coupon-rulebooks_id.md)          |

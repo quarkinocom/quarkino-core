@@ -22,7 +22,7 @@ Keep this file current: it is the first thing a new contributor or agent reads a
 - About 910 operations, all in OpenAPI, all told in [`docs/journeys/`](journeys/README.md).
 - A kernel and modules (content, commerce, payments, wallet, engagement, chat bots), English and
   Persian, multi-tenant by organisation, white-label settings per instance.
-- The gate: 21 commands (`npm run gate -- --list`), about 15 000 tests against PostgreSQL and Redis.
+- The gate: 22 commands (`npm run gate -- --list`), about 15 000 tests against PostgreSQL and Redis.
 - The admin panel's contract: [`docs/admin-panel/`](admin-panel/README.md). The panel itself is a
   separate application and will join this organisation on GitHub.
 

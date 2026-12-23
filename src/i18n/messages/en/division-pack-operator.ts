@@ -18,8 +18,8 @@ export const enDivisionPackOperator: Readonly<Record<string, string>> = {
   "division_packs.cli.installed":
     "✓ {key} {version} installed: {created} places created, {updated} updated, {kept} kept as an operator left them, {dropped} no longer in the pack.",
   "division_packs.cli.uninstalled":
-    "✓ {key} uninstalled: {deleted} places deleted, {retired} retired because something still names them.",
+    "✓ {key} uninstalled: {deleted} places deleted, {retired} retired because something still names them. The names this pack gave the country's {namesKept} existing provinces are kept.",
   "division_packs.cli.dry_run":
-    "{key} would be uninstalled: {deleted} places deleted and {retired} retired (named by {address} addresses, {shippingZone} shipping zones and {promotion} promotions; {placeBelow} other places below them). Nothing was changed.",
+    "{key} would be uninstalled: {deleted} places deleted and {retired} retired (named by {address} addresses, {shippingZone} shipping zones and {promotion} promotions; {placeBelow} other places below them). The names this pack gave the country's {namesKept} existing provinces would be kept. Nothing was changed.",
   "division_packs.cli.refused": "✖ {key}: {reason}",
 };

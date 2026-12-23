@@ -33223,6 +33223,10 @@
                       "description": "Places nothing needs, which are deleted.",
                       "type": "integer"
                     },
+                    "namesKept": {
+                      "description": "The country's existing provinces the pack named. They are not the pack's, so they stay, and so do the names this pack gave them.",
+                      "type": "integer"
+                    },
                     "retired": {
                       "description": "Places something still needs, which are retired instead, with the pack's places above them.",
                       "type": "integer"
@@ -33231,7 +33235,8 @@
                   "required": [
                     "deleted",
                     "retired",
-                    "because"
+                    "because",
+                    "namesKept"
                   ],
                   "type": "object"
                 }
