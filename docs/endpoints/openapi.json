@@ -115467,7 +115467,7 @@
                                 "type": "null"
                               }
                             ],
-                            "description": "The settings a carrier of this provider takes (`settings`), in the shape of the notification providers' `configFields`: `name`, `labelKey`, `type`, `kind`, `required`, `min`/`max`, `options`, `pattern` with `patternMessageKey`. Null for a provider that declares none: `settings` is then an open object. Once declared, a save is checked against it and a key it does not name is a 422."
+                            "description": "The settings a carrier of this provider takes (`settings`), in the shape of the notification providers' `configFields`: `name`, `labelKey`, `type`, `kind`, `required`, `min`/`max`, `options`, `pattern` with `patternMessageKey`. Null for a provider that declares none: `settings` is then an open object. Once declared, a save is checked against it and a key it does not name is a 422, except a key the carrier already holds from before, which an edit accepts and drops."
                           },
                           "credentialFields": {
                             "anyOf": [

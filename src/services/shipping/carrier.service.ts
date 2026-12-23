@@ -289,14 +289,23 @@ function assertProviderRegistered(providerKey: string | undefined): void {
 export function assertSettingsFit(
   providerKey: string | undefined,
   settings: Record<string, unknown> | undefined,
-): void {
-  if (settings === undefined || providerKey === undefined) return;
+  stored?: Record<string, unknown>,
+): Record<string, unknown> | undefined {
+  if (settings === undefined || providerKey === undefined) return settings;
   const fields = getShippingProvider(providerKey)?.configFields;
-  if (!fields) return;
+  if (!fields) return settings;
   const errors: Record<string, string> = {};
   const declared = new Map(fields.map((field) => [field.name, field]));
-  for (const key of Object.keys(settings)) {
-    if (!declared.has(key)) errors[`settings.${key}`] = "validation.additionalProperties";
+  // A key the carrier already held when its provider declared nothing (#172):
+  // a form sends back what it read, so refusing it would refuse every save of
+  // that carrier. Nothing reads an undeclared key, so the save lets it go. A key
+  // the carrier never held is still a typo and still refused.
+  const kept: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(settings)) {
+    if (declared.has(key)) kept[key] = value;
+    else if (stored === undefined || !Object.hasOwn(stored, key)) {
+      errors[`settings.${key}`] = "validation.additionalProperties";
+    }
   }
   for (const field of fields) {
     const at = `settings.${field.name}`;
@@ -325,6 +334,7 @@ export function assertSettingsFit(
   if (Object.keys(errors).length > 0) {
     throw new ValidationError(errors, { messageKey: "validation.failed" });
   }
+  return kept;
 }
 
 /**
@@ -441,7 +451,11 @@ export async function updateCarrierAdmin(
     // same stored value and the later write took the earlier one back (F-484).
     const saved = await updateCarrierLocked(id, (existing) => {
       // The provider the carrier will have, which is the stored one unless this write moves it.
-      assertSettingsFit(input.providerKey ?? existing.providerKey, input.settings);
+      const settings = assertSettingsFit(
+        input.providerKey ?? existing.providerKey,
+        input.settings,
+        (existing.settings ?? {}) as Record<string, unknown>,
+      );
       const { credentials, removed } = mergeCredentials(
         input.credentials,
         (existing.credentials ?? {}) as Record<string, unknown>,
@@ -456,9 +470,7 @@ export async function updateCarrierAdmin(
           ...(input.credentials !== undefined
             ? { credentials: credentials as Prisma.InputJsonValue }
             : {}),
-          ...(input.settings !== undefined
-            ? { settings: input.settings as Prisma.InputJsonValue }
-            : {}),
+          ...(settings !== undefined ? { settings: settings as Prisma.InputJsonValue } : {}),
           ...(input.sortOrder !== undefined ? { sortOrder: input.sortOrder } : {}),
         },
       };

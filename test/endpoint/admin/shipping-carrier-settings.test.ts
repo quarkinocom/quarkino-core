@@ -9,7 +9,7 @@ const mockQueues = vi.hoisted(() => ({
 vi.mock("../../../src/lib/queue/queues.js", () => mockQueues);
 
 const { buildApp } = await import("../../../src/app.js");
-const { resetDatabase } = await import("../../helpers/db.js");
+const { prisma, resetDatabase } = await import("../../helpers/db.js");
 const { asAdmin } = await import("../../helpers/actors.js");
 const { addTestShippingProvider, removeTestShippingProvider } =
   await import("../../../src/services/shipping/carriers/registry.js");
@@ -218,6 +218,36 @@ describe("POST/PATCH /admin/shipping/carriers — #145: settings are held to the
     });
     expect(res.statusCode, res.body).toBe(422);
     expect(res.json().error.details.fields).toHaveProperty("settings.accountNumber");
+  });
+
+  it("🔴 #172: a key stored before its provider declared settings does not lock the carrier out", async () => {
+    const admin = await asAdmin(app);
+    const created = await create(admin.cookie, { accountNumber: "123456" });
+    const id = (created.json().carrier?.id ?? created.json().id) as string;
+    // Saved when the provider declared nothing, so the allow-list never saw it.
+    await prisma.shippingCarrier.update({
+      where: { id },
+      data: { settings: { accountNumber: "123456", legacyMode: "v1" } },
+    });
+    const patch = (settings: Record<string, unknown>) =>
+      app.inject({
+        method: "PATCH",
+        url: `/admin/shipping/carriers/${id}`,
+        headers: { cookie: admin.cookie },
+        payload: { settings },
+      });
+
+    // A form sends back what it read, with the one field it changed.
+    const echoed = await patch({ accountNumber: "654321", legacyMode: "v1" });
+    expect(echoed.statusCode, echoed.body).toBe(200);
+    const row = await prisma.shippingCarrier.findUniqueOrThrow({ where: { id } });
+    // Nothing reads an undeclared key, so the save that met it lets it go.
+    expect(row.settings).toEqual({ accountNumber: "654321" });
+
+    // A key the carrier never held is still a typo.
+    const typo = await patch({ accountNumber: "654321", typo: true });
+    expect(typo.statusCode).toBe(422);
+    expect(Object.keys(typo.json().error.details.fields)).toEqual(["settings.typo"]);
   });
 
   it("F-145.2: a provider that declares nothing keeps its open settings", async () => {
