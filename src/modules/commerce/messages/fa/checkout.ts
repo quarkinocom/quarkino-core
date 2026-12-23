@@ -14,6 +14,10 @@ export const faCheckout: Readonly<Record<string, string>> = {
     "این شرکت ارسال بیش از یک سرویس دارد. لطفاً یکی را انتخاب کنید.",
   "checkout.shipping_option_unavailable": "آن گزینهٔ ارسال برای مقصد شما در دسترس نیست.",
   "checkout.piece_unavailable": "یکی از قطعات سبد خرید شما دیگر در دسترس نیست.",
+  // پرداخت سفارش قبلی همین سبد در جریان است (P0-4).
+  "checkout.payment_in_flight":
+    "سفارش قبلی شما از این سبد در حال پرداخت است. ابتدا آن پرداخت را تمام یا لغو کنید.",
+  "checkout.in_progress": "این سبد همین حالا در حال ثبت سفارش است. لطفاً دوباره تلاش کنید.",
   // بازه‌ها، اسلات‌ها و فیلدهای اختصاصی تحویل (T29.22).
   "checkout.delivery_window_missing": "برای این روش هنوز بازهٔ تحویلی تنظیم نشده است.",
   "checkout.delivery_form_missing":

@@ -5,7 +5,11 @@ import {
   type CartWithLines,
 } from "../../repositories/cart/cart.repository.js";
 import { findUnitsForLines } from "../../repositories/catalog/product-unit.repository.js";
-import { createOrder, type OrderWithDetail } from "../../repositories/order/order.repository.js";
+import {
+  appendOrderEvent,
+  createOrder,
+  type OrderWithDetail,
+} from "../../repositories/order/order.repository.js";
 import { findUserById } from "../../repositories/user/user.repository.js";
 import {
   holdCartForCheckout,
@@ -37,6 +41,7 @@ import {
   ValidationError,
 } from "../../utils/app-error.js";
 import { cancelRemindersFor } from "../notifications/reminders/scheduler.js";
+import { supersedeUnpaidOrders, SUPERSEDED_REASON } from "./supersede.js";
 import { prisma } from "../../database/prisma.js";
 import { plansOnOrder } from "../membership/subscription.service.js";
 
@@ -216,6 +221,13 @@ export async function createOrderFromCart(
       params: { title: row?.title ?? retired.productEntryId },
     });
   }
+
+  // --- the earlier unpaid order from this basket gives way (P0-4) ------------
+  // After the refusals above, which the earlier order does not change, and
+  // BEFORE the basket is priced: the earlier order is still holding its pieces
+  // and its coupon uses, and a code limited to one use, priced while that use
+  // is held, is dropped from the basket. `supersede.ts` says what is refused.
+  const superseded = await supersedeUnpaidOrders(cart, userId);
 
   const view = await buildCartView(cart);
   if (view.lines.length === 0) throw new BadRequestError({ messageKey: "cart.empty" });
@@ -602,6 +614,16 @@ export async function createOrderFromCart(
   // until payment, which is why this cannot be inferred from the cart being
   // gone — it is a fact only this path knows.
   await cancelRemindersFor("cart", cart.id, "the basket was checked out");
+
+  // Each order this one replaced says which (P0-4): an operator who opens the
+  // cancelled one finds the order the buyer placed instead.
+  for (const earlierId of superseded) {
+    await appendOrderEvent(earlierId, {
+      type: SUPERSEDED_REASON,
+      message: `Replaced by order ${order.orderNumber}.`,
+      metadata: { supersededBy: order.id, orderNumber: order.orderNumber },
+    });
+  }
 
   // Full wallet coverage: there is nothing to charge, so settle straight through
   // the workflow — the `settle_payment` transition's `effect.settle_wallet_hold`

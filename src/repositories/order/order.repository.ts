@@ -544,6 +544,29 @@ export async function assignOrderNumber(
   throw new Error("Failed to allocate a unique order number.");
 }
 
+/**
+ * The unpaid orders this buyer placed from this basket (P0-4): what a new
+ * checkout of it supersedes. The owner is part of the match, so a basket that
+ * changed hands (a merge at sign-in) never cancels somebody else's order.
+ * Paid ones are not here; the caller decides by the state's category.
+ */
+export function findUnpaidOrdersFromCart(
+  cartId: string,
+  owner: { userId: string } | { guestTokenHash: string },
+): Promise<Array<{ id: string; orderNumber: string; stateKey: string; paymentStatus: string }>> {
+  return prisma.order.findMany({
+    where: {
+      cartId,
+      ...("userId" in owner
+        ? { userId: owner.userId }
+        : { userId: null, guestTokenHash: owner.guestTokenHash }),
+      paymentStatus: { in: ["PENDING", "PARTIALLY_PAID"] },
+    },
+    select: { id: true, orderNumber: true, stateKey: true, paymentStatus: true },
+    orderBy: { createdAt: "asc" },
+  });
+}
+
 export function appendOrderEvent(
   orderId: string,
   input: { type: string; message?: string | null; metadata?: Prisma.InputJsonValue },
