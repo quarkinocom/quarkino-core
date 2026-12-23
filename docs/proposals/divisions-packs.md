@@ -56,6 +56,14 @@ The address service checks only that the division **exists** (`src/services/acco
 It does not check that the division lies inside the address's `countryCode`, or that it sits at a
 useful level. Addresses live at `/me/addresses` (`src/modules/kernel/module.ts:168`).
 
+Checkout takes the same shape. The checkout address has an optional `divisionId`, and an id the
+tree does not know is **degraded, not refused**: the destination then matches on free text as it
+did before M54, so a stale saved address never stops a checkout
+(`src/models/checkout/checkout.schemas.ts:16-22`). The shipping quote takes `?divisionId=`
+(`src/routes/cart/cart.routes.ts:51`), and the order desk's address carries one too
+(`src/models/order/order.schemas.ts:103-122`). So once the storefront can find a division id,
+checkout and zone pricing already use it.
+
 ### 1.3 Routes
 
 Admin routes are under `/admin/divisions` (`src/routes/admin/divisions.routes.ts`, mounted at
@@ -97,13 +105,20 @@ There is no public route for children of a place, for search, or for a place by 
 - **Iran today has 31 provinces, and nothing below them.** Their names are scholarly
   transliterations ("Āz̄arbāyjān-e Sharqī", "Eşfahān"). There are **no Persian names**: no `fa`
   translation rows are shipped.
+- **Iran's ISO codes in `geo.json` are the old numbering.** The extract has `IR-07` = Tehran,
+  `IR-14` = Fars and `IR-61` = North Khorasan. ISO 3166-2:IR was renumbered in 2020, and today's
+  codes, which Wikidata carries, run from `IR-00` (Markazi) to `IR-30` (Alborz), with `IR-07` = Fars
+  and `IR-23` = Tehran. `ShippingZone.regionCodes` stores these codes too, so a zone written against
+  today's ISO list and a division carrying the old code name different provinces with the same
+  string. The upstream package, `country-region-data` 4.1.0, is the source of the old numbering.
 - Two reference-data definitions write it: `reference.countries` and `reference.divisions`
   (`src/services/reference/reference-data.ts:32`, `:222`). Decision D54.6
   (`docs/milestones/M54-person-and-place-data.md:221`) fixed the depth at province and said that
   everything below is an operator's job.
-- The sync runs on install (`src/data/install.ts:82`), during bootstrap
-  (`src/data/bootstrap/bootstrap.ts:263`) and through `quarkino sync` (`src/cli/sync.ts:15`), which an
-  upgrade runs too (`docs/upgrade.md`).
+- The sync runs on install (`src/data/install.ts:78-88`, called at `:142`), during bootstrap
+  (`src/data/bootstrap/bootstrap.ts:263`), on every upgrade as its `sync` phase
+  (`upgradeInstance`, `src/data/install.ts:245-254`, reached from `quarkino upgrade`,
+  `src/cli/upgrade.ts:185`), and on demand through `quarkino sync` (`src/cli/sync.ts:15`).
 - **Operator edits survive an upgrade.** The ledger, `reference_data_ledger`, stores a hash of what
   the sync last wrote (`src/data/reference/apply.ts:14-31`). For divisions, `level`, `countryCode` and
   `isoCode` converge to the code's values. `name` and `parentKey` are defaults: a later sync changes
@@ -125,8 +140,11 @@ Not enough for an Iranian shop:
    over every `Translation.value`, with no trigram index (`src/repositories/geo/division.repository.ts:361-397`).
    That is fine for 1,500 rows, slow at 50,000, and it does not fold Arabic and Persian letter
    variants (`ي`/`ی`, `ك`/`ک`), the zero-width non-joiner, or Persian and Arabic digits.
-4. **Sign-up:** sign-up is by one-time code and asks for nothing about place. Profile fields exist,
-   but the `profile` surface accepts no place-typed field (`src/services/fields/surfaces.ts:62-75`).
+4. **Sign-up:** sign-up is a one-time code, `POST /auth/otp/request` then `POST /auth/otp/verify`
+   (`src/routes/auth/auth.routes.ts:86`, `:126`). Its bodies carry an email or phone, a challenge
+   and the code, and nothing about place (`src/models/auth/auth.schemas.ts:62-67`). Profile fields
+   are filled afterwards, and the `profile` surface accepts no place-typed field
+   (`src/services/fields/surfaces.ts:62-75`).
 5. **Address:** `divisionId` is accepted but only checked for existence (§1.2). Because `city` is
    required free text, the front end has to copy the chosen city's name into it.
 
@@ -167,8 +185,10 @@ But four problems stop them becoming the Iran pack as they are:
    ([Wikipedia: Counties of Iran](https://en.wikipedia.org/wiki/Counties_of_Iran),
    [Administrative divisions of Iran](https://en.wikipedia.org/wiki/Administrative_divisions_of_Iran)).
    A customer in Andisheh cannot find their city.
-2. **The data is out of date.** It was written on 2023-04-25 and has a pre-2020 county count. It
-   holds "Talesh" and "Tavalesh" (the old and new name of one county) side by side under Gilan.
+2. **The data is dated, and has at least one doubtful pair.** Every Iran row was written on
+   2023-04-25. Under Gilan, two rows are both named "Talesh" in English, with different Persian
+   names (تالش and طوالش) and coordinates about 90 km apart. Which of them is right was not
+   established.
 3. **The neighbourhoods are Tehran only, and the district is folded into the name**: "District 21-
    Tehransar", "District 5 -Central Jannat Abad", with inconsistent separators. A neighbourhood list
    for one city is a per-city pack, not part of a national one.
@@ -192,17 +212,17 @@ instance's data, not the core's. The Iran pack is built from a source with a cle
 
 ## 3. How mature systems do it
 
-| System                       | Where subdivisions live                                                                                                                                                                                                                                                                                                                                                                                                                                            | Depth                                                                                                                                                                                                          | How it stays small and how it updates                                                                                                                                                                             |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **WooCommerce**              | A PHP array of states keyed by country, extended through the `woocommerce_states` filter ([docs](https://developer.woocommerce.com/docs/code-snippets/add-or-modify-states/))                                                                                                                                                                                                                                                                                      | First level only. Cities are free text; plugins such as "States, Cities and Places" add a city list per country ([plugin](https://wordpress.org/plugins/states-cities-and-places-for-woocommerce/))            | Data ships in code and updates with a release. Deeper data is a **per-country add-on the merchant installs**.                                                                                                     |
-| **Magento / Adobe Commerce** | `directory_country_region` table: `country_id`, `code`, `default_name`, with locale names in `directory_country_region_name`. Rows are added by **data patches** that run on install and upgrade ([Adobe KB](https://experienceleague.adobe.com/en/docs/commerce-knowledge-base/kb/how-to/how-to-add-a-new-country-to-magento-2)). A REST API manages custom regions ([Adobe](https://developer.adobe.com/commerce/webapi/rest/saas-integrations/custom-regions/)) | First level. Cities are free text                                                                                                                                                                              | Per-country regions come in **separate modules** a merchant installs (for example [eriocnemis/m2.Directory](https://github.com/eriocnemis/m2.Directory)). The patch is idempotent, keyed by `(country_id, code)`. |
-| **Shopify**                  | Countries and their "zones" (provinces) come from Shopify's own data, published openly as the `worldwide` gem ([GitHub](https://github.com/Shopify/worldwide)); `Worldwide.region(code: "CA").zones`                                                                                                                                                                                                                                                               | First level, with per-country address rules (for example a neighbourhood field where a country needs one, [Shopify help](https://help.shopify.com/manual/international/shipping/international-considerations)) | The data is a versioned package, the merchant cannot edit it, and cities stay free text. We did not confirm the gem's licence.                                                                                    |
-| **Saleor**                   | No table: `countryArea` is validated against Google's i18n address metadata through `google-i18n-address` ([Saleor docs](https://docs.saleor.io/developer/address), [PyPI](https://pypi.org/project/google-i18n-address/))                                                                                                                                                                                                                                         | First level, and for some countries a second level (`city_area`)                                                                                                                                               | The data ships inside a library pinned by version.                                                                                                                                                                |
-| **Medusa**                   | `region` holds countries, keyed by lower-case ISO alpha-2 ([Medusa docs](https://docs.medusajs.com/resources/references/region/models/Country)); an address's `province` is a free string                                                                                                                                                                                                                                                                          | Countries only                                                                                                                                                                                                 | No subdivision data at all.                                                                                                                                                                                       |
-| **GeoNames**                 | Tab-separated dumps: `admin1CodesASCII.txt`, `admin2Codes.txt`, `cities500/1000/5000/15000`, per-country files, and `alternateNamesV2` for other languages ([export](https://www.geonames.org/export/), [readme](https://download.geonames.org/export/dump/readme.txt))                                                                                                                                                                                            | Admin1, admin2, populated places, neighbourhoods (`PPLX`)                                                                                                                                                      | **CC BY 4.0.** Stable integer `geonameid` per place. Daily diff files (`modifications-`, `deletes-`) let a consumer update without a full reload.                                                                 |
-| **CLDR**                     | `subdivisions.xml` and per-locale subdivision names; codes in BCP 47 form (`irtt`) ([CLDR](https://cldr.unicode.org/development/updating-codes/updating-subdivision-codes))                                                                                                                                                                                                                                                                                        | ISO 3166-2 levels                                                                                                                                                                                              | Unicode licence. **Never removes an id**: retired codes are marked deprecated. Most non-English names come from Wikidata.                                                                                         |
-| **ISO 3166-2**               | The standard itself is sold by ISO and not openly licensed. Open copies (CLDR, Wikidata, datahub) repeat the codes ([datahub](https://datahub.io/core/iso-3166-2))                                                                                                                                                                                                                                                                                                 | First level and sometimes second                                                                                                                                                                               | Updated through newsletters; codes change rarely.                                                                                                                                                                 |
-| **Wikidata**                 | Every Iranian province, county and city is an item with Persian and English labels, the ISO code where there is one, coordinates and "located in"                                                                                                                                                                                                                                                                                                                  | All levels                                                                                                                                                                                                     | **CC0** ([Wikidata:Licensing](https://www.wikidata.org/wiki/Wikidata:Licensing)). Stable `Q` ids; extracted with a SPARQL query or from the dumps.                                                                |
+| System                       | Where subdivisions live                                                                                                                                                                                                                                                                                                                                                                                                                              | Depth                                                                                                                                                                                                          | How it stays small and how it updates                                                                                                                                                                        |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **WooCommerce**              | A PHP array of states keyed by country, extended through the `woocommerce_states` filter ([docs](https://developer.woocommerce.com/docs/code-snippets/add-or-modify-states/))                                                                                                                                                                                                                                                                        | First level only. Cities are free text; plugins such as "States, Cities and Places" add a city list per country ([plugin](https://wordpress.org/plugins/states-cities-and-places-for-woocommerce/))            | Data ships in code and updates with a release. Deeper data is a **per-country add-on the merchant installs**.                                                                                                |
+| **Magento / Adobe Commerce** | `directory_country_region` table: `country_id`, `code`, `default_name`, with locale names in a companion table. Rows are added by **data patches** that run on install and upgrade ([Adobe KB](https://experienceleague.adobe.com/en/docs/commerce-knowledge-base/kb/how-to/how-to-add-a-new-country-to-magento-2)). A REST API manages custom regions ([Adobe](https://developer.adobe.com/commerce/webapi/rest/saas-integrations/custom-regions/)) | First level. Cities are free text                                                                                                                                                                              | Per-country regions come in **separate modules** a merchant installs (for example [eriocnemis/m2.Directory](https://github.com/eriocnemis/m2.Directory)). A data patch runs once and is recorded as applied. |
+| **Shopify**                  | Countries and their "zones" (provinces) come from Shopify's own data, published openly as the `worldwide` gem ([GitHub](https://github.com/Shopify/worldwide)); `Worldwide.region(code: "CA").zones`                                                                                                                                                                                                                                                 | First level, with per-country address rules (for example a neighbourhood field where a country needs one, [Shopify help](https://help.shopify.com/manual/international/shipping/international-considerations)) | The data is a versioned package, and cities stay free text. We did not confirm the gem's licence.                                                                                                            |
+| **Saleor**                   | No table: `countryArea` is validated against Google's i18n address metadata through `google-i18n-address` ([Saleor docs](https://docs.saleor.io/developer/address), [PyPI](https://pypi.org/project/google-i18n-address/))                                                                                                                                                                                                                           | First level (`countryArea`), plus whatever further levels Google's metadata holds for a country                                                                                                                | The data ships inside a library pinned by version.                                                                                                                                                           |
+| **Medusa**                   | `region` holds countries, keyed by lower-case ISO alpha-2 ([Medusa docs](https://docs.medusajs.com/resources/references/region/models/Country)); an address's `province` is a free string                                                                                                                                                                                                                                                            | Countries only                                                                                                                                                                                                 | No subdivision data at all.                                                                                                                                                                                  |
+| **GeoNames**                 | Tab-separated dumps: `admin1CodesASCII.txt`, `admin2Codes.txt`, populated-place files by population threshold, per-country files, and `alternateNamesV2` for other languages ([export](https://www.geonames.org/export/), [readme](https://download.geonames.org/export/dump/readme.txt))                                                                                                                                                            | Admin1, admin2, populated places                                                                                                                                                                               | **CC BY 4.0.** Stable integer `geonameid` per place. The dumps are refreshed regularly.                                                                                                                      |
+| **CLDR**                     | `subdivisions.xml` and per-locale subdivision names; codes in BCP 47 form (`irtt`) ([CLDR](https://cldr.unicode.org/development/updating-codes/updating-subdivision-codes))                                                                                                                                                                                                                                                                          | ISO 3166-2 levels                                                                                                                                                                                              | Unicode licence, as an open mirror states it. **Never removes an id**: retired codes are marked deprecated. Most non-English names come from Wikidata.                                                       |
+| **ISO 3166-2**               | The standard itself is sold by ISO and not openly licensed. Open copies (CLDR, Wikidata, datahub) repeat the codes ([datahub](https://datahub.io/core/iso-3166-2))                                                                                                                                                                                                                                                                                   | First level and sometimes second                                                                                                                                                                               | Updated through newsletters; codes change rarely.                                                                                                                                                            |
+| **Wikidata**                 | Every Iranian province, county and city is an item with Persian and English labels, the ISO code where there is one, coordinates and "located in"                                                                                                                                                                                                                                                                                                    | All levels                                                                                                                                                                                                     | **CC0** ([Wikidata:Licensing](https://www.wikidata.org/wiki/Wikidata:Licensing)). Stable `Q` ids; extracted with a SPARQL query or from the dumps.                                                           |
 
 **What they agree on:**
 
@@ -261,14 +281,27 @@ again" from "this is a new place called Andisheh". Options:
    consumers work.
 
 **Recommendation: option 2.** Add `Division.sourceKey String? @unique`. The existing `isoCode` and
-`countryCode` keys stay; the pack's provinces carry `iso: "IR-07"` and **bind to the existing
-province rows** rather than create second ones.
+`countryCode` keys stay; the pack's provinces **bind to the existing province rows** rather than
+create second ones.
+
+**Binding needs a mapping for Iran** (§1.4). The existing rows carry the old codes, and the pack
+should carry today's. So the pack lists, per province, both `iso` (today's code) and `bindIso` (the
+code the kernel row has). The pack store finds the row by `bindIso`, then rewrites its `isoCode` to
+`iso`. A test asserts that each of the 31 old codes maps to exactly one new code. Correcting
+`geo.json` itself, which also touches existing shipping zones' `regionCodes`, is a separate
+decision (§8, question 6).
 
 ### 4.4 Keeping operator edits and translations
 
 The reference-data engine already solves this, with a hash ledger and the `converge`/`default`
-split (§1.4). A pack reuses that engine. Each installed pack becomes a reference-data definition,
-`divisions.pack.ir`, whose rows are the pack's rows. Then:
+split (§1.4). A pack reuses **its rules and its ledger table**: `readLedger`, `recordLedger` and
+`fieldsHash` (`src/data/reference/ledger.ts`), under the ledger key `divisions.pack.<key>`.
+
+A pack does **not** reuse its runner. `applyReferenceData` runs one transaction per definition
+(`apply.ts:18`), and the registry is built from the modules' static definitions
+(`registry.ts:50`), not from what an instance has installed. A 100,000-row pack in one
+transaction, run inside every upgrade, is what §4.9 rules out. So packs get their own applier with
+the same decision table, run as a batched job (§4.9). The rules are then:
 
 - an untouched name moves to the newer pack's name;
 - a renamed or moved place is kept as the operator left it;
@@ -297,14 +330,14 @@ right answer to a real change of borders, for example a county split in two.
 
 ### 4.6 Size and search
 
-| Data                                                    |                                     Rows |
-| ------------------------------------------------------- | ---------------------------------------: |
-| Today (rc.2)                                            |                                    1,539 |
-| + Iran provinces and cities (municipalities)            | ~1,450 (provinces bind to existing rows) |
-| + Iran counties, if chosen (§8, Q1)                     |                                     ~490 |
-| + Tehran neighbourhoods                                 |                              ~350 to 570 |
-| World cities above 1,000 people (GeoNames `cities1000`) |                                 ~150,000 |
-| Deep data for many countries                            |                         up to ~1,000,000 |
+| Data                                                                   |             Rows |
+| ---------------------------------------------------------------------- | ---------------: |
+| Today (rc.2)                                                           |            1,539 |
+| + Iran cities (municipalities); the 31 provinces bind to existing rows |           ~1,290 |
+| + Iran counties, if chosen (§8, Q1)                                    |             ~490 |
+| + Tehran neighbourhoods                                                |      ~350 to 570 |
+| World cities above 1,000 people (GeoNames `cities1000`)                |         ~150,000 |
+| Deep data for many countries                                           | up to ~1,000,000 |
 
 Postgres handles a million narrow rows easily. What decides whether search stays fast is the
 **index**, not the size:
@@ -354,7 +387,7 @@ national open list exists.
   (`src/lib/queue/workers/transfer-run.worker.ts`). All-or-nothing imports are capped at 20,000 rows
   (`src/services/import/apply.ts:55`), and best-effort mode uses one transaction per row, which is
   too slow for a pack.
-- So a pack install is a **job**: `POST /admin/division-packs/:key/install` answers 202 with a job,
+- So a pack install is a **job**, with its own batched applier (§4.4), not the reference sync: `POST /admin/division-packs/:key/install` answers 202 with a job,
   and the worker applies it in batches of 1,000 parents-first, one transaction per batch. It
   records `progress`, `rowCount` and `failedCount` (the fields `TransferJob` already has,
   `prisma/schema/kernel/transfer.prisma:129-140`) and is idempotent, so a retry after a crash
@@ -451,27 +484,34 @@ scope, retention `keep`, an audit entry on install and uninstall, and no export.
 - **Pack registry**: reads every `*.json` under `division-packs/`, validates it against the schema,
   and checks the licence allow-list, that parents are listed before children, and that keys are
   unique.
-- **Pack store**: a `ReferenceStore` for divisions keyed by `sourceKey`, `isoCode` or `countryCode`.
+- **Pack applier**: the reference engine's decision table (§1.4, `apply.ts:20-28`) and its ledger,
+  applied in batches by a worker job, keyed by `sourceKey`, `isoCode` or `countryCode`.
   It writes in batches of 1,000 with `createManyAndReturn`, and keeps a key-to-id map in memory
   instead of re-reading tiers (the current `divisionStore` reads all tiers on every update, which
   does not scale past a few thousand rows). It also writes translation rows and `searchText`.
-- **Upgrade**: `syncReferenceData` also applies each **installed** pack at the version the new image
-  carries, with the same ledger rules. A pack that was never installed is never touched. This makes
-  "an operator's edit survives an upgrade" true for packs by construction.
+- **Upgrade**: after the sync phase, the upgrade compares each **installed** pack's recorded
+  version with the version the new image carries, and **enqueues** an update job for each that
+  differs. Its report says which were queued. The upgrade itself never holds a pack's rows in a
+  transaction. A pack that was never installed is never touched. The ledger rules make "an
+  operator's edit survives an upgrade" true for packs by construction.
 
 ### 5.4 Install at project start
 
-Two equal ways, both writing through the same job:
+Install already takes recipes (`docker compose run --rm install --recipe ...`, `docs/install.md:101-104`;
+`InstallOptions.recipes`, `src/data/install.ts`), and a recipe is how a project says "start like
+this" (`docs/data-lifecycle.md`). So **no new install flag**: a pack is a recipe step.
 
-```bash
-docker compose run --rm install --recipe corporate-site --recipe shop --division-pack ir
-```
-
-- An `--division-pack <key>` install flag, which may be repeated.
 - A recipe step kind `divisionPack` (`{ "kind": "divisionPack", "key": "packs.ir", "data": { "pack": "ir" } }`),
   so a product's own recipe can declare the packs it needs. A recipe is data only, and the step
   runs through the same service as the panel button.
-- `quarkino division-pack list|install|uninstall <key>` for the command line.
+- One small first-party recipe per shipped pack, so a new project needs no file of its own:
+
+  ```bash
+  docker compose run --rm install --recipe corporate-site --recipe shop --recipe divisions-ir
+  ```
+
+- `quarkino division-pack list|install|uninstall <key>` for the command line, the same as
+  `quarkino recipe ...`.
 
 ### 5.5 Upgrade of a pack
 
@@ -504,12 +544,28 @@ change to the importer, listed under step 9 of the plan.
 
 ### 5.7 The Iran data
 
-**Recommended: build the Iran pack from Wikidata (CC0).** Every province, county and city item there
-has a Persian and an English label, coordinates and its parent ("located in the administrative
-territorial entity"), and the `Q` id is a stable key. The generator runs one SPARQL query, then
-checks the result:
+**Recommended: build the Iran pack from Wikidata (CC0).** Measured against the live query service
+on 2026-12-23:
 
-- 31 provinces, each bound to its ISO code;
+| Wikidata class                                        | Items |
+| ----------------------------------------------------- | ----: |
+| province of Iran (`Q1344695`) with an ISO 3166-2 code |    31 |
+| county of Iran (`Q137535`)                            |   480 |
+| city of Iran (`Q56557504`)                            | 1,287 |
+| neighbourhood of Tehran (`Q5556082`)                  |   167 |
+
+Of the 1,287 cities:
+
+- all 1,287 have a Persian label;
+- 1,279 have an English label;
+- 1,280 have coordinates;
+- 1,281 reach a province through "located in the administrative territorial entity";
+- none is marked dissolved.
+
+The `Q` id is a stable key. The province labels carry the prefix "استان" ("province"), which the
+generator strips. The generator runs a SPARQL query, then checks the result:
+
+- 31 provinces, each mapped from the kernel's old code to today's (§4.3);
 - a city count within a tolerance of the Statistical Centre's published figure;
 - no city without a province;
 - no duplicate name under one parent.
@@ -518,7 +574,9 @@ checks the result:
 names from `alternateNamesV2`, are an alternative if Wikidata's coverage turns out patchy.
 Attribution to GeoNames is then required, and the manifest's `attribution` field carries it.
 
-**Tehran neighbourhoods**: no clean open source was found. OpenStreetMap has them under ODbL. Until
+**Tehran neighbourhoods**: Wikidata has 167 items of the class "neighbourhood of Tehran". That is
+fewer than the old list's 566, and their Persian labels were not measured. OpenStreetMap has more,
+under ODbL. Until
 the licence question is settled, the maintainer's shop can import the old list through §5.6 into
 its own instance.
 
@@ -625,9 +683,10 @@ is seen failing before it is trusted.
    - Tests: 202 and polling to completion; a crash in the middle followed by a retry finishes without
      duplicates; uninstall refuses rows named by an address, a zone or a promotion and retires them
      instead; 401/403 for each route; the scenario documents and the inventory.
-6. **Install flag, recipe kind and CLI.**
-   - Build: `--division-pack`, the `divisionPack` recipe step, and `quarkino division-pack ...`.
-   - Tests: an install with the flag produces the rows; a recipe step is idempotent and refused when
+6. **Recipe kind, first-party recipes and CLI.**
+   - Build: the `divisionPack` recipe step, one `divisions-<key>` recipe per shipped pack, and
+     `quarkino division-pack ...`.
+   - Tests: `install --recipe divisions-ir` produces the rows; a recipe step is idempotent and refused when
      the pack is unknown; `recipe plan` shows the pack.
 7. **Public routes and address checks.**
    - Build: children, search and by-id routes; `id` added to provinces; the address check for
@@ -637,7 +696,7 @@ is seen failing before it is trusted.
      target); `spec:diff` and the `api-versioning.md` row.
 8. **The Iran pack.**
    - Build: the Wikidata generator and its checks, `ir.json` committed with its provenance.
-   - Tests: 31 provinces bound to their ISO codes; city count within tolerance; no orphan; both
+   - Tests: 31 provinces bound through the old-to-new code mapping; city count within tolerance; no orphan; both
      names on every row; `neutrality:check` passes.
 9. **The spreadsheet importer** for divisions (template, preview, apply up to 20,000 rows).
    - Tests: re-importing updates and does not duplicate; an unknown `parent_key` refuses the row
@@ -668,6 +727,10 @@ any order.
 4. **Timing.** After rc.3 as planned, or the core steps (1 to 5, 7, 8) sooner for the shop?
 5. **Contract change.** Is making `city` optional when `divisionId` is given acceptable for 1.0
    (§5.8)?
+6. **Iran's ISO codes.** The kernel's `geo.json` carries Iran's pre-2020 codes (§1.4). Should the
+   Iran pack correct them only when it is installed (recommended, through the mapping in §4.3), or
+   should a separate fix correct them for every instance, including the `regionCodes` of existing
+   shipping zones?
 
 ---
 
@@ -687,6 +750,7 @@ any order.
 - CLDR, updating subdivision codes: <https://cldr.unicode.org/development/updating-codes/updating-subdivision-codes>
 - ISO 3166-2 open copy: <https://datahub.io/core/iso-3166-2>
 - Wikidata licensing: <https://www.wikidata.org/wiki/Wikidata:Licensing>
+- Wikidata query service, used for the counts in §5.7: <https://query.wikidata.org/>
 - SimpleMaps World Cities and licence: <https://simplemaps.com/data/world-cities>, <https://simplemaps.com/data/license>
 - PostgreSQL `pg_trgm`: <https://www.postgresql.org/docs/current/pgtrgm.html>
 - Counties and administrative divisions of Iran: <https://en.wikipedia.org/wiki/Counties_of_Iran>, <https://en.wikipedia.org/wiki/Administrative_divisions_of_Iran>
@@ -695,6 +759,10 @@ These claims were not confirmed from a primary page during this research:
 
 - the `worldwide` gem's licence;
 - Medusa's handling of `province`;
-- the current (1402/1403) official count of Iranian cities.
+- the current (1402/1403) official count of Iranian cities;
+- Magento's table for regions' locale names, beyond its existence;
+- the GeoNames update files and its feature classes for neighbourhoods;
+- how far Saleor's address metadata goes below `countryArea` for Iran;
+- the CLDR licence, taken from an open mirror rather than the CLDR repository.
 
 Step 8's generator checks the city count against the figure published at the time.
