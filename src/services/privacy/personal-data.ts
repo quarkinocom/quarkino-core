@@ -111,7 +111,9 @@ export interface HoldsPersonalData {
   /** Columns set to NULL by a `scrub`, or the extra ones a `detach` also clears. */
   readonly columns?: readonly string[];
   /**
-   * Narrows a `delete` to the rows that are really this person's (#689).
+   * Narrows a `delete` (or a `detach`, #182) to the rows that are really this
+   * person's (#689). For a detach, the rows it names lose `columns`; the rest
+   * lose only the link.
    *
    * The registry classifies a MODEL, and one model can hold both kinds of row.
    * `SavedView` is the case that forced this: `scope` says a view may be
