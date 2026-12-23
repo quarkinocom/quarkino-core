@@ -63,6 +63,14 @@ const REPO = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "
 type Row = AuthoredUrlRow;
 
 const CORE_SUBJECTS: Record<string, Row> = {
+  "HelpdeskChatSession.pageUrl": {
+    trust: "not-authored",
+    reason:
+      "#183 D1 adds the column and nothing writes it yet. The widget lane that records where a " +
+      "chat started writes it from the visitor's page, so that lane changes this row: the origin " +
+      "and path through `normaliseBrowserUrl`, the query stripped, before an operator's panel " +
+      "renders it as a link.",
+  },
   "StorageMigration.target": {
     trust: "not-authored",
     reason:
