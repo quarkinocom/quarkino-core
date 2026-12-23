@@ -424,6 +424,10 @@ export const KERNEL_RETENTION_POLICY: Readonly<Record<string, RetentionEntry>> =
       "expired quietly would be a person losing access with nothing to point at.",
   ),
   Membership: retained(),
+  MessageOverride: retained(
+    "an operator's replacement for one catalogue message (#20 D14): configuration, kept while " +
+      "the instance lives. A revert deletes the row; the history keeps what it said.",
+  ),
   Broadcast: retained(
     "what an operator decided to send, to which audience and as which class (M81 T81.17). It " +
       "is the record an operator answers 'did we announce this, and how' from, there is one row " +

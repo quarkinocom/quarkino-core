@@ -80,6 +80,11 @@ function indexHandlers(): Map<string, string[]> {
  * only a reason when the list is bounded by something other than data.
  */
 const NO_FILTERS: Readonly<Record<string, string>> = {
+  "admin/i18n.routes.ts → /messages":
+    "the catalogue's keys in one locale (#20 D14, D-012 C): a set the build decides, in one fixed " +
+    "order, by key, which is how an operator finds the sentence to change. It has the filters " +
+    "that matter (`unit`, `state`, `q`); a message has no date, and an override's is not what " +
+    "anybody looks a sentence up by.",
   "admin/privacy.routes.ts → /requests":
     "the privacy requests (#1470 D10): two small tables merged by one fixed order, newest first, " +
     "because the two kinds share no column an operator could sort by. It has the filters that " +

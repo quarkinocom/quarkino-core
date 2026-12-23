@@ -332,6 +332,9 @@ describe("M30 bundle map covers the whole surface", () => {
       // #20 D14 (D-012 D): the instance's languages. Three endpoints on the i18n route file, whose
       // bundle T30.63 is the workbench's; these ask whether a pair of settings is ever half written.
       "T30.235",
+      // #20 D14 (D-012 C): the system's messages, overridden. Four endpoints on the same
+      // i18n route file; they ask whether a sentence can lose the data it carries.
+      "T30.236",
       "T30.69",
       "T30.70",
       // M37 T37.1c: one polymorphic history route. Its scenario class is six

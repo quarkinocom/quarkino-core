@@ -767,6 +767,7 @@ No entries yet.
 | `media:private_link`            | kernel     |
 | `broadcasts:manage`             | kernel     |
 | `webhooks:manage`               | kernel     |
+| `messages:manage`               | kernel     |
 | `impersonation_readonly:manage` | kernel     |
 | `features:manage`               | kernel     |
 | `audit:read`                    | kernel     |
@@ -1187,6 +1188,8 @@ No entries yet.
 | `setting.delete`                              | kernel |
 | `setting.override`                            | kernel |
 | `setting.override_clear`                      | kernel |
+| `message_override.set`                        | kernel |
+| `message_override.removed`                    | kernel |
 | `coupon.create`                               | kernel |
 | `coupon.update`                               | kernel |
 | `coupon.delete`                               | kernel |

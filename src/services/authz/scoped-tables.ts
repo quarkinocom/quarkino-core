@@ -250,6 +250,11 @@ export const KERNEL_TABLE_SCOPE: Readonly<Record<string, TableScope>> = {
     "rate limiting protects the ACCOUNT; per-organisation counters would let an attacker reset the budget by switching context.",
   ),
   Membership: scoped(),
+  MessageOverride: global_(
+    "the instance's replacement for one catalogue message (#20 D14, ADR D-012 C). Instance " +
+      "scope only: a CHECK holds `organization_id` null, and every route refuses a caller " +
+      "acting inside one organisation.",
+  ),
   IpBlock: global_(
     "the instance's own abuse control (M47 T47.3a). An address is blocked from the SITE, not " +
       "from one tenant — scoping it would mean an attacker blocked by one organisation walks " +

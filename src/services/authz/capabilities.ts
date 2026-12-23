@@ -341,6 +341,12 @@ export const CAPABILITIES = [
   // for a fresh step-up.
   "webhooks:manage",
 
+  // #20 D14 (ADR D-012, Q2): the sentences of the catalogues, overridden
+  // (`/admin/i18n/messages`). Fixing a sentence is an operator's job; adding a
+  // language is not (`locales:manage`, the developer tier). Granted by default,
+  // so the developer and the super-admin hold it.
+  "messages:manage",
+
   // M81 T81.12: merging two accounts into one (`POST /admin/users/{id}/absorb`).
   // Its own capability and NOT a power of `users:manage`: a merge moves a
   // person's orders and balance to another account, ends an account, and is

@@ -35,6 +35,43 @@ model Translation {
 }
 
 // ---------------------------------------------------------------------
+// MessageOverride (#20 D14, ADR D-012 C): an operator's replacement for one
+// message of the composed catalogues, in one locale. The base stays in the
+// repository; this row wins over it wherever the key is resolved. Each
+// process holds every row in an in-process snapshot (D-012 E), so the set is
+// capped at 5,000 by the service and read whole by one indexed query.
+//
+// `organization_id` is reserved for organisation scope and held NULL by a
+// CHECK until then; uniqueness is `UNIQUE NULLS NOT DISTINCT` over
+// (organization_id, locale, key), both in the migration, since Prisma's
+// schema can say neither.
+// ---------------------------------------------------------------------
+model MessageOverride {
+  id             String  @id @default(cuid())
+  /// Null: the instance. Reserved for organisation scope (a CHECK holds it null).
+  organizationId String? @map("organization_id")
+  /// A known locale code. One that is known but not enabled is allowed.
+  locale         String
+  /// A key of the composed `en` baseline (`domain.reason`).
+  key            String
+  /// The replacement text: trimmed, at most 1,000 characters, no markup.
+  message        String
+  /// SHA-256 of the base text this replaced, at write time: a later base that differs makes it `outdated`.
+  baseDigest     String  @map("base_digest")
+  /// The operator who created it. A plain reference, as configuration keeps who made it.
+  createdById    String? @map("created_by_id")
+  /// The operator who last changed it. A plain reference.
+  updatedById    String? @map("updated_by_id")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  // The snapshot's load and the stamp's fallback read every instance row.
+  @@index([organizationId, updatedAt])
+  @@map("message_overrides")
+}
+
+// ---------------------------------------------------------------------
 // Content automation & AI (M45) — BEGIN
 //
 // One provider seam and ONE usage ledger, shared by machine translation

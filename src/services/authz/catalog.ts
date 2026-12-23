@@ -485,6 +485,9 @@ export const RESOURCES: readonly ResourceDef[] = [
   // is deleting one, and its log with it: a subscription is configuration, and
   // what it sent is the receiver's record as much as ours.
   { key: "webhooks", group: "system", actions: ["view", "list", "create", "edit", "destroy"] },
+  // MESSAGES (#20 D14, ADR D-012 C): an operator's replacement for one sentence
+  // of the catalogues. `edit` sets or replaces one; `destroy` brings the base back.
+  { key: "messages", group: "system", actions: ["view", "list", "edit", "destroy"] },
   // REAL-TIME (M81 T81.4): the operator's view of the live connections. One
   // verb: it is one page of counts, with nothing to list, and nothing here is
   // edited (the ceilings are settings, under `settings`).

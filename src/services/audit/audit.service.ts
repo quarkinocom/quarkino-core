@@ -117,6 +117,9 @@ export const AuditAction = {
   /// M34 #153 — an organisation answered a setting differently, or stopped.
   SettingOverride: "setting.override",
   SettingOverrideClear: "setting.override_clear",
+  /// #20 D14 (D-012 C) — an operator set or replaced one catalogue message, or removed theirs.
+  MessageOverrideSet: "message_override.set",
+  MessageOverrideRemoved: "message_override.removed",
   CouponCreate: "coupon.create",
   CouponUpdate: "coupon.update",
   CouponDelete: "coupon.delete",
@@ -853,6 +856,8 @@ export const AuditTargetType = {
   Organization: "organization",
   User: "user",
   Setting: "setting",
+  /// #20 D14 (D-012 C) — one catalogue message in one locale, addressed `<locale>:<key>`.
+  MessageOverride: "message_override",
   Coupon: "coupon",
   /// M55 T55.4c — the promotion behind a code, as opposed to the code itself.
   CouponRulebook: "coupon_rulebook",

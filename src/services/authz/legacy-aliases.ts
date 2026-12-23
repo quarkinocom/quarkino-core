@@ -227,6 +227,9 @@ export const LEGACY_ALIASES: Readonly<Record<Capability, LegacyAlias>> = {
   // #1246: outbound webhooks. The resource declares `view`, `list`, `create`,
   // `edit` and `destroy`, so MANAGE intersects down to them.
   "webhooks:manage": { resources: ["webhooks"], actions: MANAGE },
+  // #20 D14: the catalogue's sentences. The resource declares `view`, `list`,
+  // `edit` and `destroy`, so MANAGE intersects down to them.
+  "messages:manage": { resources: ["messages"], actions: MANAGE },
   // M81 T81.12: merging two accounts. The resource declares `create` alone,
   // so MANAGE intersects down to it.
   "users:merge": { resources: ["user_merges"], actions: MANAGE },

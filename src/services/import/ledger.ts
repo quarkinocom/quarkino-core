@@ -185,6 +185,8 @@ export const TRACKED_MODELS_WITHOUT_ID: ReadonlySet<string> = new Set([
   "RoleAssignment",
   "RoleCapability",
   "Setting",
+  // Addressed by locale and key, so a deleted override's history continues (#20 D14).
+  "MessageOverride",
 ]);
 
 /** May the engine capture history for this model by reading it back by id? */
