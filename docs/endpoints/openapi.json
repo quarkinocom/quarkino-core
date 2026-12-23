@@ -61198,13 +61198,23 @@
     },
     "/admin/imports/jobs/{id}/apply": {
       "post": {
-        "description": "The token names the job and the job names its own upload, so the file applied is the file previewed by construction. Omitting `mode` gives all-or-nothing: one bad row undoes the whole run, which is what an operator who did not think about it should get. `best_effort` applies each row in its own transaction and reports the rest. With `background=true` the apply runs in the worker: 202, the job RUNNING with its progress, and what it did on `GET /admin/exports/jobs/{id}` as `importResult`. All-or-nothing takes up to 50,000 rows there, 20,000 in the request.",
+        "description": "The token names the job and the job names its own upload, so the file applied is the file previewed by construction. Omitting `mode` gives all-or-nothing: one bad row undoes the whole run, which is what an operator who did not think about it should get. `best_effort` applies each row in its own transaction and reports the rest. With `background=true` the apply runs in the worker: 202, the job RUNNING with its progress, and what it did on `GET /admin/exports/jobs/{id}` as `importResult`. All-or-nothing takes up to 50,000 rows there, 20,000 in the request. An importer whose all-or-nothing apply makes other people's writes wait (places, past 2,000 rows: edits to places, and address saves in a place it renames or keys) answers 409 unless `acknowledgeBlocking=true`; the preview is kept, to apply again in best-effort mode.",
         "operationId": "applyImportJob",
         "parameters": [
           {
             "description": "Run it in the worker and answer 202 at once. Poll `GET /admin/exports/jobs/{id}` for `status` and `progress`; the outcome is on it when the job leaves RUNNING.",
             "in": "query",
             "name": "background",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Apply all-or-nothing even past the importer's blocking threshold (places: 2,000 rows), knowing that its one transaction makes other writes to the same records wait until it ends. Without it such an apply is 409; best-effort never needs it.",
+            "in": "query",
+            "name": "acknowledgeBlocking",
             "required": false,
             "schema": {
               "default": false,
@@ -61378,6 +61388,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -192954,6 +192974,7 @@
     "transfer.export_forbidden",
     "transfer.export_scope_unsupported",
     "transfer.filters_and_saved_view",
+    "transfer.import.division.blocking_apply",
     "transfer.import.expected_multipart",
     "transfer.import.file.purged",
     "transfer.import.params_malformed",

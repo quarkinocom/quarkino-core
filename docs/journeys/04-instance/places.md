@@ -267,9 +267,25 @@ which is how an edit is told from the import's own value. The places' cached tra
 An export of the places (`geo.divisions`, `divisions.export`) writes the same columns, parents first,
 and imports back as "nothing to change".
 
-**Order and time.** In the request, top to bottom: a parent must be on an earlier row or in the tree.
-About 17 ms a row, inside the 120-second limit of a preview: keep a file to about 5,000 rows, and
-split a larger one parents first ([the migration note](../../imports/divisions-migration.md)).
+**Order and time.** Top to bottom: a parent must be on an earlier row or in the tree. In the request
+a preview or an apply stops at 120 seconds: keep a file there to about 5,000 rows. A bigger one runs
+in the worker with `?background=true`, up to 50,000 rows all-or-nothing (30,000 measured: preview
+332 s, apply 443 s; [the migration note](../../imports/divisions-migration.md)).
+
+**What an apply blocks, and for how long.** All-or-nothing is one transaction, held until its last
+row. While it runs:
+
+- **edits to places wait** (a create, move or delete in the panel, a pack install): they take the
+  tree's lock the apply holds;
+- **a customer saving an address waits** when the address names a place the apply has renamed or
+  given a key, most often a province bound by its ISO code: the save checks the place's row;
+- **nothing else waits**: reading places and addresses, a checkout's reads, and an address in a
+  place the apply only creates or gives coordinates to.
+
+At 2,000 rows that is about 12 seconds; at 30,000, about 7 minutes. So past 2,000 rows an
+all-or-nothing apply is refused, `409 transfer.import.division.blocking_apply`, and the preview is
+kept: apply it with `mode: best_effort`, which commits one row at a time and holds nothing for
+long, or in a quiet window with `?acknowledgeBlocking=true`.
 
 **Can it be taken back.** Not as one act. The places are the operator's (no pack mark), so an
 uninstall of a pack leaves them; they are deleted one by one in the panel.
