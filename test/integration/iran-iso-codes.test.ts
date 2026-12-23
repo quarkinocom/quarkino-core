@@ -149,7 +149,28 @@ describe("Iran's ISO 3166-2 codes", () => {
       },
     });
 
+    const ledgerHashes = async () =>
+      new Map(
+        (
+          await prisma.referenceDataLedger.findMany({
+            where: { definition: "reference.divisions", rowKey: { startsWith: "PROVINCE:IR-" } },
+            select: { rowKey: true, hash: true },
+          })
+        ).map((row) => [row.rowKey, row.hash]),
+      );
+    const hashesBefore = await ledgerHashes();
+
     await runMigration();
+
+    // Each province's ledger entry moved with it: the hash the sync recorded for
+    // Tehran is now under Tehran's new key, not Hormozgan's.
+    const hashesAfter = await ledgerHashes();
+    for (const [current, old] of Object.entries(OLD_OF)) {
+      expect(hashesAfter.get(`PROVINCE:${current}`), current).toBe(
+        hashesBefore.get(`PROVINCE:${old}`),
+      );
+    }
+    expect(hashesAfter.has("PROVINCE:IR-61")).toBe(false);
 
     const after = await iranProvinces();
     expect(after.get("Tehrān")!.isoCode).toBe("IR-23");
