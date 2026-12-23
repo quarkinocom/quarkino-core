@@ -8983,3 +8983,15 @@ before 1.0.
 | Erasure                                      | behaviour | A requester's conversation is detached (name, phone and locale cleared, the address a tombstone); what they wrote as the requester is blanked. A reply written as an agent keeps its words and stops naming them                                        |
 | `DELETE /admin/departments/{id}`             | behaviour | 409 `department.in_use` also counts a key of two columns, which the helpdesk's conversations hold                                                                                                                                                       |
 | Setting `helpdesk_retention_days`            | additive  | Group `helpdesk`, number, 730, at least 30. A closed conversation is purged that many days after it closed; an open one never is                                                                                                                        |
+
+### Additive: conversation visibility (#182 C2)
+
+No route yet: the routes that read it come with C5. What an operator sees is one predicate
+(`src/services/helpdesk/core/visibility.ts`): the acting organisation (every one with
+`helpdesk:oversee@all_orgs`), and within it everything with `helpdesk:oversee`, else what is assigned
+to them, plus with `helpdesk:work` their departments' conversations and the unrouted ones the
+setting below gives them. A grant scoped `@own` gives no queue and no organisation-wide view.
+
+| Surface                                | Change   | Detail                                                                                                                                                                                                                               |
+| -------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Setting `helpdesk_unrouted_visible_to` | additive | Group `helpdesk`, select, `agents` (default) or `leads`. Who besides an overseer and the assignee sees a conversation routed to no department; `leads` keeps it to the organisation's department leads. Overridable per organisation |
