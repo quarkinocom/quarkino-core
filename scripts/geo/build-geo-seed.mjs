@@ -103,6 +103,71 @@ const SUBDIVISION_FOOTPRINT = [
   "IR",
 ];
 
+/**
+ * ISO 3166-2 codes the upstream package still has in an older edition, mapped
+ * to today's, per country: `{ upstream part: current part }`.
+ *
+ * Iran's codes were renumbered on 2020-11-24 (ISO 3166-2:IR changelog,
+ * https://en.wikipedia.org/wiki/ISO_3166-2:IR; Wikidata's P300 on each
+ * province agrees). `country-region-data` 4.1.0 carries the old numbering, in
+ * which IR-07 is Tehran; today IR-07 is Fars and Tehran is IR-23. Mapped by
+ * province, and checked: every upstream part appears once, and the result is
+ * exactly IR-00 to IR-30.
+ *
+ * The migration `20270115090000_iran_iso_3166_2_codes` moves an existing
+ * instance's rows, zones and rules by the same table.
+ */
+const ISO_CORRECTIONS = {
+  IR: {
+    "01": "03", // East Azerbaijan
+    "02": "04", // West Azerbaijan
+    "03": "24", // Ardabil
+    "04": "10", // Isfahan
+    "05": "16", // Ilam
+    "06": "18", // Bushehr
+    "07": "23", // Tehran
+    "08": "14", // Chaharmahal and Bakhtiari
+    10: "06", // Khuzestan
+    11: "19", // Zanjan
+    12: "20", // Semnan
+    13: "11", // Sistan and Baluchestan
+    14: "07", // Fars
+    15: "08", // Kerman
+    16: "12", // Kurdistan
+    17: "05", // Kermanshah
+    18: "17", // Kohgiluyeh and Boyer-Ahmad
+    19: "01", // Gilan
+    20: "15", // Lorestan
+    21: "02", // Mazandaran
+    22: "00", // Markazi
+    23: "22", // Hormozgan
+    24: "13", // Hamadan
+    25: "21", // Yazd
+    26: "25", // Qom
+    27: "27", // Golestan
+    28: "26", // Qazvin
+    29: "29", // South Khorasan
+    30: "09", // Razavi Khorasan
+    32: "30", // Alborz
+    61: "28", // North Khorasan
+  },
+};
+
+for (const [country, table] of Object.entries(ISO_CORRECTIONS)) {
+  const upstream = (regionData.allCountries.find((row) => row[1] === country)?.[2] ?? []).map(
+    ([, part]) => part,
+  );
+  const missing = upstream.filter((part) => !(part in table));
+  const corrected = new Set(Object.values(table));
+  if (missing.length > 0 || corrected.size !== Object.keys(table).length) {
+    throw new Error(
+      `[geo] ${country}: the correction table does not cover the upstream codes exactly (${missing.join(", ")})`,
+    );
+  }
+}
+
+const currentPart = (country, part) => ISO_CORRECTIONS[country]?.[part] ?? part;
+
 // `allCountries` is the tuple list: `[name, alpha2, [[regionName, isoPart], …]]`.
 // Named explicitly rather than by a `default ?? module` dance — a fallback that
 // silently yields an empty array is how this script produced a seed with zero
@@ -135,6 +200,12 @@ const out = {
       },
     ],
     subdivisionFootprint: SUBDIVISION_FOOTPRINT,
+    isoCorrections: Object.fromEntries(
+      Object.entries(ISO_CORRECTIONS).map(([country, table]) => [
+        country,
+        "renumbered 2020-11-24 (ISO 3166-2 changelog); upstream codes mapped to today's",
+      ]),
+    ),
   },
   continents: Object.entries(continents)
     .map(([code, name]) => ({ code, name }))
@@ -146,7 +217,7 @@ const out = {
       continent: c.continent,
       subdivisions: SUBDIVISION_FOOTPRINT.includes(code)
         ? (subdivisionsByCountry.get(code) ?? [])
-            .map(([name, part]) => ({ name, isoCode: `${code}-${part}` }))
+            .map(([name, part]) => ({ name, isoCode: `${code}-${currentPart(code, part)}` }))
             .sort((a, b) => a.isoCode.localeCompare(b.isoCode))
         : [],
     }))
