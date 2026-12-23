@@ -430,7 +430,7 @@ export async function buildExportBundle(userId: string): Promise<DataExportBundl
 
   // --- where they belong --------------------------------------------------
 
-  const [memberships, roles, invitations, labelGrants] = await Promise.all([
+  const [memberships, roles, invitations, labelGrants, teams] = await Promise.all([
     prisma.membership.findMany({ where: { userId }, include: { organization: true, role: true } }),
     prisma.roleAssignment.findMany({ where: { userId }, include: { role: true } }),
     prisma.organizationInvitation.findMany({
@@ -441,6 +441,13 @@ export async function buildExportBundle(userId: string): Promise<DataExportBundl
     // the marks they made with it: those are somebody else's records, and they
     // are exported under the section that owns them.
     prisma.labelOperator.findMany({ where: { userId }, include: { label: true } }),
+    // #181 — the teams they are on. The team's name, not its other members:
+    // those are other people.
+    prisma.departmentMember.findMany({
+      where: { userId },
+      include: { department: { select: { organizationId: true, key: true, name: true } } },
+      orderBy: { createdAt: "asc" },
+    }),
   ]);
   sections.organizations = {
     memberships: memberships.map((row) => ({
@@ -458,6 +465,12 @@ export async function buildExportBundle(userId: string): Promise<DataExportBundl
     labels: labelGrants.map((row) => ({
       label: row.label.name,
       grantedAt: iso(row.createdAt),
+    })),
+    departments: teams.map((row) => ({
+      organization: { id: row.department.organizationId },
+      department: { key: row.department.key, name: row.department.name },
+      isLead: row.isLead,
+      joinedAt: iso(row.createdAt),
     })),
     // Who invited them is somebody else's identity and stays out.
     invitations: invitations.map((row) => ({

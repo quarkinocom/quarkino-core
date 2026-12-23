@@ -57,6 +57,9 @@ export const KERNEL_SECTION_OF: Readonly<Record<string, string>> = {
   // this person was permitted to do in the back office.
   LabelOperator: "organizations",
   OrganizationInvitation: "organizations",
+  // #181 — the teams of an organisation they were put on, beside the
+  // membership those places stand on.
+  DepartmentMember: "organizations",
   UserNotification: "notifications",
   // M41: what was SENT to them, and which of their browsers may be pushed to.
   // Both belong beside the inbox rather than in `signIn`, because the question
