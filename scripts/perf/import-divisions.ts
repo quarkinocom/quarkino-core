@@ -37,6 +37,10 @@ import {
  * ⚠️ It RESETS the database it is pointed at, like the test suite. Run it only
  * against your own test database.
  *
+ * Measured (development machine, 2026-12-23): 30,000 rows, all-or-nothing:
+ * parse 0.1 s, preview 332 s (11.1 ms a row), apply 443 s (14.8 ms a row),
+ * 150 progress reports each, no row refused.
+ *
  * Usage: `tsx scripts/perf/import-divisions.ts [rows=30000] [all_or_nothing|best_effort]`
  * Prints one line of JSON.
  */

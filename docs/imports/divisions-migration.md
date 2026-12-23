@@ -84,12 +84,26 @@ update the places rather than add them again.
 
 ## How big a file
 
-A preview, and an apply in the default all-or-nothing mode, run in one transaction of at most 120
-seconds, inside the request. Measured on a development machine, a place costs about 17 ms to preview
-or apply, so keep a file to **about 5,000 rows**. The older system's table is far larger: split it by
-level and by province, parents first (all the provinces in the first file, then each province's
-cities, then their neighbourhoods), and import the files in that order. A row names a parent another
-file already loaded by its key, as it would one on an earlier row.
+**Up to 50,000 rows in one file**, run in the worker: preview and apply with `?background=true`
+(the panel's "big file" option), and watch the job's progress. The older system's table, about
+27,000 rows, goes in as one file. Measured with `scripts/perf/import-divisions.ts` on a development
+machine, 30,000 places (a province, 300 cities, 99 neighbourhoods each) in one all-or-nothing run:
+
+| Step                                    | Time    | Per row |
+| --------------------------------------- | ------- | ------- |
+| Parse the 1.6 MB CSV                    | 0.1 s   | —       |
+| Preview (one rolled-back transaction)   | 5.5 min | 11 ms   |
+| Apply, all-or-nothing (one transaction) | 7.4 min | 15 ms   |
+
+The worker's transaction holds up to 30 minutes, and all-or-nothing takes up to 50,000 rows there.
+While an all-or-nothing apply runs, a place created or moved in the panel waits for it; a preview
+holds nothing. If that wait matters, apply with `best_effort`: each row is its own transaction, and a
+refused row is left out and reported rather than undoing the file.
+
+Without `?background=true` the preview and the apply run inside the request, which stops at two
+minutes: keep such a file to about 5,000 rows. Split a larger file by level, parents first (all the
+provinces, then their cities, then their neighbourhoods), and import the files in that order. A row
+names a parent another file already loaded by its key, as it would one on an earlier row.
 
 ## Before applying
 
