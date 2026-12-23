@@ -20,6 +20,45 @@ const RANK: Record<"COUNTRY" | PackLevel, number> = {
   NEIGHBOURHOOD: 3,
 };
 
+/*
+ * The row rules, one function each, so a pack's file and an operator's
+ * spreadsheet of places (`services/import/definitions/divisions.import.ts`)
+ * are held to the same ones rather than to two copies that drift.
+ */
+
+/** Whether a place of `level` may sit under one of `parent`'s: strictly deeper, by the pack's ranks. */
+export function sitsBelow(level: PackLevel, parent: "COUNTRY" | PackLevel): boolean {
+  return RANK[level] > RANK[parent];
+}
+
+/** The longest name a place may have, in any locale. */
+export const MAX_PLACE_NAME = 200;
+
+/** Whether `name` is a name a place may carry: not blank, and not overlong. */
+export function isPlaceName(name: unknown): name is string {
+  return typeof name === "string" && name.trim() !== "" && name.length <= MAX_PLACE_NAME;
+}
+
+/** The locales a place in `country` must be named in, beyond the base (English) name. */
+export function requiredNameLocales(country: string): readonly string[] {
+  return REQUIRED_NAMES[country] ?? [];
+}
+
+/** Whether `iso` is an ISO code a place of `level` in `country` may carry: a province's, under the country. */
+export function isoFits(iso: string, level: PackLevel, country: string): boolean {
+  return level === "PROVINCE" && iso.startsWith(`${country}-`) && iso.length > country.length + 1;
+}
+
+/** The bound of each coordinate, in degrees. */
+export const COORDINATE_LIMIT = { lat: 90, lng: 180 } as const;
+
+/** Whether a latitude (`lat`) or longitude (`lng`) is a number within its range. */
+export function coordinateFits(axis: keyof typeof COORDINATE_LIMIT, value: unknown): boolean {
+  return (
+    typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= COORDINATE_LIMIT[axis]
+  );
+}
+
 /**
  * The licences a pack may ship under, and whether each needs an attribution
  * line. AGENTS.md rule 10 and the proposal's §4.10: data whose licence is not
@@ -168,7 +207,7 @@ export function checkPack(
 
   const rows = input.rows;
   if (!Array.isArray(rows) || rows.length === 0) throw new PackFormatError(`${what} has no rows.`);
-  const required = REQUIRED_NAMES[country] ?? [];
+  const required = requiredNameLocales(country);
   const seen = new Map<string, PackRow>();
   const isos = new Set<string>();
   for (const [index, raw] of rows.entries()) {
@@ -186,9 +225,9 @@ export function checkPack(
       throw new PackFormatError(`${at}: level ${String(level)} is not one of the pack's levels.`);
     }
     const parent = raw.parent;
-    let parentRank: number;
+    let parentLevel: "COUNTRY" | PackLevel;
     if (parent === `country:${country}`) {
-      parentRank = RANK.COUNTRY;
+      parentLevel = "COUNTRY";
     } else {
       const above =
         typeof parent === "string" ? (seen.get(parent) ?? known.get(parent)) : undefined;
@@ -197,9 +236,9 @@ export function checkPack(
           `${at}: its parent ${String(parent)} is neither country:${country} nor a row listed before it.`,
         );
       }
-      parentRank = RANK[above.level];
+      parentLevel = above.level;
     }
-    if (RANK[level] <= parentRank) {
+    if (!sitsBelow(level, parentLevel)) {
       throw new PackFormatError(
         `${at}: a ${level} cannot sit under a place at its own depth or deeper.`,
       );
@@ -210,22 +249,15 @@ export function checkPack(
       if (!names[locale]) throw new PackFormatError(`${at} has no ${locale} name.`);
     }
     if (raw.iso !== undefined) {
-      if (
-        level !== "PROVINCE" ||
-        typeof raw.iso !== "string" ||
-        !raw.iso.startsWith(`${country}-`)
-      ) {
+      if (typeof raw.iso !== "string" || !isoFits(raw.iso, level, country)) {
         throw new PackFormatError(`${at}: an ISO code is a province's, under ${country}.`);
       }
       if (isos.has(raw.iso)) throw new PackFormatError(`${at}: ${raw.iso} is listed twice.`);
       isos.add(raw.iso);
     }
-    for (const [axis, limit] of [
-      ["lat", 90],
-      ["lng", 180],
-    ] as const) {
+    for (const axis of ["lat", "lng"] as const) {
       const value = raw[axis];
-      if (value !== undefined && (typeof value !== "number" || Math.abs(value) > limit)) {
+      if (value !== undefined && !coordinateFits(axis, value)) {
         throw new PackFormatError(`${at}: ${axis} is out of range.`);
       }
     }
