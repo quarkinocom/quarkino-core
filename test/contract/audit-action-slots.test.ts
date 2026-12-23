@@ -93,7 +93,7 @@ describe("what a definition is held to", () => {
 });
 
 describe("the kernel's registry, through the slot", () => {
-  it("no existing key changes: the registry's values are the 344 they are, in their order", () => {
+  it("no existing key changes: the registry's values are the 350 they are, in their order", () => {
     // Taken from the registry before the list was opened. A renamed value would
     // orphan every row already written under it; an added one changes this
     // digest on purpose, in the commit that adds it.
@@ -218,8 +218,12 @@ describe("the kernel's registry, through the slot", () => {
     //
     // #158 (part 4): + five `storage_migration.*` actions, `storage.fallback_set` and
     // `storage.mirror_set`, appended. The 337 before them are held to part 3's digest.
-    expect(values).toHaveLength(344);
-    expect(new Set(values).size).toBe(344);
+    //
+    // #181 (departments): + the six of a team (`department.create`, `.update`, `.delete`,
+    // `.member_add`, `.member_update`, `.member_remove`), appended. The 344 before them are
+    // held to part 4's digest.
+    expect(values).toHaveLength(350);
+    expect(new Set(values).size).toBe(350);
     expect(createHash("sha256").update(values.slice(0, 243).join("\n")).digest("hex")).toBe(
       "636ae3f11f75421505002eeac3f2517ea193e25e917de1878d693d4e19bf9d53",
     );
@@ -322,8 +326,11 @@ describe("the kernel's registry, through the slot", () => {
     expect(createHash("sha256").update(values.slice(0, 337).join("\n")).digest("hex")).toBe(
       "7ea8d499b67b4c2b9a99bd8d3478ab47a0f4d15b6a16e77ffe32f72c1e068f71",
     );
-    expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
+    expect(createHash("sha256").update(values.slice(0, 344).join("\n")).digest("hex")).toBe(
       "3eacc27d7cb40f28eb9d26144dcf05d1896762fcddcac16a45401462a2e0108c",
+    );
+    expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
+      "afdb2f7f03eaa6f2673f9ab51dcde6278dbf8b18b0b6af30e84ab489a9f9236d",
     );
   });
 

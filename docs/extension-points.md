@@ -753,6 +753,7 @@ No entries yet.
 | `users:read`                    | kernel     |
 | `organizations:manage`          | kernel     |
 | `memberships:manage`            | kernel     |
+| `departments:manage`            | kernel     |
 | `settings:manage`               | kernel     |
 | `notifications:manage`          | kernel     |
 | `notifications:author`          | kernel     |
@@ -1488,6 +1489,12 @@ No entries yet.
 | `storage_migration.source_deleted`            | kernel |
 | `storage.fallback_set`                        | kernel |
 | `storage.mirror_set`                          | kernel |
+| `department.create`                           | kernel |
+| `department.update`                           | kernel |
+| `department.delete`                           | kernel |
+| `department.member_add`                       | kernel |
+| `department.member_update`                    | kernel |
+| `department.member_remove`                    | kernel |
 
 ## `clientScopes`
 

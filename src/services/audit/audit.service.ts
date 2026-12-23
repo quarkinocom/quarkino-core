@@ -766,6 +766,14 @@ export const AuditAction = {
   StorageFallbackSet: "storage.fallback_set",
   /** An operator chose where writes are repeated (#158 B): before and after. */
   StorageMirrorSet: "storage.mirror_set",
+  /** #181 — an organisation's team was made, changed or deleted: what changed. */
+  DepartmentCreate: "department.create",
+  DepartmentUpdate: "department.update",
+  DepartmentDelete: "department.delete",
+  /** #181 — a person was put on a team, made or unmade its lead, or taken off it. */
+  DepartmentMemberAdd: "department.member_add",
+  DepartmentMemberUpdate: "department.member_update",
+  DepartmentMemberRemove: "department.member_remove",
 } as const;
 
 /**
@@ -851,6 +859,8 @@ export const AuditTargetType = {
   /** M81 T81.17: one message an operator sent to an audience. */
   Broadcast: "broadcast",
   Organization: "organization",
+  /** #181: one of an organisation's teams. */
+  Department: "department",
   User: "user",
   Setting: "setting",
   Coupon: "coupon",

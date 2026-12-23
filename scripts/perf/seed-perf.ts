@@ -1299,6 +1299,7 @@ async function seedBackOffice(prisma: PrismaClient): Promise<void> {
   }
 
   await seedServiceClients(prisma, admin.id);
+  await seedDepartments(prisma);
   await seedBroadcasts(prisma, admin.id);
   await seedWebhookSubscriptions(prisma, admin.id);
   await seedStock(prisma);
@@ -1664,6 +1665,48 @@ async function seedWebhookDeliveries(
   for (let i = 0; i < rows.length; i += 2000) {
     await prisma.webhookDelivery.createMany({ data: rows.slice(i, i + 2000) });
   }
+}
+
+/**
+ * Departments (#181): sixty teams in the root organisation, more than a desk
+ * keeps, each counting its members, and one team, `perf_roster`, holding every
+ * account with a root membership, so the roster's page is read over the widest
+ * team the dataset can make. The list's number is the member count beside each
+ * team; the roster's is the membership read beside each member.
+ */
+async function seedDepartments(prisma: PrismaClient): Promise<void> {
+  await prisma.department.createMany({
+    data: [
+      ...Array.from({ length: 60 }, (_, i) => ({
+        organizationId: ROOT_ORGANIZATION_ID,
+        key: `perf_team_${i}`,
+        name: { en: `Perf team ${i}` },
+        isActive: i % 7 !== 0,
+        sortOrder: i % 5,
+      })),
+      { organizationId: ROOT_ORGANIZATION_ID, key: "perf_roster", name: { en: "Perf roster" } },
+    ],
+    skipDuplicates: true,
+  });
+  const teams = await prisma.department.findMany({
+    where: { organizationId: ROOT_ORGANIZATION_ID, key: { startsWith: "perf_" } },
+    select: { id: true, key: true },
+  });
+  const members = await prisma.membership.findMany({
+    where: { organizationId: ROOT_ORGANIZATION_ID },
+    select: { userId: true },
+    orderBy: { userId: "asc" },
+  });
+  await prisma.departmentMember.createMany({
+    data: teams.flatMap((team) =>
+      (team.key === "perf_roster" ? members : members.slice(0, 8)).map((m, i) => ({
+        departmentId: team.id,
+        userId: m.userId,
+        isLead: i === 0,
+      })),
+    ),
+    skipDuplicates: true,
+  });
 }
 
 /**

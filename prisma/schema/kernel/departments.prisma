@@ -1,0 +1,72 @@
+// ---------------------------------------------------------------------
+// Departments (D-011 §2, #181 B1): the teams of an organisation.
+//
+// A team is not a role. A role is instance-wide vocabulary and a membership
+// holds exactly one, so "Sales" as a role would be visible to every tenant's
+// role editor and an operator in two teams could not be expressed. A
+// department is a SCOPE that the role's verbs apply within: the helpdesk's
+// `helpdesk:work` reaches the conversations of the departments a person is a
+// member of. Other parts of the back office may route to one later.
+//
+// The kernel keeps the record small and generic. What a module needs to know
+// about a department (the helpdesk's routing, hours, offline address) lives in
+// that module's own table, keyed by the department.
+// ---------------------------------------------------------------------
+
+model Department {
+  id String @id @default(cuid())
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  /// Stable per organisation, so a client, a seed or a recipe can name it
+  /// without its id: `sales`, `support`. Lower snake case.
+  key String
+
+  /// Locale → label (`{ "en": "Sales", "fa": "فروش" }`): a department is named
+  /// in the operator's language, and each organisation names its own.
+  name        Json
+  description Json?
+
+  /// A deactivated department keeps its members and everything that refers to
+  /// it; it stops being offered as a place to route or transfer to.
+  isActive  Boolean @default(true) @map("is_active")
+  sortOrder Int     @default(0) @map("sort_order")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  members DepartmentMember[]
+
+  @@unique([organizationId, key])
+  @@index([organizationId, isActive, sortOrder])
+  @@map("departments")
+}
+
+/// A person's place in a department.
+///
+/// It never stands on its own: the person must hold a membership in the
+/// department's organisation, checked when the row is written, and while that
+/// membership is not ACTIVE (suspended, expired, or the organisation's own
+/// hold) the row is inert in every read that decides reach. The row is not
+/// deleted on a suspension, so lifting the suspension restores it; removing the
+/// person from the organisation removes their rows there.
+model DepartmentMember {
+  departmentId String     @map("department_id")
+  department   Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// The team's lead: who a module may treat as its supervisor (the
+  /// helpdesk's "leads only" settings). A fact about the team, not a grant: the
+  /// verbs still come from the person's role.
+  isLead Boolean @default(false) @map("is_lead")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@id([departmentId, userId])
+  @@index([userId])
+  @@map("department_members")
+}

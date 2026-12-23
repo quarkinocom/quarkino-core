@@ -65,6 +65,8 @@ export const KERNEL_DOMAIN = {
     "users:read",
     "organizations:manage",
     "memberships:manage",
+    // #181: the teams of an organisation.
+    "departments:manage",
     "settings:manage",
     "notifications:manage",
     "notifications:author",

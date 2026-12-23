@@ -321,6 +321,8 @@ export const KERNEL_TABLE_SCOPE: Readonly<Record<string, TableScope>> = {
   OrganizationInvitation: scoped(),
   OrganizationSetting: scoped(),
   StorefrontKey: scoped(), // #1106 — a storefront belongs to one organisation
+  Department: scoped(), // #181 — a team is one organisation's
+  DepartmentMember: scoped("Department"), // #181 — through its department
   PasswordHistory: global_(
     "a credential belongs to the PERSON, like every other credential here. It is also hashes " +
       "and nothing else, so there is nothing in it an organisation could own even in principle " +

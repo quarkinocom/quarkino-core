@@ -44,6 +44,13 @@ export const KERNEL_ROW_FACTORIES: RowFactoryKit = {
     prisma.storefrontKey.create({
       data: { organizationId, key: generateStorefrontKey(), label: "storefront" },
     }),
+  // #181 — a team. Both sides use the SAME key, which is the interesting case:
+  // `sales` in one organisation must not be `sales` in the other. Its members
+  // are scoped through it, so they need no factory of their own.
+  Department: (organizationId) =>
+    prisma.department.create({
+      data: { organizationId, key: "sales", name: { en: "Sales" } },
+    }),
   // Keyed `(organizationId, key)`, so the KEY must differ per organisation or
   // the two rows would be one row written twice.
   OrganizationSetting: (organizationId, side) =>

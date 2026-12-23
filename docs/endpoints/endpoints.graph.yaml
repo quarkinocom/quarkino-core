@@ -3866,6 +3866,94 @@ endpoints:
     dependsOn:
       - GET /admin/dashboard/widgets
     settings: []
+  - id: GET /admin/departments/
+    method: GET
+    path: /admin/departments/
+    tier: 4
+    area: admin-departments
+    auth: admin
+    featureFlag: —
+    dependsOn: []
+    settings: []
+  - id: POST /admin/departments/
+    method: POST
+    path: /admin/departments/
+    tier: 4
+    area: admin-departments
+    auth: admin
+    featureFlag: —
+    dependsOn: []
+    settings: []
+  - id: GET /admin/departments/{id}
+    method: GET
+    path: /admin/departments/{id}
+    tier: 4
+    area: admin-departments
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/departments/
+    settings: []
+  - id: PATCH /admin/departments/{id}
+    method: PATCH
+    path: /admin/departments/{id}
+    tier: 4
+    area: admin-departments
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/departments/{id}
+    settings: []
+  - id: DELETE /admin/departments/{id}
+    method: DELETE
+    path: /admin/departments/{id}
+    tier: 4
+    area: admin-departments
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/departments/{id}
+    settings: []
+  - id: GET /admin/departments/{id}/members
+    method: GET
+    path: /admin/departments/{id}/members
+    tier: 4
+    area: admin-departments
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/departments/{id}
+    settings: []
+  - id: POST /admin/departments/{id}/members
+    method: POST
+    path: /admin/departments/{id}/members
+    tier: 4
+    area: admin-departments
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/departments/{id}/members
+    settings: []
+  - id: PATCH /admin/departments/{id}/members/{userId}
+    method: PATCH
+    path: /admin/departments/{id}/members/{userId}
+    tier: 4
+    area: admin-departments
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/departments/{id}/members
+    settings: []
+  - id: DELETE /admin/departments/{id}/members/{userId}
+    method: DELETE
+    path: /admin/departments/{id}/members/{userId}
+    tier: 4
+    area: admin-departments
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/departments/{id}/members
+    settings: []
   - id: GET /admin/divisions/
     method: GET
     path: /admin/divisions/

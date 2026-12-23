@@ -80,6 +80,10 @@ function indexHandlers(): Map<string, string[]> {
  * only a reason when the list is bounded by something other than data.
  */
 const NO_FILTERS: Readonly<Record<string, string>> = {
+  "admin/departments.routes.ts → /:id/members":
+    "one department's roster (#181): leads first, then in the order they joined. A team is a " +
+    "handful of people on one screen; the person to find is found in the organisation's member " +
+    "list, which has the filters, and the date a person joined a team bounds nothing.",
   "admin/privacy.routes.ts → /requests":
     "the privacy requests (#1470 D10): two small tables merged by one fixed order, newest first, " +
     "because the two kinds share no column an operator could sort by. It has the filters that " +

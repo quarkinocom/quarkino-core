@@ -108,6 +108,7 @@ import adminRemarkRoutes from "../../routes/admin/remarks.routes.js";
 import adminLabelRoutes from "../../routes/admin/labels.routes.js";
 import adminSecurityRoutes from "../../routes/admin/security.routes.js";
 import adminServiceClientRoutes from "../../routes/admin/service-clients.routes.js";
+import adminDepartmentRoutes from "../../routes/admin/departments.routes.js";
 import adminWebhookRoutes from "../../routes/admin/webhooks.routes.js";
 import adminRealtimeRoutes from "../../routes/admin/realtime.routes.js";
 import adminBroadcastRoutes from "../../routes/admin/broadcasts.routes.js";
@@ -268,6 +269,8 @@ export const KERNEL = defineKernel({
     { scope: "admin", prefix: "/security", plugin: adminSecurityRoutes },
     // M81 T81.13: the callers that are not people, and their keys.
     { scope: "admin", prefix: "/service-clients", plugin: adminServiceClientRoutes },
+    // #181: an organisation's teams and who is on them.
+    { scope: "admin", prefix: "/departments", plugin: adminDepartmentRoutes },
     // #1246: the URLs subscribed to domain events. 404 while the feature is off.
     { scope: "admin", prefix: "/webhooks", feature: "webhooks", plugin: adminWebhookRoutes },
     // M81 T81.4: what the live connections are doing. Not behind the feature

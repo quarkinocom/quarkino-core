@@ -22,6 +22,7 @@ import { enLocale } from "./en/locale.js";
 import { enTranslation } from "./en/translation.js";
 import { enMoney } from "./en/money.js";
 import { enOrganization } from "./en/organization.js";
+import { enDepartment } from "./en/department.js";
 import { enUploadPolicy } from "./en/upload-policy.js";
 import { enMediaUploads } from "./en/media-uploads.js";
 import { enHistory } from "./en/history.js";
@@ -58,6 +59,7 @@ import { faLocale } from "./fa/locale.js";
 import { faTranslation } from "./fa/translation.js";
 import { faMoney } from "./fa/money.js";
 import { faOrganization } from "./fa/organization.js";
+import { faDepartment } from "./fa/department.js";
 import { faUploadPolicy } from "./fa/upload-policy.js";
 import { faMediaUploads } from "./fa/media-uploads.js";
 import { faHistory } from "./fa/history.js";
@@ -108,6 +110,7 @@ export const KERNEL_CATALOGUES: readonly MessageCatalogue[] = Object.freeze([
       enTranslation,
       enMoney,
       enOrganization,
+      enDepartment,
       enUploadPolicy,
       enMediaUploads,
       enHistory,
@@ -150,6 +153,7 @@ export const KERNEL_CATALOGUES: readonly MessageCatalogue[] = Object.freeze([
       faTranslation,
       faMoney,
       faOrganization,
+      faDepartment,
       faUploadPolicy,
       faMediaUploads,
       faHistory,
