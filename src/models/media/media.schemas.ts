@@ -204,24 +204,24 @@ export const editorMediaResponseSchema = {
 /**
  * What a public form's FILE upload answers (#158).
  *
- * `url` only when the file is PUBLIC. A form file is private by default (the
- * `form_file` rule), and its `/media/<id>` address answers 404 to everybody —
- * handing it back was a link that could never work. A private file is reached
- * by an operator through a signed link, never by the person who uploaded it.
+ * `url` is null when the file is PRIVATE (#178; it was left out before). A form
+ * file is private by default (the `form_file` rule), and its `/media/<id>`
+ * address answers 404 to everybody — handing it back was a link that could
+ * never work. A private file is reached by an operator through a signed link.
  */
 export const formFileUploadResponseSchema = {
   type: "object",
-  required: ["assetId", "kind", "isPrivate"],
+  required: ["assetId", "kind", "isPrivate", "url"],
   properties: {
     assetId: { type: "string" },
     kind: { type: "string", enum: ["IMAGE", "VIDEO", "RAW", "SVG"] },
     isPrivate: {
       type: "boolean",
-      description: "Whether the upload rule keeps this file private; then there is no `url`.",
+      description: "Whether the upload rule keeps this file private; then `url` is null.",
     },
     url: {
-      type: "string",
-      description: "Proxied media URL (WebP for images). Present only for a public file.",
+      type: ["string", "null"],
+      description: "Proxied media URL (WebP for images); null for a private file.",
     },
   },
   additionalProperties: false,

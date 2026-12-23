@@ -160269,7 +160269,7 @@
                       "type": "string"
                     },
                     "isPrivate": {
-                      "description": "Whether the upload rule keeps this file private; then there is no `url`.",
+                      "description": "Whether the upload rule keeps this file private; then `url` is null.",
                       "type": "boolean"
                     },
                     "kind": {
@@ -160282,14 +160282,18 @@
                       "type": "string"
                     },
                     "url": {
-                      "description": "Proxied media URL (WebP for images). Present only for a public file.",
-                      "type": "string"
+                      "description": "Proxied media URL (WebP for images); null for a private file.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
                     "assetId",
                     "kind",
-                    "isPrivate"
+                    "isPrivate",
+                    "url"
                   ],
                   "type": "object"
                 }
