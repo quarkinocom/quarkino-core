@@ -159,6 +159,7 @@ model Organization {
   storefrontKeys              StorefrontKey[] // #1106
   departments                 Department[] // #181
   helpdeskConversations       HelpdeskConversation[] // #182, the helpdesk module's
+  helpdeskCounter             HelpdeskCounter? // #182 C4, the helpdesk module's
 
   @@index([status])
   @@map("organizations")

@@ -1,4 +1,4 @@
-import { purgeable, retained, scoped } from "../../data/models/classify.js";
+import { NO, purgeable, retained, scoped } from "../../data/models/classify.js";
 import { defineModel, type ModelDeclaration } from "../../data/models/define.js";
 
 /**
@@ -105,6 +105,31 @@ export const HELPDESK_MODELS: readonly ModelDeclaration[] = Object.freeze([
       "one row per operator per conversation, and an operator's working marker: the survivor follows what it follows already, and the absorbed account's markers stay with it.",
     retention: retained(
       "an operator's place among a conversation's followers. It cascades with the conversation.",
+    ),
+  }),
+  defineModel({
+    model: "HelpdeskTicket",
+    scope: scoped(),
+    // Who the ticket is with is the conversation's to say, and the
+    // conversation's registries decide what an export and an erasure do with
+    // it; the ticket's own columns are a number, a subject line the
+    // organisation keeps, a status and their times (#182 C4).
+    personalData: NO,
+    // No merge decision: it names no account, and the merge plan refuses a
+    // decision on a model that names nobody. The conversation's `moves` carries
+    // the requester.
+    retention: retained(
+      "the ticket aspect of a conversation. It has no lifetime of its own: it cascades with the " +
+        "conversation, which is what retention ages.",
+    ),
+  }),
+  defineModel({
+    model: "HelpdeskCounter",
+    scope: scoped(),
+    personalData: NO,
+    retention: retained(
+      "an organisation's next ticket number. Deleting it would hand out numbers already given; it " +
+        "goes only with its organisation, by cascade.",
     ),
   }),
 ]);
