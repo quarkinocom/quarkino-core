@@ -22,7 +22,7 @@ perf:
 
 A single piece is one-of-one, and a second add of the same unit is a 409 raised by the
 `cart_lines_one_line_per_unit` unique constraint — `addLineToCart` catches Prisma's `P2002` and maps
-it. It is not a read-then-decide in the service. Since P0-1 the 409 carries `details.lineKey`, the
+it. It is not a read-then-decide in the service. Since #246 the 409 carries `details.lineKey`, the
 line's key, so a client changes the quantity with `PATCH /cart/lines/{lineKey}` instead of adding
 again. `quantity` (default 1) may be more than 1 only for a counted unit with that many free; that
 door and its money are held by `test/endpoint/cart/quantity.test.ts` and documented in

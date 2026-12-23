@@ -70,7 +70,7 @@ const moneySchema = {
   },
 } as const;
 
-/** The most of one thing a line may hold (P0-1): a typo guard, not a stock rule. */
+/** The most of one thing a line may hold (#246): a typo guard, not a stock rule. */
 export const CART_LINE_MAX_QUANTITY = 999;
 
 const lineSchema = {
@@ -88,12 +88,12 @@ const lineSchema = {
   properties: {
     productId: { type: "string" },
     /**
-     * The line's own key (P0-1): the variant's unit id for a line of a product
+     * The line's own key (#246): the variant's unit id for a line of a product
      * sold by variant, the product id otherwise. What `PATCH /cart/lines/{lineKey}`
      * takes, and what a duplicate add's 409 hands back.
      */
     lineKey: { type: "string" },
-    /** How many (P0-1). 1 for a single piece; more only for a counted unit. */
+    /** How many (#246). 1 for a single piece; more only for a counted unit. */
     quantity: { type: "integer", minimum: 1 },
     /** `unitPriceMinor × quantity`, the number every basket total sums. */
     lineTotalMinor: { type: "integer" },
@@ -217,13 +217,13 @@ export const addLineBodySchema = {
     productId: { type: "string", minLength: 1 },
     /** Which variant; required when the product is sold by variant (M79 T79.5). */
     productUnitId: { type: "string", minLength: 1, maxLength: 64 },
-    /** How many (P0-1); 1 when left out. More than one needs a counted unit. */
+    /** How many (#246); 1 when left out. More than one needs a counted unit. */
     quantity: { type: "integer", minimum: 1, maximum: CART_LINE_MAX_QUANTITY },
   },
   additionalProperties: false,
 } as const;
 
-/** Names one line by the `lineKey` the cart answers with (P0-1). */
+/** Names one line by the `lineKey` the cart answers with (#246). */
 export const lineKeyParamsSchema = {
   type: "object",
   required: ["lineKey"],
@@ -231,7 +231,7 @@ export const lineKeyParamsSchema = {
   additionalProperties: false,
 } as const;
 
-/** A line's new quantity; `0` removes the line (P0-1). */
+/** A line's new quantity; `0` removes the line (#246). */
 export const setLineQuantityBodySchema = {
   type: "object",
   required: ["quantity"],

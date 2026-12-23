@@ -19,7 +19,7 @@ export interface ResolvedCartLine {
   /** The live price of ONE, in the cart currency's minor units. */
   unitPriceMinor: number;
   /**
-   * What the whole line costs: `unitPriceMinor × quantity` (P0-1). The one
+   * What the whole line costs: `unitPriceMinor × quantity` (#246). The one
    * number every sum over a basket reads, so the cart page, the coupons and
    * checkout cannot come to charge a line of three as one.
    */

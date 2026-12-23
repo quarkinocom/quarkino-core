@@ -249,7 +249,7 @@ async function buildContext(
   const couponLines: CouponLine[] = lines.map((l) => ({
     productId: l.productId,
     // The whole line, as `CouponLine` defines it: a unit price here made a line
-    // of three count as one in every threshold and percentage (P0-1).
+    // of three count as one in every threshold and percentage (#246).
     unitPriceCents: l.lineTotalMinor,
     quantity: l.quantity,
     brandId: facts.brandByProduct.get(l.productId) ?? null,

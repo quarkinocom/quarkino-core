@@ -344,7 +344,7 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #93: + one zone, method or rate by its id, and a unit's movements.
   // #94: + what a shipping form is built from.
   // #129: + one campaign, one customer group, one price list by id.
-  // P0-1: + `PATCH /cart/lines/{lineKey}`, a line's quantity.
+  // #246: + `PATCH /cart/lines/{lineKey}`, a line's quantity.
   commerce: 252,
   // M76 T76.2: `/me/onboarding`'s two routes, the kernel's until the tour moved
   // into content; and content's and engagement's surfaces, which left the kernel (#1288).

@@ -20,7 +20,7 @@ const { seedShop, setFeature, makeProduct, productType, openGuestCart, addLine, 
  *
  * ## A line is one PIECE, and the uniqueness is in the database
  *
- * A one-of-one piece: quantity is 1 (a counted unit may be more, P0-1, held by
+ * A one-of-one piece: quantity is 1 (a counted unit may be more, #246, held by
  * `quantity.test.ts`) and a second add of the same
  * product is a 409, enforced by a `(cartId, productEntryId)` unique constraint
  * rather than by a read-then-decide in the service. That distinction is the
@@ -114,7 +114,7 @@ describe("POST /cart/lines — add a piece to the basket", () => {
       headers: { cookie },
       payload: { productId: "x", count: 99 },
     });
-    // `additionalProperties: false`. `quantity` is declared since P0-1
+    // `additionalProperties: false`. `quantity` is declared since #246
     // (`quantity.test.ts`); a near-miss name must still be refused, or a client
     // that misspelt it would be sold one where it asked for ninety-nine.
     expectValidationError(res);

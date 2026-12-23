@@ -6,7 +6,7 @@ export const enCart: Readonly<Record<string, string>> = {
   "cart.piece_no_longer_available": "This piece is no longer available.",
   "cart.piece_already_in_cart": "This piece is already in your cart.",
   "cart.variant_required": "Choose which variant of this product you want.",
-  // Quantity (P0-1). No number in either: how much a shop has is not said.
+  // Quantity (#246). No number in either: how much a shop has is not said.
   "cart.quantity_unavailable": "That many of this item can't be added to your cart.",
   "cart.line_not_found": "That item is not in your cart.",
   "cart.variant_retired":

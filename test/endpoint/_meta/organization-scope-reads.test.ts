@@ -940,7 +940,7 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
   "reservation.repository.ts → lockIfCounted":
     "locks the counted units among the ones a release is about to free, addressed by the ids of holds the caller already has in its hand (#8: F-092). See the note above.",
   "reservation.repository.ts → countedRoomForCart":
-    "reads how much of one counted unit is free, addressed by the id of a unit the caller already resolved for a product found published in the request's storefront, or for a line of the cart the request resolved (P0-1). The holds it subtracts are every organisation's on purpose: stock is the unit's, and a hold anywhere takes it off the shelf. See the note above.",
+    "reads how much of one counted unit is free, addressed by the id of a unit the caller already resolved for a product found published in the request's storefront, or for a line of the cart the request resolved (#246). The holds it subtracts are every organisation's on purpose: stock is the unit's, and a hold anywhere takes it off the shelf. See the note above.",
   "reservation.repository.ts → unitOf":
     "resolves the unit of a product the caller already authorised: the one the caller names, checked against that product's own group, or the product's own. See the note above.",
   "product-unit.repository.ts → findUnitsForLines":
@@ -1784,7 +1784,7 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
   ],
   "product-unit.repository.ts → findUnitsForLines": [
     // All three read the units of the lines of the cart the request resolved;
-    // the cart service names the line a quantity change is for (P0-1).
+    // the cart service names the line a quantity change is for (#246).
     "src/services/cart/cart-lines.ts",
     "src/services/cart/cart.service.ts",
     "src/services/checkout/checkout.service.ts",

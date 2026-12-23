@@ -270,7 +270,7 @@ async function holdCounted(
 }
 
 /**
- * How many of a unit one cart may ask for (P0-1): `null` when the unit is not
+ * How many of a unit one cart may ask for (#246): `null` when the unit is not
  * counted, because a single piece is one or nothing.
  *
  * A read, not a hold. It counts what OTHER baskets and orders keep, so a cart

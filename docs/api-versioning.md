@@ -586,7 +586,7 @@ Checkout never refuses an order for its place: a retired or foreign place only f
 leaves empty. A client that sent a place of another country to the address book was answered 201 and
 is now answered 422.
 
-### A cart line has a quantity, and the basket's money multiplies by it (P0-1)
+### A cart line has a quantity, and the basket's money multiplies by it (#246)
 
 | Operation                          | What changed                                                                                                                                                                                                                                                                                                                                                                                       |
 | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

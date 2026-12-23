@@ -53,7 +53,7 @@ async function reload(cartId: string): Promise<CartWithLines> {
 /**
  * Adds a line to the cart. The piece must be a published product that's
  * `in_stock`. `quantity` is 1 unless the unit is COUNTED, where it may be as many
- * as are free (P0-1). Adding a piece that isn't available → 409; adding one
+ * as are free (#246). Adding a piece that isn't available → 409; adding one
  * already in the cart → 409 carrying its `lineKey`, so the client can change
  * the quantity instead; an unknown/removed product → 404.
  * Adding does NOT reserve — two carts may hold the same in-stock piece; the
@@ -70,7 +70,7 @@ export async function addLineToCart(
   storefront: string | null = null,
   /** The variant being added (M79 T79.5); required when the product is sold by variant. */
   productUnitId: string | null = null,
-  /** How many (P0-1). */
+  /** How many (#246). */
   quantity = 1,
 ): Promise<CartWithLines> {
   const [row] = storefront
@@ -212,7 +212,7 @@ export async function addLineToCart(
 }
 
 /**
- * Refuses a quantity the unit cannot give this cart (P0-1).
+ * Refuses a quantity the unit cannot give this cart (#246).
  *
  * One is always a question for the availability check, not this one. More than
  * one needs a COUNTED unit with that many free of other baskets' and orders'
@@ -233,7 +233,7 @@ async function assertQuantityAllowed(
 }
 
 /**
- * Sets one line's quantity (P0-1), the line named by the `lineKey` the cart
+ * Sets one line's quantity (#246), the line named by the `lineKey` the cart
  * answers with. `0` removes it, as the delete does.
  *
  * A changed quantity releases the line's own hold, if `POST /cart/reserve`
