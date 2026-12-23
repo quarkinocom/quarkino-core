@@ -16,6 +16,7 @@ const { BREAKER_THRESHOLD_KEY } = await import("../../src/services/automation/se
 const { setFeature } = await import("../../src/services/features/feature-flags.service.js");
 const { upsertSetting } = await import("../../src/repositories/settings/setting.repository.js");
 
+import type { UsagePurpose } from "../../src/services/automation/usage.service.js";
 import type {
   ProviderErrorClass,
   TranslateBatchResult,
@@ -106,26 +107,23 @@ describe("automation provider fallback (T61.3)", () => {
     });
   });
 
-  const invoke = () =>
-    invokeProvider(
-      { purpose: "translation", actorId: "op-1", actorKind: "ADMIN" },
-      async (provider) => {
-        // Re-looked-up in the translation registry, the way the production
-        // path does since #1002: `ResolvedProvider.adapter` is typed as only
-        // what all three purposes share, because `resolveProvidersFor` serves
-        // all three.
-        const adapter = getTranslationProvider(provider.providerKey)!;
-        const result = await adapter.translate(
-          {
-            sourceLocale: "en",
-            targetLocale: "fa",
-            items: [{ key: "title", text: "A coat", format: "text" }],
-          },
-          provider.context,
-        );
-        return { value: result, usage: result.usage };
-      },
-    );
+  const invoke = (purpose: UsagePurpose = "translation") =>
+    invokeProvider({ purpose, actorId: "op-1", actorKind: "ADMIN" }, async (provider) => {
+      // Re-looked-up in the translation registry, the way the production
+      // path does since #1002: `ResolvedProvider.adapter` is typed as only
+      // what all three purposes share, because `resolveProvidersFor` serves
+      // all three.
+      const adapter = getTranslationProvider(provider.providerKey)!;
+      const result = await adapter.translate(
+        {
+          sourceLocale: "en",
+          targetLocale: "fa",
+          items: [{ key: "title", text: "A coat", format: "text" }],
+        },
+        provider.context,
+      );
+      return { value: result, usage: result.usage };
+    });
 
   const ledger = () =>
     prisma.modelUsage.findMany({ orderBy: { createdAt: "asc" } }).then((rows) =>
@@ -136,6 +134,29 @@ describe("automation provider fallback (T61.3)", () => {
         costMinor: r.costMinor,
       })),
     );
+
+  it("a conversation's translation spends through the translation route, under its own name (K5)", async () => {
+    // No row serves `conversation_translation`: none can (the admin surface
+    // offers provider purposes only). The helpdesk is answered by the
+    // providers configured for `translation`, and the ledger tells the two apart.
+    const result = await invoke("conversation_translation");
+    expect(result.provider.providerKey).toBe("fb_primary");
+    const rows = await prisma.modelUsage.findMany({ select: { purpose: true, outcome: true } });
+    expect(rows).toEqual([{ purpose: "conversation_translation", outcome: "OK" }]);
+  });
+
+  it("a conversation's translation with no translation provider is refused, and the refusal is ledgered under its name", async () => {
+    await prisma.automationProvider.updateMany({ data: { enabled: false } });
+    await expect(invoke("conversation_translation")).rejects.toMatchObject({
+      messageKey: "automation.not_configured",
+    });
+    const rows = await prisma.modelUsage.findMany({
+      select: { purpose: true, outcome: true, errorClass: true },
+    });
+    expect(rows).toEqual([
+      { purpose: "conversation_translation", outcome: "REFUSED", errorClass: "not_configured" },
+    ]);
+  });
 
   it("routes to the primary — position order, not key order — when it is healthy", async () => {
     // `beta` sorts before `alpha` alphabetically; position must win.

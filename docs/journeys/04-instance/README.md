@@ -36,6 +36,7 @@ flowchart TD
   FEAT --> DASH["Dashboard"]
   SHELL --- DASH
   PLACES["Places"] -->|"provinces, addresses, shipping zones, promotions"| SITE
+  PACKS["Division packs"] -->|"a country's cities"| PLACES
   LANG --> TR["Translating records and entries"]
   GL["Glossary and memory"] --> TR
   TR --> REV["Review of machine translations"]
@@ -81,6 +82,7 @@ the shipped default; a **ticket** for a live connection is unused, spent or laps
 | [features.md](features.md)                         | Switching parts of the product on and off                               |
 | [languages.md](languages.md)                       | Which languages are offered, the default, and what a new default leaves |
 | [places.md](places.md)                             | Countries, provinces, cities: building, moving, deleting, naming        |
+| [division-packs.md](division-packs.md)             | A country's cities, installed, updated and uninstalled a pack at a time |
 | [translating-records.md](translating-records.md)   | Copy in a second language, coverage, and translating fifty entries      |
 | [glossary-and-memory.md](glossary-and-memory.md)   | Words that must not be translated, and translations already paid for    |
 | [translation-review.md](translation-review.md)     | A person between the machine's text and the public                      |

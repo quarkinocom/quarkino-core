@@ -91,10 +91,17 @@ describe("GET /reference/countries/{code}/provinces — F-227: the name in the r
 
   it("answers the base name for the default locale, and keeps the order and the codes", async () => {
     const res = await provinces("en");
-    expect(res.json().provinces).toEqual([
+    expect(
+      res
+        .json()
+        .provinces.map((p: { code: string; name: string }) => ({ code: p.code, name: p.name })),
+    ).toEqual([
       { code: "IR-07", name: "Fars" },
       { code: "IR-23", name: "Tehran" },
     ]);
+    // Each carries its place id, the `divisionId` an address stores and the
+    // parent its cities are listed under.
+    for (const p of res.json().provinces) expect(p.id).toEqual(expect.any(String));
   });
 
   it("tells a cache the answer varies by language", async () => {

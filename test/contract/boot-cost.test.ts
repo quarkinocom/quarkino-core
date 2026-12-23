@@ -172,6 +172,8 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/coupons": 6,
   "/admin/currencies": 6,
   "/admin/dashboard": 4,
+  // Division packs: the list, one by key, install and uninstall.
+  "/admin/division-packs": 4,
   "/admin/divisions": 9,
   "/admin/documents": 7,
   "/admin/entries": 46,
@@ -296,7 +298,8 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   // M81 T81.8: the methods a payer may choose among, and the gateway's return.
   "/payments": 4,
   "/profiles": 1,
-  "/reference": 2,
+  // Division packs: + the place tree's children, its search and one place by id.
+  "/reference": 5,
   // M81 T81.5: + `/realtime/ws` and `/realtime/tickets`, beside the event
   // stream and the read of its log.
   // M81 T81.4: + `/realtime/probe`, the stream `quarkino doctor` reads.
@@ -362,7 +365,8 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #133: + the labels on one record, and a label's rename.
   // F-277: + removing a person's second step.
   // #134, #135: + the purge run now, and the notification providers.
-  kernel: 385,
+  // Division packs: + the public place tree's three reads, and the four of the packs.
+  kernel: 392,
   // M81 T81.8: + the four from commerce, the receipt's read at the desk, and
   // the eight a payer calls (`/payments`, `/me/payments`).
   payments: 22,

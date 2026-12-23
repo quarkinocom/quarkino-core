@@ -1,0 +1,20 @@
+meta {
+  name: List the packs the image carries, with this instance's install of each
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin/division-packs/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/division-packs/
+  Tier: authenticated-read · Auth: admin
+}

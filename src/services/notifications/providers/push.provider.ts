@@ -162,6 +162,9 @@ export const pushProvider: NotificationChannelProvider = {
       title: message.title,
       body: message.body,
       ...(message.data ? { data: message.data } : {}),
+      // The page's service worker passes it to `showNotification` as `tag`:
+      // a newer notification with the same tag replaces the one shown.
+      ...(message.collapseKey !== undefined ? { tag: message.collapseKey } : {}),
     });
 
     const outcomes = await Promise.allSettled(

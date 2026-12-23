@@ -31,7 +31,7 @@ flowchart TD
 
 1. `GET /admin/notifications/events/{key}/templates/{channelKind}?audience=USER&locale=en` → subject, body, the event's variables with `variableInfo` beside them (`name`, `labelKey` `notification.variable.<name>`, `example` or null), `fallsBack`, whether it is customised.
 2. They write. Variables are `{{orderNumber}}`; the list beside the editor inserts them.
-3. `POST …/preview` with the candidate subject and body → rendered with samples, and `unresolved` for what could not be filled. Nothing is saved.
+3. `POST …/preview` with the candidate subject and body → rendered with samples, and `unresolved` for what could not be filled. Nothing is saved. A `push` preview never carries `collapseKey`: the producer sets that when it sends (the device folds notifications by it).
 4. `PUT …/templates/{channelKind}` → 200, customised from now on.
 5. `POST …/test-send` → 200 `{status: "QUEUED", destination}`, and the mail is in their own mailbox.
 

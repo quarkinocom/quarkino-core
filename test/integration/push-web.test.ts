@@ -51,6 +51,21 @@ describe("a browser push", () => {
     expect(await endpoints()).toEqual([]);
   });
 
+  it("a collapse key is the payload's `tag`, and absent there is none (K6)", async () => {
+    const u = await user();
+    await browser(u.id, "https://push.test/tagged");
+    webpush.sendNotification.mockResolvedValue({ statusCode: 201 });
+
+    await pushProvider.send(config, { ...message(u.id), collapseKey: "hd:cm1abc" });
+    await pushProvider.send(config, message(u.id));
+
+    const payloads = webpush.sendNotification.mock.calls.map(
+      (call) => JSON.parse(String(call[1])) as Record<string, unknown>,
+    );
+    expect(payloads[0]).toEqual({ title: "Hi", body: "There", tag: "hd:cm1abc" });
+    expect(payloads[1]).toEqual({ title: "Hi", body: "There" });
+  });
+
   it("is delivered when one device received it, and the gone one is removed", async () => {
     const u = await user();
     await browser(u.id, "https://push.test/alive");

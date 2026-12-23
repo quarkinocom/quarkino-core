@@ -24,6 +24,7 @@ import { currentVersionOf, recordAcceptanceIn } from "../documents/terms.service
 import { getReservationConfig } from "../commerce/commerce-settings.js";
 import { PRODUCT_TYPE_KEY } from "../catalog/catalog-read.service.js";
 import { composeOrder, type AddressSnapshot } from "../order/order-composition.js";
+import { assertPlaceNamed, fillFromPlace } from "../geo/address-division.js";
 import { isFeatureEnabled } from "../features/feature-flags.service.js";
 import { walletApi } from "../../modules/wallet/public/index.js";
 import { findOrderById } from "../../repositories/order/order.repository.js";
@@ -168,6 +169,12 @@ export async function createOrderFromCart(
     : (body.email?.trim().toLowerCase() ?? null);
   if (!email) throw new BadRequestError({ messageKey: "checkout.email_required" });
 
+  // An address typed at checkout names its place when the shop says it must
+  // (`address_division_required`), refused before any pricing. A saved
+  // address's stale place never refuses an order (`fillFromPlace`); this is
+  // about an address with no place at all, typed now.
+  if (body.address && !body.address.divisionId) await assertPlaceNamed(body.address.countryCode);
+
   // A membership needs somebody to be entitled, and a guest order has no
   // account behind it (M48 T48.1c). Refused HERE rather than at settlement,
   // because the failure mode of noticing later is the worst one available:
@@ -241,7 +248,8 @@ export async function createOrderFromCart(
     shipping: {
       methodId: body.shippingMethodId,
       methodKey: body.shippingMethodKey,
-      address: body.address ?? null,
+      // A place named without its city reads the city from the place.
+      address: body.address ? await fillFromPlace(body.address) : null,
       deliverySlotId: body.deliverySlotId ?? null,
       deliveryDate: body.deliveryDate ?? null,
       deliveryFormAnswers: body.deliveryFormAnswers ?? null,

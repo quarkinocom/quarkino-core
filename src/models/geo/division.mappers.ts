@@ -23,6 +23,9 @@ export interface DivisionDTO {
   isoCode: string | null;
   countryCode: string | null;
   sortOrder: number;
+  sourceKey: string | null;
+  packKey: string | null;
+  isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -55,6 +58,9 @@ export function toDivisionDTO(row: Division): DivisionDTO {
     isoCode: row.isoCode,
     countryCode: row.countryCode,
     sortOrder: row.sortOrder,
+    sourceKey: row.sourceKey,
+    packKey: row.packKey,
+    isActive: row.isActive,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };

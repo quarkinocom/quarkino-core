@@ -204,7 +204,7 @@
       "phase": 4,
       "title": "Divisions (countries, provinces, cities)",
       "navigation": "system.divisions",
-      "match": ["/admin/divisions"]
+      "match": ["/admin/divisions", "/admin/division-packs"]
     },
     {
       "id": "payment-methods",
