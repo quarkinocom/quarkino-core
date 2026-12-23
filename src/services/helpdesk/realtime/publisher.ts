@@ -20,3 +20,21 @@ export type PublishOutcome = "published" | "skipped" | "failed";
 export function publishMessage(_message: HelpdeskMessageRow): Promise<PublishOutcome> {
   return Promise.resolve("skipped");
 }
+
+/** One operator's attention on a conversation, as `POST …/presence` set it (D-011 §5.5). */
+export interface PresenceChange {
+  conversationId: string;
+  organizationId: string;
+  userId: string;
+  state: "viewing" | "typing" | "left";
+}
+
+/**
+ * Tell the conversation's other operators who is looking at it (#182 C5a
+ * seam): the `viewers` event of the live desk kind. The helpdesk declares no
+ * realtime kinds yet, so it is `skipped`; C9 fills it in, publishing without
+ * `strict` as typing and viewers are published (a no-op when off).
+ */
+export function publishPresence(_change: PresenceChange): Promise<PublishOutcome> {
+  return Promise.resolve("skipped");
+}

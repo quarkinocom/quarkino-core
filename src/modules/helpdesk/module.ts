@@ -2,19 +2,24 @@ import { HELPDESK_REPUBLISH_INTERVAL_MS } from "../../config/constants.js";
 import { QueueName } from "../../lib/queue/queue-names.js";
 import { scheduleHelpdeskRepublish } from "../../lib/queue/queues.js";
 import { startHelpdeskWorker } from "../../lib/queue/workers/helpdesk.worker.js";
+import adminHelpdeskConversationRoutes from "../../routes/helpdesk/admin-conversations.routes.js";
 import { defineModule } from "../define.js";
 import { HELPDESK_UNIT } from "./unit.js";
 
 /**
  * The `helpdesk` module (D-011, #182). C1 composes its tables, capabilities
- * and setting; C3 its queue, its worker and the republish sweep. Its features
- * and routes arrive with the steps that use them.
+ * and setting; C3 its queue, its worker and the republish sweep; C5a the
+ * operator's reads. Its features arrive with the steps that use them.
  *
  * Opt-in (`unit.ts`): an instance that does not name it has none of them.
  */
 export const helpdeskModule = defineModule({
   ...HELPDESK_UNIT,
-  routes: [],
+  routes: [
+    // #182 C5a: the operator's reads, under `/admin/helpdesk`. No feature: the
+    // module being composed is the switch, as the opt-in module's whole surface.
+    { scope: "admin", prefix: "/helpdesk", plugin: adminHelpdeskConversationRoutes },
+  ],
   workers: [{ queue: QueueName.Helpdesk, start: startHelpdeskWorker }],
   schedules: [
     // #182 C3 (D-011 §5.6): what the append committed and could not publish.

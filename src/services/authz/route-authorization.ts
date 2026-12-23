@@ -50,6 +50,10 @@ export const ROUTE_AUTHORIZATION: Readonly<Record<string, Undeclared>> = {
   "/admin/report-schedules": "target",
   "/admin/reports": "target",
   "/admin/timeline": "target",
+  // #182 C5a: the reader's own receipt and presence. The read permission is
+  // asked in the handler, and the conversation the path names decides the rest.
+  "/admin/helpdesk/conversations/:id/receipts": "target",
+  "/admin/helpdesk/conversations/:id/presence": "target",
 };
 
 /** What the table says of a route's url, or `undefined` where it says nothing. */

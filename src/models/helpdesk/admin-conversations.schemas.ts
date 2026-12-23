@@ -1,0 +1,420 @@
+/**
+ * The operator's reads of the helpdesk (#182 C5a, D-011 §9.1):
+ * `/admin/helpdesk/conversations`.
+ *
+ * Every shape here is an operator's: it carries internal notes, `seq` beside
+ * `publicSeq`, the assignee and who served a chat. None of it is ever handed to
+ * a requester; their surfaces have schemas of their own (§8.4).
+ *
+ * An operator is shown as `{ id, firstName, lastName }` and nothing more: no
+ * email, no role. That is enough to show a colleague's name on a row, and it is
+ * all a desk needs to say who holds a conversation.
+ */
+import { paginationMetaProperties, paginationQueryProperties } from "../common.schemas.js";
+import { REPORT_CALENDARS } from "../../services/reports/period.js";
+import { defineListContract } from "../../utils/list-query.js";
+
+/** What the conversation list can be sorted and searched by (`docs/list-contract.md`). */
+export const conversationListContract = defineListContract({
+  model: "HelpdeskConversation",
+  sortable: {
+    lastMessageAt: "lastMessageAt",
+    createdAt: "createdAt",
+    updatedAt: "updatedAt",
+  },
+  defaultSort: "-lastMessageAt",
+  dateRanges: ["createdAt"],
+  calendarAwareDates: [...REPORT_CALENDARS],
+  search: ["requesterName", "lastPreview"],
+});
+
+/** The four queues a desk shows (§9.1). `following` and `mentioned` come with the participants' routes. */
+export const CONVERSATION_VIEWS = ["mine", "unassigned", "department", "all"] as const;
+export type ConversationView = (typeof CONVERSATION_VIEWS)[number];
+
+export const TICKET_STATUSES = ["NEW", "OPEN", "PENDING", "ON_HOLD", "SOLVED", "CLOSED"] as const;
+export const TICKET_PRIORITIES = ["LOW", "NORMAL", "HIGH", "URGENT"] as const;
+export const CHAT_STATES = ["QUEUED", "OFFERED", "ACTIVE", "ENDED"] as const;
+
+/** What an operator posts as their attention on a conversation (§5.5). */
+export const PRESENCE_STATES = ["viewing", "typing", "left"] as const;
+export type PresenceState = (typeof PRESENCE_STATES)[number];
+
+/** The most messages one page of a thread holds. */
+export const MESSAGE_PAGE_MAX = 100;
+export const MESSAGE_PAGE_DEFAULT = 50;
+
+const ID = { type: "string", minLength: 1, maxLength: 64 } as const;
+const SEQ = { type: "integer", minimum: 0, maximum: 2_147_483_647 } as const;
+const dateTime = { type: "string", format: "date-time" } as const;
+const nullableDateTime = { type: ["string", "null"], format: "date-time" } as const;
+
+const operatorSchema = {
+  type: ["object", "null"],
+  additionalProperties: false,
+  description: "An operator, by name only.",
+  properties: {
+    id: { type: "string" },
+    firstName: { type: ["string", "null"] },
+    lastName: { type: ["string", "null"] },
+  },
+  required: ["id", "firstName", "lastName"],
+} as const;
+
+const ticketSummarySchema = {
+  type: ["object", "null"],
+  additionalProperties: false,
+  description: "The conversation's ticket, or null when it is not one.",
+  properties: {
+    number: { type: "integer", description: "Per organisation, from 1." },
+    subject: { type: "string" },
+    status: { type: "string", enum: [...TICKET_STATUSES] },
+    priority: { type: "string", enum: [...TICKET_PRIORITIES] },
+  },
+  required: ["number", "subject", "status", "priority"],
+} as const;
+
+const ticketSchema = {
+  ...ticketSummarySchema,
+  properties: {
+    ...ticketSummarySchema.properties,
+    sourceType: { type: ["string", "null"] },
+    sourceId: { type: ["string", "null"] },
+    firstResponseAt: nullableDateTime,
+    solvedAt: nullableDateTime,
+    closedAt: nullableDateTime,
+    reopenCount: { type: "integer" },
+    createdAt: dateTime,
+    updatedAt: dateTime,
+  },
+  required: [
+    ...ticketSummarySchema.required,
+    "sourceType",
+    "sourceId",
+    "firstResponseAt",
+    "solvedAt",
+    "closedAt",
+    "reopenCount",
+    "createdAt",
+    "updatedAt",
+  ],
+} as const;
+
+const sessionSummarySchema = {
+  type: ["object", "null"],
+  additionalProperties: false,
+  description: "The chat session that has not ended, or null: at most one per conversation.",
+  properties: {
+    id: { type: "string" },
+    state: { type: "string", enum: [...CHAT_STATES] },
+    agentId: {
+      type: ["string", "null"],
+      description: "The operator it is offered to or served by.",
+    },
+    queuedAt: dateTime,
+  },
+  required: ["id", "state", "agentId", "queuedAt"],
+} as const;
+
+const sessionSchema = {
+  ...sessionSummarySchema,
+  properties: {
+    ...sessionSummarySchema.properties,
+    departmentId: { type: ["string", "null"] },
+    agent: operatorSchema,
+    firstSeq: { type: "integer" },
+    offeredAt: nullableDateTime,
+    acceptedAt: nullableDateTime,
+    pageUrl: {
+      type: ["string", "null"],
+      description: "Where the chat started: origin and path, the query stripped.",
+    },
+  },
+  required: [
+    ...sessionSummarySchema.required,
+    "departmentId",
+    "agent",
+    "firstSeq",
+    "offeredAt",
+    "acceptedAt",
+    "pageUrl",
+  ],
+} as const;
+
+const conversationProperties = {
+  id: { type: "string" },
+  organizationId: {
+    type: "string",
+    description: "The acting organisation's, except for an operator who oversees every one.",
+  },
+  channel: { type: "string" },
+  departmentId: { type: ["string", "null"], description: "Null: routed to no team." },
+  assignee: operatorSchema,
+  isOpen: { type: "boolean" },
+  closedAt: nullableDateTime,
+  isSpam: { type: "boolean" },
+  tags: { type: "array", items: { type: "string" } },
+  requesterName: {
+    type: ["string", "null"],
+    description: "What the requester was called when they wrote.",
+  },
+  lastSeq: { type: "integer", description: "The last `seq`, notes included." },
+  lastPublicSeq: { type: "integer" },
+  lastMessageAt: { ...nullableDateTime, description: "The last PUBLIC message." },
+  lastRequesterMessageAt: nullableDateTime,
+  lastAgentMessageAt: { ...nullableDateTime, description: "The last public reply." },
+  lastPreview: {
+    type: ["string", "null"],
+    description: "Up to 140 characters of the last PUBLIC text; never a note.",
+  },
+  readSeq: {
+    type: "integer",
+    description: "How far the caller has read, in `seq` (`POST …/receipts`); 0 before they have.",
+  },
+  unread: {
+    type: "integer",
+    description: "`lastSeq − readSeq`, at least 0: the caller's own count, notes included.",
+  },
+  createdAt: dateTime,
+  updatedAt: dateTime,
+} as const;
+
+const CONVERSATION_REQUIRED = Object.keys(conversationProperties);
+
+const conversationSummarySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    ...conversationProperties,
+    ticket: ticketSummarySchema,
+    session: sessionSummarySchema,
+  },
+  required: [...CONVERSATION_REQUIRED, "ticket", "session"],
+} as const;
+
+const requesterSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "Who the conversation is with: the snapshot it was opened with, and the account where there " +
+    "is one. `previousCount` counts only conversations the caller may see.",
+  properties: {
+    userId: { type: ["string", "null"] },
+    visitorId: { type: ["string", "null"] },
+    name: { type: ["string", "null"] },
+    email: { type: ["string", "null"] },
+    phone: { type: ["string", "null"] },
+    locale: { type: ["string", "null"] },
+    previousCount: {
+      type: "integer",
+      description: "The requester's other conversations here that the caller may see.",
+    },
+  },
+  required: ["userId", "visitorId", "name", "email", "phone", "locale", "previousCount"],
+} as const;
+
+const conversationDetailSchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    ...conversationProperties,
+    createdById: { type: ["string", "null"] },
+  },
+  required: [...CONVERSATION_REQUIRED, "createdById"],
+} as const;
+
+const messageSchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    id: { type: "string" },
+    seq: { type: "integer" },
+    publicSeq: { type: ["integer", "null"], description: "Null exactly for a note." },
+    kind: { type: "string", enum: ["TEXT", "EVENT"] },
+    visibility: { type: "string", enum: ["PUBLIC", "INTERNAL"] },
+    authorType: { type: "string", enum: ["REQUESTER", "AGENT", "SYSTEM", "INTEGRATION"] },
+    author: {
+      ...operatorSchema,
+      description: "The account that wrote it, by name; null for a visitor, a guest or the system.",
+    },
+    body: { type: ["string", "null"], description: "Null for an EVENT, and once redacted." },
+    event: {
+      type: ["object", "null"],
+      additionalProperties: true,
+      description: "For an EVENT: `{ type, … }`.",
+    },
+    channel: { type: "string" },
+    clientMessageId: { type: ["string", "null"] },
+    rev: { type: "integer", description: "Rises on a note's edit and on a redaction." },
+    editedAt: nullableDateTime,
+    redactedAt: nullableDateTime,
+    createdAt: dateTime,
+  },
+  required: [
+    "id",
+    "seq",
+    "publicSeq",
+    "kind",
+    "visibility",
+    "authorType",
+    "author",
+    "body",
+    "event",
+    "channel",
+    "clientMessageId",
+    "rev",
+    "editedAt",
+    "redactedAt",
+    "createdAt",
+  ],
+} as const;
+
+export const conversationIdParamsSchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: { id: ID },
+  required: ["id"],
+} as const;
+
+export const conversationListQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    ...conversationListContract.queryProperties,
+    ...paginationQueryProperties,
+    view: {
+      type: "string",
+      enum: [...CONVERSATION_VIEWS],
+      default: "all",
+      description:
+        "`mine`: assigned to the caller. `unassigned`: assigned to nobody. `department`: routed to " +
+        "one of the caller's teams (with `helpdesk:work`). `all`: everything the caller may see.",
+    },
+    isOpen: { type: "boolean", description: "Only open, or only closed, conversations." },
+    departmentId: ID,
+    assigneeId: ID,
+    channel: { type: "string", minLength: 1, maxLength: 32 },
+    tag: { type: "string", minLength: 1, maxLength: 64 },
+    kind: {
+      type: "string",
+      enum: ["ticket", "chat"],
+      description: "`ticket`: has a ticket. `chat`: has had a chat session.",
+    },
+    status: { type: "string", enum: [...TICKET_STATUSES], description: "The ticket's status." },
+    priority: { type: "string", enum: [...TICKET_PRIORITIES] },
+    sessionState: {
+      type: "string",
+      enum: CHAT_STATES.filter((s) => s !== "ENDED"),
+      description: "The state of the chat session that has not ended.",
+    },
+  },
+} as const;
+
+export const conversationListResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    conversations: { type: "array", items: conversationSummarySchema },
+    ...paginationMetaProperties,
+  },
+  required: ["conversations", "total", "page", "pageSize"],
+} as const;
+
+export const conversationCountsResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  description: "Open conversations only, each count over what the caller may see.",
+  properties: {
+    mine: { type: "integer", description: "`view=mine&isOpen=true`'s total." },
+    unassigned: { type: "integer", description: "`view=unassigned&isOpen=true`'s total." },
+    department: { type: "integer", description: "`view=department&isOpen=true`'s total." },
+    all: { type: "integer", description: "`view=all&isOpen=true`'s total." },
+    byDepartment: {
+      type: "object",
+      additionalProperties: { type: "integer" },
+      description: "Department id → open conversations routed there. A team with none is absent.",
+    },
+    chatsWaiting: { type: "integer", description: "With a chat session in `QUEUED`." },
+  },
+  required: ["mine", "unassigned", "department", "all", "byDepartment", "chatsWaiting"],
+} as const;
+
+export const conversationDetailResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    conversation: conversationDetailSchema,
+    ticket: ticketSchema,
+    session: sessionSchema,
+    requester: requesterSchema,
+  },
+  required: ["conversation", "ticket", "session", "requester"],
+} as const;
+
+export const messageListQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    afterSeq: { ...SEQ, description: "Only messages with a `seq` above this, oldest first." },
+    beforeSeq: {
+      ...SEQ,
+      description: "Only messages with a `seq` below this: the `limit` closest to it.",
+    },
+    limit: {
+      type: "integer",
+      minimum: 1,
+      maximum: MESSAGE_PAGE_MAX,
+      default: MESSAGE_PAGE_DEFAULT,
+    },
+  },
+} as const;
+
+export const messageListResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    messages: {
+      type: "array",
+      items: messageSchema,
+      description: "By `seq`, oldest first, notes included.",
+    },
+    lastSeq: {
+      type: "integer",
+      description: "The conversation's last `seq` as this read found it.",
+    },
+    hasMore: {
+      type: "boolean",
+      description:
+        "More messages lie beyond this page in the direction asked: after it for `afterSeq` (or " +
+        "for both bounds), before it otherwise.",
+    },
+  },
+  required: ["messages", "lastSeq", "hasMore"],
+} as const;
+
+export const receiptBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    readSeq: {
+      ...SEQ,
+      description:
+        "The highest `seq` the caller has seen. Only rises; above the conversation's `lastSeq` " +
+        "it is held at `lastSeq`.",
+    },
+  },
+  required: ["readSeq"],
+} as const;
+
+export const presenceBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    state: {
+      type: "string",
+      enum: [...PRESENCE_STATES],
+      description: "`viewing` or `typing` for the next 30 s; `left` ends it at once.",
+    },
+  },
+  required: ["state"],
+} as const;

@@ -9,4 +9,6 @@ export const enHelpdesk: Readonly<Record<string, string>> = {
   "helpdesk.stale_reply":
     "Somebody else replied after the message you answered. Read what is new, then send again.",
   "helpdesk.message_id_taken": "This message id is already used by another message.",
+  // #182 C5a: the presence limit.
+  "helpdesk.rate_limited": "Too many requests for this conversation. Try again in a moment.",
 };
