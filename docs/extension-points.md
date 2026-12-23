@@ -1188,8 +1188,6 @@ No entries yet.
 | `setting.delete`                              | kernel |
 | `setting.override`                            | kernel |
 | `setting.override_clear`                      | kernel |
-| `message_override.set`                        | kernel |
-| `message_override.removed`                    | kernel |
 | `coupon.create`                               | kernel |
 | `coupon.update`                               | kernel |
 | `coupon.delete`                               | kernel |
@@ -1491,6 +1489,8 @@ No entries yet.
 | `storage_migration.source_deleted`            | kernel |
 | `storage.fallback_set`                        | kernel |
 | `storage.mirror_set`                          | kernel |
+| `message_override.set`                        | kernel |
+| `message_override.removed`                    | kernel |
 
 ## `clientScopes`
 
