@@ -107,6 +107,16 @@ export const createImportResponseSchema = {
   },
 } as const;
 
+const skipReasonSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["key", "column"],
+  properties: {
+    key: { type: "string" },
+    column: { type: "string" },
+  },
+} as const;
+
 const previewRowSchema = {
   type: "object",
   additionalProperties: false,
@@ -129,6 +139,9 @@ const previewRowSchema = {
         },
       },
     },
+    // Why a skipped row is skipped, when its importer says: a message-catalogue
+    // key the client localizes, and the column it concerns.
+    reason: skipReasonSchema,
   },
 } as const;
 
@@ -281,5 +294,58 @@ export const applyImportResponseSchema = {
     },
     failedRows: { type: "integer" },
     abortedWithoutWriting: { type: "boolean" },
+    // Each skipped row whose importer said why, in file order, the first
+    // MAX_SKIPS_PER_REASON of each reason; `skipCounts` is whole per reason.
+    skips: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["rowNumber", "key", "column"],
+        properties: {
+          rowNumber: { type: "integer" },
+          key: { type: "string" },
+          column: { type: "string" },
+        },
+      },
+    },
+    skipCounts: {
+      type: "object",
+      description: "How many rows were skipped for each reason key, whole.",
+      additionalProperties: { type: "integer" },
+    },
   },
+} as const;
+
+/** `?background=true`: run the preview or the apply in the worker (a file of many thousand rows). */
+export const importBackgroundQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    background: {
+      type: "boolean",
+      default: false,
+      description:
+        "Run it in the worker and answer 202 at once. Poll `GET /admin/exports/jobs/{id}` for " +
+        "`status` and `progress`; the outcome is on it when the job leaves RUNNING.",
+    },
+  },
+} as const;
+
+export const backgroundPreviewResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["status", "previewToken"],
+  properties: {
+    status: { type: "string", enum: ["RUNNING"] },
+    /** Returned ONCE; it confirms the apply once the job is PREVIEWED. */
+    previewToken: { type: "string" },
+  },
+} as const;
+
+export const backgroundApplyResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["status"],
+  properties: { status: { type: "string", enum: ["RUNNING"] } },
 } as const;

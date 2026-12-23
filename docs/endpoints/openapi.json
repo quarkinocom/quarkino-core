@@ -32431,6 +32431,36 @@
                           "install": {
                             "additionalProperties": false,
                             "properties": {
+                              "conflicts": {
+                                "description": "Every place that stopped the last install: the pack's row, and the name, level and key of the place another source holds where the row would go. Empty when none did.",
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "heldBy": {
+                                      "description": "The key of the import or pack that holds it.",
+                                      "type": "string"
+                                    },
+                                    "key": {
+                                      "description": "The pack's row.",
+                                      "type": "string"
+                                    },
+                                    "level": {
+                                      "type": "string"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "name",
+                                    "level",
+                                    "heldBy"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
                               "error": {
                                 "description": "Why the last job failed.",
                                 "type": [
@@ -32479,6 +32509,7 @@
                               "status",
                               "rowCount",
                               "error",
+                              "conflicts",
                               "installedAt",
                               "updatedAt",
                               "updateAvailable"
@@ -32686,6 +32717,36 @@
                     "install": {
                       "additionalProperties": false,
                       "properties": {
+                        "conflicts": {
+                          "description": "Every place that stopped the last install: the pack's row, and the name, level and key of the place another source holds where the row would go. Empty when none did.",
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "heldBy": {
+                                "description": "The key of the import or pack that holds it.",
+                                "type": "string"
+                              },
+                              "key": {
+                                "description": "The pack's row.",
+                                "type": "string"
+                              },
+                              "level": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "name",
+                              "level",
+                              "heldBy"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "error": {
                           "description": "Why the last job failed.",
                           "type": [
@@ -32734,6 +32795,7 @@
                         "status",
                         "rowCount",
                         "error",
+                        "conflicts",
                         "installedAt",
                         "updatedAt",
                         "updateAvailable"
@@ -32894,9 +32956,19 @@
     },
     "/admin/division-packs/{key}/install": {
       "post": {
-        "description": "An operator's renamed, translated, moved or deleted place is kept; an untouched one follows the new version. The provinces with an ISO code are the kernel's, and gain only the pack's names in other languages.",
+        "description": "An operator's renamed, translated, moved or deleted place is kept; an untouched one follows the new version. The provinces with an ISO code are the kernel's, and gain only the pack's names in other languages. A place another source holds where the pack would put its own stops the install, which writes nothing and lists every such place in `install.conflicts`; `adopt=true` takes over the ones a spreadsheet import made.",
         "operationId": "installDivisionPack",
         "parameters": [
+          {
+            "description": "Take over a place a spreadsheet import made where the pack would put its own: it gains the pack's key, keeps its names, gets only the names and coordinates it lacks, and a later version never overwrites it. Without it, such places refuse the install.",
+            "in": "query",
+            "name": "adopt",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
           {
             "in": "path",
             "name": "key",
@@ -32939,6 +33011,36 @@
                     "install": {
                       "additionalProperties": false,
                       "properties": {
+                        "conflicts": {
+                          "description": "Every place that stopped the last install: the pack's row, and the name, level and key of the place another source holds where the row would go. Empty when none did.",
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "heldBy": {
+                                "description": "The key of the import or pack that holds it.",
+                                "type": "string"
+                              },
+                              "key": {
+                                "description": "The pack's row.",
+                                "type": "string"
+                              },
+                              "level": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "name",
+                              "level",
+                              "heldBy"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "error": {
                           "description": "Why the last job failed.",
                           "type": [
@@ -32987,6 +33089,7 @@
                         "status",
                         "rowCount",
                         "error",
+                        "conflicts",
                         "installedAt",
                         "updatedAt",
                         "updateAvailable"
@@ -33270,6 +33373,36 @@
                     "install": {
                       "additionalProperties": false,
                       "properties": {
+                        "conflicts": {
+                          "description": "Every place that stopped the last install: the pack's row, and the name, level and key of the place another source holds where the row would go. Empty when none did.",
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "heldBy": {
+                                "description": "The key of the import or pack that holds it.",
+                                "type": "string"
+                              },
+                              "key": {
+                                "description": "The pack's row.",
+                                "type": "string"
+                              },
+                              "level": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "name",
+                              "level",
+                              "heldBy"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "error": {
                           "description": "Why the last job failed.",
                           "type": [
@@ -33318,6 +33451,7 @@
                         "status",
                         "rowCount",
                         "error",
+                        "conflicts",
                         "installedAt",
                         "updatedAt",
                         "updateAvailable"
@@ -48183,6 +48317,502 @@
                         "id": {
                           "type": "string"
                         },
+                        "importPreview": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "counts": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "create": {
+                                  "type": "integer"
+                                },
+                                "error": {
+                                  "type": "integer"
+                                },
+                                "skip": {
+                                  "type": "integer"
+                                },
+                                "update": {
+                                  "type": "integer"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "effect": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "contexts": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "key": {
+                                        "type": "string"
+                                      },
+                                      "label": {
+                                        "type": "string"
+                                      },
+                                      "labelKey": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "labelKey",
+                                      "label"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "kind": {
+                                  "enum": [
+                                    "price"
+                                  ],
+                                  "type": "string"
+                                },
+                                "omittedContexts": {
+                                  "type": "integer"
+                                },
+                                "omittedRows": {
+                                  "type": "integer"
+                                },
+                                "rows": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "charged": {
+                                        "items": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "after": {
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "amountMinor": {
+                                                  "maximum": 2147483647,
+                                                  "type": "integer"
+                                                },
+                                                "approximate": {
+                                                  "type": "boolean"
+                                                },
+                                                "campaignKey": {
+                                                  "type": "string"
+                                                },
+                                                "currency": {
+                                                  "type": "string"
+                                                },
+                                                "forSale": {
+                                                  "type": "boolean"
+                                                },
+                                                "source": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "required": [
+                                                "forSale"
+                                              ],
+                                              "type": "object"
+                                            },
+                                            "before": {
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "amountMinor": {
+                                                  "maximum": 2147483647,
+                                                  "type": "integer"
+                                                },
+                                                "approximate": {
+                                                  "type": "boolean"
+                                                },
+                                                "campaignKey": {
+                                                  "type": "string"
+                                                },
+                                                "currency": {
+                                                  "type": "string"
+                                                },
+                                                "forSale": {
+                                                  "type": "boolean"
+                                                },
+                                                "source": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "required": [
+                                                "forSale"
+                                              ],
+                                              "type": "object"
+                                            },
+                                            "contextKey": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "required": [
+                                            "contextKey",
+                                            "before",
+                                            "after"
+                                          ],
+                                          "type": "object"
+                                        },
+                                        "type": "array"
+                                      },
+                                      "rowNumber": {
+                                        "type": "integer"
+                                      },
+                                      "storedAfterMinor": {
+                                        "maximum": 2147483647,
+                                        "type": "integer"
+                                      },
+                                      "storedBeforeMinor": {
+                                        "maximum": 2147483647,
+                                        "type": [
+                                          "integer",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "rowNumber",
+                                      "storedBeforeMinor",
+                                      "storedAfterMinor",
+                                      "charged"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "contexts",
+                                "rows",
+                                "omittedContexts",
+                                "omittedRows"
+                              ],
+                              "type": "object"
+                            },
+                            "extraColumns": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "missingOptional": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "samples": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "create": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "action": {
+                                        "enum": [
+                                          "create",
+                                          "update",
+                                          "skip",
+                                          "error"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      "errors": {
+                                        "items": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "column": {
+                                              "type": "string"
+                                            },
+                                            "key": {
+                                              "type": "string"
+                                            },
+                                            "value": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "type": "object"
+                                        },
+                                        "type": "array"
+                                      },
+                                      "reason": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "column": {
+                                            "type": "string"
+                                          },
+                                          "key": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "key",
+                                          "column"
+                                        ],
+                                        "type": "object"
+                                      },
+                                      "recordId": {
+                                        "type": "string"
+                                      },
+                                      "rowNumber": {
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "error": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "action": {
+                                        "enum": [
+                                          "create",
+                                          "update",
+                                          "skip",
+                                          "error"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      "errors": {
+                                        "items": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "column": {
+                                              "type": "string"
+                                            },
+                                            "key": {
+                                              "type": "string"
+                                            },
+                                            "value": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "type": "object"
+                                        },
+                                        "type": "array"
+                                      },
+                                      "reason": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "column": {
+                                            "type": "string"
+                                          },
+                                          "key": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "key",
+                                          "column"
+                                        ],
+                                        "type": "object"
+                                      },
+                                      "recordId": {
+                                        "type": "string"
+                                      },
+                                      "rowNumber": {
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "skip": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "action": {
+                                        "enum": [
+                                          "create",
+                                          "update",
+                                          "skip",
+                                          "error"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      "errors": {
+                                        "items": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "column": {
+                                              "type": "string"
+                                            },
+                                            "key": {
+                                              "type": "string"
+                                            },
+                                            "value": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "type": "object"
+                                        },
+                                        "type": "array"
+                                      },
+                                      "reason": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "column": {
+                                            "type": "string"
+                                          },
+                                          "key": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "key",
+                                          "column"
+                                        ],
+                                        "type": "object"
+                                      },
+                                      "recordId": {
+                                        "type": "string"
+                                      },
+                                      "rowNumber": {
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "update": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "action": {
+                                        "enum": [
+                                          "create",
+                                          "update",
+                                          "skip",
+                                          "error"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      "errors": {
+                                        "items": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "column": {
+                                              "type": "string"
+                                            },
+                                            "key": {
+                                              "type": "string"
+                                            },
+                                            "value": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "type": "object"
+                                        },
+                                        "type": "array"
+                                      },
+                                      "reason": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "column": {
+                                            "type": "string"
+                                          },
+                                          "key": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "key",
+                                          "column"
+                                        ],
+                                        "type": "object"
+                                      },
+                                      "recordId": {
+                                        "type": "string"
+                                      },
+                                      "rowNumber": {
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "totalRows": {
+                              "type": "integer"
+                            }
+                          },
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
+                        "importResult": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "abortedWithoutWriting": {
+                              "type": "boolean"
+                            },
+                            "counts": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "created": {
+                                  "type": "integer"
+                                },
+                                "failed": {
+                                  "type": "integer"
+                                },
+                                "skipped": {
+                                  "type": "integer"
+                                },
+                                "updated": {
+                                  "type": "integer"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "failedRows": {
+                              "type": "integer"
+                            },
+                            "mode": {
+                              "type": "string"
+                            },
+                            "skipCounts": {
+                              "additionalProperties": {
+                                "type": "integer"
+                              },
+                              "description": "How many rows were skipped for each reason key, whole.",
+                              "type": "object"
+                            },
+                            "skips": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "column": {
+                                    "type": "string"
+                                  },
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "rowNumber": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "rowNumber",
+                                  "key",
+                                  "column"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          },
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
                         "includesPersonal": {
                           "type": "boolean"
                         },
@@ -61513,9 +62143,19 @@
     },
     "/admin/imports/jobs/{id}/apply": {
       "post": {
-        "description": "The token names the job and the job names its own upload, so the file applied is the file previewed by construction. Omitting `mode` gives all-or-nothing: one bad row undoes the whole run, which is what an operator who did not think about it should get. `best_effort` applies each row in its own transaction and reports the rest.",
+        "description": "The token names the job and the job names its own upload, so the file applied is the file previewed by construction. Omitting `mode` gives all-or-nothing: one bad row undoes the whole run, which is what an operator who did not think about it should get. `best_effort` applies each row in its own transaction and reports the rest. With `background=true` the apply runs in the worker: 202, the job RUNNING with its progress, and what it did on `GET /admin/exports/jobs/{id}` as `importResult`. All-or-nothing takes up to 50,000 rows there, 20,000 in the request.",
         "operationId": "applyImportJob",
         "parameters": [
+          {
+            "description": "Run it in the worker and answer 202 at once. Poll `GET /admin/exports/jobs/{id}` for `status` and `progress`; the outcome is on it when the job leaves RUNNING.",
+            "in": "query",
+            "name": "background",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
           {
             "in": "path",
             "name": "id",
@@ -61592,8 +62232,60 @@
                     },
                     "mode": {
                       "type": "string"
+                    },
+                    "skipCounts": {
+                      "additionalProperties": {
+                        "type": "integer"
+                      },
+                      "description": "How many rows were skipped for each reason key, whole.",
+                      "type": "object"
+                    },
+                    "skips": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "column": {
+                            "type": "string"
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "rowNumber": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "rowNumber",
+                          "key",
+                          "column"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     }
                   },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "status": {
+                      "enum": [
+                        "RUNNING"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ],
                   "type": "object"
                 }
               }
@@ -61749,9 +62441,19 @@
     },
     "/admin/imports/jobs/{id}/preview": {
       "post": {
-        "description": "Runs the whole decision — match, scope, per-row validation — inside a transaction that is ALWAYS rolled back, so a preview cannot write even if a definition's own code would. Returns counts, a bounded sample of each category, and a one-time token that confirms the apply. The token is returned once and only its hash is kept.",
+        "description": "Runs the whole decision — match, scope, per-row validation — inside a transaction that is ALWAYS rolled back, so a preview cannot write even if a definition's own code would. Returns counts, a bounded sample of each category, and a one-time token that confirms the apply. The token is returned once and only its hash is kept. With `background=true` the preview runs in the worker: 202 with the token, the job RUNNING with its progress until it is PREVIEWED, and the summary on `GET /admin/exports/jobs/{id}` as `importPreview`. For a file of many thousand rows.",
         "operationId": "previewImportJob",
         "parameters": [
+          {
+            "description": "Run it in the worker and answer 202 at once. Poll `GET /admin/exports/jobs/{id}` for `status` and `progress`; the outcome is on it when the job leaves RUNNING.",
+            "in": "query",
+            "name": "background",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
           {
             "in": "path",
             "name": "id",
@@ -61997,6 +62699,22 @@
                                     },
                                     "type": "array"
                                   },
+                                  "reason": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "column": {
+                                        "type": "string"
+                                      },
+                                      "key": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "column"
+                                    ],
+                                    "type": "object"
+                                  },
                                   "recordId": {
                                     "type": "string"
                                   },
@@ -62038,6 +62756,22 @@
                                       "type": "object"
                                     },
                                     "type": "array"
+                                  },
+                                  "reason": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "column": {
+                                        "type": "string"
+                                      },
+                                      "key": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "column"
+                                    ],
+                                    "type": "object"
                                   },
                                   "recordId": {
                                     "type": "string"
@@ -62081,6 +62815,22 @@
                                     },
                                     "type": "array"
                                   },
+                                  "reason": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "column": {
+                                        "type": "string"
+                                      },
+                                      "key": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "column"
+                                    ],
+                                    "type": "object"
+                                  },
                                   "recordId": {
                                     "type": "string"
                                   },
@@ -62123,6 +62873,22 @@
                                     },
                                     "type": "array"
                                   },
+                                  "reason": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "column": {
+                                        "type": "string"
+                                      },
+                                      "key": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "column"
+                                    ],
+                                    "type": "object"
+                                  },
                                   "recordId": {
                                     "type": "string"
                                   },
@@ -62144,6 +62910,32 @@
                       "type": "object"
                     }
                   },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "previewToken": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "RUNNING"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "previewToken"
+                  ],
                   "type": "object"
                 }
               }
@@ -192256,6 +193048,7 @@
     "department.member_not_in_organization",
     "department.not_found",
     "division_packs.busy",
+    "division_packs.conflicts",
     "division_packs.not_found",
     "division_packs.not_installed",
     "division_packs.required_by",

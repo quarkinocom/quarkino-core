@@ -1,5 +1,4 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { AuditAction, recordAudit } from "../../services/audit/audit.service.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import { prisma } from "../../database/prisma.js";
 import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
@@ -9,32 +8,27 @@ import { loadPolicyByKey } from "../../services/media/policy-resolution.js";
 import { streamCeilingFor } from "../../services/media/policy-enforcement.js";
 import { getExporter } from "../../services/export/registry.js";
 import { resolveExportScope } from "../../services/export/gate.js";
-import { applyImport } from "../../services/import/apply.js";
-import { createImport, readImportInput } from "../../services/import/import.service.js";
-import { buildFailureReport, storeRowFailures } from "../../services/import/failure-report.js";
-import {
-  beginImportHistoryBatch,
-  recordTouchedRecords,
-  withImportAttribution,
-} from "../../services/import/ledger.js";
-import { parseImportFile } from "../../services/import/parse-file.js";
+import { createImport } from "../../services/import/import.service.js";
+import { buildFailureReport } from "../../services/import/failure-report.js";
 import {
   parseParamsEnvelope,
   resolveImportColumns,
   resolveImportParams,
 } from "../../services/import/dynamic-columns.js";
 import type { ResolvedImporter } from "../../services/import/define.js";
-import {
-  checkPreview,
-  PREVIEWABLE,
-  previewImport,
-  recordPreview,
-} from "../../services/import/preview.js";
+import { checkPreview, PREVIEWABLE, recordPreview } from "../../services/import/preview.js";
 import { getImporter, importerCatalog, mayImport } from "../../services/import/registry.js";
+import {
+  applyClaimedJob,
+  enqueueImportPhase,
+  importerForJob as importerForRun,
+  previewJob,
+  runnableImporter,
+  startBackgroundPreview,
+} from "../../services/import/run-job.js";
 import { buildImportTemplate, templateFileName } from "../../services/import/template.js";
 import { assertExportFormat } from "../../services/export/export.service.js";
 import { SPREADSHEET_ENCODINGS } from "../../lib/spreadsheet/index.js";
-import type { ImportRunContext } from "../../services/import/types.js";
 import type { TransferJob } from "../../generated/prisma/client.js";
 import { requireOwnTransferJob } from "../../services/export/export.service.js";
 import { listTouchedRecords } from "../../services/import/ledger.js";
@@ -82,67 +76,16 @@ export async function listJobTouchedRecords(
   return reply.code(200).send(page);
 }
 
-/**
- * The narrowing an import runs under — the paired EXPORTER's scope.
- *
- * The same rule the export uses, resolved from the same function, because "which
- * records may this operator touch" has one answer and an import that resolved it
- * differently would let a file reach rows the grid never showed. The WRITE
- * permission was checked when the job was created; this is the record-level
- * narrowing on top of it.
- */
-function scopeFor(request: FastifyRequest, job: TransferJob): Omit<ImportRunContext, "tx"> {
-  const importer = getImporter(job.definitionKey);
-  if (!importer) throw new NotFoundError({ messageKey: "transfer.unknown_definition" });
-  return { scope: scopeForImporter(request, importer), now: new Date() };
-}
-
-/** The same narrowing, for the one caller that has an importer and no job. */
+/** The narrowing an import runs under, for the one caller that has an importer and no job. */
 function scopeForImporter(request: FastifyRequest, importer: ResolvedImporter): ExportScope {
   const exporter = getExporter(importer.exporterKey);
   if (!exporter) throw new NotFoundError({ messageKey: "transfer.unknown_definition" });
   return resolveExportScope(exporter, actorFrom(request));
 }
 
-/**
- * The importer a job runs as, with the columns its recorded parameters imply.
- *
- * Read from the JOB rather than from the request (T57.4a). The parameters were
- * validated and recorded when the job was created, so preview and apply resolve
- * the same column set from the same values — a request that could re-supply
- * them would let an apply run against a column set the preview never saw, which
- * is precisely what the preview token exists to make impossible.
- */
-/**
- * The job's importer, if this caller may STILL run it (F-075).
- *
- * The right was asked when the job was created, and a job outlives a grant:
- * one revoked between the upload and the preview, or the preview and the
- * apply, must stop the job rather than ride on the answer it got earlier. The
- * same 404 `createImport` gives, so a revoked right and an unknown importer
- * look alike.
- */
-function runnableImporter(request: FastifyRequest, job: TransferJob) {
-  const importer = getImporter(job.definitionKey);
-  if (!importer || !mayImport(request.adminUser!.grants, importer)) {
-    throw new NotFoundError({ messageKey: "transfer.unknown_definition" });
-  }
-  return importer;
-}
-
-async function importerForJob(
-  request: FastifyRequest,
-  job: TransferJob,
-): Promise<ResolvedImporter> {
-  const importer = runnableImporter(request, job);
-  const params = (job.filters ?? {}) as Record<string, unknown>;
-  return resolveImportColumns(
-    importer,
-    params,
-    scopeForImporter(request, importer),
-    request.adminUser!.grants,
-  );
-}
+/** The job's importer, if this caller may STILL run it (F-075); see `run-job.ts`. */
+const importerForJob = (request: FastifyRequest, job: TransferJob) =>
+  importerForRun(actorFrom(request), job);
 
 /** What may I import? The mirror of the export catalogue. */
 export async function listImporters(request: FastifyRequest, reply: FastifyReply) {
@@ -253,46 +196,25 @@ export async function createImportJob(
   return reply.code(201).send({ job });
 }
 
-/**
- * The job's stored format as the parser names it (T57.6).
- *
- * A mapping rather than a `toLowerCase()`, so a format added to the Prisma enum
- * without a reader here is a type error rather than a runtime surprise.
- */
-function importFormatOf(format: TransferJob["format"]): "csv" | "xlsx" | "jsonl" {
-  switch (format) {
-    case "XLSX":
-      return "xlsx";
-    case "JSONL":
-      return "jsonl";
-    default:
-      // `JSON` is an EXPORT format only (D57.6): a JSON array has to be held
-      // whole to be parsed, which would put back the memory ceiling this
-      // engine exists to remove. `upload-gate.ts` refuses the extension, so a
-      // job can never carry it.
-      return "csv";
-  }
-}
-
-/** Decide what the file would do, writing nothing. */
+/** Decide what the file would do, writing nothing; in the worker with `?background=true`. */
 export async function previewImportJob(
-  request: FastifyRequest<{ Params: { id: string } }>,
+  request: FastifyRequest<{ Params: { id: string }; Querystring: { background?: boolean } }>,
   reply: FastifyReply,
 ) {
-  const job = await requireOwnTransferJob(request.params.id, actorFrom(request));
+  const actor = actorFrom(request);
+  const job = await requireOwnTransferJob(request.params.id, actor);
   // Refused before the file is read (F-079); `recordPreview` asks again in its
   // write, which is what holds against a race.
   if (!(PREVIEWABLE as readonly string[]).includes(job.status)) {
     throw new ConflictError({ messageKey: "transfer.import.preview.not_previewable" });
   }
-  const importer = await importerForJob(request, job);
-
-  const parsed = await parseImportFile(
-    await readImportInput(job),
-    importFormatOf(job.format),
-    importer,
-  );
-  const summary = await previewImport(importer, parsed, scopeFor(request, job));
+  runnableImporter(actor, job);
+  if (request.query.background) {
+    // The token now, once; the summary on the job when the worker has it.
+    const { previewToken } = await startBackgroundPreview(job);
+    return reply.code(202).send({ status: "RUNNING", previewToken });
+  }
+  const summary = await previewJob(job, actor);
   const result = await recordPreview(job.id, summary, new Date());
   return reply.code(200).send({
     summary: result.summary,
@@ -302,7 +224,7 @@ export async function previewImportJob(
 }
 
 /**
- * Apply what was previewed.
+ * Apply what was previewed; in the worker with `?background=true`.
  *
  * The token names the job, and the job names its own upload, so "the file
  * applied is the file previewed" holds by construction rather than by
@@ -311,100 +233,56 @@ export async function previewImportJob(
 export async function applyImportJob(
   request: FastifyRequest<{
     Params: { id: string };
+    Querystring: { background?: boolean };
     Body: { previewToken: string; mode?: "all_or_nothing" | "best_effort" };
   }>,
   reply: FastifyReply,
 ) {
-  const job = await requireOwnTransferJob(request.params.id, actorFrom(request));
+  const actor = actorFrom(request);
+  const job = await requireOwnTransferJob(request.params.id, actor);
   // Before the token is spent: a caller who may no longer run this import must
   // not use up the preview of somebody who still may (F-075).
-  runnableImporter(request, job);
+  runnableImporter(actor, job);
   const check = checkPreview(job, request.body.previewToken, new Date());
   if (!check.ok) throw new BadRequestError({ messageKey: check.key });
 
   // 🔴 The nonce is CLAIMED here, before anything is read or written (#1003).
   //
   // `checkPreview` is a pure function over a job that was already fetched, so
-  // there was nothing between the check and the spend that another request
-  // could not interleave with: two applies carrying one token both passed, and
-  // the second re-executed the whole file against data the preview no longer
-  // described — which is the sentence the old comment gave as its reason for
-  // spending the nonce at all.
-  //
-  // The token hash is in the WHERE, so the claim is the token's, not the id's:
-  // a request carrying a stale token cannot take a nonce that has since been
-  // reissued.
+  // two applies carrying one token both passed it. The token hash is in the
+  // WHERE, so the claim is the token's, not the id's: a request carrying a
+  // stale token cannot take a nonce that has since been reissued.
   const claimed = await prisma.transferJob.updateMany({
     where: { id: job.id, status: "PREVIEWED", previewTokenHash: job.previewTokenHash },
-    data: { status: "RUNNING", previewTokenHash: null, previewExpiresAt: null },
+    data: {
+      status: "RUNNING",
+      previewTokenHash: null,
+      previewExpiresAt: null,
+      progress: 0,
+      startedAt: new Date(),
+    },
   });
   if (claimed.count === 0) {
     // The same answer a job that was never previewed gets. Deliberately not a
     // 409: telling a caller "your token was valid and somebody was faster" is a
-    // fact about a secret, and this endpoint already refuses to distinguish an
-    // expired preview from a wrong token for that reason.
+    // fact about a secret.
     throw new BadRequestError({ messageKey: "transfer.import.preview.not_previewed" });
   }
 
-  // ⚠️ The claim is NOT given back if what follows throws — and that is the
-  // opposite of the answer the Stripe webhook gives to the same question
-  // (#882, W3.4). A webhook must be retried, because its event is the only
-  // notice we will get. An import must NOT be: `applyImport` may have written
-  // some of the file, and re-running a partially applied import against data
-  // it no longer describes is the damage this nonce exists to prevent. So a
-  // failure marks the job FAILED and leaves it there, where an operator
-  // previews it again and decides.
-  let result: Awaited<ReturnType<typeof applyImport>>;
-  let parsed: Awaited<ReturnType<typeof parseImportFile>>;
-  try {
-    const importer = await importerForJob(request, job);
-    parsed = await parseImportFile(
-      await readImportInput(job),
-      importFormatOf(job.format),
-      importer,
-    );
-    const batchId = await beginImportHistoryBatch(job.id);
-    result = await withImportAttribution(job.requestedById, batchId, () =>
-      applyImport(importer, parsed, scopeFor(request, job), {
-        ...(request.body.mode ? { mode: request.body.mode } : {}),
-      }),
-    );
-  } catch (error) {
-    await prisma.transferJob.updateMany({
-      where: { id: job.id, status: "RUNNING" },
-      data: { status: "FAILED", finishedAt: new Date() },
-    });
-    throw error;
+  // ⚠️ The claim is NOT given back if what follows fails, here or in the
+  // worker: `applyImport` may have written part of the file, and re-running it
+  // against data it no longer describes is the damage the nonce prevents
+  // (#882). A failure leaves the job FAILED, to be previewed again.
+  const mode = request.body.mode;
+  if (request.query.background) {
+    await enqueueImportPhase({ jobId: job.id, phase: "apply", ...(mode ? { mode } : {}) });
+    return reply.code(202).send({ status: "RUNNING" });
   }
-
-  await recordTouchedRecords(job.id, result.touched);
-  await storeRowFailures(job.id, parsed, result.failures);
-  // The outcome. The nonce was already spent by the claim above; this only
-  // settles the status.
-  await prisma.transferJob.update({
-    where: { id: job.id },
-    data: {
-      status: result.counts.failed > 0 && result.abortedWithoutWriting ? "FAILED" : "READY",
-      finishedAt: new Date(),
-    },
+  const outcome = await applyClaimedJob(job, actor, {
+    ...(mode ? { mode } : {}),
+    log: request.log,
   });
-  await recordAudit(
-    {
-      actorId: job.requestedById,
-      action: AuditAction.ImportApply,
-      targetType: "transfer_job",
-      targetId: job.id,
-      metadata: { definitionKey: job.definitionKey, mode: result.mode, ...result.counts },
-    },
-    request.log,
-  );
-
-  return reply.code(200).send({
-    mode: result.mode,
-    counts: result.counts,
-    failedRows: result.failures.length,
-    abortedWithoutWriting: result.abortedWithoutWriting,
-  });
+  return reply.code(200).send(outcome);
 }
 
 /**

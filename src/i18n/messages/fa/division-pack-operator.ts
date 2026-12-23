@@ -6,7 +6,7 @@ export const faDivisionPackOperator: Readonly<Record<string, string>> = {
   "division_packs.recipe.unknown":
     "بسته‌ای با کلید «{key}» وجود ندارد. این نسخه این بسته‌ها را دارد: {packs}.",
   "division_packs.cli.usage":
-    "`division-pack` یکی از `list`، `install <key>` یا `uninstall <key> [--dry-run]` را می‌پذیرد، و `--locale <l>` برای زبان پاسخ.",
+    "`division-pack` یکی از `list`، `install <key> [--adopt]` یا `uninstall <key> [--dry-run]` را می‌پذیرد، و `--locale <l>` برای زبان پاسخ.",
   "division_packs.cli.state.not_installed": "نصب نشده",
   "division_packs.cli.state.installed": "نصب شده",
   "division_packs.cli.state.update_available": "نسخهٔ {installed} نصب شده؛ نسخهٔ {version} موجود است",

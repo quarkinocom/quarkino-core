@@ -3001,6 +3001,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "division_packs.conflicts",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "division_packs.not_found",
       "unit": "kernel",
       "statuses": [404],

@@ -258,6 +258,7 @@ name under the same parent is bound the same way.
 | A place the file wrote, untouched since                              | updated to the file, moved with its subtree if its parent changed |
 | A place edited in the panel since (name, names, coordinates, parent) | skipped: the operator's edit stands                               |
 | A place the file wrote, deleted in the panel since                   | skipped: a file does not bring it back                            |
+| A place a pack took over (`?adopt=true`)                             | skipped, `skip.adopted`; the places under it are still found      |
 | A bound province that already has a Persian name                     | keeps it                                                          |
 
 **What else changes.** The import's ledger (`reference_data_ledger`, definitions
@@ -290,15 +291,18 @@ uninstall of a pack leaves them; they are deleted one by one in the panel.
 8. The refusal "a promotion names it" does not say which promotion (checked).
 9. The whole instance shares one tree; an organisation's settings operator renames a province for
    all (checked: no organisation clause).
-10. A row the import skips because the operator edited or deleted its place is counted as skipped and
-    says no more: neither the preview nor the report tells it apart from a row with nothing to change.
-11. **Found:** a spreadsheet and a pack that name one place exclude each other. A pack installed after
-    a spreadsheet that holds a place of the same name under the same parent is refused, naming the
-    place and the spreadsheet's key that holds it, and writes nothing (the pack adopts a place typed
-    in the panel, not one a spreadsheet keyed); a spreadsheet imported after the pack refuses that
-    row `name_taken`. The sample file and
-    the `ir` pack are such a pair for their cities. Name a pack's place as `parent` rather than adding
-    it again. Which of the two should adopt the other is open.
+10. **Fixed:** a skipped row says why. The preview's skip sample carries `reason`, and the apply's
+    `skips` lists each skipped row with its number, a `transfer.import.division.skip.*` key (nothing
+    to change, edited in the panel, kept its own names, deleted, deleted with its parent, taken over
+    by a pack) and the column it concerns (src/services/import/definitions/divisions.import.ts).
+11. **Fixed:** a spreadsheet and a pack that name one place: the operator's data wins. A pack
+    installed after a spreadsheet that holds a place of the same name under the same parent is
+    refused, listing every such place in `install.conflicts`, and writes nothing. Installed with
+    `?adopt=true`, it takes them over: the pack's key, the spreadsheet's names kept, only a missing
+    name or coordinates filled, and a later version never overwrites them. A re-import of the
+    spreadsheet skips them (`skip.adopted`) and still finds the places under them, through the
+    import's own record of the key that went (`division-imports.adopted`). A spreadsheet imported
+    after the pack still refuses that row `name_taken`: name the pack's place as `parent` instead.
 
 ## Operations told here
 

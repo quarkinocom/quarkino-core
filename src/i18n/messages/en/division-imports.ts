@@ -32,4 +32,16 @@ export const enDivisionImports: Readonly<Record<string, string>> = {
     "The province with the ISO code “{value}” is already named by another key or a pack.",
   "transfer.import.division.coordinate_out_of_range":
     "“{value}” is out of range: a latitude is between -90 and 90, a longitude between -180 and 180.",
+  "transfer.import.division.skip.unchanged":
+    "The place already holds what this row says: nothing to change.",
+  "transfer.import.division.skip.edited":
+    "The place was edited in the panel since a file wrote it, and the panel’s value is kept.",
+  "transfer.import.division.skip.own_names":
+    "The place was there before any file named it and keeps its own names; this row only gave it its key.",
+  "transfer.import.division.skip.deleted":
+    "The place was deleted in the panel after a file made it, and a file does not bring it back.",
+  "transfer.import.division.skip.deleted_with_parent":
+    "The place was deleted in the panel with the place above it, and a file does not bring either back.",
+  "transfer.import.division.skip.adopted":
+    "A division pack took this place over, and its key is the pack’s now. Edit the place in the panel.",
 };
