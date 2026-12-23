@@ -10,7 +10,11 @@ const assetVariantSchema = {
   type: "object",
   required: ["url", "width", "height"],
   properties: {
-    url: { type: "string", examples: ["https://api.example.com/media/clx.../card"] },
+    url: {
+      type: ["string", "null"],
+      examples: ["https://api.example.com/media/clx.../card"],
+      description: "Null when the asset is private: a variant is opened through a signed link.",
+    },
     width: { type: "integer" },
     height: { type: "integer" },
     format: {
@@ -38,6 +42,7 @@ export const assetComponentSchema = {
     "altText",
     "title",
     "caption",
+    "isPrivate",
     "url",
     "variants",
     "poster",
@@ -69,7 +74,18 @@ export const assetComponentSchema = {
       type: ["string", "null"],
       description: "The folder an operator filed it under. Admin answers only; null is the root.",
     },
-    url: { type: "string", description: "Proxied media URL (never a raw bucket URL)." },
+    isPrivate: {
+      type: "boolean",
+      description:
+        "Whether the file is private (#178). A private file is never served at an address: " +
+        "`url` and every variant's `url` are null, and the file is opened through a " +
+        "short-lived signed link (`POST /admin/media/{id}/private-link`, or " +
+        "`POST /me/media/{id}/private-link` for the person who uploaded it).",
+    },
+    url: {
+      type: ["string", "null"],
+      description: "Proxied media URL (never a raw bucket URL). Null when `isPrivate`.",
+    },
     variants: {
       type: "object",
       additionalProperties: assetVariantSchema,
@@ -92,10 +108,14 @@ export const assetComponentSchema = {
     },
     poster: {
       type: ["object", "null"],
-      required: ["id", "url", "variants"],
+      required: ["id", "isPrivate", "url", "variants"],
       properties: {
         id: { type: "string" },
-        url: { type: "string", description: "Proxied URL of the poster image (WebP)." },
+        isPrivate: { type: "boolean" },
+        url: {
+          type: ["string", "null"],
+          description: "Proxied URL of the poster image (WebP). Null when the poster is private.",
+        },
         variants: {
           type: "object",
           additionalProperties: assetVariantSchema,
@@ -166,11 +186,18 @@ export const assetResponseSchema = {
 
 export const editorMediaResponseSchema = {
   type: "object",
-  required: ["assetId", "kind", "url"],
+  required: ["assetId", "kind", "isPrivate", "url"],
   properties: {
     assetId: { type: "string" },
     kind: { type: "string", enum: ["IMAGE", "VIDEO", "RAW", "SVG"] },
-    url: { type: "string", description: "Proxied media URL to embed (WebP for images)." },
+    isPrivate: {
+      type: "boolean",
+      description: "True when the library's rule keeps files private; then `url` is null.",
+    },
+    url: {
+      type: ["string", "null"],
+      description: "Proxied media URL to embed (WebP for images). Null for a private file.",
+    },
   },
 } as const;
 
