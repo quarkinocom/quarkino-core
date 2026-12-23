@@ -26,9 +26,30 @@ import type { ProviderUsage } from "./providers/types.js";
  * answers.
  */
 
-/** What the ledger is recording — the purposes that share it. */
-export const USAGE_PURPOSES = ["translation", "assist", "vision"] as const;
+/**
+ * What a configured provider serves: the route an `AutomationProvider` row is
+ * on, and the registry its adapter is looked up in. The admin surface offers
+ * these and no other.
+ */
+export const PROVIDER_PURPOSES = ["translation", "assist", "vision"] as const;
+export type ProviderPurpose = (typeof PROVIDER_PURPOSES)[number];
+
+/**
+ * What the ledger is recording — the purposes that share it.
+ *
+ * Every provider purpose, and the ones that spend through another's route:
+ * `conversation_translation` is the helpdesk translating a message (D-011 §8).
+ * It is a translation, served by the providers configured for `translation`,
+ * and recorded under its own name so the month's figure says what the helpdesk
+ * cost apart from the catalogue.
+ */
+export const USAGE_PURPOSES = [...PROVIDER_PURPOSES, "conversation_translation"] as const;
 export type UsagePurpose = (typeof USAGE_PURPOSES)[number];
+
+/** The route a purpose spends through: its own, or the provider purpose it is a use of. */
+export function routeOf(purpose: UsagePurpose): ProviderPurpose {
+  return purpose === "conversation_translation" ? "translation" : purpose;
+}
 
 /**
  * How a call ended. A refusal costs nothing and is still recorded.

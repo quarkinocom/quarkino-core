@@ -73,6 +73,23 @@ network it runs in cannot reach them, the verify step fails and says so.
 
 Not verified against a real Firebase project.
 
+## Folding notifications: the collapse key
+
+A producer that sends many notifications about one thing (replies in one conversation) passes
+`notify(event, context, { collapseKey })`. A newer notification with the same key replaces the
+older one on the device, so ten replies are one notification and not ten; FCM also drops an older
+one it is still holding for an offline Android phone. Without a key every notification stands on its own, as before.
+
+| Provider   | Where the key goes                                                           |
+| ---------- | ---------------------------------------------------------------------------- |
+| `PUSH_FCM` | `android.collapse_key`, and `apns.headers["apns-collapse-id"]` for an iPhone |
+| `WEB_PUSH` | `tag` in the payload, beside `title`, `body` and `data`                      |
+
+A browser does nothing with a `tag` by itself: the page's service worker reads the payload and
+passes `tag` to `showNotification`, as it passes the title. A key is at most 64 characters of
+`[A-Za-z0-9._:-]` (APNs takes 64 bytes); one outside that is dropped with a warning and the
+notification is sent without it. A digest is one notification already and carries no key.
+
 ## Adding a push provider
 
 A `NotificationChannelProvider` of `kind: "push"` and `renderContract: "push"`, with its own
