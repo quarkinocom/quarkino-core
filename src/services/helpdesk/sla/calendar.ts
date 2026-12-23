@@ -20,6 +20,9 @@
  *   wall clock shows 02:00–03:00 for two real hours; a desk open then is open
  *   for both, and each real minute counts once: a 24/7 calendar gives exactly
  *   the calendar time between two instants, the 25-hour day included.
+ *   An SLA clock measures time that passed, so a Berlin desk open 02:00–04:00
+ *   on that night is open 180 minutes (approved for #183 D4). `Asia/Tehran` has
+ *   had no DST since 2022, so for its instances the case does not arise.
  * - **The spring gap.** A local time that never happens is not an instant. An
  *   interval opening at 02:30 on the night the clock jumps from 02:00 to 03:00
  *   is open from the jump (03:00), when the wall clock first reads past 02:30.
@@ -44,8 +47,12 @@ export type Weekday = (typeof WEEKDAYS)[number];
 export type MinuteInterval = readonly [start: number, end: number];
 
 /**
- * A local date that differs from its weekday: closed all day without
- * `intervals`, otherwise open in exactly those (an empty list is closed too).
+ * A local date that differs from its weekday. Without `intervals` the desk is
+ * closed all day; with them, `intervals` are that day's OPENING hours (a special
+ * day, as "special hours" are modelled elsewhere), and an empty list is closed.
+ *
+ * - `{ date: "2027-03-21" }`: closed all day (Nowruz).
+ * - `{ date: "2027-03-19", intervals: [[540, 780]] }`: open 09:00–13:00 only.
  */
 export interface CalendarException {
   /** `YYYY-MM-DD`, a civil date in the calendar's zone. */

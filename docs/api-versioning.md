@@ -8976,3 +8976,8 @@ before 1.0.
 | Surface | Change   | Detail                                                                                                                                                                                          |
 | ------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | None    | additive | No public surface; internal arithmetic. `src/services/helpdesk/sla/calendar.ts` computes business hours over an IANA zone and holidays, for the chat's office hours (D5) and SLA due dates (P4) |
+
+Two readings are fixed here for the API that will expose the calendar (P4/D5): a holiday entry
+with `intervals` gives that day's opening hours, and one without is closed all day; business time
+is real elapsed time, so a DST autumn night's repeated hour counts once per real minute.
+`Asia/Tehran` has had no DST since 2022.
