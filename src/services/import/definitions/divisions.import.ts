@@ -18,6 +18,7 @@ import {
   sitsBelow,
   type PackLevel,
 } from "../../geo/packs/format.js";
+import { nextSortOrder } from "../../../utils/ordering.js";
 import { ancestorIdsFromPath, childPathDepth } from "../../tree/materialized-path.js";
 import { defineImporter } from "../define.js";
 import { ImportRowRefusal } from "../row-refusal.js";
@@ -308,6 +309,8 @@ async function createPlace(tx: Tx, wanted: Wanted) {
       level: fields.level,
       name: fields.name,
       ...childPathDepth(wanted.parent),
+      // Last among its siblings, as a place added in the panel is.
+      sortOrder: await nextSortOrder(tx, tx.division, { parentId: fields.parentId }),
       isoCode: fields.isoCode,
       latitude: fields.latitude,
       longitude: fields.longitude,
