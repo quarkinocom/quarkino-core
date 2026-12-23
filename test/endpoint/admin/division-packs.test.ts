@@ -12,7 +12,7 @@ const { asAdmin, asAdminWithCapability, asAdminWithout } = await import("../../h
 const { expectError } = await import("../../helpers/contract.js");
 const { plantIran } = await import("../../helpers/division-packs.js");
 const { enqueueDivisionPackJob } = await import("../../../src/lib/queue/queues.js");
-const { runDivisionPackJob } =
+const { runDivisionPackJob, installDivisionPackNow } =
   await import("../../../src/services/geo/packs/division-pack.service.js");
 const { findDivisionPack } = await import("../../../src/services/geo/packs/registry.js");
 
@@ -244,6 +244,16 @@ describe("POST /admin/division-packs/{key}/install, over an import's places", ()
         packKey: null,
       });
     }
+  });
+
+  it("in this process (a recipe, the CLI): refused with 409 division_packs.conflicts, the install's row listing them", async () => {
+    await importedCities();
+    await expect(installDivisionPackNow("ir", null)).rejects.toMatchObject({
+      messageKey: "division_packs.conflicts",
+    });
+    const install = await prisma.divisionPackInstall.findUniqueOrThrow({ where: { key: "ir" } });
+    expect(install.status).toBe("FAILED");
+    expect(install.conflicts).toHaveLength(2);
   });
 
   it("S12 400 — an adopt that is not a boolean", async () => {

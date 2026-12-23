@@ -122,7 +122,9 @@ describe("installing a division pack", () => {
     const before = await prisma.division.count();
     const sync = await applyPacks(fixturePack());
     expect(sync.ok).toBe(false);
-    expect(sync.failed[0]!.error).toMatch(/wd:Q12 would be "Shiraz" \(CITY\), which custom:shiraz holds/);
+    expect(sync.failed[0]!.error).toMatch(
+      /wd:Q12 would be "Shiraz" \(CITY\), which custom:shiraz holds/,
+    );
     expect(await prisma.division.count()).toBe(before);
     expect(await prisma.division.findUniqueOrThrow({ where: { id: imported.id } })).toMatchObject({
       sourceKey: "custom:shiraz",
@@ -240,7 +242,9 @@ describe("installing a division pack", () => {
   });
 
   it("with adopt, still refuses a place another pack holds", async () => {
-    const fars = tree.provinces.get("IR-07")!;
+    const fars = await prisma.division.findUniqueOrThrow({
+      where: { id: tree.provinces.get("IR-07")!.id },
+    });
     await prisma.division.create({
       data: {
         level: "CITY",
