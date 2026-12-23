@@ -266,12 +266,14 @@ deprecated point that goes needs the merge request to be a breaking one.
 
 ## `recipes`
 
-| Key              | Owner    |
-| ---------------- | -------- |
-| `demo-users`     | kernel   |
-| `corporate-site` | content  |
-| `showcase`       | content  |
-| `shop`           | commerce |
+| Key                                  | Owner    |
+| ------------------------------------ | -------- |
+| `demo-users`                         | kernel   |
+| `divisions-ir`                       | kernel   |
+| `divisions-ir-tehran-neighbourhoods` | kernel   |
+| `corporate-site`                     | content  |
+| `showcase`                           | content  |
+| `shop`                               | commerce |
 
 ## `preferences`
 
@@ -1608,6 +1610,7 @@ No entries yet.
 | `Setting`                | kernel     |
 | `FeatureFlag`            | kernel     |
 | `User`                   | kernel     |
+| `DivisionPackInstall`    | kernel     |
 | `ContentFieldDefinition` | content    |
 | `ContentType`            | content    |
 | `ContentTypeField`       | content    |
@@ -1634,6 +1637,7 @@ No entries yet.
 | `setting`         | kernel     |
 | `feature`         | kernel     |
 | `user`            | kernel     |
+| `divisionPack`    | kernel     |
 | `fieldDefinition` | content    |
 | `contentType`     | content    |
 | `entry`           | content    |
