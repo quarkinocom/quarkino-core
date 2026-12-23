@@ -48,6 +48,12 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "the conversations a person opened, in every organisation, for their own copy of their data " +
     "(`support`). It answers the person, not an operator: a person's conversations are theirs in " +
     "whichever organisation held them, and it is read by their own id and returns only their rows.",
+  // --- #182 C2: an operator's conversation, through the visibility predicate --
+  "src/repositories/helpdesk/conversation.repository.ts → findVisibleConversation":
+    "narrowed, though the scan cannot see it: the `where` is `conversationWhere(scope)` from " +
+    "`services/helpdesk/core/visibility.ts`, whose first clause is `whereForOrg` over the " +
+    "operator's scope and wraps every other branch, the assignee's included. " +
+    "`helpdesk-visibility.test.ts` proves it on two organisations, and fails when that clause is dropped.",
   // --- #181 B2: whether an account should reach the back office at all ------
   "src/repositories/authz/admin-reach.repository.ts → findReachingMemberships":
     "one person's memberships across every organisation, read to decide whether their account " +
