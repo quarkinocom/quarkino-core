@@ -94,6 +94,16 @@ left every bit of it in place. Owner-confirmed 2026-08-26: keep the enquiry, scr
 typed. What survives is the SHAPE — which form, when, and what became of it — so counts and reports
 stay meaningful.
 
+The helpdesk's conversations (#182) are kept as the organisation's record of what it was asked
+and what it answered, and stop naming the person: the conversation loses its link to the account,
+its name, phone and locale, and its address becomes the account's tombstone. What the person wrote
+as the requester is blanked. **A reply an agent wrote is kept, words and all**, as the
+organisation's answer: it may quote or name the requester in its text, and that text is the
+organisation's record, not a link. No column of a kept reply, or of its conversation, still points
+at the erased account (`test/integration/helpdesk-core.test.ts`). An internal note is kept the same
+way and was never in the person's copy. A guest's conversation, held by an address with no account,
+is not reached yet by either right: a known gap, to close before `1.0.0-rc.3` (#182, C12).
+
 No entry ships carrying an unmade decision. A test refuses the words `PROVISIONAL`, `OPEN` and `TODO`
 anywhere in a reason: a map that becomes behaviour must not contain a judgement nobody has made.
 

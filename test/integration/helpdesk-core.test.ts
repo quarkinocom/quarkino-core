@@ -229,6 +229,40 @@ describe("an erasure", () => {
       [3, "We have sent a replacement."],
     ]);
     expect(messages[0]!.authorUserId).toBeNull();
+
+    // The kept replies may name her in their words, which are the organisation's
+    // record; no column of them, or of their conversation, still reaches her.
+    const reaching = await prisma.$queryRaw<{ table: string; column: string; n: bigint }[]>`
+      SELECT 'helpdesk_conversations' AS "table", 'requester_user_id' AS "column", count(*) AS n
+        FROM helpdesk_conversations WHERE requester_user_id = ${sara.id}
+      UNION ALL SELECT 'helpdesk_conversations', 'requester_email', count(*)
+        FROM helpdesk_conversations WHERE requester_email = ${sara.email}
+      UNION ALL SELECT 'helpdesk_messages', 'author_user_id', count(*)
+        FROM helpdesk_messages WHERE author_user_id = ${sara.id}
+      UNION ALL SELECT 'helpdesk_messages', 'redacted_by_id', count(*)
+        FROM helpdesk_messages WHERE redacted_by_id = ${sara.id}
+      UNION ALL SELECT 'helpdesk_read_states', 'user_id', count(*)
+        FROM helpdesk_read_states WHERE user_id = ${sara.id}
+      UNION ALL SELECT 'helpdesk_participants', 'user_id', count(*)
+        FROM helpdesk_participants WHERE user_id = ${sara.id}`;
+    expect(reaching.filter((row) => Number(row.n) > 0)).toEqual([]);
+    // Every column of these tables that can hold an account id is in the list above.
+    const userColumns = await prisma.$queryRaw<{ column: string }[]>`
+      SELECT c.conrelid::regclass::text || '.' || a.attname AS "column"
+        FROM pg_constraint c
+        JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY (c.conkey)
+       WHERE c.contype = 'f' AND c.confrelid = 'users'::regclass
+         AND c.conrelid::regclass::text LIKE 'helpdesk_%'
+       ORDER BY 1`;
+    expect(userColumns.map((row) => row.column)).toEqual([
+      "helpdesk_conversations.assignee_id",
+      "helpdesk_conversations.created_by_id",
+      "helpdesk_conversations.requester_user_id",
+      "helpdesk_messages.author_user_id",
+      "helpdesk_messages.redacted_by_id",
+      "helpdesk_participants.user_id",
+      "helpdesk_read_states.user_id",
+    ]);
   });
 
   it("of an agent keeps the words of their replies and stops naming them", async () => {
