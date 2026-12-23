@@ -42,4 +42,6 @@ export const enDivisionImports: Readonly<Record<string, string>> = {
     "The place was deleted in the panel after a file made it, and a file does not bring it back.",
   "transfer.import.division.skip.deleted_with_parent":
     "The place was deleted in the panel with the place above it, and a file does not bring either back.",
+  "transfer.import.division.skip.adopted":
+    "A division pack took this place over, and its key is the pack’s now. Edit the place in the panel.",
 };

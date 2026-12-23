@@ -89,9 +89,66 @@ function translationsOf(names: Record<string, string>): Record<string, string> {
   );
 }
 
+/** A place that stops a pack's install: the pack's row, and the place and key that hold it. */
+export interface PackConflict {
+  key: string;
+  name: string;
+  level: string;
+  heldBy: string;
+}
+
+/** The key a spreadsheet import gives a place, which `adopt` may take over. */
+const IMPORTED_PREFIX = "custom:";
+
+/** The import's own record that a pack took one of its places over (its key → the pack's). */
+export const ADOPTED_LEDGER = "division-imports.adopted";
+
+/**
+ * An install refused because places another source holds stand where the pack
+ * would put its own. Every one of them, so the operator fixes them all at once;
+ * thrown inside the sync's transaction, so nothing was written.
+ */
+export class PackConflicts extends Error {
+  constructor(
+    readonly pack: string,
+    readonly conflicts: readonly PackConflict[],
+  ) {
+    super(
+      `Division pack ${pack}: ${conflicts.length} place(s) already held by another source ` +
+        `under the same parent. ` +
+        conflicts
+          .map((c) => `${c.key} would be "${c.name}" (${c.level}), which ${c.heldBy} holds`)
+          .join("; ") +
+        `. Rename or delete those places, or install with adopt to take over an import's, then install again.`,
+    );
+  }
+}
+
+export interface PackApplyOptions {
+  /**
+   * Take over a place a spreadsheet import made where the pack would put its
+   * own: it gains the pack's key, keeps the operator's names, and gets only
+   * what it lacks (a name in another language, coordinates).
+   */
+  adopt?: boolean;
+}
+
+/** The pack's names in languages the place has none in; the ones it has stay. */
+async function fillMissingNames(tx: ReferenceTx, id: string, names: Record<string, string>) {
+  const data = Object.entries(names).map(([locale, value]) => ({
+    entityType: "division",
+    entityId: id,
+    field: "name",
+    locale,
+    value,
+  }));
+  if (data.length > 0) await tx.translation.createMany({ data, skipDuplicates: true });
+}
+
 export function packDefinition(
   pack: DivisionPack,
   packs: ReadonlyMap<string, DivisionPack>,
+  options: PackApplyOptions = {},
 ): ReferenceDataDefinition {
   const countryKey = `country:${pack.country}`;
   // The pack's rows and those of the packs it requires: a neighbourhood's
@@ -240,6 +297,8 @@ export function packDefinition(
       },
       async createMany(tx, rows) {
         const own = new Map<string, PackRow>(pack.rows.map((row) => [row.key, row]));
+        const conflicts: PackConflict[] = [];
+        const kept: string[] = [];
         const placed = await locate(tx, [
           countryKey,
           ...rows.map((row) => row.fields.parentKey as string),
@@ -259,10 +318,12 @@ export function packDefinition(
             });
             // A place an operator already made under the same parent, with the
             // same name, is adopted rather than duplicated: it gains the pack's
-            // key and stays the operator's (no pack mark, its own names). One
-            // that already carries ANOTHER key (an import's, another pack's) is
-            // never re-keyed, which would cut it from whatever wrote it: the
-            // install is refused, naming the place and the key that holds it.
+            // key and stays the operator's (no pack mark, its own names, and a
+            // ledger entry that says so). One that already carries ANOTHER key is
+            // never re-keyed without being asked, which would cut it from
+            // whatever wrote it: every such place is collected, and the install
+            // is refused naming them all. With `adopt`, one a spreadsheet import
+            // made is taken over; another pack's never is.
             const taken = await tx.division.findMany({
               where: {
                 OR: batch.map(({ row, parent }) => ({
@@ -285,17 +346,52 @@ export function packDefinition(
                 fresh.push(entry);
                 continue;
               }
-              if (existing.sourceKey !== null) {
-                throw new Error(
-                  `Division pack ${pack.key}: ${entry.row.key} would be "${existing.name}" ` +
-                    `(${existing.level}), which ${existing.sourceKey} already holds under the same ` +
-                    `parent. Rename or delete that place, then install again.`,
-                );
+              const imported = existing.sourceKey?.startsWith(IMPORTED_PREFIX) ?? false;
+              if (existing.sourceKey !== null && !(options.adopt && imported)) {
+                conflicts.push({
+                  key: entry.row.key,
+                  name: existing.name,
+                  level: existing.level,
+                  heldBy: existing.sourceKey,
+                });
+                // Placed all the same, so the rows under it are checked too.
+                placed.set(entry.row.key, existing);
+                continue;
               }
               await tx.division.update({
                 where: { id: existing.id },
-                data: { sourceKey: entry.row.key },
+                data: {
+                  sourceKey: entry.row.key,
+                  // Only what the operator's place lacks.
+                  ...(existing.latitude === null && existing.longitude === null
+                    ? {
+                        latitude: entry.row.fields.latitude as number | null,
+                        longitude: entry.row.fields.longitude as number | null,
+                      }
+                    : {}),
+                },
               });
+              if (options.adopt) {
+                await fillMissingNames(
+                  tx,
+                  existing.id,
+                  entry.row.fields.translations as Record<string, string>,
+                );
+              }
+              if (imported) {
+                // The import's key still finds the place, through this entry.
+                const alias = {
+                  definition: ADOPTED_LEDGER,
+                  rowKey: existing.sourceKey!.slice(IMPORTED_PREFIX.length),
+                };
+                const data = { owner: "kernel", hash: entry.row.key, appliedVersion: pack.version };
+                await tx.referenceDataLedger.upsert({
+                  where: { definition_rowKey: alias },
+                  create: { ...alias, ...data },
+                  update: data,
+                });
+              }
+              kept.push(entry.row.key);
               placed.set(entry.row.key, { ...existing, sourceKey: entry.row.key });
             }
             if (fresh.length === 0) continue;
@@ -334,6 +430,8 @@ export function packDefinition(
             }
           }
         }
+        if (conflicts.length > 0) throw new PackConflicts(pack.key, conflicts);
+        return { kept };
       },
       async update(tx, key, fields) {
         const row = (await locate(tx, [key])).get(key);

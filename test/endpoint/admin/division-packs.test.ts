@@ -180,6 +180,79 @@ describe("POST /admin/division-packs/{key}/install", () => {
   });
 });
 
+describe("POST /admin/division-packs/{key}/install, over an import's places", () => {
+  /** Two of the pack's cities, made first by a spreadsheet import under their kernel provinces. */
+  async function importedCities() {
+    const tree = await plantIran();
+    const isoOf = new Map(ir.rows.filter((row) => row.iso).map((row) => [row.key, row.iso!]));
+    const picked = ir.rows
+      .filter((row) => row.level === "CITY" && tree.provinces.has(isoOf.get(row.parent) ?? ""))
+      .slice(0, 2);
+    const made = [];
+    for (const [index, row] of picked.entries()) {
+      const province = tree.provinces.get(isoOf.get(row.parent)!)!;
+      const parent = await prisma.division.findUniqueOrThrow({ where: { id: province.id } });
+      made.push(
+        await prisma.division.create({
+          data: {
+            level: "CITY",
+            name: row.names.en!,
+            sourceKey: `custom:city-${index}`,
+            parentId: parent.id,
+            path: `${parent.path}${parent.id}/`,
+            depth: parent.depth + 1,
+          },
+        }),
+      );
+    }
+    return { picked, made };
+  }
+
+  it("S11 202 — the job refuses, listing every place that stops it, and writes nothing; adopt=true takes them over", async () => {
+    const admin = await asAdmin(app);
+    const { picked, made } = await importedCities();
+    expect(picked).toHaveLength(2);
+
+    await call(admin.cookie, "POST", "/ir/install");
+    await runDivisionPackJob({ key: "ir", action: "install" });
+    const refused = (await call(admin.cookie, "GET", "/ir")).json();
+    expect(refused.install).toMatchObject({ status: "FAILED", version: null });
+    expect(refused.install.error).toMatch(/2 place\(s\) already held/);
+    expect(refused.install.conflicts).toEqual(
+      picked.map((row, index) => ({
+        key: row.key,
+        name: row.names.en,
+        level: "CITY",
+        heldBy: `custom:city-${index}`,
+      })),
+    );
+    expect(refused.inTree).toEqual({ total: 0, retired: 0 });
+
+    const res = await call(admin.cookie, "POST", "/ir/install?adopt=true");
+    expect(res.statusCode).toBe(202);
+    expect(enqueueDivisionPackJob).toHaveBeenLastCalledWith({
+      key: "ir",
+      action: "install",
+      adopt: true,
+    });
+    await runDivisionPackJob({ key: "ir", action: "install", adopt: true });
+    const after = (await call(admin.cookie, "GET", "/ir")).json();
+    expect(after.install).toMatchObject({ status: "INSTALLED", error: null, conflicts: [] });
+    for (const [index, place] of made.entries()) {
+      expect(await prisma.division.findUniqueOrThrow({ where: { id: place.id } })).toMatchObject({
+        sourceKey: picked[index]!.key,
+        packKey: null,
+      });
+    }
+  });
+
+  it("S12 400 — an adopt that is not a boolean", async () => {
+    const admin = await asAdmin(app);
+    expect((await call(admin.cookie, "POST", "/ir/install?adopt=sometimes")).statusCode).toBe(400);
+    expect(enqueueDivisionPackJob).not.toHaveBeenCalled();
+  });
+});
+
 describe("POST /admin/division-packs/{key}/uninstall", () => {
   beforeEach(async () => {
     await plantIran();

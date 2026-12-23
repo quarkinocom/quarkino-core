@@ -49,7 +49,8 @@ vi.mock("../../src/lib/storage/s3-storage.js", async (importOriginal) => ({
 
 const { buildApp } = await import("../../src/app.js");
 const { prisma, resetDatabase } = await import("../helpers/db.js");
-const { plantIran, namesOf, bySource } = await import("../helpers/division-packs.js");
+const { plantIran, namesOf, bySource, applyPacksWith, fixturePack } =
+  await import("../helpers/division-packs.js");
 const { asAdminWithCapability } = await import("../helpers/actors.js");
 const { runExport } = await import("../../src/services/export/export.service.js");
 const { resolvePermissions } = await import("../../src/services/authz/permission-resolver.js");
@@ -329,6 +330,46 @@ describe("re-importing", () => {
     const rey = await bySource("custom:teh-rey");
     expect(rey).toMatchObject({ parentId: isfahan.id, depth: 3 });
     expect((await bySource("custom:rey-n")).path).toBe(`${rey.path}${rey.id}/`);
+  });
+});
+
+describe("a pack installed with adopt over the import's places", () => {
+  it("takes the import's city over, and a re-import skips it and still finds the places under it", async () => {
+    const rows = [
+      province(),
+      city({
+        key: "tehran-city",
+        name: "Tehran",
+        name_fa: "تهرانِ من",
+        latitude: "",
+        longitude: "",
+      }),
+      city({
+        key: "darband",
+        parent: "tehran-city",
+        level: "NEIGHBOURHOOD",
+        name: "Darband",
+        name_fa: "دربند",
+        latitude: "",
+        longitude: "",
+      }),
+    ];
+    await run(csv(rows));
+    const place = await bySource("custom:tehran-city");
+    expect((await applyPacksWith({ adopt: true }, fixturePack())).failed).toEqual([]);
+    expect((await prisma.division.findUniqueOrThrow({ where: { id: place.id } })).sourceKey).toBe(
+      "wd:Q10",
+    );
+
+    const { preview, applied } = await run(csv(rows), "all_or_nothing");
+    expect(preview.counts).toMatchObject({ error: 0, create: 0, update: 0, skip: 3 });
+    expect(applied.counts).toMatchObject({ created: 0, updated: 0, skipped: 3, failed: 0 });
+    expect(applied.skips).toEqual([
+      { rowNumber: 2, key: DIVISION_SKIP.unchanged, column: "key" },
+      { rowNumber: 3, key: DIVISION_SKIP.adopted, column: "key" },
+      { rowNumber: 4, key: DIVISION_SKIP.unchanged, column: "key" },
+    ]);
+    expect(await namesOf(place.id)).toEqual({ name: "Tehran", fa: "تهرانِ من" });
   });
 });
 

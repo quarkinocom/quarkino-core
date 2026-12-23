@@ -7,7 +7,7 @@ import {
   IMPORTED_KEY_PREFIX,
   nameColumnKey,
 } from "../../export/definitions/divisions.export.js";
-import { moveSubtree } from "../../geo/packs/apply.js";
+import { ADOPTED_LEDGER, moveSubtree } from "../../geo/packs/apply.js";
 import {
   coordinateFits,
   isoFits,
@@ -124,6 +124,28 @@ function text(value: ImportValue | undefined): string {
 
 const storedKey = (key: string) => `${IMPORTED_KEY_PREFIX}${key}`;
 
+/** The pack key a pack's install gave this import's place when it adopted it, if one did. */
+async function adoptedKey(tx: Tx, key: string): Promise<string | null> {
+  const entry = await tx.referenceDataLedger.findUnique({
+    where: { definition_rowKey: { definition: ADOPTED_LEDGER, rowKey: key } },
+    select: { hash: true },
+  });
+  return entry?.hash ?? null;
+}
+
+/** This import's place for a key: by its own key, or by the pack's that adopted it. */
+async function byImportKey(tx: Tx, key: string): Promise<Place | null> {
+  const own = await tx.division.findUnique({
+    where: { sourceKey: storedKey(key) },
+    select: PLACE_SELECT,
+  });
+  if (own) return own;
+  const adopted = await adoptedKey(tx, key);
+  return adopted
+    ? tx.division.findUnique({ where: { sourceKey: adopted }, select: PLACE_SELECT })
+    : null;
+}
+
 function levelOf(values: Record<string, ImportValue>): PackLevel | null {
   const level = text(values.level).toUpperCase();
   return (PACK_LEVELS as readonly string[]).includes(level) ? (level as PackLevel) : null;
@@ -144,8 +166,10 @@ async function findParent(tx: Tx, reference: string): Promise<Place | null> {
       select: PLACE_SELECT,
     });
   }
-  const sourceKey = PACK_ROW_KEY.test(reference) ? reference : storedKey(reference);
-  return tx.division.findUnique({ where: { sourceKey }, select: PLACE_SELECT });
+  if (PACK_ROW_KEY.test(reference)) {
+    return tx.division.findUnique({ where: { sourceKey: reference }, select: PLACE_SELECT });
+  }
+  return byImportKey(tx, reference);
 }
 
 /** The country a place is in: its own code, or its country ancestor's. */
@@ -377,6 +401,7 @@ export const DIVISION_SKIP = {
   ownNames: "transfer.import.division.skip.own_names",
   deleted: "transfer.import.division.skip.deleted",
   deletedWithParent: "transfer.import.division.skip.deleted_with_parent",
+  adopted: "transfer.import.division.skip.adopted",
 } as const;
 
 const COLUMN_OF: Record<string, string> = {
@@ -422,6 +447,16 @@ function differingColumn(
  */
 async function applyToExisting(tx: Tx, place: Place, wanted: Wanted) {
   const key = storedKey(wanted.key);
+  if (place.sourceKey !== null && place.sourceKey === (await adoptedKey(tx, wanted.key))) {
+    // A pack's install took the place over: the pack names it now, and the
+    // operator's names it kept are edited in the panel.
+    return {
+      action: "skip" as const,
+      recordId: place.id,
+      model: "Division",
+      reason: { key: DIVISION_SKIP.adopted, column: "key" },
+    };
+  }
   if (place.sourceKey !== null && place.sourceKey !== key) {
     // Found by its ISO code, and another key (or a pack) already names it.
     throw new ImportRowRefusal([ERR("iso", "iso_taken", place.isoCode)]);
@@ -483,11 +518,7 @@ async function applyToExisting(tx: Tx, place: Place, wanted: Wanted) {
 
 /** Whether the import wrote a place with this key and it is no longer there. */
 async function deletedByOperator(tx: Tx, key: string): Promise<boolean> {
-  const place = await tx.division.findUnique({
-    where: { sourceKey: storedKey(key) },
-    select: { id: true },
-  });
-  if (place) return false;
+  if (await byImportKey(tx, key)) return false;
   const ledger = await readLedgerRow(
     tx,
     [DIVISION_IMPORT_LEDGER.created, DIVISION_IMPORT_LEDGER.bound],
@@ -517,10 +548,7 @@ export const divisionsImport = defineImporter(
       columns: ["key"],
       find: async (values, context): Promise<MatchResult> => {
         const key = text(values.key);
-        const byKey = await context.tx.division.findUnique({
-          where: { sourceKey: storedKey(key) },
-          select: { id: true },
-        });
+        const byKey = await byImportKey(context.tx, key);
         if (byKey) return { kind: "matched", id: byKey.id };
         const iso = text(values.iso);
         if (iso && levelOf(values) === "PROVINCE") {

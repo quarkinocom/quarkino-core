@@ -41,4 +41,6 @@ export const faDivisionImports: Readonly<Record<string, string>> = {
     "این مکان پس از آنکه فایلی آن را ساخت در پنل حذف شده است و فایل آن را برنمی‌گرداند.",
   "transfer.import.division.skip.deleted_with_parent":
     "این مکان همراه با مکان بالاتر از خود در پنل حذف شده است و فایل هیچ‌کدام را برنمی‌گرداند.",
+  "transfer.import.division.skip.adopted":
+    "یک بستهٔ تقسیمات این مکان را به عهده گرفته و کلیدش اکنون از آن بسته است. مکان را در پنل ویرایش کنید.",
 };

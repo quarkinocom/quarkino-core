@@ -2,12 +2,17 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { prisma, resetDatabase } from "../helpers/db.js";
 import {
   applyPacks,
+  applyPacksWith,
   bySource,
   fixturePack,
   namesOf,
   plantIran,
 } from "../helpers/division-packs.js";
-import { packDefinitionKey } from "../../src/services/geo/packs/apply.js";
+import {
+  ADOPTED_LEDGER,
+  PackConflicts,
+  packDefinitionKey,
+} from "../../src/services/geo/packs/apply.js";
 import {
   planPackRemoval,
   removePack,
@@ -117,11 +122,141 @@ describe("installing a division pack", () => {
     const before = await prisma.division.count();
     const sync = await applyPacks(fixturePack());
     expect(sync.ok).toBe(false);
-    expect(sync.failed[0]!.error).toMatch(/"Shiraz" \(CITY\), which custom:shiraz already holds/);
+    expect(sync.failed[0]!.error).toMatch(/wd:Q12 would be "Shiraz" \(CITY\), which custom:shiraz holds/);
     expect(await prisma.division.count()).toBe(before);
     expect(await prisma.division.findUniqueOrThrow({ where: { id: imported.id } })).toMatchObject({
       sourceKey: "custom:shiraz",
     });
+  });
+
+  /** A place a spreadsheet import made, keyed `custom:<key>`, under `parentId`. */
+  async function imported(
+    key: string,
+    level: "CITY" | "NEIGHBOURHOOD",
+    name: string,
+    parentId: string,
+  ) {
+    const parent = await prisma.division.findUniqueOrThrow({ where: { id: parentId } });
+    return prisma.division.create({
+      data: {
+        level,
+        name,
+        sourceKey: `custom:${key}`,
+        parentId,
+        path: `${parent.path}${parent.id}/`,
+        depth: parent.depth + 1,
+      },
+    });
+  }
+
+  it("lists every place another source holds, not only the first, and writes nothing", async () => {
+    const fars = tree.provinces.get("IR-07")!.id;
+    const tehran = tree.provinces.get("IR-23")!.id;
+    await imported("shiraz", "CITY", "Shiraz", fars);
+    await imported("shemiran", "CITY", "Shemiran", tehran);
+    const city = await imported("tehran", "CITY", "Tehran", tehran);
+    // Under a place that is itself in conflict: still checked, still listed.
+    await imported("tajrish", "NEIGHBOURHOOD", "Tajrish", city.id);
+    const before = await prisma.division.count();
+    const ledger = await prisma.referenceDataLedger.count();
+
+    const sync = await applyPacks(fixturePack());
+    expect(sync.ok).toBe(false);
+    const cause = sync.failed[0]!.cause;
+    expect(cause).toBeInstanceOf(PackConflicts);
+    expect((cause as PackConflicts).conflicts).toEqual([
+      { key: "wd:Q10", name: "Tehran", level: "CITY", heldBy: "custom:tehran" },
+      { key: "wd:Q11", name: "Shemiran", level: "CITY", heldBy: "custom:shemiran" },
+      { key: "wd:Q12", name: "Shiraz", level: "CITY", heldBy: "custom:shiraz" },
+      { key: "wd:Q20", name: "Tajrish", level: "NEIGHBOURHOOD", heldBy: "custom:tajrish" },
+    ]);
+    expect(sync.failed[0]!.error).toMatch(/4 place\(s\)/);
+    expect(await prisma.division.count()).toBe(before);
+    expect(await prisma.referenceDataLedger.count()).toBe(ledger);
+    expect(await prisma.division.count({ where: { packKey: "test-ir" } })).toBe(0);
+  });
+
+  it("with adopt, takes over an import's places: the pack's key, the operator's names, only what is missing filled", async () => {
+    const tehran = tree.provinces.get("IR-23")!.id;
+    const city = await imported("tehran", "CITY", "Tehran", tehran);
+    await prisma.translation.create({
+      data: {
+        entityType: "division",
+        entityId: city.id,
+        field: "name",
+        locale: "fa",
+        value: "تهرانِ من",
+      },
+    });
+    const shiraz = await imported("shiraz", "CITY", "Shiraz", tree.provinces.get("IR-07")!.id);
+
+    const sync = await applyPacksWith({ adopt: true }, fixturePack());
+    expect(sync.failed).toEqual([]);
+    const report = sync.definitions[0]!;
+    // Taken over, not made: the sync's "never ours to overwrite".
+    expect(report.customised).toEqual(expect.arrayContaining(["wd:Q10", "wd:Q12"]));
+    expect(report.created).not.toContain("wd:Q10");
+
+    expect(await prisma.division.findUniqueOrThrow({ where: { id: city.id } })).toMatchObject({
+      sourceKey: "wd:Q10",
+      packKey: null,
+    });
+    // The operator's Persian name stays; the coordinates it lacked are the pack's.
+    expect(await namesOf(city.id)).toEqual({ name: "Tehran", fa: "تهرانِ من" });
+    const adopted = await prisma.division.findUniqueOrThrow({ where: { id: city.id } });
+    expect(Number(adopted.latitude)).toBeCloseTo(35.6892);
+    // A name it lacked is filled.
+    expect(await namesOf(shiraz.id)).toEqual({ name: "Shiraz", fa: "شیراز" });
+    // The pack's ledger says "not ours"; the import's says where its key went.
+    const entries = await prisma.referenceDataLedger.findMany({
+      where: { definition: packDefinitionKey(fixturePack()), rowKey: { in: ["wd:Q10", "wd:Q12"] } },
+    });
+    expect(entries.map((entry) => entry.hash)).toEqual([null, null]);
+    const aliases = await prisma.referenceDataLedger.findMany({
+      where: { definition: ADOPTED_LEDGER },
+      orderBy: { rowKey: "asc" },
+    });
+    expect(aliases.map((entry) => [entry.rowKey, entry.hash])).toEqual([
+      ["shiraz", "wd:Q12"],
+      ["tehran", "wd:Q10"],
+    ]);
+    // The pack's own place under the adopted city is made under it.
+    expect((await bySource("wd:Q20")).parentId).toBe(city.id);
+  });
+
+  it("never overwrites an adopted place on a later version, even one the pack's row matched", async () => {
+    const shiraz = await imported("shiraz", "CITY", "Shiraz", tree.provinces.get("IR-07")!.id);
+    expect((await applyPacksWith({ adopt: true }, fixturePack())).failed).toEqual([]);
+    // Now exactly the pack's row (its Persian name was filled from it).
+    expect(await namesOf(shiraz.id)).toEqual({ name: "Shiraz", fa: "شیراز" });
+    const next = newer((rows) =>
+      rows.map((row) =>
+        row.key === "wd:Q12" ? { ...row, names: { en: "Shiraz City", fa: "شهر شیراز" } } : row,
+      ),
+    );
+    const upgraded = await report(next);
+    expect(upgraded.customised).toContain("wd:Q12");
+    expect(await namesOf(shiraz.id)).toEqual({ name: "Shiraz", fa: "شیراز" });
+  });
+
+  it("with adopt, still refuses a place another pack holds", async () => {
+    const fars = tree.provinces.get("IR-07")!;
+    await prisma.division.create({
+      data: {
+        level: "CITY",
+        name: "Shiraz",
+        sourceKey: "wd:Q999",
+        packKey: "other-pack",
+        parentId: fars.id,
+        path: `${fars.path}${fars.id}/`,
+        depth: fars.depth + 1,
+      },
+    });
+    const sync = await applyPacksWith({ adopt: true }, fixturePack());
+    expect(sync.ok).toBe(false);
+    expect((sync.failed[0]!.cause as PackConflicts).conflicts).toEqual([
+      { key: "wd:Q12", name: "Shiraz", level: "CITY", heldBy: "wd:Q999" },
+    ]);
   });
 
   it("writes nothing when a row cannot be placed", async () => {

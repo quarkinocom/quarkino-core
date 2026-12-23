@@ -24,11 +24,13 @@ export async function getDivisionPack(
 }
 
 export async function postDivisionPackInstall(
-  request: FastifyRequest<{ Params: Key }>,
+  request: FastifyRequest<{ Params: Key; Querystring: { adopt?: boolean } }>,
   reply: FastifyReply,
 ) {
   const locale = await resolveRequestLocale(request);
-  const pack = await requestDivisionPackInstall(request.params.key, request.user.userId, locale);
+  const pack = await requestDivisionPackInstall(request.params.key, request.user.userId, locale, {
+    adopt: request.query.adopt === true,
+  });
   return reply.code(202).send(pack);
 }
 

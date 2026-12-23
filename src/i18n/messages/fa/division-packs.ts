@@ -9,4 +9,6 @@ export const faDivisionPacks: Readonly<Record<string, string>> = {
   "division_packs.not_installed": "این بسته نصب نشده است.",
   "division_packs.required_by":
     "ابتدا {packs} را حذف کنید: مکان‌های آن زیر مکان‌های این بسته قرار دارند.",
+  "division_packs.conflicts":
+    "{count} مکان که منبع دیگری آن‌ها را دارد جایی است که این بسته مکان‌های خود را می‌گذارد. آن‌ها را تغییر نام دهید یا حذف کنید، یا با adopt نصب کنید تا مکان‌های یک واردسازی را به عهده بگیرد.",
 };
