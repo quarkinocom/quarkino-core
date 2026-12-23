@@ -18,7 +18,8 @@ Every answer is the whole basket, `private, no-store`.
 flowchart TD
   A["First touch, even a read"] --> B["Cart made, cookie set"]
   B --> C{"Add a piece"}
-  C -->|"on sale, has a price, not already in"| D["Line, quantity 1"]
+  C -->|"on sale, has a price, not already in"| D["Line, quantity 1, or more of a counted unit"]
+  D -->|"PATCH the line's key"| D
   C -->|"refused"| C
   D --> E["Read: prices followed, dead lines dropped"]
   E -->|"sold, retired, out of season"| F["removed"]
@@ -40,7 +41,7 @@ flowchart TD
 
 1. The header asks `GET /cart/` to show a number. That read makes a cart and a cookie. 200 with no lines.
 2. They choose a size. The page knows the variant's `id`.
-3. "Add to basket" → `POST /cart/lines` with `productId` and, for a product sold by variant, `productUnitId` → 201 with the basket. The quantity is always one; there is no field for it.
+3. "Add to basket" → `POST /cart/lines` with `productId` and, for a product sold by variant, `productUnitId` → 201 with the basket. `quantity` is one when left out; more than one is for counted goods (J6). Each line answers its `lineKey`, its `quantity` and `lineTotalMinor`.
 4. The basket page reads `GET /cart/` again: lines with title, reference, price, the total, tax as the shop's own place would charge it (no address is known yet; the tax block is null when nothing is charged), `requiresShipping`, codes, and three lists of what the server changed by itself: `removed`, `repriced`, `couponsDropped`.
 5. They take one out → `DELETE /cart/lines/{productId}`; with `?productUnitId=` only that size, without it every line of the product. 200 with the basket.
 
@@ -61,7 +62,8 @@ flowchart TD
 | The sum no longer fits a whole number column                   | 422 of the money guard (field `productEntryId`)                                       | Error                                         | Fewer pieces                                                                                   |
 | A module refuses the line                                      | 422 with the module's own key                                                         | The module's words                            | As it says                                                                                     |
 | The module of this kind of line is off                         | 503                                                                                   | "Try later"                                   | **Dead end** until it is on; an existing line of that kind is dropped as `removed`             |
-| Already in the basket; second click; the first answer was lost | 409 `cart.piece_already_in_cart`                                                      | An error for something that worked            | Read the basket; a screen should treat this answer as success                                  |
+| Already in the basket; second click; the first answer was lost | 409 `cart.piece_already_in_cart`, with `details.lineKey`                              | An error for something that worked            | Treat it as success; for counted goods, `PATCH /cart/lines/{lineKey}` with the wanted number   |
+| More than one of a single piece, or more than is free          | 409 `cart.quantity_unavailable`, no number                                            | "That many can't be added"                    | Fewer (J6)                                                                                     |
 | Removing a line that is not there                              | 200, the basket                                                                       | Nothing changes                               | —                                                                                              |
 | A cookie of another shop, or of a cart that is gone            | 200, a new empty cart                                                                 | Empty basket                                  | —                                                                                              |
 | Cookies blocked                                                | 201, then an empty basket on the next read                                            | The piece disappears                          | **Dead end**: no route takes the cart any other way                                            |
@@ -171,6 +173,34 @@ flowchart TD
 
 **Can it be taken back.** No.
 
+### J6. A buyer of counted goods changes how many
+
+**Where they are.** The basket, with a line of something the shop counts (a unit with `tracksQuantity`), such as goods sold by the bag.
+
+1. They press "+" → `PATCH /cart/lines/{lineKey}` with `quantity` → 200 with the basket. `lineKey` is the one the line answered with: the size's unit id for a product sold by variant, the product id otherwise.
+2. The line says the new `quantity` and `lineTotalMinor`, and the subtotal, codes and total follow it. A code's minimum and percentage are of the whole line.
+3. They press "−" down to nothing → `quantity: 0` → 200; the line is gone, its hold given back, as the delete does.
+
+**Result.** The line is that many. Nothing is kept off the shelf by it, as for any line.
+
+**If, and else.**
+
+| What is different                                                          | Answer                                     | What the person sees        | What next                                        |
+| -------------------------------------------------------------------------- | ------------------------------------------ | --------------------------- | ------------------------------------------------ |
+| A single piece, or a kind the shop does not count                          | 409 `cart.quantity_unavailable`            | "That many can't be added"  | One is the most there is                         |
+| More than the shelf has, less other baskets' holds and the stop-sell level | 409 `cart.quantity_unavailable`, no number | Same; the line is unchanged | Try fewer. How many are free is never said       |
+| A key this basket does not hold                                            | 404 `cart.line_not_found`                  | "Not in your cart"          | Read the basket                                  |
+| The same number again                                                      | 200, unchanged                             | Same                        | —                                                |
+| Over 999, or below 0                                                       | 400 at `quantity`                          | Error                       | —                                                |
+| The line was held by "keep these for me" (J3)                              | 200; the hold is given back                | "Kept" no longer covers it  | Press again, or let checkout hold the new number |
+| Another basket takes the stock meanwhile                                   | 200 here; checkout refuses the piece       | Found at checkout           | Fewer ([checkout](checkout.md))                  |
+
+**What else changes.** The line's row. A held line's hold is released, which puts that stock back on the shelf.
+
+**Order and time.** The room is read, not held. Checkout holds under the unit's lock, so two baskets that each read room for the last bag cannot both buy it: the second checkout is refused.
+
+**Can it be taken back.** Yes, by setting it again.
+
 ## Seen as a product
 
 1. **Fixed (F-128):** a piece taken out of the basket gives its hold back and is on the shelf again.
@@ -180,7 +210,7 @@ flowchart TD
 5. A 409 that names no piece, in a basket of one-of-a-kind pieces, is the most common refusal and the least useful.
 6. A `reserved` line should say so on read.
 7. `repriced` and `removed` are told once, to whoever reads first. A header widget eats them.
-8. There is no quantity. For counted goods a person adds one and cannot add a second.
+8. **Fixed (P0-1):** a line has a quantity a person can set for counted goods, and the cart's money, its codes and checkout all multiply by it. Before, the row had a quantity that only the order composer read: a line of three cost one on the cart page and three at checkout.
 9. No "empty the basket", no "save for later", no sharing a basket between devices as a guest.
 10. Whether holding is offered (`reserve_enabled`) is not in the cart's answer.
 11. **Fixed (F-015):** in `authenticateOptional` (`src/plugins/auth.plugin.ts`) only `jwtVerify` sits in the `try`, and `assertImpersonationStillLive` runs outside it, so an ended visit is refused and not made a guest.
@@ -192,5 +222,6 @@ flowchart TD
 | `GET /cart/`                     | J1, J2  | [GET_cart.md](../../endpoints/scenarios/cart/GET_cart.md)                                       |
 | `POST /cart/lines`               | J1      | [POST_cart_lines.md](../../endpoints/scenarios/cart/POST_cart_lines.md)                         |
 | `DELETE /cart/lines/{productId}` | J1      | [DELETE_cart_lines_productId.md](../../endpoints/scenarios/cart/DELETE_cart_lines_productId.md) |
+| `PATCH /cart/lines/{lineKey}`    | J6      | [PATCH_cart_lines_lineKey.md](../../endpoints/scenarios/cart/PATCH_cart_lines_lineKey.md)       |
 | `POST /cart/reserve`             | J3      | [POST_cart_reserve.md](../../endpoints/scenarios/cart/POST_cart_reserve.md)                     |
 | `POST /cart/gift`                | J4      | [POST_cart_gift.md](../../endpoints/scenarios/cart/POST_cart_gift.md)                           |

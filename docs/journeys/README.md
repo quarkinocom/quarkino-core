@@ -31,7 +31,7 @@ and what expires and overtakes what ([order and time](00-whole-journeys/order-an
 | [`09-catalogue`](09-catalogue/README.md)                             | Catalogue, prices and stock                     | 53         |
 | [`10-promotions-tax-shipping`](10-promotions-tax-shipping/README.md) | Promotions, tax and shipping                    | 60         |
 | [`11-order-desk`](11-order-desk/README.md)                           | The order desk                                  | 49         |
-| [`12-buying`](12-buying/README.md)                                   | Buying, returning and documents                 | 57         |
+| [`12-buying`](12-buying/README.md)                                   | Buying, returning and documents                 | 58         |
 | [`13-money`](13-money/README.md)                                     | Payments, wallets and memberships               | 69         |
 | [`14-messaging`](14-messaging/README.md)                             | Notifications, broadcasts and webhooks          | 63         |
 | [`15-data-support`](15-data-support/README.md)                       | Exports, imports, reports and support cases     | 62         |

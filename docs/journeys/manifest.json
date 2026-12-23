@@ -763,6 +763,7 @@
       "POST /cart/gift",
       "POST /cart/lines",
       "DELETE /cart/lines/{productId}",
+      "PATCH /cart/lines/{lineKey}",
       "POST /cart/reserve",
       "POST /checkout/",
       "POST /checkout/pay-link",

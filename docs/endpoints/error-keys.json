@@ -991,6 +991,12 @@
       "codes": ["BAD_REQUEST", "CONFLICT"]
     },
     {
+      "key": "cart.line_not_found",
+      "unit": "commerce",
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
+    },
+    {
       "key": "cart.not_found",
       "unit": "commerce",
       "statuses": [404],
@@ -1037,6 +1043,12 @@
       "unit": "commerce",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "cart.quantity_unavailable",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "cart.reservations_disabled",
