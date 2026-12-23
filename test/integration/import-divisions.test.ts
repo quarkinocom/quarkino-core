@@ -59,6 +59,7 @@ const { getExporter } = await import("../../src/services/export/registry.js");
 const { parseImportFile } = await import("../../src/services/import/parse-file.js");
 const { previewImport } = await import("../../src/services/import/preview.js");
 const { applyImport } = await import("../../src/services/import/apply.js");
+const { DIVISION_SKIP } = await import("../../src/services/import/definitions/divisions.import.js");
 const { resolveImportColumns } = await import("../../src/services/import/dynamic-columns.js");
 const { resolveExportScope } = await import("../../src/services/export/gate.js");
 const { updateDivisionForAdmin, deleteDivisionForAdmin, translateDivisionForAdmin } =
@@ -269,6 +270,16 @@ describe("re-importing", () => {
     const { preview, applied } = await run(file, "all_or_nothing");
     expect(preview.counts).toMatchObject({ create: 0, update: 0, skip: 12, error: 0 });
     expect(applied.counts).toMatchObject({ created: 0, updated: 0, skipped: 12, failed: 0 });
+    // Each skipped row says why, with the row it is and the column it concerns.
+    expect(applied.skips).toHaveLength(12);
+    expect(applied.skips[0]).toEqual({ rowNumber: 2, key: DIVISION_SKIP.unchanged, column: "key" });
+    expect(new Set(applied.skips.map((skip) => skip.key))).toEqual(
+      new Set([DIVISION_SKIP.unchanged]),
+    );
+    expect(preview.samples.skip[0]!.reason).toEqual({
+      key: DIVISION_SKIP.unchanged,
+      column: "key",
+    });
     expect(await prisma.division.count()).toBe(before);
     expect(await prisma.referenceDataLedger.findMany({ orderBy: { rowKey: "asc" } })).toEqual(
       ledger,
@@ -350,6 +361,13 @@ describe("binding by ISO code", () => {
     const { applied } = await run(csv([province(), city()]));
     expect(applied.counts).toMatchObject({ created: 1, updated: 1, failed: 0 });
     expect(await namesOf(kernel.id)).toEqual({ name: "Tehran", fa: "استان تهران" });
+    // Once bound, the province is skipped because it keeps its own names.
+    const again = await run(csv([province(), city()]));
+    expect(again.applied.skips[0]).toEqual({
+      rowNumber: 2,
+      key: DIVISION_SKIP.ownNames,
+      column: "name_fa",
+    });
     expect((await bySource("custom:teh-rey")).parentId).toBe(kernel.id);
   });
 
@@ -420,6 +438,11 @@ describe("an operator's edit in the panel survives a re-import", () => {
     const { preview, applied } = await run(csv([province(), city({ name: "Rey City" })]));
     expect(preview.counts).toMatchObject({ update: 0, skip: 2, error: 0 });
     expect(applied.counts).toMatchObject({ updated: 0, skipped: 2 });
+    expect(applied.skips).toEqual([
+      { rowNumber: 2, key: DIVISION_SKIP.unchanged, column: "key" },
+      { rowNumber: 3, key: DIVISION_SKIP.edited, column: "name" },
+    ]);
+    expect(preview.samples.skip[1]!.reason).toEqual({ key: DIVISION_SKIP.edited, column: "name" });
     expect((await bySource("custom:teh-rey")).name).toBe("Ray");
   });
 
@@ -429,6 +452,11 @@ describe("an operator's edit in the panel survives a re-import", () => {
     await translateDivisionForAdmin(rey.id, "fa", "شهرری");
     const { applied } = await run(csv([province(), city({ name_fa: "ری (شهر)" })]));
     expect(applied.counts).toMatchObject({ updated: 0 });
+    expect(applied.skips[1]).toEqual({
+      rowNumber: 3,
+      key: DIVISION_SKIP.edited,
+      column: "name_fa",
+    });
     expect(await namesOf(rey.id)).toEqual({ name: "Rey", fa: "شهرری" });
   });
 
@@ -437,6 +465,7 @@ describe("an operator's edit in the panel survives a re-import", () => {
     await deleteDivisionForAdmin((await bySource("custom:teh-rey")).id);
     const { applied } = await run(csv([province(), city()]));
     expect(applied.counts).toMatchObject({ created: 0, skipped: 2, failed: 0 });
+    expect(applied.skips[1]).toEqual({ rowNumber: 3, key: DIVISION_SKIP.deleted, column: "key" });
     expect(await prisma.division.findUnique({ where: { sourceKey: "custom:teh-rey" } })).toBeNull();
   });
 });
@@ -460,6 +489,10 @@ describe("an operator's deletion of a subtree survives a re-import", () => {
     const { preview, applied } = await run(csv(rows), "all_or_nothing");
     expect(preview.counts).toMatchObject({ error: 0, skip: 3 });
     expect(applied.counts).toMatchObject({ created: 0, skipped: 3, failed: 0 });
+    expect(applied.skips.slice(1)).toEqual([
+      { rowNumber: 3, key: DIVISION_SKIP.deleted, column: "key" },
+      { rowNumber: 4, key: DIVISION_SKIP.deletedWithParent, column: "parent" },
+    ]);
   });
 });
 
@@ -621,6 +654,10 @@ describe("a row is refused with the column at fault", () => {
     );
     const reasons = [...source.matchAll(/ERR\("[a-z_]+", "([a-z_]+)"/g)].map((m) => m[1]!);
     expect(reasons.length).toBeGreaterThan(10);
+    for (const key of Object.values(DIVISION_SKIP)) {
+      expect(enDivisionImports[key], key).toBeTruthy();
+      expect(faDivisionImports[key], key).toBeTruthy();
+    }
     for (const reason of reasons) {
       const key = `transfer.import.division.${reason}`;
       expect(enDivisionImports[key], key).toBeTruthy();

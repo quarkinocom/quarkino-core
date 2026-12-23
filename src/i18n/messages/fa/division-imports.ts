@@ -31,4 +31,14 @@ export const faDivisionImports: Readonly<Record<string, string>> = {
     "استانی با کد ISO «{value}» را کلید دیگری یا یک بسته از پیش نام می‌برد.",
   "transfer.import.division.coordinate_out_of_range":
     "«{value}» خارج از محدوده است: عرض جغرافیایی بین ‎-90 و 90 و طول جغرافیایی بین ‎-180 و 180 است.",
+  "transfer.import.division.skip.unchanged":
+    "این مکان همین حالا همان چیزی را دارد که این ردیف می‌گوید: چیزی برای تغییر نیست.",
+  "transfer.import.division.skip.edited":
+    "این مکان پس از آنکه فایلی آن را نوشت در پنل ویرایش شده است و مقدار پنل نگه داشته می‌شود.",
+  "transfer.import.division.skip.own_names":
+    "این مکان پیش از آنکه فایلی آن را نام ببرد وجود داشت و نام‌های خودش را نگه می‌دارد؛ این ردیف فقط کلیدش را به آن داد.",
+  "transfer.import.division.skip.deleted":
+    "این مکان پس از آنکه فایلی آن را ساخت در پنل حذف شده است و فایل آن را برنمی‌گرداند.",
+  "transfer.import.division.skip.deleted_with_parent":
+    "این مکان همراه با مکان بالاتر از خود در پنل حذف شده است و فایل هیچ‌کدام را برنمی‌گرداند.",
 };

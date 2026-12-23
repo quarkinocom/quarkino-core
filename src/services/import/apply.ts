@@ -8,7 +8,13 @@ import type { ParsedFile, ParsedRow } from "./parse-file.js";
 import { ImportRowRefusal } from "./row-refusal.js";
 import { classifyRowFailure, rowFailureErrors } from "./row-savepoint.js";
 import type { RowFailureKind } from "./row-savepoint.js";
-import type { ImportCellError, ImportRunContext, ImportValue, RowAction } from "./types.js";
+import type {
+  ImportCellError,
+  ImportRunContext,
+  ImportValue,
+  RowAction,
+  SkipReason,
+} from "./types.js";
 
 /**
  * The apply phase and the failure policy (M42 T42.2c).
@@ -75,10 +81,20 @@ export interface TouchedRecord {
   action: "create" | "update";
 }
 
+/** One skipped row and why, when its definition said why. */
+export interface RowSkip extends SkipReason {
+  rowNumber: number;
+}
+
+/** How many skipped rows a run keeps the reason of; the count is always whole. */
+export const MAX_REPORTED_SKIPS = 1_000;
+
 export interface ApplyResult {
   mode: ApplyMode;
   counts: { created: number; updated: number; skipped: number; failed: number };
   failures: RowFailure[];
+  /** The first {@link MAX_REPORTED_SKIPS} skipped rows that carry a reason. */
+  skips: RowSkip[];
   touched: TouchedRecord[];
   /** The last row number durably applied, so an interrupted run can resume. */
   appliedThroughRow: number;
@@ -180,6 +196,7 @@ function blank(mode: ApplyMode, resumeAfter: number): ApplyResult {
     mode,
     counts: { created: 0, updated: 0, skipped: 0, failed: 0 },
     failures: [],
+    skips: [],
     touched: [],
     appliedThroughRow: resumeAfter,
     abortedWithoutWriting: false,
@@ -288,7 +305,7 @@ async function applyBestEffort(
 
 type RowOutcomeResult =
   | { kind: "failed"; errors: ImportCellError[] }
-  | { kind: "applied"; action: RowAction; model: string; recordId: string };
+  | { kind: "applied"; action: RowAction; model: string; recordId: string; reason?: SkipReason };
 
 /** Match, scope-check and write one row. */
 async function applyOneRow(
@@ -344,6 +361,7 @@ async function applyOneRow(
     action: written.action,
     model: written.model,
     recordId: written.recordId,
+    ...(written.action === "skip" && written.reason ? { reason: written.reason } : {}),
   };
 }
 
@@ -356,6 +374,9 @@ function record(result: ApplyResult, row: ParsedRow, outcome: RowOutcomeResult):
   }
   if (outcome.action === "skip") {
     result.counts.skipped += 1;
+    if (outcome.reason && result.skips.length < MAX_REPORTED_SKIPS) {
+      result.skips.push({ rowNumber: row.rowNumber, ...outcome.reason });
+    }
     return;
   }
   result.counts[outcome.action === "create" ? "created" : "updated"] += 1;

@@ -85,6 +85,16 @@ export type RowOutcome =
 /** What one row will do, decided in preview and re-decided at apply. */
 export type RowAction = "create" | "update" | "skip";
 
+/**
+ * Why a row was skipped, when the definition says (the operator asked "why did
+ * row 812 not change?"). A message-catalogue key and the column it concerns.
+ * Optional: an importer that does not give one reports a skip as it always has.
+ */
+export interface SkipReason {
+  key: string;
+  column: string;
+}
+
 /** Everything a definition's hooks are handed. */
 export interface ImportRunContext {
   scope: ExportScope;
@@ -323,7 +333,7 @@ export interface ImporterDefinition {
     values: Record<string, ImportValue>,
     existing: { id: string } | null,
     context: ImportRunContext,
-  ) => Promise<{ action: RowAction; recordId: string; model: string }>;
+  ) => Promise<{ action: RowAction; recordId: string; model: string; reason?: SkipReason }>;
   /**
    * What the file does to what a BUYER is charged (M57 T57.9, #673).
    *

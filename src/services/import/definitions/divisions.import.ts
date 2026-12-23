@@ -370,6 +370,47 @@ async function updateCreated(tx: Tx, place: Place, wanted: Wanted): Promise<void
   await writeTranslations(tx, place.id, wanted.locales, fields.translations);
 }
 
+/** The reason keys a skipped row carries, in `division-imports.ts`. */
+export const DIVISION_SKIP = {
+  unchanged: "transfer.import.division.skip.unchanged",
+  edited: "transfer.import.division.skip.edited",
+  ownNames: "transfer.import.division.skip.own_names",
+  deleted: "transfer.import.division.skip.deleted",
+  deletedWithParent: "transfer.import.division.skip.deleted_with_parent",
+} as const;
+
+const COLUMN_OF: Record<string, string> = {
+  parentId: "parent",
+  level: "level",
+  name: "name",
+  isoCode: "iso",
+  latitude: "latitude",
+  longitude: "longitude",
+};
+
+/** The first column the place and the row disagree on: what the operator's edit kept. */
+function differingColumn(
+  current: Awaited<ReturnType<typeof stateOf>>,
+  wanted: Wanted["fields"],
+  owned: readonly string[],
+): string {
+  for (const field of owned) {
+    if (field === "translations") {
+      const locale = [
+        ...new Set([...Object.keys(current.translations), ...Object.keys(wanted.translations)]),
+      ]
+        .sort()
+        .find((at) => (current.translations[at] ?? "") !== (wanted.translations[at] ?? ""));
+      if (locale) return nameColumnKey(locale);
+      continue;
+    }
+    const field_ = field as keyof typeof COLUMN_OF & keyof Wanted["fields"];
+    if (JSON.stringify(current[field_]) !== JSON.stringify(wanted[field_]))
+      return COLUMN_OF[field]!;
+  }
+  return "key";
+}
+
 /**
  * A row whose place is there: the engine's decision table, for one row.
  *
@@ -403,16 +444,15 @@ async function applyToExisting(tx: Tx, place: Place, wanted: Wanted) {
   const bind = async () => {
     if (needsKey) await tx.division.update({ where: { id: place.id }, data: { sourceKey: key } });
   };
-  const result = (action: "update" | "skip") => ({
-    action: needsKey ? ("update" as const) : action,
-    recordId: place.id,
-    model: "Division",
-  });
+  const result = (action: "update" | "skip", reason: { key: string; column: string }) =>
+    needsKey
+      ? { action: "update" as const, recordId: place.id, model: "Division" }
+      : { action, recordId: place.id, model: "Division", reason };
 
   if (now === target) {
     await bind();
     if (!entry || entry.hash !== target) await record(tx, definition, wanted.key, target, !!entry);
-    return result("skip");
+    return result("skip", { key: DIVISION_SKIP.unchanged, column: "key" });
   }
   // Untouched since the import wrote it, or bound for the first time with no
   // names in other languages: there is no operator's edit to lose.
@@ -424,7 +464,10 @@ async function applyToExisting(tx: Tx, place: Place, wanted: Wanted) {
     // "not ours" (a null hash) so a later file does not take it for ours.
     await bind();
     if (!entry) await record(tx, definition, wanted.key, null, false);
-    return result("skip");
+    return result("skip", {
+      key: bound ? DIVISION_SKIP.ownNames : DIVISION_SKIP.edited,
+      column: differingColumn(current, wanted.fields, owned),
+    });
   }
 
   if (bound) {
@@ -568,7 +611,18 @@ export const divisionsImport = defineImporter(
       // The import wrote this place and it is gone: an operator deleted it, and
       // a file does not bring it back (the engine's `deletedByOperator`).
       if (!existing && (await deletedByOperator(tx, text(values.key)))) {
-        return { action: "skip", recordId: "", model: "Division" };
+        // Deleted with its parent when the parent is one of this import's
+        // places that is gone too: the operator removed the branch, not the leaf.
+        const parent = text(values.parent);
+        const withParent = KEY.test(parent) && (await deletedByOperator(tx, parent));
+        return {
+          action: "skip",
+          recordId: "",
+          model: "Division",
+          reason: withParent
+            ? { key: DIVISION_SKIP.deletedWithParent, column: "parent" }
+            : { key: DIVISION_SKIP.deleted, column: "key" },
+        };
       }
       const wanted = await wantedFrom(values, tx);
       if (existing) {

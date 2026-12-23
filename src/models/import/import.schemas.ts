@@ -107,6 +107,16 @@ export const createImportResponseSchema = {
   },
 } as const;
 
+const skipReasonSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["key", "column"],
+  properties: {
+    key: { type: "string" },
+    column: { type: "string" },
+  },
+} as const;
+
 const previewRowSchema = {
   type: "object",
   additionalProperties: false,
@@ -129,6 +139,9 @@ const previewRowSchema = {
         },
       },
     },
+    // Why a skipped row is skipped, when its importer says: a message-catalogue
+    // key the client localizes, and the column it concerns.
+    reason: skipReasonSchema,
   },
 } as const;
 
@@ -281,5 +294,20 @@ export const applyImportResponseSchema = {
     },
     failedRows: { type: "integer" },
     abortedWithoutWriting: { type: "boolean" },
+    // Each skipped row whose importer said why, in file order, the first
+    // MAX_REPORTED_SKIPS of them; `counts.skipped` is always the whole number.
+    skips: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["rowNumber", "key", "column"],
+        properties: {
+          rowNumber: { type: "integer" },
+          key: { type: "string" },
+          column: { type: "string" },
+        },
+      },
+    },
   },
 } as const;

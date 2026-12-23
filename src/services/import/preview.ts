@@ -13,6 +13,7 @@ import type {
   PreviewEffect,
   PreviewEffectSubject,
   RowAction,
+  SkipReason,
 } from "./types.js";
 
 /**
@@ -57,6 +58,8 @@ export interface PreviewRow {
   /** The matched record, when there is one. */
   recordId?: string;
   errors?: ImportCellError[];
+  /** Why a skipped row is skipped, when its definition says. */
+  reason?: SkipReason;
 }
 
 export interface PreviewSummary {
@@ -176,7 +179,12 @@ export async function previewImport(
         }
 
         const matched = described.recordId === undefined ? {} : { recordId: described.recordId };
-        rows.push({ rowNumber: row.rowNumber, action: described.action, ...matched });
+        rows.push({
+          rowNumber: row.rowNumber,
+          action: described.action,
+          ...matched,
+          ...(described.reason ? { reason: described.reason } : {}),
+        });
         counts[described.action] += 1;
         if (described.action !== "skip") {
           changing.push({ rowNumber: row.rowNumber, values, action: described.action, ...matched });
@@ -220,7 +228,7 @@ export async function previewImport(
 /** What one row would do, or why it cannot — the part that reads and writes. */
 type RowDescription =
   | { kind: "error"; errors: ImportCellError[] }
-  | { kind: "described"; action: RowAction; recordId?: string };
+  | { kind: "described"; action: RowAction; recordId?: string; reason?: SkipReason };
 
 /**
  * Decide one row, running the definition's own validator, matcher and `apply`.
@@ -278,6 +286,7 @@ async function describeRow(
     kind: "described",
     action: written.action,
     ...(match.kind === "matched" && match.id ? { recordId: match.id } : {}),
+    ...(written.action === "skip" && written.reason ? { reason: written.reason } : {}),
   };
 }
 

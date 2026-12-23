@@ -404,6 +404,7 @@ export async function applyImportJob(
     counts: result.counts,
     failedRows: result.failures.length,
     abortedWithoutWriting: result.abortedWithoutWriting,
+    skips: result.skips,
   });
 }
 
