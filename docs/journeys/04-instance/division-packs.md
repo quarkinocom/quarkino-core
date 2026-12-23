@@ -77,14 +77,15 @@ names. An address can name a city, a zone can list one.
 
 **If, and else.**
 
-| What is different                                       | Answer                                                | What next                                                       |
-| ------------------------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------- |
-| A job for this pack is already running                  | 409 `division_packs.busy`                             | Keep polling                                                    |
-| The pack requires one not installed                     | 409 `division_packs.requires`, naming it              | Install that one first                                          |
-| The operator already made a city of the same name there | Adopted: it gains the pack's key, keeps its own names | —                                                               |
-| A province of the pack is not in the tree               | The pack creates it                                   | —                                                               |
-| The job fails (the database goes away)                  | `FAILED`, `error` says why                            | Nothing was written: the pack is one transaction. Install again |
-| Installed already, same version                         | 202; the job writes nothing                           | —                                                               |
+| What is different                                       | Answer                                                                                             | What next                                                                                              |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| A job for this pack is already running                  | 409 `division_packs.busy`                                                                          | Keep polling                                                                                           |
+| The pack requires one not installed                     | 409 `division_packs.requires`, naming it                                                           | Install that one first                                                                                 |
+| The operator already made a city of the same name there | Adopted: it gains the pack's key, keeps its own names                                              | —                                                                                                      |
+| A spreadsheet already loaded a place of that name there | `FAILED`: the tree's one-name-per-parent rule; the pack does not adopt a place a spreadsheet keyed | Rename or delete that place, or keep the spreadsheet's and leave the pack out ([places](places.md) J8) |
+| A province of the pack is not in the tree               | The pack creates it                                                                                | —                                                                                                      |
+| The job fails (the database goes away)                  | `FAILED`, `error` says why                                                                         | Nothing was written: the pack is one transaction. Install again                                        |
+| Installed already, same version                         | 202; the job writes nothing                                                                        | —                                                                                                      |
 
 **What else changes.** Audit `division_pack.requested` and `division_pack.finished`, with the counts.
 The search finds the new places by any of their names. **Order and time.** About two seconds for

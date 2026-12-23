@@ -26,15 +26,15 @@ under it. The [sample](divisions-sample.csv) is twelve rows in this shape.
 The older system keeps one table of places, every level in it, with numeric ids and one id column
 per ancestor level.
 
-| Old column                                             | Import column | How                                                                                                                                                                                         |
-| ------------------------------------------------------ | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                                                   | `key`         | The id as text (`32`), or with a prefix of your own (`old-32`) so the keys stay yours if you import from a second source later.                                                             |
-| `type`                                                 | `level`       | `province` → `PROVINCE`, `city` → `CITY`, `neighbourhood` → `NEIGHBOURHOOD`. Rows of type `continent` and `country` are not imported: the tree already has every continent and country.     |
-| `continent_id`, `country_id`, `province_id`, `city_id` | `parent`      | The deepest of them that is not `0` (the export writes `0`, not an empty cell, for "none"). A province's parent is its country: write the country's two-letter code (`IR`), not its old id. |
-| `title_en`                                             | `name`        | As it is.                                                                                                                                                                                   |
-| `title_fa`                                             | `name_fa`     | As it is.                                                                                                                                                                                   |
-| `latitude`, `longitude`                                | same          | As they are; an empty cell stays empty.                                                                                                                                                     |
-| `deleted_at`                                           | none          | A row with a date here was deleted in the older system: leave it out of the file.                                                                                                           |
+| Old column                                             | Import column | How                                                                                                                                                                                                                                                      |
+| ------------------------------------------------------ | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                                                   | `key`         | The id as text (`32`), or with a prefix of your own (`old-32`) so the keys stay yours if you import from a second source later.                                                                                                                          |
+| `type`                                                 | `level`       | `province` → `PROVINCE`, `city` → `CITY`, `neighbourhood` → `NEIGHBOURHOOD`. Rows of type `continent` and `country` are not imported: the tree's continents and countries are the installation's reference data, and a file names a country by its code. |
+| `continent_id`, `country_id`, `province_id`, `city_id` | `parent`      | The deepest of them that is not `0` (the export writes `0`, not an empty cell, for "none"). A province's parent is its country: write the country's two-letter code (`IR`), not its old id.                                                              |
+| `title_en`                                             | `name`        | As it is.                                                                                                                                                                                                                                                |
+| `title_fa`                                             | `name_fa`     | As it is.                                                                                                                                                                                                                                                |
+| `latitude`, `longitude`                                | same          | As they are; an empty cell stays empty.                                                                                                                                                                                                                  |
+| `deleted_at`                                           | none          | A row with a date here was deleted in the older system: leave it out of the file.                                                                                                                                                                        |
 
 **A province binds only by its ISO code.** The old table has no ISO codes, so a province row
 imported as it is becomes a second province beside the installation's. Add its code (`IR-23` for
@@ -73,6 +73,15 @@ The older system also ships a spreadsheet of the world's cities, one sheet, with
 The spreadsheet has no keys. Make them from what does not change, for example the province key and
 the ASCII name (`teh-varamin`), and keep them: the key is what makes a second import of the same file
 update the places rather than add them again.
+
+## How big a file
+
+A preview, and an apply in the default all-or-nothing mode, run in one transaction of at most 120
+seconds, inside the request. Measured on a development machine, a place costs about 17 ms to preview
+or apply, so keep a file to **about 5,000 rows**. The older system's table is far larger: split it by
+level and by province, parents first (all the provinces in the first file, then each province's
+cities, then their neighbourhoods), and import the files in that order. A row names a parent another
+file already loaded by its key, as it would one on an earlier row.
 
 ## Before applying
 

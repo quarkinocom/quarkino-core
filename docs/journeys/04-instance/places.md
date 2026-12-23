@@ -266,6 +266,8 @@ An export of the places (`geo.divisions`, `divisions.export`) writes the same co
 and imports back as "nothing to change".
 
 **Order and time.** In the request, top to bottom: a parent must be on an earlier row or in the tree.
+About 17 ms a row, inside the 120-second limit of a preview: keep a file to about 5,000 rows, and
+split a larger one parents first ([the migration note](../../imports/divisions-migration.md)).
 
 **Can it be taken back.** Not as one act. The places are the operator's (no pack mark), so an
 uninstall of a pack leaves them; they are deleted one by one in the panel.
@@ -288,14 +290,17 @@ uninstall of a pack leaves them; they are deleted one by one in the panel.
 6. **Fixed (F-325):** deleting a place removes its translated names and their cache.
 7. **Fixed:** places come in by the hundred from a spreadsheet (J8) or a division pack
    ([division packs](division-packs.md)), not four hundred forms.
-8. A row the import skips because the operator edited or deleted its place is counted as skipped and
-   says no more: neither the preview nor the report tells it apart from a row with nothing to change.
-9. A pack installed after a spreadsheet that holds a place of the same name under the same parent
-   fails its install on the tree's one-name-per-parent rule: the pack adopts a place typed in the
-   panel, not one a spreadsheet keyed.
-10. The refusal "a promotion names it" does not say which promotion (checked).
-11. The whole instance shares one tree; an organisation's settings operator renames a province for
-    all (checked: no organisation clause).
+8. The refusal "a promotion names it" does not say which promotion (checked).
+9. The whole instance shares one tree; an organisation's settings operator renames a province for
+   all (checked: no organisation clause).
+10. A row the import skips because the operator edited or deleted its place is counted as skipped and
+    says no more: neither the preview nor the report tells it apart from a row with nothing to change.
+11. **Found:** a spreadsheet and a pack that name one place exclude each other. A pack installed after
+    a spreadsheet that holds a place of the same name under the same parent fails its install on the
+    tree's one-name-per-parent rule (the pack adopts a place typed in the panel, not one a spreadsheet
+    keyed); a spreadsheet imported after the pack refuses that row `name_taken`. The sample file and
+    the `ir` pack are such a pair for their cities. Name a pack's place as `parent` rather than adding
+    it again. Which of the two should adopt the other is open.
 
 ## Operations told here
 
