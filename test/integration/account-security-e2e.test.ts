@@ -156,7 +156,11 @@ describe("M20 T20.15 — account security e2e", () => {
       url: "/admin/auth/me",
       headers: { cookie: `access_token=${access2}` },
     });
-    expect(meAfter.json().admin.twoFactor).toEqual({ enabled: true, policy: "required" });
+    expect(meAfter.json().admin.twoFactor).toEqual({
+      enabled: true,
+      hasPasskey: false,
+      policy: "required",
+    });
 
     // 6. sessions listed + revoke-others leaves the current one
     const refresh2 = ck(done, "refresh_token")!;

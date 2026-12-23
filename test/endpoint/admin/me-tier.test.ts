@@ -43,6 +43,24 @@ describe("GET /admin/auth/me — developer tier surface", () => {
     vi.clearAllMocks();
   });
 
+  it("🔴 #172: twoFactor says whether the operator has a passkey, so the panel knows when to offer passkey step-up", async () => {
+    const c = await admin("EDITOR");
+    const userId = (app.jwt.decode(c.replace("access_token=", "")) as { userId: string }).userId;
+    const before = (await me(c)).json().admin.twoFactor;
+    expect(before.hasPasskey).toBe(false);
+
+    await prisma.webAuthnCredential.create({
+      data: {
+        userId,
+        credentialId: "cred-desk",
+        publicKey: Buffer.from([9]).toString("base64"),
+        transports: "internal",
+      },
+    });
+    const after = (await me(c)).json().admin.twoFactor;
+    expect(after).toMatchObject({ enabled: true, hasPasskey: true });
+  });
+
   it("a DEVELOPER sees isDeveloper:true and the developer-only capabilities", async () => {
     const res = await me(await admin("DEVELOPER"));
     expect(res.statusCode).toBe(200);

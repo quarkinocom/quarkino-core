@@ -4816,6 +4816,13 @@
                               ],
                               "type": "boolean"
                             },
+                            "hasPasskey": {
+                              "description": "Whether at least one passkey is enrolled, so a client knows when a passkey step-up can be offered. `enabled` is true for a TOTP or a passkey.",
+                              "examples": [
+                                false
+                              ],
+                              "type": "boolean"
+                            },
                             "policy": {
                               "enum": [
                                 "off",
@@ -5190,6 +5197,13 @@
                               ],
                               "type": "boolean"
                             },
+                            "hasPasskey": {
+                              "description": "Whether at least one passkey is enrolled, so a client knows when a passkey step-up can be offered. `enabled` is true for a TOTP or a passkey.",
+                              "examples": [
+                                false
+                              ],
+                              "type": "boolean"
+                            },
                             "policy": {
                               "enum": [
                                 "off",
@@ -5524,6 +5538,13 @@
                         "twoFactor": {
                           "properties": {
                             "enabled": {
+                              "examples": [
+                                false
+                              ],
+                              "type": "boolean"
+                            },
+                            "hasPasskey": {
+                              "description": "Whether at least one passkey is enrolled, so a client knows when a passkey step-up can be offered. `enabled` is true for a TOTP or a passkey.",
                               "examples": [
                                 false
                               ],
@@ -172182,6 +172203,13 @@
                               ],
                               "type": "boolean"
                             },
+                            "hasPasskey": {
+                              "description": "Whether at least one passkey is enrolled, so a client knows when a passkey step-up can be offered. `enabled` is true for a TOTP or a passkey.",
+                              "examples": [
+                                false
+                              ],
+                              "type": "boolean"
+                            },
                             "policy": {
                               "enum": [
                                 "off",
@@ -172405,6 +172433,13 @@
                         "twoFactor": {
                           "properties": {
                             "enabled": {
+                              "examples": [
+                                false
+                              ],
+                              "type": "boolean"
+                            },
+                            "hasPasskey": {
+                              "description": "Whether at least one passkey is enrolled, so a client knows when a passkey step-up can be offered. `enabled` is true for a TOTP or a passkey.",
                               "examples": [
                                 false
                               ],

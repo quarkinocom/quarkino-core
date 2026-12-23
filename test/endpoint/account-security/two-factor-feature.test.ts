@@ -176,14 +176,26 @@ describe("the policy an account is shown is one it can meet", () => {
     });
     const without = await asUser(app);
     const withFactor = await enrolled();
-    expect(await policyOf(without.cookie)).toEqual({ enabled: false, policy: "required" });
+    expect(await policyOf(without.cookie)).toEqual({
+      enabled: false,
+      hasPasskey: false,
+      policy: "required",
+    });
 
     // The toggle refuses this while an ADMIN role requires 2FA; a customer's
     // policy does not stop it, and a policy set afterwards reaches here too.
     await setFeature("two_factor", false);
     // It could not enrol if it tried: the prompt would be a dead end.
-    expect(await policyOf(without.cookie)).toEqual({ enabled: false, policy: "off" });
+    expect(await policyOf(without.cookie)).toEqual({
+      enabled: false,
+      hasPasskey: false,
+      policy: "off",
+    });
     // An account that has a factor keeps its answer.
-    expect(await policyOf(withFactor.cookie)).toEqual({ enabled: true, policy: "required" });
+    expect(await policyOf(withFactor.cookie)).toEqual({
+      enabled: true,
+      hasPasskey: false,
+      policy: "required",
+    });
   });
 });
