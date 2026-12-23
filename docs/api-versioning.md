@@ -9031,3 +9031,12 @@ before 1.0.
 The value is **`messages:manage`**. The same value, and its `@own` and `@all_orgs` forms, on the
 REQUEST enums of `POST /admin/roles` and `PUT /admin/roles/{id}/capabilities`, is not breaking, for
 the reason given for the M67 capabilities above. Before 1.0.0 it needs no label.
+
+### Behaviour and additive: the dashboard in the reader's language (#20 D14, D-012 G)
+
+| Surface                              | Change    | Detail                                                                                                                                                                                                                        |
+| ------------------------------------ | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/dashboard/widgets`       | behaviour | `title` and `description` are in the request's language where the widget names a message; they were English. New `titleKey` and `descriptionKey`, null for a literal                                                          |
+| `GET /admin/dashboard/widgets`       | additive  | New `categories`: the headings of the widgets offered, in the picker's order, each `{ key, label, labelKey }` with `label` in the request's language                                                                          |
+| `GET /admin/dashboard/`              | behaviour | A tile's `title`, unless the admin gave it one, and its fixed row labels (`users.totals`, `content.by_status`) are in the request's language, resolved after the widget cache. New `titleKey`, null for the admin's own title |
+| `GET /admin/dashboard/widgets/{key}` | behaviour | The same as one tile of `GET /admin/dashboard/`                                                                                                                                                                               |

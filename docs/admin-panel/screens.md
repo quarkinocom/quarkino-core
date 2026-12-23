@@ -110,6 +110,9 @@ be added, `PUT /admin/dashboard/layout` saves order, size (`S M L XL`), title, c
 - One widget may fail (`error: true`) or be stale (`stale`, `cachedAt`) while the rest are right.
   `unavailable` names placements of the saved layout that could not be shown.
 - `configSchema` in the catalogue is enough to build each widget's settings form.
+- Titles, descriptions, the catalogue's `categories` (the picker's headings, in order) and a tile's
+  fixed row labels come in the request's language (#20 D14). A `titleKey`, `descriptionKey` or
+  `labelKey` of null marks a literal: a tile's own title, or a module's widget with no message.
 - Today there are sales, orders, wallet, tax, users, content, translation, leads, cases, UGC,
   security, audit and system widgets.
 - The sales widgets say `unit: "minor_units"` and `currency` (the instance's default, null when none is
