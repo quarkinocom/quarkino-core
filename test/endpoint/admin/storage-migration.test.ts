@@ -705,6 +705,17 @@ describe("PUT /admin/storage/fallback — M11, the window", () => {
 
     const off = await send(admin.cookie, "PUT", `${BASE}/fallback`, { location: null });
     expect(off.json().fallbackLocation).toBeNull();
+    // The change is audited from what it was, so turning it off names the location it left.
+    const audits = await prisma.auditLog.findMany({
+      where: { action: "storage.fallback_set" },
+      orderBy: { createdAt: "asc" },
+    });
+    expect(audits.map((a) => a.metadata)).toEqual([
+      expect.objectContaining({ from: null, to: "beta" }),
+      expect.objectContaining({ from: "beta", to: null }),
+    ]);
+    const stored = await prisma.storageConfig.findUniqueOrThrow({ where: { id: "instance" } });
+    expect(stored.fallbackLocation).toBeNull();
   });
 });
 
