@@ -17,7 +17,9 @@ export const ugcWidgets: DashboardWidgetDefinition[] = [
   defineDashboardWidget({
     key: "ugc.pending",
     title: "Awaiting moderation",
+    titleKey: "engagement_widget.ugc_pending.title",
     description: "Reviews & comments pending approve / reject.",
+    descriptionKey: "engagement_widget.ugc_pending.description",
     icon: "message-square",
     category: "ugc",
     capability: "ugc:manage",
@@ -34,7 +36,9 @@ export const ugcWidgets: DashboardWidgetDefinition[] = [
   defineDashboardWidget({
     key: "ugc.recent",
     title: "Recent UGC",
+    titleKey: "engagement_widget.ugc_recent.title",
     description: "The most recent reviews & comments, with status.",
+    descriptionKey: "engagement_widget.ugc_recent.description",
     icon: "list",
     category: "ugc",
     capability: "ugc:manage",
@@ -60,7 +64,9 @@ export const ugcWidgets: DashboardWidgetDefinition[] = [
   defineDashboardWidget({
     key: "ugc.top_reported",
     title: "Most reported",
+    titleKey: "engagement_widget.ugc_top_reported.title",
     description: "Approved posts carrying the most community reports.",
+    descriptionKey: "engagement_widget.ugc_top_reported.description",
     icon: "flag",
     category: "ugc",
     capability: "ugc:manage",

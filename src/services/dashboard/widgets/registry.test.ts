@@ -47,7 +47,7 @@ describe("dashboard widget registry (M19 T19.1)", () => {
   it("returns a frozen definition whose default size is the first entry", () => {
     const def = stub({ sizes: ["M", "L", "XL"] });
     expect(Object.isFrozen(def)).toBe(true);
-    expect(toCatalogItem(def).defaultSize).toBe("M");
+    expect(toCatalogItem(def, "en").defaultSize).toBe("M");
   });
 
   it("rejects a category outside the vocabulary, since the catalogue orders by it (M76 D76.4)", () => {
@@ -150,7 +150,7 @@ describe("dashboard widget registry (M19 T19.1)", () => {
   });
 
   it("exposes only metadata in the catalog DTO (never the resolver or a query)", () => {
-    const item = toCatalogItem(stub({ key: "meta.only" }));
+    const item = toCatalogItem(stub({ key: "meta.only" }), "en");
     expect(item).not.toHaveProperty("resolve");
     expect(Object.values<unknown>({ ...item })).not.toContain(stat);
   });

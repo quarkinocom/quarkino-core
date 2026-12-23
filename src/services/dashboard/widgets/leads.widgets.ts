@@ -18,7 +18,9 @@ export const leadsWidgets: DashboardWidgetDefinition[] = [
   defineDashboardWidget({
     key: "leads.unread",
     title: "Unread leads",
+    titleKey: "engagement_widget.leads_unread.title",
     description: "Unread form submissions, with the count of NEW-status leads.",
+    descriptionKey: "engagement_widget.leads_unread.description",
     icon: "inbox",
     category: "leads",
     capability: "submissions:manage",
@@ -37,7 +39,9 @@ export const leadsWidgets: DashboardWidgetDefinition[] = [
   defineDashboardWidget({
     key: "forms.submissions_timeseries",
     title: "Submissions trend",
+    titleKey: "engagement_widget.forms_submissions_timeseries.title",
     description: "Form submissions per day over the range.",
+    descriptionKey: "engagement_widget.forms_submissions_timeseries.description",
     icon: "trending-up",
     category: "leads",
     capability: "submissions:manage",
@@ -60,7 +64,9 @@ export const leadsWidgets: DashboardWidgetDefinition[] = [
   defineDashboardWidget({
     key: "leads.recent",
     title: "Recent leads",
+    titleKey: "engagement_widget.leads_recent.title",
     description: "The most recent form submissions, with status and IP.",
+    descriptionKey: "engagement_widget.leads_recent.description",
     icon: "user-voice",
     category: "leads",
     capability: "submissions:manage",

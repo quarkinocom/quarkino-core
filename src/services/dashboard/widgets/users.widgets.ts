@@ -25,7 +25,9 @@ export const usersWidgets: DashboardWidgetDefinition[] = [
   defineDashboardWidget({
     key: "users.signups",
     title: "New signups",
+    titleKey: "dashboard_widget.users_signups.title",
     description: "New customers over the selected range, with a per-day trend and delta.",
+    descriptionKey: "dashboard_widget.users_signups.description",
     icon: "user-plus",
     category: "users",
     capability: "users:manage",
@@ -54,7 +56,9 @@ export const usersWidgets: DashboardWidgetDefinition[] = [
   defineDashboardWidget({
     key: "users.count",
     title: "User count",
+    titleKey: "dashboard_widget.users_count.title",
     description: "A single user count you can scope to admins, customers, or everyone.",
+    descriptionKey: "dashboard_widget.users_count.description",
     icon: "hash",
     category: "users",
     capability: "users:manage",
@@ -84,7 +88,9 @@ export const usersWidgets: DashboardWidgetDefinition[] = [
   defineDashboardWidget({
     key: "users.totals",
     title: "Users at a glance",
+    titleKey: "dashboard_widget.users_totals.title",
     description: "Total, active, and admin account counts.",
+    descriptionKey: "dashboard_widget.users_totals.description",
     icon: "users",
     category: "users",
     capability: "users:manage",
@@ -97,9 +103,21 @@ export const usersWidgets: DashboardWidgetDefinition[] = [
       return {
         kind: "list",
         items: [
-          { label: "Total", value: totals.total },
-          { label: "Active", value: totals.active },
-          { label: "Admins", value: totals.admins },
+          {
+            label: "Total",
+            labelKey: "dashboard_widget.users_totals.item.total",
+            value: totals.total,
+          },
+          {
+            label: "Active",
+            labelKey: "dashboard_widget.users_totals.item.active",
+            value: totals.active,
+          },
+          {
+            label: "Admins",
+            labelKey: "dashboard_widget.users_totals.item.admins",
+            value: totals.admins,
+          },
         ],
       };
     },
@@ -108,7 +126,9 @@ export const usersWidgets: DashboardWidgetDefinition[] = [
   defineDashboardWidget({
     key: "users.recent_signups",
     title: "Recent signups",
+    titleKey: "dashboard_widget.users_recent_signups.title",
     description: "The newest customer accounts.",
+    descriptionKey: "dashboard_widget.users_recent_signups.description",
     icon: "user-check",
     category: "users",
     capability: "users:manage",
@@ -132,9 +152,11 @@ export const usersWidgets: DashboardWidgetDefinition[] = [
   defineDashboardWidget({
     key: "security.recent_logins",
     title: "Recent logins",
+    titleKey: "dashboard_widget.security_recent_logins.title",
     // T20.14: now reads the login-attempt log — successes AND failures with a
     // reason — instead of just successful sessions, so ops can spot attacks.
     description: "The most recent sign-in attempts across accounts, with IP, device, and outcome.",
+    descriptionKey: "dashboard_widget.security_recent_logins.description",
     icon: "log-in",
     category: "security",
     capability: "audit:read",
@@ -162,7 +184,9 @@ export const usersWidgets: DashboardWidgetDefinition[] = [
   defineDashboardWidget({
     key: "security.my_account",
     title: "My account security",
+    titleKey: "dashboard_widget.security_my_account.title",
     description: "Your last login, IP, and active sessions.",
+    descriptionKey: "dashboard_widget.security_my_account.description",
     icon: "shield",
     category: "security",
     capability: null, // any admin may see their OWN security summary

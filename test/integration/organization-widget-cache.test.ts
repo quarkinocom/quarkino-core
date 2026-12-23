@@ -71,6 +71,7 @@ async function resolveFor(organizationId: string, key: string) {
     resolveRange(30, NOW, "UTC"),
     "soft",
     NOW,
+    "en",
   );
 }
 

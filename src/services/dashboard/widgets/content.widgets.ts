@@ -16,7 +16,9 @@ export const contentWidgets: DashboardWidgetDefinition[] = [
   defineDashboardWidget({
     key: "content.by_status",
     title: "Content by status",
+    titleKey: "content_widget.content_by_status.title",
     description: "Draft, published, scheduled, and archived entry counts.",
+    descriptionKey: "content_widget.content_by_status.description",
     icon: "file-text",
     category: "content",
     capability: "content:manage",
@@ -29,10 +31,26 @@ export const contentWidgets: DashboardWidgetDefinition[] = [
       return {
         kind: "list",
         items: [
-          { label: "Draft", value: c.draft },
-          { label: "Published", value: c.published },
-          { label: "Scheduled", value: c.scheduled },
-          { label: "Archived", value: c.archived },
+          {
+            label: "Draft",
+            labelKey: "content_widget.content_by_status.item.draft",
+            value: c.draft,
+          },
+          {
+            label: "Published",
+            labelKey: "content_widget.content_by_status.item.published",
+            value: c.published,
+          },
+          {
+            label: "Scheduled",
+            labelKey: "content_widget.content_by_status.item.scheduled",
+            value: c.scheduled,
+          },
+          {
+            label: "Archived",
+            labelKey: "content_widget.content_by_status.item.archived",
+            value: c.archived,
+          },
         ],
       };
     },
@@ -41,7 +59,9 @@ export const contentWidgets: DashboardWidgetDefinition[] = [
   defineDashboardWidget({
     key: "content.recent_published",
     title: "Recently published",
+    titleKey: "content_widget.content_recent_published.title",
     description: "The most recently published entries.",
+    descriptionKey: "content_widget.content_recent_published.description",
     icon: "check-circle",
     category: "content",
     capability: "content:manage",

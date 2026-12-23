@@ -19,7 +19,9 @@ export const systemWidgets: DashboardWidgetDefinition[] = [
   defineDashboardWidget({
     key: "system.readiness",
     title: "System readiness",
+    titleKey: "dashboard_widget.system_readiness.title",
     description: "Live database + Redis health (the M9 readiness probe).",
+    descriptionKey: "dashboard_widget.system_readiness.description",
     icon: "activity",
     category: "system",
     capability: "settings:manage",
@@ -43,7 +45,9 @@ export const systemWidgets: DashboardWidgetDefinition[] = [
   defineDashboardWidget({
     key: "system.notification_failures",
     title: "Notification failures",
+    titleKey: "dashboard_widget.system_notification_failures.title",
     description: "Failed (dead-letter) deliveries over the range.",
+    descriptionKey: "dashboard_widget.system_notification_failures.description",
     icon: "alert-triangle",
     category: "system",
     capability: "notifications:manage",
@@ -73,8 +77,10 @@ export const systemWidgets: DashboardWidgetDefinition[] = [
   defineDashboardWidget({
     key: "system.model_spend",
     title: "Model spend this month",
+    titleKey: "dashboard_widget.system_model_spend.title",
     description:
       "What this instance has spent with its external model provider so far this calendar month.",
+    descriptionKey: "dashboard_widget.system_model_spend.description",
     icon: "credit-card",
     category: "system",
     capability: "settings:manage",
@@ -94,7 +100,9 @@ export const systemWidgets: DashboardWidgetDefinition[] = [
   defineDashboardWidget({
     key: "kernel.realtime",
     title: "Live connections",
+    titleKey: "dashboard_widget.kernel_realtime.title",
     description: "Open real-time connections (event streams and sockets) across the instance.",
+    descriptionKey: "dashboard_widget.kernel_realtime.description",
     icon: "radio",
     category: "system",
     capability: "realtime:view",
@@ -108,7 +116,9 @@ export const systemWidgets: DashboardWidgetDefinition[] = [
   defineDashboardWidget({
     key: "activity.audit_feed",
     title: "Recent activity",
+    titleKey: "dashboard_widget.activity_audit_feed.title",
     description: "The most recent admin actions from the audit log.",
+    descriptionKey: "dashboard_widget.activity_audit_feed.description",
     icon: "list",
     category: "activity",
     capability: "audit:read",
