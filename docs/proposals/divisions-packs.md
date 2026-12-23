@@ -148,6 +148,30 @@ Not enough for an Iranian shop:
 5. **Address:** `divisionId` is accepted but only checked for existence (§1.2). Because `city` is
    required free text, the front end has to copy the chosen city's name into it.
 
+### 1.6 What the journeys and panel docs say today
+
+Today's operations are told in these journeys (`docs/journeys/manifest.json` puts all of them in
+`04-instance`, except the address book in `02-people` and imports in `15-data-support`):
+
+| Document                                                            | What it tells                                                                                                                                      |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `docs/journeys/04-instance/places.md`                               | J1 to J6: walk the tree, add, correct, move and reorder, translate, delete. All nine `/admin/divisions` operations                                 |
+| `docs/journeys/04-instance/site-bootstrap.md`, J4                   | A customer fills in an address: countries, then provinces. It already records the gap: "The address cannot name the city's node from here"         |
+| `docs/journeys/02-people/address-book.md`, J1                       | Adding an address. "A division of another country" is marked _unverified_. The code answers it: accepted, because only existence is checked (§1.2) |
+| `docs/journeys/12-buying/checkout.md`                               | A stale `divisionId` is ignored and the address is matched by its text                                                                             |
+| `docs/journeys/15-data-support/imports.md`                          | The generic importer, which has no divisions definition                                                                                            |
+| `docs/admin-panel/screens.md:173-175`, `screens.json` (`divisions`) | One line: "Countries to cities, as a tree with move, reorder and translation", matching `/admin/divisions`                                         |
+
+**`places.md` is stale in three places.** Each was fixed in the code after the journey was written:
+
+| Journey says                                                               | The code now                                                                                   |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Found 1: moving under a parent with a sibling of the same name answers 500 | 409 (F-321, `divisions.routes.ts:214-215`)                                                     |
+| Found 4 and J6: deleting a place a shipping zone names answers 204         | 409 `geo.named_by_shipping_zone` naming the zones (F-323, `division-admin.service.ts:377-384`) |
+| Found 6: deleting leaves translation rows behind                           | They go with it, and the cache is busted (F-325, `division-admin.service.ts:386-387`)          |
+
+Step 0 of the plan corrects these, because every later step edits the same file.
+
 ---
 
 ## 2. What the old product's files hold
@@ -653,15 +677,33 @@ The new `divisions.packs` capability is reached through `settings:manage`, as th
 Each step is its own commit, with its tests against the real database and Redis, and each new guard
 is seen failing before it is trusted.
 
+**Every step that adds or changes an operation carries its documents in the same pull request:**
+
+- a new operation goes into `docs/journeys/manifest.json` under its folder, and is told in that
+  folder's feature file, in the format of `docs/journeys/README.md`;
+- a changed operation updates the journey that tells it;
+- an `/admin` operation is also described on its screen in `docs/admin-panel/screens.md` and in
+  `screens.json`;
+- `node scripts/check-journeys.mjs` passes before the push.
+
+Each step below lists its **Docs**.
+
+0. **Bring `places.md` up to date** (§1.6): Found 1, 4 and 6 and J6's table now say what the code
+   does. It is documents only.
+
 1. **Normalised search.**
    - Build: `normaliseDivisionName()`, the `searchText` column with a backfill and `ANALYZE`,
      `pg_trgm` and both indexes, and the admin search moved onto `searchText`.
+   - Docs: `places.md` J1, the search row (variants now match).
    - Tests: unit tests on the normaliser (ي/ی, ك/ک, ZWNJ, tatweel, ۱۲۳/١٢٣, diacritics). An
      integration test that finds "تهران" by "تهر", "طهران"-style variants and "tehr". An `EXPLAIN`
      test asserting the index is used for 3+ characters.
 2. **Stable keys and retirement.**
    - Build: the `sourceKey`, `packKey` and `isActive` columns. `isActive` is honoured by every
      public read and by the address check.
+   - Docs: `places.md` gains J7 "An operator retires a place and restores it" (`PATCH` with
+     `isActive`) and the new `packKey`/`isActive` filters in J1; `screens.md`/`screens.json`
+     `divisions` gains the retired filter.
    - Tests: a unique violation on `sourceKey` gives a 409, a retired place is hidden from the public
      routes but still resolves on an existing address, and the leakage matrix and registries are
      updated.
@@ -680,17 +722,37 @@ is seen failing before it is trusted.
 5. **The job and the admin routes.**
    - Build: install, uninstall and dry run as jobs in the worker with progress; the `divisions.packs`
      capability.
+   - Docs: the five `/admin/division-packs` operations go into `manifest.json` under `04-instance`,
+     told in a new feature file `docs/journeys/04-instance/division-packs.md`:
+     - J1: an operator sees the packs;
+     - J2: an operator installs one and watches its progress;
+     - J3: a newer image brings an update;
+     - J4: an operator uninstalls one, with the dry run first and retiring where needed.
+
+     It also covers the 04-instance `README.md` map, the `divisions` screen in `screens.md` (a
+     Packs tab), and `screens.json`, whose `match` adds `/admin/division-packs`.
+
    - Tests: 202 and polling to completion; a crash in the middle followed by a retry finishes without
      duplicates; uninstall refuses rows named by an address, a zone or a promotion and retires them
      instead; 401/403 for each route; the scenario documents and the inventory.
 6. **Recipe kind, first-party recipes and CLI.**
    - Build: the `divisionPack` recipe step, one `divisions-<key>` recipe per shipped pack, and
      `quarkino division-pack ...`.
+   - Docs: `docs/data-lifecycle.md` (the new step kind) and `docs/install.md` (the recipe table).
+     No new operation.
    - Tests: `install --recipe divisions-ir` produces the rows; a recipe step is idempotent and refused when
      the pack is unknown; `recipe plan` shows the pack.
 7. **Public routes and address checks.**
    - Build: children, search and by-id routes; `id` added to provinces; the address check for
      "inside the country" and "active"; `city`/`province` filled from the division.
+   - Docs: the three `/reference/divisions` operations go into `manifest.json` under
+     `04-instance`, told in `site-bootstrap.md`:
+     - J4 is rewritten as "province, then city, then neighbourhood";
+     - a new J5, "A customer types the start of their city", covers search.
+
+     The provinces' new `id` is added to J4. `address-book.md` J1 replaces _unverified_ with the
+     422, and the `city` row changes. `checkout.md` records an inactive or foreign division.
+
    - Tests: the ancestors are right; search is scoped by `within`; a division from another country
      gives a 422; a performance budget on search with 150,000 rows loaded (p95 under the public-read
      target); `spec:diff` and the `api-versioning.md` row.
@@ -699,15 +761,21 @@ is seen failing before it is trusted.
    - Tests: 31 provinces bound through the old-to-new code mapping; city count within tolerance; no orphan; both
      names on every row; `neutrality:check` passes.
 9. **The spreadsheet importer** for divisions (template, preview, apply up to 20,000 rows).
+   - Docs: `docs/journeys/15-data-support/imports.md` gains "An operator loads a province's cities
+     from a spreadsheet" (the template, preview and apply, with `divisions` as the key). The
+     `imports` screen in `screens.md` names the divisions importer, and the `divisions` screen gets
+     an Import tab that links to it.
    - Tests: re-importing updates and does not duplicate; an unknown `parent_key` refuses the row
      with its line number; the template opens with the right headers.
    - _Separately, later:_ imports running in the worker for larger files.
 10. **The profile field type `division`.**
     - Build: the type on the `profile` surface, with options country and deepest level.
+    - Docs: `docs/journeys/02-people/profile-fields.md` and the `profile-fields` screen gain the
+      `division` type.
     - Tests: an out-of-country or too-shallow value is refused, and the value is shown with its
       localised name.
-11. **Panel contract and documents.** `screens.md`, the admin-panel contract, `install.md`,
-    `data-lifecycle.md`, and an ADR recording that D54.6 is superseded by "province by default,
+11. **The decision record.** The journeys and screens travel with steps 1 to 10. This step adds
+    only the admin-panel contract's summary and an ADR recording that D54.6 is superseded by "province by default,
     deeper by pack".
 
 Steps 1 to 5 and 7 are the core. Step 8 is the Iranian shop's data. Steps 6, 9 and 10 can follow in
