@@ -35,6 +35,8 @@ const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/c
 const { FORM_STORE } = await import("../../src/modules/kernel/public/form-store.js");
 const { findFormSubmission, findInstanceForm, findInstanceFormBySlug, findStoredInstanceForm } =
   await import("../../src/services/organization/instance-references.js");
+const { ORDER_STORE } = await import("../../src/modules/kernel/public/order-store.js");
+const { findBuyersOrder } = await import("../../src/services/organization/order-references.js");
 type SharedSchema = import("../../src/models/shared.schemas.js").SharedSchema;
 
 /** A module that declares nothing, so an app can be built without content. */
@@ -572,6 +574,69 @@ describe("kernel.references.forms (T76.2)", () => {
         code: "SERVICE_UNAVAILABLE",
         messageKey: "organization.form_store_unavailable",
       });
+    });
+  });
+});
+
+describe("kernel.references.orders (#182 C6)", () => {
+  beforeEach(async () => resetDatabase());
+
+  const withCommerce = composeSelection(selectModules("all"), undefined);
+  const withoutCommerce = composeSelection(selectModules(["content"]), undefined);
+
+  async function orderOf(userId: string | null, organizationId: string) {
+    return prisma.order.create({
+      data: {
+        organizationId,
+        orderNumber: `KP-${Math.random().toString(36).slice(2, 10)}`,
+        userId,
+        email: "buyer@example.test",
+        stateKey: "processing",
+        currency: "EUR",
+        subtotalCents: 0,
+        totalCents: 0,
+        netCents: 0,
+        vatCents: 0,
+      },
+    });
+  }
+
+  it("is the kernel's, with its own answer, and commerce keeps the orders", () => {
+    const composed = composeUnits(selectModules("all").units);
+    expect(composed.slot("strategySlots").owned).toContainEqual({
+      owner: "kernel",
+      entry: ORDER_STORE,
+    });
+    const owners = composed
+      .slot<{ slot: string; key: string }>("strategies")
+      .owned.filter(({ entry }) => entry.slot === ORDER_STORE.id)
+      .map(({ owner, entry }) => `${entry.key}:${owner}`);
+    expect(owners.sort()).toEqual(["none:kernel", "store:commerce"]);
+  });
+
+  it("answers the buyer's own order with its organisation, and null for anybody else's", async () => {
+    const seller = await prisma.organization.create({ data: { key: "kp-seller", name: "Seller" } });
+    const [buyer, stranger] = await Promise.all([
+      prisma.user.create({ data: { email: "kp-buyer@example.test" } }),
+      prisma.user.create({ data: { email: "kp-stranger@example.test" } }),
+    ]);
+    const order = await orderOf(buyer.id, seller.id);
+    await runInComposition(withCommerce, async () => {
+      expect(await findBuyersOrder(order.id, buyer.id)).toEqual({
+        id: order.id,
+        organizationId: seller.id,
+        orderNumber: order.orderNumber,
+      });
+      expect(await findBuyersOrder(order.id, stranger.id)).toBeNull();
+      expect(await findBuyersOrder("order-that-never-existed", buyer.id)).toBeNull();
+    });
+  });
+
+  it("with commerce off: no order resolves", async () => {
+    const buyer = await prisma.user.create({ data: { email: "kp-off@example.test" } });
+    const order = await orderOf(buyer.id, ROOT_ORGANIZATION_ID);
+    await runInComposition(withoutCommerce, async () => {
+      expect(await findBuyersOrder(order.id, buyer.id)).toBeNull();
     });
   });
 });

@@ -28,6 +28,7 @@ import { COMMERCE_WALLET_ENTRY_KINDS } from "../../services/commerce/wallet-entr
 import { conversionFeeFromSaleRules } from "../../services/commerce/wallet-conversion-fee.decorator.js";
 import { documentRendersRemoved } from "../../services/invoice/render.service.js";
 import { orderPayableKind } from "../../services/order/order-payable-kind.js";
+import { commerceOrderStore } from "../../services/order/order-store.js";
 import { guestOrdersFollowTheAddress } from "../../services/order/guest-orders.decorator.js";
 import { ordersTakeUnrecordedGatewayEvents } from "../../services/checkout/stripe-webhook.service.js";
 
@@ -85,7 +86,14 @@ export const COMMERCE_DOMAIN = {
   // M80 T80.3: and the ledger entries an order writes, in the wallet's registry.
   // M81 T81.8: and an order as something that can be paid for, in the payments
   // module's registry of payable kinds.
-  strategies: [...BUILT_IN_LINE_KINDS, ...COMMERCE_WALLET_ENTRY_KINDS, orderPayableKind],
+  // #182 C6: and a buyer's own order, for a module that keeps none (the
+  // helpdesk's "contact the seller"), in the kernel's `kernel.references.orders`.
+  strategies: [
+    ...BUILT_IN_LINE_KINDS,
+    ...COMMERCE_WALLET_ENTRY_KINDS,
+    orderPayableKind,
+    commerceOrderStore,
+  ],
   // #1303: the kinds, as the options of the product editor's `product_kind`.
   fieldOptionSources: [LINE_KIND_OPTIONS],
   // M76 T76.2 (#1318): the copy a customer reads beside a price, a coupon, a
