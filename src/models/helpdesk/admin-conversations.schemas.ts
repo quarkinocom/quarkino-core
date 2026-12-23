@@ -10,7 +10,11 @@
  * email, no role. That is enough to show a colleague's name on a row, and it is
  * all a desk needs to say who holds a conversation.
  */
-import { paginationMetaProperties, paginationQueryProperties } from "../common.schemas.js";
+import {
+  openResponse,
+  paginationMetaProperties,
+  paginationQueryProperties,
+} from "../common.schemas.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
 import { defineListContract } from "../../utils/list-query.js";
 
@@ -235,11 +239,11 @@ const messageSchema = {
       description: "The account that wrote it, by name; null for a visitor, a guest or the system.",
     },
     body: { type: ["string", "null"], description: "Null for an EVENT, and once redacted." },
-    event: {
-      type: ["object", "null"],
-      additionalProperties: true,
-      description: "For an EVENT: `{ type, … }`.",
-    },
+    event: openResponse(
+      "an EVENT message's payload, `{ type, … }`: each event type (assigned, status, routed, …) " +
+        "carries its own fields, written by the system and never by a requester; null for TEXT",
+      { nullable: true },
+    ),
     channel: { type: "string" },
     clientMessageId: { type: ["string", "null"] },
     rev: { type: "integer", description: "Rises on a note's edit and on a redaction." },
