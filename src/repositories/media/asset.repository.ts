@@ -110,6 +110,24 @@ export function findAssetForPrivateLink(id: string) {
 }
 
 /**
+ * Who holds the person-owned records that use an asset (#178): the posts it is
+ * attached to and the profiles it is the avatar of, each with its person.
+ */
+export async function personalRecordsUsingAsset(id: string) {
+  const row = await prisma.asset.findUnique({
+    where: { id },
+    select: {
+      ugcAttachments: { select: { id: true, userId: true } },
+      profileAvatars: { select: { id: true, userId: true } },
+    },
+  });
+  return {
+    ugcPosts: new Map((row?.ugcAttachments ?? []).map((post) => [post.id, post.userId])),
+    profiles: new Map((row?.profileAvatars ?? []).map((profile) => [profile.id, profile.userId])),
+  };
+}
+
+/**
  * One asset, and only if the named organisation owns it (#1093).
  *
  * `findAssetById` above is unscoped by design — it is by-id hydration behind a

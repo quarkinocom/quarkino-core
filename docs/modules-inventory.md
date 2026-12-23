@@ -7,14 +7,14 @@ What each unit owns, read off its manifest. What a module is, and how to add one
 
 | Unit         | Depends on                      | Features | Route groups | Workers | Schedules |
 | ------------ | ------------------------------- | -------- | ------------ | ------- | --------- |
-| `kernel`     | —                               | 17       | 81           | 17      | 12        |
+| `kernel`     | —                               | 17       | 82           | 17      | 13        |
 | `content`    | —                               | 6        | 30           | 5       | 3         |
 | `wallet`     | —                               | 1        | 5            | 0       | 3         |
 | `payments`   | `wallet`                        | 1        | 6            | 0       | 1         |
 | `commerce`   | `content`, `wallet`, `payments` | 5        | 35           | 6       | 10        |
 | `engagement` | `content`                       | 6        | 19           | 0       | 0         |
 | `chat_bots`  | `payments`                      | 1        | 2            | 1       | 0         |
-| **all**      |                                 | 37       | 178          | 29      | 29        |
+| **all**      |                                 | 37       | 179          | 29      | 30        |
 
 ### `kernel` — The kernel
 
@@ -23,7 +23,7 @@ Identity, access, settings, languages, media, notifications, audit, fields, priv
 - **Depends on:** nothing; every module depends on it
 - **Features (17):** `auth`, `content`, `media`, `users`, `settings`, `notifications`, `two_factor`, `admin_search`, `saved_views`, `bulk_actions`, `dashboard_widgets`, `scheduled_exports`, `sms_notifications`, `web_push_notifications`, `chat_notifications`, `realtime`, `webhooks`
 
-**Route groups (81)**
+**Route groups (82)**
 
 | Scope  | Mounted at                        | Feature gate        | Plugin                            |
 | ------ | --------------------------------- | ------------------- | --------------------------------- |
@@ -40,6 +40,7 @@ Identity, access, settings, languages, media, notifications, audit, fields, priv
 | me     | `/me`                             | —                   | `dataExportRoutes`                |
 | me     | `/me`                             | —                   | `inboxRoutes`                     |
 | me     | `/me`                             | —                   | `meOrganizationRoutes`            |
+| me     | `/me`                             | —                   | `meMediaRoutes`                   |
 | me     | `/me/addresses`                   | —                   | `addressRoutes`                   |
 | me     | `/me/phones`                      | —                   | `userPhoneRoutes`                 |
 | me     | `/me/security`                    | —                   | `meSecurityRoutes`                |
@@ -129,11 +130,12 @@ Identity, access, settings, languages, media, notifications, audit, fields, priv
 - `domain-events` (`startDomainEventWorker`)
 - `webhooks` (`startWebhookWorker`)
 
-**Schedules (12)**
+**Schedules (13)**
 
 - `security-retention` on the `security-retention` queue
 - `upload-grant-sweep` on the `upload-grant-sweep` queue
 - `orphan-asset-purge` on the `upload-grant-sweep` queue
+- `storage-write-reconcile` on the `storage-migration` queue
 - `media-scan-requeue` on the `media-scan` queue
 - `deferred-erasure` on the `deferred-erasure` queue
 - `grant-expiry` on the `grant-expiry` queue

@@ -140,7 +140,7 @@ describe("every endpoint is in a rate-limit tier", () => {
     // token that opens a purchased file and outlives the request, which is the
     // property the tier is for. `GET /me/downloads` beside it reads rows the
     // caller already owns and is deliberately unmetered.
-    expect(Object.keys(METERED_ENDPOINTS).length, "the metered list changed size").toBe(22);
+    expect(Object.keys(METERED_ENDPOINTS).length, "the metered list changed size").toBe(23);
   });
 
   it("🔒 the endpoints that move money are metered, by name", () => {

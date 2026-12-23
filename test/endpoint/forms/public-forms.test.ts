@@ -10,6 +10,11 @@ vi.mock("@aws-sdk/client-s3", () => {
       if (command.__type === "put") {
         store.set(command.input.Key as string, command.input.Body as Buffer);
       }
+      if (command.__type === "head") {
+        const body = store.get(command.input.Key as string);
+        if (!body) throw Object.assign(new Error("NotFound"), { name: "NotFound" });
+        return { ContentLength: body.length };
+      }
       return {};
     }
   }
@@ -25,7 +30,12 @@ vi.mock("@aws-sdk/client-s3", () => {
     __type = "delete";
     constructor(public input: Record<string, unknown>) {}
   }
-  return { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand };
+  // An upload reusing an object another row stored looks at it first (#178).
+  class HeadObjectCommand {
+    __type = "head";
+    constructor(public input: Record<string, unknown>) {}
+  }
+  return { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand, HeadObjectCommand };
 });
 
 const mockQueues = vi.hoisted(() => ({
@@ -817,8 +827,8 @@ describe("POST /forms/{slug}/submissions — the validation is the product, and 
     });
     expect(res.statusCode, res.body.slice(0, 200)).toBe(201);
     const body = res.json();
-    expect(body).toEqual({ assetId: expect.any(String), kind: "RAW", isPrivate: true });
-    expect(body).not.toHaveProperty("url");
+    // `url: null`, as every other answer carrying a private asset says it (#178, decision 2).
+    expect(body).toEqual({ assetId: expect.any(String), kind: "RAW", isPrivate: true, url: null });
   });
 
   it("S15 422 🔴 — an upload is single-use, and the first submission keeps it (AC3)", async () => {
@@ -942,7 +952,8 @@ describe("POST /forms/{slug}/upload/{fieldKey} — refused before it is stored",
     expect(res.statusCode, res.body).toBe(201);
     // A form's files are private (the `form_file` rule): no public address,
     // because the proxy answers one with 404 (#158).
-    expect(Object.keys(res.json()).sort()).toEqual(["assetId", "isPrivate", "kind"]);
+    expect(res.json()).toMatchObject({ isPrivate: true, url: null });
+    expect(Object.keys(res.json()).sort()).toEqual(["assetId", "isPrivate", "kind", "url"]);
   });
 
   it("S2 201 — a DIFFERENT input: a PDF from a signed-in visitor, recorded against the account", async () => {

@@ -1,17 +1,13 @@
 meta {
-  name: Choose the stored card this membership renews on
+  name: Finish storing a card, optionally replacing another
   type: http
-  seq: 42
+  seq: 46
 }
 
 post {
-  url: {{baseUrl}}/me/memberships/:id/card
+  url: {{baseUrl}}/me/payment-cards
   body: json
   auth: none
-}
-
-params:path {
-  id: replace-me-id
 }
 
 headers {
@@ -23,6 +19,6 @@ body:json {
 }
 
 docs {
-  POST /me/memberships/{id}/card
+  POST /me/payment-cards
   Tier: authenticated-write · Auth: user
 }
