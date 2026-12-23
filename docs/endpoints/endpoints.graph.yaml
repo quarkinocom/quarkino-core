@@ -5240,8 +5240,9 @@ endpoints:
     tier: 4
     area: admin-messages
     auth: admin
-    featureFlag: "?"
-    dependsOn: []
+    featureFlag: —
+    dependsOn:
+      - GET /admin/i18n/locales
     settings: []
   - id: GET /admin/i18n/messages/{locale}/{key}
     method: GET
@@ -5249,8 +5250,9 @@ endpoints:
     tier: 4
     area: admin-messages
     auth: admin
-    featureFlag: "?"
-    dependsOn: []
+    featureFlag: —
+    dependsOn:
+      - GET /admin/i18n/messages
     settings: []
   - id: PUT /admin/i18n/messages/{locale}/{key}
     method: PUT
@@ -5258,8 +5260,9 @@ endpoints:
     tier: 4
     area: admin-messages
     auth: admin
-    featureFlag: "?"
-    dependsOn: []
+    featureFlag: —
+    dependsOn:
+      - GET /admin/i18n/messages/{locale}/{key}
     settings: []
   - id: DELETE /admin/i18n/messages/{locale}/{key}
     method: DELETE
@@ -5267,8 +5270,9 @@ endpoints:
     tier: 4
     area: admin-messages
     auth: admin
-    featureFlag: "?"
-    dependsOn: []
+    featureFlag: —
+    dependsOn:
+      - PUT /admin/i18n/messages/{locale}/{key}
     settings: []
   - id: GET /admin/i18n/review/
     method: GET

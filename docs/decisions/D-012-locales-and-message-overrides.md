@@ -404,6 +404,20 @@ The two additions:
 - An outdated, orphaned or invalid override is shown in the panel's list and by `quarkino doctor`
   (decision C, "After an upgrade").
 
+## As built
+
+Recorded on 2026-12-23 with the overrides (decisions C and E). The decisions stand; four details
+were settled in the building:
+
+- **The 30 s row comparison runs whatever the stamp says**, not only when Redis does not answer. A
+  write whose `INCR` was lost while Redis stayed up would otherwise never reach the other processes.
+  This tightens decision E; its bounds are unchanged.
+- **The list pages by `page` and `pageSize`**, as every list of the API does (#531), rather than by
+  the cursor sketched under "Override endpoints".
+- **The history addresses an override as `<locale>:<key>`**, not by its id, so a text removed and
+  written again later continues the same history.
+- **The row's id is a `cuid`**, as the schema's other ids are.
+
 ## Sources
 
 1. Django, Translation, "How Django discovers translations":

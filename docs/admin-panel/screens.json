@@ -273,6 +273,14 @@
       "gaps": ["D14"]
     },
     {
+      "id": "messages",
+      "phase": 4,
+      "title": "Messages: the system's sentences in one language, overridden, and what an upgrade left",
+      "navigation": "system.messages",
+      "match": ["/admin/i18n/messages"],
+      "gaps": []
+    },
+    {
       "id": "content-types",
       "phase": 5,
       "title": "Content types, fields, field sets",
@@ -349,7 +357,7 @@
       "title": "Translation: coverage, bulk, review, glossary, memory",
       "navigation": "content.translation",
       "match": ["/admin/i18n"],
-      "gaps": ["D14"]
+      "gaps": []
     },
     {
       "id": "orders",

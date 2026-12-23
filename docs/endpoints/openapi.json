@@ -56357,6 +56357,9 @@
                                 "format": "date-time",
                                 "type": "string"
                               },
+                              "updatedBy": {
+                                "$ref": "#/components/schemas/Actor"
+                              },
                               "updatedById": {
                                 "type": [
                                   "string",
@@ -56367,7 +56370,8 @@
                             "required": [
                               "message",
                               "updatedAt",
-                              "updatedById"
+                              "updatedById",
+                              "updatedBy"
                             ],
                             "type": [
                               "object",
@@ -56611,6 +56615,9 @@
                           "format": "date-time",
                           "type": "string"
                         },
+                        "updatedBy": {
+                          "$ref": "#/components/schemas/Actor"
+                        },
                         "updatedById": {
                           "type": [
                             "string",
@@ -56621,7 +56628,8 @@
                       "required": [
                         "message",
                         "updatedAt",
-                        "updatedById"
+                        "updatedById",
+                        "updatedBy"
                       ],
                       "type": [
                         "object",
@@ -56806,6 +56814,9 @@
                           "format": "date-time",
                           "type": "string"
                         },
+                        "updatedBy": {
+                          "$ref": "#/components/schemas/Actor"
+                        },
                         "updatedById": {
                           "type": [
                             "string",
@@ -56816,7 +56827,8 @@
                       "required": [
                         "message",
                         "updatedAt",
-                        "updatedById"
+                        "updatedById",
+                        "updatedBy"
                       ],
                       "type": [
                         "object",
@@ -57033,6 +57045,9 @@
                           "format": "date-time",
                           "type": "string"
                         },
+                        "updatedBy": {
+                          "$ref": "#/components/schemas/Actor"
+                        },
                         "updatedById": {
                           "type": [
                             "string",
@@ -57043,7 +57058,8 @@
                       "required": [
                         "message",
                         "updatedAt",
-                        "updatedById"
+                        "updatedById",
+                        "updatedBy"
                       ],
                       "type": [
                         "object",
