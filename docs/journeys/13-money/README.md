@@ -81,4 +81,4 @@ Reference: [payments](../../payments.md) · [wallet](../../wallet.md) · [webhoo
 | [top-up-products.md](top-up-products.md)                 | What amounts are sold, for how much and where                                    | 4          |
 | [wallet-desk.md](wallet-desk.md)                         | An operator reads, opens, freezes and adjusts a wallet                           | 9          |
 | [membership-plans.md](membership-plans.md)               | What a membership is and what it unlocks; the public shelf                       | 10         |
-| [memberships-and-renewal.md](memberships-and-renewal.md) | Holding one: grace, cards, automatic renewal, failed charges                     | 9          |
+| [memberships-and-renewal.md](memberships-and-renewal.md) | Holding one: grace, cards, automatic renewal, failed charges                     | 11         |

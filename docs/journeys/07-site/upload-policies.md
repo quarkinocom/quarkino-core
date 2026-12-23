@@ -119,7 +119,9 @@ the audit row.
 2. The worker goes through the pictures of the policy, 50 at a time, one job at a time: leaves those whose
    sizes are already right (the names, the encoding, and the width and height that were cut), makes the
    rest in the location each picture is in, and removes the objects of sizes no longer named or now stored
-   under another key [src/services/media/regeneration.service.ts `variantsMatch`].
+   under another key [src/services/media/regeneration.service.ts `variantsMatch`]. A size kept under its
+   name but made in another encoding than the policy now declares is out of date: it is made again, and
+   the object it replaces is deleted.
 3. At the end a message goes to the operators, with how many were made, left and failed.
 
 **If, and else.**

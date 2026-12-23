@@ -51,21 +51,26 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                             | The answer                                   | What the person sees                                 | What they can do                                   |
-| --------------------------------------------- | -------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------- |
-| Nothing yet                                   | 200, empty                                   | "Write the first", with the button if they may       | J2                                                 |
-| Narrowed to their own, all by others          | 200, empty                                   | Must not say "nothing exists"                        | Say "nothing of yours"                             |
-| Asking for another person's without the grant | 403                                          | Hide the author filter                               |                                                    |
-| `q` with `sort`                               | 400 `content.sort_with_search`               | Switch off column sorting while searching            |                                                    |
-| `q` with the template filter                  | 200, templates filtered                      | The search among templates, or without them          | (F-382)                                            |
-| `q` on an instance that is not English        | 200, searched in the default language        | Entries of another language are not found by the box | The panel's global search; see "Seen as a product" |
-| Trash without `content.*.destroy`             | 403 `entry.deleted_filter_forbidden`         | Hide the trash                                       |                                                    |
-| Pinned                                        | Lead, with a type chosen, no sort, no search | Rows out of date order                               | Say "pinned"                                       |
-| Unknown surface                               | 400 `content.surface_unknown`                |                                                      |                                                    |
-| Session expired                               | 401 `auth.access_expired`                    | Nothing: refreshed and asked again                   |                                                    |
+| What is different                             | The answer                                   | What the person sees                                 | What they can do                                    |
+| --------------------------------------------- | -------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------- |
+| Nothing yet                                   | 200, empty                                   | "Write the first", with the button if they may       | J2                                                  |
+| Narrowed to their own, all by others          | 200, empty                                   | Must not say "nothing exists"                        | Say "nothing of yours"                              |
+| Asking for another person's without the grant | 403                                          | Hide the author filter                               |                                                     |
+| `q` with `sort`                               | 400 `content.sort_with_search`               | Switch off column sorting while searching            |                                                     |
+| `q` with the template filter                  | 200, templates filtered                      | The search among templates, or without them          | (F-382)                                             |
+| `q` on an instance that is not English        | 200, searched in the default language        | Entries of another language are not found by the box | The panel's global search; see "Seen as a product"  |
+| `q` names a word only in a restricted field   | 200, not found                               | The entry is missing, whatever the operator holds    | Filter, or open the entry: the field is not indexed |
+| Trash without `content.*.destroy`             | 403 `entry.deleted_filter_forbidden`         | Hide the trash                                       |                                                     |
+| Pinned                                        | Lead, with a type chosen, no sort, no search | Rows out of date order                               | Say "pinned"                                        |
+| Unknown surface                               | 400 `content.surface_unknown`                |                                                      |                                                     |
+| Session expired                               | 401 `auth.access_expired`                    | Nothing: refreshed and asked again                   |                                                     |
 
 **What else changes.** Nothing. **Order and time.** Offset pages: a new entry shifts them. The default
-order is the manual one, then age, so the newest is last. **Can it be taken back.** Not a write.
+order is the manual one, then age, so the newest is last. `q` searches the same index as the public
+list, which holds only the fields the public may read: a field whose assignment names a
+`readPermission`, and a computed field that reads one, is matched for no operator, whatever they hold
+(F-654). Setting or lifting a field's read permission or computation rebuilds the type's index in the
+same transaction, so the box follows the change at once. **Can it be taken back.** Not a write.
 
 ### J2. Write something new
 

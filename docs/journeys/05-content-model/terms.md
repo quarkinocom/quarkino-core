@@ -203,8 +203,10 @@ this term or any descendant the delete took along are refreshed (F-371).
 4. **Fixed (F-370):** the public term page answers 404 for a term with an inactive ancestor, and the
    breadcrumb and subtree keep only live chains (`src/services/taxonomy/taxonomy-read.service.ts`
    `chainIsLive`).
-5. **Found (F-612):** children of the page are ordered by position with no tie-break
-   [src/services/taxonomy/taxonomy-read.service.ts:155], like the tree.
+5. **Not a defect (F-612):** the children are sorted by position only
+   (`src/services/taxonomy/taxonomy-read.service.ts`), but from `listTerms`, which already orders by
+   depth, position and creation time (`src/repositories/taxonomy/taxonomy.repository.ts`). A
+   JavaScript sort is stable, so terms of one position keep the order they were made in.
 6. **Fixed (F-371):** composed pages are refreshed when a translation changes and for every descendant
    a delete takes along (`term-admin.service.ts` `translateTermForAdmin`, `deleteTermForAdmin`).
 7. Field paths are missing from every 400 of this family, and a translation's 422 names `value`, not

@@ -1123,7 +1123,7 @@ FIXED: the code no longer does it; the journey says `**Fixed (F-nnn):**`. PARTLY
 - F-609 · FIXED · spec-groups-and-keys.md · spec.schemas.ts specKeySchema fieldSetKey; update takes it
 - F-610 · FIXED (already marked; checked) · already right · entry-term.service.ts term.not_found / term.of_another_taxonomy keys
 - F-611 · FIXED · terms.md · term-admin.service.ts termWithChildren on update/translate
-- F-612 · OPEN · terms.md · taxonomy-read.service.ts:155 sort by sortOrder only
+- F-612 · REFUTED (by this pull request, after the reader called it OPEN) · terms.md item 5 · `listTerms` orders by depth, sortOrder, createdAt, and the stable sort keeps it
 - F-613 · FIXED · album-downloads.md (item 3) · album.routes.ts:75-83
 - F-614 · FIXED · comments-and-reviews.md (J3 row) · ugc-post.service.ts:198-213
 - F-615 · FIXED · publishing-and-scheduling.md (item 6, F-number added) · content-entries.routes.ts:290
@@ -1167,7 +1167,7 @@ FIXED: the code no longer does it; the journey says `**Fixed (F-nnn):**`. PARTLY
 - F-649 · FIXED · events-and-routing.md · admin-notification-event.controller.ts patchEvent audit {before, after}
 - F-650 · FIXED · reminders.md (J3 Result, item 7) · reminders/scanners.ts membership uselessAfter; scheduler.ts:241 skips
 - F-651 · FIXED · templates.md · test-send.service.ts skip uses transportTypeForKind
-- F-652 · OPEN · case-documents.md (item 5, F-number and lines added) · routes/case/me-cases.routes.ts:175-176 still declare 413, 415; MediaTooLargeError is 422 (utils/app-error.ts:325)
+- F-652 · REFUTED (by this pull request, after the reader called it OPEN) · case-documents.md item 5 · 413 is the multipart ceiling, 415 a body that is not multipart (errorHandler.plugin.ts); the policy refusal is 422
 - F-653 · FIXED · reading-the-site.md (J5 row) · content-breadcrumb.service.ts:44, 70 `entryReaderCheck`
 - F-654 · FIXED · searching-and-saving.md (Who, J1 row, Order and time, item 1) · search.repository.ts `content_public_search_data`
 - F-654 · FIXED · searching-and-saving.md (Who, J1 row, Order and time, item 1) · search.repository.ts `content_public_search_data`

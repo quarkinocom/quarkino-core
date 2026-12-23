@@ -32,7 +32,7 @@ flowchart TD
 1. `GET /admin/orders/?q=…` searches the order number, the email, the tracking code and the invoice number. Not the customer's name, not the phone, not a product.
 2. They narrow by `status` (a state key), by created, paid or updated date, and sort by created, total, number or paid date.
 3. The page shows one row per order: number, state, payment, total, date.
-4. They click: `GET /admin/orders/{id}` → the order with its lines, addresses, events, totals and, for staff only, `handedOverTo`, `handedOverByUserId`, `refundSupported` and `customerUserId` (null for a guest); beside it `labels`, `availableMoves` (the moves from this state that the reader's capabilities allow, each `{status, label, key}`, none on a closed order) and `payment` (the paid attempt, else the latest, else null).
+4. They click: `GET /admin/orders/{id}` → the order with its lines, addresses, events, totals and, for staff only, `handedOverTo`, `handedOverByUserId`, `refundSupported` and `customerUserId` (null for a guest); beside it `labels`, `availableMoves` (the moves from this state that the reader's capabilities allow, each `{status, label, key}`, none on a closed order) and `payment` (the paid attempt, else the latest, else null). Every order read, the list included, carries `agreedTerms`: `{key, version, versionId, effectiveAt}` of the terms version the order was placed under, null when the instance names no document or has none published, and on every order placed before orders recorded it. The panel opens that text from `GET /admin/documents/{key}`, whose versions carry the `id` that `versionId` names ([terms documents](../12-buying/terms-documents.md)).
 
 **Result.** The order is on the screen. Nothing changed.
 

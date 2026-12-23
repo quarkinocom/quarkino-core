@@ -75,9 +75,9 @@ Reference: [channel providers](../../notification-channel-providers.md) · [SMS 
 
 | File                                                         | What it tells                                                        | Operations |
 | ------------------------------------------------------------ | -------------------------------------------------------------------- | ---------- |
-| [channels.md](channels.md)                                   | Connect, prove, test, switch off and delete a way out                | 7          |
+| [channels.md](channels.md)                                   | Connect, prove, test, switch off and delete a way out                | 8          |
 | [approved-patterns.md](approved-patterns.md)                 | Texts a gateway must approve first, and where they are bound         | 3          |
-| [chat-bots.md](chat-bots.md)                                 | Point a bot at the instance; read what it could not place            | 2          |
+| [chat-bots.md](chat-bots.md)                                 | Point a bot at the instance; read what it could not place            | 4          |
 | [events-and-routing.md](events-and-routing.md)               | What is announced, on or off, through which channels, in which order | 8          |
 | [templates.md](templates.md)                                 | What it reads like, per kind, audience and language                  | 5          |
 | [reminders.md](reminders.md)                                 | Messages sent by the clock                                           | 4          |

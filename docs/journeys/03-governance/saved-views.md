@@ -11,7 +11,9 @@ for people who share a role with them, or for everybody, and one of them may be 
   `settings:manage`.
 - A view is the person's, not the organisation's: it is there whichever organisation they act in, and the rows it finds are the
   organisation's.
-- The query is the panel's own JSON, 8192 bytes at most. The server checks its size and, for reports, the report in it; not its other words.
+- The query is the panel's own JSON, 8192 bytes at most. The server checks its size and, for reports, the report in it. A query in the
+  named shape `{ filters, sort, columns }` is checked against the list it is saved for: each filter must be one the list takes, with a
+  value the list would accept. A query with none of the three keys is stored unread.
 
 ## The map
 
@@ -38,26 +40,31 @@ stateDiagram-v2
 **Where they are.** A list with four filters set.
 
 1. The list opened with the menu of views → `GET /admin/saved-views/?resource=orders` → theirs and those shared with them, the default first, then by
-   name; `mine` marks their own.
+   name; `mine` marks their own. With `withCounts=true` each view also carries `count`, the total its list answers for its filters, got by
+   running the list as this operator: at most 20 views of a page are counted, each within two seconds. `count` is null for the rest, on a
+   failure or a timeout, for a report favourite, and for a query not in the named shape.
 2. _Save view_, a name → `POST /admin/saved-views/` with `resource`, `name`, `query`, `scope`, `isDefault` → 201.
 
 **Result.** It is in the menu on every device.
 
 **If, and else.**
 
-| What is different                                | Answer                                    | What they see                            | What next                                       |
-| ------------------------------------------------ | ----------------------------------------- | ---------------------------------------- | ----------------------------------------------- |
-| None                                             | 200, empty                                | "No saved views"                         | —                                               |
-| An unknown list                                  | 400                                       | A client fault                           | —                                               |
-| A list they may not open                         | 403                                       | —                                        | —                                               |
-| A name of spaces                                 | 400 `admin.a_saved_view_needs_a_name`     | The field marked                         | —                                               |
-| A query of 10 kB (five hundred ids)              | 400 `admin.saved_view_query_is_too_large` | —                                        | Filter by a rule, not by ids                    |
-| A report they may not run                        | 422 `admin.saved_view_report_unknown`     | —                                        | —                                               |
-| They have one by that name on that list          | 409 `admin.a_saved_view_with_that_name`   | "Already exists"                         | Offer to overwrite (J2)                         |
-| Second click in the same instant                 | 201 and a server error `_unverified_`     | An error over a success                  | Reload                                          |
-| `isDefault`, and the second write fails          | 201 was not sent; the view exists         | An error                                 | Reload                                          |
-| A colleague has one by that name                 | 201                                       | Two of one name in the menu              | Draw the owner beside it                        |
-| The filter names a status that was renamed since | 200                                       | A list that refuses its own filter (400) | The panel catches it and says which filter died |
+| What is different                                                              | Answer                                                                                                       | What they see                            | What next                                       |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------- | ----------------------------------------------- |
+| None                                                                           | 200, empty                                                                                                   | "No saved views"                         | —                                               |
+| An unknown list                                                                | 400                                                                                                          | A client fault                           | —                                               |
+| A list they may not open                                                       | 403                                                                                                          | —                                        | —                                               |
+| A name of spaces                                                               | 400 `admin.a_saved_view_needs_a_name`                                                                        | The field marked                         | —                                               |
+| A query of 10 kB (five hundred ids)                                            | 400 `admin.saved_view_query_is_too_large`                                                                    | —                                        | Filter by a rule, not by ids                    |
+| A report they may not run                                                      | 422 `admin.saved_view_report_unknown`                                                                        | —                                        | —                                               |
+| A filter the list does not take, or paging (`page`, `pageSize`, …) as a filter | 422 `saved_view.filter_unknown` at `query.filters.<name>`                                                    | The filter marked                        | Drop it; on `POST` and `PATCH` alike            |
+| A filter value the list would refuse                                           | 422 `saved_view.filter_invalid` at `query.filters.<name>`                                                    | The filter marked                        | Correct it                                      |
+| `sort`, `columns` or `filters` of the wrong type                               | 422 `saved_view.sort_invalid`, `saved_view.columns_invalid` or `saved_view.filters_invalid` at `query.<key>` | —                                        | A client fault                                  |
+| They have one by that name on that list                                        | 409 `admin.a_saved_view_with_that_name`                                                                      | "Already exists"                         | Offer to overwrite (J2)                         |
+| Second click in the same instant                                               | 201 and a server error `_unverified_`                                                                        | An error over a success                  | Reload                                          |
+| `isDefault`, and the second write fails                                        | 201 was not sent; the view exists                                                                            | An error                                 | Reload                                          |
+| A colleague has one by that name                                               | 201                                                                                                          | Two of one name in the menu              | Draw the owner beside it                        |
+| The filter names a status that was renamed since                               | 200                                                                                                          | A list that refuses its own filter (400) | The panel catches it and says which filter died |
 
 **What else changes.** Nothing: no audit row even for `ALL`, which changes everybody's menu. Shared views are not announced.
 
@@ -69,7 +76,8 @@ stateDiagram-v2
 
 **Where they are.** The menu's own row.
 
-1. → `PATCH /admin/saved-views/{id}` with `name`, `query`, `scope` → 200.
+1. → `PATCH /admin/saved-views/{id}` with `name`, `query`, `scope` → 200. A new `query` in the named shape is checked as on
+   save (J1): 422 `saved_view.filter_unknown` or `saved_view.filter_invalid` at `query.filters.<name>`.
 2. → `DELETE /admin/saved-views/{id}` → gone.
 
 **Result.** At the next load of everybody who sees it.

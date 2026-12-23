@@ -116,7 +116,11 @@ flowchart LR
 2. **Fixed (F-562):** `redeemDownloadToken` reads the scan verdict before it spends the ticket and before it writes `case_document.downloaded`; a file that is not clean is a `404 media.media_not_found` with nothing spent or recorded (`src/services/case/case-document.service.ts`).
 3. **Fixed (F-563):** minting a ticket for an officer needs `cases.edit`, the permission that decides on the document, so `cases:author` can open what it can decide on; status moves and assignment stay `cases.process` (`src/routes/admin/cases.routes.ts`).
 4. **Fixed (F-040):** a decision writes `case_document.reviewed`, with the verdict and the reason given (`src/controllers/case/admin-case.controller.ts`).
-5. **Found (F-652):** src/routes/case/me-cases.routes.ts:175-176 (upload) still declares 413 and 415; the policy's refusals are 422 (`MediaTooLargeError` is a 422, src/utils/app-error.ts:325). The same route's description says "an image or a PDF" while the `ugc_attachment` policy refuses images. Checked.
+5. **Not a defect (F-652):** the upload declares 413 and 415 (src/routes/case/me-cases.routes.ts), and
+   both can be answered: 413 when the body passes the multipart ceiling, 415 for a body that is not
+   multipart (src/plugins/errorHandler.plugin.ts, the multipart branch). A file the policy refuses is
+   422 (`MediaTooLargeError`, src/utils/app-error.ts). **Found:** the same route's description says
+   "an image or a PDF" while the `ugc_attachment` policy refuses images.
 6. Photographs are refused by default, and the policy is shared with review attachments (checked). Give case documents a policy of their own.
 7. `type` is free text (checked): bound it to the checklist plus `other`.
 8. Upload after the decision, with nobody told (checked): refuse in terminal statuses or notify.

@@ -83,7 +83,10 @@ Audit `media.poster_set`. **Order and time.** Last writer wins. **Can it be take
    will never change"; a size with `public, max-age=0, must-revalidate` and an `ETag` made of its key, its
    dimensions and the focus, and a repeat with that tag gets `304` without reading the object
    [src/controllers/media/media.controller.ts `streamAsset`].
-2. A picture's sizes are WebP whatever the original, unless the policy names another encoding. An SVG
+2. A picture's sizes are WebP whatever the original, unless the policy names another encoding. A size names
+   its `format` (`webp`, `avif`, `jpeg` or `png`) in the file's `variants`; a size made before the encoding
+   could be chosen names none and is WebP. A size in another encoding is stored under its own extension
+   and sent with its own content type (`image/avif`, …). An SVG
    comes locked so that it cannot run. A document is always downloaded, under its own name: a name with
    letters outside ASCII is sent as `filename*=UTF-8''…` beside an ASCII `filename`
    [src/utils/http-encoding.ts `attachmentDisposition`].

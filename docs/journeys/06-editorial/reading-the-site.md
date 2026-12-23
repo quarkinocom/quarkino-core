@@ -48,7 +48,9 @@ flowchart TD
 2. Ask → `GET /content/{typeKey}` with `filter`, `terms` + `termMode` (`or` by default) +
    `includeSubtree`, `sort`, `ids`, `notIds`, `page`, `pageSize` (at most 100) → `{entries, total,
 page, pageSize}`, each entry as rich as a single read except for window and variants.
-3. Type in the search box → the same call with `q` and `locale` → ranked by relevance.
+3. Type in the search box → the same call with `q` and `locale` → ranked by relevance. `q` matches only
+   the fields the public may read: a field whose assignment names a `readPermission`, and a computed
+   field that reads one, is withheld from the payload and is not in the index either (F-654).
 4. Choose "trending" → the same with that sort → plus a `trending` note: the window in days, whether
    bots were filtered, when it was computed.
 
@@ -63,6 +65,7 @@ and they lead a search as well.
 | Unknown type                                         | 404 `content.not_found`                                 | Page not found                                 |                                                    |
 | `q` with `sort`                                      | 400 `content.sort_with_search`                          | The sort menu must be disabled while searching | Drop one                                           |
 | `q` without `locale`                                 | 200, searched in the instance's default language        | No results for entries in another language     | The page must send `locale`                        |
+| `q` names a word only in a restricted field          | 200, the entry is not found                             | Nothing, for every reader                      | —                                                  |
 | No `q`, no `locale`                                  | 200, entries of **all** locales mixed                   | The same article twice, in two languages       | Send `locale`                                      |
 | `locale` sent                                        | 200, that language only, rows and `total` (F-394)       | One language                                   |                                                    |
 | A term that does not exist, `and`                    | 200, empty                                              | Nothing                                        | Remove it                                          |
@@ -73,7 +76,9 @@ and they lead a search as well.
 
 **What else changes.** Nothing. A list counts no views.
 
-**Order and time.** Offset pages: an entry published between two pages shifts the rest. The trending
+**Order and time.** Offset pages: an entry published between two pages shifts the rest. Setting or lifting a
+field's read permission or computation rebuilds the type's index in the same transaction: the next search
+matches by the new rule. The trending
 score moves with the 15-minute fold [src/config/constants.ts:353].
 
 **Can it be taken back.** Not a write.

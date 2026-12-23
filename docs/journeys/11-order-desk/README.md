@@ -82,6 +82,6 @@ Reference: [order workflow](../../order-workflow.md) · [payments](../../payment
 | [draft-delivery-and-finalising.md](draft-delivery-and-finalising.md) | Address, courier, codes, where it came from, silence, and the moment it becomes an order | 7          |
 | [editing-a-placed-order.md](editing-a-placed-order.md)               | Change lines or address after placing, give a code back                                  | 5          |
 | [taking-the-money.md](taking-the-money.md)                           | Payment links and payments recorded by hand                                              | 4          |
-| [refunds.md](refunds.md)                                             | Give the money back, and settle the attempts nobody knows the end of                     | 3          |
+| [refunds.md](refunds.md)                                             | Give the money back, and settle the attempts nobody knows the end of                     | 4          |
 | [closing-and-reopening.md](closing-and-reopening.md)                 | Freeze a finished order; undo it with a reason                                           | 3          |
 | [holds.md](holds.md)                                                 | Who is holding what, extend, release, turn into a draft                                  | 4          |
