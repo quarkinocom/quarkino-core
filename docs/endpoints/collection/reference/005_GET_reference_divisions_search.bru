@@ -1,0 +1,16 @@
+meta {
+  name: Find a place by the start of its name, inside a country or a place
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/reference/divisions/search
+  body: none
+  auth: none
+}
+
+docs {
+  GET /reference/divisions/search
+  Tier: public-unauthenticated · Auth: public
+}
