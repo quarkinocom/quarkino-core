@@ -1,11 +1,11 @@
 meta {
-  name: Confirm a pending phone change with the code sent to the new number
+  name: Set my business details and VAT number
   type: http
-  seq: 50
+  seq: 54
 }
 
-post {
-  url: {{baseUrl}}/me/profile/phone/confirm
+put {
+  url: {{baseUrl}}/me/tax-profile/
   body: json
   auth: none
 }
@@ -19,6 +19,6 @@ body:json {
 }
 
 docs {
-  POST /me/profile/phone/confirm
+  PUT /me/tax-profile/
   Tier: authenticated-write · Auth: user
 }

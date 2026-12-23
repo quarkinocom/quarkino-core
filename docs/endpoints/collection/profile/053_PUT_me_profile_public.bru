@@ -1,11 +1,11 @@
 meta {
-  name: Register this browser for push notifications
+  name: Create / update my public profile (re-enters moderation)
   type: http
-  seq: 51
+  seq: 53
 }
 
-post {
-  url: {{baseUrl}}/me/push-devices
+put {
+  url: {{baseUrl}}/me/profile/public
   body: json
   auth: none
 }
@@ -19,6 +19,6 @@ body:json {
 }
 
 docs {
-  POST /me/push-devices
+  PUT /me/profile/public
   Tier: authenticated-write · Auth: user
 }

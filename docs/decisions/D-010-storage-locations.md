@@ -68,7 +68,10 @@ The alternative, stamping whatever the variable says, cannot be undone once a ro
   content. Generated files (invoices, exports, imports, data-export bundles) are always private.
 - A location is **public** only when declared so: a named target's `PUBLIC`, a panel location's
   `isPublicBucket`, and for the environment's bucket the new `S3_PUBLIC` (unset is private, which
-  is how every instance before #158 behaved). The disk is never public.
+  is how every instance before #158 behaved). The disk is never public. `S3_PUBLIC` is a choice per
+  project (#178): a shop with no private files can serve its bucket publicly, an instance that
+  takes documents keeps it private. A new location, named or added in the panel, is private until
+  it is declared public.
 - **`privateLocation`** (`storage_config.private_location`, null meaning the active location) is
   where a private upload with no named target, and every generated file, is written. So an
   instance whose active bucket is a public CDN bucket still has somewhere to put a private file.
@@ -128,8 +131,35 @@ As built (PR 3):
   | an export, by an operator                                         | yes, `transfer.downloaded`              |
   | a customer's own receipt, data export, purchase or album download | no                                      |
 
-  A customer reading their own file is not audited. Whether it should be is a question for the
-  maintainer, not a decision taken here.
+  A customer reading their own file is not audited. The maintainer confirmed it in #178: a
+  person's reads of their own files are not audited for now; that can be added later.
+
+As built (#178):
+
+- **A private file answers `url: null`**, with `isPrivate: true`, in every response that carries
+  an asset: the asset, each variant and the poster. The address it gave before was one the proxy
+  refuses, and it announced that the file exists. This is how S3 presigned URLs and Cloudinary's
+  authenticated assets work: the file has no address, only links.
+- **A person opens their own private files** through `POST /me/media/{id}/private-link`: the same
+  token, with a claim (`s: 1`) that marks it as the person's own. Neither the mint nor the download
+  is audited. A person owns a file when all three hold (`ownsPrivateFile`):
+  1. **They uploaded it** (`createdById`). The record a file is attached to is not enough on its
+     own: the kernel cannot name the person of every record a module declares, and a rule that
+     guessed would open a stranger's file.
+  2. **Through an upload door**: the upload carried an intent (a form field, a comment's
+     attachment, a claim's evidence, a receipt, a module's declared intent). A library upload has
+     none. It is the organisation's whoever uploaded it, so an operator who loses a role keeps no
+     way to it through `/me`.
+  3. **Every record that uses it is theirs**: the posts it is attached to and the profile it is
+     the avatar of are theirs, and nothing else uses it (`usagesOf`). A file attached to anybody
+     else's record, an operator's page or another person's post, is theirs now, and a kind of
+     record the rule does not know counts as somebody else's.
+
+  Every refusal of ownership is the 404 of a file that does not exist, decided before any other
+  answer, so a 409 or a variant's 404 never confirms a stranger's file. Ownership is read again
+  when the link is opened. A submission's file, a payment receipt and a case document keep their
+  own doors (409). Not covered: a file an operator uploaded on a person's behalf to that person's
+  record; it is opened by an operator.
 
 ### A: locations configured in the panel
 
@@ -279,9 +309,31 @@ row in `storage_migrations` and one row per moved object in `storage_migration_i
   once at the new location; a second move in that time answers the focal point with 409
   `media.asset_moving` and counts the regeneration's asset as failed. Two tests prove this with a
   rendezvous at the first rendition written. The renditions cut at the old location before the
-  redo stay there, named by no row: the source clearing removes only what the migration copied,
-  and the orphan purge removes assets, not stray objects. They are a few files per race, and
-  nothing removes them today.
+  redo stay there, named by no row there. Since #178 the write journal finds them (below), and
+  the source clearing removes them.
+- **The write journal (#178).** A migration that races a writer must lose no file and leave
+  nothing unsynced, so every write is recorded before its bytes move:
+  - `storageForTarget` journals each `put` and `putStream` in `storage_writes` (location, key),
+    under a transaction-scoped advisory lock on the pair, then writes. An upload that reuses an
+    object another row stored there journals the reuse the same way, then looks at the object
+    and writes it again if it is gone.
+  - Every deleter decides under the same lock and reads the journal first: a writer of the key
+    waits for the deleter and writes after it, or the deleter sees the entry and keeps the
+    object. A rendezvous test holds a writer at the deleter's lock, and fails as a lost file
+    without the lock on either side.
+  - **The source clearing** decides the keys the migration copied and every key journaled at the
+    source. Before deciding any of a completed migration's, it moves the rows written to the
+    source after the last sweep (a slow upload, a process a refresh behind), the way the
+    migration moved the others. A key written there within the last hour may not have its row
+    yet: the clearing keeps it and does not finish, and the hourly reconciliation runs it again.
+    An object no row names anywhere is removed whether or not the target holds it: a file deleted
+    after its row moved left its source copy to nobody, and it used to stay for ever.
+  - **The hourly reconciliation** (`reconcile-writes`, on the migration queue, so never beside a
+    migration) settles each entry older than an hour: a row at its location names it (the entry
+    goes); a row elsewhere names it (a copy a race left at a location its row has left: marked,
+    for that source's clearing, the one audited step that deletes at a source); no row names it
+    anywhere (an orphan: the object is removed). It looks only at what this instance's writers
+    journaled, and does nothing while any row records no location.
 
 ### F: who may do what
 

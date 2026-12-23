@@ -26,6 +26,7 @@ import {
   updateAssetAt,
   type UpdateAssetInput,
 } from "../../repositories/media/asset.repository.js";
+import { journalWrite } from "../../repositories/storage/storage-write.repository.js";
 import { countUsages, usagesOf, type AssetUsage } from "./attachments/attachment.service.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
 import { bustKernelInput } from "../../lib/cache/content-page-cache.js";
@@ -122,6 +123,7 @@ export interface UploadInput {
  * that invented an answer would be worse than the 500 it replaces.
  */
 async function createAssetDeduped(input: Parameters<typeof createAsset>[0]): Promise<Asset> {
+  if (betweenStoreAndRecord) await betweenStoreAndRecord(input);
   try {
     return await createAsset(input);
   } catch (error) {
@@ -157,6 +159,35 @@ async function createAssetDeduped(input: Parameters<typeof createAsset>[0]): Pro
     if (!winner) throw error;
     return winner;
   }
+}
+
+/** A hook a test uses to act after an upload's bytes are stored and before its row is (a rendezvous). */
+type BetweenStoreAndRecord = (input: Parameters<typeof createAsset>[0]) => Promise<void>;
+let betweenStoreAndRecord: BetweenStoreAndRecord | null = null;
+export function setBetweenStoreAndRecordForTests(hook: BetweenStoreAndRecord | null): void {
+  betweenStoreAndRecord = hook;
+}
+
+/**
+ * Reuse an object another row already stored at this location (#739), safely
+ * against a deleter (#178).
+ *
+ * No bytes are written, so the storage's own journal is not reached: the reuse
+ * is journaled here, under the pair's lock, and the object is looked at after.
+ * A deleter that held the lock first may have removed it (the row this lookup
+ * found moved away, and nothing else named the key), and then it is written
+ * again from the bytes in hand. Either way the row about to be written names an
+ * object that exists.
+ */
+async function keepStored(
+  storage: MediaStorage,
+  location: string,
+  key: string,
+  body: Buffer,
+  contentType: string,
+): Promise<void> {
+  await journalWrite(location, key);
+  if ((await storage.headObject(key)) === null) await storage.put({ body, key, contentType });
 }
 
 async function storeAccepted(
@@ -259,6 +290,9 @@ async function persistAccepted(
     // content-addressed, so the object is reused rather than written again
     // (#739) — a second row over one object, with its own privacy.
     const storedSvg = await findStoredObjectByChecksum(svgChecksum, location);
+    if (storedSvg) {
+      await keepStored(storage, location, storedSvg.storageKey, sanitized, "image/svg+xml");
+    }
     const storageKey =
       storedSvg?.storageKey ??
       (await storage.put({ body: sanitized, contentType: "image/svg+xml" }));
@@ -290,6 +324,7 @@ async function persistAccepted(
   // hold the same file without a second upload — and without sharing the row
   // that decides who may read it.
   const stored = await findStoredObjectByChecksum(checksum, location);
+  if (stored) await keepStored(storage, location, stored.storageKey, body, verdict.mimeType);
 
   if (verdict.kind === "IMAGE") {
     const processed = await processImage(

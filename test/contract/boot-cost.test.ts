@@ -266,7 +266,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/documents": 1,
   "/forms": 3,
   "/inventory": 5,
-  "/me": 49,
+  "/me": 50,
   "/me/addresses": 5,
   "/me/cases": 10,
   "/me/orders": 11,
@@ -362,7 +362,7 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #133: + the labels on one record, and a label's rename.
   // F-277: + removing a person's second step.
   // #134, #135: + the purge run now, and the notification providers.
-  kernel: 381,
+  kernel: 382,
   // M81 T81.8: + the four from commerce, the receipt's read at the desk, and
   // the eight a payer calls (`/payments`, `/me/payments`).
   payments: 22,

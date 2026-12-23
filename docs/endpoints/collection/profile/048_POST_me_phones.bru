@@ -1,11 +1,11 @@
 meta {
-  name: Record an onboarding step as complete
+  name: Add a contact number (the first one becomes the primary)
   type: http
-  seq: 43
+  seq: 48
 }
 
 post {
-  url: {{baseUrl}}/me/onboarding/complete
+  url: {{baseUrl}}/me/phones/
   body: json
   auth: none
 }
@@ -19,6 +19,6 @@ body:json {
 }
 
 docs {
-  POST /me/onboarding/complete
+  POST /me/phones/
   Tier: authenticated-write · Auth: user
 }

@@ -429,6 +429,10 @@
           "id": {
             "type": "string"
           },
+          "isPrivate": {
+            "description": "Whether the file is private (#178). A private file is never served at an address: `url` and every variant's `url` are null, and the file is opened through a short-lived signed link (`POST /admin/media/{id}/private-link`, or `POST /me/media/{id}/private-link` for the person who uploaded it).",
+            "type": "boolean"
+          },
           "kind": {
             "enum": [
               "IMAGE",
@@ -454,9 +458,15 @@
               "id": {
                 "type": "string"
               },
+              "isPrivate": {
+                "type": "boolean"
+              },
               "url": {
-                "description": "Proxied URL of the poster image (WebP).",
-                "type": "string"
+                "description": "Proxied URL of the poster image (WebP). Null when the poster is private.",
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "variants": {
                 "additionalProperties": {
@@ -475,10 +485,14 @@
                       "type": "integer"
                     },
                     "url": {
+                      "description": "Null when the asset is private: a variant is opened through a signed link.",
                       "examples": [
                         "https://api.example.com/media/clx.../card"
                       ],
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "width": {
                       "type": "integer"
@@ -497,6 +511,7 @@
             },
             "required": [
               "id",
+              "isPrivate",
               "url",
               "variants"
             ],
@@ -516,8 +531,11 @@
             "type": "object"
           },
           "url": {
-            "description": "Proxied media URL (never a raw bucket URL).",
-            "type": "string"
+            "description": "Proxied media URL (never a raw bucket URL). Null when `isPrivate`.",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "variants": {
             "additionalProperties": {
@@ -536,10 +554,14 @@
                   "type": "integer"
                 },
                 "url": {
+                  "description": "Null when the asset is private: a variant is opened through a signed link.",
                   "examples": [
                     "https://api.example.com/media/clx.../card"
                   ],
-                  "type": "string"
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 },
                 "width": {
                   "type": "integer"
@@ -571,6 +593,7 @@
           "altText",
           "title",
           "caption",
+          "isPrivate",
           "url",
           "variants",
           "poster",
@@ -70678,6 +70701,10 @@
                     "assetId": {
                       "type": "string"
                     },
+                    "isPrivate": {
+                      "description": "True when the library's rule keeps files private; then `url` is null.",
+                      "type": "boolean"
+                    },
                     "kind": {
                       "enum": [
                         "IMAGE",
@@ -70688,13 +70715,17 @@
                       "type": "string"
                     },
                     "url": {
-                      "description": "Proxied media URL to embed (WebP for images).",
-                      "type": "string"
+                      "description": "Proxied media URL to embed (WebP for images). Null for a private file.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
                     "assetId",
                     "kind",
+                    "isPrivate",
                     "url"
                   ],
                   "type": "object"
@@ -160238,7 +160269,7 @@
                       "type": "string"
                     },
                     "isPrivate": {
-                      "description": "Whether the upload rule keeps this file private; then there is no `url`.",
+                      "description": "Whether the upload rule keeps this file private; then `url` is null.",
                       "type": "boolean"
                     },
                     "kind": {
@@ -160251,14 +160282,18 @@
                       "type": "string"
                     },
                     "url": {
-                      "description": "Proxied media URL (WebP for images). Present only for a public file.",
-                      "type": "string"
+                      "description": "Proxied media URL (WebP for images); null for a private file.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
                     "assetId",
                     "kind",
-                    "isPrivate"
+                    "isPrivate",
+                    "url"
                   ],
                   "type": "object"
                 }
@@ -164860,6 +164895,136 @@
           "profile"
         ],
         "x-rate-limit-tier": "authenticated-write"
+      }
+    },
+    "/me/media/{id}/private-link": {
+      "post": {
+        "description": "#178. The same signed link `POST /admin/media/{id}/private-link` mints, for a file the caller owns: they uploaded it through an upload door (a form field, a comment's attachment, a claim's evidence, a module's own field), and every record that uses it is theirs. Any other file, including one attached to somebody else's record, is 404. A submission's file, a payment receipt and a case document are 409: each is opened from its own record. Neither the mint nor the download is audited.",
+        "operationId": "mintMyPrivateFileLink",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "variant": {
+                    "default": "original",
+                    "description": "`original`, or the name of one of the asset's renditions.",
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "expiresAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "expiresInSeconds": {
+                      "type": "integer"
+                    },
+                    "url": {
+                      "description": "A path on this API; open it without a session before it expires.",
+                      "type": "string"
+                    },
+                    "variant": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "url",
+                    "expiresAt",
+                    "expiresInSeconds",
+                    "variant"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Mint a short-lived link to a private file this account owns",
+        "tags": [
+          "profile"
+        ],
+        "x-rate-limit-tier": "metered"
       }
     },
     "/me/memberships": {
