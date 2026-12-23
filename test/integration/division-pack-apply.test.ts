@@ -254,6 +254,20 @@ describe("installing a division pack", () => {
     expect(await namesOf(shiraz.id)).toEqual({ name: "Shiraz", fa: "شیراز" });
   });
 
+  it("an uninstall leaves a place it took over: the operator's, with its names", async () => {
+    const tehran = tree.provinces.get("IR-23")!.id;
+    const city = await imported("tehran", "CITY", "Tehran", tehran);
+    expect((await applyPacksWith({ adopt: true }, fixturePack())).failed).toEqual([]);
+    const plan = await removePack("test-ir", packDefinitionKey(fixturePack()));
+    expect(plan.remove.map((row) => row.id)).not.toContain(city.id);
+    expect(plan.retire).not.toContain(city.id);
+    expect(await prisma.division.findUniqueOrThrow({ where: { id: city.id } })).toMatchObject({
+      sourceKey: "wd:Q10",
+      packKey: null,
+      isActive: true,
+    });
+  });
+
   it("with adopt, still refuses a place another pack holds", async () => {
     const fars = await prisma.division.findUniqueOrThrow({
       where: { id: tree.provinces.get("IR-07")!.id },

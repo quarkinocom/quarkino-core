@@ -451,8 +451,7 @@ the reason where the API does.
 - **Places** (`geo.divisions`, gate `divisions.create`): the template has one `name_<locale>` column
   per enabled language beyond English, so fetch it again after a language is enabled. A skipped row
   says why: the preview's skip sample carries `reason` (`key`, `column`), and the apply's `skips`
-  lists every skipped row with its row number, reason key and column (the first 1,000; the count is
-  whole). The keys are `transfer.import.division.skip.*`: nothing to change, edited in the panel,
+  lists every skipped row with its row number, reason key and column (up to 200 per reason; `skipCounts` gives each reason's whole count). The keys are `transfer.import.division.skip.*`: nothing to change, edited in the panel,
   kept its own names, deleted, deleted with its parent, taken over by a pack. Localize the key and
   name the column. Link the migration note ([`docs/imports/divisions-migration.md`](../imports/divisions-migration.md))
   for operators coming from an older system.

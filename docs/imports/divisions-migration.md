@@ -96,8 +96,9 @@ machine, 30,000 places (a province, 300 cities, 99 neighbourhoods each) in one a
 | Apply, all-or-nothing (one transaction) | 7.4 min | 15 ms   |
 
 The worker's transaction holds up to 30 minutes, and all-or-nothing takes up to 50,000 rows there.
-While an all-or-nothing apply runs, a place created or moved in the panel waits for it; a preview
-holds nothing. If that wait matters, apply with `best_effort`: each row is its own transaction, and a
+While an all-or-nothing apply runs (about seven minutes for 30,000 rows), a place created or moved in
+the panel waits for it. A preview does not hold the tree: only the places it would update, until it
+ends. If that wait matters, apply with `best_effort`: each row is its own transaction, and a
 refused row is left out and reported rather than undoing the file.
 
 Without `?background=true` the preview and the apply run inside the request, which stops at two
