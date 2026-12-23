@@ -4,7 +4,8 @@ An organisation's support operators work the conversations people opened with it
 live chats, in one thread each, with internal notes beside the public messages. This file tells
 what an operator reads at the desk (#182 C5a, D-011 §9.1): the queues, their badges, one
 conversation, its thread, and the two small writes that say what the operator has read and is
-looking at. Answering, assigning and tagging are told when they are built (C5b).
+looking at. Answering, assigning, tagging and the rest of what an operator writes are told in
+[helpdesk-desk-writes.md](helpdesk-desk-writes.md) (C5b).
 
 ## Who, and what must be true first
 
@@ -136,7 +137,8 @@ live desk kind exists.
 
 1. The badges have no `mentioned` and no `slaAtRisk` yet: mentions and SLA are later steps.
 2. There is no "mark as unread"; a receipt only rises.
-3. The detail does not list participants or who is viewing: both come with C5b and C9.
+3. The detail does not list participants or who is viewing. Following answers the participants
+   ([helpdesk-desk-writes.md](helpdesk-desk-writes.md), J4); who is viewing comes with C9.
 
 ## Operations told here
 
