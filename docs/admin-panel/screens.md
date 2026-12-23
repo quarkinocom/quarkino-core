@@ -209,6 +209,10 @@ job then settles. Show "removing" until `sourceDeletedAt` is set, with `sourceOb
     requires it is installed (`division_packs.required_by`).
   - `division_packs.busy` (409): a job is already running for the pack; keep polling.
   - The gate is `division_packs.*`, reached by `settings:manage`.
+- **Import places** (a link to the Imports screen with `geo.divisions` chosen): an operator's own
+  places from a spreadsheet, with the template and the [sample](../imports/divisions-sample.csv). A
+  place it wrote shows `sourceKey` `custom:<key>`; say "From a spreadsheet". **Export places** is the
+  export `geo.divisions` (`divisions.export`), which reads back as "nothing to change".
 
 ### `payment-methods`
 
@@ -437,6 +441,13 @@ the reason where the API does.
 ### `imports`
 
 **Nav** `data.imports`. Template, upload, preview with a result per row, then apply. Never skip the preview.
+
+- **Places** (`geo.divisions`, gate `divisions.create`): the template has one `name_<locale>` column
+  per enabled language beyond English, so fetch it again after a language is enabled. A skipped row
+  may be a place the operator edited or deleted in the Divisions screen since the last import: say
+  so beside the skip count ("places edited since are left as they are"), since the row itself says
+  no more. Link the migration note ([`docs/imports/divisions-migration.md`](../imports/divisions-migration.md))
+  for operators coming from an older system.
 
 ### `audit`
 

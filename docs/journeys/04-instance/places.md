@@ -6,8 +6,9 @@ it. The installation plants continents, countries and provinces; everything belo
 
 ## Who, and what must be true first
 
-- **Operator**: `divisions.list`, `.search`, `.view`, `.create`, `.edit`, `.destroy` (inside
-  `settings:manage`). Reached under System, Places.
+- **Operator**: `divisions.list`, `.search`, `.view`, `.create`, `.edit`, `.destroy`, `.export`
+  (inside `settings:manage`). Reached under System, Places. Loading a spreadsheet of places (J8) is
+  `.create`; taking them out again is `.export`.
 - One tree for the whole instance, whichever organisation they act in. No feature switch.
 - The countries themselves are fixed reference data; a COUNTRY node names one by its two-letter code.
 
@@ -210,6 +211,65 @@ and a new address cannot name it; those two are told with the public routes (sit
 **What else changes.** Audit `DivisionUpdate`. Its children are not retired with it. **Order and
 time.** At once. **Can it be taken back.** Yes: step 2.
 
+### J8. An operator loads their own places from a spreadsheet
+
+**Where they are.** Moving from an older system, or a country no pack covers: a few hundred cities
+and neighbourhoods in a spreadsheet. Data, Imports, "Places" (`geo.divisions`), told in full by
+[imports](../15-data-support/imports.md) J1 to J3; this is what is particular to places.
+
+1. `GET /admin/imports/geo.divisions/template` → the columns: `key`, `parent`, `level`, `name`,
+   `iso`, `latitude`, `longitude`, then one `name_<locale>` per enabled language other than English
+   (`name_fa` on a default instance). A sample of twelve Iranian places is
+   [`docs/imports/divisions-sample.csv`](../../imports/divisions-sample.csv); an older system's
+   export is mapped in [the migration note](../../imports/divisions-migration.md).
+2. They fill a row per place, parents first:
+   - `key`: theirs, lower-case letters, digits, `.`, `_`, `-`. Stored as `custom:<key>`.
+   - `parent`: an earlier row's key, a place already in the tree by key, a country code (`IR`), a
+     province's ISO code (`IR-23`), or a pack's key (`wd:Q3616`).
+   - `level`: `PROVINCE`, `CITY`, `TOWN` or `NEIGHBOURHOOD`, deeper than the parent's by the packs'
+     ranks (a city and a town are one rank: a town does not sit under a city).
+   - `name`: the English name; `name_fa` and the others are the names in those languages. A place
+     in Iran needs its Persian name.
+   - `iso`: a province's ISO 3166-2 code, under its country. `latitude`, `longitude`: optional.
+   - Every column is in the file; an optional one is a blank cell.
+3. Upload, preview, apply, as for any import.
+
+**Result.** The places are in the tree, with their names in every language given. A province whose
+ISO code is already in the tree (the installation's) is **bound**, not added beside it: it takes the
+row's key so the rows below find it, and the file's other-language names while it has none; its
+English name and coordinates stay the installation's. A place typed into the panel with the row's
+name under the same parent is bound the same way.
+
+**If, and else.** Each refused row is in the failure report with the column at fault.
+
+| What is different                                                    | The row                                                           |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| The key is not one                                                   | refused, `transfer.import.division.key_invalid`                   |
+| The key is on an earlier row                                         | refused, `transfer.import.division.duplicate_key`                 |
+| The parent is not found, or is the row itself                        | refused, `unknown_parent`, `parent_is_self`                       |
+| The level is not deeper than the parent's                            | refused, `level_not_deeper`                                       |
+| A place in Iran with no Persian name                                 | refused, `name_required_in_locale` on `name_fa`                   |
+| An ISO code on a city, or of another country                         | refused, `iso_invalid`                                            |
+| A province another key or a pack already names                       | refused, `iso_taken`                                              |
+| A name a pack's or another key's place has there                     | refused, `name_taken`                                             |
+| A coordinate out of range                                            | refused, `coordinate_out_of_range`                                |
+| The same file again                                                  | every row skipped; nothing written                                |
+| A place the file wrote, untouched since                              | updated to the file, moved with its subtree if its parent changed |
+| A place edited in the panel since (name, names, coordinates, parent) | skipped: the operator's edit stands                               |
+| A place the file wrote, deleted in the panel since                   | skipped: a file does not bring it back                            |
+| A bound province that already has a Persian name                     | keeps it                                                          |
+
+**What else changes.** The import's ledger (`reference_data_ledger`, definitions
+`division-imports.places` and `division-imports.bound`) remembers a hash of what each row wrote,
+which is how an edit is told from the import's own value. The places' cached translations are cleared.
+An export of the places (`geo.divisions`, `divisions.export`) writes the same columns, parents first,
+and imports back as "nothing to change".
+
+**Order and time.** In the request, top to bottom: a parent must be on an earlier row or in the tree.
+
+**Can it be taken back.** Not as one act. The places are the operator's (no pack mark), so an
+uninstall of a pack leaves them; they are deleted one by one in the panel.
+
 ## Seen as a product
 
 1. **Fixed (F-321):** moving a place under a parent that has that name at that level answers 409
@@ -226,11 +286,16 @@ time.** At once. **Can it be taken back.** Yes: step 2.
 5. **Fixed (F-324):** a move and a create take one lock for the tree, so a place added under a subtree
    being moved takes the new path.
 6. **Fixed (F-325):** deleting a place removes its translated names and their cache.
-7. No import or export of places: four hundred cities are four hundred forms. Division packs and a
-   spreadsheet importer are planned (`docs/proposals/divisions-packs.md`).
-8. The refusal "a promotion names it" does not say which promotion (checked).
-9. The whole instance shares one tree; an organisation's settings operator renames a province for
-   all (checked: no organisation clause).
+7. **Fixed:** places come in by the hundred from a spreadsheet (J8) or a division pack
+   ([division packs](division-packs.md)), not four hundred forms.
+8. A row the import skips because the operator edited or deleted its place is counted as skipped and
+   says no more: neither the preview nor the report tells it apart from a row with nothing to change.
+9. A pack installed after a spreadsheet that holds a place of the same name under the same parent
+   fails its install on the tree's one-name-per-parent rule: the pack adopts a place typed in the
+   panel, not one a spreadsheet keyed.
+10. The refusal "a promotion names it" does not say which promotion (checked).
+11. The whole instance shares one tree; an organisation's settings operator renames a province for
+    all (checked: no organisation clause).
 
 ## Operations told here
 
