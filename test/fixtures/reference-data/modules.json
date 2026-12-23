@@ -1278,6 +1278,27 @@
       "type": "NUMBER",
       "value": 730
     },
+    "helpdesk_unrouted_visible_to": {
+      "config": {
+        "options": [
+          {
+            "label": "Every agent",
+            "value": "agents"
+          },
+          {
+            "label": "Department leads only",
+            "value": "leads"
+          }
+        ]
+      },
+      "group": "helpdesk",
+      "isPublic": false,
+      "key": "helpdesk_unrouted_visible_to",
+      "label": "Who sees helpdesk conversations routed to no department",
+      "sortOrder": 188,
+      "type": "SELECT",
+      "value": "agents"
+    },
     "inventory_serial_verification_enabled": {
       "config": null,
       "group": "commerce",

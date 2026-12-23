@@ -169,10 +169,10 @@ function moduleSettings(
   });
 }
 
-/** The helpdesk's (#182): how long a closed conversation is kept. */
+/** The helpdesk's (#182): how long a closed conversation is kept, and who sees an unrouted one. */
 export const helpdeskSettings = moduleSettings(
   "helpdesk",
-  "The helpdesk's settings: how long a closed conversation is kept.",
+  "The helpdesk's settings: how long a closed conversation is kept, and who sees a conversation routed to no department.",
 );
 
 /** Commerce's: checkout, holds, warranty. */

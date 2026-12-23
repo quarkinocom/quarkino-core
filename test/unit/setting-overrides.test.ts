@@ -120,6 +120,11 @@ describe("the override classification (#153)", () => {
     // (D-011 O2). An organisation may refuse its members the back office; the
     // reader requires the instance's answer AND the organisation's, so an
     // override can only narrow (`admin-reach.service.ts`).
+    //
+    // #182 C2 raises it from 44 to 45 with `helpdesk_unrouted_visible_to`
+    // (D-011 §8.2). Each organisation runs its own helpdesk with its own teams,
+    // so whether its agents see what is routed to no team is its answer; the
+    // operator scope reads it for the acting organisation (`operator-scope.ts`).
     expect(overridable).toEqual([
       "contact_email",
       "contact_phone",
@@ -130,6 +135,7 @@ describe("the override classification (#153)", () => {
       "favicon",
       "font_family",
       "governing_law",
+      "helpdesk_unrouted_visible_to",
       "i18n_missing_default_locale_alert",
       "i18n_ops_locale",
       "instagram_url",

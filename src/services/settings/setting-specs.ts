@@ -980,6 +980,24 @@ export function settingSpecs(): SettingSpec[] {
       config: { integer: true, min: 30 },
       isPublic: false,
     },
+    // #182 C2 (D-011 §8.2), last so no setting above moves: who, besides an
+    // overseer and the assignee, sees a conversation routed to no department.
+    // `leads` keeps it to the organisation's department leads. Overridable per
+    // organisation, as each organisation runs its own helpdesk.
+    {
+      key: "helpdesk_unrouted_visible_to",
+      group: "helpdesk",
+      label: "Who sees helpdesk conversations routed to no department",
+      type: "SELECT",
+      value: "agents",
+      config: {
+        options: [
+          { value: "agents", label: "Every agent" },
+          { value: "leads", label: "Department leads only" },
+        ],
+      },
+      isPublic: false,
+    },
   ];
   return declared.map((spec, sortOrder) => ({ ...spec, sortOrder }));
 }

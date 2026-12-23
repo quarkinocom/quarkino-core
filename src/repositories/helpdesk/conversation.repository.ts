@@ -1,4 +1,6 @@
 import { prisma } from "../../database/prisma.js";
+import type { OperatorScope } from "../../services/helpdesk/core/operator-scope.js";
+import { conversationWhere } from "../../services/helpdesk/core/visibility.js";
 
 /**
  * A requester's conversations, across every organisation, with the public
@@ -17,5 +19,17 @@ export function findConversationsOfRequester(userId: string) {
         select: { authorType: true, body: true, createdAt: true },
       },
     },
+  });
+}
+
+/**
+ * One conversation, if this operator may see it (#182 C2); `null` when it does
+ * not exist and when it is outside their scope alike, so the caller answers the
+ * same 404 `helpdesk.conversation_not_found` for both and a probe learns
+ * nothing about another team's or another organisation's conversations.
+ */
+export function findVisibleConversation(scope: OperatorScope, id: string) {
+  return prisma.helpdeskConversation.findFirst({
+    where: { AND: [{ id }, conversationWhere(scope)] },
   });
 }
