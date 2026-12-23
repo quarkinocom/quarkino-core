@@ -419,6 +419,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | Key                           | Owner      |
 | ----------------------------- | ---------- |
 | `system.audit_logs`           | kernel     |
+| `geo.divisions`               | kernel     |
 | `content.entries`             | content    |
 | `seo.redirects`               | content    |
 | `catalog.prices`              | commerce   |
@@ -433,6 +434,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 
 | Key                         | Owner    |
 | --------------------------- | -------- |
+| `geo.divisions`             | kernel   |
 | `content.entries`           | content  |
 | `seo.redirects`             | content  |
 | `catalog.prices`            | commerce |
