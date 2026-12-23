@@ -1,0 +1,35 @@
+/**
+ * English catalog — the divisions import: an operator's own places, loaded
+ * from a spreadsheet. Each is one row's reason, rendered in the failure report
+ * beside the row; `{value}` is what the operator wrote in the column.
+ */
+export const enDivisionImports: Readonly<Record<string, string>> = {
+  "transfer.import.division.key_required": "A place needs a key: it is what names it in a file.",
+  "transfer.import.division.key_invalid":
+    "“{value}” is not a key: use lower-case letters, digits, “.”, “_” or “-”, up to 64 characters.",
+  "transfer.import.division.duplicate_key":
+    "The key “{value}” is on an earlier row of this file. A key names one place.",
+  "transfer.import.division.level_invalid":
+    "“{value}” is not a level: use PROVINCE, CITY, TOWN or NEIGHBOURHOOD.",
+  "transfer.import.division.parent_required":
+    "A place needs a parent: a place's key, a country code (IR), a province's ISO code (IR-23) or a pack's key.",
+  "transfer.import.division.parent_is_self": "A place cannot be its own parent (“{value}”).",
+  "transfer.import.division.unknown_parent":
+    "There is no place “{value}”: name a place on an earlier row, one already in the tree, or a country code.",
+  "transfer.import.division.level_not_deeper":
+    "A place sits below its parent's level, and a town does not sit under a city (level / parent's level: {value}).",
+  "transfer.import.division.level_above_children":
+    "This place has places under it that would no longer be below a {value}.",
+  "transfer.import.division.name_required": "A place needs a name in English.",
+  "transfer.import.division.name_too_long": "A name is at most {value} characters.",
+  "transfer.import.division.name_required_in_locale":
+    "A place in this country needs a name in this language ({value}). Enable the language if the column is missing.",
+  "transfer.import.division.name_taken":
+    "Another place under the same parent, named by another key or a pack, is already called “{value}”.",
+  "transfer.import.division.iso_invalid":
+    "“{value}” is not an ISO code this place may carry: only a province has one, and it starts with its country's code.",
+  "transfer.import.division.iso_taken":
+    "The province with the ISO code “{value}” is already named by another key or a pack.",
+  "transfer.import.division.coordinate_out_of_range":
+    "“{value}” is out of range: a latitude is between -90 and 90, a longitude between -180 and 180.",
+};
