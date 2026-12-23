@@ -52,11 +52,13 @@ const unit = (id: string, recipes: object[], dependsOn: string[] = []): Composit
   });
 
 describe("the first-party recipes (M71 T71.9)", () => {
-  it("are the four, each shipped by the unit it belongs to, read where nothing is composed", () => {
+  it("are the six, each shipped by the unit it belongs to, read where nothing is composed", () => {
     expect(currentComposition()).toBeUndefined();
     expect([...firstPartyRecipes()].map(([id, { owner }]) => [id, owner]).sort()).toEqual([
       ["corporate-site", "content"],
       ["demo-users", "kernel"],
+      ["divisions-ir", "kernel"],
+      ["divisions-ir-tehran-neighbourhoods", "kernel"],
       ["shop", "commerce"],
       ["showcase", "content"],
     ]);

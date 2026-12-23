@@ -170,6 +170,7 @@ describe("a draft (#1270)", () => {
     expect(Object.keys(context.spaces).sort()).toEqual([
       "contentType",
       "contentType.field:<type>",
+      "divisionPack",
       "field",
     ]);
     expect(context.existing).toMatchObject({

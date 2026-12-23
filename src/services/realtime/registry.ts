@@ -1,6 +1,6 @@
 import { Ajv2020, type ValidateFunction } from "ajv/dist/2020.js";
 import { composedDerived } from "../../modules/composed.js";
-import type { StreamKind } from "./define.js";
+import type { AnyStreamKind } from "./define.js";
 
 /**
  * The stream kinds composed here (M81 T81.2), each with its events' schemas
@@ -8,11 +8,11 @@ import type { StreamKind } from "./define.js";
  * pieces is the hot path.
  */
 export interface DeclaredKind {
-  readonly kind: StreamKind;
+  readonly kind: AnyStreamKind;
   readonly validators: ReadonlyMap<string, ValidateFunction>;
 }
 
-function compile(kinds: readonly StreamKind[]): ReadonlyMap<string, DeclaredKind> {
+function compile(kinds: readonly AnyStreamKind[]): ReadonlyMap<string, DeclaredKind> {
   const ajv = new Ajv2020({ allErrors: true, strict: true });
   return new Map(
     kinds.map((kind) => [
@@ -27,7 +27,7 @@ function compile(kinds: readonly StreamKind[]): ReadonlyMap<string, DeclaredKind
   );
 }
 
-const KINDS = composedDerived<StreamKind, ReadonlyMap<string, DeclaredKind>>(
+const KINDS = composedDerived<AnyStreamKind, ReadonlyMap<string, DeclaredKind>>(
   "streamKinds",
   compile,
 );

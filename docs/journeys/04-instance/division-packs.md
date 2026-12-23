@@ -13,7 +13,8 @@ what an operator changed. The places themselves are then ordinary places of the 
 - The country's node and its provinces are in the tree: the installation plants them. A province
   with an ISO code is the kernel's; a pack binds it by that code and adds only its names in other
   languages.
-- The worker is running: the routes queue a job, and the worker applies it.
+- The worker is running: the routes queue a job, and the worker applies it. At the command line
+  (J5) and in a recipe (J6) the work is done in the caller's own process, and no worker is needed.
 
 The image carries two packs today, both from Wikidata (CC0):
 
@@ -34,6 +35,8 @@ flowchart TD
   DRY --> UN["POST …/{key}/uninstall: 202"]
   UN --> JOB2["The worker deletes what nothing needs, retires the rest"]
   UPG["quarkino upgrade, a newer image"] -->|"an installed pack at another version"| JOB
+  CLI["quarkino division-pack install | uninstall {key}"] --> NOW["Applied in that process, and done"]
+  RCP["quarkino recipe apply divisions-ir"] --> NOW
 ```
 
 ## Journeys
@@ -146,13 +149,83 @@ them.
 **Order and time.** Seconds once the worker takes the job. **Can it be taken back.** Install it again
 (J2).
 
+### J5. An operator installs and uninstalls a pack at the command line
+
+**Where they are.** A shell on the instance, with no browser: an install script, or an operator over
+SSH. `quarkino division-pack` reads `DATABASE_URL` and `REDIS_URL` as every command does.
+
+1. `quarkino division-pack list` → each pack the image carries, its version, and its state: `not
+installed`, `installed`, `installed <old>; <new> available`, `installing`, `uninstalling`, or
+   `failed: <why>`. With `--json`, `result.packs` is what `GET /admin/division-packs/` answers.
+2. `quarkino division-pack install ir` → the job runs in that process: the same checks, the same
+   claim and the same audit entries as the panel's Install, then the apply. It returns when the
+   places are written, with what it created, updated, kept and found dropped. Exit 0.
+3. `quarkino division-pack uninstall ir --dry-run` → the counts J4's dry run answers: places that
+   would be deleted, retired, and why. Nothing changes.
+4. `quarkino division-pack uninstall ir` → the uninstall runs in that process. Exit 0 with what it
+   deleted and retired.
+
+**Result.** As J2 and J4, without the worker and without polling. `--locale fa` answers in Persian;
+the default is `en`. Every line is the message catalogue's (`division_packs.cli.*`).
+
+**If, and else.** Each refusal is the API's, in its words, exit 1; `--json` carries its key in
+`result.refused`.
+
+| What is different                                     | Answer                               | What next                                             |
+| ----------------------------------------------------- | ------------------------------------ | ----------------------------------------------------- |
+| A key the image does not carry                        | `division_packs.not_found`           | `list`                                                |
+| The pack requires one not installed                   | `division_packs.requires`, naming it | Install that one first                                |
+| An installed pack requires it (the dry run too)       | `division_packs.required_by`         | Uninstall that one first                              |
+| Not installed                                         | `division_packs.not_installed`       | —                                                     |
+| A job for it is running (the panel's, or another run) | `division_packs.busy`                | Wait, then run again                                  |
+| The apply fails                                       | Exit 1; the install is `FAILED`, why | Nothing was written: run again. It is never left busy |
+| `--dry-run` on `install`, a second key, no action     | Exit 3, `division_packs.cli.usage`   | —                                                     |
+
+**What else changes.** Audit `division_pack.requested` and `division_pack.finished`, with no actor.
+**Order and time.** About two seconds for `ir`. **Can it be taken back.** `uninstall`, or `install`.
+
+### J6. An installation starts from a recipe that installs a pack
+
+**Where they are.** `quarkino install --recipe divisions-ir`, or `quarkino recipe apply
+divisions-ir-tehran-neighbourhoods` on an installed instance.
+
+1. The plan reads each `divisionPack` step: `create` for a pack not installed; `skipped` for one
+   somebody installed already (the first-party recipes say `onConflict: skip`, so it stays theirs);
+   `invalid` for a key the image does not carry or a pack whose job is running.
+2. Apply installs each pack in that process, as J5 does, and records its install row in the
+   recipe's ledger. `divisions-ir-tehran-neighbourhoods` requires `divisions-ir`, which is applied
+   first when it is not yet.
+3. Applied again, the recipe writes nothing: each step `exists`.
+4. `quarkino recipe remove divisions-ir` uninstalls the pack it installed, as J4 does: a place an
+   address, a zone or a promotion names is retired, not deleted.
+
+**Result.** The packs are installed with the instance, by the recipe that names them, and removing
+the recipe takes back only what it installed.
+
+**If, and else.**
+
+| What is different                                        | Answer                                                             | What next                           |
+| -------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------- |
+| A step's pack requires one neither installed nor earlier | The apply fails at that step, in `division_packs.requires`'s words | Add the step, or require the recipe |
+| Removing a recipe another applied recipe requires        | Refused, naming it                                                 | Remove that one first               |
+| A pack it installed is required by one installed by hand | Kept, `in use`, in `division_packs.required_by`'s words            | Uninstall that one, remove again    |
+| The apply fails                                          | The install is `FAILED`; the recipe resumes at the step            | Run the recipe again                |
+
+**What else changes.** The recipe's application and its audit entries, beside the packs'. **Order
+and time.** Seconds. **Can it be taken back.** `quarkino recipe remove`.
+
 ## Seen as a product
 
 1. A place a newer version drops is only counted, in the job's audit entry; nothing lists which. The
    panel can find them as the pack's places the file no longer names, but no route answers that yet.
 2. A dry run of an install (what an update would create, move and keep) is not offered: the engine
    decides inside the job's transaction. The proposal's `GET …/{key}` with a plan is not built.
-3. A place an uninstall retired stays retired when the pack is installed again (checked
+3. Uninstalling `ir` leaves the Persian names it gave the kernel's 31 provinces, and their search
+   text: the provinces are the kernel's rows, and the uninstall leaves them as they are. A recipe's
+   round trip declares it (`test/contract/recipe-kind-slots.test.ts`).
+4. A recipe whose pack requires another that no earlier step installs is refused only when that step
+   runs: the planner reads every step before any applies. The steps before it stay applied.
+5. A place an uninstall retired stays retired when the pack is installed again (checked
    [src/services/geo/packs/apply.ts]: `isActive` is not one of the pack's fields).
 
 ## Operations told here

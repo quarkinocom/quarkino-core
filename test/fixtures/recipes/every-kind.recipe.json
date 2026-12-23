@@ -4,7 +4,7 @@
   "id": "every-kind",
   "version": "1.0.0",
   "title": "Every step kind, once",
-  "description": "A test recipe: each of the eighteen kinds, and each of the seven input types. Not a first-party recipe.",
+  "description": "A test recipe: each of the nineteen kinds, and each of the seven input types. Not a first-party recipe.",
   "demo": true,
   "requires": { "modules": ["content", "commerce", "engagement"], "recipes": ["base-site"] },
   "inputs": {
@@ -251,6 +251,7 @@
         "status": "APPROVED",
         "replies": [{ "author": "editor@example.test", "body": "Thank you." }]
       }
-    }
+    },
+    { "key": "places-ir", "kind": "divisionPack", "data": { "key": "ir" } }
   ]
 }

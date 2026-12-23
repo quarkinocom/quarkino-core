@@ -1,0 +1,17 @@
+{
+  "$schema": "./recipe.schema.json",
+  "schemaVersion": 1,
+  "id": "divisions-ir",
+  "version": "1.0.0",
+  "title": "Iran: provinces and cities",
+  "description": "Installs the division pack ir: Iran's cities under the kernel's 31 provinces, named in Persian and English, with Persian names for the provinces. Removing the recipe uninstalls the pack, retiring rather than deleting a place an address, a shipping zone or a promotion still names. A pack installed before the recipe ran is left as it is, and stays installed when the recipe is removed.",
+  "steps": [
+    {
+      "key": "ir",
+      "kind": "divisionPack",
+      "description": "The pack ir, at the version this image carries.",
+      "onConflict": "skip",
+      "data": { "key": "ir" }
+    }
+  ]
+}

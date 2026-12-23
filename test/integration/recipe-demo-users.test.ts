@@ -110,7 +110,7 @@ describe("the demo-users recipe (M71 T71.9)", () => {
     const misnamed = await cli(["recipe", "plan", "demo-user"]);
     expect(misnamed.code).toBe(1);
     expect(misnamed.lines).toEqual([
-      '✖ no recipe "demo-user": name a file, or one of demo-users, corporate-site, showcase, shop',
+      '✖ no recipe "demo-user": name a file, or one of demo-users, divisions-ir, divisions-ir-tehran-neighbourhoods, corporate-site, showcase, shop',
     ]);
   });
 

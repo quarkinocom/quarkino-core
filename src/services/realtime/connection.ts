@@ -1,4 +1,4 @@
-import type { StreamKind } from "./define.js";
+import { isLiveKind, type AnyStreamKind } from "./define.js";
 import type { Cursor } from "./keys.js";
 import { noteRealtime } from "./stats.js";
 
@@ -58,7 +58,7 @@ export interface QueueLimits {
 interface Queued {
   frame: Frame;
   bytes: number;
-  kind: StreamKind | null;
+  kind: AnyStreamKind | null;
 }
 
 /** What a frame weighs in the queue: its data as JSON, and the frame around it. */
@@ -75,7 +75,7 @@ export class ConnectionQueue {
   private writable = true;
   /** The most the queue has held, for the test that it is bounded. */
   peakBytes = 0;
-  /** Events dropped by `drop_oldest`, and joined by `coalesce`. */
+  /** Events dropped by `drop_oldest` or on arrival (a live kind's), and joined by `coalesce`. */
   dropped = 0;
   joined = 0;
   private emptied: (() => void) | null = null;
@@ -83,7 +83,7 @@ export class ConnectionQueue {
   constructor(
     private readonly transport: Transport,
     private readonly limits: QueueLimits,
-    private readonly onOverflow: (kind: StreamKind) => void,
+    private readonly onOverflow: (kind: AnyStreamKind) => void,
     private readonly onWritten: () => void,
   ) {
     transport.onDrain(() => {
@@ -101,9 +101,16 @@ export class ConnectionQueue {
   }
 
   /** Write now when the socket takes it and nothing is waiting; queue otherwise. */
-  push(frame: Frame, kind: StreamKind | null): void {
+  push(frame: Frame, kind: AnyStreamKind | null): void {
     if (this.writable && this.queue.length === 0) {
       this.write(frame);
+      return;
+    }
+    if (kind && frame.type === "event" && isLiveKind(kind)) {
+      // Said once, to whoever can take it now: a reader whose queue waits
+      // loses it, and keeps its connection and the logged events behind it.
+      this.dropped += 1;
+      noteRealtime("droppedSlowReader");
       return;
     }
     if (kind && frame.type === "event" && this.join(frame, kind)) return;
@@ -119,7 +126,7 @@ export class ConnectionQueue {
   }
 
   /** Text arriving in pieces: the piece before, still waiting, takes this one in. */
-  private join(frame: EventFrame, kind: StreamKind): boolean {
+  private join(frame: EventFrame, kind: AnyStreamKind): boolean {
     const last = this.queue.at(-1);
     if (
       !kind.coalesce ||
@@ -147,7 +154,7 @@ export class ConnectionQueue {
     return true;
   }
 
-  private overflow(frame: EventFrame, kind: StreamKind): void {
+  private overflow(frame: EventFrame, kind: AnyStreamKind): void {
     if (kind.slowConsumer === "disconnect") {
       this.onOverflow(kind);
       return;
@@ -201,7 +208,7 @@ export class ConnectionQueue {
 
 export interface Subscription {
   readonly topic: string;
-  readonly kind: StreamKind;
+  readonly kind: AnyStreamKind;
   /** The last event handed to the connection's queue. */
   cursor: Cursor;
   running: boolean;
