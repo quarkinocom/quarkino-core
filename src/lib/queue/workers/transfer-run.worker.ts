@@ -12,6 +12,7 @@ import {
 import { purgeExpiredImportInputs } from "../../../services/import/retention.js";
 import { purgeExpiredExportFiles } from "../../../services/export/retention.js";
 import { failStuckTransfers } from "../../../services/export/stuck-transfers.js";
+import { runImportPhase, type ImportPhaseJob } from "../../../services/import/run-job.js";
 
 /**
  * The transfer worker (M42 T42.1e) — one queue, both jobs it carries.
@@ -36,6 +37,9 @@ import { failStuckTransfers } from "../../../services/export/stuck-transfers.js"
 
 export interface TransferRunJob {
   jobId: string;
+  /** An import's: which half to run, and the apply's mode (`run-job.ts`). */
+  phase?: ImportPhaseJob["phase"];
+  mode?: ImportPhaseJob["mode"];
 }
 
 /**
@@ -74,10 +78,14 @@ export async function runTransferJob(data: TransferRunJob): Promise<void> {
     await runExport(job.id, actor);
     return;
   }
-  // The import direction is declared in the model (D42.1) and is not built
-  // yet. Refusing loudly is the honest answer: a silent return would leave the
-  // job QUEUED forever and look like a slow worker.
-  throw new Error(`Transfer direction ${job.direction} is not implemented yet (M42 T42.2).`);
+  // An import runs here only when its operator asked for it (`?background=true`),
+  // and then always with the phase it was queued for.
+  if (!data.phase) throw new Error(`Import job ${job.id} was queued without a phase.`);
+  await runImportPhase(job, actor, {
+    jobId: job.id,
+    phase: data.phase,
+    ...(data.mode ? { mode: data.mode } : {}),
+  });
 }
 
 export function startTransferRunWorker(): Worker {

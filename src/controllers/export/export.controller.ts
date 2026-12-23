@@ -66,6 +66,8 @@ function toJobDto(job: TransferJob) {
     startedAt: job.startedAt?.toISOString() ?? null,
     finishedAt: job.finishedAt?.toISOString() ?? null,
     createdAt: job.createdAt.toISOString(),
+    importPreview: job.direction === "IMPORT" ? (job.previewSummary ?? null) : null,
+    importResult: job.direction === "IMPORT" ? (job.importResult ?? null) : null,
   };
 }
 

@@ -635,7 +635,9 @@ export const divisionsImport = defineImporter(
       const tx = context.tx;
       // The panel's lock for the tree (F-324): a place made or moved here takes
       // the path its parent has once a move in the panel has finished.
-      await lockTree(tx);
+      // Not while previewing: the preview writes nothing that stays, and a long
+      // one would hold every panel edit of the tree until it ended.
+      if (!context.previewing) await lockTree(tx);
       // The import wrote this place and it is gone: an operator deleted it, and
       // a file does not bring it back (the engine's `deletedByOperator`).
       if (!existing && (await deletedByOperator(tx, text(values.key)))) {

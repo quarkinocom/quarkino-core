@@ -1,7 +1,11 @@
 import { createHash, randomBytes } from "node:crypto";
 import { prisma } from "../../database/prisma.js";
 import { ConflictError } from "../../utils/app-error.js";
-import { IMPORT_TRANSACTION_OPTIONS } from "./apply.js";
+import {
+  IMPORT_TRANSACTION_OPTIONS,
+  PROGRESS_BATCH,
+  type ImportTransactionOptions,
+} from "./apply.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import type { ResolvedImporter } from "./define.js";
 import type { ParsedFile } from "./parse-file.js";
@@ -122,10 +126,18 @@ interface PreviewOutcome {
  * the database — does this row match a record, and does the definition consider
  * it valid in context.
  */
+export interface PreviewOptions {
+  /** The transaction's bounds. Default {@link IMPORT_TRANSACTION_OPTIONS}. */
+  transaction?: ImportTransactionOptions;
+  /** Called with a whole-number percentage, at most once per PROGRESS_BATCH rows. */
+  onProgress?: (percent: number) => Promise<void>;
+}
+
 export async function previewImport(
   importer: ResolvedImporter,
   parsed: ParsedFile,
   context: Omit<ImportRunContext, "tx">,
+  options: PreviewOptions = {},
 ): Promise<PreviewSummary> {
   let outcome: PreviewOutcome = {
     rows: [],
@@ -134,7 +146,7 @@ export async function previewImport(
 
   try {
     await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-      const runContext: ImportRunContext = { ...context, tx };
+      const runContext: ImportRunContext = { ...context, tx, previewing: true };
       const rows: PreviewRow[] = [];
       const counts = { create: 0, update: 0, skip: 0, error: 0 };
       // Only the rows that CHANGE something. A skip has no effect to show, and
@@ -142,7 +154,12 @@ export async function previewImport(
       // sample on rows whose answer is already known.
       const changing: PreviewEffectSubject[] = [];
 
-      for (const row of parsed.rows) {
+      for (const [index, row] of parsed.rows.entries()) {
+        const done = index + 1;
+        if (options.onProgress && (done % PROGRESS_BATCH === 0 || done === parsed.rows.length)) {
+          // Before the row, so the figure is what has been decided; 99 at most until recorded.
+          await options.onProgress(Math.min(99, Math.floor((index / parsed.rows.length) * 100)));
+        }
         if (!row.outcome.ok) {
           rows.push({ rowNumber: row.rowNumber, action: "error", errors: row.outcome.errors });
           counts.error += 1;
@@ -200,7 +217,7 @@ export async function previewImport(
 
       // Always. The transaction exists to be undone.
       throw new PreviewRollback({ rows, counts, ...(effect ? { effect } : {}) });
-    }, IMPORT_TRANSACTION_OPTIONS);
+    }, options.transaction ?? IMPORT_TRANSACTION_OPTIONS);
   } catch (error) {
     if (!(error instanceof PreviewRollback)) throw error;
     outcome = error.outcome;

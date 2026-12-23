@@ -56,10 +56,13 @@ const { runExport } = await import("../../src/services/export/export.service.js"
 const { resolvePermissions } = await import("../../src/services/authz/permission-resolver.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
 const { getImporter } = await import("../../src/services/import/registry.js");
+const { runTransferJob } = await import("../../src/lib/queue/workers/transfer-run.worker.js");
+const { transferRunQueue } = await import("../../src/lib/queue/queues.js");
 const { getExporter } = await import("../../src/services/export/registry.js");
 const { parseImportFile } = await import("../../src/services/import/parse-file.js");
 const { previewImport } = await import("../../src/services/import/preview.js");
 const { applyImport } = await import("../../src/services/import/apply.js");
+const { lockTree } = await import("../../src/repositories/geo/division.repository.js");
 const { DIVISION_SKIP } = await import("../../src/services/import/definitions/divisions.import.js");
 const { resolveImportColumns } = await import("../../src/services/import/dynamic-columns.js");
 const { resolveExportScope } = await import("../../src/services/export/gate.js");
@@ -216,6 +219,90 @@ describe("the shipped sample", () => {
     );
   });
 
+  it("runs in the worker with background=true: progress on the job, the outcome read back from it", async () => {
+    const file = await readFile(SAMPLE);
+    const boundary = "----divisions";
+    const created = await app.inject({
+      method: "POST",
+      url: `/admin/imports/${KEY}`,
+      headers: { "content-type": `multipart/form-data; boundary=${boundary}`, cookie: who.cookie },
+      payload: Buffer.concat([
+        Buffer.from(
+          `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="places.csv"\r\n` +
+            "Content-Type: text/csv\r\n\r\n",
+        ),
+        file,
+        Buffer.from(`\r\n--${boundary}--\r\n`),
+      ]),
+    });
+    const jobId = created.json().job.id as string;
+    const job = async () =>
+      (
+        await app.inject({
+          method: "GET",
+          url: `/admin/exports/jobs/${jobId}`,
+          headers: { cookie: who.cookie },
+        })
+      ).json().job;
+    const add = vi.mocked(transferRunQueue.add);
+    add.mockClear();
+
+    const previewing = await app.inject({
+      method: "POST",
+      url: `/admin/imports/jobs/${jobId}/preview?background=true`,
+      headers: { cookie: who.cookie },
+    });
+    expect(previewing.statusCode, previewing.body.slice(0, 300)).toBe(202);
+    const { previewToken } = previewing.json();
+    expect(previewing.json().status).toBe("RUNNING");
+    expect(add).toHaveBeenLastCalledWith(
+      "run",
+      { jobId, phase: "preview" },
+      expect.objectContaining({ attempts: 1 }),
+    );
+    expect(await job()).toMatchObject({ status: "RUNNING", progress: 0, importPreview: null });
+    // Until the worker has recorded the preview, its token applies nothing.
+    const early = await app.inject({
+      method: "POST",
+      url: `/admin/imports/jobs/${jobId}/apply?background=true`,
+      headers: { cookie: who.cookie },
+      payload: { previewToken },
+    });
+    expect(early.statusCode).toBe(400);
+
+    await runTransferJob(add.mock.calls.at(-1)![1] as { jobId: string; phase: "preview" });
+    const previewed = await job();
+    expect(previewed).toMatchObject({ status: "PREVIEWED", progress: 100, rowCount: 12 });
+    expect(previewed.importPreview.counts).toMatchObject({ create: 10, update: 2, error: 0 });
+    expect(await prisma.division.count({ where: { sourceKey: { startsWith: "custom:" } } })).toBe(
+      0,
+    );
+
+    const applying = await app.inject({
+      method: "POST",
+      url: `/admin/imports/jobs/${jobId}/apply?background=true`,
+      headers: { cookie: who.cookie },
+      payload: { previewToken, mode: "best_effort" },
+    });
+    expect(applying.statusCode, applying.body.slice(0, 300)).toBe(202);
+    expect(add).toHaveBeenLastCalledWith(
+      "run",
+      { jobId, phase: "apply", mode: "best_effort" },
+      expect.objectContaining({ attempts: 1 }),
+    );
+    await runTransferJob(add.mock.calls.at(-1)![1] as { jobId: string; phase: "apply" });
+    const done = await job();
+    expect(done).toMatchObject({ status: "READY", progress: 100 });
+    expect(done.importResult).toMatchObject({
+      mode: "best_effort",
+      counts: { created: 10, updated: 2, skipped: 0, failed: 0 },
+      skips: [],
+    });
+    expect(await prisma.division.count({ where: { sourceKey: { startsWith: "custom:" } } })).toBe(
+      12,
+    );
+  });
+
   it("has a template with a column per enabled language", async () => {
     const template = await app.inject({
       method: "GET",
@@ -225,6 +312,33 @@ describe("the shipped sample", () => {
     expect(template.statusCode).toBe(200);
     const [header] = template.body.replace(/^\ufeff/, "").split("\r\n");
     expect(header).toBe("Key,Parent,Level,Name,ISO code,Latitude,Longitude,Name (Persian)");
+  });
+});
+
+describe("a preview and the panel", () => {
+  it("previews while the panel holds the tree's lock: the preview writes nothing that stays", async () => {
+    const resolved = await importer();
+    const parsed = await parseImportFile(csv([province(), city()]), "csv", resolved);
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let locked!: () => void;
+    const taken = new Promise<void>((resolve) => (locked = resolve));
+    const panel = prisma.$transaction(
+      async (tx) => {
+        await lockTree(tx);
+        locked();
+        await held;
+      },
+      { timeout: 30_000 },
+    );
+    await taken;
+    const outcome = await Promise.race([
+      previewImport(resolved, parsed, await contextFor()).then((summary) => summary.counts),
+      new Promise((resolve) => setTimeout(() => resolve("blocked"), 8_000)),
+    ]);
+    release();
+    await panel;
+    expect(outcome).toMatchObject({ create: 1, update: 1, error: 0 });
   });
 });
 

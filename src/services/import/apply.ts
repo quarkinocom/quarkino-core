@@ -113,6 +113,23 @@ export interface ApplyResult {
  */
 export const IMPORT_TRANSACTION_OPTIONS = { timeout: 120_000, maxWait: 10_000 } as const;
 
+/** A transaction's bounds, as Prisma takes them. */
+export interface ImportTransactionOptions {
+  timeout: number;
+  maxWait: number;
+}
+
+/**
+ * The bounds of a run in the WORKER (`?background=true`), where no HTTP client
+ * is waiting on it. A file of 50,000 rows at the division import's ~17 ms a row
+ * is about 15 minutes; half an hour leaves room, and the stuck-transfer sweep
+ * (two hours) is still well beyond it.
+ */
+export const IMPORT_WORKER_LIMITS = {
+  transaction: { timeout: 30 * 60_000, maxWait: 10_000 },
+  maxAllOrNothingRows: 50_000,
+} as const;
+
 /** A run this import refuses to start, answered as a 400 with its own message key (F-250). */
 export class ApplyRefused extends AppError {
   constructor(
@@ -159,6 +176,10 @@ export interface ApplyOptions {
   resumeAfterRow?: number;
   /** Called with a whole-number percentage, at most once per PROGRESS_BATCH. */
   onProgress?: (percent: number) => Promise<void>;
+  /** The all-or-nothing transaction's bounds. Default {@link IMPORT_TRANSACTION_OPTIONS}. */
+  transaction?: ImportTransactionOptions;
+  /** The most rows all-or-nothing takes. Default {@link ALL_OR_NOTHING_MAX_ROWS}. */
+  maxAllOrNothingRows?: number;
 }
 
 /**
@@ -178,11 +199,9 @@ export async function applyImport(
   const resumeAfter = options.resumeAfterRow ?? 0;
   const rows = parsed.rows.filter((row) => row.rowNumber > resumeAfter);
 
-  if (mode === "all_or_nothing" && rows.length > ALL_OR_NOTHING_MAX_ROWS) {
-    throw new ApplyRefused(
-      "transfer.import.apply.too_large_for_all_or_nothing",
-      String(ALL_OR_NOTHING_MAX_ROWS),
-    );
+  const maxRows = options.maxAllOrNothingRows ?? ALL_OR_NOTHING_MAX_ROWS;
+  if (mode === "all_or_nothing" && rows.length > maxRows) {
+    throw new ApplyRefused("transfer.import.apply.too_large_for_all_or_nothing", String(maxRows));
   }
 
   return mode === "all_or_nothing"
@@ -239,7 +258,7 @@ async function applyAllOrNothing(
         }
         await reportProgress(options, index + 1, rows.length);
       }
-    }, IMPORT_TRANSACTION_OPTIONS);
+    }, options.transaction ?? IMPORT_TRANSACTION_OPTIONS);
   } catch (error) {
     if (!(error instanceof AbortRun)) throw error;
     // Nothing was written. The counts describe what WOULD have happened up to

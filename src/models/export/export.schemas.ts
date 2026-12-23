@@ -1,4 +1,8 @@
 import {
+  applyImportResponseSchema,
+  previewImportResponseSchema,
+} from "../import/import.schemas.js";
+import {
   OPEN_REASON,
   openResponse,
   paginationMetaProperties,
@@ -142,6 +146,13 @@ export const transferJobSchema = {
     startedAt: { type: ["string", "null"], format: "date-time" },
     finishedAt: { type: ["string", "null"], format: "date-time" },
     createdAt: { type: "string", format: "date-time" },
+    // An import's, null on an export: the last preview's summary (what a
+    // preview run in the worker leaves), and what the apply did.
+    importPreview: {
+      ...previewImportResponseSchema.properties.summary,
+      type: ["object", "null"],
+    },
+    importResult: { ...applyImportResponseSchema, type: ["object", "null"] },
   },
 } as const;
 

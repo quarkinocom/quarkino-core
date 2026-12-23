@@ -101,6 +101,12 @@ export interface ImportRunContext {
   now: Date;
   /** The transaction the row is being applied in, for `apply`. */
   tx: Prisma.TransactionClient;
+  /**
+   * True while a preview runs `apply` in its rolled-back transaction. A
+   * definition may skip a lock that only orders WRITES (the division tree's):
+   * a long preview holding it would stop every edit in the panel for nothing.
+   */
+  previewing?: boolean;
 }
 
 /**

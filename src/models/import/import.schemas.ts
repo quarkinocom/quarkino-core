@@ -311,3 +311,36 @@ export const applyImportResponseSchema = {
     },
   },
 } as const;
+
+/** `?background=true`: run the preview or the apply in the worker (a file of many thousand rows). */
+export const importBackgroundQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    background: {
+      type: "boolean",
+      default: false,
+      description:
+        "Run it in the worker and answer 202 at once. Poll `GET /admin/exports/jobs/{id}` for " +
+        "`status` and `progress`; the outcome is on it when the job leaves RUNNING.",
+    },
+  },
+} as const;
+
+export const backgroundPreviewResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["status", "previewToken"],
+  properties: {
+    status: { type: "string", enum: ["RUNNING"] },
+    /** Returned ONCE; it confirms the apply once the job is PREVIEWED. */
+    previewToken: { type: "string" },
+  },
+} as const;
+
+export const backgroundApplyResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["status"],
+  properties: { status: { type: "string", enum: ["RUNNING"] } },
+} as const;
