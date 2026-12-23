@@ -446,6 +446,11 @@ describe("what the delete strategy assumes about the schema (#30)", () => {
         // insert, so whichever of the two tables the reset empties first,
         // nothing is left behind.
         "content_type_fields.content_type_fields_search_reindex_del raises=false",
+        // Writes: refolds the search text of the places whose translated names
+        // were deleted. An UPDATE of `divisions` rows that already exist, never
+        // an insert, so whichever of the two tables the reset empties first,
+        // nothing is left behind.
+        "translations.translations_division_search_del raises=false",
       ].sort(),
     );
   });

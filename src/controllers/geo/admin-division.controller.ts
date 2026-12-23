@@ -37,6 +37,8 @@ export async function getDivisions(
       parentId?: string;
       level?: DivisionLevel;
       countryCode?: string;
+      isActive?: boolean;
+      packKey?: string;
     };
   }>,
   reply: FastifyReply,
@@ -46,7 +48,13 @@ export async function getDivisions(
 
 export async function getDivisionSearch(
   request: FastifyRequest<{
-    Querystring: { q: string; level?: DivisionLevel; page?: number; pageSize?: number };
+    Querystring: {
+      q: string;
+      level?: DivisionLevel;
+      isActive?: boolean;
+      page?: number;
+      pageSize?: number;
+    };
   }>,
   reply: FastifyReply,
 ) {

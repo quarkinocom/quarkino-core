@@ -129,6 +129,31 @@ model Division {
   /// renumber the world.
   sortOrder Int @default(0) @map("sort_order")
 
+  /// A stable key from outside the tree: `wd:Q3616` (Wikidata), `gn:112931`
+  /// (GeoNames), `custom:<key>` (an operator's own spreadsheet). A division
+  /// pack and the importer find a row they wrote before by it, so a second run
+  /// updates instead of adding a duplicate. Null on rows the kernel seeds (they
+  /// are found by `isoCode` or `countryCode`) and on rows an operator adds by
+  /// hand. Unique, because two rows claiming one source place is a duplicate.
+  sourceKey String? @unique @map("source_key")
+
+  /// Which division pack wrote the row; null for the kernel's rows and an
+  /// operator's. It answers "what would uninstalling this pack remove".
+  packKey String? @map("pack_key")
+
+  /// False once an operator retires the place. A retired place is left out of
+  /// the public reads and is refused on a new address, but it is never deleted:
+  /// the addresses, orders and zones that already name it keep their link.
+  isActive Boolean @default(true) @map("is_active")
+
+  /// Every name of the place, in every locale, normalised for search and joined
+  /// by `|`. Maintained by database triggers (`divisions_search_text_trg` and the
+  /// three on `translations`), so every writer keeps it current, the reference
+  /// sync and an import included. Never written from the application. The
+  /// normaliser is `division_search_normalise()` in the migration that added
+  /// this column; a search runs the query through the same function.
+  searchText String @default("") @map("search_text")
+
   /// Addresses resolved to this place (M54 T54.5). `SetNull` on that side, so
   /// removing a place never removes somebody's address.
   addresses Address[]
@@ -151,5 +176,8 @@ model Division {
   /// "every province of this country", which is T54.8's retired lookup.
   @@index([countryCode, level])
   @@index([level])
+  @@index([packKey])
+  /// Search by any part of any name: a trigram index serves `LIKE '%…%'`.
+  @@index([searchText(ops: raw("gin_trgm_ops"))], type: Gin, map: "divisions_search_text_trgm_idx")
   @@map("divisions")
 }

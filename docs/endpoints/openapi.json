@@ -32540,6 +32540,25 @@
             }
           },
           {
+            "description": "`false` lists only retired places, `true` only active ones; absent, both.",
+            "in": "query",
+            "name": "isActive",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Only the places one division pack wrote.",
+            "in": "query",
+            "name": "packKey",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
             "$ref": "#/components/parameters/AcceptLanguage"
           },
           {
@@ -32571,6 +32590,9 @@
                           "id": {
                             "type": "string"
                           },
+                          "isActive": {
+                            "type": "boolean"
+                          },
                           "isoCode": {
                             "type": [
                               "string",
@@ -32595,6 +32617,12 @@
                           "name": {
                             "type": "string"
                           },
+                          "packKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "parentId": {
                             "type": [
                               "string",
@@ -32606,6 +32634,12 @@
                           },
                           "sortOrder": {
                             "type": "integer"
+                          },
+                          "sourceKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "updatedAt": {
                             "format": "date-time",
@@ -32619,7 +32653,8 @@
                           "parentId",
                           "path",
                           "depth",
-                          "sortOrder"
+                          "sortOrder",
+                          "isActive"
                         ],
                         "type": "object"
                       },
@@ -32827,6 +32862,9 @@
                         "id": {
                           "type": "string"
                         },
+                        "isActive": {
+                          "type": "boolean"
+                        },
                         "isoCode": {
                           "type": [
                             "string",
@@ -32851,6 +32889,12 @@
                         "name": {
                           "type": "string"
                         },
+                        "packKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "parentId": {
                           "type": [
                             "string",
@@ -32862,6 +32906,12 @@
                         },
                         "sortOrder": {
                           "type": "integer"
+                        },
+                        "sourceKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "updatedAt": {
                           "format": "date-time",
@@ -32876,6 +32926,7 @@
                         "path",
                         "depth",
                         "sortOrder",
+                        "isActive",
                         "ancestors"
                       ],
                       "type": "object"
@@ -33021,6 +33072,9 @@
                           "id": {
                             "type": "string"
                           },
+                          "isActive": {
+                            "type": "boolean"
+                          },
                           "isoCode": {
                             "type": [
                               "string",
@@ -33045,6 +33099,12 @@
                           "name": {
                             "type": "string"
                           },
+                          "packKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "parentId": {
                             "type": [
                               "string",
@@ -33056,6 +33116,12 @@
                           },
                           "sortOrder": {
                             "type": "integer"
+                          },
+                          "sourceKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "updatedAt": {
                             "format": "date-time",
@@ -33069,7 +33135,8 @@
                           "parentId",
                           "path",
                           "depth",
-                          "sortOrder"
+                          "sortOrder",
+                          "isActive"
                         ],
                         "type": "object"
                       },
@@ -33164,6 +33231,7 @@
             }
           },
           {
+            "description": "Any part of any of the place's names, in any locale. Arabic and Persian letter forms, digits, accents, spaces and ZWNJ are folded, so `شاهين شهر` finds `شاهین‌شهر` and `tehran` finds `Tehrān`.",
             "in": "query",
             "name": "q",
             "required": true,
@@ -33187,6 +33255,15 @@
                 "NEIGHBOURHOOD"
               ],
               "type": "string"
+            }
+          },
+          {
+            "description": "`false` finds only retired places, `true` only active ones; absent, both.",
+            "in": "query",
+            "name": "isActive",
+            "required": false,
+            "schema": {
+              "type": "boolean"
             }
           },
           {
@@ -33243,6 +33320,9 @@
                           "id": {
                             "type": "string"
                           },
+                          "isActive": {
+                            "type": "boolean"
+                          },
                           "isoCode": {
                             "type": [
                               "string",
@@ -33267,6 +33347,12 @@
                           "name": {
                             "type": "string"
                           },
+                          "packKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "parentId": {
                             "type": [
                               "string",
@@ -33278,6 +33364,12 @@
                           },
                           "sortOrder": {
                             "type": "integer"
+                          },
+                          "sourceKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "updatedAt": {
                             "format": "date-time",
@@ -33292,6 +33384,7 @@
                           "path",
                           "depth",
                           "sortOrder",
+                          "isActive",
                           "ancestors"
                         ],
                         "type": "object"
@@ -33535,6 +33628,9 @@
                         "id": {
                           "type": "string"
                         },
+                        "isActive": {
+                          "type": "boolean"
+                        },
                         "isoCode": {
                           "type": [
                             "string",
@@ -33559,6 +33655,12 @@
                         "name": {
                           "type": "string"
                         },
+                        "packKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "parentId": {
                           "type": [
                             "string",
@@ -33570,6 +33672,12 @@
                         },
                         "sortOrder": {
                           "type": "integer"
+                        },
+                        "sourceKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "updatedAt": {
                           "format": "date-time",
@@ -33584,6 +33692,7 @@
                         "path",
                         "depth",
                         "sortOrder",
+                        "isActive",
                         "ancestors"
                       ],
                       "type": "object"
@@ -33693,6 +33802,10 @@
                       "null"
                     ]
                   },
+                  "isActive": {
+                    "description": "`false` retires the place: it leaves the public reads and a new address cannot name it, while every address, order and zone that already does keeps its link. `true` restores it.",
+                    "type": "boolean"
+                  },
                   "isoCode": {
                     "maxLength": 12,
                     "type": [
@@ -33785,6 +33898,9 @@
                         "id": {
                           "type": "string"
                         },
+                        "isActive": {
+                          "type": "boolean"
+                        },
                         "isoCode": {
                           "type": [
                             "string",
@@ -33809,6 +33925,12 @@
                         "name": {
                           "type": "string"
                         },
+                        "packKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "parentId": {
                           "type": [
                             "string",
@@ -33820,6 +33942,12 @@
                         },
                         "sortOrder": {
                           "type": "integer"
+                        },
+                        "sourceKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "updatedAt": {
                           "format": "date-time",
@@ -33834,6 +33962,7 @@
                         "path",
                         "depth",
                         "sortOrder",
+                        "isActive",
                         "ancestors"
                       ],
                       "type": "object"
@@ -33910,7 +34039,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Update a place (name, level, coordinates, codes)",
+        "summary": "Update a place (name, level, coordinates, codes), or retire and restore it",
         "tags": [
           "admin-divisions"
         ],
@@ -34009,6 +34138,9 @@
                         "id": {
                           "type": "string"
                         },
+                        "isActive": {
+                          "type": "boolean"
+                        },
                         "isoCode": {
                           "type": [
                             "string",
@@ -34033,6 +34165,12 @@
                         "name": {
                           "type": "string"
                         },
+                        "packKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "parentId": {
                           "type": [
                             "string",
@@ -34044,6 +34182,12 @@
                         },
                         "sortOrder": {
                           "type": "integer"
+                        },
+                        "sourceKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "updatedAt": {
                           "format": "date-time",
@@ -34058,6 +34202,7 @@
                         "path",
                         "depth",
                         "sortOrder",
+                        "isActive",
                         "ancestors"
                       ],
                       "type": "object"
@@ -34241,6 +34386,9 @@
                         "id": {
                           "type": "string"
                         },
+                        "isActive": {
+                          "type": "boolean"
+                        },
                         "isoCode": {
                           "type": [
                             "string",
@@ -34265,6 +34413,12 @@
                         "name": {
                           "type": "string"
                         },
+                        "packKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "parentId": {
                           "type": [
                             "string",
@@ -34276,6 +34430,12 @@
                         },
                         "sortOrder": {
                           "type": "integer"
+                        },
+                        "sourceKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "updatedAt": {
                           "format": "date-time",
@@ -34290,6 +34450,7 @@
                         "path",
                         "depth",
                         "sortOrder",
+                        "isActive",
                         "ancestors"
                       ],
                       "type": "object"
