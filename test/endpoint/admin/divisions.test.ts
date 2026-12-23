@@ -834,7 +834,7 @@ describe("POST /admin/divisions/ — the only way the tree gains a city", () => 
       parentId: country.id,
       latitude: 32.65,
       longitude: 51.67,
-      isoCode: "IR-04",
+      isoCode: "IR-10",
     });
     expect(res.statusCode, res.payload).toBe(201);
 
@@ -843,7 +843,7 @@ describe("POST /admin/divisions/ — the only way the tree gains a city", () => 
     const row = await expectPersisted<{ path: string; depth: number; sortOrder: number }>(
       "division",
       { id: res.json().division.id },
-      { name: "Isfahan", isoCode: "IR-04", latitude: 32.65, longitude: 51.67 },
+      { name: "Isfahan", isoCode: "IR-10", latitude: 32.65, longitude: 51.67 },
     );
     // 🔴 `path` holds the ANCESTORS and not the node: its last segment is the
     // parent's id, and a node's own id never appears in its own path. Reading

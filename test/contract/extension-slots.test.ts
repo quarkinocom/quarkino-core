@@ -2,6 +2,7 @@ import { deliver } from "../../src/services/events/dispatch.js";
 import { emit } from "../../src/services/events/emit.js";
 import { realtimeApi } from "../../src/services/realtime/api.js";
 import { declaredIdentityProvider } from "../../src/services/identity/registry.js";
+import { declaredPrincipalType } from "../../src/services/realtime/principals.js";
 import { knownMergeSteps } from "../../src/services/account/merge/registry.js";
 import { declaredClientScope } from "../../src/services/clients/registry.js";
 import { declaredBroadcastAudience } from "../../src/services/notifications/broadcasts/registry.js";
@@ -65,6 +66,7 @@ import {
   sampleProbeRecorded,
   sampleProbeStream,
   sampleIdentityProvider,
+  samplePrincipal,
   sampleMergeStep,
   sampleChannelProvider,
   sampleAssetIntent,
@@ -806,6 +808,13 @@ const OBSERVE: Record<string, Observation> = {
     );
     return refusal === "realtime.invalid_event";
   },
+
+  // The sample's principal type is one a ticket may be issued for (#181 B3).
+  // Without the sample no unit declares it, and the layer knows no such type.
+  realtimePrincipals: (side) =>
+    Promise.resolve(
+      inSide(side, () => declaredPrincipalType(samplePrincipal.type)) === samplePrincipal,
+    ),
 
   // The sample's provider is one an identity may name (M81 T81.11). Without
   // the sample no unit declares it, and the registry answers nothing.
