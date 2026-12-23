@@ -5,6 +5,7 @@ import { enqueueDivisionPackJob } from "../../../lib/queue/queues.js";
 import { logger } from "../../../lib/logger.js";
 import {
   claimPackJob,
+  countBoundProvinces,
   countDroppedRows,
   countPackRows,
   findPackInstall,
@@ -158,9 +159,16 @@ export interface RemovalCounts {
   deleted: number;
   retired: number;
   because: RemovalPlan["because"];
+  /** The country's existing provinces the pack named: kept, with those names. */
+  namesKept: number;
 }
 
-const countsOf = (plan: RemovalPlan): RemovalCounts => ({
+/** The ISO codes of a pack's provinces, which bind the tree's own. */
+const isosOf = (key: string): string[] =>
+  (findDivisionPack(key)?.rows ?? []).flatMap((row) => (row.iso ? [row.iso] : []));
+
+const countsOf = async (key: string, plan: RemovalPlan): Promise<RemovalCounts> => ({
+  namesKept: await countBoundProvinces(key, isosOf(key)),
   deleted: plan.remove.length,
   retired: plan.retire.length,
   because: plan.because,
@@ -186,7 +194,7 @@ async function assertUninstallable(key: string): Promise<DivisionPackInstall> {
 export async function previewDivisionPackUninstall(key: string): Promise<RemovalCounts> {
   packOr404(key);
   await assertUninstallable(key);
-  return countsOf(await planPackRemoval(key));
+  return countsOf(key, await planPackRemoval(key));
 }
 
 /** Ask for a pack to be uninstalled. 202: the worker does it. */
@@ -258,7 +266,9 @@ export async function runDivisionPackJob(job: {
   const install = await findPackInstall(job.key);
   if (job.action === "uninstall") {
     const plan = await removePack(job.key, packDefinitionKey({ key: job.key }));
-    await finish(job.key, install, { metadata: { job: "uninstall", ...countsOf(plan) } });
+    await finish(job.key, install, {
+      metadata: { job: "uninstall", ...(await countsOf(job.key, plan)) },
+    });
     return;
   }
   const pack = packOr404(job.key);

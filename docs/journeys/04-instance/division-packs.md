@@ -124,14 +124,17 @@ worker takes each job. **Can it be taken back.** Not to the older version: the i
 
 1. "Uninstall" first asks → `POST /admin/division-packs/{key}/uninstall?dryRun=true` → 200: how many
    places would be deleted, how many retired, and why (an address, a shipping zone or a promotion
-   names them, or an operator's own place sits under them). Nothing changes.
+   names them, or an operator's own place sits under them), and `namesKept`: how many of the
+   country's existing provinces the pack named. Nothing changes.
 2. They confirm → the same without `dryRun` → 202, `UNINSTALLING`.
 3. The job deletes what nothing needs, retires the rest with the pack's places above them, and
    removes the install: `GET …/{key}` answers `install: null`.
 
 **Result.** The pack's places that nothing named are gone; the rest are retired, so every address,
-zone and promotion keeps its place. The kernel's provinces stay, with the Persian names the pack gave
-them.
+zone and promotion keeps its place. The names this pack gave the country's existing provinces are
+kept: those provinces were the kernel's before the pack, so they stay, with the Persian names it gave
+them (`namesKept`, in the dry run and in the audit entry). Every place the pack itself created that
+nothing names is deleted.
 
 **If, and else.**
 

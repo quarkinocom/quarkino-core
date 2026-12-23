@@ -115,9 +115,14 @@ export const divisionPackDetailResponseSchema = {
 export const divisionPackRemovalResponseSchema = {
   type: "object",
   additionalProperties: false,
-  required: ["deleted", "retired", "because"],
+  required: ["deleted", "retired", "because", "namesKept"],
   properties: {
     deleted: { type: "integer", description: "Places nothing needs, which are deleted." },
+    namesKept: {
+      type: "integer",
+      description:
+        "The country's existing provinces the pack named. They are not the pack's, so they stay, and so do the names this pack gave them.",
+    },
     retired: {
       type: "integer",
       description:
