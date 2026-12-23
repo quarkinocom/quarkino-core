@@ -79,14 +79,14 @@ theirs; an erasure deals with it by the personal-data map.
 
 **If, and else.**
 
-| What is different                    | The answer                                          | What the visitor sees             | What next                          |
-| ------------------------------------ | --------------------------------------------------- | --------------------------------- | ---------------------------------- |
-| Unknown, hidden, pending, rejected   | 404 `ugc.profile_not_found`, byte for byte the same | "No such profile"                 | —                                  |
-| `CaseCheck`                          | 200, lower-cased                                    | —                                 | One canonical address for the page |
-| No posts; a page past the end        | 200, an empty list                                  | "Nothing yet"                     | —                                  |
-| `pageSize=1000`                      | 400                                                 | —                                 | —                                  |
-| The author was closed by an operator | 200: the account's status is not asked              | A public page of a closed account | —                                  |
-| Another language                     | Posts as written                                    | `dir="auto"` per post             | —                                  |
+| What is different                  | The answer                                          | What the visitor sees | What next                          |
+| ---------------------------------- | --------------------------------------------------- | --------------------- | ---------------------------------- |
+| Unknown, hidden, pending, rejected | 404 `ugc.profile_not_found`, byte for byte the same | "No such profile"     | —                                  |
+| `CaseCheck`                        | 200, lower-cased                                    | —                     | One canonical address for the page |
+| No posts; a page past the end      | 200, an empty list                                  | "Nothing yet"         | —                                  |
+| `pageSize=1000`                    | 400                                                 | —                     | —                                  |
+| The author was closed or erased    | 404 `ugc.profile_not_found`, the same answer        | "No such profile"     | Back when the account is reopened  |
+| Another language                   | Posts as written                                    | `dir="auto"` per post | —                                  |
 
 **What else changes.** Nothing.
 

@@ -28,9 +28,9 @@ flowchart TD
   ACC --> I["DELETE /admin/users/{id}/identities/{provider}"]
   ACC --> A["DELETE /admin/users/{id}/addresses/{addressId}"]
   P -->|"required field unanswered"| RF["422: nothing can be saved until it is answered"]
-  P -->|"phone set"| LIVE["The number is a way in at once, and nobody is told"]
-  E --> OLD["Notice to the old address"] --> MOVED["The new address is the account's at once"]
-  MOVED -->|"not vouched"| LINK["Verification link to the new address"]
+  P -->|"phone set"| LIVE["The number is a way in at once; the person is mailed"]
+  E --> MOVED["The new address is the account's at once"] --> OLD["Notice to the old address"]
+  OLD -->|"not vouched"| LINK["Verification link to the new address"]
   I -->|"only way in"| STOP["409 identity.last_identifier"]
 ```
 
@@ -62,8 +62,8 @@ answers to profile fields.
 | The phone belongs to somebody             | 409 `account.phone_in_use`                                                              | The same                                  | The same; perhaps a merge                                       |
 | `role: "ADMIN"` in the body               | 400 naming `role`                                                                       | —                                         | Create first, then [roles-of-a-person.md](roles-of-a-person.md) |
 | A phone typed as `0912…`                  | 400 naming `phone`                                                                      | The form must ask for the country code    | Let the input add it                                            |
-| A language that is not enabled            | 201, stored                                                                             | The person's mail comes in a fallback     | **Found** below                                                 |
-| No language chosen                        | 201, stored as `en` whatever the instance's default                                     | An English welcome on a Persian instance  | Send the instance's default from the panel                      |
+| A language that is not enabled            | 422 `locale.not_enabled` on `locale`                                                    | The message by the input                  | Choose an enabled one                                           |
+| No language chosen                        | 201, stored as the instance's default language                                          | —                                         | —                                                               |
 | A second click                            | The second is 409 by the email or the phone                                             | An error after a success                  | Disable the button; on 409 look the address up and open it      |
 | The network dies after the call           | The account exists                                                                      | An unknown outcome                        | Press again: the 409 is the proof                               |
 | Required profile fields exist             | 201, they are not asked for                                                             | —                                         | They will stop the **next** edit (J2)                           |
@@ -95,29 +95,31 @@ decides, the loser reads 409.
    person's own edit would be, on the operator's surface and with the **person's** roles.
 
 **Result.** The record says what was typed. A changed phone is in force from this moment: it is what
-sign-in by phone compares with, and no code was sent to it.
+sign-in by phone compares with, no code was sent to it, and its verified mark is cleared.
 
 **If, and else.**
 
-| What is different                                                | The answer                                                                                                                         | What the operator sees                                    | What next                                                                                     |
-| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| An `email` in the body                                           | 400 naming it                                                                                                                      | —                                                         | J3                                                                                            |
-| An empty form sent                                               | 400: at least one key                                                                                                              | —                                                         | Do not send                                                                                   |
-| The account holds a role at or above theirs, and the phone moves | 403 `role.cannot_act_on_role_at_or_above_your_level`, nothing written, the name included                                           | The whole save refused                                    | Send the name without the phone                                                               |
-| The same phone sent back with a senior's corrected name          | 200: an unchanged number compares no rank                                                                                          | Saved                                                     | —                                                                                             |
-| The number is somebody else's                                    | 409 `account.phone_in_use`                                                                                                         | By the phone                                              | Find the holder                                                                               |
-| A unique answer (a national id) is somebody else's               | 409 `profile_field.value_taken`; from the index itself, in a race, 409 `account.phone_in_use`                                      | In the race, a message about a phone that was not touched | **Found** below                                                                               |
-| The person never answered a required field                       | 422 `validation.failed`, `details.fields` names it, whatever was edited                                                            | A spelling correction refused over another question       | Answer for them in the same save; where the operator does not know the answer, a **dead end** |
-| An answer to a field not asked of this person                    | 422 `profile_field.not_asked` on it                                                                                                | —                                                         | The panel showed a field it should not have                                                   |
-| A field whose type's module is off                               | 422 `field.type_unavailable`                                                                                                       | —                                                         | Leave it alone: an untouched one is skipped                                                   |
-| The phone is cleared and the instance requires it                | 422 `account.phone_required`; 422 `account.identifier_required` where it was the last identifier and no outside identity is linked | By the phone                                              | Set another instead                                                                           |
-| Erased meanwhile                                                 | 404 `user.not_found`                                                                                                               | —                                                         | Leave the page                                                                                |
-| A language nobody enabled                                        | 200, stored                                                                                                                        | —                                                         | **Found** below                                                                               |
+| What is different                                                | The answer                                                                                                                         | What the operator sees                              | What next                                                                                     |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| An `email` in the body                                           | 400 naming it                                                                                                                      | —                                                   | J3                                                                                            |
+| An empty form sent                                               | 400: at least one key                                                                                                              | —                                                   | Do not send                                                                                   |
+| The account holds a role at or above theirs, and the phone moves | 403 `role.cannot_act_on_role_at_or_above_your_level`, nothing written, the name included                                           | The whole save refused                              | Send the name without the phone                                                               |
+| The same phone sent back with a senior's corrected name          | 200: an unchanged number compares no rank                                                                                          | Saved                                               | —                                                                                             |
+| The number is somebody else's                                    | 409 `account.phone_in_use`                                                                                                         | By the phone                                        | Find the holder                                                                               |
+| A unique answer (a national id) is somebody else's               | 409 `profile_field.value_taken`, also when the field was deactivated and when two requests race                                    | By the answer                                       | Find the holder                                                                               |
+| The phone moved more than six times in an hour on this account   | 429 `account.phone_changed_too_often`, nothing written                                                                             | Refused                                             | Wait                                                                                          |
+| The person never answered a required field                       | 422 `validation.failed`, `details.fields` names it, whatever was edited                                                            | A spelling correction refused over another question | Answer for them in the same save; where the operator does not know the answer, a **dead end** |
+| An answer to a field not asked of this person                    | 422 `profile_field.not_asked` on it                                                                                                | —                                                   | The panel showed a field it should not have                                                   |
+| A field whose type's module is off                               | 422 `field.type_unavailable`                                                                                                       | —                                                   | Leave it alone: an untouched one is skipped                                                   |
+| The phone is cleared and the instance requires it                | 422 `account.phone_required`; 422 `account.identifier_required` where it was the last identifier and no outside identity is linked | By the phone                                        | Set another instead                                                                           |
+| Erased meanwhile                                                 | 404 `user.not_found`                                                                                                               | —                                                   | Leave the page                                                                                |
+| A language nobody enabled                                        | 422 `locale.not_enabled` on `preferredLocale`, nothing written                                                                     | By the language                                     | Choose an enabled one                                                                         |
 
 **What else changes.** Audit `user.update` with the person and the operator, and without what changed;
-the field history beside the record has it, as far as it records values. **The person is told
-nothing**, not even that their number moved, and the activity feed they can read does not list it.
-Sessions stay. A pending phone change of their own stays pending and, confirmed later, overwrites the
+the field history beside the record has it, as far as it records values. When the phone moved, also
+audit `user.phone_change` with `{ from, to }`, and the person is told by
+`account.phone_changed_by_support` (the new number and the time) at their contact address, after the
+write; the activity feed they can read does not list it. Sessions stay. A pending phone change of their own stays pending and, confirmed later, overwrites the
 operator's number.
 
 **Order and time.** Read-then-write on the whole answers bag: an operator and the person saving
@@ -143,24 +145,25 @@ there opens it. There is no pending state, unlike the person's own change
 
 **If, and else.**
 
-| What is different                                | The answer                                                                 | What the operator sees | What next                                                  |
-| ------------------------------------------------ | -------------------------------------------------------------------------- | ---------------------- | ---------------------------------------------------------- |
-| The same address, not ticked                     | 200, nothing done, nobody told                                             | No change              | —                                                          |
-| The same address, ticked                         | 200, proved; the notice of a "change" goes out, to the same address        | Verified               | —                                                          |
-| Somebody has it                                  | 409 `account.email_in_use`                                                 | By the field           | Find them, or merge                                        |
-| Somebody takes it in the same second             | 409, and the old address **was already told** that it moved                | Refused                | The person holds a notice of something that did not happen |
-| `email: null` on an instance that requires one   | 422 `account.email_required`                                               | By the field           | —                                                          |
-| `email: null` and no phone                       | 422, the last identifier is never removed                                  | —                      | Set the phone first                                        |
-| A peer or a senior                               | 403 rank; nobody told, nothing moved                                       | —                      | Somebody above                                             |
-| More than thirty in an hour                      | 429                                                                        | —                      | Wait                                                       |
-| The account had no email                         | 200; the notice goes to the phone, if it can                               | —                      | —                                                          |
-| The person has an email change of their own open | 200; theirs stays open, and its link still moves the account when followed | —                      | Tell them                                                  |
+| What is different                                | The answer                                                                 | What the operator sees | What next           |
+| ------------------------------------------------ | -------------------------------------------------------------------------- | ---------------------- | ------------------- |
+| The same address, not ticked                     | 200, nothing done, nobody told                                             | No change              | —                   |
+| The same address, ticked                         | 200, proved; the notice of a "change" goes out, to the same address        | Verified               | —                   |
+| Somebody has it                                  | 409 `account.email_in_use`                                                 | By the field           | Find them, or merge |
+| Somebody takes it in the same second             | 409, nothing moved, nobody told                                            | Refused                | Find them, or merge |
+| `email: null` on an instance that requires one   | 422 `account.email_required`                                               | By the field           | —                   |
+| `email: null` and no phone                       | 422, the last identifier is never removed                                  | —                      | Set the phone first |
+| A peer or a senior                               | 403 rank; nobody told, nothing moved                                       | —                      | Somebody above      |
+| More than thirty in an hour                      | 429                                                                        | —                      | Wait                |
+| The account had no email                         | 200; the notice goes to the phone, if it can                               | —                      | —                   |
+| The person has an email change of their own open | 200; theirs stays open, and its link still moves the account when followed | —                      | Tell them           |
 
 **What else changes.** Audit `user.email_change` with both addresses and the tick; the person's
 activity shows "email changed"; password-reset mail goes to the new address from now on.
 
-**Order and time.** Notice, then write, then link, then audit. A repeat after a lost answer is the
-no-op of the first row (not ticked), or a second notice (ticked).
+**Order and time.** Rank and the taken-address check, then the write, then the audit row, then the
+notice to the old address, then the link. A repeat after a lost answer is the no-op of the first row
+(not ticked), or a second notice (ticked).
 
 **Can it be taken back.** Move it back: a second notice to the address that now is old.
 
@@ -175,13 +178,13 @@ no-op of the first row (not ticked), or a second notice (ticked).
 
 **If, and else.**
 
-| What is different                         | The answer                     | What the operator sees    | What next                                       |
-| ----------------------------------------- | ------------------------------ | ------------------------- | ----------------------------------------------- |
-| Not linked, or no such account            | 404 `identity.not_linked`      | —                         | Read again                                      |
-| No email, no phone, and no other identity | 409 `identity.last_identifier` | "It is their only way in" | Add an email or a phone first                   |
-| A peer or a senior                        | 403 rank                       | —                         | —                                               |
-| A second click                            | 404                            | An error after a success  | Treat 404 as done                               |
-| The panel offers "link"                   | There is no such operation     | —                         | Deliberate: linking would be signing in as them |
+| What is different                                                                                                       | The answer                     | What the operator sees    | What next                                       |
+| ----------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ------------------------- | ----------------------------------------------- |
+| Not linked, or no such account                                                                                          | 404 `identity.not_linked`      | —                         | Read again                                      |
+| No other identity, and no email or phone whose sign-in door is on (by code, or by password for an account that has one) | 409 `identity.last_identifier` | "It is their only way in" | Add an email or a phone first, or open its door |
+| A peer or a senior                                                                                                      | 403 rank                       | —                         | —                                               |
+| A second click                                                                                                          | 404                            | An error after a success  | Treat 404 as done                               |
+| The panel offers "link"                                                                                                 | There is no such operation     | —                         | Deliberate: linking would be signing in as them |
 
 **What else changes.** Audit `identity.unlinked` with the provider. The person is not told. For the
 social sign-in of the kernel the old column is cleared as well. Experimental.
@@ -220,20 +223,25 @@ default.
 
 ## Seen as a product
 
-1. **Found:** an operator's phone change is silent and immediate
-   (`src/services/user/admin-user.service.ts:204`, `src/controllers/user/admin-user.controller.ts:159`).
-   Where sign-in by phone is on, it moves a way into a customer's account, as the email does, and has
-   none of what the email has: no notice, no from and to in the audit, no limit of its own, no entry in
-   the activity feed.
+1. **Partly fixed (F-068):** `updateUserForAdmin` now mails the person
+   (`account.phone_changed_by_support`), writes audit `user.phone_change` with `{ from, to }`, and
+   refuses a seventh move of one account's number in an hour with 429
+   (`src/services/user/admin-user.service.ts`). The number is still in force at once, with no code sent
+   to it, and the person's activity feed does not list the change
+   (`src/services/security/activity-feed.service.ts`, no label for `user.phone_change`).
 2. **Fixed (F-069):** `updateUserForAdmin` passes the phone to `updateUserProfile` only when it moves, and `updateUserProfile` then clears `phoneVerifiedAt`.
-3. **Found:** every unique violation of the edit is reported as `account.phone_in_use`
-   (`src/services/user/admin-user.service.ts:213`), also the one of a unique profile field.
-4. **Found:** the notice of an email change is sent before the write that may still lose to a 409
-   (`src/services/user/admin-user.service.ts:382`, the write at 394).
-5. **Found:** a language that is not enabled is accepted, and an absent one becomes `en`
-   (`src/repositories/user/user.repository.ts:633`). The person's own edit refuses it with 422.
-6. **Found:** the scenario document of the email change describes the state before its repair: that the
-   old owner is told nothing and that the audit has no addresses.
+3. **Fixed (F-281):** `updateUserForAdmin` maps a unique violation by the index it lost at: a unique
+   profile field is `409 profile_field.value_taken`, only the phone column is `account.phone_in_use`
+   (`src/services/user/admin-user.service.ts`, `src/services/user/profile-fields/values.ts`).
+4. **Fixed (F-282):** `changeUserEmailForAdmin` writes the address, then the audit row, then the notice
+   to the old address, so a request that loses the race tells nobody
+   (`src/services/user/admin-user.service.ts`).
+5. **Fixed (F-283):** the operator's edit and create refuse a language the instance has not enabled with
+   `422 locale.not_enabled`; an absent `preferredLocale` leaves the language alone and an absent `locale`
+   on create takes the instance's default (`src/services/user/admin-user.service.ts`).
+6. **Fixed (F-582):** the scenario document of the email change
+   (`docs/endpoints/scenarios/admin-users/PATCH_admin_users_id_email.md`) now says that the old address
+   is told after the write and that the audit row names both addresses.
 7. A required field added to a running instance stops every edit of every account that has not answered
    it, for the operator as for the person. Either the edit checks only what it touches, or the panel
    must put the unanswered ones into every edit form. Checked.
@@ -243,7 +251,7 @@ default.
 10. Emitting no registration event for an account made by an operator: decide and write it down.
 11. An operator cannot add or correct an address. Support's commonest request has no operation.
 12. No confirmation shows who will be told what. The email dialog should say "the old address will be
-    told"; the phone dialog today would have to say "nobody will".
+    told"; the phone dialog, "the person will be mailed".
 
 ## Operations told here
 

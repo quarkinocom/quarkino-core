@@ -34,7 +34,8 @@ stateDiagram-v2
 
 **Where they are.** `people.profile_fields`: a list of fields, "New field".
 
-1. → `GET /admin/profile-fields/` (with `includeInactive` for the switched-off) → paged, oldest first.
+1. → `GET /admin/profile-fields/` (with `includeInactive` for the switched-off) → paged, by `sortOrder`
+   then `key`; `?sort=` takes `sortOrder`, `key` or `createdAt`.
 2. The form: key, type, label, help, placeholder, the type's own configuration, **for whom** (roles;
    none means everybody), **who must answer** (`isRequired`, or required for certain roles), **where**
    (`profile`, `operator`; none means both), unique, searchable, group, order.
@@ -56,7 +57,7 @@ at its next edit, in the panel and on the site, whatever the edit was about.
 | A wrong configuration                          | 422 `profile_field.config_invalid`, `profile_field.config_invalid_at` with the place, `profile_field.config_not_supported` | By the configuration                | —                                  |
 | A presentation key in it (colour, icon)        | 422 `profile_field.config_presentation_key`, every offender                                                                | —                                   | Not the API's matter               |
 | Unique, and two people already have one value  | 409 `profile_field.existing_values_collide`; the field is not made                                                         | The message, and no list of whom    | Export and look; or not unique     |
-| Unique, and the index failed for another cause | The same 409                                                                                                               | A wrong reason                      | **Found** below                    |
+| Unique, and the index failed for another cause | 500: only the data's own refusal is a collision                                                                            | A general failure                   | Try again                          |
 | A key nobody declared, but people's data has   | 201, and the stored values become its answers                                                                              | Answers nobody typed into this form | Choose another key                 |
 | A second click                                 | 409 `profile_field.key_taken`                                                                                              | —                                   | —                                  |
 | `users:manage` only                            | 403                                                                                                                        | Reads, cannot change                | —                                  |
@@ -83,16 +84,16 @@ person saving in between meets a unique rule that is not there yet.
 
 **If, and else.**
 
-| What is different                          | The answer                                           | What the owner sees                                  | What next                                                         |
-| ------------------------------------------ | ---------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------- |
-| Unknown id                                 | 404 `profile_field.not_found`                        | "This field is not there"                            | —                                                                 |
-| Delete, and people answered                | 400 `profile_field.still_answered` with how many     | "Answered by 12 people"                              | Deactivate                                                        |
-| Delete, and everybody cleared their answer | 400 still: a cleared answer is a key that holds null | The same refusal, with nothing to see in any account | **Dead end**: nothing in the panel empties the keys. Deactivate   |
-| The type is changed under answers          | 200; the old answers stay as they were               | Saved; nothing warns of the old answers              | Each is refused when its owner next saves, if required or touched |
-| The options lose one that people chose     | 200, the same                                        | The same                                             | The same                                                          |
-| Deactivated while unique                   | 200; the index stays                                 | Switched off                                         | A person who sends that key is refused by the database (below)    |
-| Two owners                                 | The later wins, key by key                           | The form of whoever saved last                       | —                                                                 |
-| Deactivate twice                           | 200                                                  | No change                                            | —                                                                 |
+| What is different                          | The answer                                            | What the owner sees                     | What next                                                                    |
+| ------------------------------------------ | ----------------------------------------------------- | --------------------------------------- | ---------------------------------------------------------------------------- |
+| Unknown id                                 | 404 `profile_field.not_found`                         | "This field is not there"               | —                                                                            |
+| Delete, and people answered                | 400 `profile_field.still_answered` with how many      | "Answered by 12 people"                 | Deactivate                                                                   |
+| Delete, and everybody cleared their answer | 200: a cleared answer (stored as null) is not counted | Removed                                 | —                                                                            |
+| The type is changed under answers          | 200; the old answers stay as they were                | Saved; nothing warns of the old answers | Each is refused when its owner next saves, if required or touched            |
+| The options lose one that people chose     | 200, the same                                         | The same                                | The same                                                                     |
+| Deactivated while unique                   | 200; the index stays                                  | Switched off                            | A value somebody holds is still refused with 409 `profile_field.value_taken` |
+| Two owners                                 | The later wins, key by key                            | The form of whoever saved last          | —                                                                            |
+| Deactivate twice                           | 200                                                   | No change                               | —                                                                            |
 
 **What else changes.** Nothing is recorded. Turning `isUnique` on or off makes or drops the index before
 the row is written, in no one transaction: a failure between leaves the two telling different things.
@@ -117,15 +118,15 @@ is stored as any undeclared key is.
 
 **If, and else.**
 
-| What is different                                | The answer                                           | What the person sees                  | What next             |
-| ------------------------------------------------ | ---------------------------------------------------- | ------------------------------------- | --------------------- |
-| No fields declared                               | 200, none                                            | Names and email only                  | —                     |
-| An account by phone on an instance without email | The email counts as missing                          | A bar that never reaches 100          | **Dead end**; below   |
-| A retired field                                  | It leaves the set; the answer survives in `metadata` | Nothing                               | —                     |
-| A role given or ended                            | The set changes at the next read                     | A new question, perhaps required      | —                     |
-| A value somebody else has (unique)               | 409 `profile_field.value_taken`                      | Which tells them that somebody has it | —                     |
-| The same in the same instant                     | 500: the index's refusal is not caught here          | A general failure                     | Again: then it is 409 |
-| `cases` is off                                   | 404 on the completion                                | No bar                                | Hide it               |
+| What is different                                | The answer                                           | What the person sees                  | What next           |
+| ------------------------------------------------ | ---------------------------------------------------- | ------------------------------------- | ------------------- |
+| No fields declared                               | 200, none                                            | Names and email only                  | —                   |
+| An account by phone on an instance without email | The email counts as missing                          | A bar that never reaches 100          | **Dead end**; below |
+| A retired field                                  | It leaves the set; the answer survives in `metadata` | Nothing                               | —                   |
+| A role given or ended                            | The set changes at the next read                     | A new question, perhaps required      | —                   |
+| A value somebody else has (unique)               | 409 `profile_field.value_taken`                      | Which tells them that somebody has it | —                   |
+| The same in the same instant                     | 409 `profile_field.value_taken`, from the index      | The same                              | —                   |
+| `cases` is off                                   | 404 on the completion                                | No bar                                | Hide it             |
 
 **What else changes.** Nothing by the reads.
 
@@ -135,19 +136,19 @@ is stored as any undeclared key is.
 
 ## Seen as a product
 
-1. **Found:** the unique index outlives a deactivation (`src/services/user/profile-fields/definitions.service.ts:208`)
-   while the check for a taken value looks at active fields only
-   (`src/services/user/profile-fields/values.ts:183`): the write then fails in the database, as 500 for the
-   person and as "phone in use" for an operator.
-2. **Found:** `sortOrder` is stored and the admin list never uses it: the default sort of the contract is
-   the day of creation (`src/services/user/profile-fields/definitions.service.ts:69`).
-3. **Found:** any failure of the index is told as colliding values
-   (`src/services/user/profile-fields/definitions.service.ts:96`).
-4. **Found:** cleared answers still block the delete, since the count asks for the key and not for a
-   value (`src/repositories/user/profile-field.repository.ts:143`), and a cleared one is stored as null. Read,
-   not run.
-5. **Found:** a field for operators only is not hidden from the person: `GET /me/profile` returns the
-   whole `metadata` (`src/services/account/profile.service.ts:86`). What an operator notes in such a
+1. **Fixed (F-290):** `resolveProfileMetadata` checks a taken value against every unique field, active
+   or not, since a deactivated one keeps its index, and a write that loses at the index is
+   `409 profile_field.value_taken` for the person and the operator alike
+   (`src/services/user/profile-fields/values.ts`).
+2. **Fixed (F-291):** the admin list's default order is `sortOrder`, then `key`
+   (`src/models/user/profile-field.schemas.ts`).
+3. **Fixed (F-586):** `enableUnique` calls only the data's own refusal a collision
+   (`profile_field.existing_values_collide`); any other failure of the index is rethrown
+   (`src/services/user/profile-fields/definitions.service.ts`).
+4. **Fixed (F-292):** `countUsersHoldingProfileValue` counts only answers that are not null, so cleared
+   answers no longer block the delete (`src/repositories/user/profile-field.repository.ts`).
+5. **Found (F-066):** a field for operators only is not hidden from the person: `GET /me/profile` returns the
+   whole `metadata` (`src/services/account/profile.service.ts:91`). What an operator notes in such a
    field, the person reads in the answer.
 6. Undeclared keys are accepted and stored without limit of their own. Checked. A person can store
    anything, and a later declaration adopts it.

@@ -52,23 +52,25 @@ stateDiagram-v2
 
 **If, and else.**
 
-| What is different                                            | The answer                                                             | What the owner sees                                       | What next                                    |
-| ------------------------------------------------------------ | ---------------------------------------------------------------------- | --------------------------------------------------------- | -------------------------------------------- |
-| No password                                                  | 400 `user.password_required_promote`                                   | By the field                                              | —                                            |
-| A weak, short, or leaked password                            | 400 under eight characters, else the policy's own 422 keys             | By the field                                              | Generate one                                 |
-| Already an operator                                          | 200, and the password is **not** set                                   | The panel shows success; the typed password opens nothing | Offer the reset of `01-access`               |
-| An unknown or deleted role in the set                        | 422 `role.unknown_role`, `fields.roleIds`                              | —                                                         | Read the roles again                         |
-| A ticked role at or above theirs                             | 403 `role.cannot_act_on_role_at_or_above_your_level`                   | Nothing written                                           | Untick                                       |
-| The person **already** holds such a role and it stays ticked | 403 all the same: kept roles are compared as if granted                | A junior cannot add a small role to a senior              | Somebody above both                          |
-| Their own account                                            | 403: keeping or dropping their own highest role both fail the rank     | —                                                         | A colleague above                            |
-| The last open-ended holder of `instance:manage` loses it     | 409 `role.would_lock_the_instance_out`                                 | —                                                         | Grant it to another first                    |
-| The person is a customer                                     | 200: keys without a door, asleep                                       | "Holds roles, cannot sign in to the panel"                | Step 1                                       |
-| The person was erased                                        | `GET` and `PUT` answer 200: only an absent row is 404 `user.not_found` | Roles on a tombstone                                      | **Found** below                              |
-| Two owners save two sets                                     | The later set stands whole                                             | The first one's tick is gone                              | Read again after saving; there is no version |
-| `roles.view` without `roles.permit`                          | 403 on saving                                                          | Show the tab read only                                    | —                                            |
+| What is different                                            | The answer                                                                                                           | What the owner sees                                       | What next                                    |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | -------------------------------------------- |
+| No password                                                  | 400 `user.password_required_promote`                                                                                 | By the field                                              | —                                            |
+| A weak, short, or leaked password                            | 400 under eight characters, else the policy's own 422 keys                                                           | By the field                                              | Generate one                                 |
+| Already an operator                                          | 200, and the password is **not** set; no audit row                                                                   | The panel shows success; the typed password opens nothing | Offer the reset of `01-access`               |
+| A customer who kept a role at or above the owner's           | 403 `role.cannot_act_on_role_at_or_above_your_level`, no password set                                                | Refused                                                   | Somebody above                               |
+| An unknown or deleted role in the set                        | 422 `role.unknown_role`, `fields.roleIds`                                                                            | —                                                         | Read the roles again                         |
+| A ticked role at or above theirs                             | 403 `role.cannot_act_on_role_at_or_above_your_level`                                                                 | Nothing written                                           | Untick                                       |
+| A newly ticked role carries a capability the owner lacks     | 403 `role.cannot_grant_capability_you_lack`; a holder of `instance:manage` may hand out one no role holds by default | Nothing written                                           | Somebody who holds it                        |
+| The person **already** holds such a role and it stays ticked | 403 all the same: kept roles are compared as if granted                                                              | A junior cannot add a small role to a senior              | Somebody above both                          |
+| Their own account                                            | 403: keeping or dropping their own highest role both fail the rank                                                   | —                                                         | A colleague above                            |
+| The last open-ended holder of `instance:manage` loses it     | 409 `role.would_lock_the_instance_out`                                                                               | —                                                         | Grant it to another first                    |
+| The person is a customer                                     | 200: keys without a door, asleep                                                                                     | "Holds roles, cannot sign in to the panel"                | Step 1                                       |
+| The person was erased                                        | 404 `user.not_found` on `GET` and `PUT`                                                                              | "This account is not there"                               | —                                            |
+| Two owners save two sets                                     | The later set stands whole                                                                                           | The first one's tick is gone                              | Read again after saving; there is no version |
+| `roles.view` without `roles.permit`                          | 403 on saving                                                                                                        | Show the tab read only                                    | —                                            |
 
-**What else changes.** Audit `user.role_change` with the role and the keys, `user.roles_change` with the
-ids; history of every grant given and taken; the capability cache of the person is dropped, so the next
+**What else changes.** Audit `user.role_change` with the role, the keys and the keys held before
+(`previousRoleKeys`), only when the role changed; `user.roles_change` with the ids; history of every grant given and taken; the capability cache of the person is dropped, so the next
 request of theirs has the new set. Navigation, dashboard widgets and search change with it. They are
 not told by the system.
 
@@ -126,10 +128,10 @@ open, their keys sleep.
 | Themselves         | 409 `user.no_self_demote`                          | The button should not be there | A colleague     |
 | A peer or a senior | 403 rank                                           | Refused                        | —               |
 | The last operator  | 409 `user.last_admin` / `user.last_instance_admin` | "The last one"                 | Promote another |
-| Already a customer | 200, nothing done, and an audit row all the same   | No change                      | —               |
+| Already a customer | 200, nothing done, no audit row                    | No change                      | —               |
 | Busy               | 503 `authz.administrators_busy`                    | "Try again"                    | Again           |
 
-**What else changes.** Audit `user.role_change` with the keys kept. A running panel request of theirs
+**What else changes.** Audit `user.role_change` with the keys kept and the keys held before. A running panel request of theirs
 is finished; the next is 403 `auth.administrator_access_required`.
 
 **Order and time.** Emptying the roles after the demotion is a second call that may fail by itself.
@@ -142,9 +144,9 @@ Empty them first.
 1. **Fixed (F-025):** `changeUserRoleForAdmin` (`src/services/user/admin-user.service.ts`) calls `assertOutranksEveryRoleOf` before a promotion, as it does before a demotion.
 2. **Fixed (F-026):** `setUserRoles` (`src/services/authz/role-admin.service.ts`) runs `assertMayGrant` over the capabilities of each role newly given.
 3. **Fixed (F-027):** `setUserRoles` and the roles read in `src/services/authz/role-admin.service.ts` answer 404 `user.not_found` for an erased account.
-4. **Found:** an unchanged role writes an audit row of a change
-   (`src/controllers/user/admin-user.controller.ts:140`, after the no-op at
-   `src/services/user/admin-user.service.ts:480`).
+4. **Fixed (F-293):** `patchUserRole` writes `user.role_change` only when `changeUserRoleForAdmin`
+   reports a change, and the row carries `previousRoleKeys` beside `roleKeys`
+   (`src/controllers/user/admin-user.controller.ts`).
 5. A kept senior role makes the whole `PUT` fail, so a junior cannot add a small role to a senior's
    account. Intended or not, the panel needs operations "add one" and "remove one". Checked.
 6. Promoting an existing operator silently ignores the typed password. The answer should say so.

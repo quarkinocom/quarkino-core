@@ -78,17 +78,16 @@ looked at. Two at once: one wins.
 
 **If, and else.**
 
-| What is different                                         | Answer                                                              | What the person sees                     | Next                                     |
-| --------------------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------- | ---------------------------------------- |
-| No email, no phone, no other identity                     | 409 `identity.last_identifier`                                      | "Add an email first"                     | Add one (02-people), then again          |
-| Not linked, already disconnected, somebody else's         | 404 `identity.not_linked`                                           | The row goes                             | Read again                               |
-| Its module was removed from the instance                  | 200                                                                 | It can still be disconnected             | Nothing                                  |
-| It stays signed in                                        | 200                                                                 | Sessions opened by it go on              | End them                                 |
-| They press Google at the sign-in page again, same address | linked again                                                        | It is back                               | By design: the address finds the account |
-| Another system speaks for them again                      | a new account, if it may make one                                   | An empty account: "where are my orders?" | Absorb one into the other (02-people)    |
-| In an ordinary support visit                              | 200 (see Found 1)                                                   | The customer's door is closed by support | Link again by signing in                 |
-| In a read-only visit                                      | 403 `auth.a_support_session_may_not_do_this`                        | "Not during a visit"                     | Leave                                    |
-| Session ran out                                           | 401 `auth.access_expired` or `auth.missing_or_invalid_access_token` | One refresh                              | Repeat                                   |
+| What is different                                                                                                            | Answer                                                              | What the person sees                     | Next                                     |
+| ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------- | ---------------------------------------- |
+| No other way in: no other identity, and no email or phone whose door is on (a code door, or a password door with a password) | 409 `identity.last_identifier`                                      | "Add an email first"                     | Add one (02-people), then again          |
+| Not linked, already disconnected, somebody else's                                                                            | 404 `identity.not_linked`                                           | The row goes                             | Read again                               |
+| Its module was removed from the instance                                                                                     | 200                                                                 | It can still be disconnected             | Nothing                                  |
+| It stays signed in                                                                                                           | 200                                                                 | Sessions opened by it go on              | End them                                 |
+| They press Google at the sign-in page again, same address                                                                    | linked again                                                        | It is back                               | By design: the address finds the account |
+| Another system speaks for them again                                                                                         | a new account, if it may make one                                   | An empty account: "where are my orders?" | Absorb one into the other (02-people)    |
+| In a support visit, ordinary or read-only                                                                                    | 403 `auth.a_support_session_may_not_do_this`                        | "Not during a visit"                     | Leave                                    |
+| Session ran out                                                                                                              | 401 `auth.access_expired` or `auth.missing_or_invalid_access_token` | One refresh                              | Repeat                                   |
 
 **What else changes.** Audit `identity.unlinked`; Google's mirror row goes too. No notice.
 
@@ -103,9 +102,9 @@ once cannot remove both last ones.
 2. Disconnecting sends no notice and asks no proof, while "safe direction" (the route's own words) holds
    for the account and not for the owner: a thief in an open session can take the owner's only familiar
    door away when an unread email address is also on the account. (checked in code)
-3. `last_identifier` counts an email or phone as a way in even where the code door is off for that kind
-   ([the password's own check](password-and-step-up.md) asks the settings; this one does not). **Found:**
-   src/repositories/identity/external-identity.repository.ts:111. A person can disconnect into an account they cannot open.
+3. **Fixed (F-271):** `unlinkIdentityIfNotLast` counts an email or phone as a way in only where its code
+   door is on, or its password door is on and the account has a password, so a person cannot disconnect
+   into an account they cannot open (`src/repositories/identity/external-identity.repository.ts`).
 4. The hand-off is in no login history and sends no notice of a new device. (checked in code)
 5. Open question: should the page confirm "sign in as …?" before spending the code, against forwarded
    links?

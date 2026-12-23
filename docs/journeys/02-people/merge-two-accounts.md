@@ -94,8 +94,8 @@ account's order finds the moved order by its own id.
    Checked: no step takes them, and the tombstone is scrubbed. Losing a **refusal** of marketing on the
    absorbed side is a question of law as well.
 3. **Fixed (F-069):** `updateUserProfile` (`src/repositories/user/user.repository.ts`) clears `phoneVerifiedAt` whenever the number is written, so the merge no longer reads a stale proof.
-4. The absorbed id is a plain 404 in the panel, without its survivor (see
-   [find-and-open-a-person.md](find-and-open-a-person.md)).
+4. The absorbed id, opened in the panel, answers `410 user.merged` and names its survivor (F-284, see
+   [find-and-open-a-person.md](find-and-open-a-person.md)); writes on it are still a plain 404.
 5. `merge_blocked` names the first thing in the way. Three things cost three tries, each perhaps with a
    new step-up.
 6. The reason is stored in the audit and shown nowhere else.
