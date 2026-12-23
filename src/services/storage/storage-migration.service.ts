@@ -27,7 +27,9 @@ import {
   countRowsAt,
   createStorageMigration,
   deletableKeys,
+  findPendingSourceDeletions,
   findStorageMigration,
+  keyReferencedAnywhere,
   keyReferencedAt,
   lastIdAt,
   latestStorageMigration,
@@ -44,6 +46,15 @@ import {
   updateStorageMigration,
   type SourceRow,
 } from "../../repositories/storage/storage-migration.repository.js";
+import {
+  dropWrite,
+  journaledKeysAt,
+  markLeftBehind,
+  unsettledWritesBefore,
+  withWriteLock,
+  type JournalCursor,
+  type JournalEntry,
+} from "../../repositories/storage/storage-write.repository.js";
 import { ConflictError, NotFoundError } from "../../utils/app-error.js";
 import { cursorPage, resolveCursor, type CursorRequest } from "../../utils/cursor.js";
 import { recordAudit, AuditAction, AuditTargetType } from "../audit/audit.service.js";
@@ -631,38 +642,206 @@ export async function runMigration(id: string): Promise<void> {
   return finish(migration, "COMPLETED", { activated });
 }
 
-/** The worker's entry for the delete step. */
-export async function runSourceDeletion(id: string): Promise<void> {
-  const migration = await findStorageMigration(id);
+/**
+ * How long a journaled write may take before its row must exist (#178). A
+ * write younger than this may still be on its way to naming its object, so no
+ * deleter takes that object; past it, what no row names is an orphan.
+ */
+export const STORAGE_WRITE_GRACE_MS = 60 * 60 * 1000;
+/** Journal entries the reconciliation settles per run. */
+export const STORAGE_RECONCILE_BATCH = 500;
+
+/**
+ * A hook a test uses to act while a deleter holds a key's lock, after it has
+ * decided and before it deletes: the moment a writer of the key must not slip
+ * into (a rendezvous, not a delay).
+ */
+type WhileDeciding = (location: string, key: string) => Promise<void>;
+let whileDeciding: WhileDeciding | null = null;
+export function setWhileDecidingDeletionForTests(hook: WhileDeciding | null): void {
+  whileDeciding = hook;
+}
+
+const young = (createdAt: Date, now: number) => now - createdAt.getTime() < STORAGE_WRITE_GRACE_MS;
+
+/**
+ * The worker's entry for the delete step.
+ *
+ * ## What it removes (#178)
+ *
+ * The keys the migration copied or found, and every key journaled at the
+ * source (a writer's first copies there, an object written for a row that
+ * then moved). Each is decided under the key's write lock, and kept when:
+ *
+ * - a write of it at the source is younger than {@link STORAGE_WRITE_GRACE_MS}:
+ *   its row may not exist yet. The step does not finish; the hourly
+ *   reconciliation runs it again until no such write is left;
+ * - a row at the source still names it;
+ * - the target does not hold it while a row elsewhere names it: the source's
+ *   copy would be the only one.
+ *
+ * An object no row names anywhere is removed whether or not the target holds
+ * it: a file deleted after its row moved left its source copy to nobody.
+ *
+ * ## Rows written to the source late
+ *
+ * A writer that chose the source before the flip (a slow upload, a process
+ * whose view was a refresh old) writes its row there after the migration's last
+ * sweep. Before deciding any key of a completed migration, the step moves those
+ * rows the way the migration did, so the clearing leaves nothing unsynced.
+ */
+export async function runSourceDeletion(id: string, now = Date.now()): Promise<void> {
+  let migration = await findStorageMigration(id);
   if (!migration || !migration.sourceDeleteRequestedAt || migration.sourceDeletedAt) return;
   const tables = await objectTables();
+  if (migration.status === "COMPLETED" && isLocationConfigured(migration.target)) {
+    await drain(migration, tables);
+    migration = (await findStorageMigration(id))!;
+  }
   const source = rawStorageFor(migration.source);
   const target = rawStorageFor(migration.target);
+  const keys = [
+    ...new Set([...(await deletableKeys(id)), ...(await journaledKeysAt(migration.source))]),
+  ];
   let deleted = 0;
   let kept = 0;
-  for (const key of await deletableKeys(id)) {
-    // A row at the source still names it (a row that failed, or one written since): kept.
-    if (await keyReferencedAt(tables, migration.source, key)) {
-      kept += 1;
-      continue;
-    }
-    // The target must still hold it; otherwise this would delete the only copy.
-    if ((await target.headObject(key)) === null) {
-      kept += 1;
-      continue;
-    }
-    await source.delete(key);
-    await markSourceDeleted(id, key);
-    deleted += 1;
+  let waiting = 0;
+  for (const key of keys) {
+    const outcome = await withWriteLock(migration.source, key, async (entry) => {
+      // A writer may be on its way to naming it: decided again on a later run.
+      if (entry && young(entry.createdAt, now)) return "waiting";
+      // A row at the source still names it (a row that failed, or one written since).
+      if (await keyReferencedAt(tables, migration.source, key)) return "kept";
+      // The source's copy is the only one of an object a row names.
+      if ((await target.headObject(key)) === null && (await keyReferencedAnywhere(tables, key))) {
+        return "kept";
+      }
+      if (whileDeciding) await whileDeciding(migration.source, key);
+      await source.delete(key);
+      await markSourceDeleted(id, key);
+      await dropWrite(migration.source, key);
+      return "deleted";
+    });
+    if (outcome === "deleted") deleted += 1;
+    else if (outcome === "waiting") waiting += 1;
+    else kept += 1;
   }
-  await updateStorageMigration(id, { sourceDeletedAt: new Date(), sourceObjectsDeleted: deleted });
+  await updateStorageMigration(id, {
+    sourceObjectsDeleted: { increment: deleted },
+    ...(waiting === 0 ? { sourceDeletedAt: new Date() } : {}),
+  });
+  if (waiting > 0) {
+    logger.info(
+      { migrationId: id, waiting },
+      "storage: source clearing waits for writes still in flight at the source",
+    );
+    return;
+  }
   await recordAudit({
     actorId: migration.sourceDeletedById,
     action: AuditAction.StorageSourceDeleted,
     targetType: AuditTargetType.StorageMigration,
     targetId: id,
-    metadata: { source: migration.source, deleted, kept },
+    metadata: {
+      source: migration.source,
+      deleted: migration.sourceObjectsDeleted + deleted,
+      kept,
+    },
   });
+}
+
+export interface ReconcileReport {
+  /** Entries whose object a row at their location names. */
+  synced: number;
+  /** Copies left at a location their row has left: the source clearing takes them. */
+  leftBehind: number;
+  /** Objects no row names anywhere, removed. */
+  removed: number;
+  /** Skipped: younger than the grace once locked, or at a location not configured. */
+  skipped: number;
+  /** Source clearings run again because they were waiting for writes in flight. */
+  clearingsResumed: number;
+}
+
+/**
+ * The hourly reconciliation of the write journal (#178), on the migration
+ * queue, so it never runs beside a migration or a source clearing.
+ *
+ * Each journaled write past {@link STORAGE_WRITE_GRACE_MS} is settled under its
+ * key's lock:
+ *
+ * - **synced** — a row at its location names the object: the entry goes;
+ * - **left behind** — no row there names it, a row elsewhere does: a copy a
+ *   race left at a location its row has left (a regeneration's first cut, an
+ *   upload whose row a migration moved). Kept, and marked, for that source's
+ *   clearing, which is the explicit, audited step that deletes at a source;
+ * - **an orphan** — no row names it anywhere: the object is removed. This is
+ *   the purge of what no row names, and the only one: it looks at nothing but
+ *   what this instance's own writers journaled.
+ *
+ * It does nothing while any row records no location (D): such a row names its
+ * key at a location no query here can see.
+ */
+export async function reconcileStorageWrites(
+  now = Date.now(),
+  batch = STORAGE_RECONCILE_BATCH,
+): Promise<ReconcileReport> {
+  const report: ReconcileReport = {
+    synced: 0,
+    leftBehind: 0,
+    removed: 0,
+    skipped: 0,
+    clearingsResumed: 0,
+  };
+  const tables = await objectTables();
+  const unrecorded = (await countObjectsByLocation(tables)).some(
+    (row) => row.location === null && row.count > 0,
+  );
+  if (unrecorded) return report;
+
+  for (const pending of await findPendingSourceDeletions()) {
+    await runSourceDeletion(pending, now);
+    report.clearingsResumed += 1;
+  }
+
+  const before = new Date(now - STORAGE_WRITE_GRACE_MS);
+  // Every page, not one: every write on the instance is journaled, so one batch an hour would
+  // fall behind. Paged by cursor, so what is skipped does not come back at the head of the next.
+  let after: JournalCursor | undefined;
+  for (;;) {
+    const page = await unsettledWritesBefore(before, batch, after);
+    if (page.length === 0) break;
+    after = page[page.length - 1]!;
+    for (const candidate of page) await reconcileOne(candidate);
+  }
+  if (report.removed + report.leftBehind > 0) {
+    logger.info({ ...report }, "storage: the write journal was reconciled");
+  }
+  return report;
+
+  async function reconcileOne(candidate: JournalEntry): Promise<void> {
+    if (!isLocationConfigured(candidate.location)) {
+      report.skipped += 1;
+      return;
+    }
+    const outcome = await withWriteLock(candidate.location, candidate.key, async (entry) => {
+      // Gone, renewed or settled since it was listed: a later run decides again.
+      if (!entry || entry.leftBehind || young(entry.createdAt, now)) return "skipped";
+      if (await keyReferencedAt(tables, candidate.location, candidate.key)) {
+        await dropWrite(candidate.location, candidate.key, entry.createdAt);
+        return "synced";
+      }
+      if (await keyReferencedAnywhere(tables, candidate.key)) {
+        await markLeftBehind(candidate.location, candidate.key, entry.createdAt);
+        return "leftBehind";
+      }
+      if (whileDeciding) await whileDeciding(candidate.location, candidate.key);
+      await rawStorageFor(candidate.location).delete(candidate.key);
+      await dropWrite(candidate.location, candidate.key, entry.createdAt);
+      return "removed";
+    });
+    report[outcome] += 1;
+  }
 }
 
 // --- reads -------------------------------------------------------------------

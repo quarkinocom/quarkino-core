@@ -372,6 +372,10 @@ export const KERNEL_TABLE_SCOPE: Readonly<Record<string, TableScope>> = {
   StorageMigrationItem: global_(
     "one stored object a migration moved, of any organisation; read only through its migration (#158 C)",
   ),
+  StorageWrite: global_(
+    "an object about to be written at one of the instance's locations, of any organisation: " +
+      "the write journal the source clearing and the reconciliation read (#178)",
+  ),
   StorageLocation: global_(
     "an S3 location an operator configured for the instance: objects of every organisation " +
       "live in the same locations (#158)",

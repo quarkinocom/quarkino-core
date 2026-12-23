@@ -14,6 +14,7 @@ import {
   completeGatewayReturn,
   returnDestination,
 } from "../../services/payments/payment-return.service.js";
+import { reasonReader } from "./payment-reason.js";
 import { gatewayRedirectPage } from "../../services/payments/payment-redirect.service.js";
 import { startPayment } from "../../services/payments/payment-start.service.js";
 import { IDEMPOTENCY_KEY_HEADER } from "../../services/idempotency/idempotency-store.js";
@@ -68,7 +69,12 @@ export async function getMyPayments(
   reply: FastifyReply,
 ) {
   const page = await listOwnPayments(request.user.userId, request.query);
-  return reply.header("cache-control", PRIVATE).send(page);
+  const read = await reasonReader(request);
+  const items = page.items.map((item) => ({
+    ...item,
+    rejectionReason: read(item.rejectionReason),
+  }));
+  return reply.header("cache-control", PRIVATE).send({ ...page, items });
 }
 
 export async function getMyPayment(
@@ -77,7 +83,10 @@ export async function getMyPayment(
 ) {
   const payment = await findOwnPayment(request.params.id, { userId: request.user.userId });
   if (!payment) throw new NotFoundError({ messageKey: "payments.payment_not_found" });
-  return reply.header("cache-control", PRIVATE).send({ payment });
+  const read = await reasonReader(request);
+  return reply
+    .header("cache-control", PRIVATE)
+    .send({ payment: { ...payment, rejectionReason: read(payment.rejectionReason) } });
 }
 
 /**

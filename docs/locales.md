@@ -65,10 +65,14 @@ incomplete translation.
 1. Set `QUARKINO_LOCALES_DIR` to the directory, for the API **and** the worker. The worker renders
    notifications, and both must carry the same value.
 2. Restart both. A changed directory also needs a restart.
-3. Enable the language in the `locales` settings group (`i18n_active_locales`), as you would enable
-   Persian. Once it is enabled, `?locale=de` and `Accept-Language: de` are answered in it.
-4. To make it the default, run the reference sync first (`npm run data:sync`; `quarkino upgrade`
-   from M74). The default-locale settings offer every known language after it.
+3. Enable the language on the panel's languages screen (`PUT /admin/i18n/locales`, developer tier),
+   which also shows how much of the system's messages it translates (`GET /admin/i18n/locales`).
+   Once it is enabled, `?locale=de` and `Accept-Language: de` are answered in it.
+4. To make it the default, choose it on the same screen, which first says how many entries have no
+   version in it (`GET /admin/i18n/locales/impact`). The default must be one of the enabled
+   languages. The language selects of the settings screen (`i18n_default_locale`,
+   `default_locale`) list a new language only after the reference sync (`npm run data:sync`;
+   `quarkino upgrade`).
 
 ## Limits
 

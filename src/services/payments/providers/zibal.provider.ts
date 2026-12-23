@@ -3,6 +3,7 @@ import {
   defineIranGateway,
   gatewayRefused,
   queryValue,
+  type LookupContext,
   type VerifyAnswer,
 } from "./iran/gateway.js";
 import { callGatewayJson } from "./iran/transport.js";
@@ -79,40 +80,43 @@ export const zibalPaymentProvider = defineIranGateway({
 
   referenceOf: (query) => queryValue(query, "trackId", "trackid") || null,
 
-  async verify({ method, providerRef }): Promise<VerifyAnswer> {
-    // The ledger's reference, never the query's: the two are the same string,
-    // and the one we hold is the one we know we started.
-    const trackId = Number(providerRef);
-    const merchant = merchantOf(method);
-    const body = await call("verify", "/v1/verify", { merchant, trackId });
-    const code = typeof body.result === "number" ? body.result : null;
-
-    if (code === 100 || code === 201) {
-      // On a repeat, the amount comes from the inquiry, which reports a
-      // payment's state without changing it.
-      const facts =
-        code === 100 ? body : await call("inquiry", "/v1/inquiry", { merchant, trackId });
-      return {
-        kind: "paid",
-        amount: typeof facts.amount === "number" ? facts.amount : -1,
-        status: code === 100 ? "verified" : "already_verified",
-        chargeId: providerRef,
-        ...(facts.refNumber !== undefined && facts.refNumber !== null
-          ? { bankRef: String(facts.refNumber) }
-          : {}),
-      };
-    }
-    if (code === 203) return { kind: "unknown" };
-    if (code === 202) {
-      // Not paid: `status` 3 is the payer's own cancel, anything else a decline.
-      return body.status === 3 || body.status === -1
-        ? { kind: "cancelled", status: `status_${body.status}` }
-        : { kind: "failed", reason: "declined", status: `status_${body.status ?? "unknown"}` };
-    }
-    return {
-      kind: "failed",
-      reason: code !== null && CONFIGURATION.has(code) ? "configuration" : "declined",
-      ...(code !== null ? { status: String(code) } : {}),
-    };
-  },
+  verify: ask,
+  lookup: ask,
 });
+
+/** Verify by the track id alone: what a return and a re-check both ask (#174). */
+async function ask({ method, providerRef }: LookupContext): Promise<VerifyAnswer> {
+  // The ledger's reference, never the query's: the two are the same string,
+  // and the one we hold is the one we know we started.
+  const trackId = Number(providerRef);
+  const merchant = merchantOf(method);
+  const body = await call("verify", "/v1/verify", { merchant, trackId });
+  const code = typeof body.result === "number" ? body.result : null;
+
+  if (code === 100 || code === 201) {
+    // On a repeat, the amount comes from the inquiry, which reports a
+    // payment's state without changing it.
+    const facts = code === 100 ? body : await call("inquiry", "/v1/inquiry", { merchant, trackId });
+    return {
+      kind: "paid",
+      amount: typeof facts.amount === "number" ? facts.amount : -1,
+      status: code === 100 ? "verified" : "already_verified",
+      chargeId: providerRef,
+      ...(facts.refNumber !== undefined && facts.refNumber !== null
+        ? { bankRef: String(facts.refNumber) }
+        : {}),
+    };
+  }
+  if (code === 203) return { kind: "unknown" };
+  if (code === 202) {
+    // Not paid: `status` 3 is the payer's own cancel, anything else a decline.
+    return body.status === 3 || body.status === -1
+      ? { kind: "cancelled", status: `status_${body.status}` }
+      : { kind: "failed", reason: "declined", status: `status_${body.status ?? "unknown"}` };
+  }
+  return {
+    kind: "failed",
+    reason: code !== null && CONFIGURATION.has(code) ? "configuration" : "declined",
+    ...(code !== null ? { status: String(code) } : {}),
+  };
+}
