@@ -24,7 +24,6 @@ const {
   liveChat,
   operator,
   organization,
-  stored,
   team,
   thread,
   ticketOn,
@@ -117,7 +116,9 @@ describe("POST /admin/helpdesk/conversations/{id}/assign — give it to somebody
       note: "x",
     });
     expectFieldValidationError(both, "assigneeId");
-    expect((await stored(c.id)).assigneeId).toBeNull();
+    expect(
+      (await prisma.helpdeskConversation.findUniqueOrThrow({ where: { id: c.id } })).assigneeId,
+    ).toBeNull();
   });
 
   it("S5 422 · validation — a person without helpdesk:work, or of no membership here", async () => {
@@ -159,7 +160,9 @@ describe("POST /admin/helpdesk/conversations/{id}/assign — give it to somebody
     await liveChat(c, agent1.id);
     const res = await assign(c.id, agent1.headers, { assigneeId: colleague.id });
     expect(res.statusCode).toBe(200);
-    expect((await stored(c.id)).assigneeId).toBe(colleague.id);
+    expect(
+      (await prisma.helpdeskConversation.findUniqueOrThrow({ where: { id: c.id } })).assigneeId,
+    ).toBe(colleague.id);
   });
 
   it("S8 403 · forbidden — neither assign nor work; oversee@all_orgs on another organisation's", async () => {

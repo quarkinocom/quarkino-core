@@ -24,7 +24,6 @@ const {
   liveChat,
   operator,
   organization,
-  stored,
   team,
   thread,
   ticketOn,
@@ -76,14 +75,18 @@ describe("POST /admin/helpdesk/conversations/{id}/release — give it back to th
     );
     const unowned = await conversation(a.id, { departmentId: t.id });
     expectError(await release(unowned.id, colleague.headers), 409, "CONFLICT");
-    expect((await stored(c.id)).assigneeId).not.toBeNull();
+    expect(
+      (await prisma.helpdeskConversation.findUniqueOrThrow({ where: { id: c.id } })).assigneeId,
+    ).not.toBeNull();
   });
 
   it("S3 200 · ownership — a lead with assign takes it from its owner", async () => {
     const { a, t, c } = await world();
     const lead = await operator(app, a, ["helpdesk:work", "helpdesk:assign"], [t]);
     expect((await release(c.id, lead.headers)).statusCode).toBe(200);
-    expect((await stored(c.id)).assigneeId).toBeNull();
+    expect(
+      (await prisma.helpdeskConversation.findUniqueOrThrow({ where: { id: c.id } })).assigneeId,
+    ).toBeNull();
     const [event] = await eventsOf(c.id, "assignment");
     expect(event!.event).toMatchObject({ how: "unassign" });
   });

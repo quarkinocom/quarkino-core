@@ -24,7 +24,6 @@ const {
   liveChat,
   operator,
   organization,
-  stored,
   team,
   thread,
   ticketOn,
@@ -64,7 +63,9 @@ describe("POST /admin/helpdesk/conversations/{id}/spam — mark it spam, or not"
     expect(res.statusCode).toBe(200);
     expect(res.json().conversation).toMatchObject({ isSpam: true, version: 1 });
     await spam(c.id, moderator.headers, { isSpam: true });
-    expect((await stored(c.id)).version).toBe(1);
+    expect(
+      (await prisma.helpdeskConversation.findUniqueOrThrow({ where: { id: c.id } })).version,
+    ).toBe(1);
     const entries = await auditOf("helpdesk.conversation.spam_marked");
     expect(entries).toHaveLength(1);
     expect(entries[0]).toMatchObject({ actorId: moderator.id, metadata: { isSpam: true } });
@@ -83,7 +84,9 @@ describe("POST /admin/helpdesk/conversations/{id}/spam — mark it spam, or not"
     const { a, t, c } = await world();
     const agent = await operator(app, a, ["helpdesk:work"], [t]);
     expectError(await spam(c.id, agent.headers), 403, "FORBIDDEN");
-    expect((await stored(c.id)).isSpam).toBe(false);
+    expect(
+      (await prisma.helpdeskConversation.findUniqueOrThrow({ where: { id: c.id } })).isSpam,
+    ).toBe(false);
   });
 
   it("S4 404 · notfound — another team's, another organisation's", async () => {

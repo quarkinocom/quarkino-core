@@ -153,10 +153,6 @@ const COLLAPSED: readonly string[] = [
   "export_destinations",
   "features",
   "forms",
-  // #182 C5a: the desk declares `.list` and `.view`, and `helpdesk:work` and
-  // `helpdesk:oversee` each carry both. A role that may read a conversation
-  // and not list the queue is no role a desk has.
-  "helpdesk_conversations",
   "membership_plans",
   "memberships",
   "menus",
@@ -210,6 +206,7 @@ const SEPARABLE: readonly string[] = [
   "collections", // collections.create without collections.destroy — content:author (#1017)
   "content.*", // content.*.create without content.*.destroy — content:author (#981, #1017)
   "content_types", // content_types.create without .destroy — content:author (#981)
+  "helpdesk_conversations", // .list without .create — helpdesk:oversee (#182 C5b; C5a declared only reads)
   "inventory", // inventory.config without inventory.view — inventory_config:manage (#1033)
   "layout_templates", // …create without …destroy — content:author (#981)
   "links", // links.create without links.destroy — content:author (#981)

@@ -57,7 +57,7 @@ async function world() {
   return { a, t, agent, c };
 }
 
-describe("POST and DELETE /admin/helpdesk/conversations/{id}/participants — follow, unfollow", () => {
+describe("POST /admin/helpdesk/conversations/{id}/participants — follow", () => {
   it("S1 200 · round-trip — follow: the caller listed by name; a second follow changes nothing", async () => {
     const { agent, c } = await world();
     const res = await follow(c.id, agent.headers, "POST");
@@ -71,14 +71,6 @@ describe("POST and DELETE /admin/helpdesk/conversations/{id}/participants — fo
     const again = (await follow(c.id, agent.headers, "POST")).json();
     expect(again.participants).toHaveLength(1);
     expect(await auditOf("helpdesk.conversation.followed")).toHaveLength(1);
-  });
-
-  it("S2 200 · round-trip — unfollow: the row goes; again, nothing changes", async () => {
-    const { agent, c } = await world();
-    await follow(c.id, agent.headers, "POST");
-    expect((await follow(c.id, agent.headers, "DELETE")).json().participants).toEqual([]);
-    expect((await follow(c.id, agent.headers, "DELETE")).statusCode).toBe(200);
-    expect(await auditOf("helpdesk.conversation.unfollowed")).toHaveLength(1);
   });
 
   it("S3 404 · ownership — following does not widen visibility: once off the team, the conversation is a 404", async () => {
@@ -115,5 +107,15 @@ describe("POST and DELETE /admin/helpdesk/conversations/{id}/participants — fo
       401,
       "UNAUTHORIZED",
     );
+  });
+});
+
+describe("DELETE /admin/helpdesk/conversations/{id}/participants — unfollow", () => {
+  it("S2 200 · round-trip — unfollow: the row goes; again, nothing changes", async () => {
+    const { agent, c } = await world();
+    await follow(c.id, agent.headers, "POST");
+    expect((await follow(c.id, agent.headers, "DELETE")).json().participants).toEqual([]);
+    expect((await follow(c.id, agent.headers, "DELETE")).statusCode).toBe(200);
+    expect(await auditOf("helpdesk.conversation.unfollowed")).toHaveLength(1);
   });
 });

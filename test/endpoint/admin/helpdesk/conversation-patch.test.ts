@@ -24,7 +24,6 @@ const {
   liveChat,
   operator,
   organization,
-  stored,
   team,
   thread,
   ticketOn,
@@ -81,13 +80,17 @@ describe("PATCH /admin/helpdesk/conversations/{id} — replace its tags", () => 
     await patch(c.id, agent.headers, { tags: ["a"] }, "0");
     const res = await patch(c.id, agent.headers, { tags: ["b"] }, "0");
     expect(expectError(res, 409, "CONFLICT").key).toBe("helpdesk.conflict");
-    expect((await stored(c.id)).tags).toEqual(["a"]);
+    expect(
+      (await prisma.helpdeskConversation.findUniqueOrThrow({ where: { id: c.id } })).tags,
+    ).toEqual(["a"]);
   });
 
   it("S3 200 · round-trip — a message arriving after the read does not stale the version", async () => {
     const { agent, c } = await world();
     await thread(c.id, 2, agent.id);
-    expect((await stored(c.id)).version).toBe(0);
+    expect(
+      (await prisma.helpdeskConversation.findUniqueOrThrow({ where: { id: c.id } })).version,
+    ).toBe(0);
     expect((await patch(c.id, agent.headers, { tags: ["x"] }, "0")).statusCode).toBe(200);
   });
 
