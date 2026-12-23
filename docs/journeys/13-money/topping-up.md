@@ -147,7 +147,7 @@ stateDiagram-v2
 3. **Fixed (F-163):** src/services/payments/wallet-deposit-refund.decorator.ts — a refund the card gateway makes of a top-up (`charge.refunded`) takes the credit back, as the store's refund does: the whole refund reverses the deposit, a part reverses the same share (`wallet_deposits.reversed_minor` keeps what is taken back), a repeated or older notice takes nothing, and a credit already spent freezes the wallet and tells operators once. A dispute is not a refund and is still not acted on.
 4. The uncovered refund leaves no debt: unfreezing forgives it (checked). Proposal: record what is owed and take it from the next credit, or at least show it on the wallet.
 5. A 5xx at the start leaves a deposit the customer has no id of (checked). Answer 201 with a failed payment instead.
-6. No expiry of `PENDING` (checked).
+6. **Partly fixed (#174):** a top-up paid by a redirect gateway is re-checked and closed at its window's end ([bank gateways](bank-gateways.md) J3); one paid by card (Stripe) or ZarinPal still has no expiry of `PENDING`.
 7. Free amounts have neither a minimum nor a maximum but the ledger's (checked); products have `wallet_top_up_min_price`.
 8. The screen of deposits has no way to the payment but by copying the code; deep links would do.
 9. "Closed" after paying at a store is the worst place for a person here. Let `CANCELLED` and `FAILED` be reopened by a valid unused receipt, as a gateway's late notice does.
