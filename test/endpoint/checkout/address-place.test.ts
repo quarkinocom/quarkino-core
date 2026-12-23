@@ -23,7 +23,7 @@ const { seedShop, setSetting, cartCookie, makeProduct } = await import("./_fixtu
 const { bustWorkflowCache } =
   await import("../../../src/services/order/workflow/workflow.service.js");
 const { bustCurrencyCache } = await import("../../../src/services/currency/currency.service.js");
-const { expectError } = await import("../../helpers/contract.js");
+const { expectError, expectFieldValidationError } = await import("../../helpers/contract.js");
 
 let app: FastifyInstance;
 let shop: Awaited<ReturnType<typeof seedShop>>;
@@ -114,5 +114,26 @@ describe("POST /checkout — an address that names its place", () => {
   it("S3 400 — no `city` and a place that names none is an incomplete address", async () => {
     const res = await checkout({ ...STREET, divisionId: "no-such-place" });
     expect(expectError(res, 400).key).toBe("checkout.shipping_address_required");
+  });
+
+  it("S4 201 — address_division_required false (A, the default): an address with only text checks out", async () => {
+    await rome();
+    const res = await checkout({ ...STREET, city: "Roma" });
+    expect(res.statusCode, res.body).toBe(201);
+  });
+
+  it("S5 422 — 🔴 required (B): an address typed with no place, where the tree has cities, names `divisionId`", async () => {
+    await rome();
+    await setSetting("address_division_required", true);
+    const res = await checkout({ ...STREET, city: "Roma" });
+    const envelope = expectFieldValidationError(res, "divisionId");
+    expect(envelope.key).toBe("geo.division_required");
+    expect(await prisma.order.count()).toBe(0);
+  });
+
+  it("S6 201 — required (B), in a country with no tree: no dead end", async () => {
+    await setSetting("address_division_required", true);
+    const res = await checkout({ ...STREET, city: "Roma" });
+    expect(res.statusCode, res.body).toBe(201);
   });
 });

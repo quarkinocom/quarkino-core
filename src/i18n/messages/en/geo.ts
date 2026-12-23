@@ -47,4 +47,5 @@ export const enGeo: Readonly<Record<string, string>> = {
   "geo.outside_country": "This place is not in the address's country.",
   "geo.too_shallow":
     "Choose a more precise place: this shop asks for the place inside this one as well.",
+  "geo.division_required": "Choose the place of this address from the list.",
 };

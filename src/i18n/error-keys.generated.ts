@@ -611,6 +611,7 @@ export const ERROR_KEYS: readonly string[] = [
   "geo.country_code_required",
   "geo.country_unknown",
   "geo.cycle",
+  "geo.division_required",
   "geo.has_children",
   "geo.level_not_deeper",
   "geo.named_by_promotion",

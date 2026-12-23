@@ -33,7 +33,7 @@ const { asUser } = await import("../../helpers/actors.js");
 const { expectPersisted, expectGone, expectRowCount } = await import("../../helpers/round-trip.js");
 const { expectError, expectValidationError, expectNoPii, expectFieldValidationError } =
   await import("../../helpers/contract.js");
-const { plantDivisionTree } = await import("../../helpers/division-tree.js");
+const { plantDivisionTree, setAddressRequired } = await import("../../helpers/division-tree.js");
 
 let app: FastifyInstance;
 
@@ -417,6 +417,53 @@ describe("POST and PATCH /me/addresses — an address that names its place", () 
 
     const moved = await edit(user.cookie, saved.id, { countryCode: "IT" });
     expect(expectFieldValidationError(moved, "divisionId").key).toBe("geo.outside_country");
+  });
+
+  it("S25 201 — address_division_required false (A, the default): an address with only text is saved", async () => {
+    await plantDivisionTree();
+    const user = await asUser(app);
+    const res = await create(user.cookie, { ...TEHRAN, city: "Tehran" });
+    expect(res.statusCode).toBe(201);
+    expect(res.json().address).toMatchObject({ city: "Tehran", divisionId: null });
+  });
+
+  it("S26 422 — 🔴 required (B): no place, in a country whose tree has cities, names `divisionId`", async () => {
+    await plantDivisionTree();
+    await setAddressRequired(true);
+    const user = await asUser(app);
+    const envelope = expectFieldValidationError(
+      await create(user.cookie, { ...TEHRAN, city: "Tehran" }),
+      "divisionId",
+    );
+    expect(envelope.key).toBe("geo.division_required");
+    await expectRowCount("address", { userId: user.id }, 0);
+  });
+
+  it("S27 201 — required (B), in a country whose tree stops above the city: no dead end", async () => {
+    await plantDivisionTree();
+    await setAddressRequired(true);
+    const user = await asUser(app);
+    // Italy has Lombardy and nothing below it, so there is no city to choose.
+    const res = await create(user.cookie, MILAN);
+    expect(res.statusCode).toBe(201);
+    expect(res.json().address.divisionId).toBeNull();
+  });
+
+  it("S28 200 — required (B): an older text-only address keeps a label edit, and refuses a move without a place", async () => {
+    const tree = await plantDivisionTree();
+    const user = await asUser(app);
+    const saved = (await create(user.cookie, { ...TEHRAN, city: "Tehran" })).json().address;
+    await setAddressRequired(true);
+
+    const relabelled = await edit(user.cookie, saved.id, { label: "Home" });
+    expect(relabelled.statusCode).toBe(200);
+
+    const moved = await edit(user.cookie, saved.id, { city: "Shemiran" });
+    expect(expectFieldValidationError(moved, "divisionId").key).toBe("geo.division_required");
+
+    const placed = await edit(user.cookie, saved.id, { divisionId: tree.shemiran.id });
+    expect(placed.statusCode).toBe(200);
+    expect(placed.json().address.divisionId).toBe(tree.shemiran.id);
   });
 });
 

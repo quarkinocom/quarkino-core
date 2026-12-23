@@ -978,6 +978,18 @@ export function settingSpecs(): SettingSpec[] {
       },
       isPublic: true,
     },
+    // After the depth, for the same reason. Whether an address MUST name its
+    // place down to that depth (B), or may (A, the default, so a client that
+    // sends only text keeps working). A country whose tree stops above the
+    // depth is never asked for a place.
+    {
+      key: "address_division_required",
+      group: "general",
+      label: "An address must name its place",
+      type: "BOOLEAN",
+      value: false,
+      isPublic: true,
+    },
   ];
   return declared.map((spec, sortOrder) => ({ ...spec, sortOrder }));
 }

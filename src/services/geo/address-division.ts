@@ -2,15 +2,19 @@ import type { Division } from "../../generated/prisma/client.js";
 import { DivisionLevel } from "../../generated/prisma/client.js";
 import { findDivision } from "../../repositories/geo/division.repository.js";
 import {
+  countryHasActivePlaceAt,
   findCountryDivision,
   findDivisionsById,
   findVisibleDivision,
   idsWithActiveChildren,
 } from "../../repositories/geo/division-public.repository.js";
 import { ValidationError } from "../../utils/app-error.js";
-import { getAddressDivisionDepth } from "../settings/address-division-depth.js";
+import {
+  getAddressDivisionDepth,
+  getAddressDivisionRequired,
+} from "../settings/address-division-depth.js";
 import { ancestorIdsFromPath, descendantPrefix } from "../tree/materialized-path.js";
-import { levelRank } from "./division-validation.js";
+import { DIVISION_LEVELS, levelRank } from "./division-validation.js";
 
 /**
  * Whether an address may name this place, and what it says about the address.
@@ -71,6 +75,30 @@ export async function checkAddressDivision(input: {
   }
 
   return { division, ...(await namesAbove(division)) };
+}
+
+/**
+ * An address that names no place, when the shop says it must (behaviour B,
+ * `address_division_required`).
+ *
+ * Refused as a 422 on `divisionId` (`geo.division_required`) only when the
+ * address's country has a visible place at the depth the shop asks for, or
+ * below it. A country whose tree stops above that depth, or has no node at
+ * all, is never asked for one: the form could not end on a place there. While
+ * the setting is false (A, the default) this never refuses, so a client that
+ * sends only text keeps working.
+ */
+export async function assertPlaceNamed(countryCode: string): Promise<void> {
+  if (!(await getAddressDivisionRequired())) return;
+  const country = await findCountryDivision(countryCode);
+  if (!country) return;
+  const depth = await getAddressDivisionDepth();
+  const levels = DIVISION_LEVELS.filter((level) => levelRank(level) >= levelRank(depth));
+  if (await countryHasActivePlaceAt(country, [...levels]))
+    throw new ValidationError(
+      { divisionId: "geo.division_required" },
+      { messageKey: "geo.division_required" },
+    );
 }
 
 /** The province (its ISO code, else its name) and the city (else the town) at or above a place. */

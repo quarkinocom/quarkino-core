@@ -1,5 +1,6 @@
 import { prisma } from "../../database/prisma.js";
-import { Prisma, type Division } from "../../generated/prisma/client.js";
+import { Prisma, type Division, type DivisionLevel } from "../../generated/prisma/client.js";
+import { descendantPrefix } from "../../services/tree/materialized-path.js";
 
 /**
  * The tree as the public reads see it: active places whose ancestors are all
@@ -125,4 +126,23 @@ export function findCountryDivision(countryCode: string): Promise<Division | nul
   return prisma.division.findFirst({
     where: { level: "COUNTRY", countryCode: countryCode.toUpperCase() },
   });
+}
+
+/**
+ * Whether the country's tree has a visible place at one of these levels. A
+ * retired province takes its cities out of the form, so an active city under
+ * it does not count.
+ */
+export async function countryHasActivePlaceAt(
+  country: Pick<Division, "id" | "path">,
+  levels: DivisionLevel[],
+): Promise<boolean> {
+  const rows = await prisma.$queryRaw<{ found: boolean }[]>`
+    SELECT EXISTS (
+      SELECT 1 FROM "divisions" d
+       WHERE d."path" LIKE ${`${descendantPrefix(country)}%`}::text
+         AND d."level"::text = ANY(${levels}::text[])
+         AND ${VISIBLE}
+    ) AS found`;
+  return rows[0]?.found === true;
 }

@@ -73,3 +73,18 @@ export function setAddressDepth(value: "PROVINCE" | "CITY" | "NEIGHBOURHOOD") {
     update: { value },
   });
 }
+
+/** Behaviour B on (`true`) or A (`false`, the default): whether an address must name its place. */
+export function setAddressRequired(value: boolean) {
+  return prisma.setting.upsert({
+    where: { key: "address_division_required" },
+    create: {
+      key: "address_division_required",
+      group: "general",
+      label: "An address must name its place",
+      type: "BOOLEAN",
+      value,
+    },
+    update: { value },
+  });
+}

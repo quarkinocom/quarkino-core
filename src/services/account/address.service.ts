@@ -12,7 +12,11 @@ import {
 } from "../../repositories/account/address.repository.js";
 import { countryExists } from "../../repositories/reference/reference.repository.js";
 import { assertPhoneBelongsToUser } from "./user-phone.service.js";
-import { checkAddressDivision, type AddressPlace } from "../geo/address-division.js";
+import {
+  assertPlaceNamed,
+  checkAddressDivision,
+  type AddressPlace,
+} from "../geo/address-division.js";
 import { BadRequestError, NotFoundError, ValidationError } from "../../utils/app-error.js";
 import { toAddressDTO } from "../../models/account/address.mappers.js";
 import type { AddressBody, AddressDTO } from "../../models/account/address.types.js";
@@ -50,6 +54,7 @@ export async function addAddress(userId: string, body: AddressBody): Promise<Add
   // precise as the shop asks (`address-division.ts`). No organisation check is
   // needed: `Division` is instance-scoped reference data (T54.2 AC 7), so there
   // is no other organisation's tree to reach into.
+  if (!body.divisionId) await assertPlaceNamed(body.countryCode as string);
   const place: AddressPlace | null = body.divisionId
     ? await checkAddressDivision({
         divisionId: body.divisionId,
@@ -109,6 +114,15 @@ export async function editAddress(
   if (divisionId && (body.divisionId !== undefined || body.countryCode !== undefined)) {
     await checkAddressDivision({ divisionId, countryCode, current: existing.divisionId });
   }
+  // An edit that moves the address without a place, when the shop asks for one.
+  // An edit of anything else (a label, a phone) leaves an older text-only
+  // address as it was: the rule is about where an address is, not who it is for.
+  const moves =
+    body.divisionId !== undefined ||
+    body.countryCode !== undefined ||
+    body.city !== undefined ||
+    body.province !== undefined;
+  if (!divisionId && moves) await assertPlaceNamed(countryCode);
 
   const data: AddressUpdateData = {
     ...(body.label !== undefined ? { label: body.label } : {}),

@@ -5252,9 +5252,19 @@
       "isPublic": true,
       "key": "address_division_depth",
       "label": "How precise a place an address asks for",
-      "sortOrder": 185,
+      "sortOrder": 186,
       "type": "SELECT",
       "value": "CITY"
+    },
+    "address_division_required": {
+      "config": null,
+      "group": "general",
+      "isPublic": true,
+      "key": "address_division_required",
+      "label": "An address must name its place",
+      "sortOrder": 187,
+      "type": "BOOLEAN",
+      "value": false
     },
     "auth_account_merge": {
       "config": {

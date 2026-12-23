@@ -27,4 +27,5 @@ export const faGeo: Readonly<Record<string, string>> = {
   "geo.retired": "این مکان دیگر ارائه نمی‌شود. مکان دیگری را برگزینید.",
   "geo.outside_country": "این مکان در کشورِ این نشانی نیست.",
   "geo.too_shallow": "مکان دقیق‌تری برگزینید: این فروشگاه مکانِ درونِ این یکی را هم می‌خواهد.",
+  "geo.division_required": "مکانِ این نشانی را از فهرست برگزینید.",
 };

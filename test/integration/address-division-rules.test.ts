@@ -9,8 +9,9 @@ import { beforeEach, describe, expect, it } from "vitest";
  * file is where each rule's edges are, one refusal key at a time.
  */
 const { prisma, resetDatabase } = await import("../helpers/db.js");
-const { plantDivisionTree, setAddressDepth } = await import("../helpers/division-tree.js");
-const { checkAddressDivision, fillFromPlace } =
+const { plantDivisionTree, setAddressDepth, setAddressRequired } =
+  await import("../helpers/division-tree.js");
+const { assertPlaceNamed, checkAddressDivision, fillFromPlace } =
   await import("../../src/services/geo/address-division.js");
 
 let tree: Awaited<ReturnType<typeof plantDivisionTree>>;
@@ -129,5 +130,52 @@ describe("fillFromPlace — checkout only fills, never refuses", () => {
     await prisma.division.update({ where: { id: tree.tehran.id }, data: { isActive: false } });
     const filled = await fillFromPlace({ ...base, divisionId: tree.tehran.id });
     expect(filled.city).toBe("Tehran");
+  });
+});
+
+/** The message key `assertPlaceNamed` refused with, or "ok". */
+async function named(countryCode: string): Promise<string> {
+  try {
+    await assertPlaceNamed(countryCode);
+    return "ok";
+  } catch (error) {
+    return (error as { messageKey?: string }).messageKey ?? String(error);
+  }
+}
+
+describe("assertPlaceNamed — an address with no place, by address_division_required", () => {
+  it("false (behaviour A, the default): an address with no place passes", async () => {
+    expect(await named("IR")).toBe("ok");
+    await setAddressRequired(false);
+    expect(await named("IR")).toBe("ok");
+  });
+
+  it("true (behaviour B): an address with no place, in a country whose tree reaches the depth, is refused", async () => {
+    await setAddressRequired(true);
+    // CITY, the default depth: Iran has cities.
+    expect(await named("IR")).toBe("geo.division_required");
+    // The country's code is matched as the address carries it.
+    expect(await named("ir")).toBe("geo.division_required");
+  });
+
+  it("true, in a country whose tree stops above the depth, or that has no tree: passes", async () => {
+    await setAddressRequired(true);
+    // Italy has Lombardy and nothing below it: no city to choose.
+    expect(await named("IT")).toBe("ok");
+    // France has no node at all.
+    expect(await named("FR")).toBe("ok");
+    // A province is enough at PROVINCE, so Italy is asked for one there.
+    await setAddressDepth("PROVINCE");
+    expect(await named("IT")).toBe("geo.division_required");
+  });
+
+  it("true, at NEIGHBOURHOOD: only a visible neighbourhood makes the country ask", async () => {
+    await setAddressRequired(true);
+    await setAddressDepth("NEIGHBOURHOOD");
+    expect(await named("IR")).toBe("geo.division_required");
+    // Retiring the city takes its one neighbourhood out of the form, and with
+    // it the reason to ask: the place below a retired one does not count.
+    await prisma.division.update({ where: { id: tree.tehran.id }, data: { isActive: false } });
+    expect(await named("IR")).toBe("ok");
   });
 });

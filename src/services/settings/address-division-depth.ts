@@ -23,3 +23,15 @@ export async function getAddressDivisionDepth(): Promise<DivisionLevel> {
     ? (stored as DivisionLevel)
     : DEFAULT_ADDRESS_DIVISION_DEPTH;
 }
+
+/**
+ * Whether an address must name its place (behaviour B), or may name it (A, the
+ * default). When true, an address in a country whose tree reaches the depth
+ * above must carry a `divisionId`; a country whose tree stops earlier is never
+ * asked for one. Text-only clients keep working while it is false.
+ */
+export const ADDRESS_DIVISION_REQUIRED_KEY = "address_division_required";
+
+export async function getAddressDivisionRequired(): Promise<boolean> {
+  return (await resolveSettingValue(ADDRESS_DIVISION_REQUIRED_KEY, null)) === true;
+}

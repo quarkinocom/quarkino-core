@@ -3655,6 +3655,12 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "geo.division_required",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "geo.has_children",
       "unit": "kernel",
       "statuses": [400],
