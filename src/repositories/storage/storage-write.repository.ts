@@ -62,7 +62,7 @@ export async function withWriteLock<T>(
 export function unsettledWritesBefore(before: Date, limit: number): Promise<JournalEntry[]> {
   return prisma.storageWrite.findMany({
     where: { leftBehind: false, createdAt: { lt: before } },
-    orderBy: { createdAt: "asc" },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     take: limit,
     select: { location: true, key: true, createdAt: true, leftBehind: true },
   });

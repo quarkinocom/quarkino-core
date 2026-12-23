@@ -709,15 +709,15 @@ export async function runSourceDeletion(id: string, now = Date.now()): Promise<v
       // A writer may be on its way to naming it: decided again on a later run.
       if (entry && young(entry.createdAt, now)) return "waiting";
       // A row at the source still names it (a row that failed, or one written since).
-      if (await keyReferencedAt(tables, migration!.source, key)) return "kept";
+      if (await keyReferencedAt(tables, migration.source, key)) return "kept";
       // The source's copy is the only one of an object a row names.
       if ((await target.headObject(key)) === null && (await keyReferencedAnywhere(tables, key))) {
         return "kept";
       }
-      if (whileDeciding) await whileDeciding(migration!.source, key);
+      if (whileDeciding) await whileDeciding(migration.source, key);
       await source.delete(key);
       await markSourceDeleted(id, key);
-      await dropWrite(migration!.source, key);
+      await dropWrite(migration.source, key);
       return "deleted";
     });
     if (outcome === "deleted") deleted += 1;

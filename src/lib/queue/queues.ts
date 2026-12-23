@@ -544,7 +544,7 @@ export async function scheduleStorageReconcile(everyMs: number): Promise<void> {
   await storageMigrationQueue.upsertJobScheduler(
     "storage-write-reconcile",
     { every: everyMs },
-    { name: STORAGE_RECONCILE_JOB },
+    { name: "reconcile-writes" },
   );
 }
 
