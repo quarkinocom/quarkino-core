@@ -258,7 +258,7 @@ describe("refusals", () => {
 });
 
 describe("the conversation's last* columns", () => {
-  it("follow each author type, and the preview only a PUBLIC TEXT", async () => {
+  it("follow each author type over PUBLIC messages only, and the preview only a PUBLIC TEXT", async () => {
     const w = await world();
     const read = () =>
       prisma.helpdeskConversation.findUniqueOrThrow({ where: { id: w.conversation.id } });
@@ -271,10 +271,11 @@ describe("the conversation's last* columns", () => {
     expect(c.lastAgentMessageAt).toBeNull();
     expect(c.lastPreview).toBe("س".repeat(140));
 
-    const note = await appendMessage(w.fromAgent("a note", { visibility: "INTERNAL" }));
+    // A note moves nothing the requester's list shows, nor the last public reply.
+    await appendMessage(w.fromAgent("a note", { visibility: "INTERNAL" }));
     c = await read();
-    expect(c.lastAgentMessageAt).toEqual(note.message.createdAt);
-    expect(c.lastMessageAt).toEqual(note.message.createdAt);
+    expect(c.lastAgentMessageAt).toBeNull();
+    expect(c.lastMessageAt).toEqual(r.message.createdAt);
     expect(c.lastRequesterMessageAt).toEqual(r.message.createdAt);
     expect(c.lastPreview).toBe("س".repeat(140));
 
@@ -289,13 +290,14 @@ describe("the conversation's last* columns", () => {
     c = await read();
     expect(event.message).toMatchObject({ body: null, event: { type: "assigned" }, publicSeq: 2 });
     expect(c.lastMessageAt).toEqual(event.message.createdAt);
-    expect(c.lastAgentMessageAt).toEqual(note.message.createdAt);
+    expect(c.lastAgentMessageAt).toBeNull();
     expect(c.lastRequesterMessageAt).toEqual(r.message.createdAt);
     expect(c.lastPreview).toBe("س".repeat(140));
 
     const reply = await appendMessage(w.fromAgent("We are on it."));
     c = await read();
     expect(c.lastAgentMessageAt).toEqual(reply.message.createdAt);
+    expect(c.lastMessageAt).toEqual(reply.message.createdAt);
     expect(c.lastPreview).toBe("We are on it.");
     expect([c.lastSeq, c.lastPublicSeq]).toEqual([4, 3]);
     expect(reply.message).toMatchObject({ authorType: "AGENT", authorUserId: w.agent.id });

@@ -202,12 +202,16 @@ export async function appendMessage(input: AppendInput): Promise<AppendResult> {
       await advanceConversation(tx, conversation.id, {
         lastSeq: seq,
         lastPublicSeq: publicSeq ?? conversation.lastPublicSeq,
-        lastMessageAt: at,
+        // Only what the requester can see moves the times: `lastMessageAt` orders
+        // and dates the requester's own list, and `lastAgentMessageAt` is the
+        // last public reply that pending-auto-solve and the SLA read. A note
+        // moving either would tell the requester that internal work happened.
+        ...(isPublic ? { lastMessageAt: at } : {}),
         ...(isPublic && input.kind === "TEXT"
           ? { lastPreview: Array.from(input.body!).slice(0, PREVIEW_LENGTH).join("") }
           : {}),
-        ...(input.author.type === "REQUESTER" ? { lastRequesterMessageAt: at } : {}),
-        ...(input.author.type === "AGENT" ? { lastAgentMessageAt: at } : {}),
+        ...(isPublic && input.author.type === "REQUESTER" ? { lastRequesterMessageAt: at } : {}),
+        ...(isPublic && input.author.type === "AGENT" ? { lastAgentMessageAt: at } : {}),
       });
       return { kind: "created", message } as const;
     });
