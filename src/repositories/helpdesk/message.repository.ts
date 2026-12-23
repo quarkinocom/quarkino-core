@@ -41,13 +41,26 @@ export function withLockedConversation<T>(
   work: (tx: AppendTx, conversation: LockedConversation) => Promise<T>,
 ): Promise<T | null> {
   return prisma.$transaction(async (tx) => {
-    const rows = await tx.$queryRaw<LockedConversation[]>`
-      SELECT id, is_open AS "isOpen", last_seq AS "lastSeq", last_public_seq AS "lastPublicSeq"
-      FROM helpdesk_conversations WHERE id = ${conversationId} FOR UPDATE`;
-    const conversation = rows[0];
+    const conversation = await lockConversation(tx, conversationId);
     if (!conversation) return null;
     return work(tx, conversation);
   }, APPEND_TX);
+}
+
+/**
+ * Take the conversation's row `FOR UPDATE` in the caller's transaction, or
+ * answer null when there is none (#182 C7): what an append inside a larger
+ * transaction (a conversation opened with its first message and its ticket)
+ * locks on, as {@link withLockedConversation} does for its own.
+ */
+export async function lockConversation(
+  tx: Pick<Prisma.TransactionClient, "$queryRaw">,
+  conversationId: string,
+): Promise<LockedConversation | null> {
+  const rows = await tx.$queryRaw<LockedConversation[]>`
+    SELECT id, is_open AS "isOpen", last_seq AS "lastSeq", last_public_seq AS "lastPublicSeq"
+    FROM helpdesk_conversations WHERE id = ${conversationId} FOR UPDATE`;
+  return rows[0] ?? null;
 }
 
 /**
