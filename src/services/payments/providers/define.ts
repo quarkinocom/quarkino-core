@@ -30,6 +30,7 @@ const OPTIONAL_METHODS = [
   "cancel",
   "completeReturn",
   "redirectForm",
+  "recheck",
   "publicConfig",
 ] as const;
 
@@ -95,6 +96,23 @@ export function definePaymentProvider(provider: PaymentProvider): PaymentProvide
         throw new Error(`${name}: the field "${field.key}" needs \`required\` and a known type.`);
       }
     }
+  }
+  for (const span of ["recheckWindowMs", "recheckEveryMs"] as const) {
+    const value: unknown = provider[span];
+    if (
+      value !== undefined &&
+      !(typeof value === "number" && Number.isInteger(value) && value > 0)
+    ) {
+      throw new Error(
+        `${name} declares \`${span}\` as ${JSON.stringify(value) ?? typeof value}, not a positive whole number.`,
+      );
+    }
+  }
+  if (provider.recheckEveryMs !== undefined && provider.recheckWindowMs === undefined) {
+    throw new Error(
+      `${name} declares \`recheckEveryMs\` without \`recheckWindowMs\`: the pace applies only ` +
+        "within a window of its own.",
+    );
   }
   if (provider.supportsReturn && typeof provider.completeReturn !== "function") {
     throw new Error(

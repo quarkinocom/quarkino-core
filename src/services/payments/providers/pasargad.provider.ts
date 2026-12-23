@@ -5,6 +5,7 @@ import {
   defineIranGateway,
   gatewayRefused,
   queryValue,
+  type LookupContext,
   type VerifyAnswer,
 } from "./iran/gateway.js";
 import { tehranTime } from "./iran/tehran-time.js";
@@ -134,77 +135,83 @@ export const pasargadPaymentProvider = defineIranGateway({
 
   referenceOf: (query) => queryValue(query, "invoiceId", "invoiceid", "InvoiceId") || null,
 
-  async verify({ method, query, providerRef, amount }): Promise<VerifyAnswer> {
-    const returned = queryValue(query, "status").toLowerCase();
+  async verify(context): Promise<VerifyAnswer> {
+    const returned = queryValue(context.query, "status").toLowerCase();
     if (returned === "cancel" || returned === "expire")
       return { kind: "cancelled", status: returned };
     if (returned === "failed") return { kind: "failed", reason: "declined", status: returned };
-
-    const jwt = await signIn(method);
-    const inquiry = await call(
-      method,
-      "inquiry",
-      "/api/payment/payment-inquiry",
-      { invoiceId: providerRef },
-      jwt,
-    );
-    const state = codeOf(inquiry.body.data?.status);
-    const reported = codeOf(inquiry.body.data?.amount);
-    const urlId = inquiry.body.data?.url;
-    if (inquiry.code !== SUCCESS || state === null) {
-      if (inquiry.code === NOT_FOUND) return { kind: "unknown" };
-      if (inquiry.code !== null && CONFIGURATION.has(inquiry.code)) {
-        return { kind: "failed", reason: "configuration", status: String(inquiry.code) };
-      }
-      throw unreachable();
-    }
-    if (state === NOT_FOUND) return { kind: "unknown" };
-    if (FINAL_REFUSALS.has(state))
-      return { kind: "failed", reason: "declined", status: String(state) };
-    if (reported === null || typeof urlId !== "string" || !urlId) throw unreachable();
-    const receipt = inquiry.body.data?.referenceNumber;
-    const paid = (status: string): VerifyAnswer => ({
-      kind: "paid",
-      amount: reported,
-      status,
-      chargeId: providerRef,
-      ...(receipt !== undefined && receipt !== null && receipt !== ""
-        ? { bankRef: String(receipt) }
-        : {}),
-    });
-
-    if (state === ALREADY_CONFIRMED) return paid("already_confirmed");
-    if (!PAID_STATES.has(state)) throw unreachable(); // "unknown" (2): ask again later
-    // Not ours to take: never verified, so the bank gives it back.
-    if (reported !== amount)
-      return { kind: "failed", reason: "amount_mismatch", status: "inquiry" };
-
-    const verified = await call(
-      method,
-      "verify",
-      "/api/payment/verify-payment",
-      { invoice: providerRef, urlId },
-      jwt,
-    );
-    if (verified.code !== SUCCESS && verified.code !== ALREADY_CONFIRMED) {
-      return {
-        kind: "failed",
-        reason:
-          verified.code !== null && CONFIGURATION.has(verified.code) ? "configuration" : "declined",
-        status: `verify_${verified.code ?? "none"}`,
-      };
-    }
-    const confirmed = await call(
-      method,
-      "confirm",
-      "/api/payment/confirm-transactions",
-      { invoice: providerRef, urlId },
-      jwt,
-    );
-    if (confirmed.code !== SUCCESS && confirmed.code !== ALREADY_CONFIRMED) {
-      // Verified but not confirmed: Pasargad confirms it itself when the window closes.
-      throw unreachable();
-    }
-    return paid("confirmed");
+    return ask(context);
   },
+
+  // The same question by our reference alone, for the re-check (#174).
+  lookup: ask,
 });
+
+/** Look the payment up by our invoice, then verify and confirm: what a return and a re-check both ask (#174). */
+async function ask({ method, providerRef, amount }: LookupContext): Promise<VerifyAnswer> {
+  const jwt = await signIn(method);
+  const inquiry = await call(
+    method,
+    "inquiry",
+    "/api/payment/payment-inquiry",
+    { invoiceId: providerRef },
+    jwt,
+  );
+  const state = codeOf(inquiry.body.data?.status);
+  const reported = codeOf(inquiry.body.data?.amount);
+  const urlId = inquiry.body.data?.url;
+  if (inquiry.code !== SUCCESS || state === null) {
+    if (inquiry.code === NOT_FOUND) return { kind: "unknown" };
+    if (inquiry.code !== null && CONFIGURATION.has(inquiry.code)) {
+      return { kind: "failed", reason: "configuration", status: String(inquiry.code) };
+    }
+    throw unreachable();
+  }
+  if (state === NOT_FOUND) return { kind: "unknown" };
+  if (FINAL_REFUSALS.has(state))
+    return { kind: "failed", reason: "declined", status: String(state) };
+  if (reported === null || typeof urlId !== "string" || !urlId) throw unreachable();
+  const receipt = inquiry.body.data?.referenceNumber;
+  const paid = (status: string): VerifyAnswer => ({
+    kind: "paid",
+    amount: reported,
+    status,
+    chargeId: providerRef,
+    ...(receipt !== undefined && receipt !== null && receipt !== ""
+      ? { bankRef: String(receipt) }
+      : {}),
+  });
+
+  if (state === ALREADY_CONFIRMED) return paid("already_confirmed");
+  if (!PAID_STATES.has(state)) throw unreachable(); // "unknown" (2): ask again later
+  // Not ours to take: never verified, so the bank gives it back.
+  if (reported !== amount) return { kind: "failed", reason: "amount_mismatch", status: "inquiry" };
+
+  const verified = await call(
+    method,
+    "verify",
+    "/api/payment/verify-payment",
+    { invoice: providerRef, urlId },
+    jwt,
+  );
+  if (verified.code !== SUCCESS && verified.code !== ALREADY_CONFIRMED) {
+    return {
+      kind: "failed",
+      reason:
+        verified.code !== null && CONFIGURATION.has(verified.code) ? "configuration" : "declined",
+      status: `verify_${verified.code ?? "none"}`,
+    };
+  }
+  const confirmed = await call(
+    method,
+    "confirm",
+    "/api/payment/confirm-transactions",
+    { invoice: providerRef, urlId },
+    jwt,
+  );
+  if (confirmed.code !== SUCCESS && confirmed.code !== ALREADY_CONFIRMED) {
+    // Verified but not confirmed: Pasargad confirms it itself when the window closes.
+    throw unreachable();
+  }
+  return paid("confirmed");
+}

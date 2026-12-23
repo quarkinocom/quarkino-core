@@ -3,6 +3,7 @@ import { credential } from "./iran/config.js";
 import {
   defineIranGateway,
   gatewayRefused,
+  pickReturnFields,
   queryValue,
   type VerifyAnswer,
   type VerifyContext,
@@ -104,6 +105,9 @@ export const samanPaymentProvider = defineIranGateway({
   },
 
   referenceOf: (query) => queryValue(query, "Token", "token") || null,
+
+  // The receipt number verify is asked with exists only in the return (#174).
+  keepFromReturn: (query) => pickReturnFields(query, "RefNum", "Status"),
 
   async verify(context): Promise<VerifyAnswer> {
     const refNum = queryValue(context.query, "RefNum", "refnum", "REFNUM");

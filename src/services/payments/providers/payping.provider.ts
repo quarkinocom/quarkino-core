@@ -112,6 +112,20 @@ export const paypingPaymentProvider = defineIranGateway({
 
   referenceOf: (query) => callbackData(query)["paymentcode"] || null,
 
+  // The payment's reference id verify is asked with exists only in the return,
+  // inside its `data`; only the two ids are kept, never the card (#174).
+  keepFromReturn(query): Record<string, string> {
+    const data = callbackData(query);
+    if (!data["paymentrefid"]) return {};
+    return {
+      status: queryValue(query, "status"),
+      data: JSON.stringify({
+        paymentRefId: data["paymentrefid"],
+        paymentCode: data["paymentcode"],
+      }),
+    };
+  },
+
   async verify(context): Promise<VerifyAnswer> {
     const paymentRefId = callbackData(context.query)["paymentrefid"];
     if (queryValue(context.query, "status") !== "1" || !paymentRefId) {
