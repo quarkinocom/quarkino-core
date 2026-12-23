@@ -309,9 +309,31 @@ row in `storage_migrations` and one row per moved object in `storage_migration_i
   once at the new location; a second move in that time answers the focal point with 409
   `media.asset_moving` and counts the regeneration's asset as failed. Two tests prove this with a
   rendezvous at the first rendition written. The renditions cut at the old location before the
-  redo stay there, named by no row: the source clearing removes only what the migration copied,
-  and the orphan purge removes assets, not stray objects. They are a few files per race, and
-  nothing removes them today.
+  redo stay there, named by no row there. Since #178 the write journal finds them (below), and
+  the source clearing removes them.
+- **The write journal (#178).** A migration that races a writer must lose no file and leave
+  nothing unsynced, so every write is recorded before its bytes move:
+  - `storageForTarget` journals each `put` and `putStream` in `storage_writes` (location, key),
+    under a transaction-scoped advisory lock on the pair, then writes. An upload that reuses an
+    object another row stored there journals the reuse the same way, then looks at the object
+    and writes it again if it is gone.
+  - Every deleter decides under the same lock and reads the journal first: a writer of the key
+    waits for the deleter and writes after it, or the deleter sees the entry and keeps the
+    object. A rendezvous test holds a writer at the deleter's lock, and fails as a lost file
+    without the lock on either side.
+  - **The source clearing** decides the keys the migration copied and every key journaled at the
+    source. Before deciding any of a completed migration's, it moves the rows written to the
+    source after the last sweep (a slow upload, a process a refresh behind), the way the
+    migration moved the others. A key written there within the last hour may not have its row
+    yet: the clearing keeps it and does not finish, and the hourly reconciliation runs it again.
+    An object no row names anywhere is removed whether or not the target holds it: a file deleted
+    after its row moved left its source copy to nobody, and it used to stay for ever.
+  - **The hourly reconciliation** (`reconcile-writes`, on the migration queue, so never beside a
+    migration) settles each entry older than an hour: a row at its location names it (the entry
+    goes); a row elsewhere names it (a copy a race left at a location its row has left: marked,
+    for that source's clearing, the one audited step that deletes at a source); no row names it
+    anywhere (an orphan: the object is removed). It looks only at what this instance's writers
+    journaled, and does nothing while any row records no location.
 
 ### F: who may do what
 
