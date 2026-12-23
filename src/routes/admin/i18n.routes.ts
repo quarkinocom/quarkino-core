@@ -9,6 +9,17 @@ import {
   translatableEntityResponseSchema,
   translationCoverageResponseSchema,
 } from "../../models/i18n/admin-translate.schemas.js";
+import {
+  getLocaleImpact,
+  getLocales,
+  putLocales,
+} from "../../controllers/i18n/admin-locales.controller.js";
+import {
+  localeImpactQuerySchema,
+  localeImpactResponseSchema,
+  localesResponseSchema,
+  updateLocalesBodySchema,
+} from "../../models/i18n/locales.schemas.js";
 
 interface EntityParams {
   entityType: string;
@@ -124,5 +135,80 @@ export default function adminI18nRoutes(fastify: FastifyInstance) {
       },
     },
     getCoverageReport,
+  );
+
+  // The instance's languages (D-012 D): developer tier, the instance only.
+  const locales = fastify.requireCapability("locales:manage");
+  const localesTag = "admin-locales";
+
+  fastify.get(
+    "/locales",
+    {
+      onRequest: locales,
+      schema: {
+        tags: [localesTag],
+        summary: "The languages this instance knows, which are enabled, and the default",
+        operationId: "listLocales",
+        description:
+          "Every language the build knows (the kernel's, each enabled module's and the operator's " +
+          "directory's), with its direction, where it comes from, whether it is enabled or the " +
+          "default, and how much of the system's messages it translates.",
+        security: sec,
+        response: { 200: localesResponseSchema, 401: errorRef, 403: errorRef },
+      },
+    },
+    getLocales,
+  );
+
+  fastify.put<{ Body: { enabled: string[]; default: string } }>(
+    "/locales",
+    {
+      onRequest: locales,
+      schema: {
+        tags: [localesTag],
+        summary: "Replace the enabled languages and the default together",
+        operationId: "updateLocales",
+        description:
+          "Both settings change in one transaction, or neither does. The default must be one of " +
+          "the enabled languages. Disabling a language deletes nothing: its content, its people's " +
+          "stored preferences and its translations stay, and come back when it is enabled again.",
+        security: sec,
+        body: updateLocalesBodySchema,
+        response: {
+          200: localesResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          422: errorRef,
+        },
+      },
+    },
+    putLocales,
+  );
+
+  fastify.get<{ Querystring: { default: string } }>(
+    "/locales/impact",
+    {
+      onRequest: locales,
+      schema: {
+        tags: [localesTag],
+        summary: "What making a language the default would leave without a fallback",
+        operationId: "getLocaleDefaultImpact",
+        description:
+          "Per type translated as whole rows, how many translation groups have no record in the " +
+          "language. A content read falls back to the default's record, so those would have none. " +
+          "Advisory: the write does not refuse on it.",
+        security: sec,
+        querystring: localeImpactQuerySchema,
+        response: {
+          200: localeImpactResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          422: errorRef,
+        },
+      },
+    },
+    getLocaleImpact,
   );
 }
