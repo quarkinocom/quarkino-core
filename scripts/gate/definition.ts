@@ -125,6 +125,14 @@ export const GATE: readonly GateStep[] = [
     why: "the admin panel's operation index in `docs/admin-panel/endpoints.md`, read from the committed API document and `screens.json`. A new admin route without the index generated again fails here, and so does an admin route that belongs to no screen. It reads committed files only, so it stays in the static group; when `gen:inventory:check` says the document is stale, regenerate that first",
   },
   {
+    id: "journeys:check",
+    local: "npm run journeys:check",
+    ci: "npm run journeys:check",
+    group: "static",
+    ciNodeOneOnly: true,
+    why: "every operation of the committed API document is told in exactly one user journey (`docs/journeys/`), in the folder `manifest.json` gives it, and no journey links to a file that is not there. A new route without its journey fails here. It cannot see a change of meaning: a journey that still describes yesterday's behaviour passes, so the rule in `AGENTS.md` asks the change itself to correct its journey",
+  },
+  {
     id: "format:check",
     local: "npm run format:check",
     ci: null,

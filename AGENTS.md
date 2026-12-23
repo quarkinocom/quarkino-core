@@ -50,7 +50,7 @@ them.
 nvm use && docker compose up -d && npm ci
 cp .env.example .env && npm run bootstrap:secrets
 npm run prisma:generate && npm run prisma:deploy && npm run prisma:seed
-npm run gate -- --list        # the 21 commands and where each runs
+npm run gate -- --list        # the 22 commands and where each runs
 npm run gate > /tmp/gate.log 2>&1; tail -5 /tmp/gate.log
 ```
 
