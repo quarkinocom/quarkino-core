@@ -4204,4 +4204,23 @@ export const BUNDLES: BundleDef[] = [
       "A link minted before the file was attached to somebody else's record stops opening.",
     ],
   },
+  {
+    id: "T30.235",
+    title: "The instance's languages",
+    lane: "L7",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: ["GET /admin/i18n/locales", "PUT /admin/i18n/locales", "GET /admin/i18n/locales/impact"],
+    routes: ["src/routes/admin/i18n.routes.ts"],
+    focus:
+      "Which languages the instance offers and which is the default (#20 D14, ADR D-012 D). The " +
+      "scenario class is A PAIR HALF WRITTEN: an enabled set without its default, or a default " +
+      "outside the set, at either door that writes them.",
+    extraAcs: [
+      "The enabled set and the default change together or not at all, and the settings PATCH refuses what the language write refuses.",
+      "Disabling a language deletes nothing, and the catalogue coverage of fa is complete.",
+      "A company's operator is refused, whatever their role there grants.",
+    ],
+  },
 ];

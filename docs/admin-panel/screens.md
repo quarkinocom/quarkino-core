@@ -218,6 +218,19 @@ clicks and a QR code.
 **Nav** `system.instance`, `system.retention`, `system.realtime`. Version and modules, the queues with their failed jobs and a retry,
 extension points, retention rules with a dry run, live connections.
 
+### `languages`
+
+**Nav** `system.languages`, developer tier (`locales:manage`); an operator acting inside an
+organisation is refused (`locale.instance_only`). One row per known language: its own name
+(`nativeName`), drawn right to left where `direction` is `rtl`, where it comes from (`source`), a
+switch for `enabled`, a mark for `default`, and `catalogueCoverage` as a share with its units. Save
+sends both at once, `PUT /admin/i18n/locales` `{enabled, default}`, and redraws from the answer.
+Before a new default is saved, call `GET /admin/i18n/locales/impact?default=xx` and show
+`withoutLocale` of each type ("312 of 480 entries have no Persian version") in the confirmation; it
+does not refuse. Say on the screen that switching a language off deletes nothing, and that `fallback`
+(`en`) answers every missing message whatever is enabled. Journey:
+[languages](../journeys/04-instance/languages.md).
+
 ## Phase 5: Content modelling
 
 ### `content-types`
@@ -292,9 +305,9 @@ payment receipt are opened from their own record (409 `media.private_link_opened
 ### `translation`
 
 **Nav** `content.translation`. Coverage, translate a record, bulk with an **estimate first** (it costs money), review queue, glossary
-with import, memory. Partly experimental. Languages are
-the settings `i18n_active_locales` and `i18n_default_locale`. Gap D14: the system's own messages cannot
-be reworded in the panel.
+with import, memory. Partly experimental. Which languages exist is the [`languages`](#languages)
+screen. Gap D14: the system's own messages cannot be reworded in the panel yet (D-012 C, a later
+change).
 
 ## Phase 8: Commerce
 

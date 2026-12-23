@@ -743,6 +743,8 @@ export const ERROR_KEYS: readonly string[] = [
   "list.invalid_date",
   "list.invalid_sort",
   "list.page_too_far",
+  "locale.default_not_enabled",
+  "locale.instance_only",
   "locale.not_enabled",
   "media.asset_moving",
   "media.asset_not_found",
