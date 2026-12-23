@@ -11,8 +11,16 @@ import {
   type Transport,
 } from "./connection.js";
 import { encodeConnectionCursor } from "./cursor.js";
-import type { StreamKind } from "./define.js";
-import { START, WAKE_PREFIX, WAKE_STOP, wakeChannel, type Cursor } from "./keys.js";
+import { isLiveKind, type AnyStreamKind } from "./define.js";
+import {
+  LIVE_PREFIX,
+  START,
+  WAKE_PREFIX,
+  WAKE_STOP,
+  liveChannel,
+  wakeChannel,
+  type Cursor,
+} from "./keys.js";
 import { ConnectionSeats, type Seat } from "./limits.js";
 import { readHead, readLog, realtimeRedis, type LoggedEvent } from "./log.js";
 import { noteRealtime, reportHub, type HubSnapshot } from "./stats.js";
@@ -34,6 +42,11 @@ import { noteRealtime, reportHub, type HubSnapshot } from "./stats.js";
  * in one place at a time. That is what makes "the backlog, then what is live"
  * safe without a lock: an event that arrives while the backlog is being read is
  * simply after the cursor the backlog leaves.
+ *
+ * A live kind's topic (#181 B4) has no log: its channel carries the event, the
+ * hub hands it to the topic's local readers as it arrives, with offset 0, and
+ * a reader's cursor never names the topic. Nothing of it is read, swept or
+ * replayed.
  */
 
 /** How many of a topic's latest events the hub keeps to hand to readers that are level. */
@@ -52,6 +65,8 @@ export const DEFAULT_QUEUE_LIMITS: QueueLimits = Object.freeze({
 interface TopicState {
   readonly topic: string;
   readonly subscriptions: Set<{ connection: Connection; subscription: Subscription }>;
+  /** A live kind's topic: its channel carries the events, and there is no log to read. */
+  readonly live: boolean;
   /** Null until the log was first looked at. */
   epoch: string | null;
   events: LoggedEvent[];
@@ -63,7 +78,7 @@ interface TopicState {
 
 export interface OpenTopic {
   readonly topic: string;
-  readonly kind: StreamKind;
+  readonly kind: AnyStreamKind;
   readonly cursor: Cursor;
 }
 
@@ -113,7 +128,7 @@ export class Connection {
 
   constructor(
     readonly options: OpenOptions,
-    onOverflow: (kind: StreamKind) => void,
+    onOverflow: (kind: AnyStreamKind) => void,
   ) {
     this.id = options.seat?.id ?? randomUUID();
     this.queue = new ConnectionQueue(
@@ -246,6 +261,11 @@ export class RealtimeHub {
     const subscriber = createRedisConnection();
     subscriber.on("error", () => {});
     subscriber.on("message", (channel: string, message: string) => {
+      if (channel.startsWith(LIVE_PREFIX)) {
+        const state = this.topics.get(channel.slice(LIVE_PREFIX.length));
+        if (state?.live) this.sayLive(state, message);
+        return;
+      }
       if (message === WAKE_STOP || !channel.startsWith(WAKE_PREFIX)) return;
       const state = this.topics.get(channel.slice(WAKE_PREFIX.length));
       if (state) void this.pump(state);
@@ -301,25 +321,41 @@ export class RealtimeHub {
     denied: readonly string[],
   ): Promise<void> {
     if (connection.closed) return;
+    // A live topic has no backlog to cover the moment between being told and
+    // being listened to: its channel is listened to first, and nothing said on
+    // it is handed on until the reader was told it reads it.
+    const quiet: Subscription[] = [];
+    for (const opened of topics) {
+      if (!isLiveKind(opened.kind) || connection.subscriptions.has(opened.topic)) continue;
+      const subscription = await this.attach(connection, opened, { quiet: true });
+      if (subscription) quiet.push(subscription);
+    }
     const heads = await Promise.all(
-      topics.map(async ({ topic, cursor }) => {
+      topics.map(async ({ topic, kind, cursor }) => {
+        // A live topic has no log, and never ends.
+        if (isLiveKind(kind)) return { topic, closed: false };
         const head = await readHead(topic).catch(() => null);
         const level = head && cursor.epoch === head.epoch && cursor.offset >= head.head;
         return { topic, closed: Boolean(head?.closed && level) };
       }),
     );
     connection.say("rt.subscribed", {
-      topics: topics.map(({ topic, cursor }, index) => ({
+      topics: topics.map(({ topic, kind, cursor }, index) => ({
         topic,
-        cursor: `${cursor.epoch}:${cursor.offset}`,
+        cursor: isLiveKind(kind) ? ":0" : `${cursor.epoch}:${cursor.offset}`,
         closed: heads[index]!.closed,
       })),
     });
     for (const topic of denied) connection.say("rt.denied", { topic });
+    for (const subscription of quiet) {
+      if (connection.subscriptions.get(subscription.topic) === subscription) {
+        subscription.attached = true;
+      }
+    }
 
     for (const { topic, kind, cursor } of topics) {
       if (connection.subscriptions.has(topic)) continue;
-      connection.cursors.set(topic, cursor);
+      if (!isLiveKind(kind)) connection.cursors.set(topic, cursor);
       await this.attach(connection, { topic, kind, cursor });
     }
   }
@@ -329,25 +365,35 @@ export class RealtimeHub {
     return this.scope(work);
   }
 
-  /** Add a topic to a connection that is open (a WebSocket's `subscribe`). */
-  async attach(connection: Connection, opened: OpenTopic): Promise<void> {
-    if (connection.closed || connection.subscriptions.has(opened.topic)) return;
+  /**
+   * Add a topic to a connection that is open (a WebSocket's `subscribe`).
+   * `quiet`: held, and handed nothing, until the caller lets it go.
+   */
+  async attach(
+    connection: Connection,
+    opened: OpenTopic,
+    options: { quiet?: boolean } = {},
+  ): Promise<Subscription | null> {
+    if (connection.closed || connection.subscriptions.has(opened.topic)) return null;
+    const live = isLiveKind(opened.kind);
     const subscription: Subscription = {
       topic: opened.topic,
       kind: opened.kind,
-      cursor: opened.cursor,
+      // A cursor a client sent for a live topic names nothing.
+      cursor: live ? START : opened.cursor,
       running: false,
       again: false,
-      attached: true,
+      attached: !options.quiet,
     };
     connection.subscriptions.set(opened.topic, subscription);
-    connection.cursors.set(opened.topic, opened.cursor);
+    if (!live) connection.cursors.set(opened.topic, opened.cursor);
 
     let state = this.topics.get(opened.topic);
     if (!state) {
       state = {
         topic: opened.topic,
         subscriptions: new Set(),
+        live,
         epoch: null,
         events: [],
         last: 0,
@@ -358,13 +404,18 @@ export class RealtimeHub {
       this.topics.set(opened.topic, state);
       state.subscriptions.add({ connection, subscription });
       // Subscribed BEFORE the log is read: whatever is published from here on
-      // wakes this hub, and the read below covers everything before.
-      await this.subscriber!.subscribe(wakeChannel(opened.topic));
+      // wakes this hub, and the read below covers everything before. A live
+      // topic's channel is all there is: what was said before was said to others.
+      await this.subscriber!.subscribe(
+        live ? liveChannel(opened.topic) : wakeChannel(opened.topic),
+      );
     } else {
       state.subscriptions.add({ connection, subscription });
     }
+    if (live) return subscription;
     void this.pump(state);
     void this.advance(state, connection, subscription);
+    return subscription;
   }
 
   /** Take a topic off a connection. */
@@ -380,7 +431,8 @@ export class RealtimeHub {
     }
     if (state.subscriptions.size === 0) {
       this.topics.delete(topic);
-      void this.subscriber?.unsubscribe(wakeChannel(topic)).catch(() => {});
+      const channel = state.live ? liveChannel(topic) : wakeChannel(topic);
+      void this.subscriber?.unsubscribe(channel).catch(() => {});
     }
   }
 
@@ -428,14 +480,42 @@ export class RealtimeHub {
     if (connection.options.seat) this.seats.release(connection.options.seat);
   }
 
-  private lagging(connection: Connection, kind: StreamKind): void {
+  private lagging(connection: Connection, kind: AnyStreamKind): void {
     logger.warn({ kind: kind.key }, "real-time: a reader fell behind and was disconnected");
     noteRealtime("laggingDisconnects");
     this.close(connection, { name: "rt.lagging" });
   }
 
+  /**
+   * A live event, as its channel carried it: handed to every local reader of
+   * the topic now, and kept by nobody. The connection's cursor is the one it
+   * had: a live event moves no reader anywhere.
+   */
+  private sayLive(state: TopicState, message: string): void {
+    let event: { n?: unknown; d?: unknown };
+    try {
+      event = JSON.parse(message) as { n?: unknown; d?: unknown };
+    } catch {
+      return;
+    }
+    if (event === null || typeof event !== "object" || typeof event.n !== "string") return;
+    for (const { connection, subscription } of state.subscriptions) {
+      if (!subscription.attached || connection.closed) continue;
+      const frame: EventFrame = {
+        type: "event",
+        topic: state.topic,
+        name: event.n,
+        offset: 0,
+        data: event.d,
+        cursor: encodeConnectionCursor(connection.cursors),
+      };
+      connection.queue.push(frame, subscription.kind);
+    }
+  }
+
   /** Read what the topic's log has past what the hub holds, and hand it on. */
   private async pump(state: TopicState): Promise<void> {
+    if (state.live) return;
     if (state.pumping) {
       state.again = true;
       return;
@@ -574,7 +654,7 @@ export class RealtimeHub {
     this.seats.tick();
     if (now - this.lastSweepAt >= SWEEP_MS) {
       this.lastSweepAt = now;
-      for (const state of this.topics.values()) void this.pump(state);
+      for (const state of this.topics.values()) if (!state.live) void this.pump(state);
     }
     for (const connection of this.connections) {
       const { expiresAt, heartbeatMs } = connection.options;

@@ -8974,6 +8974,15 @@ Additive unless a row says fix. A fix changes an answer that was a defect; nothi
 | `NotifyOptions.collapseKey`                                              | additive | A producer's key that folds pushes on a device: FCM `android.collapse_key` and `apns-collapse-id`, a web push's `tag` in its payload. `[A-Za-z0-9._:-]{1,64}`; another is dropped with a warning |
 | Usage purpose `conversation_translation`                                 | additive | A ledger purpose, served by the providers configured for `translation`. The provider purposes an operator configures are unchanged                                                               |
 
+### Behaviour and additive: live stream kinds (#181 B4, D-011 §6)
+
+| Surface                                                 | Change    | Detail                                                                                                                                                                                                                                           |
+| ------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `defineStreamKind` `delivery: "live"`, `LiveStreamKind` | additive  | A kind said to whoever reads the topic now and written nowhere. It declares no `terminal` or `coalesce`; `slowConsumer` is omitted or `drop_oldest`; a `retention` is ignored. Absent `delivery` is `logged`: every kind declared before is one. |
+| `GET /realtime/sse`, `GET /realtime/ws`                 | behaviour | A live topic's event carries `offset: 0` and leaves the connection's cursor (`id`, `cursor`) as it was; `rt.subscribed` lists the topic with cursor `:0`; a reconnection replays none of it; one that finds the queue waiting is dropped.        |
+| `GET /realtime/topics/{topic}/events`                   | behaviour | 400 `realtime.live_kind_not_readable` for a live kind's topic, to whoever may read it. No live kind is declared by the core, so no existing topic changes answer.                                                                                |
+| `realtimeApi.read`, `writer`, `requestStop`             | behaviour | Refuse a live kind's topic with `realtime.live_kind_not_readable`. `publish` resolves with offset 0 for every live event; only `{ strict: true }` tells one that went out from one that did not.                                                 |
+
 ### Additive and behaviour: the system's messages, overridden (#20 D14, D-012 B, C, E)
 
 | Surface                                                     | Change    | Detail                                                                                                                                                                                                                                                                                                                   |

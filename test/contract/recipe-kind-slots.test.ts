@@ -72,7 +72,7 @@ const roundTrip = () => JSON.parse(readFileSync(FIXTURE, "utf8")) as Recipe;
 
 /** Every kind a first-party recipe may name, by the unit it blocks with where that unit is off. */
 const KINDS_BY_UNIT: Readonly<Record<string, readonly string[]>> = {
-  kernel: ["feature", "setting", "user"],
+  kernel: ["divisionPack", "feature", "setting", "user"],
   content: ["contentType", "entry", "fieldDefinition", "menu", "specForm", "taxonomy", "term"],
   commerce: ["product", "productType", "shippingMethod", "shippingZone", "taxPreset"],
   engagement: ["form", "formField", "ugcPost"],
@@ -81,7 +81,7 @@ const KINDS = Object.values(KINDS_BY_UNIT).flat().sort();
 
 /** Every model a first-party kind writes, by the unit that declares it and takes its rows back. */
 const RECORDS_BY_UNIT: Readonly<Record<string, readonly string[]>> = {
-  kernel: ["FeatureFlag", "Setting", "User"],
+  kernel: ["DivisionPackInstall", "FeatureFlag", "Setting", "User"],
   content: [
     "ContentFieldDefinition",
     "ContentType",
@@ -107,6 +107,7 @@ const KIND_FILES = [
   "src/services/commerce/recipe-kinds.ts",
   "src/services/content/recipe-kinds.ts",
   "src/services/form/recipe-kinds.ts",
+  "src/services/geo/packs/recipe-kind.ts",
   "src/services/ugc/recipe-kinds.ts",
 ];
 
@@ -114,6 +115,16 @@ const KIND_FILES = [
 const WRITTEN_SINCE: Readonly<Record<string, readonly string[]>> = {
   ...BOOKKEEPING,
   feature_flags: ["updated_at"],
+};
+
+/**
+ * What taking back a division pack leaves, by design (#227): the provinces a
+ * pack binds are the kernel's rows, and an uninstall leaves them as they are,
+ * with the names in other languages the pack gave them.
+ */
+const PACK_LEFT_BEHIND: Readonly<Record<string, string>> = {
+  translations: "the Persian names the ir pack gave the kernel's 31 provinces stay with them",
+  divisions: "the provinces' search text, which reads those names, stays with them",
 };
 
 /** Kinds whose rows have no natural key: the ledger's step key is what finds them again. */
@@ -567,7 +578,12 @@ describe("every kind, through plan, apply, a second plan and removal (M76 D76.9)
     expect(changedBefore.get("reviews-on")).toBeNull();
     expect(await prisma.featureFlag.findUnique({ where: { key: "reviews" } })).toBeNull();
     expect(changedTables(before, await tableDigests(prisma, { ignore: WRITTEN_SINCE }))).toEqual(
-      Object.keys({ ...LEFT_BEHIND, ...ERASED_ACCOUNTS, ...FACTS_STATED }).sort(),
+      Object.keys({
+        ...LEFT_BEHIND,
+        ...ERASED_ACCOUNTS,
+        ...FACTS_STATED,
+        ...PACK_LEFT_BEHIND,
+      }).sort(),
     );
   });
 
@@ -578,6 +594,8 @@ describe("every kind, through plan, apply, a second plan and removal (M76 D76.9)
     const flag = await prisma.featureFlag.findUnique({ where: { key: "reviews" } });
     await applyRecipe(recipe, { modules: "all" });
 
+    // The provinces kept the pack's names from the first round trip, so this
+    // one leaves nothing more behind (PACK_LEFT_BEHIND).
     // Only the kernel runs; every module is known, as on an instance that
     // turned them off after applying the recipe.
     const kernelOnly = composeUnits([SELECTION.kernel], SELECTION.known);
@@ -590,7 +608,11 @@ describe("every kind, through plan, apply, a second plan and removal (M76 D76.9)
     expect(await liveAccounts(prisma)).toEqual(accounts);
     expect(await prisma.featureFlag.findUnique({ where: { key: "reviews" } })).toEqual(flag);
     expect(changedTables(before, await tableDigests(prisma, { ignore: WRITTEN_SINCE }))).toEqual(
-      Object.keys({ ...LEFT_BEHIND, ...ERASED_ACCOUNTS, ...FACTS_STATED }).sort(),
+      Object.keys({
+        ...LEFT_BEHIND,
+        ...ERASED_ACCOUNTS,
+        ...FACTS_STATED,
+      }).sort(),
     );
   });
 });

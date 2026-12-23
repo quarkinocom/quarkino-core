@@ -1087,6 +1087,7 @@ export const ERROR_KEYS: readonly string[] = [
   "realtime.invalid_cursor",
   "realtime.invalid_event",
   "realtime.invalid_topic",
+  "realtime.live_kind_not_readable",
   "realtime.no_topic_allowed",
   "realtime.ticket_invalid",
   "realtime.too_many_connections",
