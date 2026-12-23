@@ -35,6 +35,9 @@ export const BUNDLES: BundleDef[] = [
     // anything, which is exactly this bundle's subject. Claimed by id, and it
     // lives in its own route file so no lane ends up sharing one with T30.14.
     ids: ["GET /auth/config"],
+    // The place tree below the provinces is its own bundle (T30.236): three
+    // reads with their own scenario class, and this one is at the cap.
+    exclude: ["/reference/divisions"],
     routes: [
       "src/routes/health/health.routes.ts",
       "src/routes/settings/config.routes.ts",
@@ -4221,6 +4224,28 @@ export const BUNDLES: BundleDef[] = [
       "The enabled set and the default change together or not at all, and the settings PATCH refuses what the language write refuses.",
       "Disabling a language deletes nothing, and the catalogue coverage of fa is complete.",
       "A company's operator is refused, whatever their role there grants.",
+    ],
+  },
+  {
+    id: "T30.236",
+    title: "The public place tree",
+    lane: "L1",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: [
+      "GET /reference/divisions",
+      "GET /reference/divisions/search",
+      "GET /reference/divisions/{id}",
+    ],
+    routes: ["src/routes/reference/reference.routes.ts"],
+    focus:
+      "The lists an address form walks below the provinces, and the search a customer types " +
+      "into. The scenario class is A PICKER THAT OFFERS ONLY WHAT THE ADDRESS CHECK ACCEPTS: a " +
+      "retired place, and everything under it, is neither listed, found nor served by id.",
+    extraAcs: [
+      "Names, ancestors included, are in the request's language, else the default one, else the base name.",
+      "A search needs a scope (a country or a place), and a place outside the country it names is refused.",
     ],
   },
 ];

@@ -39,4 +39,12 @@ export const enGeo: Readonly<Record<string, string>> = {
     "A shipping zone covers this place: {zones}. Remove it from the zone first — deleting it would quietly stop the zone from serving it.",
   "geo.named_by_promotion":
     "A published promotion is limited to this place. Retire or edit that promotion first — removing the place would quietly stop every code behind it from working.",
+  // --- the public tree and the address check (division packs) -------------
+  "geo.search_scope_required":
+    "Say where to search: a country (country=IR) or a place (within=<id>).",
+  "geo.within_outside_country": "That place is not in the country you searched.",
+  "geo.retired": "This place is no longer offered. Choose another one.",
+  "geo.outside_country": "This place is not in the address's country.",
+  "geo.too_shallow":
+    "Choose a more precise place: this shop asks for the place inside this one as well.",
 };

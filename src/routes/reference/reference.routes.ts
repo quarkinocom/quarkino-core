@@ -1,9 +1,20 @@
 import type { FastifyInstance } from "fastify";
 import {
+  getPublicDivisionHandler,
   listCountriesHandler,
   listProvincesHandler,
+  listPublicDivisionsHandler,
+  searchPublicDivisionsHandler,
 } from "../../controllers/reference/reference.controller.js";
 import { errorRef } from "../../models/common.schemas.js";
+import type { DivisionLevel } from "../../generated/prisma/client.js";
+import {
+  publicChildrenQuerySchema,
+  publicDivisionListResponseSchema,
+  publicDivisionParamsSchema,
+  publicDivisionResponseSchema,
+  publicSearchQuerySchema,
+} from "../../models/geo/division-public.schemas.js";
 
 const countrySchema = {
   type: "object",
@@ -18,8 +29,13 @@ const countrySchema = {
 
 const provinceSchema = {
   type: "object",
-  required: ["code", "name"],
+  required: ["id", "code", "name"],
   properties: {
+    id: {
+      type: "string",
+      description:
+        "The province's place id: the `divisionId` an address stores, and the `parentId` for `/reference/divisions` to ask for its cities.",
+    },
     code: { type: "string", examples: ["IT-65"] },
     name: { type: "string", examples: ["Abruzzo"] },
   },
@@ -72,5 +88,60 @@ export default function referenceRoutes(fastify: FastifyInstance) {
       },
     },
     listProvincesHandler,
+  );
+
+  fastify.get<{ Querystring: { parentId: string; page?: number; pageSize?: number } }>(
+    "/divisions",
+    {
+      schema: {
+        tags: ["reference"],
+        summary: "List the places inside a place (a province's cities, a city's districts)",
+        operationId: "listPublicDivisions",
+        description:
+          "Active places only, in the operator's order, named in the request's language. `hasChildren` says whether to ask one level further down.",
+        querystring: publicChildrenQuerySchema,
+        response: { 200: publicDivisionListResponseSchema, 400: errorRef, 404: errorRef },
+      },
+    },
+    listPublicDivisionsHandler,
+  );
+
+  fastify.get<{
+    Querystring: {
+      q: string;
+      country?: string;
+      within?: string;
+      level?: DivisionLevel;
+      page?: number;
+      pageSize?: number;
+    };
+  }>(
+    "/divisions/search",
+    {
+      schema: {
+        tags: ["reference"],
+        summary: "Find a place by the start of its name, inside a country or a place",
+        operationId: "searchPublicDivisions",
+        description:
+          "Active places only, each with its ancestors so two places of one name can be told apart.",
+        querystring: publicSearchQuerySchema,
+        response: { 200: publicDivisionListResponseSchema, 400: errorRef, 404: errorRef },
+      },
+    },
+    searchPublicDivisionsHandler,
+  );
+
+  fastify.get<{ Params: { id: string } }>(
+    "/divisions/:id",
+    {
+      schema: {
+        tags: ["reference"],
+        summary: "Get one place with its ancestors (to prefill an address form)",
+        operationId: "getPublicDivision",
+        params: publicDivisionParamsSchema,
+        response: { 200: publicDivisionResponseSchema, 400: errorRef, 404: errorRef },
+      },
+    },
+    getPublicDivisionHandler,
   );
 }
