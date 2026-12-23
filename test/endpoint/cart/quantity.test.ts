@@ -17,7 +17,7 @@ const { seedShop, setFeature, makeProduct, openGuestCart, addLine, readCart } =
 const { ensureImplicitUnit } =
   await import("../../../src/repositories/catalog/product-unit.repository.js");
 
-/** A cart line as this suite reads it: the P0-1 fields beside the old ones. */
+/** A cart line as this suite reads it: the quantity fields beside the old ones. */
 interface QuantityLine {
   productId: string;
   lineKey: string;
@@ -29,7 +29,7 @@ const linesOf = (res: { json: () => unknown }) =>
   (res.json() as { cart: { lines: QuantityLine[] } }).cart.lines;
 
 /**
- * A cart line's quantity (P0-1).
+ * A cart line's quantity (#246).
  *
  * ## The money bug this starts from
  *
@@ -289,6 +289,42 @@ describe("PATCH /cart/lines/{lineKey} — a line's quantity, and POST /cart/line
   it("refuses a quantity outside 0–999 at the schema, before any read", async () => {
     const cookie = await openGuestCart(app);
     expectValidationError(await patch(cookie, "anything", 1000), "quantity");
+  });
+
+  it("signing in carries a guest line's quantity; where both baskets hold the unit, the account's line stands", async () => {
+    const bags = await counted("bags", 1_000, 10);
+    const jars = await counted("jars", 2_000, 10);
+    const guest = await openGuestCart(app);
+    await add(guest, { productId: bags.productId, quantity: 3 });
+    await add(guest, { productId: jars.productId, quantity: 4 });
+
+    const user = await prisma.user.create({ data: { email: "merge-buyer@example.test" } });
+    const auth = `access_token=${app.jwt.sign({ userId: user.id })}`;
+    // The account already has jars, at its own number.
+    await add(auth, { productId: jars.productId, quantity: 1 });
+
+    const merged = await app.inject({
+      method: "GET",
+      url: "/cart",
+      headers: { cookie: `${auth}; ${guest}` },
+    });
+    expect(merged.statusCode).toBe(200);
+    const lines = (merged.json() as CartBody).cart.lines as unknown as {
+      productId: string;
+      quantity: number;
+      lineTotalMinor: number;
+    }[];
+    // Three bags came along as three, not as one.
+    expect(lines.find((l) => l.productId === bags.productId)).toMatchObject({
+      quantity: 3,
+      lineTotalMinor: 3_000,
+    });
+    // Not summed to five: the merge never asks for stock, so it never grows a
+    // line; the account's own number is the one the buyer last chose there.
+    expect(lines.find((l) => l.productId === jars.productId)).toMatchObject({
+      quantity: 1,
+      lineTotalMinor: 2_000,
+    });
   });
 
   it("with the cart feature off, PATCH is a 404 and the line keeps its quantity", async () => {

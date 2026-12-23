@@ -167,13 +167,15 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                              | Answer                             | What the person sees                               | What next        |
-| ---------------------------------------------- | ---------------------------------- | -------------------------------------------------- | ---------------- |
-| Size M in the account's, size L in the guest's | 200; both are there                | Two lines                                          | —                |
-| The guest cart was of another shop             | 200; not merged, cookie cleared    | That basket is gone from the browser               | —                |
-| Two calls at the first moment                  | One merges; the other _unverified_ | —                                                  | Read again       |
-| A shared computer                              | 200                                | The stranger's basket is now theirs                | Remove the lines |
-| Mixed currencies after the merge               | Not checked at merge               | Found at the checkout (_unverified_ which refusal) | —                |
+| What is different                                | Answer                             | What the person sees                               | What next                                                             |
+| ------------------------------------------------ | ---------------------------------- | -------------------------------------------------- | --------------------------------------------------------------------- |
+| Size M in the account's, size L in the guest's   | 200; both are there                | Two lines                                          | —                                                                     |
+| Three bags in the guest's, none in the account's | 200; one line of three             | Three bags                                         | —                                                                     |
+| The same counted unit in both, 4 and 1           | 200; the account's line, at 1      | The guest's number is gone                         | Set it again (J7). The merge never adds the two: it asks for no stock |
+| The guest cart was of another shop               | 200; not merged, cookie cleared    | That basket is gone from the browser               | —                                                                     |
+| Two calls at the first moment                    | One merges; the other _unverified_ | —                                                  | Read again                                                            |
+| A shared computer                                | 200                                | The stranger's basket is now theirs                | Remove the lines                                                      |
+| Mixed currencies after the merge                 | Not checked at merge               | Found at the checkout (_unverified_ which refusal) | —                                                                     |
 
 **Can it be taken back.** No.
 
@@ -268,7 +270,7 @@ public routes applies.
 5. A 409 that names no piece, in a basket of one-of-a-kind pieces, is the most common refusal and the least useful.
 6. A `reserved` line should say so on read.
 7. `repriced` and `removed` are told once, to whoever reads first. A header widget eats them.
-8. **Fixed (P0-1):** a line has a quantity a person can set for counted goods, and the cart's money, its codes and checkout all multiply by it. Before, the row had a quantity that only the order composer read: a line of three cost one on the cart page and three at checkout.
+8. **Fixed (#246):** a line has a quantity a person can set for counted goods, and the cart's money, its codes and checkout all multiply by it. Before, the row had a quantity that only the order composer read: a line of three cost one on the cart page and three at checkout.
 9. No "empty the basket", no "save for later", no sharing a basket between devices as a guest.
 10. Whether holding is offered (`reserve_enabled`) is not in the cart's answer.
 11. **Fixed (F-015):** in `authenticateOptional` (`src/plugins/auth.plugin.ts`) only `jwtVerify` sits in the `try`, and `assertImpersonationStillLive` runs outside it, so an ended visit is refused and not made a guest.

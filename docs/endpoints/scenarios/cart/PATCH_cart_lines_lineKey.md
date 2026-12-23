@@ -49,6 +49,14 @@ variant's unit id for a line of a product sold by variant, and the product id ot
 same value the cart answers with and the same value a duplicate add's 409 carries in
 `details.lineKey`, so a client can turn a second tap into this request without reading the cart.
 
+## Signing in keeps the number
+
+A guest's line comes into the account's basket at its own quantity. Where both baskets hold the
+same unit, the account's line stands at its own number and the guest's is dropped, as for a single
+piece: the merge asks for no stock, so it never grows a line, and the account's number is the one
+the buyer last chose there. Held by `quantity.test.ts` ("signing in carries a guest line's
+quantity").
+
 ## A changed quantity releases the line's reserve hold
 
 A hold placed by `POST /cart/reserve` was for the old number. Leaving it would keep stock off the
