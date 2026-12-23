@@ -8988,3 +8988,13 @@ Additive unless a row says fix. A fix changes an answer that was a defect; nothi
 | Capability `messages:manage`                                | additive  | Granted by default: the developer and the super-admin hold it after the next `data:sync`                                                                                                                                                                                                                                 |
 | Nav item `system.messages`                                  | additive  | `messages:manage`, in the `system` group                                                                                                                                                                                                                                                                                 |
 | `quarkino doctor` check `messages`                          | additive  | Warns (exit 0) naming how many overrides are outdated, orphaned or invalid, with the first keys                                                                                                                                                                                                                          |
+
+### One capability added to the admin's capability enums (#20 D14)
+
+| Surface                                                                  | Enum                   | Rule                                 |
+| ------------------------------------------------------------------------ | ---------------------- | ------------------------------------ |
+| `POST /admin/auth/login` · `GET /admin/auth/me` · `PATCH /admin/auth/me` | `admin.capabilities[]` | `response-property-enum-value-added` |
+
+The value is **`messages:manage`**. The same value, and its `@own` and `@all_orgs` forms, on the
+REQUEST enums of `POST /admin/roles` and `PUT /admin/roles/{id}/capabilities`, is not breaking, for
+the reason given for the M67 capabilities above. Before 1.0.0 it needs no label.
