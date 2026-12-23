@@ -10,7 +10,6 @@ import {
   inRequesterTransaction,
   listPublicMessages,
   raiseRequesterReadState,
-  recomputeIsOpen,
   requesterReadSeq,
   type RequesterTicketRow,
 } from "../../../repositories/helpdesk/requester.repository.js";
@@ -102,7 +101,6 @@ export async function replyAsRequester(
       if (moved.kind === "refused") {
         throw new ConflictError({ messageKey: "helpdesk.closed_read_only" });
       }
-      await recomputeIsOpen(tx, conversation.id, now);
       const { message } = await appendMessageInTransaction(tx, {
         conversationId: conversation.id,
         kind: "TEXT",
@@ -152,7 +150,6 @@ export async function solveAsRequester(
     if (moved.kind === "refused") {
       throw new ConflictError({ messageKey: "helpdesk.closed_read_only" });
     }
-    await recomputeIsOpen(tx, conversation.id, now);
   });
 }
 

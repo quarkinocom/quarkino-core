@@ -20,12 +20,7 @@ export const REQUESTER_READER = "requester";
 const TICKET_VIEW = {
   id: true,
   organizationId: true,
-  channel: true,
-  requesterUserId: true,
-  requesterEmail: true,
-  requesterName: true,
-  requesterLocale: true,
-  isOpen: true,
+  // Never the requester's address or name: the view is what they are shown.
   lastPublicSeq: true,
   lastMessageAt: true,
   createdAt: true,
@@ -194,33 +189,6 @@ export async function requesterReadSeq(conversationId: string): Promise<number> 
     select: { readSeq: true },
   });
   return row?.readSeq ?? 0;
-}
-
-/**
- * Write the conversation's `isOpen` from its ticket's status (D-011 §4.2:
- * open while the ticket is neither SOLVED nor CLOSED, or a chat session has
- * not ended). Stamps `closedAt` when it turns false and clears it when it turns
- * true; a conversation already where it should be is not written.
- */
-export async function recomputeIsOpen(
-  tx: Prisma.TransactionClient,
-  conversationId: string,
-  now: Date,
-): Promise<void> {
-  await tx.$executeRaw`
-    UPDATE "helpdesk_conversations" AS c SET
-      "is_open" = s.open,
-      "closed_at" = CASE WHEN s.open THEN NULL ELSE ${now}::timestamp END,
-      "updated_at" = ${now}::timestamp
-    FROM (
-      SELECT
-        COALESCE((SELECT t."status" NOT IN ('SOLVED', 'CLOSED')
-                    FROM "helpdesk_tickets" t WHERE t."conversation_id" = ${conversationId}), FALSE)
-        OR EXISTS (SELECT 1 FROM "helpdesk_chat_sessions" cs
-                    WHERE cs."conversation_id" = ${conversationId} AND cs."state" <> 'ENDED')
-        AS open
-    ) AS s
-    WHERE c."id" = ${conversationId} AND c."is_open" IS DISTINCT FROM s.open`;
 }
 
 /** The guest's conversation as their link email needs it, or null. */

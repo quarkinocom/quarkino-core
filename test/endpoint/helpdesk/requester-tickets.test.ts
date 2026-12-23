@@ -485,9 +485,6 @@ describe("POST /me/helpdesk/tickets/{id}/messages — reply", () => {
     });
     expect(solve.statusCode, solve.body).toBe(200);
     expect(solve.json().status).toBe("solved");
-    expect(
-      (await prisma.helpdeskConversation.findUniqueOrThrow({ where: { id: ticket.id } })).isOpen,
-    ).toBe(false);
 
     const res = await reply(me.cookie, ticket.id, {
       body: "It broke again",
@@ -504,8 +501,30 @@ describe("POST /me/helpdesk/tickets/{id}/messages — reply", () => {
       where: { id: ticket.id },
       include: { ticket: true },
     });
-    expect(row.isOpen).toBe(true);
     expect(row.ticket!.reopenCount).toBe(1);
+  });
+
+  it("a retry is answered before the ticket moves: it never reopens a ticket a second time", async () => {
+    const me = await asUser(app);
+    const ticket = await openedBy(me.cookie);
+    const solve = () =>
+      app.inject({
+        method: "POST",
+        url: `/me/helpdesk/tickets/${ticket.id}/solve`,
+        headers: { cookie: me.cookie },
+      });
+    await solve();
+    const key = randomUUID();
+    expect(
+      (await reply(me.cookie, ticket.id, { body: "again", clientMessageId: key })).statusCode,
+    ).toBe(201);
+    await solve();
+    const retry = await reply(me.cookie, ticket.id, { body: "again", clientMessageId: key });
+    expect(retry.statusCode).toBe(200);
+    const row = await prisma.helpdeskTicket.findUniqueOrThrow({
+      where: { conversationId: ticket.id },
+    });
+    expect(row).toMatchObject({ status: "SOLVED", reopenCount: 1 });
   });
 
   it("409 — a closed ticket is read-only, and nothing is stored", async () => {
