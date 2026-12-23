@@ -383,6 +383,50 @@ describe("GET /catalog/products — a card's price range", () => {
     expect("priceRange" in after.find((card) => card.slug === "lamp")!).toBe(false);
   });
 
+  it("V12 200 — a card lists the variants its product's page lists, and an empty list where there are none (P0-2)", async () => {
+    const { productId, s: small, m, l } = await shirt();
+    await priceFor(productId, 1200, l);
+    await app.inject({
+      method: "POST",
+      url: `/admin/inventory/units/${m}/retire`,
+      headers: { cookie: operator },
+      payload: { reason: "Discontinued." },
+    });
+    await publishedProduct(ids, { slug: "lamp", priceCents: 5000 });
+
+    const list = (await get("/catalog/products")).json() as {
+      products: (Card & { variants: Body["variants"] })[];
+    };
+    const card = list.products.find((one) => one.slug === "shirt")!;
+    const page = (await get("/catalog/products/shirt")).json() as Body;
+    // Key for key what the page says, in the page's order, the retired size nowhere.
+    expect(card.variants).toEqual(page.variants);
+    expect(card.variants?.map((v) => [v.id, v.price?.amountMinor])).toEqual([
+      [small, 1000],
+      [l, 1200],
+    ]);
+    // Always present: a product sold by its own id has none to offer.
+    expect(list.products.find((one) => one.slug === "lamp")!.variants).toEqual([]);
+  });
+
+  it("V13 201 — a card's variant id is what the cart takes, with no read of the product (P0-2)", async () => {
+    const { productId, l } = await shirt();
+    const list = (await get("/catalog/products")).json() as {
+      products: (Card & { id: string; variants: { id: string; availability: string }[] })[];
+    };
+    const card = list.products.find((one) => one.id === productId)!;
+    const inStock = card.variants.find((v) => v.availability === "in_stock" && v.id === l)!;
+
+    const added = await app.inject({
+      method: "POST",
+      url: "/cart/lines",
+      payload: { productId: card.id, productUnitId: inStock.id },
+    });
+    expect(added.statusCode, added.body).toBe(201);
+    const row = await prisma.cartLine.findFirstOrThrow({ where: { productEntryId: productId } });
+    expect(row.productUnitId).toBe(l);
+  });
+
   it("V7 — a page of products costs the same reads with variants as without (AC5)", async () => {
     for (let i = 0; i < 6; i += 1) await publishedProduct(ids, { slug: `plain-${i}` });
     const count = async () => {
