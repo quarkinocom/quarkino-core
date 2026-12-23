@@ -57,12 +57,12 @@ flowchart TD
 
 ## Rules that hold everywhere here
 
-- **The switch.** `checkout` off closes `/admin/orders`, `/admin/reservations` and `/admin/order-workflow`. `/admin/refund-attempts` has no switch, so money in doubt can always be looked at [src/modules/commerce/module.ts]. The draft-expiry and unpaid-cancel sweeps wait while it is off; the release of expired holds does not.
+- **The switch.** `checkout` off closes `/admin/orders`, `/admin/reservations` and `/admin/order-workflow`. `/admin/refund-attempts` has no switch, so money in doubt can always be looked at [src/modules/commerce/module.ts]. The draft-expiry and unpaid-cancel sweeps wait while it is off; the release of a cart's expired holds does not. A hold under an order (a draft or an unpaid order) has no clock of its own and ends with the order.
 - **Organisation.** A list shows the operator's own organisation. One record is found in the operator's reach; outside it the answer is 404, never 403, so nobody learns that it exists.
 - **The session.** None or expired: 401. Without the permission: 403 `auth.you_do_not_have_permission_to`. A form that was filled in is not kept by the server; the page has to keep it across the sign-in.
 - **Money** is whole minor units of the order's own currency, fixed when the order is written. No screen here changes the currency. Amounts are formatted by the client.
 - **Language.** Error texts follow the operator's language; mail follows the order's own `locale`. Titles, references and reasons are shown as typed, so a Persian title sits inside an English table: the cell must set its own direction, and order numbers, codes and amounts stay left to right.
-- **A lost network after the call.** Drafts answer a repeat with 409 `order_desk.version_stale`, which means "it may have worked: read again". Payments are protected by a key. Everything else says so in its journey.
+- **A lost network after the call.** Drafts answer a repeat with 409 `order_desk.version_stale`, which means "it may have worked: read again"; opening a draft, adding a line or a free line, an agreed price, extending and converting a hold, adding a line to a placed order, a refund and a status move take an optional `Idempotency-Key`, and a repeat with it answers the first answer. Payments are protected by a key. Everything else says so in its journey.
 - **Silence after success.** Mail and other effects after a move run when the move is already written. If they fail the answer is still 200 and only the log knows [src/services/order/workflow/transition.service.ts].
 
 ## Neighbours
