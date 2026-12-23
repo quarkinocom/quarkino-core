@@ -3775,6 +3775,30 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "helpdesk.closed_read_only",
+      "unit": "helpdesk",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "helpdesk.conversation_not_found",
+      "unit": "helpdesk",
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "helpdesk.message_id_taken",
+      "unit": "helpdesk",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "helpdesk.stale_reply",
+      "unit": "helpdesk",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "history.batch_not_found",
       "unit": "kernel",
       "statuses": [404],
