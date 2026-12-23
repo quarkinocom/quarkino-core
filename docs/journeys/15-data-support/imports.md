@@ -66,7 +66,8 @@ stateDiagram-v2
 4. `POST /admin/imports/jobs/{id}/apply` with the token and a `mode`:
    - `all_or_nothing` (default): one bad row and nothing is written; up to 20 000 rows.
    - `best_effort`: each row stands alone; the bad ones are left out.
-5. The answer carries the counts, `failedRows` and `abortedWithoutWriting`.
+5. The answer carries the counts, `failedRows`, `abortedWithoutWriting`, and `skips`: each skipped row whose importer says why, with its row number, a message key and the column it concerns (the first 1,000; the count is whole). A preview's skip sample carries the same `reason`. The job keeps the answer as `importResult` (`GET /admin/exports/jobs/{id}`).
+   - **A big file**: `?background=true` on the preview and on the apply. Each answers `202` at once and runs in the worker, with `progress` on the job. The preview's `202` carries the token; poll `GET /admin/exports/jobs/{id}` until it is `PREVIEWED` (the summary is its `importPreview`), then apply the same way and poll until `READY` (`importResult`). The token applies nothing while the preview runs (`400 transfer.import.preview.not_previewed`). In the worker all-or-nothing takes up to 50,000 rows; a run is never retried.
 6. After `best_effort`, `GET /admin/imports/jobs/{id}/failures` → the refused rows as a file: the operator's own upload in its own header with one column added that says why each row was refused (a spreadsheet comes back as XLSX, anything else as CSV, with a first line saying so when the report is cut at the stored bound). Correcting it and uploading it again imports what was refused. Only their own job, and only while they may still run its importer; a job with no failed rows is a `404`.
 
 **Result.** The records are changed, each with its history entry grouped as one batch ([change history](../03-governance/change-history.md)), and a ledger says which were touched (J3).
@@ -152,6 +153,8 @@ stateDiagram-v2
     record, write none.
 11. The "errors" of the preview are message keys with values, not sentences: the client must hold the catalogue. Checked.
 12. No undo, though the ledger holds exactly what one would need. An open question.
+13. **Fixed:** a file of tens of thousands of rows outgrew the request: the preview and the apply each stopped at 120 s. `?background=true` runs either in the worker (`runImportPhase`, src/services/import/run-job.ts), with progress and the outcome on the job. Measured: `scripts/perf/import-divisions.ts`.
+14. **Fixed:** a skipped row said nothing about why. An importer may return a `reason` with a skip (src/services/import/types.ts `SkipReason`); the places import gives one for every skip.
 
 ## Operations told here
 

@@ -417,7 +417,7 @@ export async function installDivisionPackNow(
       params: { count: String(outcome.conflicts) },
     });
   }
-  return outcome as Extract<PackJobOutcome, { action: "install"; created: number }>;
+  return outcome;
 }
 
 /**

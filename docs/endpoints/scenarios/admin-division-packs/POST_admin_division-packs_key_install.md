@@ -21,13 +21,18 @@ The pack is applied through the reference-data engine, one definition per pack, 
 a place is created once; an untouched place follows a newer version; one an operator renamed,
 translated, moved or deleted is left as it is; one a newer version drops is left and counted in the
 job's audit entry. A place an operator already made under the same parent with the same name is
-adopted, not duplicated. The whole pack is one transaction: a job that fails wrote nothing.
+adopted, not duplicated, and never overwritten by a later version. A place another source holds
+there (an import's, another pack's) stops the install: every such place is collected and listed in
+`install.conflicts`, and nothing is written. `?adopt=true` takes over the ones a spreadsheet import
+made; another pack's never. The whole pack is one transaction: a job that fails wrote nothing.
 
-| #   | Given / When                                                 | Then                                                                        | Class              |
-| --- | ------------------------------------------------------------ | --------------------------------------------------------------------------- | ------------------ |
-| S6  | `ir` on a fresh instance                                     | 202, `INSTALLING`, one job queued, an audit entry; after the job, INSTALLED | happy · round-trip |
-| S7  | again while it runs · `ir-tehran-neighbourhoods` before `ir` | 409 `division_packs.busy` · 409 `division_packs.requires`; no second job    | conflict           |
-| S5  | an unknown key                                               | 404 `division_packs.not_found`                                              | notfound           |
+| #   | Given / When                                                         | Then                                                                                                                                                                                            | Class                 |
+| --- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| S6  | `ir` on a fresh instance                                             | 202, `INSTALLING`, one job queued, an audit entry; after the job, INSTALLED                                                                                                                     | happy · round-trip    |
+| S7  | again while it runs · `ir-tehran-neighbourhoods` before `ir`         | 409 `division_packs.busy` · 409 `division_packs.requires`; no second job                                                                                                                        | conflict              |
+| S5  | an unknown key                                                       | 404 `division_packs.not_found`                                                                                                                                                                  | notfound              |
+| S11 | places an import made stand where the pack's go · then `?adopt=true` | the job: `FAILED`, `install.conflicts` lists every one, nothing written · 202 with `adopt` queued; the job takes them over (the pack's key, the operator's names), INSTALLED, `conflicts` empty | conflict · round-trip |
+| S12 | `?adopt=sometimes`                                                   | 400; no job                                                                                                                                                                                     | validation            |
 
 **Not applicable.** `feature-gate`, `pii` (the audit entry names the operator by id, as every
 back-office act), `ratelimit`.

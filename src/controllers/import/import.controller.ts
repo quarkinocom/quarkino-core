@@ -1,5 +1,4 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { AuditAction, recordAudit } from "../../services/audit/audit.service.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import { prisma } from "../../database/prisma.js";
 import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
@@ -9,27 +8,15 @@ import { loadPolicyByKey } from "../../services/media/policy-resolution.js";
 import { streamCeilingFor } from "../../services/media/policy-enforcement.js";
 import { getExporter } from "../../services/export/registry.js";
 import { resolveExportScope } from "../../services/export/gate.js";
-import { applyImport } from "../../services/import/apply.js";
-import { createImport, readImportInput } from "../../services/import/import.service.js";
-import { buildFailureReport, storeRowFailures } from "../../services/import/failure-report.js";
-import {
-  beginImportHistoryBatch,
-  recordTouchedRecords,
-  withImportAttribution,
-} from "../../services/import/ledger.js";
-import { parseImportFile } from "../../services/import/parse-file.js";
+import { createImport } from "../../services/import/import.service.js";
+import { buildFailureReport } from "../../services/import/failure-report.js";
 import {
   parseParamsEnvelope,
   resolveImportColumns,
   resolveImportParams,
 } from "../../services/import/dynamic-columns.js";
 import type { ResolvedImporter } from "../../services/import/define.js";
-import {
-  checkPreview,
-  PREVIEWABLE,
-  previewImport,
-  recordPreview,
-} from "../../services/import/preview.js";
+import { checkPreview, PREVIEWABLE, recordPreview } from "../../services/import/preview.js";
 import { getImporter, importerCatalog, mayImport } from "../../services/import/registry.js";
 import {
   applyClaimedJob,
@@ -42,7 +29,6 @@ import {
 import { buildImportTemplate, templateFileName } from "../../services/import/template.js";
 import { assertExportFormat } from "../../services/export/export.service.js";
 import { SPREADSHEET_ENCODINGS } from "../../lib/spreadsheet/index.js";
-import type { ImportRunContext } from "../../services/import/types.js";
 import type { TransferJob } from "../../generated/prisma/client.js";
 import { requireOwnTransferJob } from "../../services/export/export.service.js";
 import { listTouchedRecords } from "../../services/import/ledger.js";

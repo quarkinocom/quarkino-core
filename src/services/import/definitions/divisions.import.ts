@@ -429,9 +429,8 @@ function differingColumn(
       if (locale) return nameColumnKey(locale);
       continue;
     }
-    const field_ = field as keyof typeof COLUMN_OF & keyof Wanted["fields"];
-    if (JSON.stringify(current[field_]) !== JSON.stringify(wanted[field_]))
-      return COLUMN_OF[field]!;
+    const name = field as Exclude<keyof Wanted["fields"], "translations">;
+    if (JSON.stringify(current[name]) !== JSON.stringify(wanted[name])) return COLUMN_OF[field]!;
   }
   return "key";
 }
