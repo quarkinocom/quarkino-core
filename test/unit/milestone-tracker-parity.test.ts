@@ -57,7 +57,7 @@ interface MirroredIssue {
  * or that no document holds, fails as stale.
  */
 const CARRIED_ELSEWHERE: Readonly<Record<string, { by: string; reason: string }>> = {
-  "T30.234": {
+  "T30.235": {
     by: "T30.67",
     reason:
       "the departments' endpoints (ADR D-011) extend an organisation's memberships, which T30.67 " +
@@ -80,6 +80,12 @@ const CARRIED_ELSEWHERE: Readonly<Record<string, { by: string; reason: string }>
     reason:
       "three reads by id (#129) that the cap of ten endpoints cut out of the customer-group " +
       "bundle's claim; the work is the same resource's, and the new tracker's issue is #129.",
+  },
+  "T30.234": {
+    by: "T60.9",
+    reason:
+      "a person's link to their own private file (ADR D-010) continues the signed links of the " +
+      "storage work; it was tracked on the new tracker's issue #178, which carries its checklist.",
   },
   "T30.233": {
     by: "T30.82",

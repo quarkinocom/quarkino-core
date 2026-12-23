@@ -164,19 +164,35 @@ export async function keyReferencedAt(
   location: string,
   key: string,
 ): Promise<boolean> {
+  return keyReferenced(tables, key, location);
+}
+
+/** Whether any row, at any location, names the key (#178): an object nothing names is an orphan. */
+export async function keyReferencedAnywhere(
+  tables: readonly string[],
+  key: string,
+): Promise<boolean> {
+  return keyReferenced(tables, key, null);
+}
+
+async function keyReferenced(
+  tables: readonly string[],
+  key: string,
+  location: string | null,
+): Promise<boolean> {
   for (const table of tables) {
     const s = spec(table);
-    const direct = s.keyColumns.map((c) => `t."${c}" = $2`);
+    const direct = s.keyColumns.map((c) => `t."${c}" = $1`);
     if (s.variants) {
       direct.push(
         "EXISTS (SELECT 1 FROM jsonb_each(CASE WHEN jsonb_typeof(t.variants::jsonb) = 'object' " +
-          "THEN t.variants::jsonb ELSE '{}'::jsonb END) v WHERE v.value->>'key' = $2)",
+          "THEN t.variants::jsonb ELSE '{}'::jsonb END) v WHERE v.value->>'key' = $1)",
       );
     }
+    const at = location === null ? "" : "t.storage_target = $2 AND ";
     const rows = await prisma.$queryRawUnsafe<{ one: number }[]>(
-      `SELECT 1 AS one FROM "${table}" t WHERE t.storage_target = $1 AND (${direct.join(" OR ")}) LIMIT 1`,
-      location,
-      key,
+      `SELECT 1 AS one FROM "${table}" t WHERE ${at}(${direct.join(" OR ")}) LIMIT 1`,
+      ...(location === null ? [key] : [key, location]),
     );
     if (rows.length > 0) return true;
   }
@@ -287,6 +303,16 @@ export async function deletableKeys(migrationId: string): Promise<string[]> {
     orderBy: { key: "asc" },
   });
   return rows.map((row) => row.key);
+}
+
+/** Source clearings asked for and not finished: one waiting for writes in flight is run again (#178). */
+export async function findPendingSourceDeletions(): Promise<string[]> {
+  const rows = await prisma.storageMigration.findMany({
+    where: { sourceDeleteRequestedAt: { not: null }, sourceDeletedAt: null },
+    select: { id: true },
+    orderBy: { createdAt: "asc" },
+  });
+  return rows.map((row) => row.id);
 }
 
 export function markSourceDeleted(migrationId: string, key: string) {

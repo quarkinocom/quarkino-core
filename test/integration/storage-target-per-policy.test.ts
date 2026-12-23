@@ -288,16 +288,22 @@ describe("the default bucket is guarded too, and a row names a real location (#1
 
   it("🔴 an accepted upload records the concrete location, never null", async () => {
     setStorageRuntime({ activeLocation: "s3" });
+    // Bytes of this case alone (#178). A fixed file dedupes onto any row with its checksum, and
+    // a row that records no location (left by a run sharing the database) answered for this
+    // upload: the assertion then read a row this call never wrote.
+    const body = Buffer.concat([PDF, Buffer.from(`% ${crypto.randomUUID()}\n`)]);
     const asset = await acceptUpload(
       {
         organizationId: "org_root",
-        body: PDF,
+        body,
         contentType: "application/pdf",
         originalName: "brochure.pdf",
       },
       memoryStorage(),
     );
     expect(asset.storageTarget).toBe("s3");
+    const row = await prisma.asset.findUniqueOrThrow({ where: { id: asset.id } });
+    expect(row.storageTarget).toBe("s3");
   });
 
   it("a policy may name a built-in location: private files on the disk, public ones in a bucket", async () => {

@@ -87,7 +87,9 @@ export async function postMedia(request: FastifyRequest, reply: FastifyReply) {
 export async function postEditorMedia(request: FastifyRequest, reply: FastifyReply) {
   const asset = await withPoster(await uploadFromRequest(request));
   const dto = toAssetDto(asset, baseUrl(request), ADMIN);
-  return reply.code(200).send({ assetId: dto.id, kind: dto.kind, url: dto.url });
+  return reply
+    .code(200)
+    .send({ assetId: dto.id, kind: dto.kind, isPrivate: dto.isPrivate, url: dto.url });
 }
 
 export async function getMediaList(

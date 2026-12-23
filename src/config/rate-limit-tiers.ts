@@ -320,6 +320,9 @@ export const METERED_ENDPOINTS: Readonly<Record<string, string>> = {
   // whereas `GET /me/downloads` beside it reads rows the caller already owns
   // and is deliberately NOT here.
   "POST /me/downloads/{id}/link": "mints a fresh, unforgeable download token for a purchased file.",
+  // #178. The same kind of mint: a signed link that opens a person's own private file.
+  "POST /me/media/{id}/private-link":
+    "mints a signed link that opens one of the caller's private files.",
 };
 
 const WRITE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);

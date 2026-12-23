@@ -108,7 +108,8 @@ function hardenFileResponse(
  *
  * The token is the whole authority, so the request carries no session. Never
  * cached anywhere (no ETag, no 304), sent with no referrer so the address
- * never leaves in a header, and audited in the name of whoever minted it. The
+ * never leaves in a header, and audited in the name of the operator who minted
+ * it; a person's link to their own file is not audited (#178). The
  * request logger censors the token in the path (`log-redact.ts`).
  */
 export async function streamPrivateAsset(
@@ -123,16 +124,19 @@ export async function streamPrivateAsset(
     (link.variant === "original"
       ? asset.mimeType
       : `image/${(asset.variants as unknown as Record<string, ImageVariant>)[link.variant]?.format ?? "webp"}`);
-  await recordAudit(
-    {
-      actorId: link.mintedBy,
-      action: AuditAction.MediaPrivateLinkDownloaded,
-      targetType: AuditTargetType.Asset,
-      targetId: asset.id,
-      metadata: { variant: link.variant },
-    },
-    request.log,
-  );
+  // A person opening their own file is not audited (#178, decision 3).
+  if (!link.ownFile) {
+    await recordAudit(
+      {
+        actorId: link.mintedBy,
+        action: AuditAction.MediaPrivateLinkDownloaded,
+        targetType: AuditTargetType.Asset,
+        targetId: asset.id,
+        metadata: { variant: link.variant },
+      },
+      request.log,
+    );
+  }
   reply.header("Cache-Control", "private, no-store").header("Referrer-Policy", "no-referrer");
   hardenFileResponse(reply, asset, resolvedType);
   return reply.type(resolvedType).send(object.body);
