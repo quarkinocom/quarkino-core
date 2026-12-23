@@ -131,6 +131,8 @@ describe("routes come from the enabled modules only (AC2)", () => {
       "commerce",
       "content",
       "engagement",
+      // Opt-in, and in the full app (#182).
+      "helpdesk",
       "kernel",
       "payments",
       "wallet",
@@ -158,7 +160,9 @@ describe("routes come from the enabled modules only (AC2)", () => {
     const expected = ownersOf(every)
       .filter(
         (owner) =>
-          !["wallet", "payments", "commerce", "engagement", "chat_bots"].includes(owner.unit ?? ""),
+          !["wallet", "payments", "commerce", "engagement", "chat_bots", "helpdesk"].includes(
+            owner.unit ?? "",
+          ),
       )
       .map((owner) => key(owner.route))
       .sort();

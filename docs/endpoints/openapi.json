@@ -162417,6 +162417,16 @@
             },
             "description": "Default Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
           "401": {
             "content": {
               "application/json": {
@@ -162971,6 +162981,7 @@
                 "properties": {
                   "readSeq": {
                     "description": "The newest `seq` read. A lower one than already recorded changes nothing.",
+                    "maximum": 2147483647,
                     "minimum": 0,
                     "type": "integer"
                   }
@@ -168561,6 +168572,7 @@
                 "properties": {
                   "readSeq": {
                     "description": "The newest `seq` read. A lower one than already recorded changes nothing.",
+                    "maximum": 2147483647,
                     "minimum": 0,
                     "type": "integer"
                   }

@@ -5,7 +5,7 @@
  * Every response schema closes its objects (`additionalProperties: false`),
  * so the serializer drops anything a mapper did not name: no `visibility`, no
  * `seq` beside the requester's own thread position, no assignee, no address.
- * `test/endpoint/helpdesk/requester-schema-scan.test.ts` holds it.
+ * `test/unit/helpdesk-requester-schemas.test.ts` holds it.
  */
 import { paginationMetaProperties, paginationQueryProperties } from "../common.schemas.js";
 
@@ -232,6 +232,7 @@ export const receiptBodySchema = {
     readSeq: {
       type: "integer",
       minimum: 0,
+      maximum: 2_147_483_647,
       description: "The newest `seq` read. A lower one than already recorded changes nothing.",
     },
   },

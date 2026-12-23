@@ -1,6 +1,6 @@
 import { defineNotificationEvent } from "../../notifications/events/define.js";
 import type { NotificationEventDefinition } from "../../notifications/events/define.js";
-import { HELPDESK_TICKETS_FEATURE } from "../../../modules/helpdesk/features.js";
+import { HELPDESK_TICKETS_FEATURE } from "../features.js";
 
 /** The event that carries a guest's link to their ticket. */
 export const TICKET_RECEIVED_EVENT = "helpdesk.ticket_received";

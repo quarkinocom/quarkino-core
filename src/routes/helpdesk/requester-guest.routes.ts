@@ -69,7 +69,7 @@ export default function requesterGuestRoutes(fastify: FastifyInstance) {
           "The one ticket the `X-Helpdesk-Guest` token names. An unknown, revoked or expired token is one 401.",
         ...stability,
         headers: guestHeadersSchema,
-        response: { 200: requesterTicketSchema, 401: errorRef },
+        response: { 200: requesterTicketSchema, 400: errorRef, 401: errorRef },
       },
     },
     getCurrentGuestTicket,

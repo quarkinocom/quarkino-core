@@ -1,5 +1,5 @@
-import { defineFeature } from "../../services/features/define.js";
-import type { FeatureDefinition } from "../../services/features/types.js";
+import { defineFeature } from "../features/define.js";
+import type { FeatureDefinition } from "../features/types.js";
 
 /**
  * The helpdesk's features (#182). `helpdesk_tickets` switches the ticket

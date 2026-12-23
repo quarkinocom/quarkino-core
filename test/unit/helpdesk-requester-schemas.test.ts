@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import * as schemas from "../../../src/models/helpdesk/requester.schemas.js";
+import * as schemas from "../../src/models/helpdesk/requester.schemas.js";
 
 /**
  * What a requester's response may never carry (#182 C6, D-011 §8.4), read off

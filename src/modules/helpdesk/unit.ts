@@ -1,7 +1,7 @@
 import { helpdeskSettings } from "../../services/settings/reference-data.js";
 import type { UnitInput } from "../types.js";
 import { HELPDESK_DOMAIN } from "./domain.js";
-import { helpdeskFeatures } from "./features.js";
+import { helpdeskFeatures } from "../../services/helpdesk/features.js";
 import { HELPDESK_CATALOGUES } from "./messages/index.js";
 import { HELPDESK_MODELS } from "./models.js";
 
