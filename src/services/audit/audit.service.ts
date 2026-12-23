@@ -774,6 +774,10 @@ export const AuditAction = {
   DepartmentMemberAdd: "department.member_add",
   DepartmentMemberUpdate: "department.member_update",
   DepartmentMemberRemove: "department.member_remove",
+  /** #181 B2 — accepting an invitation with a role, or a member's change, opened `/admin` to the account. */
+  AccountAdminReachGranted: "account.admin_reach_granted",
+  /** #181 B2 — the account's last reason to reach `/admin` ended: why. */
+  AccountAdminReachRevoked: "account.admin_reach_revoked",
 } as const;
 
 /**

@@ -1495,6 +1495,8 @@ No entries yet.
 | `department.member_add`                       | kernel |
 | `department.member_update`                    | kernel |
 | `department.member_remove`                    | kernel |
+| `account.admin_reach_granted`                 | kernel |
+| `account.admin_reach_revoked`                 | kernel |
 
 ## `clientScopes`
 

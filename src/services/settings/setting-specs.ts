@@ -946,6 +946,17 @@ export function settingSpecs(): SettingSpec[] {
       value: "terms",
       isPublic: false,
     },
+    // #181 B2 (D-011 O2), last so no setting above moves: whether accepting an
+    // invitation that carries a role opens `/admin`. An organisation may turn it
+    // off for its own members; it cannot turn it on where the instance has not.
+    {
+      key: "organization_members_reach_admin",
+      group: "security",
+      label: "Members invited with a role can sign in to the back office",
+      type: "BOOLEAN",
+      value: true,
+      isPublic: false,
+    },
   ];
   return declared.map((spec, sortOrder) => ({ ...spec, sortOrder }));
 }

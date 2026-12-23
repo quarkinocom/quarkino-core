@@ -14,8 +14,13 @@ the one who is let go.
 - A membership has a **declared** status (`INVITED`, `ACTIVE`, `SUSPENDED`), an optional end date, an optional role. Its
   **effective** status is worked out on each request from those and the organisation's status, with no cache.
 - A membership with no role is a real state: in the company, holding nothing.
-- **A membership does not make an operator.** The back office needs the account's own `role: ADMIN`; a customer who
-  accepts an invitation with an administrator's role still cannot open `/admin`.
+- **An invitation with a role opens the back office** (#181, D-011 O2). Accepting one whose role grants at least one
+  capability makes a customer's account `ADMIN` in the same transaction, so they can sign in to `/admin`. There they act
+  in that organisation only (`X-Organization`), with that role's capabilities; with no header they act at root and
+  hold nothing. `organization_members_reach_admin` (on by default) turns this off for the instance or for one
+  organisation; an organisation can only narrow the instance. The door closes again when their last membership that
+  reaches is removed, suspended, ended or expires, or the setting goes off, and only if an invitation opened it: an
+  operator made by hand is never demoted by a membership, and closing changes nothing else on the account.
 - An invitation lives seven days. Its link is `PUBLIC_APP_URL` + `/organizations/invitations/<token>`; only a hash of
   the token is stored, and no answer ever carries it.
 
@@ -117,24 +122,27 @@ given the role.
 
 **If, and else.**
 
-| What is different                                                 | Answer                                                                          | What they see                             | What next                                                                                                 |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Signed out, or the session lapsed                                 | 401                                                                             | The sign-in page                          | Sign in and return; keep the token through it                                                             |
-| Signed in with another address                                    | 404 `organization.invitation_not_found`                                         | "Not found", the same as for a wrong link | Sign out, sign in with the invited address. The page must suggest it: the server will not                 |
-| A wrong or cut link                                               | 404, the same                                                                   | the same                                  | Open the whole link                                                                                       |
-| Signed in by phone, no email on the account                       | 404, the same                                                                   | the same                                  | Add and verify the email; **dead end** until they guess it                                                |
-| Accepted before (second click, retry after a lost answer)         | 410 `organization.invitation_already_accepted`                                  | An error over a success                   | Check `GET /me/organizations`: if it is there, greet them                                                 |
-| Withdrawn / older than seven days / the organisation is suspended | 410 `…_revoked` / `…_expired` / `organization.invitation_organization_inactive` | Which of the three                        | Ask for another                                                                                           |
-| They were a suspended member (added between)                      | 200                                                                             | Active again                              | See Found 5                                                                                               |
-| A customer account                                                | 200                                                                             | Success, and `/admin` still refuses       | An administrator must make the account an operator (02-people). No message says so: **dead end** for them |
-| Two tabs                                                          | One 200, one 410                                                                | —                                         | —                                                                                                         |
-| Another language                                                  | Same keys                                                                       | Sentences in theirs                       | —                                                                                                         |
+| What is different                                                  | Answer                                                                          | What they see                                | What next                                                                                 |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Signed out, or the session lapsed                                  | 401                                                                             | The sign-in page                             | Sign in and return; keep the token through it                                             |
+| Signed in with another address                                     | 404 `organization.invitation_not_found`                                         | "Not found", the same as for a wrong link    | Sign out, sign in with the invited address. The page must suggest it: the server will not |
+| A wrong or cut link                                                | 404, the same                                                                   | the same                                     | Open the whole link                                                                       |
+| Signed in by phone, no email on the account                        | 404, the same                                                                   | the same                                     | Add and verify the email; **dead end** until they guess it                                |
+| Accepted before (second click, retry after a lost answer)          | 410 `organization.invitation_already_accepted`                                  | An error over a success                      | Check `GET /me/organizations`: if it is there, greet them                                 |
+| Withdrawn / older than seven days / the organisation is suspended  | 410 `…_revoked` / `…_expired` / `organization.invitation_organization_inactive` | Which of the three                           | Ask for another                                                                           |
+| They were a suspended member (added between)                       | 200                                                                             | Active again                                 | See Found 5                                                                               |
+| A customer account, the role grants something                      | 200                                                                             | Success; `/admin` opens on that organisation | Sign in to the back office and choose the organisation (J6)                               |
+| A customer account, the role grants nothing, or the setting is off | 200                                                                             | Success, and `/admin` still refuses          | An administrator must give a role, or make the account an operator (02-people)            |
+| Two tabs                                                           | One 200, one 410                                                                | —                                            | —                                                                                         |
+| Another language                                                   | Same keys                                                                       | Sentences in theirs                          | —                                                                                         |
 
 **What else changes.** The inviter, if they have an email, gets `organization.invitation_accepted`. The person's cached
-rights are dropped. Audit: `organization.invitation_accept`.
+rights are dropped. Audit: `organization.invitation_accept`, and `account.admin_reach_granted` with the invitation id
+when the acceptance opened the back office.
 
-**Order and time.** The invitation is claimed first, the membership written second, not in one transaction: if the second
-fails, the invitation is spent and the person is out; they must be invited again.
+**Order and time.** The invitation is claimed, the membership written and the back office opened in one transaction
+(F-030): a refusal leaves the invitation unspent and the account as it was. Two acceptances racing on one account open
+the door once.
 
 **Can it be taken back.** They cannot leave by themselves (no operation); an administrator removes them.
 
@@ -165,7 +173,10 @@ fails, the invitation is spent and the person is out; they must be invited again
 
 **What else changes.** Letters: `organization.role_changed` (carries the role's **key**, "—" for none) and
 `organization.membership_suspended`. None for reactivating, none for a date. Audit: `membership.expiry` for a date,
-`organization.member_status_change` and `organization.member_role_change` for the other two. Caches dropped.
+`organization.member_status_change` and `organization.member_role_change` for the other two. Caches dropped. The back
+office: a suspension, a date or a role taken away closes a door an invitation opened when nothing else reaches
+(`account.admin_reach_revoked`, with the cause); lifting a suspension or giving a role opens it
+(`account.admin_reach_granted`).
 
 **Order and time.** An end date is judged at each read; the sweep deletes expired rows later and writes `authz.grant_expired` with no
 actor. A date extended between the sweep's read and its delete is lost
@@ -190,7 +201,7 @@ check, which is not under a lock (checked by reading).
 | The last administrator        | 409 `organization.would_leave_no_administrator` | —                      | Make another first |
 | Not a member, or second click | 404 `organization.member_not_found`             | Gone already           | Reload             |
 
-**What else changes.** Letter `organization.membership_removed`. Their work stays under their name. Audit: `organization.member_remove`. Their places on the organisation's teams go in the same transaction ([departments](departments.md)); the grant sweep does the same for a membership that expires.
+**What else changes.** Letter `organization.membership_removed`. Their work stays under their name. Audit: `organization.member_remove`. Their places on the organisation's teams go in the same transaction ([departments](departments.md)); the grant sweep does the same for a membership that expires. A back-office door an invitation opened closes when no other membership reaches (`account.admin_reach_revoked`); the sweep closes it for an expired one, with no actor.
 
 **Order and time.** A request of theirs already past the gate finishes.
 
@@ -235,8 +246,8 @@ check, which is not under a lock (checked by reading).
    write a row under `organization.*`. An invitation is named by its id, never by the address it went to.
 7. **Found (checked):** `GET /me/organizations` describes `status` as the membership's own and returns the effective one.
 8. An invited person cannot see who invited them, to what, or as what, before accepting (checked: no read by token).
-9. A customer who accepts is in and can do nothing. Either the invitation should say "you need an operator account", or accepting
-   should not be offered (checked).
+9. **Fixed (#181):** a customer who accepts a role that grants something reaches the back office, in that organisation
+   only. One whose role grants nothing is in and can do nothing, as before.
 10. Members cannot be searched or filtered by role or status (checked).
 11. The letter about a role gives its key, not its name, and is not in the recipient's language for that word (checked).
 12. Nobody can leave an organisation, or decline an invitation, by themselves (checked).

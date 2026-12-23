@@ -10,6 +10,11 @@ import { invitationListContract } from "../../models/admin/organization.schemas.
 import type { ListQueryInput } from "../../utils/list-query.js";
 import { assertOutranks, resolveActorAuthorityIn } from "../authz/guards.js";
 import { listDateContext } from "../settings/report-settings.js";
+import {
+  acceptanceOpensDoor,
+  auditReachGranted,
+  openDoorInAcceptance,
+} from "./admin-reach.service.js";
 
 /**
  * Invitations to join an organisation (M33 T33.4c).
@@ -383,9 +388,21 @@ export async function acceptInvitation(
     throw new GoneError({ messageKey: "organization.invitation_organization_inactive" });
   }
 
+  // #181 B2: whether the membership this acceptance leaves opens `/admin`. Read
+  // before the transaction; the role is the one the membership ends up with,
+  // which for somebody already a member is theirs, not the invitation's.
+  const already = await prisma.membership.findUnique({
+    where: { userId_organizationId: { userId: user.id, organizationId: row.organizationId } },
+    select: { roleId: true },
+  });
+  const opensDoor = await acceptanceOpensDoor(
+    row.organizationId,
+    already ? already.roleId : row.roleId,
+  );
+
   // One transaction (F-030): the claim and the membership stand or fall
   // together, so a refusal below leaves the invitation unspent.
-  await prisma.$transaction(async (tx) => {
+  const doorOpened = await prisma.$transaction(async (tx) => {
     // Single-use, atomically: only the call that flips a still-null
     // `acceptedAt` proceeds. Two concurrent redemptions of one token therefore
     // produce one membership and one 410, never two memberships.
@@ -420,8 +437,18 @@ export async function acceptInvitation(
         status: "ACTIVE",
       },
     });
+    // In the same transaction (#181 B2): a refusal above leaves the door as it was.
+    return opensDoor ? openDoorInAcceptance(tx, user.id) : false;
   });
   await invalidateUser(user.id);
+  if (doorOpened) {
+    await auditReachGranted({
+      userId: user.id,
+      organizationId: row.organizationId,
+      invitationId: row.id,
+      cause: "invitation_accepted",
+    });
+  }
 
   if (row.invitedBy?.email) {
     await notify(

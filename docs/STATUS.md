@@ -185,9 +185,11 @@ for the maintainer's decision in #22; the wrong ones are listed there and droppe
     - a migration racing an upload loses no file;
     - the storage capabilities can be granted to other roles;
     - the tests it owes.
-  - Helpdesk P0 to P3 (D-011, design in `docs/proposals/helpdesk/` once P0 lands): tickets, then
-    live chat. All the maintainer's decisions are taken; they are on its ADR issue. This becomes
-    rc.3.
+  - Helpdesk P0 to P3 (D-011, design in `docs/proposals/helpdesk/`): tickets, then live chat. All
+    the maintainer's decisions are taken; this becomes rc.3. P0 is #185. P1a is two pull requests
+    on #181: departments in the kernel (#188), then back-office reach by invitation, with the O2
+    check that no `/admin` route answers a roleless ADMIN with more than their own data (a guard,
+    `roleless-admin-reach.test.ts`). Next: ticketing (P2), with K3/K4 beside it, then live chat.
 - **The panel** has its issue for the gateways, storage and private links: quarkinocom/quarkino-panel#41.
 - **Next:**
   - deploy rc.2 to the staging server for the panel;
@@ -222,8 +224,7 @@ for the maintainer's decision in #22; the wrong ones are listed there and droppe
     `?token=` is censored in the request log, storage question 5).
   - #176, the safe part of #172 (idempotent desk writes, `twoFactor.hasPasskey`, `scopesSecret`,
     the carrier lockout, `GET /admin/inventory/locations`); the rest is sorted on #172.
-  - Helpdesk (ticketing and live chat): designed and reviewed, implementation not started; the
-    maintainer starts it.
+  - Helpdesk (ticketing and live chat): being built, P0 to P3 (D-011, #181).
 - **Lesson (#170):** a CI run started by hand (`workflow_dispatch`) runs the six `gate` shards and
   skips the `tests` matrix, whose file grouping differs. Read the pull request's own check rollup,
   all three `tests` shards, before enqueueing. A test-database reset that leaves module state behind
@@ -267,8 +268,7 @@ for the maintainer's decision in #22; the wrong ones are listed there and droppe
     others). Nothing has been tried against a live terminal.
   - Media storage (#158): #161 → #166 → #169 → #170 (storage locations, panel settings,
     signed short-lived links for private files, moving files between locations).
-  - Helpdesk (ticketing and live chat): designed and reviewed, implementation not started; the
-    maintainer starts it.
+  - Helpdesk (ticketing and live chat): being built, P0 to P3 (D-011, #181).
 - **Waiting for the maintainer:** the error-reporting hook of #19 (B7); the locales ADR (#20 D14);
   the repository settings (private vulnerability reporting, Dependabot security updates, secret
   scanning with push protection, a `dependabot.yml`, rulesets beyond `main`); the gateway questions

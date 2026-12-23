@@ -79,7 +79,7 @@ export function capabilitiesOfSystemRole(roleKey: string): readonly Capability[]
  * rather than depending on a seed having run. Upsert, not create: several
  * actors in one test ask for the same role.
  */
-async function ensureSystemRole(key: string): Promise<string> {
+export async function ensureSystemRole(key: string): Promise<string> {
   const spec = specFor(key);
   const role = await prisma.role.upsert({
     where: { key: spec.key },

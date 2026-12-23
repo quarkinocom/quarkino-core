@@ -112,6 +112,13 @@ shows leads first and marks a member whose membership has lapsed (`inForce: fals
 offers only active members of the organisation, and removing someone from a team leaves their
 membership. Removing a member from the organisation takes them off its teams.
 
+**Members who reach the back office** (#181): an invitation whose role grants something opens `/admin` to the
+person, for that organisation only. The member list should say so beside the role, and removing, suspending or
+ending the membership warns that it also closes their back office when nothing else reaches.
+`organization_members_reach_admin` (Settings, security, per organisation too) turns it off. An invited operator
+with no `X-Organization` holds nothing: the shell should open on their organisation (`GET /me/organizations`),
+not on root.
+
 ### `notifications`
 
 **Nav** `system.notifications`. Channels (the form comes from `configFields`; a secret is never
@@ -230,6 +237,8 @@ extension points, retention rules with a dry run, live connections.
 **Nav** `content.types`. Types, reusable fields, field sets, order of fields, and a type's sale rules.
 Everything later renders from this, so build the field editor with the same `form-kit`. A field in
 use is deactivated, not deleted: `isActive: false` on a type, and there is no hard delete of a type.
+The sale rules tab is read-only for an operator whose view has no panels: their save is 403 (#181), so hide the tab or
+its Save button when `panels` is empty.
 
 ### `taxonomies`
 
