@@ -83,6 +83,10 @@ model HelpdeskConversation {
   closedAt DateTime? @map("closed_at")
   isSpam   Boolean   @default(false) @map("is_spam")
   tags     String[]  @default([])
+  /// The desk's optimistic-concurrency token (#182 C5b): raised by every write of the
+  /// fields an operator edits (assignment, department, tags, spam), never by a message, so
+  /// an `If-Match` read before a new message still matches.
+  version  Int       @default(0)
 
   /// The last `seq` and `publicSeq` given out, under the row lock.
   lastSeq                Int       @default(0) @map("last_seq")
