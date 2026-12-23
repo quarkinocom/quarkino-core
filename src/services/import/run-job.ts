@@ -166,6 +166,7 @@ export interface ImportOutcome {
   failedRows: number;
   abortedWithoutWriting: boolean;
   skips: ApplyResult["skips"];
+  skipCounts: ApplyResult["skipCounts"];
 }
 
 /**
@@ -212,6 +213,7 @@ export async function applyClaimedJob(
     failedRows: result.failures.length,
     abortedWithoutWriting: result.abortedWithoutWriting,
     skips: result.skips,
+    skipCounts: result.skipCounts,
   };
   await prisma.transferJob.update({
     where: { id: job.id },

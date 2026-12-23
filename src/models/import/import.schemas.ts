@@ -295,7 +295,7 @@ export const applyImportResponseSchema = {
     failedRows: { type: "integer" },
     abortedWithoutWriting: { type: "boolean" },
     // Each skipped row whose importer said why, in file order, the first
-    // MAX_REPORTED_SKIPS of them; `counts.skipped` is always the whole number.
+    // MAX_SKIPS_PER_REASON of each reason; `skipCounts` is whole per reason.
     skips: {
       type: "array",
       items: {
@@ -308,6 +308,11 @@ export const applyImportResponseSchema = {
           column: { type: "string" },
         },
       },
+    },
+    skipCounts: {
+      type: "object",
+      description: "How many rows were skipped for each reason key, whole.",
+      additionalProperties: { type: "integer" },
     },
   },
 } as const;

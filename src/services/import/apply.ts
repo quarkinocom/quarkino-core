@@ -86,15 +86,21 @@ export interface RowSkip extends SkipReason {
   rowNumber: number;
 }
 
-/** How many skipped rows a run keeps the reason of; the count is always whole. */
-export const MAX_REPORTED_SKIPS = 1_000;
+/**
+ * How many skipped rows a run lists PER REASON; `skipCounts` is always whole.
+ * Per reason, so a re-import of 27,000 unchanged rows cannot crowd out the one
+ * row skipped because it was edited in the panel.
+ */
+export const MAX_SKIPS_PER_REASON = 200;
 
 export interface ApplyResult {
   mode: ApplyMode;
   counts: { created: number; updated: number; skipped: number; failed: number };
   failures: RowFailure[];
-  /** The first {@link MAX_REPORTED_SKIPS} skipped rows that carry a reason. */
+  /** Skipped rows that carry a reason, the first {@link MAX_SKIPS_PER_REASON} of each. */
   skips: RowSkip[];
+  /** How many rows were skipped for each reason, whole. */
+  skipCounts: Record<string, number>;
   touched: TouchedRecord[];
   /** The last row number durably applied, so an interrupted run can resume. */
   appliedThroughRow: number;
@@ -216,6 +222,7 @@ function blank(mode: ApplyMode, resumeAfter: number): ApplyResult {
     counts: { created: 0, updated: 0, skipped: 0, failed: 0 },
     failures: [],
     skips: [],
+    skipCounts: {},
     touched: [],
     appliedThroughRow: resumeAfter,
     abortedWithoutWriting: false,
@@ -393,8 +400,12 @@ function record(result: ApplyResult, row: ParsedRow, outcome: RowOutcomeResult):
   }
   if (outcome.action === "skip") {
     result.counts.skipped += 1;
-    if (outcome.reason && result.skips.length < MAX_REPORTED_SKIPS) {
-      result.skips.push({ rowNumber: row.rowNumber, ...outcome.reason });
+    if (outcome.reason) {
+      const seen = (result.skipCounts[outcome.reason.key] ?? 0) + 1;
+      result.skipCounts[outcome.reason.key] = seen;
+      if (seen <= MAX_SKIPS_PER_REASON) {
+        result.skips.push({ rowNumber: row.rowNumber, ...outcome.reason });
+      }
     }
     return;
   }

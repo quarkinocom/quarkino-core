@@ -103,6 +103,16 @@ describe("installing a division pack", () => {
       sourceKey: "wd:Q12",
       packKey: null,
     });
+    // A later version leaves it as the operator made it.
+    await report(fixturePack());
+    await report(
+      newer((rows) =>
+        rows.map((row) =>
+          row.key === "wd:Q12" ? { ...row, names: { en: "Shiraz", fa: "شهر شیراز" } } : row,
+        ),
+      ),
+    );
+    expect(await namesOf(own.id)).toEqual({ name: "Shiraz" });
   });
 
   it("refuses, by name, a place another source already keys, and writes nothing", async () => {
@@ -236,8 +246,11 @@ describe("installing a division pack", () => {
         row.key === "wd:Q12" ? { ...row, names: { en: "Shiraz City", fa: "شهر شیراز" } } : row,
       ),
     );
+    // The same version again first: a sync that finds the place equal to the
+    // pack's row must not take it back.
+    await report(fixturePack());
     const upgraded = await report(next);
-    expect(upgraded.customised).toContain("wd:Q12");
+    expect(upgraded.defaultUpdated).not.toContain("wd:Q12");
     expect(await namesOf(shiraz.id)).toEqual({ name: "Shiraz", fa: "شیراز" });
   });
 

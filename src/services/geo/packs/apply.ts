@@ -142,7 +142,9 @@ async function fillMissingNames(tx: ReferenceTx, id: string, names: Record<strin
     locale,
     value,
   }));
-  if (data.length > 0) await tx.translation.createMany({ data, skipDuplicates: true });
+  if (data.length === 0) return;
+  await tx.translation.createMany({ data, skipDuplicates: true });
+  await bustEntityTranslations("division", id);
 }
 
 export function packDefinition(
@@ -197,6 +199,36 @@ export function packDefinition(
     return row.sourceKey ?? `id:${row.id}`;
   }
 
+  /** What the tree holds for `keys`, in the definition's fields. */
+  async function readFields(tx: ReferenceTx, keys: Iterable<string>) {
+    const located = await locate(tx, keys);
+    const rows = [...located.values()];
+    const parentIds = [...new Set(rows.flatMap((row) => (row.parentId ? [row.parentId] : [])))];
+    const parents = new Map(
+      (await tx.division.findMany({ where: { id: { in: parentIds } }, select: SELECT })).map(
+        (row) => [row.id, row],
+      ),
+    );
+    const names = await translationsFor(
+      tx,
+      rows.map((row) => row.id),
+    );
+    const result = new Map<string, ReferenceFields>();
+    for (const [key, row] of located) {
+      if (key === countryKey) continue;
+      const parent = row.parentId ? parents.get(row.parentId) : undefined;
+      result.set(key, {
+        level: row.level,
+        parentKey: parent ? keyOf(parent) : null,
+        name: row.name,
+        translations: names.get(row.id) ?? {},
+        latitude: fromDecimal(row.latitude),
+        longitude: fromDecimal(row.longitude),
+      });
+    }
+    return result;
+  }
+
   async function translationsFor(tx: ReferenceTx, ids: readonly string[]) {
     const byId = new Map<string, Record<string, string>>();
     for (let start = 0; start < ids.length; start += BATCH) {
@@ -243,7 +275,22 @@ export function packDefinition(
       // A bound province keeps the kernel's base name and coordinates: they are
       // declared as what the row already holds, so only its translations are the pack's.
       const bound = await locate(tx, isoOf.keys());
+      // A place the pack took over (an operator's, or an import's with
+      // `adopt`) is declared as what it holds: the operator's data wins, on
+      // this version and every later one. It has the pack's key and no pack mark.
+      const sourced = pack.rows.filter((row) => !row.iso).map((row) => row.key);
+      const adoptedKeys: string[] = [];
+      for (let start = 0; start < sourced.length; start += BATCH) {
+        const found = await tx.division.findMany({
+          where: { sourceKey: { in: sourced.slice(start, start + BATCH) }, packKey: null },
+          select: { sourceKey: true },
+        });
+        adoptedKeys.push(...found.map((row) => row.sourceKey!));
+      }
+      const adopted = adoptedKeys.length > 0 ? await readFields(tx, adoptedKeys) : new Map();
       return pack.rows.map((row): ReferenceRow => {
+        const own = adopted.get(row.key);
+        if (own) return { key: row.key, fields: own };
         const kernel = row.iso ? bound.get(row.key) : undefined;
         return {
           key: row.key,
@@ -264,34 +311,7 @@ export function packDefinition(
       // has no names in other languages: there is no operator's edit to lose.
       pristine: (current) =>
         Object.keys((current.translations as object | null) ?? {}).length === 0,
-      async read(tx, keys) {
-        const located = await locate(tx, keys);
-        const rows = [...located.values()];
-        const parentIds = [...new Set(rows.flatMap((row) => (row.parentId ? [row.parentId] : [])))];
-        const parents = new Map(
-          (await tx.division.findMany({ where: { id: { in: parentIds } }, select: SELECT })).map(
-            (row) => [row.id, row],
-          ),
-        );
-        const names = await translationsFor(
-          tx,
-          rows.map((row) => row.id),
-        );
-        const result = new Map<string, ReferenceFields>();
-        for (const [key, row] of located) {
-          if (key === countryKey) continue;
-          const parent = row.parentId ? parents.get(row.parentId) : undefined;
-          result.set(key, {
-            level: row.level,
-            parentKey: parent ? keyOf(parent) : null,
-            name: row.name,
-            translations: names.get(row.id) ?? {},
-            latitude: fromDecimal(row.latitude),
-            longitude: fromDecimal(row.longitude),
-          });
-        }
-        return result;
-      },
+      read: readFields,
       async create(tx, row) {
         await this.createMany!(tx, [row]);
       },

@@ -71,7 +71,7 @@ const mark = (label: string) => console.error(`[bench] ${label}`);
 
 async function main() {
   mark("start");
-  const app = await buildApp();
+  const app = await buildApp({ modules: "all" });
   await app.ready();
   mark("app ready");
   await resetDatabase();
