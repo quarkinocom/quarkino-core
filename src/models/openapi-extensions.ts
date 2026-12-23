@@ -27,7 +27,8 @@ export const multipartBody = (body: MultipartBody): MultipartBody => body;
 export const IF_MATCH_DESCRIPTION =
   "The `version` of the draft order as last read (the order's `version` field; for " +
   "`convertReservation`, the draft named by `orderId`). A write made from an older read is " +
-  "409 `order_desk.version_stale`, none at all is 422 `order_desk.version_required`, and every " +
+  "409 `order_desk.version_stale`. With no header at all, a draft write is 400 " +
+  "`validation.failed` and `convertReservation` is 422 `order_desk.version_required`. Every " +
   "accepted write raises the version.";
 
 /** `"x-if-match": IF_MATCH_REQUIRED`: the operation needs the version read, as an `If-Match` header. */

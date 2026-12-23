@@ -252,3 +252,36 @@ describe("POST /admin/wallets/{id}/adjust — #132: a retried adjustment is appl
     );
   });
 });
+
+describe("If-Match on the desk — #172: what the description promises is what is answered", () => {
+  it("🔴 #172: no header is 400 on a draft write and 422 on a convert; a stale one is 409 on both", async () => {
+    const draft = (
+      await send("POST", "/admin/orders/drafts", {
+        userId: customerId,
+        lines: [{ productEntryId: await makePiece() }],
+      })
+    ).json().order;
+    const body = { productEntryId: await makePiece() };
+    const keyOf = (res: { json: () => { error?: { key?: string } } }) => res.json().error?.key;
+
+    const none = await send("POST", `/admin/orders/drafts/${draft.id}/lines`, body);
+    expect([none.statusCode, keyOf(none)]).toEqual([400, "validation.failed"]);
+    const stale = await send("POST", `/admin/orders/drafts/${draft.id}/lines`, body, {
+      "if-match": "999",
+    });
+    expect([stale.statusCode, keyOf(stale)]).toEqual([409, "order_desk.version_stale"]);
+
+    const convert = (extra: Record<string, string> = {}) =>
+      send("POST", "/admin/reservations/any/convert", { orderId: draft.id }, extra);
+    const noneConvert = await convert();
+    expect([noneConvert.statusCode, keyOf(noneConvert)]).toEqual([
+      422,
+      "order_desk.version_required",
+    ]);
+    const staleConvert = await convert({ "if-match": "999" });
+    expect([staleConvert.statusCode, keyOf(staleConvert)]).toEqual([
+      409,
+      "order_desk.version_stale",
+    ]);
+  });
+});
