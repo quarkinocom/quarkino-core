@@ -8,7 +8,8 @@ what is below it and what is filed under it. The vocabulary itself is told in
 
 ## Who, and what must be true first
 
-- **Operator** with `taxonomy.create`, `.edit`, `.destroy`; not asked to speak for the instance.
+- **Operator** with `taxonomy.create`, `.edit`, `.destroy`, who must also speak for the instance:
+  otherwise 403 `taxonomy.vocabularies_are_the_instances` (F-041).
 - **Visitor**, with or without a storefront key.
 - The taxonomy must exist. A picture must be a file of the instance, not a company's; a spec form must
   be active; a parent must be of the same, hierarchical, taxonomy.
@@ -25,7 +26,7 @@ flowchart TD
   live -->|"reorder siblings"| live
   live -->|"isActive false"| off["Inactive: it and everything below<br/>leave the public tree"]
   off -->|"isActive true"| live
-  off -->|"a child's own address"| leak["still answers 200"]
+  off -->|"a child's own address"| leak["404 too"]
   live -->|"DELETE"| gone["it, its branch and their<br/>classifications gone"]
   off -->|"DELETE"| gone
 ```
@@ -87,21 +88,23 @@ distinct positions. The thousand is counted before the insert, so two at the lim
 
 **If, and else.**
 
-| What is different                                    | The answer                                                      | What the person sees               | What they can do next                                     |
-| ---------------------------------------------------- | --------------------------------------------------------------- | ---------------------------------- | --------------------------------------------------------- |
-| Into its own branch                                  | 400 `term.move_into_descendant`                                 | it snaps back                      | —                                                         |
-| The branch would not fit below there                 | 400 `term.too_deep`                                             | it snaps back                      | flatten the branch first                                  |
-| A new slug that is taken                             | 409 `term.slug_exists`                                          | on the slug                        | another                                                   |
-| **Move and a taken slug in one save**                | 409, and the move has already happened                          | "failed", while the tree changed   | send the move alone; the screen must reload after any 409 |
-| A picture while an icon is stored                    | 400 `term.icon_or_image`: judged on the merged result           | a banner                           | send `iconSlug: null` with it                             |
-| The term belongs to another vocabulary               | 404 `term.not_found`                                            | not found                          | reload                                                    |
-| The answer's `children`                              | always empty, whatever it has                                   | a branch that looks emptied        | keep the tree in the screen, or read the vocabulary again |
-| Hidden, and it has children with their own addresses | the children's own pages still answer 200                       | a hidden branch one can still walk | hide the children too                                     |
-| Two operators move two branches into each other      | each is checked against what it read; nothing prevents a circle | a branch vanishes from the tree    | see "Seen as a product"                                   |
+| What is different                                    | The answer                                                                                                  | What the person sees    | What they can do next         |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ----------------------- | ----------------------------- |
+| Into its own branch                                  | 400 `term.move_into_descendant`                                                                             | it snaps back           | —                             |
+| The branch would not fit below there                 | 400 `term.too_deep`                                                                                         | it snaps back           | flatten the branch first      |
+| A new slug that is taken                             | 409 `term.slug_exists`                                                                                      | on the slug             | another                       |
+| **Move and a taken slug in one save**                | 409 `term.slug_exists`, and nothing changed: the old parent stays                                           | "failed"                | another slug                  |
+| A picture while an icon is stored                    | 400 `term.icon_or_image`: judged on the merged result                                                       | a banner                | send `iconSlug: null` with it |
+| The term belongs to another vocabulary               | 404 `term.not_found`                                                                                        | not found               | reload                        |
+| The answer's `children`                              | the term's real children (F-611)                                                                            | the branch as it is     | —                             |
+| Hidden, and it has children with their own addresses | the children's own pages answer 404 too (F-370)                                                             | the whole branch hidden | —                             |
+| Two operators move two branches into each other      | they take turns under the lock; the second is judged on the first's result: 400 `term.move_into_descendant` | it snaps back           | reload the tree               |
 
 **What else changes.** Audit `TermUpdate` (which fields is not said). Caches and pages as above.
 
-**Order and time.** The move is one transaction; the scalar change is another, after it.
+**Order and time.** The move and the other changes are one write, under the taxonomy's lock, and the
+circle, depth and width are judged on the rows read under it (F-368, F-369). Two moves at once take
+turns.
 
 **Can it be taken back.** Move it back; its earlier position must be restored by a reorder.
 
@@ -111,7 +114,7 @@ distinct positions. The thousand is counted before the insert, so two at the lim
 
 1. They type the Persian name and description → `PUT
 /admin/taxonomies/{id}/terms/{termId}/translations/{locale}` → **200**, and the answer holds the
-   term in its **base** language.
+   term in its **base** language, with its real children.
 2. The screen keeps what was typed rather than what came back.
 
 **Result.** Visitors asking for that language see it on the next request; slugs stay the same in every
@@ -127,8 +130,8 @@ language.
 | An empty body                          | 200, nothing stored                         | —                                                                      | a translation cannot be cleared here; use the general translation screen |
 | Right-to-left name                     | stored as typed                             | the field must turn right-to-left with the language, the slug must not | —                                                                        |
 
-**What else changes.** Audit `TermUpdate`. The vocabulary's caches in all languages. Composed pages
-keep the old name until they turn over.
+**What else changes.** Audit `TermUpdate`. The vocabulary's caches in all languages, and the composed
+pages that show the term (F-371).
 
 **Order and time.** Repeating is the same state.
 
@@ -153,7 +156,7 @@ keep the old name until they turn over.
 | Entries whose TAXONOMY field holds it        | 204                        | —                    | 422 `term.invalid_terms` on their next save until cleared  |
 
 **What else changes.** Audit `TermDelete` for the term alone, not for its branch. Pages that showed
-this term are refreshed; pages that showed only a descendant are not.
+this term or any descendant the delete took along are refreshed (F-371).
 
 **Order and time.** A colleague adding a child at that moment either fails or goes with the branch.
 
@@ -172,15 +175,15 @@ this term are refreshed; pages that showed only a descendant are not.
 
 **If, and else.**
 
-| What is different                                           | The answer                                                                                      | What the person sees       | What they can do next                                       |
-| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | -------------------------- | ----------------------------------------------------------- |
-| Unknown term, inactive term, unknown or inactive vocabulary | one 404 `term.not_found`                                                                        | not found                  | the site cannot tell a dead category from a dead vocabulary |
-| The slug was changed yesterday                              | 404                                                                                             | a dead link                | an operator adds a redirect by hand (07-site)               |
-| A page past the end                                         | 200, no entries, the true `total`                                                               | an empty page              | offer the last page                                         |
-| `pageSize=500`                                              | 400                                                                                             | —                          | —                                                           |
-| An ancestor is inactive                                     | 200; the trail shows the hidden ancestor, which leads to 404                                    | a dead link in the trail   | hide the branch, not only its top                           |
-| `includeSubtree` with a hidden child                        | that child's entries are left out; those of a **grandchild** that is itself active are included | entries of a hidden branch | see "Seen as a product"                                     |
-| An entry under two of the terms                             | listed once                                                                                     | —                          | —                                                           |
+| What is different                                           | The answer                                                         | What the person sees | What they can do next                                       |
+| ----------------------------------------------------------- | ------------------------------------------------------------------ | -------------------- | ----------------------------------------------------------- |
+| Unknown term, inactive term, unknown or inactive vocabulary | one 404 `term.not_found`                                           | not found            | the site cannot tell a dead category from a dead vocabulary |
+| The slug was changed yesterday                              | 404                                                                | a dead link          | an operator adds a redirect by hand (07-site)               |
+| A page past the end                                         | 200, no entries, the true `total`                                  | an empty page        | offer the last page                                         |
+| `pageSize=500`                                              | 400                                                                | —                    | —                                                           |
+| An ancestor is inactive                                     | 404 `term.not_found`, as for the term itself (F-370)               | not found            | —                                                           |
+| `includeSubtree` with a hidden child                        | that child's entries and those of everything below it are left out | the live branch only | —                                                           |
+| An entry under two of the terms                             | listed once                                                        | —                    | —                                                           |
 
 **What else changes.** Cached an hour per language, storefront, term, scope and page.
 
@@ -190,22 +193,20 @@ this term are refreshed; pages that showed only a descendant are not.
 
 ## Seen as a product
 
-1. **Found:** the move commits before the other changes, outside their transaction
-   [src/services/taxonomy/term-admin.service.ts:171 then :175]. A 409 on the slug leaves the term
-   moved, the cache undropped, and no audit row, since the controller audits after success
-   [src/controllers/taxonomy/admin-taxonomy.controller.ts:118].
-2. **Found:** circle, depth and width are judged on rows read before the transaction, without a lock
-   [term-admin.service.ts:151 to :170, :110], and the descendants to rewrite are read outside it as
-   well [src/repositories/taxonomy/taxonomy.repository.ts:262]: nothing prevents two moves at once from forming a circle or leaving a child with an old path (read from the code, not reproduced: _unverified_).
-3. **Found:** the answers to creating, updating and translating a term carry `children: []` whatever it
-   holds [src/models/taxonomy/taxonomy.mappers.ts:65], the same untruth that was repaired for spec
-   groups.
-4. **Found:** the public term page checks the term's own `isActive` and not its ancestors'
-   [src/services/taxonomy/taxonomy-read.service.ts:128], puts inactive ancestors in the trail (:164)
-   and, with `includeSubtree`, filters each descendant by its own flag only (:150). The tree hides the
-   whole branch. Two answers to "is this hidden".
-5. **Found:** children of the page are ordered by position with no tie-break (:139), like the tree.
-6. **Found:** composed pages are refreshed on rename and on delete of the term itself only: not when a translation changes [term-admin.service.ts:262], not for the descendants a delete takes along [term-admin.service.ts:222].
+1. **Fixed (F-368):** the move and the other changes are one write under the taxonomy's lock; a 409 on
+   the slug leaves the old parent (`src/services/taxonomy/term-admin.service.ts` `updateTermForAdmin`,
+   `updateTermInTree`).
+2. **Fixed (F-369):** circle and depth are judged inside that write on the rows read under the lock, so
+   two moves at once take turns (read from the code, not reproduced).
+3. **Fixed (F-611):** the answers to updating and translating a term carry its real children
+   (`termWithChildren`); a new term has none.
+4. **Fixed (F-370):** the public term page answers 404 for a term with an inactive ancestor, and the
+   breadcrumb and subtree keep only live chains (`src/services/taxonomy/taxonomy-read.service.ts`
+   `chainIsLive`).
+5. **Found (F-612):** children of the page are ordered by position with no tie-break
+   [src/services/taxonomy/taxonomy-read.service.ts:155], like the tree.
+6. **Fixed (F-371):** composed pages are refreshed when a translation changes and for every descendant
+   a delete takes along (`term-admin.service.ts` `translateTermForAdmin`, `deleteTermForAdmin`).
 7. Field paths are missing from every 400 of this family, and a translation's 422 names `value`, not
    `name` or `description` [src/services/i18n/translate.service.ts:75].
 8. No count before a delete, and no merge of two terms: the commonest repair of a vocabulary has no

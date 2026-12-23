@@ -26,7 +26,7 @@ flowchart TD
   shaped -->|"PATCH config"| behaves["Behaviour on:<br/>layout, reviews, cases, sale, hierarchy"]
   behaves -->|"PATCH config again"| q{"every section sent back?"}
   q -->|"yes"| behaves
-  q -->|"no"| lost["missing sections erased,<br/>sale rules among them"]
+  q -->|"no"| lost["missing sections erased,<br/>sale rules kept"]
   shaped -->|"isActive false"| off["Inactive: still readable,<br/>entries still public"]
   off -->|"isActive true"| shaped
   shaped -->|"delete"| none["no such route: dead end"]
@@ -104,12 +104,12 @@ flowchart TD
 audited. Creating is not audited either.
 
 **Order and time.** Attach order matters for conditions and computations: the named field first. Two
-operators attaching different fields at once both succeed and may be given the same position, since
-the free position is read before the insert; a reorder settles it.
+operators attaching different fields at once both succeed and get different positions: the free
+position is chosen inside the inserting transaction, under the type's position lock (F-345).
 
 **Can it be taken back.** Fields can be detached (J4). The type itself cannot be removed from the
 panel: only a recipe's uninstall removes one, and refuses with `content.type_in_use` while it has
-entries or fields.
+entries, fields or layout templates pinned to it (F-353).
 
 ### J3. Change one attached field's settings: required, tab, condition, permission
 
@@ -124,13 +124,14 @@ entries or fields.
 
 **If, and else.**
 
-| What is different                              | The answer                                                    | What the person sees              | What they can do next                                                                        |
-| ---------------------------------------------- | ------------------------------------------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------- |
-| Another field's condition names it             | 409 `content.field_controls_another` with the names           | which fields stand in the way     | detach those first, too, and re-create them with all their settings                          |
-| An author saves an entry between the two calls | the save drops the value of a field the type no longer has    | the value is gone from that entry | restore the entry's previous version (06-editorial)                                          |
-| A visitor opens a page between them            | the page without the field, cached                            | the field missing                 | it returns with the re-attach's refresh                                                      |
-| The second call fails                          | the field is off the type                                     | an unexplained gap                | the panel must keep the old settings on screen until the second answer, and offer "put back" |
-| The field was a TAXONOMY                       | terms are un-assigned by the next save of an entry in between | classification lost there         | assign again                                                                                 |
+| What is different                                                   | The answer                                                    | What the person sees              | What they can do next                                                                        |
+| ------------------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------- |
+| Another field's condition names it                                  | 409 `content.field_controls_another` with the names           | which fields stand in the way     | detach those first, too, and re-create them with all their settings                          |
+| A computation, inheritance, breadcrumb or reverse relation names it | 409 `content.field_referenced_by_type` with the places        | which settings stand in the way   | change those first; this is the one-step edit the type lacks, so it costs more steps         |
+| An author saves an entry between the two calls                      | the save drops the value of a field the type no longer has    | the value is gone from that entry | restore the entry's previous version (06-editorial)                                          |
+| A visitor opens a page between them                                 | the page without the field, cached                            | the field missing                 | it returns with the re-attach's refresh                                                      |
+| The second call fails                                               | the field is off the type                                     | an unexplained gap                | the panel must keep the old settings on screen until the second answer, and offer "put back" |
+| The field was a TAXONOMY                                            | terms are un-assigned by the next save of an entry in between | classification lost there         | assign again                                                                                 |
 
 **What else changes.** Two page refreshes; nothing audited.
 
@@ -151,12 +152,13 @@ save drops them.
 
 **If, and else.**
 
-| What is different                                                                                                             | The answer                           | What the person sees           | What they can do next                                        |
-| ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | ------------------------------ | ------------------------------------------------------------ |
-| It is not attached                                                                                                            | 404 `content.field_not_attached`     | gone already                   | reload; the second click ends here                           |
-| A condition names it                                                                                                          | 409 `content.field_controls_another` | the names                      | detach those first                                           |
-| A computation reads it, or `config.inheritsFrom`, the breadcrumb, a reverse relation, a facet or a variant axis depends on it | **200**                              | nothing                        | the dependants quietly stop working: see "Seen as a product" |
-| No `content_types.destroy`                                                                                                    | 403                                  | the button should not be there | ask                                                          |
+| What is different                                                                                                    | The answer                                                                                                                    | What the person sees           | What they can do next                                                                                                             |
+| -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| It is not attached                                                                                                   | 404 `content.field_not_attached`                                                                                              | gone already                   | reload; the second click ends here                                                                                                |
+| A condition names it                                                                                                 | 409 `content.field_controls_another`                                                                                          | the names                      | detach those first                                                                                                                |
+| A computation reads it, or `config.inheritsFrom`, the breadcrumb parent, or another type's reverse relation names it | 409 `content.field_referenced_by_type` with the places (`computed:<key>`, `config.inheritsFrom`, `reverse:<type>/<relation>`) | what stands in the way         | change those first (F-344)                                                                                                        |
+| A facet or a variant axis depends on it                                                                              | **200**                                                                                                                       | nothing                        | the facet or axis stops working for this type; not checked [src/services/content/content-type-admin.service.ts:placesNamingField] |
+| No `content_types.destroy`                                                                                           | 403                                                                                                                           | the button should not be there | ask                                                                                                                               |
 
 **What else changes.** Pages of the type are refreshed. Other types with the same field are untouched.
 
@@ -172,27 +174,32 @@ sections of `config`.
 
 1. They turn on layout and reviews and name a spec form → `PATCH /admin/content-types/{id}` with
    `config` **whole**: `reverseRelations`, `inheritsFrom`, `breadcrumbParentField`, `specFormKey`,
-   `case`, `ugc`, `sale`, `layout`, `engagement`, `hierarchy` → 200 with the type.
+   `case`, `ugc`, `layout`, `engagement`, `hierarchy`, `autoShortLink`, and the `version` the screen
+   read → 200 with the type and its new `version`. The `sale` section is not written here: it may be
+   left out or sent back unchanged, and the row keeps the one it holds ([sale-rules.md](sale-rules.md)).
 2. They change only the name → PATCH with `name` alone; `config` is left as it was.
 
 **Result.** Pages of the type gain or lose whole sections on their next visit.
 
 **If, and else.**
 
-| What is different                                                                   | The answer                                                                                              | What the person sees            | What they can do next                                                                        |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------- |
-| The screen sends only the section it edits                                          | 200, and **every other section is erased**: reviews, cases and all sale rules of the type               | nothing                         | there is no undo; only the audit log says config changed, not what it was                    |
-| A section nobody knows, or a mistyped one                                           | 200, silently dropped                                                                                   | nothing                         | compare the answer with what was sent                                                        |
-| Several sections are wrong                                                          | one 422 with every path, `config.case.statuses` and the like                                            | each beside its own input       | correct all at once                                                                          |
-| `inheritsFrom` or the breadcrumb names a field that is not a REFERENCE of this type | 422 `content.inherits_from_not_reference` or `content.breadcrumb_parent_not_reference`                  | on the path                     | attach the reference first                                                                   |
-| The spec form is unknown or **inactive**                                            | 422 `content.spec_form_key_unknown` on `config.specFormKey`                                             | on the picker                   | also when it was the form's retirement, months ago, that broke it: clear it or reactivate it |
-| A case whose form is not the instance's, or not public                              | 422 `content.case_form_slug_unpublished`                                                                | on the form                     | publish it                                                                                   |
-| A reverse relation to an unknown type or a field that is no REFERENCE               | 422 `content.reverse_relation_unknown_type` or `content.reverse_relation_not_reference`, with its index | on that row                     | correct it                                                                                   |
-| The upload policy does not exist                                                    | 422 on `config.ugc.uploadPolicyKey`                                                                     | on the picker                   | correct it                                                                                   |
-| Depth, rating or review rules out of range                                          | 422 on the path: hierarchy depth 1 to 20, reply depth 1 to 5, rating scale from 2                       | beside it                       | correct it                                                                                   |
-| `key` or `kind` in the body                                                         | 400, unknown field                                                                                      | beside it                       | not possible                                                                                 |
-| `config: null`                                                                      | 200, everything off                                                                                     | all sections off                | dangerous: ask twice                                                                         |
-| Two operators, two sections                                                         | the later save wins whole                                                                               | the first one's section is gone | reload before editing; there is no version to send                                           |
+| What is different                                                                   | The answer                                                                                               | What the person sees            | What they can do next                                                                        |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------- |
+| The screen sends only the section it edits                                          | 200, and **every other section is erased**: reviews, cases, layout and the rest; the sale rules are kept | nothing                         | there is no undo; only the audit log says config changed, not what it was                    |
+| `config.sale` differs from the stored sale rules                                    | 422 `content.sale_rules_have_their_own_endpoint` on `config.sale` (F-042)                                | on the sale section             | save sale rules through `PUT /admin/content-types/{key}/sale-rules`                          |
+| `config.autoShortLink` is not a boolean                                             | 422 on `config.autoShortLink`                                                                            | beside the switch               | send `true` or `false`                                                                       |
+| A section nobody knows, or a mistyped one                                           | 200, silently dropped                                                                                    | nothing                         | compare the answer with what was sent                                                        |
+| Several sections are wrong                                                          | one 422 with every path, `config.case.statuses` and the like                                             | each beside its own input       | correct all at once                                                                          |
+| `inheritsFrom` or the breadcrumb names a field that is not a REFERENCE of this type | 422 `content.inherits_from_not_reference` or `content.breadcrumb_parent_not_reference`                   | on the path                     | attach the reference first                                                                   |
+| The spec form is unknown or **inactive**                                            | 422 `content.spec_form_key_unknown` on `config.specFormKey`                                              | on the picker                   | also when it was the form's retirement, months ago, that broke it: clear it or reactivate it |
+| A case whose form is not the instance's, or not public                              | 422 `content.case_form_slug_unpublished`                                                                 | on the form                     | publish it                                                                                   |
+| A reverse relation to an unknown type or a field that is no REFERENCE               | 422 `content.reverse_relation_unknown_type` or `content.reverse_relation_not_reference`, with its index  | on that row                     | correct it                                                                                   |
+| The upload policy does not exist                                                    | 422 on `config.ugc.uploadPolicyKey`                                                                      | on the picker                   | correct it                                                                                   |
+| Depth, rating or review rules out of range                                          | 422 on the path: hierarchy depth 1 to 20, reply depth 1 to 5, rating scale from 2                        | beside it                       | correct it                                                                                   |
+| `key` or `kind` in the body                                                         | 400, unknown field                                                                                       | beside it                       | not possible                                                                                 |
+| `config: null`                                                                      | 200, everything off except the sale rules                                                                | all other sections off          | dangerous: ask twice                                                                         |
+| Two operators, two sections, each sending the `version` it read                     | the later save answers 409 `common.changed_since_read`                                                   | "changed since you opened it"   | reload, merge, save again                                                                    |
+| Two operators, two sections, without `version`                                      | the later save wins whole                                                                                | the first one's section is gone | reload before editing; the panel should always send `version`                                |
 
 **What else changes.** The sale-rules cache of the type and all its composed pages. One audit row,
 `ContentTypeConfigUpdate` with the key only, and only when `config` was in the body. Turning
@@ -200,8 +207,9 @@ sections of `config`.
 canonical addresses (07-site).
 
 **Order and time.** Configuration-time checks bind only then: a case form unpublished the next day
-refuses at reading time instead. Saving sale rules at the same moment rewrites the same `config`:
-whoever writes last wins ([sale-rules.md](sale-rules.md)).
+refuses at reading time instead. Saving sale rules at the same moment no longer takes either change
+back: the config save keeps the `sale` section the row holds under the type's lock, and the sale-rules
+save writes only that section, so both are kept (F-177, [sale-rules.md](sale-rules.md)).
 
 **Can it be taken back.** By sending the earlier config, which the operator must have kept.
 
@@ -234,30 +242,35 @@ mention the type's `isActive`. So public pages stay up and authors can still add
 ## Seen as a product
 
 1. **Fixed (F-042):** PATCH `config` no longer writes the `sale` section: `editContentTypeDef` refuses a changed one with 422 `content.sale_rules_have_their_own_endpoint`, so sale rules are written only through the sale-rules save, which checks panel, range, capability and audits.
-2. **Found:** the config is replaced whole and unknown or unsent sections are dropped
-   [content-relations.config.ts:591; content-type-admin.service.ts:322], with no version to send. The
-   screen must read, merge and send all; better would be a section-wise PATCH. The `sale` section is the
-   exception: a config save keeps the one the row holds at the moment of the write (F-177).
+2. **Fixed (F-177):** a config save and a sale-rules save at the same moment both keep their change: the
+   config save leaves out `sale` and keeps the section the locked row holds, and the sale-rules save
+   merges only its own section (`src/repositories/content/content-type.repository.ts`
+   `updateContentTypeKeepingSale`, `mergeContentTypeSale`). What is left: every other section of the
+   config is still replaced whole and unsent sections are dropped
+   [src/services/content/content-type-admin.service.ts:editContentTypeDef]; a client that sends the
+   `version` it read gets 409 `common.changed_since_read` instead of overwriting a colleague (#95), one
+   that does not still overwrites. Better would be a section-wise PATCH.
 3. **Fixed (F-178):** `autoShortLink`, read by the short-link service when an entry is created
    [src/services/seo/short-link.service.ts:660, :692], is a validated section of the config
    (`config.autoShortLink`, a boolean; anything else is a 422 on that path). It is set through the API,
    kept by a config save that sends it and by every sale-rules save, and an entry created afterwards
    gets its link.
-4. **Found:** detaching checks conditions only [content-type-admin.service.ts:500]. Computed inputs,
-   `inheritsFrom`, the breadcrumb parent and other types' reverse relations may be left naming nothing.
-   The next config save of that type then answers 422 for something nobody touched.
+4. **Fixed (F-344):** detaching also refuses a field that a computed input, `config.inheritsFrom`, the
+   breadcrumb parent or another type's reverse relation names: 409 `content.field_referenced_by_type`
+   with the places (`src/services/content/content-type-admin.service.ts` `placesNamingField`). A facet
+   or a variant axis is not among the places checked.
 5. No way to edit an attachment, so a checkbox costs two calls and a window in which values can be
    lost (J3). The most valuable single addition here.
 6. `isActive` promises more than it does (J6). Checked by reading; to decide: should it stop new
    entries, hide public pages, or be renamed.
-7. **Found:** attach computes the next position before inserting and without a lock
-   [content-type-admin.service.ts:416], unlike terms and spec keys which take one; two attaches can
-   share a position.
-8. **Found:** two scenario documents describe older behaviour: `sortOrder` written verbatim
-   [docs/endpoints/scenarios/admin-content/POST_admin_content_types_id_fields.md:57], and reference
-   errors as 400 without fields
-   [docs/endpoints/scenarios/admin-content/PATCH_admin_content_types_id.md:49]. A third says type keys
-   use hyphens only [POST_admin_content_types.md:41]; underscores are accepted.
+7. **Fixed (F-345):** attach chooses the position inside the transaction that inserts, under the
+   lock every writer of the type's positions takes, so two attaches no longer share one
+   (`src/services/content/content-type-admin.service.ts` `attachFieldToType`).
+8. **Found (F-601), partly fixed:** the attach scenario now tells the positions as the code chooses
+   them, and the create scenario accepts underscores in type keys. Still behind: the PATCH scenario
+   tells reference errors as 400 without field paths
+   [docs/endpoints/scenarios/admin-content/PATCH_admin_content_types_id.md:46]; they are 422 with the
+   path.
 9. Creating, attaching, detaching, reordering and retiring leave no audit row. Checked: the content
    controller writes one, for config [src/controllers/content/content-admin.controller.ts:143].
 
