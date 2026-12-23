@@ -66,6 +66,11 @@ model MessageOverride {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
+  /// One override per scope, locale and key. `NULLS NOT DISTINCT` is the
+  /// migration's, which the schema cannot say: without it the instance's
+  /// rows, whose organisation is null, would never collide (db:check
+  /// invariant 2).
+  @@unique([organizationId, locale, key], map: "message_overrides_scope_locale_key_key")
   // The snapshot's load and the stamp's fallback read every instance row.
   @@index([organizationId, updatedAt])
   @@map("message_overrides")
