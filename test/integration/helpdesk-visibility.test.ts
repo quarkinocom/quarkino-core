@@ -496,4 +496,19 @@ describe("operatorScopeFor against real roles", () => {
     const scope = await scopeIn(me.id, { key: undefined });
     expect(scope).toMatchObject({ orgId: ROOT_ORGANIZATION_ID, work: true, oversee: false });
   });
+
+  it("a root role does not follow the operator into a seller: support_lead globally, agent there", async () => {
+    const org = await organization("seller");
+    const me = await memberOf(org, "role_sys_support_agent");
+    await prisma.roleAssignment.create({
+      data: { userId: me.id, roleId: "role_sys_support_lead" },
+    });
+    expect(await scopeIn(me.id, { key: undefined })).toMatchObject({ oversee: true });
+    expect(await scopeIn(me.id, org)).toMatchObject({
+      orgId: org.id,
+      work: true,
+      oversee: false,
+      allOrgs: false,
+    });
+  });
 });
