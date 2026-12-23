@@ -16,8 +16,14 @@ export interface ResolvedCartLine {
   productId: string;
   title: string;
   slug: string;
-  /** The live price, in the cart currency's minor units. */
+  /** The live price of ONE, in the cart currency's minor units. */
   unitPriceMinor: number;
+  /**
+   * What the whole line costs: `unitPriceMinor × quantity` (P0-1). The one
+   * number every sum over a basket reads, so the cart page, the coupons and
+   * checkout cannot come to charge a line of three as one.
+   */
+  lineTotalMinor: number;
   /** The struck-through "was" price, when a list price or campaign cut it. */
   compareAtMinor: number | null;
   onSale: boolean;
@@ -36,13 +42,8 @@ export interface ResolvedCartLine {
    */
   lineKind: LineKind;
   /**
-   * Which UNIT is in the basket, and how much of it (M38 T38.1d).
-   *
-   * Carried on the resolved line so checkout can stamp it onto the order line
-   * without a second query — and deliberately NOT in the cart's response
-   * schema, because exit criterion 1 says a cart behaves exactly as it did.
-   * The storefront surface for quantity belongs to the milestone that gives a
-   * customer a way to change it.
+   * Which UNIT is in the basket (M38 T38.1d). Carried so checkout can stamp it
+   * onto the order line without a second query.
    */
   productUnitId: string | null;
   /**
@@ -244,6 +245,7 @@ export async function resolveActiveLines(
       title: row.title,
       slug: row.slug,
       unitPriceMinor,
+      lineTotalMinor: unitPriceMinor * line.quantity,
       compareAtMinor: price?.compareAtMinor ?? null,
       onSale: price?.onSale ?? false,
       availability: variant?.availability ?? availability ?? "unknown",

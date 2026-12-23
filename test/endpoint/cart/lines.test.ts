@@ -20,7 +20,8 @@ const { seedShop, setFeature, makeProduct, productType, openGuestCart, addLine, 
  *
  * ## A line is one PIECE, and the uniqueness is in the database
  *
- * This is a one-of-one shop: quantity is always 1 and a second add of the same
+ * A one-of-one piece: quantity is 1 (a counted unit may be more, P0-1, held by
+ * `quantity.test.ts`) and a second add of the same
  * product is a 409, enforced by a `(cartId, productEntryId)` unique constraint
  * rather than by a read-then-decide in the service. That distinction is the
  * reason S6 asserts the duplicate through the API AND counts the rows: a check
@@ -111,10 +112,11 @@ describe("POST /cart/lines — add a piece to the basket", () => {
       method: "POST",
       url: "/cart/lines",
       headers: { cookie },
-      payload: { productId: "x", quantity: 99 },
+      payload: { productId: "x", count: 99 },
     });
-    // `additionalProperties: false`. A shop that accepted `quantity` here and
-    // dropped it would sell one piece to a customer who asked for ninety-nine.
+    // `additionalProperties: false`. `quantity` is declared since P0-1
+    // (`quantity.test.ts`); a near-miss name must still be refused, or a client
+    // that misspelt it would be sold one where it asked for ninety-nine.
     expectValidationError(res);
     expect(await prisma.cartLine.count()).toBe(0);
   });

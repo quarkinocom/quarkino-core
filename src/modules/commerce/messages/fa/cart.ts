@@ -6,6 +6,9 @@ export const faCart: Readonly<Record<string, string>> = {
   "cart.piece_no_longer_available": "این قطعه دیگر در دسترس نیست.",
   "cart.piece_already_in_cart": "این قطعه از قبل در سبد خرید شماست.",
   "cart.variant_required": "مشخص کنید کدام گونه از این کالا را می‌خواهید.",
+  // تعداد (P0-1). هیچ‌کدام عدد موجودی را نمی‌گوید.
+  "cart.quantity_unavailable": "این تعداد از این کالا را نمی‌شود به سبد اضافه کرد.",
+  "cart.line_not_found": "این کالا در سبد خرید شما نیست.",
   "cart.variant_retired":
     "«{title}» دیگر با گونه‌ای که در سبد شماست فروخته نمی‌شود. آن را حذف کنید یا گونهٔ دیگری انتخاب کنید.",
   "cart.reservations_disabled": "رزرو در حال حاضر غیرفعال است.",
