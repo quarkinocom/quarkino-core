@@ -257,6 +257,10 @@ export async function resetDatabase(): Promise<void> {
     const { kindMaxBytes, renditionSet, fa, ...rest } = spec;
     void fa;
     const row = {
+      // No declaration names a location, and a migration that activates one
+      // repoints every rule that named the old (#158 C): restored explicitly, or
+      // the next file's uploads go to a location only the previous file configured.
+      storageTarget: null,
       ...rest,
       isSystem: true,
       kindMaxBytes: kindMaxBytes as Prisma.InputJsonValue,

@@ -136,6 +136,24 @@ describe("the database reset is derived from the schema (#684)", () => {
     expect(restored?.maxBytes).toBe(first!.maxBytes);
   });
 
+  it("🔴 restores where each system policy stores its files, which its declaration leaves unset", async () => {
+    // A migration that activates a new location repoints every upload rule that
+    // named the old one (#158 C). The declaration does not name a location, so a
+    // restore that rewrites only declared fields left the next file's uploads
+    // pointed at a location that file never configured: a 500 on every upload.
+    await resetDatabase();
+    await prisma.uploadPolicy.updateMany({
+      where: { isSystem: true },
+      data: { storageTarget: "a_location_this_file_configured" },
+    });
+    await resetDatabase();
+
+    const repointed = await prisma.uploadPolicy.count({
+      where: { isSystem: true, storageTarget: { not: null } },
+    });
+    expect(repointed).toBe(0);
+  });
+
   it("drops a policy a test created, and keeps the system ones", async () => {
     await resetDatabase();
     await prisma.uploadPolicy.create({
