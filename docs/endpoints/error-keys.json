@@ -4483,6 +4483,18 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "locale.default_not_enabled",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "locale.instance_only",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
       "key": "locale.not_enabled",
       "unit": "kernel",
       "statuses": [422],

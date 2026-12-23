@@ -32540,6 +32540,25 @@
             }
           },
           {
+            "description": "`false` lists only retired places, `true` only active ones; absent, both.",
+            "in": "query",
+            "name": "isActive",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Only the places one division pack wrote.",
+            "in": "query",
+            "name": "packKey",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
             "$ref": "#/components/parameters/AcceptLanguage"
           },
           {
@@ -32571,6 +32590,9 @@
                           "id": {
                             "type": "string"
                           },
+                          "isActive": {
+                            "type": "boolean"
+                          },
                           "isoCode": {
                             "type": [
                               "string",
@@ -32595,6 +32617,12 @@
                           "name": {
                             "type": "string"
                           },
+                          "packKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "parentId": {
                             "type": [
                               "string",
@@ -32606,6 +32634,12 @@
                           },
                           "sortOrder": {
                             "type": "integer"
+                          },
+                          "sourceKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "updatedAt": {
                             "format": "date-time",
@@ -32619,7 +32653,8 @@
                           "parentId",
                           "path",
                           "depth",
-                          "sortOrder"
+                          "sortOrder",
+                          "isActive"
                         ],
                         "type": "object"
                       },
@@ -32827,6 +32862,9 @@
                         "id": {
                           "type": "string"
                         },
+                        "isActive": {
+                          "type": "boolean"
+                        },
                         "isoCode": {
                           "type": [
                             "string",
@@ -32851,6 +32889,12 @@
                         "name": {
                           "type": "string"
                         },
+                        "packKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "parentId": {
                           "type": [
                             "string",
@@ -32862,6 +32906,12 @@
                         },
                         "sortOrder": {
                           "type": "integer"
+                        },
+                        "sourceKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "updatedAt": {
                           "format": "date-time",
@@ -32876,6 +32926,7 @@
                         "path",
                         "depth",
                         "sortOrder",
+                        "isActive",
                         "ancestors"
                       ],
                       "type": "object"
@@ -33021,6 +33072,9 @@
                           "id": {
                             "type": "string"
                           },
+                          "isActive": {
+                            "type": "boolean"
+                          },
                           "isoCode": {
                             "type": [
                               "string",
@@ -33045,6 +33099,12 @@
                           "name": {
                             "type": "string"
                           },
+                          "packKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "parentId": {
                             "type": [
                               "string",
@@ -33056,6 +33116,12 @@
                           },
                           "sortOrder": {
                             "type": "integer"
+                          },
+                          "sourceKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "updatedAt": {
                             "format": "date-time",
@@ -33069,7 +33135,8 @@
                           "parentId",
                           "path",
                           "depth",
-                          "sortOrder"
+                          "sortOrder",
+                          "isActive"
                         ],
                         "type": "object"
                       },
@@ -33164,6 +33231,7 @@
             }
           },
           {
+            "description": "Any part of any of the place's names, in any locale. Arabic and Persian letter forms, digits, accents, spaces and ZWNJ are folded, so `شاهين شهر` finds `شاهین‌شهر` and `tehran` finds `Tehrān`.",
             "in": "query",
             "name": "q",
             "required": true,
@@ -33187,6 +33255,15 @@
                 "NEIGHBOURHOOD"
               ],
               "type": "string"
+            }
+          },
+          {
+            "description": "`false` finds only retired places, `true` only active ones; absent, both.",
+            "in": "query",
+            "name": "isActive",
+            "required": false,
+            "schema": {
+              "type": "boolean"
             }
           },
           {
@@ -33243,6 +33320,9 @@
                           "id": {
                             "type": "string"
                           },
+                          "isActive": {
+                            "type": "boolean"
+                          },
                           "isoCode": {
                             "type": [
                               "string",
@@ -33267,6 +33347,12 @@
                           "name": {
                             "type": "string"
                           },
+                          "packKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "parentId": {
                             "type": [
                               "string",
@@ -33278,6 +33364,12 @@
                           },
                           "sortOrder": {
                             "type": "integer"
+                          },
+                          "sourceKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "updatedAt": {
                             "format": "date-time",
@@ -33292,6 +33384,7 @@
                           "path",
                           "depth",
                           "sortOrder",
+                          "isActive",
                           "ancestors"
                         ],
                         "type": "object"
@@ -33535,6 +33628,9 @@
                         "id": {
                           "type": "string"
                         },
+                        "isActive": {
+                          "type": "boolean"
+                        },
                         "isoCode": {
                           "type": [
                             "string",
@@ -33559,6 +33655,12 @@
                         "name": {
                           "type": "string"
                         },
+                        "packKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "parentId": {
                           "type": [
                             "string",
@@ -33570,6 +33672,12 @@
                         },
                         "sortOrder": {
                           "type": "integer"
+                        },
+                        "sourceKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "updatedAt": {
                           "format": "date-time",
@@ -33584,6 +33692,7 @@
                         "path",
                         "depth",
                         "sortOrder",
+                        "isActive",
                         "ancestors"
                       ],
                       "type": "object"
@@ -33693,6 +33802,10 @@
                       "null"
                     ]
                   },
+                  "isActive": {
+                    "description": "`false` retires the place: it leaves the public reads and a new address cannot name it, while every address, order and zone that already does keeps its link. `true` restores it.",
+                    "type": "boolean"
+                  },
                   "isoCode": {
                     "maxLength": 12,
                     "type": [
@@ -33785,6 +33898,9 @@
                         "id": {
                           "type": "string"
                         },
+                        "isActive": {
+                          "type": "boolean"
+                        },
                         "isoCode": {
                           "type": [
                             "string",
@@ -33809,6 +33925,12 @@
                         "name": {
                           "type": "string"
                         },
+                        "packKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "parentId": {
                           "type": [
                             "string",
@@ -33820,6 +33942,12 @@
                         },
                         "sortOrder": {
                           "type": "integer"
+                        },
+                        "sourceKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "updatedAt": {
                           "format": "date-time",
@@ -33834,6 +33962,7 @@
                         "path",
                         "depth",
                         "sortOrder",
+                        "isActive",
                         "ancestors"
                       ],
                       "type": "object"
@@ -33910,7 +34039,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Update a place (name, level, coordinates, codes)",
+        "summary": "Update a place (name, level, coordinates, codes), or retire and restore it",
         "tags": [
           "admin-divisions"
         ],
@@ -34009,6 +34138,9 @@
                         "id": {
                           "type": "string"
                         },
+                        "isActive": {
+                          "type": "boolean"
+                        },
                         "isoCode": {
                           "type": [
                             "string",
@@ -34033,6 +34165,12 @@
                         "name": {
                           "type": "string"
                         },
+                        "packKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "parentId": {
                           "type": [
                             "string",
@@ -34044,6 +34182,12 @@
                         },
                         "sortOrder": {
                           "type": "integer"
+                        },
+                        "sourceKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "updatedAt": {
                           "format": "date-time",
@@ -34058,6 +34202,7 @@
                         "path",
                         "depth",
                         "sortOrder",
+                        "isActive",
                         "ancestors"
                       ],
                       "type": "object"
@@ -34241,6 +34386,9 @@
                         "id": {
                           "type": "string"
                         },
+                        "isActive": {
+                          "type": "boolean"
+                        },
                         "isoCode": {
                           "type": [
                             "string",
@@ -34265,6 +34413,12 @@
                         "name": {
                           "type": "string"
                         },
+                        "packKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "parentId": {
                           "type": [
                             "string",
@@ -34276,6 +34430,12 @@
                         },
                         "sortOrder": {
                           "type": "integer"
+                        },
+                        "sourceKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "updatedAt": {
                           "format": "date-time",
@@ -34290,6 +34450,7 @@
                         "path",
                         "depth",
                         "sortOrder",
+                        "isActive",
                         "ancestors"
                       ],
                       "type": "object"
@@ -57315,6 +57476,560 @@
         "x-authorization": "permission",
         "x-permission": "content.*.edit",
         "x-rate-limit-tier": "authenticated-write"
+      }
+    },
+    "/admin/i18n/locales": {
+      "get": {
+        "description": "Every language the build knows (the kernel's, each enabled module's and the operator's directory's), with its direction, where it comes from, whether it is enabled or the default, and how much of the system's messages it translates.",
+        "operationId": "listLocales",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "default": {
+                      "type": "string"
+                    },
+                    "enabled": {
+                      "description": "The enabled codes, in their stored order (the panel's tab order).",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "fallback": {
+                      "description": "The language every missing message falls back to, enabled or not (`en`).",
+                      "type": "string"
+                    },
+                    "locales": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "catalogueCoverage": {
+                            "additionalProperties": false,
+                            "description": "How much of the system's messages the language translates: keys of the `en` baseline, and how many of them it has. A missing message answers in English. Not the content coverage of `GET /admin/i18n/coverage`.",
+                            "properties": {
+                              "keys": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "translated": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "units": {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "keys": {
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    },
+                                    "translated": {
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    },
+                                    "unit": {
+                                      "description": "`kernel` or a module's id.",
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "unit",
+                                    "keys",
+                                    "translated"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              }
+                            },
+                            "required": [
+                              "keys",
+                              "translated",
+                              "units"
+                            ],
+                            "type": "object"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "default": {
+                            "type": "boolean"
+                          },
+                          "direction": {
+                            "enum": [
+                              "ltr",
+                              "rtl"
+                            ],
+                            "type": "string"
+                          },
+                          "enabled": {
+                            "type": "boolean"
+                          },
+                          "name": {
+                            "description": "The language's name in English.",
+                            "type": "string"
+                          },
+                          "nativeName": {
+                            "description": "The language's own name.",
+                            "type": "string"
+                          },
+                          "source": {
+                            "description": "Who brings the language: `kernel`, the id of a module, or `directory` (the operator's `QUARKINO_LOCALES_DIR`).",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "name",
+                          "nativeName",
+                          "direction",
+                          "source",
+                          "enabled",
+                          "default",
+                          "catalogueCoverage"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "enabled",
+                    "default",
+                    "fallback",
+                    "locales"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The languages this instance knows, which are enabled, and the default",
+        "tags": [
+          "admin-locales"
+        ],
+        "x-authorization": "capability",
+        "x-capability": "locales:manage",
+        "x-rate-limit-tier": "authenticated-read"
+      },
+      "put": {
+        "description": "Both settings change in one transaction, or neither does. The default must be one of the enabled languages. Disabling a language deletes nothing: its content, its people's stored preferences and its translations stay, and come back when it is enabled again.",
+        "operationId": "replaceLocales",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "default": {
+                    "maxLength": 35,
+                    "minLength": 2,
+                    "type": "string"
+                  },
+                  "enabled": {
+                    "items": {
+                      "maxLength": 35,
+                      "minLength": 2,
+                      "type": "string"
+                    },
+                    "maxItems": 50,
+                    "minItems": 1,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "enabled",
+                  "default"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "default": {
+                      "type": "string"
+                    },
+                    "enabled": {
+                      "description": "The enabled codes, in their stored order (the panel's tab order).",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "fallback": {
+                      "description": "The language every missing message falls back to, enabled or not (`en`).",
+                      "type": "string"
+                    },
+                    "locales": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "catalogueCoverage": {
+                            "additionalProperties": false,
+                            "description": "How much of the system's messages the language translates: keys of the `en` baseline, and how many of them it has. A missing message answers in English. Not the content coverage of `GET /admin/i18n/coverage`.",
+                            "properties": {
+                              "keys": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "translated": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "units": {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "keys": {
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    },
+                                    "translated": {
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    },
+                                    "unit": {
+                                      "description": "`kernel` or a module's id.",
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "unit",
+                                    "keys",
+                                    "translated"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              }
+                            },
+                            "required": [
+                              "keys",
+                              "translated",
+                              "units"
+                            ],
+                            "type": "object"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "default": {
+                            "type": "boolean"
+                          },
+                          "direction": {
+                            "enum": [
+                              "ltr",
+                              "rtl"
+                            ],
+                            "type": "string"
+                          },
+                          "enabled": {
+                            "type": "boolean"
+                          },
+                          "name": {
+                            "description": "The language's name in English.",
+                            "type": "string"
+                          },
+                          "nativeName": {
+                            "description": "The language's own name.",
+                            "type": "string"
+                          },
+                          "source": {
+                            "description": "Who brings the language: `kernel`, the id of a module, or `directory` (the operator's `QUARKINO_LOCALES_DIR`).",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "name",
+                          "nativeName",
+                          "direction",
+                          "source",
+                          "enabled",
+                          "default",
+                          "catalogueCoverage"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "enabled",
+                    "default",
+                    "fallback",
+                    "locales"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Replace the enabled languages and the default together",
+        "tags": [
+          "admin-locales"
+        ],
+        "x-authorization": "capability",
+        "x-capability": "locales:manage",
+        "x-rate-limit-tier": "authenticated-write"
+      }
+    },
+    "/admin/i18n/locales/impact": {
+      "get": {
+        "description": "Per type translated as whole rows, how many translation groups have no record in the language. A content read falls back to the default's record, so those would have none. Advisory: the write does not refuse on it.",
+        "operationId": "getLocaleDefaultImpact",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "default",
+            "required": true,
+            "schema": {
+              "maxLength": 35,
+              "minLength": 2,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "isDefault": {
+                      "type": "boolean"
+                    },
+                    "locale": {
+                      "type": "string"
+                    },
+                    "types": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "entityType": {
+                            "type": "string"
+                          },
+                          "groups": {
+                            "minimum": 0,
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "withoutLocale": {
+                            "description": "Groups with no record in the language: after the change they have no default to fall back to. Null where the type does not count.",
+                            "minimum": 0,
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "entityType",
+                          "groups",
+                          "withoutLocale"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "locale",
+                    "isDefault",
+                    "enabled",
+                    "types"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "What making a language the default would leave without a fallback",
+        "tags": [
+          "admin-locales"
+        ],
+        "x-authorization": "capability",
+        "x-capability": "locales:manage",
+        "x-rate-limit-tier": "authenticated-read"
       }
     },
     "/admin/i18n/review/": {
@@ -184233,7 +184948,7 @@
     },
     "/realtime/sse": {
       "get": {
-        "description": "One connection carries up to sixteen topics. Each is authorised by its kind; a topic that may not be read and one that does not exist are both answered `rt.denied`, and the others are served. With none allowed no stream starts: 403, or 401 to nobody signed in. A browser resumes by itself (`Last-Event-ID`); another client sends `cursor`. The connection ends when the session's access token does, and after `realtime_max_connection_minutes` at the latest (`rt.reauth` both times). A client that can set no header presents a `ticket` in place of the session. A person holds at most `realtime_max_connections_per_user` connections at once, over both transports and every API process: one more is 429 `realtime.too_many_connections`. A process that is full answers 503. Both carry `Retry-After`. Opening is limited to thirty a minute for a person and ten a minute per address for nobody signed in.",
+        "description": "One connection carries up to sixteen topics. Each is authorised by its kind; a topic that may not be read and one that does not exist are both answered `rt.denied`, and the others are served. With none allowed no stream starts: 403, or 401 to nobody signed in. A browser resumes by itself (`Last-Event-ID`); another client sends `cursor`. The connection ends when the session's access token does, and after `realtime_max_connection_minutes` at the latest (`rt.reauth` both times). A client that can set no header presents a `ticket` in place of the session. A ticket a module issued for somebody without an account (a principal) reads only its own topics, from the page it was issued to; the stream then answers CORS for that page. A person holds at most `realtime_max_connections_per_user` connections at once, over both transports and every API process: one more is 429 `realtime.too_many_connections`. A process that is full answers 503. Both carry `Retry-After`. Opening is limited to thirty a minute for a person and ten a minute per address for nobody signed in.",
         "operationId": "subscribeRealtimeSse",
         "parameters": [
           {
@@ -184649,7 +185364,7 @@
     },
     "/realtime/ws": {
       "get": {
-        "description": "The same topics, authorisation and cursor as the event stream, with subscriptions that change during the connection. Signed in by the session cookie, by `Authorization`, or by a `ticket` (the only credential read from the query: a browser's `WebSocket` can set no header). A browser's `Origin` must be an allowed one. The connection opens with no topic; a ping is sent every 25 seconds and a peer that misses two is closed. The limits of the event stream hold here: 429 `realtime.too_many_connections` for a person's connection past `realtime_max_connections_per_user`, 503 from a process that is full, each with `Retry-After` and each an answer to the handshake.",
+        "description": "The same topics, authorisation and cursor as the event stream, with subscriptions that change during the connection. Signed in by the session cookie, by `Authorization`, or by a `ticket` (the only credential read from the query: a browser's `WebSocket` can set no header). A browser's `Origin` must be an allowed one; a principal's ticket, which a module issued for somebody without an account, is accepted from the page it was issued to and from no other. The connection opens with no topic; a ping is sent every 25 seconds and a peer that misses two is closed. The limits of the event stream hold here: 429 `realtime.too_many_connections` for a person's connection past `realtime_max_connections_per_user`, 503 from a process that is full, each with `Retry-After` and each an answer to the handshake.",
         "operationId": "subscribeRealtimeWs",
         "parameters": [
           {
@@ -189154,6 +189869,8 @@
     "list.invalid_date",
     "list.invalid_sort",
     "list.page_too_far",
+    "locale.default_not_enabled",
+    "locale.instance_only",
     "locale.not_enabled",
     "media.asset_moving",
     "media.asset_not_found",

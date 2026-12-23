@@ -221,6 +221,12 @@ const EXPECTED_EMPTY: Readonly<Record<string, string>> = {
     "what the build lets a module extend: the developer tier's, like `/admin/system/info`.",
   "/admin/system/queues":
     "the background queues and their failed jobs: the developer tier's, like `/admin/system/info`.",
+  "/admin/i18n/locales":
+    "the instance's languages, gated on `locales:manage` (D-012 D): the developer tier's, like " +
+    "`/admin/system/info`.",
+  "/admin/i18n/locales/impact":
+    "what a new default language leaves without a fallback: the developer tier's, like " +
+    "`/admin/i18n/locales`.",
 
   // --- the module is not run -----------------------------------------------
   "/admin/chat-bots/updates":
