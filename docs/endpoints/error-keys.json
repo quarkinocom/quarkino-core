@@ -6493,6 +6493,12 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "realtime.live_kind_not_readable",
+      "unit": "kernel",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"]
+    },
+    {
       "key": "realtime.no_topic_allowed",
       "unit": "kernel",
       "statuses": [403],

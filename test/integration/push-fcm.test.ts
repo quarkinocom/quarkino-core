@@ -25,6 +25,7 @@ const { classifyFailure } = await import("../../src/services/notifications/provi
 const { processNotificationDelivery } =
   await import("../../src/lib/queue/workers/notification-delivery.worker.js");
 import type { NotificationDeliveryJobData } from "../../src/services/notifications/notify.js";
+import type { PushChannelMessage } from "../../src/services/notifications/render/contracts.js";
 
 // A key made for this run: the assertion is verified against its public half.
 const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
@@ -189,6 +190,32 @@ describe("sending to a person's phones", () => {
     );
   });
 
+  it("a collapse key is said to Android and to APNs, each in its own words (K6)", async () => {
+    const user = await person();
+    await phone(user.id, "token-phone-fold-0003");
+
+    await pushFcmProvider.send(config(), { ...message(user.id), collapseKey: "hd:cm1abc" });
+
+    const sent = JSON.parse(String(calls(SEND_URL)[0]![1].body)) as {
+      message: Record<string, unknown>;
+    };
+    expect(sent.message.android).toEqual({ collapse_key: "hd:cm1abc" });
+    expect(sent.message.apns).toEqual({ headers: { "apns-collapse-id": "hd:cm1abc" } });
+  });
+
+  it("without a collapse key the message names no platform block", async () => {
+    const user = await person();
+    await phone(user.id, "token-phone-plain-0004");
+
+    await pushFcmProvider.send(config(), message(user.id));
+
+    const sent = JSON.parse(String(calls(SEND_URL)[0]![1].body)) as {
+      message: Record<string, unknown>;
+    };
+    expect(sent.message).not.toHaveProperty("android");
+    expect(sent.message).not.toHaveProperty("apns");
+  });
+
   it("keeps an access token until it is about to lapse, and no longer", async () => {
     const user = await person();
     await phone(user.id, "token-phone-one-0001");
@@ -323,7 +350,7 @@ describe("proving the credentials", () => {
 });
 
 describe("a route with a browser channel and a phone channel", () => {
-  async function route(userId: string) {
+  async function route(userId: string, push: PushChannelMessage = message(userId)) {
     const web = await prisma.notificationChannel.create({
       data: { name: "web", type: "WEB_PUSH", isActive: true, config: {} },
     });
@@ -349,7 +376,7 @@ describe("a route with a browser channel and a phone channel", () => {
       ],
       locale: "en",
       to: userId,
-      rendered: { push: message(userId) },
+      rendered: { push },
     };
     const job = {
       data,
@@ -387,6 +414,20 @@ describe("a route with a browser channel and a phone channel", () => {
     expect(sentTokens()).toEqual(["token-phone-one-0001"]);
     // Passed over is not failed: nothing is counted against the browser channel.
     expect(await prisma.notificationChannelHealth.count({ where: { channelId: web.id } })).toBe(0);
+  });
+
+  it("the collapse key the job carries reaches the phone through the worker (K6)", async () => {
+    const user = await person();
+    await phone(user.id, "token-phone-fold-0005");
+    const { job } = await route(user.id, { ...message(user.id), collapseKey: "hd:cm1abc" });
+
+    await inFirstParty(() => processNotificationDelivery(job));
+
+    const sent = JSON.parse(String(calls(SEND_URL)[0]![1].body)) as {
+      message: Record<string, unknown>;
+    };
+    expect(sent.message.android).toEqual({ collapse_key: "hd:cm1abc" });
+    expect(sent.message.apns).toEqual({ headers: { "apns-collapse-id": "hd:cm1abc" } });
   });
 
   it("a person with no device anywhere ends as before: failed, terminal, and nothing sent", async () => {

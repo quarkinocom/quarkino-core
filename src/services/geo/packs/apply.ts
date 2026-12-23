@@ -259,10 +259,12 @@ export function packDefinition(
             });
             // A place an operator already made under the same parent, with the
             // same name, is adopted rather than duplicated: it gains the pack's
-            // key and stays the operator's (no pack mark, its own names).
+            // key and stays the operator's (no pack mark, its own names). One
+            // that already carries ANOTHER key (an import's, another pack's) is
+            // never re-keyed, which would cut it from whatever wrote it: the
+            // install is refused, naming the place and the key that holds it.
             const taken = await tx.division.findMany({
               where: {
-                sourceKey: null,
                 OR: batch.map(({ row, parent }) => ({
                   parentId: parent.id,
                   level: row.fields.level as PackLevel,
@@ -282,6 +284,13 @@ export function packDefinition(
               if (!existing) {
                 fresh.push(entry);
                 continue;
+              }
+              if (existing.sourceKey !== null) {
+                throw new Error(
+                  `Division pack ${pack.key}: ${entry.row.key} would be "${existing.name}" ` +
+                    `(${existing.level}), which ${existing.sourceKey} already holds under the same ` +
+                    `parent. Rename or delete that place, then install again.`,
+                );
               }
               await tx.division.update({
                 where: { id: existing.id },

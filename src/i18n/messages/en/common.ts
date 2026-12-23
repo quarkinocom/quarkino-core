@@ -74,6 +74,8 @@ export const enCommon: Readonly<Record<string, string>> = {
     'The data of "{event}" is not what the stream kind "{kind}" describes: {problems}.',
   "realtime.invalid_topic": "That is not the name of a stream.",
   "realtime.topic_closed": "This stream has ended.",
+  "realtime.live_kind_not_readable":
+    'The stream kind "{kind}" is live: nothing of it is kept to read back, to write in pieces, or to stop.',
   "realtime.event_too_large": "An event on a stream carries at most {maxBytes} bytes.",
   "realtime.unavailable": "Live updates are not available right now.",
   "realtime.no_topic_allowed": "None of these streams can be read with this session.",
