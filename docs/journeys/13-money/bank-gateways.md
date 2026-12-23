@@ -17,10 +17,11 @@ Which gateways exist, their units and their limits, is in
 - A **payment method** of the provider `{providerKey}`, enabled and holding every required credential
   and setting ([payment methods](payment-methods.md)). Credentials are read from the secret box, never
   from the environment. Optional settings: `callback_url` (default: the instance's own
-  `/payments/return/{providerKey}`) and, where the gateway has a test host, `sandbox` (off unless set)
+  `/payments/return/{providerKey}`) and, where the gateway has a test host, `sandbox` (off unless set), and for one bank its own `service_url` (the service address issued with the terminal, with a default)
   [src/services/payments/providers/iran/config.ts:56-90].
-- **Money**: only `IRR` and `IRT`, converted to the gateway's unit (rial or toman); an amount that does
-  not convert exactly, or is outside the gateway's range, is refused before the gateway is called.
+- **Money**: only `IRR` and `IRT`, converted to the gateway's unit (rial or toman). Another currency is
+  refused by the start before the attempt is written; an amount that does not convert exactly, or is
+  outside the gateway's range, is refused after the attempt is written and before the gateway is called.
 - The storefront's address (`storefront_url`, else `PUBLIC_WEB_URL`, else `http://localhost:3000`), where the browser lands at the end.
 
 ## The map
@@ -60,21 +61,21 @@ gateway: it sends the browser there.
 
 **If, and else.**
 
-| What is different                                              | The answer                                                                                                   | What the person sees                 | What they can do                                        |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------ | ------------------------------------------------------- |
-| `ref` missing, or over 200 characters                          | 400                                                                                                          | An error on the API's address        | Only a broken client does this                          |
-| Unknown provider, or one that takes a link                     | 404 `payment.provider_unknown`                                                                               | The same                             |                                                         |
-| A `ref` this provider did not start, or no longer `PENDING`    | 404 `payment.provider_unknown`, the same body                                                                | A bare error                         | Back to the record; its page reads the attempt          |
-| Back from the bank's page, the attempt still `PENDING`         | 200, the form again                                                                                          | Sent to the bank again               | Pay, or leave again                                     |
-| Back from the bank's page, the attempt settled                 | 404                                                                                                          | A bare error: **dead end** on screen | The record's own page shows the outcome                 |
-| The method was disabled, or lost a credential, since the start | 400 `payment_gateway.not_configured`                                                                         | An error                             | An operator restores the method; the payer starts again |
-| The currency is not `IRR`/`IRT`, at the start                  | 400 `payment_gateway.currency_not_supported`                                                                 | An error at "Pay"                    | Another method                                          |
-| The amount does not convert, or is out of range, at the start  | 400 `payment_gateway.amount_out_of_range`                                                                    | An error at "Pay"                    | Another method                                          |
-| The gateway refuses the token request                          | 400 `payment_gateway.gateway_refused`; `…gateway_unavailable` when the cause is the instance's configuration | "Cannot pay now"                     | Try again, or another method                            |
-| The gateway does not answer the token request in 10 s          | 502 `payment_gateway.gateway_unavailable`                                                                    | "Try again"                          | The attempt stays `PENDING` with no reference           |
+| What is different                                              | The answer                                                                                                                                                                                                                                                                            | What the person sees                 | What they can do                                                              |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------- |
+| `ref` missing, or over 200 characters                          | 400                                                                                                                                                                                                                                                                                   | An error on the API's address        | Only a broken client does this                                                |
+| Unknown provider, or one that takes a link                     | 404 `payment.provider_unknown`                                                                                                                                                                                                                                                        | The same                             |                                                                               |
+| A `ref` this provider did not start, or no longer `PENDING`    | 404 `payment.provider_unknown`, the same body                                                                                                                                                                                                                                         | A bare error                         | Back to the record; its page reads the attempt                                |
+| Back from the bank's page, the attempt still `PENDING`         | 200, the form again                                                                                                                                                                                                                                                                   | Sent to the bank again               | Pay, or leave again                                                           |
+| Back from the bank's page, the attempt settled                 | 404                                                                                                                                                                                                                                                                                   | A bare error: **dead end** on screen | The record's own page shows the outcome                                       |
+| The method was disabled, or lost a credential, since the start | 400 `payment_gateway.not_configured`                                                                                                                                                                                                                                                  | An error                             | An operator restores the method; the payer starts again                       |
+| The currency is not `IRR`/`IRT`, at the start                  | 422 `payments.currency_not_supported` (field `methodKey`), before any attempt is written: the provider says it cannot take the currency [src/services/payments/payment-start.service.ts:122-131]; the kit's own 400 `payment_gateway.currency_not_supported` is not reached from here | An error at "Pay"                    | Another method; such a method is not offered for that currency anyway         |
+| The amount does not convert, or is out of range, at the start  | 400 `payment_gateway.amount_out_of_range`                                                                                                                                                                                                                                             | An error at "Pay"                    | Another method; the attempt already written stays `PENDING` with no reference |
+| The gateway refuses the token request                          | 400 `payment_gateway.gateway_refused`; `…gateway_unavailable` when the cause is the instance's configuration                                                                                                                                                                          | "Cannot pay now"                     | Try again, or another method; the attempt stays `PENDING` with no reference   |
+| The gateway does not answer the token request in 10 s          | 502 `payment_gateway.gateway_unavailable`                                                                                                                                                                                                                                             | "Try again"                          | The attempt stays `PENDING` with no reference                                 |
 
 **What else changes.** Nothing. The page is `no-store`, `noindex`, and its policy allows only that one
-script, a form only to the bank's origin, and no framing [src/services/payments/payment-redirect.service.ts:37-65].
+script, a form only to the bank's origin, and no framing [src/services/payments/payment-redirect.service.ts:37-61].
 
 **Order and time.** Some gateways sign the token request with the bank's local date and time; it is read
 in `Asia/Tehran` from the zone database, whatever zone the server runs in, and only at the start
@@ -111,24 +112,24 @@ with the same page saying so.
 
 **If, and else.**
 
-| What is different                                                     | The answer                                                                      | What the person sees                        | What they can do                                   |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------- | -------------------------------------------------- |
-| The payer cancelled at the bank                                       | `CANCELLED`; 303 `status=cancelled`                                             | "Cancelled"                                 | Pay again                                          |
-| The card was declined                                                 | `FAILED`; 303 `status=failed`                                                   | "Failed"                                    | Pay again; a new attempt                           |
-| The same form posted twice (double submit, Back, refresh)             | The first settles; the second asks nothing and answers the same                 | The same page                               |                                                    |
-| The return arrives after the attempt was settled by another return    | Answered from our row; 303 `status=paid`                                        | "Paid"                                      |                                                    |
-| A return for an attempt closed earlier (withdrawn, failed)            | The gateway is asked; a confirmation reopens it to `CONFIRMED`                  | "Paid", if the record still takes the money | Else flag `payments.not_applied`, an operator told |
-| A reference nobody holds, or another provider's                       | No gateway call; 303 `status=cancelled`, no `payment` named                     | "Cancelled"                                 | The record's own page                              |
-| The gateway does not know the payment                                 | Nothing written; 303 `status=cancelled`                                         | "Cancelled"                                 |                                                    |
-| The gateway reports another amount                                    | Reversed where the gateway can; `FAILED`; 303 `status=failed`                   | "Failed" though money moved                 | Seen as a product, 2                               |
-| The bank's receipt already paid another attempt                       | Nothing settled; flag `payments.charge_reused`; 303 `status=failed`             | "Failed"                                    | An operator looks                                  |
-| The record refuses the money (a wallet's ceiling, a frozen wallet)    | Attempt as it was; flag `payments.apply_refused`; 303 `status=failed`           | "Failed"                                    | Support; coming back again tries again             |
-| The gateway does not answer in 10 s, answers no JSON, or a SOAP fault | 502 `payment_gateway.gateway_unavailable`; attempt `PENDING`                    | JSON on the API's address: **dead end**     | Refresh resends the form and asks again; else J3   |
-| The method was disabled since the start                               | 400 `payment_gateway.not_configured`, or another method of the provider is used | JSON, or a refusal                          | Seen as a product, 5                               |
-| Unknown provider, or one that does not finish on a return             | 404 `payment.provider_unknown`                                                  | A bare error                                | Only a wrong callback address does this            |
-| `payments` switched off while the payer was at the bank               | 404 `feature.not_found`; nothing written                                        | A bare error                                | J3                                                 |
-| A body over 16 KB                                                     | 413                                                                             | A bare error                                | Not a bank's                                       |
-| The payer's session ended while away                                  | The return needs none                                                           | The result page asks for sign-in            | Sign in; the payment is settled                    |
+| What is different                                                                                                                                         | The answer                                                                      | What the person sees                        | What they can do                                                            |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------- |
+| The payer cancelled at the bank                                                                                                                           | `CANCELLED`; 303 `status=cancelled`                                             | "Cancelled"                                 | Pay again                                                                   |
+| The card was declined                                                                                                                                     | `FAILED`; 303 `status=failed`                                                   | "Failed"                                    | Pay again; a new attempt                                                    |
+| The same form posted twice (double submit, Back, refresh)                                                                                                 | The first settles; the second asks nothing and answers the same                 | The same page                               |                                                                             |
+| The return arrives after the attempt was settled by another return                                                                                        | Answered from our row; 303 `status=paid`                                        | "Paid"                                      |                                                                             |
+| A return for an attempt closed earlier (withdrawn, failed)                                                                                                | The gateway is asked; a confirmation reopens it to `CONFIRMED`                  | "Paid", if the record still takes the money | Else flag `payments.not_applied`, an operator told                          |
+| A reference nobody holds, or another provider's                                                                                                           | No gateway call; 303 `status=cancelled`, no `payment` named                     | "Cancelled"                                 | The record's own page                                                       |
+| The gateway does not know the payment                                                                                                                     | Nothing written; 303 `status=cancelled`                                         | "Cancelled"                                 |                                                                             |
+| The gateway reports another amount                                                                                                                        | Reversed where the gateway can; `FAILED`; 303 `status=failed`                   | "Failed" though money moved                 | Seen as a product, 2                                                        |
+| The bank's receipt already paid another attempt                                                                                                           | Nothing settled; flag `payments.charge_reused`; 303 `status=failed`             | "Failed"                                    | An operator looks                                                           |
+| The record refuses the money (a wallet's ceiling; a frozen wallet still receives)                                                                         | Attempt as it was; flag `payments.apply_refused`; 303 `status=failed`           | "Failed"                                    | Support; coming back again tries again                                      |
+| The gateway does not answer in 10 s, answers no JSON, a SOAP fault, or a code that cannot be called final (one bank documents no "already verified" code) | 502 `payment_gateway.gateway_unavailable`; attempt `PENDING`, nothing written   | JSON on the API's address: **dead end**     | Refresh resends the form and asks again; else J3 (no re-check is built yet) |
+| The method was disabled since the start                                                                                                                   | 400 `payment_gateway.not_configured`, or another method of the provider is used | JSON, or a refusal                          | Seen as a product, 5                                                        |
+| Unknown provider, or one that does not finish on a return                                                                                                 | 404 `payment.provider_unknown`                                                  | A bare error                                | Only a wrong callback address does this                                     |
+| `payments` switched off while the payer was at the bank                                                                                                   | 404 `feature.not_found`; nothing written                                        | A bare error                                | J3                                                                          |
+| A body over 16 KB                                                                                                                                         | 413                                                                             | A bare error                                | Not a bank's                                                                |
+| The payer's session ended while away                                                                                                                      | The return needs none                                                           | The result page asks for sign-in            | Sign in; the payment is settled                                             |
 
 **What else changes.** A `failed` answer counts one failure toward `commerce.payment_attempt` for the
 caller's address [src/controllers/payments/my-payments.controller.ts:189-191]; the route itself is never
@@ -139,7 +140,9 @@ the stage and the code do.
 
 **Order and time.** These gateways send no notice, so the return is the only report. Two returns at once
 settle by conditional update: one writes, the other finds it done. A bank wants the verification within
-its own window (often 10 to 30 minutes, per the reference), or it gives the money back itself.
+its own window (where documented, 10 to 30 minutes; for some it is not documented, per the reference), or
+it gives the money back itself. No pending gateway attempt expires, and nothing asks the gateway again
+after the window.
 
 **Can it be taken back.** Not by the payer once confirmed. No kit gateway refunds through the instance:
 a refund is refused with `payment_gateway.refund_not_supported`, and money goes back by hand.
@@ -171,8 +174,9 @@ of [paying for a record](paying-for-a-record.md)).
 
 1. **Found:** the query alone can close an attempt. The return's rule is "nothing in the query settles
    anything" [src/services/payments/payment-return.service.ts:29], and the kit repeats it
-   [src/services/payments/providers/iran/gateway.ts:37], yet at least two gateways' `verify` answer
-   `cancelled` or `failed` from the posted fields when no receipt is present, without calling the gateway;
+   [src/services/payments/providers/iran/gateway.ts:37], yet ten of the thirteen gateways of the kit answer
+   `cancelled` or `failed` from the posted fields when no receipt (or no success code) is present, without
+   calling the gateway (each provider's `verify` under `src/services/payments/providers/`);
    the kit then settles `CANCELLED` or `FAILED` [src/services/payments/payment-return.service.ts:127-135].
    Anybody holding the reference can close a pending attempt, and the redirect page then answers 404. A
    real confirmation later still reopens it, so no money is lost; the order or the top-up is told closed.
@@ -180,9 +184,9 @@ of [paying for a record](paying-for-a-record.md)).
    [src/services/payments/providers/iran/gateway.ts:318], but only logs, then answers `failed`
    [src/services/payments/providers/iran/gateway.ts:341]; the attempt becomes `FAILED` with no
    `payments.amount_mismatch` flag, and a failed reversal is a log line saying "reverse it by hand"
-   [src/services/payments/providers/iran/gateway.ts:337]. [Paying for a record](paying-for-a-record.md)
-   J1 says a mismatch stays `PENDING` with the flag: true of the settlement's own check, not of these
-   gateways.
+   [src/services/payments/providers/iran/gateway.ts:337]. The flag and the `PENDING` attempt belong to the
+   settlement's own check, which a notice meets and these gateways never reach; [paying for a
+   record](paying-for-a-record.md) J1 tells both.
 3. **Found:** the 502 of a timed-out verification reaches a person as JSON on the API's address, and the
    route declares only 303, 400 and 404 [src/routes/payments/payments.routes.ts:114-119]. A 303 to the
    result page with `status=pending` would leave nobody stranded.
