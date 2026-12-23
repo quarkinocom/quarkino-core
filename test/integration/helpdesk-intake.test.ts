@@ -298,11 +298,15 @@ describe("a form's submission opens a ticket (#182 C7)", () => {
       [ROOT_ORGANIZATION_ID, ROOT_ORGANIZATION_ID, 1],
     ]);
 
-    // An event naming another organisation than the submission's reads nothing.
+    // An event naming another organisation than the submission's reads nothing,
+    // even where that organisation names the form.
+    await switchOn(b.id, fb.id, fa.id);
     const stray = await submit(fa);
-    expect(
-      await ticketFromFormSubmission({ ...payloadOf(stray), organizationId: b.id }),
-    ).toMatchObject({ kind: "skipped" });
+    expect(await ticketFromFormSubmission({ ...payloadOf(stray), organizationId: b.id })).toEqual({
+      kind: "skipped",
+      reason: "submission_not_found",
+    });
+    expect(await prisma.helpdeskConversation.count()).toBe(4);
   });
 
   it("S6: an empty or an oversized submission still opens a message the append takes", () => {
@@ -389,6 +393,11 @@ describe("an order's contact the seller (#182 C7)", () => {
     expect(retry).toMatchObject({ kind: "existing", ticketNumber: 1 });
     // An order may have several tickets.
     expect(second).toMatchObject({ kind: "opened", ticketNumber: 2 });
+    // Another account reusing the key is refused, and is never handed the first one's ticket.
+    const stranger = await account();
+    await expect(
+      ticketFromOrderContact({ ...input, requesterUserId: stranger.id }),
+    ).rejects.toMatchObject({ statusCode: 409, messageKey: "helpdesk.message_id_taken" });
 
     const [conversation] = await conversations();
     expect(conversation).toMatchObject({

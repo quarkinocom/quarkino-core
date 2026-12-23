@@ -55,6 +55,6 @@ export function findIntakeConversation(
     where: {
       organizationId_channel_externalThreadId: { organizationId, channel, externalThreadId },
     },
-    select: { id: true, ticket: { select: { number: true } } },
+    select: { id: true, requesterUserId: true, ticket: { select: { number: true } } },
   });
 }

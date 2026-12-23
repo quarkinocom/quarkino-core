@@ -1,4 +1,5 @@
 import { isUniqueViolation } from "../../../database/unique-violation.js";
+import { ConflictError } from "../../../utils/app-error.js";
 import { defineEventHandler } from "../../events/define.js";
 import {
   FORM_SUBMITTED,
@@ -123,9 +124,18 @@ async function openFromSource(opening: Opening): Promise<IntakeResult> {
   const { organizationId, channel, externalThreadId } = opening.conversation;
   const existing = async (): Promise<IntakeResult | null> => {
     const found = await findIntakeConversation(organizationId, channel, externalThreadId);
-    return found
-      ? { kind: "existing", conversationId: found.id, ticketNumber: found.ticket?.number ?? null }
-      : null;
+    if (!found) return null;
+    // Another requester's conversation is never handed back under a key the
+    // caller chose (an order's `clientMessageId`): it is refused as taken, as
+    // the append refuses another author's message id.
+    if (found.requesterUserId !== opening.conversation.requesterUserId) {
+      throw new ConflictError({ messageKey: "helpdesk.message_id_taken" });
+    }
+    return {
+      kind: "existing",
+      conversationId: found.id,
+      ticketNumber: found.ticket?.number ?? null,
+    };
   };
   const already = await existing();
   if (already) return already;
