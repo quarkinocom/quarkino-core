@@ -135,7 +135,9 @@ export default function adminClaimRoutes(fastify: FastifyInstance) {
   }>(
     "/:id/decide",
     {
-      onRequest: process,
+      onRequest: [fastify.authenticateAdmin, process],
+      // A repeat after a lost answer is the first answer again (#172).
+      config: { idempotency: { required: false } },
       schema: {
         tags: [tag],
         summary: "Accept or reject one item",
@@ -158,7 +160,9 @@ export default function adminClaimRoutes(fastify: FastifyInstance) {
   }>(
     "/:id/transition",
     {
-      onRequest: process,
+      onRequest: [fastify.authenticateAdmin, process],
+      // A repeat after a lost answer is the first answer again (#172).
+      config: { idempotency: { required: false } },
       schema: {
         tags: [tag],
         summary: "Move the return to another state",
