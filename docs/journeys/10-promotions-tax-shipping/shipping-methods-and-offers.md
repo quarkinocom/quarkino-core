@@ -17,7 +17,7 @@ A method is a way for a purchase to reach its buyer: a courier, a post office, a
 flowchart TD
   Q["Somebody asks for delivery"] --> A{"shipping_active"}
   A -->|"no"| X["Nothing, with the reason shipping.inactive"]
-  A -->|"yes"| L["Enabled methods, narrowed by shipping_allowed_methods"]
+  A -->|"yes"| L["Enabled methods, narrowed by the live ids of shipping_allowed_methods"]
   L --> P{"Pickup: needs a pickup place, charges nothing, or PRIVATE_PICKUP"}
   P -->|"yes"| PU["pickup list, fee 0 unless a rule prices it"]
   P -->|"no, and no zone"| GONE["left out silently"]
@@ -25,45 +25,46 @@ flowchart TD
   G -->|"one refuses"| GONE
   G -->|"all pass"| R{"Rate rules"}
   R -->|"some"| S["each in order, on the running fee"]
-  R -->|"none"| Z{"A rate for this zone"}
+  R -->|"none"| Z{"A rate in the best matching zone that has one"}
   Z -->|"no"| GONE
   Z -->|"yes"| F["that fee"]
   S --> M["A member with free delivery: 0"]
   F --> M
-  M --> C["Home offers cut to the smallest maxOffers"]
+  M --> C["A carrier's services cut to that method's own maxOffers"]
 ```
 
 ## Journeys
 
 ### J1. Set up a courier
 
-**Where they are.** Commerce → Shipping → Methods: `GET /admin/shipping/methods`, by `sortOrder` then title; `q` searches key and title. Each row says `taxClassResolved`, `formResolved`, `mediaAssetResolved`: a false one is a warning the screen must show. `GET /admin/shipping/methods/{id}` answers one, with `uses`: the rates and slots that go with it, and the deliveries to come that refuse its deletion.
+**Where they are.** Commerce → Shipping → Methods: `GET /admin/shipping/methods`, by `sortOrder` then title; `q` searches key and title. Each row says `taxClassResolved`, `formResolved`, `mediaAssetResolved`: a false one is a warning the screen must show. `GET /admin/shipping/methods/{id}` answers one, with `uses`: the rates and slots that go with it, and the deliveries to come that refuse its deletion; and `rulesPreview`: the fee after each rule for a fixed sample parcel (one piece of 1 kg worth 100.00), with `replacesRunningFee` on a rate rule that follows another and ignores the fee it left.
 
 1. Key, title, courier's name, kind (`HOME_DELIVERY`, `PRIVATE_PICKUP`, `DIGITAL`), what it needs (`requiresAddress`, `requiresPickupLocation`, `requiresSlot`), whether it makes a parcel (`producesShipment`) and charges (`chargesRate`).
 2. A tax class for the fee, if not the order's own ([classes](tax-classes-and-zones.md)); a form to ask at the checkout; a picture.
-3. Rules, in an order. `GET /admin/shipping/descriptors` says which types the instance has, in the language of the request, and for each the keys of its `config`: type, unit, whether it is required, and the pairs of which one is enough (`atLeastOneOf`). A list such as `tiers` holds the fields of its items. A rule a module brought without a description comes with `fields: null`: edit its config as it is. The form is built from this, not from the list below. Two kinds:
+3. Rules, in an order. `GET /admin/shipping/descriptors` (`shipping.view`) says which types the instance has, in the language of the request, and for each the keys of its `config`: type, unit, `currency: "order"` for an amount, `list` (`productKinds` or `entries`) where the values come from a list, whether it is required, and the pairs of which one is enough (`atLeastOneOf`). A list such as `tiers` holds the fields of its items. `lists` holds the product kinds this instance sells and the time zones a window may name. A rule's `collections` are entry ids (a product's collection and brand entries). A rule a module brought without a description comes with `fields: null`: edit its config as it is. The form is built from this, not from the list below. Two kinds:
    - **Gates**, which say whether: `destination`, `weight_range`, `dimension_limit`, `order_value_range`, `item_count`, `category_allow`, `category_deny`, `product_kind`, `customer_group`.
    - **Rates**, which say how much: `flat`, `tiered_by_price`, `tiered_by_weight`, `per_item`, `per_kg` (each started kilogram), `free_over_threshold`, `handling_fee`, `percent_of_subtotal` (hundredths of a per cent), `volumetric_weight`, `fragile_surcharge`, `provider_quote` ([carriers](carriers.md)).
-     Gates go first wherever they stand. Rates go in order, each receiving the fee so far: "flat 9, then free over 100" works; "free over 100, then flat 9" charges 9 to everybody, as `flat` forgets what came before.
+     Gates go first wherever they stand. Rates go in order, each receiving the fee so far: "flat 9, then free over 100" works; "free over 100, then flat 9" charges 9 to everybody, as `flat` forgets what came before. Such a list is stored; the method's read flags the second rule with `replacesRunningFee` and shows the fee after each in `rulesPreview`.
 4. `POST /admin/shipping/methods` → `201` with the method. Enabled unless said otherwise: **it is offered at once** wherever a zone rate or a rate rule prices it. So send `enabled: false`, price it, then switch on.
 
 **Result.** The method exists; with a price, it is offered.
 
 **If, and else.**
 
-| What is different                                           | The answer                                                                                                 | What the person sees                                                      | What they can do next                         |
-| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------- |
-| the key exists; a second click; a race                      | `409` `shipping.method_key_exists`                                                                         |                                                                           | another key, or reload                        |
-| a capital or a space in the key                             | `400`                                                                                                      |                                                                           | `^[a-z0-9][a-z0-9_-]*$`, up to 60             |
-| a rule of an unknown type, or without what it needs         | `422` `shipping.rules_invalid`; `rules` has a key and its values                                           | a sentence naming the number of the rule                                  | correct                                       |
-| **a wrongly spelt key in a rule** (`amountMinr`)            | refused only if it is the one required; any other unknown key is kept and never read                       | a rule that does less than it says                                        | compare with the list above                   |
-| negative amounts, fractions, a tier list with a last bound  | `201`: only "is it a number" is asked                                                                      | fees below nought become nought; **above the last tier delivery is free** | always end with a tier without a bound        |
-| a tax class that is none                                    | `422` `taxClassKey`: `shipping.tax_class_not_found`                                                        |                                                                           | pick                                          |
-| a form or a picture that is none, or another organisation's | `422` `formId` / `mediaAssetId`, both at once: `shipping.form_not_found`, `shipping.media_asset_not_found` |                                                                           | pick the instance's own                       |
-| `requiresSlot` and no calendar                              | `201`                                                                                                      | refused later at the order: `checkout.delivery_window_missing`            | [set a window](delivery-windows-and-slots.md) |
-| no rate and no rate rule                                    | `201`, and never offered                                                                                   | an invisible method                                                       | add one                                       |
-| `maxOffers: 0`                                              | `400` (1 to 50, or null)                                                                                   |                                                                           |                                               |
-| lost answer                                                 | the key decides: the second press is `409`                                                                 |                                                                           | reload                                        |
+| What is different                                           | The answer                                                                                                      | What the person sees                                           | What they can do next                                |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------- |
+| the key exists; a second click; a race                      | `409` `shipping.method_key_exists`                                                                              |                                                                | another key, or reload                               |
+| a capital or a space in the key                             | `400`                                                                                                           |                                                                | `^[a-z0-9][a-z0-9_-]*$`, up to 60                    |
+| a rule of an unknown type, or without what it needs         | `422` `shipping.rules_invalid`; `rules` has a key and its values                                                | a sentence naming the number of the rule                       | correct                                              |
+| a wrongly spelt key in a rule (`amountMinr`)                | `422` `shipping.rules_invalid`, `rules`: `shipping.rule_field_unknown`, naming the rule and the key             | a sentence naming the number of the rule                       | compare with the descriptors                         |
+| a negative amount or a fraction in a whole-number field     | `422` `shipping.rules_invalid`, `rules`: `shipping.rule_field_not_whole`, a tier item as `tiers[0].amountMinor` | the same                                                       | correct                                              |
+| a tier list whose last tier has a bound                     | `201`                                                                                                           | above the last bound the last tier's fee is charged            | end with a tier without a bound if that is not meant |
+| a tax class that is none                                    | `422` `taxClassKey`: `shipping.tax_class_not_found`                                                             |                                                                | pick                                                 |
+| a form or a picture that is none, or another organisation's | `422` `formId` / `mediaAssetId`, both at once: `shipping.form_not_found`, `shipping.media_asset_not_found`      |                                                                | pick the instance's own                              |
+| `requiresSlot` and no calendar                              | `201`                                                                                                           | refused later at the order: `checkout.delivery_window_missing` | [set a window](delivery-windows-and-slots.md)        |
+| no rate and no rate rule                                    | `201`, and never offered                                                                                        | an invisible method                                            | add one                                              |
+| `maxOffers: 0`                                              | `400` (1 to 50, or null)                                                                                        |                                                                |                                                      |
+| lost answer                                                 | the key decides: the second press is `409`                                                                      |                                                                | reload                                               |
 
 **What else changes.** Audit `shipping.create`, `resource: method`.
 
@@ -87,6 +88,7 @@ flowchart TD
 | a key that another has                                                    | `409`                                                                                             |                            |                             |
 | a stored class or form that no longer exists, not mentioned in the change | `200` with the flag false                                                                         | a warning beside it        | clear it or pick another    |
 | two people save                                                           | the last one wins; two lists of rules are not merged                                              | a colleague's rule is gone | reload before editing rules |
+| `rules` sent back with a key stored before keys were checked              | `422` `shipping.rules_invalid`, `rules`: `shipping.rule_field_unknown`                            | the rule named             | take the key out            |
 | another language                                                          | the title is translated in [translating records](../04-instance/translating-records.md), not here |                            |                             |
 
 **What else changes.** Audit `shipping.update` without values. A changed key breaks nothing on orders, which keep the id and words; the applied rules stored on an order say the old key.
@@ -95,18 +97,18 @@ flowchart TD
 
 ### J3. Remove a method
 
-1. `DELETE /admin/shipping/methods/{id}` → `204`, or `409` `shipping.method_booked` while a delivery is still to come on one of its slots: switch the method off instead (F-147).
+1. `DELETE /admin/shipping/methods/{id}` → `204`, or `409` `shipping.method_booked` while a delivery is still to come (today or later, in the method's zone) on one of its slots: switch the method off instead (see Fixed (F-147) in [delivery windows and slots](delivery-windows-and-slots.md)).
 
 **Result.** Gone: the method, **its rates in every zone, its calendar, its slots and the past seats booked in them**. Orders keep title, courier and delivery date; `deliverySlotId` on them points at nothing.
 
 **If, and else.**
 
-| What is different                                    | The answer                                                                                                             | What the person sees                         | What they can do next |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | --------------------- |
-| a second click, two people at once                   | `404`                                                                                                                  |                                              |                       |
-| a draft had it                                       | its next change is refused                                                                                             | `checkout.shipping_option_invalid`           | another method        |
-| **it was the only id in `shipping_allowed_methods`** | `204`; the id stays in the sale rule, the list is not empty, so **no method is allowed and nothing is offered at all** | a shop that delivers nowhere, without a word | empty the sale rule   |
-| it was one of several there                          | a dead id in the list                                                                                                  |                                              | clean it              |
+| What is different                                    | The answer                                                                                                                          | What the person sees                                 | What they can do next  |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ---------------------- |
+| a second click, two people at once                   | `404`                                                                                                                               |                                                      |                        |
+| a draft had it                                       | its next change is refused                                                                                                          | `checkout.shipping_option_invalid`                   | another method         |
+| **it was the only id in `shipping_allowed_methods`** | `204`; the id stays in the sale rule and is ignored; a list with no live id narrows nothing, so **every enabled method is offered** | methods the rule had kept out appear, without a word | name the methods again |
+| it was one of several there                          | `204`; the dead id is ignored, the others still narrow                                                                              |                                                      | clean it               |
 
 **What else changes.** Audit `shipping.delete`.
 
@@ -124,44 +126,44 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                                           | The answer                                                  | What the person sees                                                       | What they can do next                    |
-| ----------------------------------------------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------- |
-| no country, one letter or five, or a parameter of one's own | `400`                                                       |                                                                            | send two letters                         |
-| nobody delivers there                                       | `200`, both lists empty                                     | "We do not deliver there yet", perhaps pickup                              | another address                          |
-| shipping switched off by the sale rule                      | `200`, empty, `unavailableReason: "shipping.inactive"`      | "Delivery is closed for now"                                               | later                                    |
-| feature off                                                 | `404`                                                       | hide the box                                                               |                                          |
-| a country the instance has no row for                       | zones naming it still match; unions do not                  |                                                                            |                                          |
-| **the method is free over 100, and the basket holds 200**   | the fee below the threshold: the question carries no basket | 9.90 here, 0 at the checkout                                               | say "before discounts for large orders"  |
-| **priced by weight**                                        | worked out for 0 grams: the first tier, or 0 per kilogram   | "0.00" here, 12 at the checkout                                            | do not show a weight-priced fee as final |
-| a gate on value, number, or weight with a minimum           | judged on an empty basket: left out                         | a method appears only at the checkout, where no quote lists it             |                                          |
-| **a gate on category** (`category_allow`)                   | passes on an empty basket                                   | offered here, refused at the order: `checkout.shipping_option_unavailable` | see Seen as a product, 1                 |
-| a gate on the customer's group; a member's free delivery    | nobody is known here: left out, or the full fee             | the member sees a fee they will not pay                                    | say so near the fee                      |
-| a zone made of divisions                                    | no parameter carries one: never matches                     | no offer, though the checkout would have one                               |                                          |
-| another currency                                            | always the shop's default; no parameter                     | the page may convert, saying "about"                                       |                                          |
-| another language                                            | titles translated; `vary: Accept-Language`                  | right to left as the page is                                               |                                          |
-| asked again within five minutes                             | the shared copy (`cache-control: public, max-age=300`)      | a switched-off method for five more minutes                                | the order refuses it                     |
-| too many questions                                          | `429` by the general limit                                  | wait                                                                       |                                          |
-| network gone                                                | nothing to repeat                                           |                                                                            | ask again                                |
+| What is different                                           | The answer                                                  | What the person sees                                                                                                              | What they can do next                                                           |
+| ----------------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| no country, one letter or five, or a parameter of one's own | `400`                                                       |                                                                                                                                   | send two letters                                                                |
+| nobody delivers there                                       | `200`, both lists empty                                     | "We do not deliver there yet", perhaps pickup                                                                                     | another address                                                                 |
+| shipping switched off by the sale rule                      | `200`, empty, `unavailableReason: "shipping.inactive"`      | "Delivery is closed for now"                                                                                                      | later                                                                           |
+| feature off                                                 | `404`                                                       | hide the box                                                                                                                      |                                                                                 |
+| a country the instance has no row for                       | zones naming it still match; unions do not                  |                                                                                                                                   |                                                                                 |
+| **the method is free over 100, and the basket holds 200**   | the fee below the threshold: the question carries no basket | 9.90 here, 0 at the checkout                                                                                                      | price the basket with `GET /cart/shipping-quote` ([cart](../12-buying/cart.md)) |
+| **priced by weight**                                        | worked out for 0 grams: the first tier, or 0 per kilogram   | "0.00" here, 12 at the checkout                                                                                                   | the same: the basket's quote                                                    |
+| a gate on value, number, or weight with a minimum           | judged on an empty basket: left out                         | a method appears only at the checkout, where no quote lists it                                                                    |                                                                                 |
+| **a gate on category** (`category_allow`)                   | passes on an empty basket                                   | offered here; at the order the products' categories are asked, and one outside it is `400` `checkout.shipping_option_unavailable` | the basket's quote                                                              |
+| a gate on the customer's group; a member's free delivery    | nobody is known here: left out, or the full fee             | the member sees a fee they will not pay                                                                                           | the basket's quote knows the buyer                                              |
+| a zone made of divisions                                    | no parameter carries one: never matches                     | no offer, though the checkout would have one                                                                                      | the basket's quote takes `divisionId`                                           |
+| another currency                                            | always the shop's default; no parameter                     | the page may convert, saying "about"                                                                                              |                                                                                 |
+| another language                                            | titles translated; `vary: Accept-Language`                  | right to left as the page is                                                                                                      |                                                                                 |
+| asked again within five minutes                             | the shared copy (`cache-control: public, max-age=300`)      | a switched-off method for five more minutes                                                                                       | the order refuses it                                                            |
+| too many questions                                          | `429` by the general limit                                  | wait                                                                                                                              |                                                                                 |
+| network gone                                                | nothing to repeat                                           |                                                                                                                                   | ask again                                                                       |
 
 **What else changes.** Nothing.
 
-**Order and time.** The fee that counts is worked out when the order is made, with lines, group, member and division [src/services/order/order-composition.ts:396-420]. The only defence against a surprise is `expectedTotalMinor` ([checkout](../12-buying/checkout.md)).
+**Order and time.** The fee that counts is worked out when the order is made, with lines, their categories, group, member and division [src/services/order/order-composition.ts:396-455]; `GET /cart/shipping-quote` asks the same question for the basket before. The only defence against a surprise is `expectedTotalMinor` ([checkout](../12-buying/checkout.md)).
 
 **Can it be taken back.** Nothing to take back.
 
 ## Seen as a product
 
-1. **Fixed (F-141):** an order asks a method's category rules with the categories its products are filed under.
-2. **Fixed (F-142):** a basket above the last bounded tier pays that tier.
-3. **Fixed (F-143):** `maxOffers` limits the offers of its own method only.
-4. **Fixed (F-140):** a method that a carrier turns into several services is chosen by service: `shippingMethodKey` is the offer's `key`. Without it such a method is a 422 `checkout.shipping_service_required`.
-5. **Found (checked):** src/controllers/shipping/shipping.controller.ts:10: the public question carries no lines, no sum, no buyer, no currency and no division. It is right by design that a shared answer knows no person; but there is then **no** route at all that quotes a real basket before the order is made.
-6. **Found (checked):** src/services/shipping/shipping.service.ts (`allowedMethodIds`): a dead id keeps the allow-list non-empty (J3).
-7. **Found (checked):** rate rules that forget the running fee (`flat`, tiers, per-unit, percent, carrier) make a list whose order silently erases earlier rules. The editor should show the fee after each rule for a sample parcel.
-8. **Found (checked):** src/services/shipping/rules/config.ts `readInt` takes fractions and negatives; unknown keys are kept, while coupon rules refuse them.
+1. **Fixed (F-141):** an order asks a method's category rules with the categories its products are filed under (`src/services/order/order-composition.ts`).
+2. **Fixed (F-142):** a basket above the last bounded tier pays that tier (`src/services/shipping/rules/rates.ts` `tierFor`).
+3. **Fixed (F-143):** `maxOffers` limits the offers of its own method only (`src/services/shipping/shipping.service.ts`).
+4. **Fixed (F-140):** a method that a carrier turns into several services is chosen by service: `shippingMethodKey` is the offer's `methodKey`. Without it such a method is a 422 `checkout.shipping_service_required` (`src/services/order/order-composition.ts`).
+5. **Fixed (F-494):** `GET /cart/shipping-quote` prices the current basket (lines, sum, currency, buyer's group and benefits, `divisionId`) for a destination, `private, no-store`, as the checkout will. The public question still carries none of these, by design: a shared answer knows no person (`src/services/shipping/cart-quote.service.ts`).
+6. **Fixed (F-495):** an id of a deleted method in the allow-list is ignored, and a list with no live id narrows nothing, at the offers and at the checkout alike (`src/services/shipping/shipping.service.ts` `liveAllowedMethodIds`). Note that removing the only allowed method so opens every other one (J3).
+7. **Fixed (F-496):** the method's read carries `rulesPreview`, the fee after each rule for a sample parcel, and `replacesRunningFee` on a rate rule that ignores the fee before it. A flag, not a refusal: such a list is still stored (`src/services/shipping/rate-preview.ts`).
+8. **Fixed (F-497):** a rule's config is checked against the fields it declares: a key it does not read is `shipping.rule_field_unknown`, a fraction or negative in a whole-number field `shipping.rule_field_not_whole`, both under `422` `shipping.rules_invalid` (`src/services/shipping/rules/registry.ts` `checkFields`). A module's rule that declares no fields is not checked so.
 9. The public answer carries `zoneKey` (the zone's id) and `appliedRules`; the basket tells customers no such thing. A decision to make once.
 10. The methods screen and the public answer never say **why** a method was left out, though the engine works out a reason for each [src/services/shipping/quote.ts].
-11. Stale: the scenario of the deletion still says the second of two at once is a 500; it is `404` now [src/services/shipping/shipping-admin.service.ts:383].
+11. Stale: the scenario of the deletion still says the second of two at once is a 500; it is `404` now [src/services/shipping/shipping-admin.service.ts `deleteShippingMethod`].
 
 ## Operations told here
 
