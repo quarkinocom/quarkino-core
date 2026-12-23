@@ -634,6 +634,7 @@ export const ERROR_KEYS: readonly string[] = [
   "helpdesk.closed_read_only",
   "helpdesk.conversation_not_found",
   "helpdesk.message_id_taken",
+  "helpdesk.rate_limited",
   "helpdesk.stale_reply",
   "history.batch_not_found",
   "history.creation_not_restorable",

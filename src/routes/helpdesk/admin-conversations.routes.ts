@@ -99,8 +99,10 @@ export default function adminHelpdeskConversationRoutes(fastify: FastifyInstance
           SCOPE_NOTE,
         "x-stability": STABILITY,
         security: sec,
+        querystring: { type: "object", additionalProperties: false, properties: {} },
         response: {
           200: conversationCountsResponseSchema,
+          400: errorRef,
           401: errorRef,
           403: errorRef,
         },

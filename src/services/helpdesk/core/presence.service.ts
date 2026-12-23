@@ -1,7 +1,8 @@
 import type { Redis } from "ioredis";
 import { createBoundedRedisConnection } from "../../../lib/queue/connection.js";
 import { logger } from "../../../lib/logger.js";
-import { limitsApi, tooManyRequests } from "../../../modules/kernel/public/limits.js";
+import { limitsApi } from "../../../modules/kernel/public/limits.js";
+import { LimitReachedError } from "../../../utils/app-error.js";
 import type { PresenceState } from "../../../models/helpdesk/admin-conversations.schemas.js";
 import { publishPresence } from "../realtime/publisher.js";
 
@@ -71,7 +72,13 @@ export async function setPresence(
       `helpdesk:presence:${userId}:${conversation.id}`,
       PRESENCE_LIMIT,
     );
-    if (!verdict.allowed) throw tooManyRequests(verdict, "helpdesk.rate_limited");
+    // The 429 `tooManyRequests` would build, with the key written here, where
+    // the error-key scan reads it (the seam is declared for modules outside the core).
+    if (!verdict.allowed) {
+      throw new LimitReachedError(verdict.retryAfterSeconds, {
+        messageKey: "helpdesk.rate_limited",
+      });
+    }
   }
 
   const redis = store();

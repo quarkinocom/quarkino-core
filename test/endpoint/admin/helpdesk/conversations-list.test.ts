@@ -108,12 +108,20 @@ describe("GET /admin/helpdesk/conversations — the conversations the caller may
     const closed = await conversation(a.id, { departmentId: mine.id, isOpen: false });
     await conversation(a.id, { departmentId: other.id, tags: ["vip"] });
     await prisma.helpdeskTicket.create({
-      data: { conversationId: open.id, organizationId: a.id, number: 1, subject: "s", priority: "HIGH" },
+      data: {
+        conversationId: open.id,
+        organizationId: a.id,
+        number: 1,
+        subject: "s",
+        priority: "HIGH",
+      },
     });
 
     expect(ids((await list(agent.headers, "?isOpen=false")).json())).toEqual([closed.id]);
     expect(ids((await list(agent.headers, "?tag=vip")).json())).toEqual([open.id]);
-    expect(ids((await list(agent.headers, "?kind=ticket&priority=HIGH")).json())).toEqual([open.id]);
+    expect(ids((await list(agent.headers, "?kind=ticket&priority=HIGH")).json())).toEqual([
+      open.id,
+    ]);
     const foreign = (await list(agent.headers, `?departmentId=${other.id}`)).json();
     expect(foreign).toMatchObject({ conversations: [], total: 0 });
   });
@@ -136,7 +144,10 @@ describe("GET /admin/helpdesk/conversations — the conversations the caller may
   it("S5 200 · ownership — an overseer sees the whole organisation and never another", async () => {
     const [a, b] = [await organization(), await organization()];
     const lead = await operator(app, a, ["helpdesk:oversee"]);
-    const here = [await conversation(a.id, { departmentId: (await team(a.id)).id }), await conversation(a.id)];
+    const here = [
+      await conversation(a.id, { departmentId: (await team(a.id)).id }),
+      await conversation(a.id),
+    ];
     await conversation(b.id);
     expect(ids((await list(lead.headers)).json())).toEqual(here.map((c) => c.id).sort());
   });
@@ -172,7 +183,11 @@ describe("GET /admin/helpdesk/conversations — the conversations the caller may
 
   it("S9 401 · unauth — no session, and a garbage one", async () => {
     expectError(await app.inject({ method: "GET", url: DESK }), 401, "UNAUTHORIZED");
-    const res = await app.inject({ method: "GET", url: DESK, headers: { cookie: "access_token=x" } });
+    const res = await app.inject({
+      method: "GET",
+      url: DESK,
+      headers: { cookie: "access_token=x" },
+    });
     expectError(res, 401, "UNAUTHORIZED");
   });
 

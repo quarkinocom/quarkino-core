@@ -57,8 +57,9 @@ export function conversation(organizationId: string, over: ConversationOver = {}
     data: {
       organizationId,
       channel: over.channel ?? "portal",
-      requesterName: over.requesterName ?? "Sara",
-      requesterEmail: over.requesterEmail ?? `r-${unique()}@x.test`,
+      requesterName: over.requesterName === undefined ? "Sara" : over.requesterName,
+      requesterEmail:
+        over.requesterEmail === undefined ? `r-${unique()}@x.test` : over.requesterEmail,
       ...(over.requesterUserId ? { requesterUserId: over.requesterUserId } : {}),
       ...(over.departmentId ? { departmentId: over.departmentId } : {}),
       ...(over.assigneeId ? { assigneeId: over.assigneeId } : {}),

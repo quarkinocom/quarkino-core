@@ -3793,6 +3793,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "helpdesk.rate_limited",
+      "unit": "helpdesk",
+      "statuses": [429],
+      "codes": ["RATE_LIMITED"]
+    },
+    {
       "key": "helpdesk.stale_reply",
       "unit": "helpdesk",
       "statuses": [409],
