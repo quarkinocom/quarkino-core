@@ -6,6 +6,7 @@ import {
   TARGET_ENV_PREFIX,
   TARGET_NAME_PATTERN,
   TARGET_REQUIRED_SUFFIXES,
+  RESERVED_LOCATION_NAMES,
 } from "../../src/lib/storage/targets.js";
 
 /**
@@ -102,6 +103,16 @@ describe("storage targets are configuration, and incomplete configuration is not
     expect(TARGET_NAME_PATTERN.test("docs")).toBe(true);
     expect(TARGET_NAME_PATTERN.test("9lives")).toBe(false);
     expect(TARGET_NAME_PATTERN.test("Docs")).toBe(false);
+  });
+
+  it("🔴 refuses a target named like a built-in location (#158)", () => {
+    // `local` and `s3` are the names a ROW records for the disk and the
+    // environment's bucket. A target of the same name would make one stored
+    // name mean two places, and every row written under it ambiguous.
+    for (const name of RESERVED_LOCATION_NAMES) {
+      expect(() => readStorageTargets(complete(name))).toThrow(/reserved/);
+    }
+    expect([...RESERVED_LOCATION_NAMES].sort()).toEqual(["local", "s3"]);
   });
 
   it("an instance with no targets configured has none, and that is not an error", () => {

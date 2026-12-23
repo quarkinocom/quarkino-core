@@ -179,6 +179,12 @@ can, since a token is the only guard. It reports:
   `delayed`, read from Redis at most every 5 seconds. The worker runs no listener: a worker that
   fails jobs shows in `failed` on the API's scrape. Alert on `failed` rising and on `waiting`
   growing with `active` at 0.
+- `quarkino_storage_fallback_reads_total{location,fallback}`: files missing at the location their
+  row names and read from the fallback location instead (#158 B). Expected now and then during a
+  migration's window, when the fallback is set to the source. At any other time it means a location
+  lost files. Alert on any increase, and turn the fallback off once the counter stays flat.
+- `quarkino_storage_mirror_failures_total{mirror,operation}`: writes and deletes the mirror location
+  did not take. The primary write succeeded and the mirror is now behind. Alert on any increase.
 
 There is no database pool figure (the driver does not expose its pool) and no error-reporting hook:
 errors are in the log. Nothing else to set.

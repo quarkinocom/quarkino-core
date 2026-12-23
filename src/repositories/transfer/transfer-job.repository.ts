@@ -1,6 +1,7 @@
 import { prisma } from "../../database/prisma.js";
 import type { Prisma, TransferJob } from "../../generated/prisma/client.js";
 import { whereForOrg, type OrgScope } from "../../services/authz/scope.js";
+import { privateLocation } from "../../lib/storage/s3-storage.js";
 
 /**
  * Persistence for the transfer job (M42 T42.1a) — one table, both directions.
@@ -11,8 +12,16 @@ import { whereForOrg, type OrgScope } from "../../services/authz/scope.js";
  * lose.
  */
 
+/**
+ * A new job, with the location its file will be written to (#158).
+ *
+ * Decided at creation and recorded, so the build, the download and the purge
+ * all look in one place even if the private location moves in between. A
+ * generated export is a copy of somebody's data, so it goes where private
+ * files go.
+ */
 export function createTransferJob(data: Prisma.TransferJobUncheckedCreateInput) {
-  return prisma.transferJob.create({ data });
+  return prisma.transferJob.create({ data: { storageTarget: privateLocation(), ...data } });
 }
 
 export function findTransferJobById(id: string) {

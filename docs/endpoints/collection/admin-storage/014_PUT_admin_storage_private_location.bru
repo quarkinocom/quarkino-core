@@ -1,11 +1,11 @@
 meta {
-  name: Upload media from the rich-text editor (multipart/form-data, field: file)
+  name: Choose where private files and generated documents go
   type: http
-  seq: 9
+  seq: 14
 }
 
-post {
-  url: {{baseUrl}}/admin/media/editor
+put {
+  url: {{baseUrl}}/admin/storage/private-location
   body: json
   auth: none
 }
@@ -19,6 +19,6 @@ body:json {
 }
 
 docs {
-  POST /admin/media/editor
+  PUT /admin/storage/private-location
   Tier: authenticated-write · Auth: admin
 }

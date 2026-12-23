@@ -75,6 +75,10 @@ copy them from another instance.
 **Back up `.env` now, off the host.** Without `ENCRYPTION_KEY`, the secrets the instance stores in
 its database (channel passwords, API keys) cannot be read, and nothing can regenerate it.
 
+The instance also mints keys of its own into the database, sealed with `ENCRYPTION_KEY`, the first
+time each is needed: the preview and revalidation secrets, the address-hash key, and the key that
+signs links to private files (`media_link_key`, #158). None is set by hand; none has a default.
+
 ## 4. The install
 
 ```bash
@@ -208,7 +212,7 @@ argon2id, which a quantum computer does not break at these sizes.
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `.env`       | Copy it off the host once, and again whenever you change it. It holds the secrets.                                                                                      |
 | The database | `docker compose run --rm backup` writes a `pg_dump` archive into the `backups` volume and prints its path. On a schedule: [`runbooks/backups.md`](runbooks/backups.md). |
-| The media    | The `media` volume, when media are stored on the host (`MEDIA_STORAGE_MODE=in_process`, the default).                                                                   |
+| The media    | The `media` volume, when media are stored on the host (`MEDIA_STORAGE_MODE=in_process`; the default is `direct`, a bucket).                                             |
 
 To copy a database archive off the host, stream it out of the volume:
 

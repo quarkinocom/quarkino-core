@@ -1,0 +1,24 @@
+meta {
+  name: Choose where every write and delete is repeated
+  type: http
+  seq: 13
+}
+
+put {
+  url: {{baseUrl}}/admin/storage/mirror
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PUT /admin/storage/mirror
+  Tier: authenticated-write · Auth: admin
+}

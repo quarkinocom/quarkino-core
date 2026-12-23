@@ -1,0 +1,24 @@
+meta {
+  name: Upload media from the rich-text editor (multipart/form-data, field: file)
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/admin/media/editor
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/media/editor
+  Tier: authenticated-write · Auth: admin
+}

@@ -425,9 +425,16 @@ describe("GET /admin/payments/transactions/{id}/receipt — the receipt, for the
   it("AC6 — is read by a holder of payments:review, as a download, and by nobody else", async () => {
     const { owner, payment, assetId } = await claimed();
 
-    const res = await read((await reviewer()).cookie, payment.transactionId);
+    const opener = await reviewer();
+    const res = await read(opener.cookie, payment.transactionId);
 
     expect(res.statusCode, res.body.slice(0, 200)).toBe(200);
+    // #158 F: an operator opening somebody's private file is on record.
+    const opened = await prisma.auditLog.findFirstOrThrow({
+      where: { action: "payment_receipt.opened", targetId: payment.transactionId },
+    });
+    expect(opened.actorId).toBe(opener.id);
+    expect(opened.metadata).toEqual({ assetId });
     expect(res.headers["content-type"]).toContain("image/png");
     expect(res.headers["content-disposition"]).toContain("attachment");
     expect(res.headers["cache-control"]).toContain("no-store");

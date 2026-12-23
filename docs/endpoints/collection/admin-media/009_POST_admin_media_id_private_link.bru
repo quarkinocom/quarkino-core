@@ -1,0 +1,28 @@
+meta {
+  name: Mint a signed, short-lived link to a private file
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/admin/media/:id/private-link
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/media/{id}/private-link
+  Tier: authenticated-write · Auth: admin
+}

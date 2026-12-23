@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { logger } from "../../lib/logger.js";
-import { getMediaStorage } from "../../lib/storage/s3-storage.js";
+import { storageForTarget } from "../../lib/storage/s3-storage.js";
 import type { MediaStorage } from "../../lib/storage/media-storage.js";
 import {
   claimExportRun,
@@ -481,7 +481,8 @@ async function disable(
 export async function fireExportSchedule(
   runId: string,
   now: Date = new Date(),
-  storage: MediaStorage = getMediaStorage(),
+  /** A test's fake; otherwise the location the built job recorded (#158). */
+  storage?: MediaStorage,
 ): Promise<FireResult> {
   const run = await findExportRunById(runId);
   if (!run || run.status !== "PENDING") return { status: "SKIPPED" };
@@ -578,7 +579,9 @@ export async function fireExportSchedule(
       dueAt: run.dueAt,
       extension: schedule.format.toLowerCase(),
     });
-    const object = await storage.getObject(built.objectKey);
+    const object = await (storage ?? storageForTarget(built.storageTarget)).getObject(
+      built.objectKey,
+    );
     const result = await getDestinationDriver(destination.kind).deliver(destination, {
       key,
       body: object.body,

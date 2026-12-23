@@ -4453,6 +4453,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "media.asset_moving",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "media.asset_not_found",
       "unit": "kernel",
       "statuses": [404],
@@ -4553,6 +4559,36 @@
       "unit": "kernel",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "media.private_link_case_document",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "media.private_link_invalid",
+      "unit": "kernel",
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "media.private_link_opened_elsewhere",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "media.private_link_public_file",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "media.private_on_public_location",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "media.svg_too_large",
@@ -7433,6 +7469,156 @@
       "unit": "content",
       "statuses": [422],
       "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "storage.credentials_pair",
+      "unit": "kernel",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "storage.endpoint_invalid",
+      "unit": "kernel",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "storage.instance_only",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
+      "key": "storage.location_holds_objects",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "storage.location_in_use",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "storage.location_name_invalid",
+      "unit": "kernel",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "storage.location_name_taken",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "storage.location_not_found",
+      "unit": "kernel",
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "storage.location_receives_private_files",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "storage.migration_activate_not_active",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "storage.migration_activate_public",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "storage.migration_in_progress",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "storage.migration_not_completed",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "storage.migration_not_found",
+      "unit": "kernel",
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "storage.migration_not_running",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "storage.migration_private_to_public",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "storage.migration_same_store",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "storage.migration_unknown_table",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "storage.migration_unrecorded",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "storage.mirror_public",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "storage.not_initialised",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "storage.private_location_public",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "storage.source_deletion_requested",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "storage.source_in_use",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "storage.window_location_invalid",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "storefront.unknown_key",

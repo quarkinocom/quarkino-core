@@ -1,0 +1,24 @@
+meta {
+  name: Remove a storage location
+  type: http
+  seq: 1
+}
+
+delete {
+  url: {{baseUrl}}/admin/storage/locations/:name
+  body: none
+  auth: none
+}
+
+params:path {
+  name: replace-me-name
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  DELETE /admin/storage/locations/{name}
+  Tier: authenticated-write · Auth: admin
+}

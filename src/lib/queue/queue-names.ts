@@ -37,6 +37,7 @@ export const QueueName = {
   RelatedEntries: "related-entries", // M66 T66.3: recompute "saved this, also saved" off the read path
   DomainEvents: "domain-events", // M76 T76.3: dispatch the outbox, and deliver each event to its handlers
   BroadcastFanOut: "broadcast-fan-out", // M81 T81.17: page a broadcast's audience and enqueue its deliveries
+  StorageMigration: "storage-migration", // #158 C: move every stored object between two locations; remove the source's copies on request
   Webhooks: "webhooks", // #1246: send one event to one subscribed URL, signed, and record what it answered
 } as const;
 

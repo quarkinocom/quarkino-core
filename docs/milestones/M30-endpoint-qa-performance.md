@@ -960,22 +960,22 @@ declared frozen for M31.
 
 ## Phases 1–3 — the bundles
 
-**152 bundles · 937 endpoints · 7 lanes.**
+**154 bundles · 953 endpoints · 7 lanes.**
 Every bundle inherits § _The bundle contract_ and § _Parallel execution policy_.
 
 | Lane                    | Phase(s) | Bundles | Endpoints |
 | ----------------------- | -------- | ------- | --------- |
-| L1 public-read          | 1, 3     | 8       | 50        |
+| L1 public-read          | 1, 3     | 8       | 51        |
 | L2 storefront-commerce  | 1, 2, 3  | 12      | 59        |
 | L3 identity             | 2, 3     | 9       | 57        |
 | L4 member-services      | 2, 3     | 8       | 38        |
-| L5 content-back-office  | 3        | 22      | 147       |
+| L5 content-back-office  | 3        | 22      | 148       |
 | L6 commerce-back-office | 3        | 39      | 256       |
-| L7 platform-back-office | 3        | 54      | 330       |
+| L7 platform-back-office | 3        | 56      | 344       |
 
 ---
 
-## Phase 1 bundles — 6 bundles, 49 endpoints
+## Phase 1 bundles — 6 bundles, 50 endpoints
 
 ### T30.8 — Infrastructure, public config & reference data `effort:S` · deps: T30.6
 
@@ -1227,7 +1227,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API
 
-**Current state:** Phase 1 · lane L1 public-read · 7 endpoints. Every one already has a scenario document. 7 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 1 · lane L1 public-read · 8 endpoints. Every one already has a scenario document. 8 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -1237,6 +1237,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 - [ ] `GET /media/{assetId}`
 - [ ] `GET /media/{assetId}/{variant}`
+- [ ] `GET /media/private/{token}`
 - [ ] `GET /menus/`
 - [ ] `GET /menus/{slug}`
 - [ ] `GET /search/`
@@ -1991,7 +1992,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-## Phase 3 bundles — 131 bundles, 782 endpoints
+## Phase 3 bundles — 133 bundles, 797 endpoints
 
 ### T30.29 — Admin content fields `effort:S` · deps: T30.6
 
@@ -2388,7 +2389,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 🌍 i18n
 
-**Current state:** Phase 3 · lane L5 content-back-office · 9 endpoints. Every one already has a scenario document. 9 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L5 content-back-office · 10 endpoints. Every one already has a scenario document. 10 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -2402,6 +2403,7 @@ passes because a fixture happens to be present is worse than no scenario.
 - [ ] `DELETE /admin/media/{id}`
 - [ ] `PUT /admin/media/{id}/focal-point`
 - [ ] `PUT /admin/media/{id}/poster`
+- [ ] `POST /admin/media/{id}/private-link`
 - [ ] `GET /admin/media/{id}/usages`
 - [ ] `POST /admin/media/editor`
 - [ ] `GET /admin/media/orphans`
@@ -8299,6 +8301,102 @@ repeated here. On top of it, this bundle must show:
 
 1. The read equals the list's row for the same subscriber, and no token hash appears in it.
 2. An unknown id is a 404; a caller without the list's permission is refused whatever the id.
+
+**Definition of Done (DoD):**
+
+- [ ] § _The bundle contract_ B-DoD satisfied: full green gate, branch pushed, MR opened with this issue linked.
+- [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
+- [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
+- [ ] No file outside lane L7 was touched (§ _Parallel execution policy_ rule 2).
+
+**Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
+(`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.
+
+**Risks / edge cases:** a 2xx is not proof — every write needs its round-trip; a scenario that only
+passes because a fixture happens to be present is worse than no scenario.
+
+---
+
+### T30.231 — Storage locations: a credential that never comes out, and a bucket that cannot move `effort:M` · deps: T30.6
+
+**Goal / why:** Where the instance's files live (#158, ADR D-010). The scenario class is A LOCATION ROWS ALREADY NAME: a stored object's row records its location by name, so a change of bucket or endpoint under that name, a removal, or a public flag over private files would strand or expose files that the database still says are there. The credential is write-only.
+
+**Personas:** 🧪 QA · 🌐 API · 🔒 Security
+
+**Current state:** Phase 3 · lane L7 platform-back-office · 7 endpoints. Every one already has a scenario document. 2 reached only from elsewhere in the suite and 5 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+
+**Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
+
+**Affected files (likely):** `src/routes/admin/storage.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
+
+**Sub-tasks:**
+
+- [ ] `GET /admin/storage/locations`
+- [ ] `POST /admin/storage/locations`
+- [ ] `PATCH /admin/storage/locations/{name}`
+- [ ] `DELETE /admin/storage/locations/{name}`
+- [ ] `POST /admin/storage/locations/{name}/test`
+- [ ] `PUT /admin/storage/private-location`
+- [ ] `GET /admin/storage/status`
+
+**Acceptance Criteria (AC):**
+
+The whole of § _The bundle contract_ (B-AC1 … B-AC7) applies to every endpoint above and is not
+repeated here. On top of it, this bundle must show:
+
+1. No response contains the secret access key or the sealed blob, asserted over the bytes.
+2. A location that holds objects keeps its endpoint and bucket, and cannot be removed.
+3. A location that holds or receives private files cannot be declared public, and the private location is never a public one.
+4. A company's operator is refused on every route, whatever their role grants there.
+5. Every change and every connection test writes an audit row, with a credential only as its fingerprint.
+
+**Definition of Done (DoD):**
+
+- [ ] § _The bundle contract_ B-DoD satisfied: full green gate, branch pushed, MR opened with this issue linked.
+- [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
+- [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
+- [ ] No file outside lane L7 was touched (§ _Parallel execution policy_ rule 2).
+
+**Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
+(`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.
+
+**Risks / edge cases:** a 2xx is not proof — every write needs its round-trip; a scenario that only
+passes because a fixture happens to be present is worse than no scenario.
+
+---
+
+### T30.232 — Storage migrations: a file moves only when its copy is proven, and the source stays `effort:M` · deps: T30.6
+
+**Goal / why:** Moving the instance's files between locations (#158 B and C, ADR D-010). The scenario class is A ROW MOVED BEFORE ITS BYTES: a row that names the target while the target lacks the object, or holds other bytes, is a file lost while the database says it is there.
+
+**Personas:** 🧪 QA · 🌐 API · 🔒 Security
+
+**Current state:** Phase 3 · lane L7 platform-back-office · 7 endpoints. Every one already has a scenario document. 2 reached only from elsewhere in the suite and 5 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+
+**Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
+
+**Affected files (likely):** `src/routes/admin/storage.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
+
+**Sub-tasks:**
+
+- [ ] `PUT /admin/storage/fallback`
+- [ ] `GET /admin/storage/migrations`
+- [ ] `POST /admin/storage/migrations`
+- [ ] `GET /admin/storage/migrations/{id}`
+- [ ] `POST /admin/storage/migrations/{id}/cancel`
+- [ ] `POST /admin/storage/migrations/{id}/delete-source`
+- [ ] `PUT /admin/storage/mirror`
+
+**Acceptance Criteria (AC):**
+
+The whole of § _The bundle contract_ (B-AC1 … B-AC7) applies to every endpoint above and is not
+repeated here. On top of it, this bundle must show:
+
+1. A row moves only after every object of it was copied and read back with the same SHA-256.
+2. A different object at the target is never overwritten, and a row that changes mid-copy is taken again.
+3. The source is never deleted by the migration; its removal is a separate, audited step that keeps any key a row there still names.
+4. A private file never reaches a public location, by a migration or by the mirror.
+5. The fallback answers only a missing object, never a refusal, and every use is counted.
 
 **Definition of Done (DoD):**
 

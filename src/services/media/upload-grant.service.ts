@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import type { Readable } from "node:stream";
 import { extFromMimeSafe, stagingKey } from "../../lib/storage/keys.js";
 import type { MediaStorage, UploadGrant as StorageGrant } from "../../lib/storage/media-storage.js";
-import { storageForTarget } from "../../lib/storage/s3-storage.js";
+import { locationForWrite, storageForTarget } from "../../lib/storage/s3-storage.js";
 import {
   claimPendingGrant,
   countGrantsForActorSince,
@@ -165,7 +165,10 @@ export async function issueUploadGrant(
   // while the policy names another would send the client's bytes to the wrong
   // place — and the confirm, which looks in the right one, would then report an
   // upload that visibly succeeded as missing.
-  const storage = injectedStorage ?? storageForTarget(policy.storageTarget);
+  // ...and recorded on the grant (#158), because the policy's target and the
+  // active location can both move before the confirm or the sweep looks.
+  const location = locationForWrite(policy.storageTarget, policy.isPrivate);
+  const storage = injectedStorage ?? storageForTarget(location);
   await enforceQuota(actor);
 
   const declaredMime = input.contentType.toLowerCase();
@@ -191,6 +194,7 @@ export async function issueUploadGrant(
     uploadPolicyId: policy.id,
     requestedById: actor.id,
     storageKey: key,
+    storageTarget: location,
     originalName: input.originalName,
     declaredMimeType: declaredMime,
     declaredSizeBytes: input.sizeBytes,
@@ -378,7 +382,7 @@ export async function confirmUploadGrant(
   if (!grant) throw new NotFoundError({ messageKey: "upload_grant.not_found" });
   // Before the head, the fetch and every refusal path below, all of which take
   // a driver: the object is in the bucket this grant's policy names.
-  const storage = injectedStorage ?? storageForTarget(grant.uploadPolicy.storageTarget);
+  const storage = injectedStorage ?? storageForTarget(grantLocation(grant));
 
   // Already done. Returning the existing asset rather than an error is what
   // makes confirm safe to retry — a client that lost the response to a network
@@ -473,6 +477,8 @@ export async function confirmUploadGrant(
       },
       policy,
       storage,
+      // Where the staging object is, so the asset lands beside it (#158).
+      grantLocation(grant),
     );
   } catch (error) {
     return abandon(grant, storage, error);
@@ -492,4 +498,19 @@ export async function confirmUploadGrant(
   });
 
   return { asset, created: true };
+}
+
+/**
+ * The location a grant's object is posted to (#158): recorded at mint. A grant
+ * minted before locations were recorded falls back to what the mint resolved
+ * then — its policy's target, or the active location.
+ */
+export function grantLocation(grant: {
+  storageTarget: string | null;
+  uploadPolicy: { storageTarget: string | null; isPrivate: boolean };
+}): string {
+  return (
+    grant.storageTarget ??
+    locationForWrite(grant.uploadPolicy.storageTarget, grant.uploadPolicy.isPrivate)
+  );
 }

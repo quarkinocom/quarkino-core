@@ -501,6 +501,8 @@ export async function scheduleOrderCloseSweep(everyMs: number): Promise<void> {
 // retry policy and failure alerting governing both — and the two want opposite
 // answers on every one of those.
 export const uploadGrantSweepQueue = defineQueue(QueueName.UploadGrantSweep);
+/** The job name the orphan purge runs under on that queue. */
+export const ORPHAN_PURGE_JOB = "orphan-purge";
 
 /** Install the recurring abandoned-upload sweep (idempotent). */
 export async function scheduleUploadGrantSweep(everyMs: number): Promise<void> {
@@ -508,6 +510,51 @@ export async function scheduleUploadGrantSweep(everyMs: number): Promise<void> {
     "upload-grant-sweep",
     { every: everyMs },
     { name: "sweep" },
+  );
+}
+
+/**
+ * Install the daily opt-in orphan purge (#158 G), on the same queue: it is the
+ * other job that deletes media objects, and `concurrency: 1` there is what says
+ * the two never run at once.
+ */
+export async function scheduleOrphanPurge(everyMs: number): Promise<void> {
+  await uploadGrantSweepQueue.upsertJobScheduler(
+    "orphan-asset-purge",
+    { every: everyMs },
+    { name: "orphan-purge" },
+  );
+}
+
+// --- #158 C: migrations between storage locations ---------------------------
+//
+// Its own queue: it copies and deletes objects of every kind, runs for as long
+// as a library takes to copy, and one at a time (`concurrency: 1`; the table
+// refuses a second migration in flight). A job that stalls is taken again, and
+// a migration taken again resumes: every row already moved names the target.
+export const storageMigrationQueue = defineQueue(QueueName.StorageMigration);
+/** The two steps: the migration itself, and the separate removal of the source's copies. */
+export const STORAGE_MIGRATE_JOB = "migrate";
+export const STORAGE_DELETE_SOURCE_JOB = "delete-source";
+
+/** Queue one step of a migration; one job per step and migration. */
+export async function enqueueStorageMigration(
+  step: typeof STORAGE_MIGRATE_JOB | typeof STORAGE_DELETE_SOURCE_JOB,
+  migrationId: string,
+): Promise<void> {
+  const jobId = `${step}-${migrationId}`;
+  // A failed job is kept (removeOnFail), and BullMQ ignores an add under an id it
+  // still holds: a delete step asked for again after one that failed would queue nothing.
+  const previous = await storageMigrationQueue.getJob(jobId);
+  if (previous && (await previous.isFailed())) await previous.remove();
+  await storageMigrationQueue.add(
+    step,
+    { migrationId },
+    {
+      jobId,
+      attempts: 3,
+      backoff: { type: "exponential", delay: 30_000 },
+    },
   );
 }
 

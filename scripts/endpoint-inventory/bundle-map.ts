@@ -4108,4 +4108,63 @@ export const BUNDLES: BundleDef[] = [
       "An unknown id is a 404; a caller without the list's permission is refused whatever the id.",
     ],
   },
+  {
+    id: "T30.231",
+    title: "Storage locations: a credential that never comes out, and a bucket that cannot move",
+    lane: "L7",
+    phase: 3,
+    effort: "M",
+    areas: [],
+    ids: [
+      "GET /admin/storage/locations",
+      "POST /admin/storage/locations",
+      "PATCH /admin/storage/locations/{name}",
+      "DELETE /admin/storage/locations/{name}",
+      "POST /admin/storage/locations/{name}/test",
+      "PUT /admin/storage/private-location",
+      "GET /admin/storage/status",
+    ],
+    routes: ["src/routes/admin/storage.routes.ts"],
+    focus:
+      "Where the instance's files live (#158, ADR D-010). The scenario class is A LOCATION ROWS " +
+      "ALREADY NAME: a stored object's row records its location by name, so a change of bucket " +
+      "or endpoint under that name, a removal, or a public flag over private files would strand " +
+      "or expose files that the database still says are there. The credential is write-only.",
+    extraAcs: [
+      "No response contains the secret access key or the sealed blob, asserted over the bytes.",
+      "A location that holds objects keeps its endpoint and bucket, and cannot be removed.",
+      "A location that holds or receives private files cannot be declared public, and the private location is never a public one.",
+      "A company's operator is refused on every route, whatever their role grants there.",
+      "Every change and every connection test writes an audit row, with a credential only as its fingerprint.",
+    ],
+  },
+  {
+    id: "T30.232",
+    title: "Storage migrations: a file moves only when its copy is proven, and the source stays",
+    lane: "L7",
+    phase: 3,
+    effort: "M",
+    areas: [],
+    ids: [
+      "POST /admin/storage/migrations",
+      "GET /admin/storage/migrations",
+      "GET /admin/storage/migrations/{id}",
+      "POST /admin/storage/migrations/{id}/cancel",
+      "POST /admin/storage/migrations/{id}/delete-source",
+      "PUT /admin/storage/fallback",
+      "PUT /admin/storage/mirror",
+    ],
+    routes: ["src/routes/admin/storage.routes.ts"],
+    focus:
+      "Moving the instance's files between locations (#158 B and C, ADR D-010). The scenario " +
+      "class is A ROW MOVED BEFORE ITS BYTES: a row that names the target while the target lacks " +
+      "the object, or holds other bytes, is a file lost while the database says it is there.",
+    extraAcs: [
+      "A row moves only after every object of it was copied and read back with the same SHA-256.",
+      "A different object at the target is never overwritten, and a row that changes mid-copy is taken again.",
+      "The source is never deleted by the migration; its removal is a separate, audited step that keeps any key a row there still names.",
+      "A private file never reaches a public location, by a migration or by the mirror.",
+      "The fallback answers only a missing object, never a refusal, and every use is counted.",
+    ],
+  },
 ];

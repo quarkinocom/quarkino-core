@@ -214,6 +214,13 @@ export const LEGACY_ALIASES: Readonly<Record<Capability, LegacyAlias>> = {
   // M81 T81.4: the operator's view of the live connections. The resource
   // declares `view` alone, so READ_ONLY intersects down to it.
   "realtime:view": { resources: ["realtime"], actions: READ_ONLY },
+  // #158: the status read, and changing the locations and their credentials.
+  "storage:status": { resources: ["storage"], actions: ["view"] },
+  "storage:configure": { resources: ["storage"], actions: ["view", "config"] },
+  // #158 C: moving the files between locations, and removing the source's copies.
+  "storage:migrate": { resources: ["storage"], actions: ["view", "process", "destroy"] },
+  // #158 E: minting a link to a private file.
+  "media:private_link": { resources: ["private_links"], actions: ["create"] },
   // M81 T81.17: broadcasts. The resource declares `view`, `list`, `create`,
   // `edit` and `process`, so MANAGE intersects down to them.
   "broadcasts:manage": { resources: ["broadcasts"], actions: MANAGE },

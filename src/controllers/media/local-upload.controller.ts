@@ -4,7 +4,7 @@ import {
   LocalUploadRefused,
   readLocalConfigFromEnv,
 } from "../../lib/storage/local-storage.js";
-import { resolveStorageMode } from "../../lib/storage/storage-mode.js";
+import { activeLocation, LOCAL_LOCATION } from "../../lib/storage/s3-storage.js";
 import { BadRequestError, ForbiddenError, NotFoundError } from "../../utils/app-error.js";
 
 /**
@@ -25,10 +25,13 @@ import { BadRequestError, ForbiddenError, NotFoundError } from "../../utils/app-
  * drift from the S3 path the first time either changed.
  */
 export async function postLocalUpload(request: FastifyRequest, reply: FastifyReply) {
-  // A 404, not a 400: on an instance in `direct` mode this path is not an
-  // endpoint that refuses — it is an endpoint that does not exist, and saying
-  // so is both the honest answer and the one that tells a scanner nothing.
-  if (resolveStorageMode() !== "in_process") {
+  // A 404, not a 400: on an instance whose active location is a bucket this
+  // path is not an endpoint that refuses — it is an endpoint that does not
+  // exist, and saying so is both the honest answer and the one that tells a
+  // scanner nothing. The ACTIVE location rather than the environment's mode
+  // (#158): named targets are buckets, so the disk receives a grant only when
+  // it is where new objects go.
+  if (activeLocation() !== LOCAL_LOCATION) {
     throw new NotFoundError({ messageKey: "upload_grant.not_found" });
   }
 

@@ -441,6 +441,17 @@ endpoints:
     dependsOn:
       - GET /media/{assetId}
     settings: []
+  - id: GET /media/private/{token}
+    method: GET
+    path: /media/private/{token}
+    tier: 1
+    area: media
+    auth: public
+    featureFlag: —
+    dependsOn:
+      - POST /admin/media/{id}/private-link
+    settings:
+      - media_private_link_ttl_seconds
   - id: POST /media/uploads/local
     method: POST
     path: /media/uploads/local
@@ -6022,6 +6033,16 @@ endpoints:
       - POST /admin/media/
       - POST /admin/media/uploads/{id}/confirm
     settings: []
+  - id: POST /admin/media/{id}/private-link
+    method: POST
+    path: /admin/media/{id}/private-link
+    tier: 4
+    area: admin-media
+    auth: admin
+    featureFlag: —
+    dependsOn: []
+    settings:
+      - media_private_link_ttl_seconds
   - id: GET /admin/media/{id}/usages
     method: GET
     path: /admin/media/{id}/usages
@@ -8460,6 +8481,142 @@ endpoints:
     settings:
       - i18n_active_locales
       - i18n_default_locale
+  - id: PUT /admin/storage/fallback
+    method: PUT
+    path: /admin/storage/fallback
+    tier: 4
+    area: admin-storage
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/storage/locations
+    settings: []
+  - id: GET /admin/storage/locations
+    method: GET
+    path: /admin/storage/locations
+    tier: 4
+    area: admin-storage
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/storage/locations
+    settings: []
+  - id: POST /admin/storage/locations
+    method: POST
+    path: /admin/storage/locations
+    tier: 4
+    area: admin-storage
+    auth: admin
+    featureFlag: —
+    dependsOn: []
+    settings: []
+  - id: PATCH /admin/storage/locations/{name}
+    method: PATCH
+    path: /admin/storage/locations/{name}
+    tier: 4
+    area: admin-storage
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/storage/locations
+    settings: []
+  - id: DELETE /admin/storage/locations/{name}
+    method: DELETE
+    path: /admin/storage/locations/{name}
+    tier: 4
+    area: admin-storage
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/storage/locations
+    settings: []
+  - id: POST /admin/storage/locations/{name}/test
+    method: POST
+    path: /admin/storage/locations/{name}/test
+    tier: 4
+    area: admin-storage
+    auth: admin
+    featureFlag: —
+    dependsOn: []
+    settings: []
+  - id: GET /admin/storage/migrations
+    method: GET
+    path: /admin/storage/migrations
+    tier: 4
+    area: admin-storage
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/storage/migrations
+    settings: []
+  - id: POST /admin/storage/migrations
+    method: POST
+    path: /admin/storage/migrations
+    tier: 4
+    area: admin-storage
+    auth: admin
+    featureFlag: —
+    dependsOn: []
+    settings: []
+  - id: GET /admin/storage/migrations/{id}
+    method: GET
+    path: /admin/storage/migrations/{id}
+    tier: 4
+    area: admin-storage
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/storage/migrations
+    settings: []
+  - id: POST /admin/storage/migrations/{id}/cancel
+    method: POST
+    path: /admin/storage/migrations/{id}/cancel
+    tier: 4
+    area: admin-storage
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/storage/migrations
+    settings: []
+  - id: POST /admin/storage/migrations/{id}/delete-source
+    method: POST
+    path: /admin/storage/migrations/{id}/delete-source
+    tier: 4
+    area: admin-storage
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/storage/migrations
+    settings: []
+  - id: PUT /admin/storage/mirror
+    method: PUT
+    path: /admin/storage/mirror
+    tier: 4
+    area: admin-storage
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/storage/locations
+    settings: []
+  - id: PUT /admin/storage/private-location
+    method: PUT
+    path: /admin/storage/private-location
+    tier: 4
+    area: admin-storage
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/storage/locations
+    settings: []
+  - id: GET /admin/storage/status
+    method: GET
+    path: /admin/storage/status
+    tier: 4
+    area: admin-storage
+    auth: admin
+    featureFlag: —
+    dependsOn: []
+    settings: []
   - id: GET /admin/submissions/
     method: GET
     path: /admin/submissions/

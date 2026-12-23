@@ -48,6 +48,21 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "it looks for the products of ALL organisations that pin a tax class, to refuse deleting a class " +
     "the whole instance shares. Narrowed to the acting organisation it would let a delete through " +
     "while another organisation's product still names the class.",
+  "src/repositories/media/asset.repository.ts → updateAssetAt":
+    "a conditional write (#158 C) on an asset the caller has already read through the scoped " +
+    "`getMedia`; the read after it is of the row just written, by id, to hand it back.",
+  "src/repositories/media/asset.repository.ts → findAssetForPrivateLink":
+    "a private link (#158 E) reads the asset by id and then compares its organisation with the " +
+    "operator's reach for the permission the file's own content asks, which is only known once " +
+    "the row is read; a refusal is the same 404 as a missing file.",
+  "src/repositories/storage/storage-location.repository.ts → privateAssetAt":
+    "a storage location is the instance's (#158): whether ANY organisation keeps a private file " +
+    "there decides whether it may be declared public, so the read sees every organisation.",
+  // --- #158: the opt-in orphan purge is the instance's, with no actor -------
+  "src/services/media/orphan-purge.service.ts → runOrphanPurge":
+    "the scheduled purge runs with no actor and no organisation: it reads every organisation's " +
+    "unreferenced public assets, as the operator who switched it on for the instance asked, and " +
+    "each deletion goes through the ordinary delete and its guard.",
   // --- F-464: a customer group is the instance's, and so is what points at it -
   "src/repositories/commerce/customer-group.repository.ts → countCustomerGroupReferences":
     "it counts the membership plans of EVERY organisation that give one customer group, to refuse " +

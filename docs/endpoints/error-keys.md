@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1503 keys.
+1534 keys.
 
-## kernel (676)
+## kernel (707)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -297,6 +297,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `list.invalid_sort`                                  | 400      | `BAD_REQUEST`                             |
 | `list.page_too_far`                                  | 400      | `BAD_REQUEST`                             |
 | `locale.not_enabled`                                 | 422      | `VALIDATION_FAILED`                       |
+| `media.asset_moving`                                 | 409      | `CONFLICT`                                |
 | `media.asset_not_found`                              | 404      | `NOT_FOUND`                               |
 | `media.could_not_read_image_dimensions`              | 422      | `MEDIA_UNSUPPORTED`                       |
 | `media.expected_multipart`                           | 400, 415 | `BAD_REQUEST`, `UNSUPPORTED_MEDIA_TYPE`   |
@@ -314,6 +315,11 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `media.poster_not_image`                             | 400      | `BAD_REQUEST`                             |
 | `media.poster_not_video`                             | 400      | `BAD_REQUEST`                             |
 | `media.poster_visibility`                            | 400      | `BAD_REQUEST`                             |
+| `media.private_link_case_document`                   | 409      | `CONFLICT`                                |
+| `media.private_link_invalid`                         | 404      | `NOT_FOUND`                               |
+| `media.private_link_opened_elsewhere`                | 409      | `CONFLICT`                                |
+| `media.private_link_public_file`                     | 409      | `CONFLICT`                                |
+| `media.private_on_public_location`                   | 409      | `CONFLICT`                                |
 | `media.svg_too_large`                                | 422      | `MEDIA_TOO_LARGE`                         |
 | `media.svg_with_a_doctype_or_entity`                 | 400      | `BAD_REQUEST`                             |
 | `media.unsupported_image_type`                       | 422      | `MEDIA_UNSUPPORTED`                       |
@@ -538,6 +544,31 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `settings.this_setting_is_not_on_the_public`         | 422      | `VALIDATION_FAILED`                       |
 | `settings.value_out_of_bounds`                       | 422      | `VALIDATION_FAILED`                       |
 | `settings.you_do_not_have_permission_to`             | 403      | `FORBIDDEN`                               |
+| `storage.credentials_pair`                           | 400      | `BAD_REQUEST`                             |
+| `storage.endpoint_invalid`                           | 400      | `BAD_REQUEST`                             |
+| `storage.instance_only`                              | 403      | `FORBIDDEN`                               |
+| `storage.location_holds_objects`                     | 409      | `CONFLICT`                                |
+| `storage.location_in_use`                            | 409      | `CONFLICT`                                |
+| `storage.location_name_invalid`                      | 400      | `BAD_REQUEST`                             |
+| `storage.location_name_taken`                        | 409      | `CONFLICT`                                |
+| `storage.location_not_found`                         | 404      | `NOT_FOUND`                               |
+| `storage.location_receives_private_files`            | 409      | `CONFLICT`                                |
+| `storage.migration_activate_not_active`              | 409      | `CONFLICT`                                |
+| `storage.migration_activate_public`                  | 409      | `CONFLICT`                                |
+| `storage.migration_in_progress`                      | 409      | `CONFLICT`                                |
+| `storage.migration_not_completed`                    | 409      | `CONFLICT`                                |
+| `storage.migration_not_found`                        | 404      | `NOT_FOUND`                               |
+| `storage.migration_not_running`                      | 409      | `CONFLICT`                                |
+| `storage.migration_private_to_public`                | 409      | `CONFLICT`                                |
+| `storage.migration_same_store`                       | 409      | `CONFLICT`                                |
+| `storage.migration_unknown_table`                    | 409      | `CONFLICT`                                |
+| `storage.migration_unrecorded`                       | 409      | `CONFLICT`                                |
+| `storage.mirror_public`                              | 409      | `CONFLICT`                                |
+| `storage.not_initialised`                            | 409      | `CONFLICT`                                |
+| `storage.private_location_public`                    | 409      | `CONFLICT`                                |
+| `storage.source_deletion_requested`                  | 409      | `CONFLICT`                                |
+| `storage.source_in_use`                              | 409      | `CONFLICT`                                |
+| `storage.window_location_invalid`                    | 409      | `CONFLICT`                                |
 | `storefront.unknown_key`                             | 400      | `BAD_REQUEST`                             |
 | `system.job_not_failed`                              | 409      | `CONFLICT`                                |
 | `system.job_not_found`                               | 404      | `NOT_FOUND`                               |

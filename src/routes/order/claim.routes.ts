@@ -158,6 +158,7 @@ export function myOrderClaimRoutes(fastify: FastifyInstance) {
           415: errorRef,
           413: errorRef,
           422: errorRef,
+          409: errorRef,
         },
       },
       config: {

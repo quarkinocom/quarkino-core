@@ -254,6 +254,15 @@
       "label": "Instance secrets provisioned (ops)",
       "smsForm": "either"
     },
+    "admin.storage_window_alert": {
+      "audienceAdmin": true,
+      "audienceUser": false,
+      "description": "A file missing at its storage location was read from the fallback location, or the mirror location refused a write (#158 B). Sent at most once an hour per location and kind.",
+      "isEnabled": true,
+      "key": "admin.storage_window_alert",
+      "label": "Storage fallback or mirror used (ops)",
+      "smsForm": "either"
+    },
     "auth.2fa_disabled": {
       "audienceAdmin": false,
       "audienceUser": true,
@@ -1607,6 +1616,14 @@
       "channel": null,
       "channelKind": "email",
       "eventKey": "admin.secrets_provisioned",
+      "isEnabled": true,
+      "position": 0
+    },
+    "admin.storage_window_alert:email:ADMIN:0": {
+      "audience": "ADMIN",
+      "channel": null,
+      "channelKind": "email",
+      "eventKey": "admin.storage_window_alert",
       "isEnabled": true,
       "position": 0
     },
@@ -3075,6 +3092,18 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "Instance secrets provisioned ({{count}})"
+    },
+    "admin.storage_window_alert:email:ADMIN:en": {
+      "audience": "ADMIN",
+      "body": "<p>Storage location <strong>{{location}}</strong>: {{kind}} through <strong>{{other}}</strong>, first for <code>{{key}}</code>.</p><p>A fallback read means a file is missing where its row says it is. A mirror failure means the mirror is behind. The counters on <code>/metrics</code> say how often; this message is sent at most once an hour.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "admin.storage_window_alert",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Storage {{kind}} used for {{location}} — {{siteName}}"
     },
     "auth.2fa_disabled:email:USER:en": {
       "audience": "USER",
@@ -5049,6 +5078,7 @@
         "inventory_cost:manage",
         "locales:manage",
         "media:manage",
+        "media:private_link",
         "memberships:manage",
         "menus:manage",
         "newsletter:manage",
@@ -5071,6 +5101,9 @@
         "specs:manage",
         "stocktake:manage",
         "stocktake_review:manage",
+        "storage:configure",
+        "storage:migrate",
+        "storage:status",
         "submissions:manage",
         "subscriptions:manage",
         "tax_confirm:manage",
@@ -5138,6 +5171,7 @@
         "impersonation:manage",
         "inventory_cost:manage",
         "media:manage",
+        "media:private_link",
         "memberships:manage",
         "menus:manage",
         "newsletter:manage",
@@ -5160,6 +5194,9 @@
         "specs:manage",
         "stocktake:manage",
         "stocktake_review:manage",
+        "storage:configure",
+        "storage:migrate",
+        "storage:status",
         "submissions:manage",
         "subscriptions:manage",
         "tax_confirm:manage",
@@ -5453,7 +5490,7 @@
       "isPublic": false,
       "key": "checkout_terms_document",
       "label": "Document a checkout agrees to (key; empty for none)",
-      "sortOrder": 182,
+      "sortOrder": 184,
       "type": "TEXT",
       "value": "terms"
     },
@@ -5833,6 +5870,30 @@
       "sortOrder": 39,
       "type": "TEXT",
       "value": ""
+    },
+    "media_orphan_purge_enabled": {
+      "config": null,
+      "group": "media",
+      "isPublic": false,
+      "key": "media_orphan_purge_enabled",
+      "label": "Delete unused public files past the orphan grace period, a batch a day",
+      "sortOrder": 182,
+      "type": "BOOLEAN",
+      "value": false
+    },
+    "media_private_link_ttl_seconds": {
+      "config": {
+        "integer": true,
+        "max": 600,
+        "min": 30
+      },
+      "group": "media",
+      "isPublic": false,
+      "key": "media_private_link_ttl_seconds",
+      "label": "How long a link to a private file is good for (30 to 600 seconds)",
+      "sortOrder": 183,
+      "type": "NUMBER",
+      "value": 120
     },
     "media_scan_enabled": {
       "config": null,

@@ -6,7 +6,7 @@ import {
   postSubmission,
 } from "../../controllers/form/form-submission.controller.js";
 import { publicFormSchema, slugParamsSchema } from "../../models/form/form.schemas.js";
-import { editorMediaResponseSchema } from "../../models/media/media.schemas.js";
+import { formFileUploadResponseSchema } from "../../models/media/media.schemas.js";
 import {
   submitAcceptedResponseSchema,
   submitFormBodySchema,
@@ -93,12 +93,13 @@ export default function formRoutes(fastify: FastifyInstance) {
           },
         }),
         response: {
-          201: editorMediaResponseSchema,
+          201: formFileUploadResponseSchema,
           400: errorRef,
           404: errorRef,
           415: errorRef,
           413: errorRef,
           422: errorRef,
+          409: errorRef,
         },
       },
       config: {

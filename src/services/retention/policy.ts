@@ -538,6 +538,22 @@ export const KERNEL_RETENTION_POLICY: Readonly<Record<string, RetentionEntry>> =
       "due time, a status, a byte count and an object key; no name and no address.",
   ),
   Setting: retained(),
+  StorageConfig: retained(
+    "the instance's storage state: one row, and deleting it would send new objects back to " +
+      "wherever the environment pointed at first boot",
+  ),
+  StorageMigration: retained(
+    "where the instance's files were moved, when and by whom (#158 C): the record that says which " +
+      "location held an object before, and the only way to remove the source's copies afterwards",
+  ),
+  StorageMigrationItem: retained(
+    "the manifest of one migration: the keys each row had at the source, which nothing else " +
+      "remembers once the row has moved; removed with its migration",
+  ),
+  StorageLocation: retained(
+    "a configured storage location: rows of stored objects name it, and deleting it would " +
+      "strand every object that lives there; removal is an operator's, refused while it holds any",
+  ),
   TimelineNode: retained(
     "what happened to a record, and who attested to it (M37 T37.2). A confirmation is a claim of " +
       "responsibility; a timeline a clock could delete would lose the evidence of who made it.",

@@ -100,17 +100,17 @@ model Wallet {
 }
 
 model WalletLedgerEntry {
-  id                   String          @id @default(cuid())
+  id                   String           @id @default(cuid())
   /// The number a person quotes for this entry (M80 T80.3): unique across the
   /// instance, drawn from a sequence of the database's own, so it costs a write
   /// nothing and needs no other module. A gap is a write that was rolled back,
   /// and means nothing: this is a reference, not a fiscal series.
-  code                 Int?            @unique @default(autoincrement())
-  walletId             String          @map("wallet_id")
-  wallet               Wallet          @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  code                 Int?             @unique @default(autoincrement())
+  walletId             String           @map("wallet_id")
+  wallet               Wallet           @relation(fields: [walletId], references: [id], onDelete: Cascade)
   direction            WalletDirection
   /// Always positive; `direction` carries the sign.
-  amountMinor          Int             @map("amount_minor")
+  amountMinor          Int              @map("amount_minor")
   /// The six kinds 1.0 knew, as the enum that release reads. Written for those
   /// six only, and null for a kind a module registered (M80 T80.3): what an
   /// entry is, is `kindKey`. This column goes a release after 1.1 (expand and
@@ -119,29 +119,29 @@ model WalletLedgerEntry {
   /// What the entry is: a key from the registry of entry kinds, which modules
   /// add to (`walletEntryKinds`). Null only on a row the previous release wrote
   /// after the upgrade and before a rollback was undone; read as `kind` then.
-  kindKey              String?         @map("kind_key")
+  kindKey              String?          @map("kind_key")
   reason               String?
   /// Provenance — plain ids (no FK) so a scrubbed order/admin never orphans a row.
-  orderId              String?         @map("order_id")
+  orderId              String?          @map("order_id")
   /// The calling module's own record this entry is about: a type it names and
   /// an id it owns. The wallet stores them and never follows them.
-  referenceType        String?         @map("reference_type")
-  referenceId          String?         @map("reference_id")
-  depositId            String?         @map("deposit_id")
-  transferId           String?         @map("transfer_id")
-  counterpartyWalletId String?         @map("counterparty_wallet_id")
-  adminId              String?         @map("admin_id")
+  referenceType        String?          @map("reference_type")
+  referenceId          String?          @map("reference_id")
+  depositId            String?          @map("deposit_id")
+  transferId           String?          @map("transfer_id")
+  counterpartyWalletId String?          @map("counterparty_wallet_id")
+  adminId              String?          @map("admin_id")
   /// On a cross-currency conversion leg (M29 T29.17e): the exact rate applied
   /// (units of THIS leg's currency per 1 counterparty unit) and any fee charged
   /// in the SOURCE currency's minor units, snapshotted so the conversion stays
   /// explainable long after the live rate has moved.
-  exchangeRate         Decimal?        @map("exchange_rate") @db.Decimal(24, 10)
-  feeMinor             Int?            @map("fee_minor")
+  exchangeRate         Decimal?         @map("exchange_rate") @db.Decimal(24, 10)
+  feeMinor             Int?             @map("fee_minor")
   /// Idempotency: a repeated mutation with the same key writes NO second row.
-  idempotencyKey       String?         @unique @map("idempotency_key")
+  idempotencyKey       String?          @unique @map("idempotency_key")
   /// The wallet's balance once this entry is applied, written under the wallet
   /// lock. Null only on a row the previous release wrote (see `kindKey`).
-  balanceAfterMinor    Int?            @map("balance_after_minor")
+  balanceAfterMinor    Int?             @map("balance_after_minor")
 
   createdAt DateTime @default(now()) @map("created_at")
 
@@ -255,7 +255,6 @@ model WalletDeposit {
  * A top-up a person can buy (M80 T80.5): a fixed amount of credit at a fixed
  * price, sold at a store under that store's own product id, through a payment
  * method the instance takes itself, or both (M81 T81.9, D81.7).
- *
  * An app store sells only fixed products, so a wallet topped up through one
  * needs a list of them. `creditMinor` is what reaches the wallet, and it is the
  * only number a deposit credits. `priceMinor` is what the buyer pays, in a

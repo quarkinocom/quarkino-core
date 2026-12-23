@@ -136,6 +136,38 @@ describe("the database reset is derived from the schema (#684)", () => {
     expect(restored?.maxBytes).toBe(first!.maxBytes);
   });
 
+  it("🔴 restores where each system policy stores its files, which its declaration leaves unset", async () => {
+    // A migration that activates a new location repoints every upload rule that
+    // named the old one (#158 C). The declaration does not name a location, so a
+    // restore that rewrites only declared fields left the next file's uploads
+    // pointed at a location that file never configured: a 500 on every upload.
+    await resetDatabase();
+    await prisma.uploadPolicy.updateMany({
+      where: { isSystem: true },
+      data: { storageTarget: "a_location_this_file_configured" },
+    });
+    await resetDatabase();
+
+    const repointed = await prisma.uploadPolicy.count({
+      where: { isSystem: true, storageTarget: { not: null } },
+    });
+    expect(repointed).toBe(0);
+  });
+
+  it("🔴 forgets the storage configuration a previous file's rows loaded into memory", async () => {
+    // A file that builds its app before its first reset loads the storage
+    // configuration the previous file left behind (#158). The reset empties the
+    // table, but the snapshot in memory kept naming a location the previous file
+    // configured, and every upload of the next file was a 500 until the refresh.
+    const storage = await import("../../src/lib/storage/s3-storage.js");
+    const fallbackBefore = storage.activeLocation();
+    storage.setStorageRuntime({ activeLocation: "a_location_this_file_configured" });
+
+    await resetDatabase();
+
+    expect(storage.activeLocation()).toBe(fallbackBefore);
+  });
+
   it("drops a policy a test created, and keeps the system ones", async () => {
     await resetDatabase();
     await prisma.uploadPolicy.create({

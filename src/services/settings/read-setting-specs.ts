@@ -679,5 +679,22 @@ export function readSettingSpecs(): Declared[] {
       value: "ORD",
       config: { maxLength: 20 },
     },
+    // #158 G: off until an operator who has read the orphan report turns it on.
+    {
+      key: "media_orphan_purge_enabled",
+      group: "media",
+      label: "Delete unused public files past the orphan grace period, a batch a day",
+      type: "BOOLEAN",
+      value: false,
+    },
+    // #158 E: how long a signed link to a private file is good for.
+    {
+      key: "media_private_link_ttl_seconds",
+      group: "media",
+      label: "How long a link to a private file is good for (30 to 600 seconds)",
+      type: "NUMBER",
+      value: 120,
+      config: whole(30, 600),
+    },
   ];
 }

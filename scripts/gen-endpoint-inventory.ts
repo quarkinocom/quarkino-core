@@ -146,7 +146,7 @@ async function main(): Promise<void> {
 
   // Every module, whatever this shell's QUARKINO_MODULES says (M70 T70.4 AC7):
   // an artifact described from a narrowed app would silently lose paths.
-  const app = await buildApp({ modules: "all" });
+  const app = await buildApp({ modules: "all", storageRuntime: false });
   await app.ready();
   const spec = app.swagger();
   const rows = extractEndpoints(spec as unknown as OpenApiSpec);

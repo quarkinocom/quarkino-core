@@ -15,7 +15,7 @@ import { exporterCatalog } from "../../services/export/registry.js";
 import { exportQuotaStatus } from "../../services/export/quota.js";
 import type { ExportActor } from "../../services/export/gate.js";
 import type { TransferJob } from "../../generated/prisma/client.js";
-import { getMediaStorage } from "../../lib/storage/s3-storage.js";
+import { storageForTarget } from "../../lib/storage/s3-storage.js";
 
 /**
  * The export endpoints (M42 T42.1c, T42.1e).
@@ -213,7 +213,7 @@ export async function downloadExportJob(
 }
 
 async function sendDownload(reply: FastifyReply, resolved: ResolvedDownload) {
-  const object = await getMediaStorage().getObject(resolved.objectKey);
+  const object = await storageForTarget(resolved.job.storageTarget).getObject(resolved.objectKey);
 
   // Always an attachment, never inline. A CSV rendered in the browser is a
   // stored-XSS surface on our own origin, and there is no case for previewing

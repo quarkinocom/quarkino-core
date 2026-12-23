@@ -5,6 +5,7 @@ import {
 import { prisma } from "../../src/database/prisma.js";
 import type { Prisma } from "../../src/generated/prisma/client.js";
 import { systemPolicies } from "../../src/services/media/policy-defaults.js";
+import { resetMediaStorage } from "../../src/lib/storage/s3-storage.js";
 import {
   stockLocations,
   stockReasons,
@@ -257,6 +258,10 @@ export async function resetDatabase(): Promise<void> {
     const { kindMaxBytes, renditionSet, fa, ...rest } = spec;
     void fa;
     const row = {
+      // No declaration names a location, and a migration that activates one
+      // repoints every rule that named the old (#158 C): restored explicitly, or
+      // the next file's uploads go to a location only the previous file configured.
+      storageTarget: null,
       ...rest,
       isSystem: true,
       kindMaxBytes: kindMaxBytes as Prisma.InputJsonValue,
@@ -282,6 +287,13 @@ export async function resetDatabase(): Promise<void> {
   // migration writes one per organisation for the same reason the `piece` unit
   // is written there: T38.3b's ledger column is NOT NULL from its first row.
   await syncReference(stockLocations);
+
+  // The storage configuration lives in the tables just emptied, and a copy of it
+  // in memory (#158). An app built before its file's first reset loaded the
+  // previous file's copy, naming locations only that file configured; forgotten
+  // here, every location resolves from this file's environment until it says
+  // otherwise.
+  resetMediaStorage();
 }
 
 /**

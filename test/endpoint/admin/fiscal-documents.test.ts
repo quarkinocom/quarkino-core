@@ -19,34 +19,39 @@ vi.mock("../../../src/lib/queue/queues.js", () => mockQueues);
 Object.assign(mockQueues, makeQueueMocks());
 
 const objects = vi.hoisted(() => new Map<string, Buffer>());
-vi.mock("../../../src/lib/storage/s3-storage.js", async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  getMediaStorage: (): MediaStorage => ({
-    async put({ key, body }) {
-      objects.set(key!, body as Buffer);
-      return key!;
-    },
-    async putStream() {
-      throw new Error("putStream is not part of this path");
-    },
-    async getObject(key) {
-      const bytes = objects.get(key);
-      if (!bytes) throw new Error(`no object at ${key}`);
-      return { body: Readable.from(bytes) };
-    },
-    async delete(key) {
-      objects.delete(key);
-    },
-    publicUrl(key) {
-      return `memory://${key}`;
-    },
-    createUploadGrant: () => Promise.reject(new Error("not part of this path")),
-    headObject: (key: string) => {
-      const bytes = objects.get(key);
-      return Promise.resolve(bytes ? { contentLength: bytes.length } : null);
-    },
-  }),
-}));
+vi.mock("../../../src/lib/storage/s3-storage.js", async (importOriginal) => {
+  // One fake, reached by both accessors: since #158 every stored file is
+  // read from the location its row names, through `storageForTarget`.
+  const mocked: Record<string, unknown> = {
+    ...(await importOriginal<Record<string, unknown>>()),
+    getMediaStorage: (): MediaStorage => ({
+      async put({ key, body }) {
+        objects.set(key!, body as Buffer);
+        return key!;
+      },
+      async putStream() {
+        throw new Error("putStream is not part of this path");
+      },
+      async getObject(key) {
+        const bytes = objects.get(key);
+        if (!bytes) throw new Error(`no object at ${key}`);
+        return { body: Readable.from(bytes) };
+      },
+      async delete(key) {
+        objects.delete(key);
+      },
+      publicUrl(key) {
+        return `memory://${key}`;
+      },
+      createUploadGrant: () => Promise.reject(new Error("not part of this path")),
+      headObject: (key: string) => {
+        const bytes = objects.get(key);
+        return Promise.resolve(bytes ? { contentLength: bytes.length } : null);
+      },
+    }),
+  };
+  return { ...mocked, storageForTarget: mocked.getMediaStorage };
+});
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../../helpers/db.js");

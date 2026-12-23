@@ -1,4 +1,4 @@
-import { getMediaStorage } from "../../lib/storage/s3-storage.js";
+import { privateLocation, storageForTarget } from "../../lib/storage/s3-storage.js";
 import { BadRequestError, NotFoundError } from "../../utils/app-error.js";
 import type { UploadCandidate } from "../media/policy-enforcement.js";
 import type { ExportActor } from "../export/gate.js";
@@ -110,13 +110,17 @@ export async function createImport(
       organizationId: actor.organizationId,
       inputFileName: input.file.originalName,
       inputSizeBytes: accepted.sizeBytes,
+      // An operator's upload, private by nature: where private files go, and
+      // recorded so the preview, the apply and the purge look there (#158).
+      storageTarget: privateLocation(),
       filters: params as Prisma.InputJsonValue,
     },
   });
 
   const key = importObjectKey(job.id, accepted.format);
   try {
-    await getMediaStorage().put({
+    const storage = storageForTarget(job.storageTarget);
+    await storage.put({
       body: input.file.bytes,
       contentType: accepted.mimeType,
       key,
@@ -150,11 +154,12 @@ export async function createImport(
 export async function readImportInput(job: {
   inputObjectKey: string | null;
   inputPurgedAt: Date | null;
+  storageTarget: string | null;
 }): Promise<Buffer> {
   if (!job.inputObjectKey || job.inputPurgedAt) {
     throw new BadRequestError({ messageKey: "transfer.import.file.purged" });
   }
-  const object = await getMediaStorage().getObject(job.inputObjectKey);
+  const object = await storageForTarget(job.storageTarget).getObject(job.inputObjectKey);
   const chunks: Buffer[] = [];
   for await (const chunk of object.body) chunks.push(Buffer.from(chunk as Buffer));
   return Buffer.concat(chunks);

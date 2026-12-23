@@ -1,8 +1,9 @@
 import type { FastifyInstance } from "fastify";
-import { streamAsset } from "../../controllers/media/media.controller.js";
+import { streamAsset, streamPrivateAsset } from "../../controllers/media/media.controller.js";
 import {
   mediaProxyParamsSchema,
   mediaVariantParamsSchema,
+  privateLinkParamsSchema,
 } from "../../models/media/media.schemas.js";
 import { ANY_MEDIA, errorRef, fileResponse } from "../../models/common.schemas.js";
 
@@ -49,5 +50,28 @@ export default function mediaRoutes(fastify: FastifyInstance) {
       },
     },
     streamAsset,
+  );
+
+  // #158 E: one private file, through a link an operator minted. A static
+  // segment, so it wins over `/:assetId/:variant`.
+  fastify.get<{ Params: { token: string } }>(
+    "/private/:token",
+    {
+      schema: {
+        tags: ["media"],
+        summary: "Download a private file through a signed, short-lived link",
+        operationId: "streamPrivateMedia",
+        description:
+          "The link is minted by `POST /admin/media/{id}/private-link` and is the whole " +
+          "credential: no session is asked for. Never cached; audited in the minter's name. " +
+          "Every failure, an expired, altered or foreign link included, is the same 404.",
+        params: privateLinkParamsSchema,
+        response: {
+          200: fileResponse(ANY_MEDIA, "The file's bytes, under its own type."),
+          404: errorRef,
+        },
+      },
+    },
+    streamPrivateAsset,
   );
 }

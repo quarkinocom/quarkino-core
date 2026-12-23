@@ -22,6 +22,7 @@ export const faNav: Readonly<Record<string, string>> = {
   "nav.item.system_currencies": "ارزها",
   "nav.item.system_divisions": "کشورها و استان‌ها",
   "nav.item.system_upload_policies": "سیاست‌های بارگذاری",
+  "nav.item.system_storage": "ذخیره‌سازی",
   "nav.item.system_service_clients": "کلاینت‌های سرویس",
   "nav.item.system_webhooks": "وب‌هوک‌ها",
   "nav.item.system_retention": "نگه‌داری داده",

@@ -211,6 +211,7 @@ const SEPARABLE: readonly string[] = [
   "orders", // orders.create without orders.process — orders:author (#1048, #1069)
   "profile_fields", // list without create — users:manage/users:read, by accident
   "stocktake", // stocktake.create without stocktake.process — stocktake:manage (M67 T67.4)
+  "storage", // storage.view without storage.config — storage:status (#158)
   "users", // users.export without users.block — users:read (#690)
 ];
 

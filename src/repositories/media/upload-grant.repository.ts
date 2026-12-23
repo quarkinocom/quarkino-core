@@ -17,6 +17,8 @@ export interface CreateUploadGrantInput {
   uploadPolicyId: string;
   requestedById?: string | null;
   storageKey: string;
+  /** The location the object is posted to (#158). */
+  storageTarget: string;
   originalName: string;
   declaredMimeType: string;
   declaredSizeBytes: number;
@@ -41,13 +43,15 @@ export function findUploadGrantById(
   id: string,
   orgScope: OrgScope,
   organizationId: string,
-): Promise<(UploadGrant & { uploadPolicy: { storageTarget: string | null } }) | null> {
+): Promise<
+  (UploadGrant & { uploadPolicy: { storageTarget: string | null; isPrivate: boolean } }) | null
+> {
   return prisma.uploadGrant.findFirst({
     // The target the grant's objects were written to (M60 T60.9). Included at
     // the lookup rather than fetched later because confirm needs a driver
     // BEFORE it needs the policy: its first act is a `headObject`, and a head
     // against the default bucket would report a perfectly good upload missing.
-    include: { uploadPolicy: { select: { storageTarget: true } } },
+    include: { uploadPolicy: { select: { storageTarget: true, isPrivate: true } } },
     where: { id, ...whereForOrg(orgScope, organizationId) },
   });
 }
@@ -122,12 +126,14 @@ export async function claimPendingGrant(
 export function findSweepableGrants(
   cutoff: Date,
   take: number,
-): Promise<(UploadGrant & { uploadPolicy: { storageTarget: string | null } })[]> {
+): Promise<
+  (UploadGrant & { uploadPolicy: { storageTarget: string | null; isPrivate: boolean } })[]
+> {
   return prisma.uploadGrant.findMany({
     // The policy's target, because the sweep must delete from the bucket the
     // object was written to (M60 T60.9). There is no asset to ask — the whole
     // definition of a sweepable grant is that one was never created.
-    include: { uploadPolicy: { select: { storageTarget: true } } },
+    include: { uploadPolicy: { select: { storageTarget: true, isPrivate: true } } },
     where: { status: "PENDING", expiresAt: { lt: cutoff } },
     // Oldest first, so a run that is cut short always deals with the ones that
     // have been abandoned longest.
@@ -145,9 +151,11 @@ export function findSweepableGrants(
 export function findStalledConfirmedGrants(
   cutoff: Date,
   take: number,
-): Promise<(UploadGrant & { uploadPolicy: { storageTarget: string | null } })[]> {
+): Promise<
+  (UploadGrant & { uploadPolicy: { storageTarget: string | null; isPrivate: boolean } })[]
+> {
   return prisma.uploadGrant.findMany({
-    include: { uploadPolicy: { select: { storageTarget: true } } },
+    include: { uploadPolicy: { select: { storageTarget: true, isPrivate: true } } },
     where: { status: "CONFIRMED", assetId: null, confirmedAt: { lt: cutoff } },
     orderBy: { confirmedAt: "asc" },
     take,

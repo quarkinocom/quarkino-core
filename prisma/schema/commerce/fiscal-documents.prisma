@@ -348,8 +348,14 @@ model LegalDocumentRender {
 
   /// Where the PDF lives once READY; nulled by the sweep when the artefact is
   /// purged ahead of its row.
-  storageKey String? @map("storage_key")
-  sizeBytes  Int?    @map("size_bytes")
+  storageKey    String? @map("storage_key")
+  sizeBytes     Int?    @map("size_bytes")
+  /// The storage location the object(s) of this row were written to (#158):
+  /// `local`, `s3`, or a named target. Recorded when the row is written, never
+  /// derived later — the active location moves when a migration completes, and
+  /// a row that read it back would look for its bytes where they never were.
+  /// Null only on rows older than #158; the upgrade's storage step fills it.
+  storageTarget String? @map("storage_target")
 
   /// sha256 of the PDF bytes — the determinism receipt (AC 1). A re-render
   /// that hashes differently is a defect surfaced, not a file replaced.

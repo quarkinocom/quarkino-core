@@ -33,6 +33,7 @@ describe("QueueName", () => {
       InvoiceRender: "invoice-render",
       DeferredErasure: "deferred-erasure",
       UploadGrantSweep: "upload-grant-sweep",
+      StorageMigration: "storage-migration",
       MediaScan: "media-scan",
       LinkCheck: "link-check",
       RelatedEntries: "related-entries",
@@ -44,7 +45,7 @@ describe("QueueName", () => {
 
   it("gives every queue a name of its own", () => {
     const names = Object.values(QueueName);
-    expect(names).toHaveLength(27);
+    expect(names).toHaveLength(28);
     expect(new Set(names).size).toBe(names.length);
   });
 });

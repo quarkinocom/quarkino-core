@@ -104,6 +104,15 @@ const EXPECTED_EMPTY: Readonly<Record<string, string>> = {
     "run would be a report about URLs that are not there. An operator presses the button and gets " +
     "a real one in seconds.",
   "/admin/security/login-attempts": "who tried to sign in. Nobody has.",
+  "/admin/storage/migrations":
+    "migrations between storage locations somebody ran (#158 C). A run is a record of files " +
+    "having been copied between two real stores and checked; a demo has one location, so there " +
+    "was nowhere to move anything to.",
+  "/admin/storage/locations":
+    "storage locations configured in the panel (#158 A). Each one is a real bucket with real " +
+    "credentials, sealed in the secret box; a demo has neither, and a location it could not " +
+    "reach would fail its own connection test on the first screen that shows it. The demo's " +
+    "files live in the environment's location, which this list does not hold.",
   "/admin/security/ip-blocks":
     "addresses this instance has punished. A demo shipping with one is a demo of a punishment " +
     "nobody earned, and it is the screen an operator most needs to read as real.",

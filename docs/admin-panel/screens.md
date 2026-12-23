@@ -138,6 +138,34 @@ make another.
 **Nav** `system.upload_policies`. Types, sizes, privacy and renditions per use. `simulate` tries a description of a file;
 `regenerate` rebuilds renditions.
 
+### `storage`
+
+**Nav** `system.storage` (`storage.view`; changes need `storage.config`, from `storage:configure`). Read
+`GET /admin/storage/status` first: the active and private locations, every location with whether it
+answered and how many objects of each kind it holds, and rows that name no location yet (zero after an
+upgrade). Locations set here are S3-compatible; the credential is write-only (`credentialsSet`, a
+fingerprint). Send `revision` with a change. A location that holds objects keeps its endpoint and
+bucket and cannot be removed: say so before the operator types. **Test** answers which of write, look
+up and delete failed; show `put.error` etc. as the store said it. **Private location** takes a private
+location or null (follow the active one). The active location has no control here: it changes when a
+migration between locations completes. Only an operator acting for the instance reaches this screen
+(`storage.instance_only` otherwise). Design: [D-010](../decisions/D-010-storage-locations.md).
+
+**Fallback** and **Mirror** (`storage.config`) each take a location other than the active one, or null.
+Say what each does next to it: the fallback answers reads a location is missing (counted, logged), and
+the mirror repeats every write and delete (never a public location). **Migrations** (`storage.process`,
+from `storage:migrate`): a form with source, target, "count only" (`dryRun`) and "switch to the target
+when done" (`activate`). Offer the dry run first and show its per-kind counts (`tables`). Poll
+`GET /admin/storage/migrations/{id}` while it is `QUEUED` or `RUNNING`, and show:
+
+- rows moved of `rowsTotal`;
+- rows taken again (`rowsSkipped`), rows failed (`rowsFailed`) and `lastError`;
+- objects and bytes copied (`bytesCopied` is a decimal string).
+
+**Cancel** stops between rows. **Remove the source's copies** (`storage.destroy`) appears only on a
+`COMPLETED` migration that was not a dry run and has no `sourceDeleteRequestedAt`. Confirm it by
+typing the source's name. A 409 `storage.source_in_use` names what still points at the source.
+
 ### `currencies`
 
 **Nav** `system.currencies`. Currencies and rates. A minor unit does not change while amounts depend on it.
@@ -243,7 +271,10 @@ experimental. Outside identities are in the user's detail; an operator unlinks o
 poster, usages (show them before a delete), orphans. Build the picker as a component: many screens use
 it. Alt text, title and caption (a map per locale) and the folder are edited with `PATCH /admin/media/{id}`;
 the library is searched with `q`, `folder`, `unfiled` and `mimeFamily`, and `GET /admin/media/folders`
-feeds a folder picker. Experimental.
+feeds a folder picker. Experimental. A private file has no public address: to open one, `POST /admin/media/{id}/private-link`
+(`media:private_link`, plus the permission of the file's content) answers a `url` good for a few
+minutes; open it in a new tab without the session cookie. A case document, a submission's file and a
+payment receipt are opened from their own record (409 `media.private_link_opened_elsewhere`).
 
 ### `menus`
 

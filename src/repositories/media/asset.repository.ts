@@ -1,7 +1,7 @@
 import type { AssetScanStatus } from "../../generated/prisma/enums.js";
 import { prisma } from "../../database/prisma.js";
 import { whereForOrg } from "../../services/authz/scope.js";
-import type { Prisma } from "../../generated/prisma/client.js";
+import type { Asset, Prisma } from "../../generated/prisma/client.js";
 import type { AssetKind } from "../../generated/prisma/enums.js";
 
 /**
@@ -92,6 +92,21 @@ export async function findStalePendingScanAssetIds(before: Date, take: number): 
 
 export function findAssetById(id: string) {
   return prisma.asset.findUnique({ where: { id } });
+}
+
+/**
+ * One asset with what a private link decides by (#158 E): the policy it was
+ * accepted under and how many case documents and comment attachments own it.
+ * Unscoped: the caller compares the organisation against the operator's reach.
+ */
+export function findAssetForPrivateLink(id: string) {
+  return prisma.asset.findUnique({
+    where: { id },
+    include: {
+      uploadPolicy: { select: { key: true } },
+      _count: { select: { caseDocuments: true, ugcAttachments: true } },
+    },
+  });
 }
 
 /**
@@ -307,6 +322,19 @@ export function updateAsset(id: string, data: UpdateAssetInput) {
   return prisma.asset.update({ where: { id }, data });
 }
 
+/**
+ * Update an asset only where it still is (#158 C): null when a migration moved
+ * it since `storageTarget` was read, so the caller redoes its work there.
+ */
+export async function updateAssetAt(
+  id: string,
+  storageTarget: string | null,
+  data: UpdateAssetInput,
+): Promise<Asset | null> {
+  const { count } = await prisma.asset.updateMany({ where: { id, storageTarget }, data });
+  return count === 1 ? prisma.asset.findUnique({ where: { id } }) : null;
+}
+
 export function deleteAsset(id: string) {
   return prisma.asset.delete({ where: { id } });
 }
@@ -426,6 +454,23 @@ export async function entriesNamingAsset(
  * existing asset for known bytes — and "rare" is not a property to delete
  * somebody's files on.
  */
-export function countOtherAssetsWithChecksum(assetId: string, checksum: string) {
-  return prisma.asset.count({ where: { checksum, id: { not: assetId } } });
+export function countOtherAssetsWithChecksum(
+  assetId: string,
+  checksum: string,
+  /**
+   * The location the objects are in (#158, finding 6). Only an asset in the
+   * SAME location shares them: a twin in another bucket holds its own copies,
+   * and counting it used to leave this asset's bytes behind for ever. Null —
+   * a row older than #158 — matches the rows resolved to the same place.
+   */
+  storageTarget: string | null,
+  sameLocation: readonly (string | null)[] = [storageTarget],
+) {
+  return prisma.asset.count({
+    where: {
+      checksum,
+      id: { not: assetId },
+      OR: sameLocation.map((target) => ({ storageTarget: target })),
+    },
+  });
 }

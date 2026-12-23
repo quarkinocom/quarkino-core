@@ -3,6 +3,8 @@ import { createRedisConnection } from "../connection.js";
 import { QueueName } from "../queue-names.js";
 import { logger } from "../../logger.js";
 import { runUploadGrantSweep } from "../../../services/media/upload-grant-sweep.service.js";
+import { runOrphanPurge } from "../../../services/media/orphan-purge.service.js";
+import { ORPHAN_PURGE_JOB } from "../queues.js";
 
 /**
  * The repeatable abandoned-upload sweep (M60 T60.5, #204): removes the objects
@@ -14,7 +16,12 @@ import { runUploadGrantSweep } from "../../../services/media/upload-grant-sweep.
  * middle of. The sweep is idempotent, so overlapping runs would not corrupt
  * anything; they would simply do the same work twice and log it twice.
  */
-export async function processUploadGrantSweep(_job: Job): Promise<void> {
+export async function processUploadGrantSweep(job: Job): Promise<void> {
+  // The opt-in orphan purge (#158 G) shares the queue: both delete objects.
+  if (job.name === ORPHAN_PURGE_JOB) {
+    await runOrphanPurge();
+    return;
+  }
   await runUploadGrantSweep();
 }
 

@@ -2,7 +2,7 @@ import { contactAddressOf } from "../notifications/contact-address.js";
 import type { FastifyBaseLogger } from "fastify";
 import { prisma } from "../../database/prisma.js";
 import { dataExportQueue } from "../../lib/queue/queues.js";
-import { getMediaStorage } from "../../lib/storage/s3-storage.js";
+import { privateLocation, storageForTarget } from "../../lib/storage/s3-storage.js";
 import type { MediaStorage } from "../../lib/storage/media-storage.js";
 import { generateOpaqueToken, hashOpaqueToken } from "../../utils/crypto.js";
 import { ConflictError, RateLimitedError, UnauthorizedError } from "../../utils/app-error.js";
@@ -132,7 +132,13 @@ export async function requestDataExport(
   }
 
   const request = await prisma.dataExportRequest.create({
-    data: { userId: params.userId, requestedIp: params.ipAddress ?? null },
+    data: {
+      userId: params.userId,
+      requestedIp: params.ipAddress ?? null,
+      // One person's whole account: where private files go, recorded so the
+      // build, the download and every sweep look in one place (#158).
+      storageTarget: privateLocation(),
+    },
   });
 
   // An id, and nothing else. The worker reads the row.
@@ -194,7 +200,8 @@ export const DATA_EXPORT_STALE_MS = 60 * 60 * 1000;
  */
 export async function runDataExport(
   requestId: string,
-  storage: MediaStorage = getMediaStorage(),
+  /** A test's fake; otherwise the location the request recorded (#158). */
+  injected?: MediaStorage,
   logger?: FastifyBaseLogger,
   /** The site the link opens on; the storefront's address when not given (F-259). */
   siteUrl?: string,
@@ -213,6 +220,7 @@ export async function runDataExport(
   });
   if (claimed.count === 0) return; // already built, being built, or gone
   const request = await prisma.dataExportRequest.findUniqueOrThrow({ where: { id: requestId } });
+  const storage = injected ?? storageForTarget(request.storageTarget);
 
   // Known before anything is written, so a failure after the write knows what
   // to remove (F-071).
@@ -328,29 +336,35 @@ export async function purgeStoredExports(
  * that name them (F-172): the files are removed only once the erasure has gone
  * through, and by then nothing else remembers where they are.
  */
-export async function storedExportKeys(userId: string): Promise<string[]> {
+export async function storedExportKeys(userId: string): Promise<StoredExport[]> {
   const rows = await prisma.dataExportRequest.findMany({
     where: { userId, objectKey: { not: null } },
-    select: { objectKey: true },
+    select: { objectKey: true, storageTarget: true },
   });
-  return rows.map((row) => row.objectKey!);
+  return rows.map((row) => ({ objectKey: row.objectKey!, storageTarget: row.storageTarget }));
+}
+
+/** A stored export's key and the location it is in (#158). */
+export interface StoredExport {
+  objectKey: string;
+  storageTarget: string | null;
 }
 
 /** Remove those files, best-effort and bounded, as `purgeStoredExports` says. */
 export async function removeStoredExports(
   userId: string,
-  keys: readonly string[],
+  keys: readonly StoredExport[],
   storage?: MediaStorage,
   logger?: FastifyBaseLogger,
 ): Promise<number> {
   // Resolved only when there is something to remove: an erasure for somebody
   // who never asked for an export must not need a bucket to exist.
   if (keys.length === 0) return 0;
-  const store = storage ?? getMediaStorage();
   let removed = 0;
   for (const key of keys) {
     try {
-      await withinBudget(store.delete(key));
+      const store = storage ?? storageForTarget(key.storageTarget);
+      await withinBudget(store.delete(key.objectKey));
       removed += 1;
     } catch (error) {
       logger?.error({ err: error, userId }, "could not remove a stored data export");
@@ -474,7 +488,7 @@ export async function collectDataExport(
     throw new GoneError({ messageKey: "account.export_already_collected" });
   }
 
-  const object = await (storage ?? getMediaStorage()).getObject(objectKey);
+  const object = await (storage ?? storageForTarget(request.storageTarget)).getObject(objectKey);
   await recordAudit({
     actorId: userId,
     action: AuditAction.DataExportCollected,
@@ -508,15 +522,16 @@ export async function sweepExpiredExports(
 ): Promise<{ swept: number }> {
   const due = await prisma.dataExportRequest.findMany({
     where: { status: "READY", expiresAt: { lte: new Date() } },
-    select: { id: true, objectKey: true, collectedAt: true },
+    select: { id: true, objectKey: true, collectedAt: true, storageTarget: true },
   });
   if (due.length === 0) return { swept: 0 };
 
-  const store = storage ?? getMediaStorage();
   let swept = 0;
   for (const row of due) {
     try {
-      if (row.objectKey) await store.delete(row.objectKey);
+      if (row.objectKey) {
+        await (storage ?? storageForTarget(row.storageTarget)).delete(row.objectKey);
+      }
     } catch (error) {
       // Leave the row READY so the next run tries again: marking it expired
       // while the object survived would lose the only pointer to the file.
@@ -589,12 +604,12 @@ export async function sweepAbandonedExports(
 
   const leftovers = await prisma.dataExportRequest.findMany({
     where: { status: "FAILED", objectKey: { not: null } },
-    select: { id: true, objectKey: true },
+    select: { id: true, objectKey: true, storageTarget: true },
   });
   if (leftovers.length === 0) return { failed, removed: 0 };
-  const store = storage ?? getMediaStorage();
   let removed = 0;
   for (const row of leftovers) {
+    const store = storage ?? storageForTarget(row.storageTarget);
     if (!(await removeQuietly(store, row.objectKey!, logger, row.id))) continue;
     await prisma.dataExportRequest.update({ where: { id: row.id }, data: { objectKey: null } });
     removed += 1;

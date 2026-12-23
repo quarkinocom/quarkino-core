@@ -164,6 +164,17 @@ export async function getTransactionReceipt(
     throw new NotFoundError({ messageKey: "payments.receipt_not_found" });
   }
   const object = await storageForTarget(asset.storageTarget).getObject(asset.storageKey);
+  // #158 F: every time an operator opens somebody's private file is on record.
+  await recordAudit(
+    {
+      actorId: request.user.userId,
+      action: AuditAction.PaymentReceiptOpened,
+      targetType: AuditTargetType.PaymentTransaction,
+      targetId: request.params.id,
+      metadata: { assetId: asset.id },
+    },
+    request.log,
+  );
   return reply
     .header("Content-Disposition", `attachment; filename="${safeFilename(asset.originalName)}"`)
     .header("X-Content-Type-Options", "nosniff")

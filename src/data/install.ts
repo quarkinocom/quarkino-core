@@ -1,3 +1,7 @@
+import {
+  stampStorageLocations,
+  type StampReport,
+} from "../services/storage/storage-backfill.service.js";
 import type { PrismaClient } from "../generated/prisma/client.js";
 import type { ModuleChoice, ModuleSelection } from "../modules/selection.js";
 import { applyRecipe, describeError, type ApplyReport } from "../recipes/engine.js";
@@ -43,7 +47,7 @@ export {
  */
 
 export type InstallPhase =
-  "schema" | "adopt" | "bootstrap" | "sync" | "secrets" | `recipe:${string}`;
+  "schema" | "adopt" | "bootstrap" | "sync" | "secrets" | "storage" | `recipe:${string}`;
 
 export class InstallFailedError extends Error {
   constructor(
@@ -106,6 +110,8 @@ export interface InstallReport {
   sync: SyncReport | null;
   /** The keys of the secrets this run generated; never their values. */
   secretsGenerated: string[];
+  /** The storage state seeded, and any rows stamped with their location (#158). */
+  storage: StampReport;
   recipes: ApplyReport[];
 }
 
@@ -138,6 +144,10 @@ export async function installInstance(
   done.sync = synced;
   const { generated } = await phase("secrets", done, () => provisionInstanceSecrets());
   done.secretsGenerated = generated;
+  // Where new objects go, seeded from the environment (#158); a re-run of
+  // install on a used database stamps its unstamped rows like an upgrade.
+  const storage = await phase("storage", done, () => stampStorageLocations(client));
+  done.storage = storage;
 
   const recipes: ApplyReport[] = [];
   done.recipes = recipes;
@@ -155,7 +165,7 @@ export async function installInstance(
     });
     recipes.push(applied);
   }
-  return { bootstrap, sync: synced, secretsGenerated: generated, recipes };
+  return { bootstrap, sync: synced, secretsGenerated: generated, storage, recipes };
 }
 
 export interface Adoption {
@@ -227,6 +237,8 @@ export interface UpgradeReport {
   secretsGenerated: string[];
   /** History fields of secret settings whose recorded values were removed (F-038). */
   secretHistoryScrubbed: number;
+  /** Where stored objects were found to live, and how many rows learned it (#158). */
+  storage: StampReport;
 }
 
 /** Upgrade: the schema check, adoption if it is owed, the reference data, the secrets. */
@@ -246,5 +258,10 @@ export async function upgradeInstance(
   const secretHistoryScrubbed = await phase("secrets", done, () =>
     scrubSecretSettingHistory(client),
   );
-  return { adopted, sync: synced, secretsGenerated: generated, secretHistoryScrubbed };
+  done.secretHistoryScrubbed = secretHistoryScrubbed;
+  // Every stored object's row names its location (#158): after the secrets,
+  // because nothing before needs it, and last, because it is the one phase
+  // that asks object storage something and may refuse on its answer.
+  const storage = await phase("storage", done, () => stampStorageLocations(client));
+  return { adopted, sync: synced, secretsGenerated: generated, secretHistoryScrubbed, storage };
 }

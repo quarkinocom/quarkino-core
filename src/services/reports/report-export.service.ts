@@ -1,5 +1,5 @@
 import type { Prisma, TransferJob } from "../../generated/prisma/client.js";
-import { getMediaStorage } from "../../lib/storage/s3-storage.js";
+import { storageForTarget } from "../../lib/storage/s3-storage.js";
 import type { MediaStorage } from "../../lib/storage/media-storage.js";
 import { transferRunQueue } from "../../lib/queue/queues.js";
 import { BadRequestError, ForbiddenError, NotFoundError } from "../../utils/app-error.js";
@@ -406,7 +406,8 @@ function exportScopeOf(prepared: PreparedRun, actor: ExportActor): ExportScope {
 export async function runReportExport(
   jobId: string,
   actor: ExportActor,
-  storage: MediaStorage = getMediaStorage(),
+  /** A test's fake; otherwise the location the job recorded when it was created (#158). */
+  storage?: MediaStorage,
   now: Date = new Date(),
 ): Promise<RunTransferResult> {
   const job = await findTransferJobById(jobId);
@@ -489,7 +490,7 @@ export async function runReportExport(
     format: job.format.toLowerCase() as ExportFormat,
     context,
     totalRows: rows.length,
-    storage,
+    storage: storage ?? storageForTarget(job.storageTarget),
     now,
     ttlDays: await fileTtlDays(),
   });

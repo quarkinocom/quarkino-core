@@ -23,6 +23,7 @@ import {
   listAssetFolders,
   listAssets,
   updateAsset,
+  updateAssetAt,
   type UpdateAssetInput,
 } from "../../repositories/media/asset.repository.js";
 import { countUsages, usagesOf, type AssetUsage } from "./attachments/attachment.service.js";
@@ -31,7 +32,12 @@ import { bustKernelInput } from "../../lib/cache/content-page-cache.js";
 import { sha256Hex } from "../../lib/storage/keys.js";
 import type { ImageVariant } from "./image-pipeline.js";
 import type { MediaStorage } from "../../lib/storage/media-storage.js";
-import { storageForTarget } from "../../lib/storage/s3-storage.js";
+import {
+  envBaseLocation,
+  isPublicLocation,
+  locationForWrite,
+  storageForTarget,
+} from "../../lib/storage/s3-storage.js";
 import {
   BadRequestError,
   ConflictError,
@@ -158,8 +164,20 @@ async function storeAccepted(
   verdict: EnforcementResult,
   policy: ResolvedUploadPolicy,
   storage: MediaStorage,
+  location: string,
 ): Promise<Asset> {
-  return queueScanFor(await persistAccepted(input, verdict, policy, storage));
+  // 🔒 The second line of the private-on-public guard (#158, finding 4). The
+  // policy write refuses the pair first; this catches what changed since —
+  // the active location moved, or a bucket was declared public afterwards —
+  // and it covers the default bucket, which the policy check used to skip
+  // whenever a policy named no target.
+  if (verdict.isPrivate && isPublicLocation(location)) {
+    throw new ConflictError({
+      messageKey: "media.private_on_public_location",
+      params: { location },
+    });
+  }
+  return queueScanFor(await persistAccepted(input, verdict, policy, storage, location));
 }
 
 /**
@@ -194,6 +212,7 @@ async function persistAccepted(
   verdict: EnforcementResult,
   policy: ResolvedUploadPolicy,
   storage: MediaStorage,
+  location: string,
 ): Promise<Asset> {
   const { body, originalName, createdById, organizationId } = input;
   const common = {
@@ -207,7 +226,11 @@ async function persistAccepted(
     // bucket after this asset was accepted, and the delete path that trusted
     // the policy would then look in a bucket the object was never in — find
     // nothing, report success, and leave the bytes behind for ever.
-    storageTarget: policy.storageTarget,
+    //
+    // The CONCRETE location since #158, never null: a policy with no target
+    // writes to the active location, and the row has to say which one that was
+    // — the active location moves when a migration completes.
+    storageTarget: location,
     // The scan verdict the row starts with (M60 T60.6). `PENDING` when this
     // instance has a scanner and will ask it, `SKIPPED` when it has none —
     // never `CLEAN`, which only a scanner's answer may write.
@@ -235,7 +258,7 @@ async function persistAccepted(
     // Another policy may already hold these exact bytes. The key is
     // content-addressed, so the object is reused rather than written again
     // (#739) — a second row over one object, with its own privacy.
-    const storedSvg = await findStoredObjectByChecksum(svgChecksum, policy.storageTarget);
+    const storedSvg = await findStoredObjectByChecksum(svgChecksum, location);
     const storageKey =
       storedSvg?.storageKey ??
       (await storage.put({ body: sanitized, contentType: "image/svg+xml" }));
@@ -266,7 +289,7 @@ async function persistAccepted(
   // where this one would (#739). Reusing the key is what lets two policies
   // hold the same file without a second upload — and without sharing the row
   // that decides who may read it.
-  const stored = await findStoredObjectByChecksum(checksum, policy.storageTarget);
+  const stored = await findStoredObjectByChecksum(checksum, location);
 
   if (verdict.kind === "IMAGE") {
     const processed = await processImage(
@@ -350,13 +373,20 @@ export function acceptUploadWithPolicy(
    * every test's in-memory fake working.
    */
   storage?: MediaStorage,
+  /**
+   * Where the bytes go, when the caller already knows: a confirmed grant's
+   * object is in the location the grant was minted against. Otherwise the
+   * policy's target, or the active location — resolved ONCE, here, and used
+   * for the driver, the dedupe and the row alike (#158).
+   */
+  location: string = locationForWrite(policy.storageTarget, policy.isPrivate),
 ): Promise<Asset> {
   const verdict = enforcePolicy(policy, {
     declaredMime: input.contentType,
     bytes: input.body,
     originalName: input.originalName,
   });
-  return storeAccepted(input, verdict, policy, storage ?? storageForTarget(policy.storageTarget));
+  return storeAccepted(input, verdict, policy, storage ?? storageForTarget(location), location);
 }
 
 /** Process (image) or store (video/document) a media-library upload. */
@@ -546,6 +576,8 @@ export interface DeleteMediaOptions {
   /** Proceed despite the usages, and record who chose to. */
   force?: boolean;
   actorId?: string | null;
+  /** Why the system, not a person, deleted it: the scheduled orphan purge says so (#158). */
+  reason?: string;
 }
 
 /**
@@ -621,7 +653,14 @@ export async function deleteMedia(
   // the checksum — so deleting this asset's objects would strip that one's
   // renditions. Checked rather than assumed: the upload dedupe makes it rare,
   // and "rare" is not a property to delete somebody's files on.
-  const shared = await countOtherAssetsWithChecksum(id, asset.checksum);
+  // Counted in the asset's OWN location (#158): a twin elsewhere holds its own
+  // copies of these bytes and is not touched by deleting these.
+  const shared = await countOtherAssetsWithChecksum(
+    id,
+    asset.checksum,
+    asset.storageTarget,
+    sameLocationNames(asset.storageTarget),
+  );
   if (shared === 0) {
     await storage.delete(asset.storageKey);
     await Promise.all(Object.values(variants).map((variant) => storage.delete(variant.key)));
@@ -651,6 +690,7 @@ export async function deleteMedia(
       attachments: attached,
       originalName: asset.originalName,
       forced: attached > 0,
+      ...(options.reason ? { reason: options.reason } : {}),
     },
   });
 }
@@ -682,9 +722,10 @@ export async function setFocalPoint(
   focal: { x: number; y: number } | null,
   /** Omitted in production: resolved from the ASSET's own target (M60 T60.9). */
   storage?: MediaStorage,
-  options: { actorId?: string | null } = {},
+  options: { actorId?: string | null; movedOnce?: boolean } = {},
 ): Promise<Asset> {
   const asset = await getMedia(assetId);
+  const injected = storage;
   // Re-encoding reads the original and writes the renditions beside it, so both
   // halves must address the bucket the original is in.
   storage ??= storageForTarget(asset.storageTarget);
@@ -716,11 +757,20 @@ export async function setFocalPoint(
 
   // One write, so an asset never sits with its new crops and its old point —
   // the pair is what a renderer reads, and half of it is a wrong picture.
-  const updated = await updateAsset(asset.id, {
+  // Only where the asset still is (#158 C). A migration that moved it while the
+  // crops were cut would otherwise leave the new crops at the old location; the
+  // cut is redone, once, where it is now.
+  const updated = await updateAssetAt(asset.id, asset.storageTarget, {
     focalX: focal?.x ?? null,
     focalY: focal?.y ?? null,
     ...(variants ? { variants: variants as unknown as Prisma.InputJsonValue } : {}),
   });
+  if (!updated) {
+    if (options.movedOnce) {
+      throw new ConflictError({ messageKey: "media.asset_moving" });
+    }
+    return setFocalPoint(assetId, focal, injected, { ...options, movedOnce: true });
+  }
 
   // Every page that rendered this picture holds the old crop (F-412), and the
   // focal point travels in the asset's DTO too.
@@ -795,4 +845,13 @@ export async function setPoster(
     },
   });
   return updated;
+}
+
+/**
+ * The names a row can carry for the location `target` resolves to: itself,
+ * plus null when it is the place an unstamped row (older than #158) resolves to.
+ */
+function sameLocationNames(target: string | null): (string | null)[] {
+  const resolved = target ?? envBaseLocation();
+  return resolved === envBaseLocation() ? [resolved, null] : [resolved];
 }

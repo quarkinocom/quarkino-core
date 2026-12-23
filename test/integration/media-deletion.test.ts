@@ -117,6 +117,56 @@ describe("asset deletion (T36.2c)", () => {
     });
   });
 
+  describe("#158 — sharing is counted in the asset's own location", () => {
+    it("🔴 a twin in ANOTHER location does not keep this asset's bytes alive", async () => {
+      // Finding 6 of the storage audit: the count ignored the location, so a
+      // twin in another bucket — which holds its own copy — left these bytes
+      // in this one for ever.
+      const { storage, deleted } = recordingStorage();
+      const asset = await makeAsset("elsewhere");
+      await prisma.asset.update({ where: { id: asset.id }, data: { storageTarget: "s3" } });
+      await prisma.asset.create({
+        data: {
+          organizationId: "org_root",
+          kind: "RAW",
+          storageKey: asset.storageKey,
+          mimeType: "application/pdf",
+          sizeBytes: 4,
+          originalName: "twin.pdf",
+          checksum: asset.checksum,
+          storageTarget: "local",
+        },
+      });
+
+      await deleteMedia(asset.id, storage);
+
+      expect(deleted).toEqual([asset.storageKey]);
+    });
+
+    it("a twin in the SAME location still keeps them, an unstamped one included", async () => {
+      const { storage, deleted } = recordingStorage();
+      const asset = await makeAsset("same-place");
+      await prisma.asset.update({ where: { id: asset.id }, data: { storageTarget: "s3" } });
+      // No location: a row older than #158, resolved to the environment's mode
+      // — `s3` in the suite — which is the same place.
+      await prisma.asset.create({
+        data: {
+          organizationId: "org_root",
+          kind: "RAW",
+          storageKey: asset.storageKey,
+          mimeType: "application/pdf",
+          sizeBytes: 4,
+          originalName: "twin.pdf",
+          checksum: asset.checksum,
+        },
+      });
+
+      await deleteMedia(asset.id, storage);
+
+      expect(deleted).toEqual([]);
+    });
+  });
+
   describe("AC4 — the row goes before the object", () => {
     it("leaves no row pointing at nothing when storage fails", async () => {
       const asset = await makeAsset("storage-fails");

@@ -1,0 +1,20 @@
+meta {
+  name: The storage locations configured in the panel
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/admin/storage/locations
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/storage/locations
+  Tier: authenticated-read · Auth: admin
+}

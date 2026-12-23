@@ -1,6 +1,16 @@
 /**
- * Which upload shape this instance runs — the ONE place that decides (M60
- * T60.7, #50).
+ * Which upload shape this instance STARTS with — the ONE place that reads it
+ * (M60 T60.7, #50).
+ *
+ * ## Since #158 the mode seeds; it does not rule
+ *
+ * The mode names the location an instance's first objects go to (`direct` →
+ * `s3`, `in_process` → `local`). At first boot that becomes the STORED active
+ * location, and every object's row records where it was written. From then on
+ * changing the variable moves nothing — the honest outcome, because objects do
+ * not move when a variable does. Moving where new objects go is a migration
+ * between locations (ADR D-010), which copies and verifies the bytes first.
+ * What follows is the original reasoning, still true of the first boot.
  *
  * ## The two shapes, and why the flag is deployment and not preference
  *

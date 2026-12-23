@@ -73,8 +73,8 @@ model Asset {
   /// The label an operator filed this asset under, or null for the library's
   /// root. A plain label and not a tree: nothing is nested and no folder row
   /// exists to delete, so a folder is as many assets as carry its name.
-  folder String?
-  checksum     String // sha256 hex of the original bytes; dedupe key
+  folder   String?
+  checksum String // sha256 hex of the original bytes; dedupe key
 
   // Private assets (e.g. M22 case documents) are NEVER served by the public
   // /media proxy — only via their own access-checked, signed-token endpoint.
@@ -88,9 +88,10 @@ model Asset {
   /// the object was never in — it would find nothing, report success, and leave
   /// the bytes behind for ever. The asset says where its own bytes are.
   ///
-  /// Null means the default target, and every row predating this task is null:
-  /// they were written through the unnamed configuration and nothing moves them
-  /// (AC 3).
+  /// Since #158 it is ALWAYS a location name — `local`, `s3` or a named target
+  /// — written when the asset is accepted. Null survives only on rows older
+  /// than that, until the upgrade's storage step stamps them with the location
+  /// the environment's mode named when they were written.
   storageTarget String? @map("storage_target")
 
   /// What a virus scanner said about these bytes (M60 T60.6).
@@ -240,6 +241,10 @@ model Asset {
   /// the same row again. Empty (no intent) collides with empty, so every
   /// pre-existing path dedupes exactly as it did.
   @@unique([checksum, uploadPolicyId, organizationId, uploadIntent], map: "assets_bytes_policy_org_intent_key")
+  /// The composite-key target (M73 T73.4, D-004 rule 7): a tenant-scoped module
+  /// row points at `(organization_id, id)`, and the database refuses one joining
+  /// two organisations.
+  @@unique([organizationId, id])
   @@index([kind, createdAt])
   @@index([checksum])
   @@index([storageKey])
@@ -249,10 +254,6 @@ model Asset {
   /// Created by 20260907160000 and never declared, so `migrate diff` dropped it
   /// (M73 T73.3, db:check invariant 2).
   @@index([storageTarget], map: "assets_storage_target_idx")
-  /// The composite-key target (M73 T73.4, D-004 rule 7): a tenant-scoped module
-  /// row points at `(organization_id, id)`, and the database refuses one joining
-  /// two organisations.
-  @@unique([organizationId, id])
   @@map("assets")
 }
 
@@ -431,7 +432,14 @@ model UploadGrant {
   /// Where the object will land. Derived by the server, never by the client,
   /// and UNIQUE — two grants pointing at one key would make "whose object is
   /// this" unanswerable exactly when the sweep needs to know.
-  storageKey String @unique @map("storage_key")
+  storageKey    String  @unique @map("storage_key")
+  /// The storage location the object of this grant is posted to; the confirm and the sweep look there,
+  /// not at whatever the policy names by then (#158):
+  /// `local`, `s3`, or a named target. Recorded when the row is written, never
+  /// derived later — the active location moves when a migration completes, and
+  /// a row that read it back would look for its bytes where they never were.
+  /// Null only on rows older than #158; the upgrade's storage step fills it.
+  storageTarget String? @map("storage_target")
 
   /// What the caller SAID it was going to upload. Kept because the confirm step
   /// compares it with what actually arrived, and a mismatch is worth having on

@@ -21,6 +21,7 @@ import { POLICY_KEY } from "../../services/media/policy-defaults.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../../services/audit/audit.service.js";
 import { pageMeta, resolvePage } from "../../utils/pagination.js";
 import { orphanAssetReport } from "../../services/media/orphans.js";
+import { mintPrivateLink } from "../../services/media/private-link.service.js";
 import { resolveMessage } from "../../i18n/message-catalog.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import { BadRequestError, MediaTooLargeError } from "../../utils/app-error.js";
@@ -146,6 +147,32 @@ export async function getOrphanAssets(
 
 /** The organisation the operator is acting in — the media library's scope (#1111). */
 const actingIn = (request: FastifyRequest): string => request.adminUser!.organization.id;
+
+/**
+ * A signed, short-lived link to one private file (#158 E). The service decides
+ * whether this operator may open the file at all; this records that they did.
+ */
+export async function postMediaPrivateLink(
+  request: FastifyRequest<{ Params: { id: string }; Body: { variant?: string } }>,
+  reply: FastifyReply,
+) {
+  const link = await mintPrivateLink(
+    request.adminUser!,
+    request.params.id,
+    request.body?.variant ?? "original",
+  );
+  await recordAudit(
+    {
+      actorId: request.user.userId,
+      action: AuditAction.MediaPrivateLinkMinted,
+      targetType: AuditTargetType.Asset,
+      targetId: request.params.id,
+      metadata: { variant: link.variant, expiresAt: link.expiresAt },
+    },
+    request.log,
+  );
+  return reply.code(201).header("cache-control", "no-store").send(link);
+}
 
 export async function getMediaById(
   request: FastifyRequest<{ Params: { id: string } }>,

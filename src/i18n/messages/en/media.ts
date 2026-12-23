@@ -7,8 +7,63 @@ export const enMedia: Readonly<Record<string, string>> = {
   "media.file_required": "A file is required.",
   "media.media_not_found": "Media not found.",
   "media.media_variant_not_found": "Media variant not found.",
+  "media.private_link_invalid": "This link is not valid, or has expired. Ask for a new one.",
+  "media.private_link_case_document":
+    "A case document is opened from its case, with a single-use link.",
+  "media.private_link_opened_elsewhere": "This file is opened from the record it belongs to.",
+  "media.private_link_public_file": "This file is public: use its ordinary address.",
   "media.expected_multipart": "Expected a file upload (multipart/form-data).",
   "media.file_too_large": "The uploaded file is too large.",
+  // Storage locations (#158).
+  // The storage surface of the panel (#158).
+  "storage.instance_only":
+    "Storage is configured for the whole instance, so only an operator who speaks for the instance may read or change it.",
+  "storage.endpoint_invalid":
+    "{field} must be an http or https URL with no credentials, query or fragment, and not a link-local address.",
+  "storage.location_name_invalid":
+    '"{name}" cannot name a storage location: use lower-case letters, digits and underscores, starting with a letter, and not "local".',
+  "storage.location_name_taken":
+    'A storage location named "{name}" is already configured in the panel.',
+  "storage.location_not_found": "No storage location of that name is configured.",
+  "storage.location_holds_objects":
+    'Files are stored at "{name}", so its bucket and endpoint cannot change and it cannot be removed. Move the files with a storage migration first.',
+  "storage.location_receives_private_files":
+    '"{name}" holds or receives private files, so it cannot be declared publicly readable.',
+  "storage.location_in_use": '"{name}" is still in use ({by}). Point those elsewhere first.',
+  "storage.credentials_pair": "Send the access key id and the secret access key together.",
+  "storage.not_initialised":
+    "The storage state has not been written yet. Run the upgrade (quarkino upgrade) once.",
+  "storage.migration_same_store":
+    "The source and the target are the same store (one directory, or one endpoint and bucket). Nothing would move, and removing the source afterwards would delete the only copy.",
+  "storage.migration_private_to_public":
+    '"{name}" is publicly readable, and the source holds private files. Choose a private target.',
+  "storage.migration_in_progress":
+    "A migration between storage locations is already queued or running. Wait for it to end, or cancel it.",
+  "storage.migration_unknown_table":
+    "Files are recorded in tables the migration does not know how to move ({tables}). Nothing was started.",
+  "storage.migration_not_found": "No storage migration with that id.",
+  "storage.migration_not_running": "This migration is not queued or running (it is {status}).",
+  "storage.migration_not_completed":
+    "Only a completed migration that moved files can have its source cleared (this one is {status}).",
+  "storage.source_deletion_requested":
+    "Removing this migration's source copies has already been asked for.",
+  "storage.source_in_use":
+    '"{name}" still receives or serves files ({by}). Point those elsewhere before removing its copies.',
+  "storage.window_location_invalid":
+    '"{name}" cannot be the {role} location: it is the active location.',
+  "storage.mirror_public": '"{name}" is publicly readable, so it cannot mirror private files.',
+  "storage.migration_unrecorded":
+    "Some stored files do not record their location yet. Run the upgrade (quarkino upgrade) once, then try again.",
+  "storage.migration_activate_not_active":
+    'Only the active location can be switched away from: the active location is "{active}", not "{name}". Move the files without switching, or migrate from the active location.',
+  "storage.migration_activate_public":
+    '"{name}" is publicly readable: switching to it would send private files there. Choose a private location for private files and private upload rules first.',
+  "media.asset_moving":
+    "This file is being moved to another storage location. Try again in a moment.",
+  "storage.private_location_public":
+    '"{name}" is publicly readable, so it cannot hold private files and generated documents.',
+  "media.private_on_public_location":
+    'This file is private, and the storage location "{location}" is publicly readable: anyone holding an object URL could read it without signing in. Point this upload rule at a private location, or declare the bucket private.',
   // Dynamic (interpolated) media messages (M27 T27.9b).
   "media.unsupported_image_type": "Unsupported image type: {type}",
   "media.image_too_large": "Image exceeds the {mb}MB limit.",

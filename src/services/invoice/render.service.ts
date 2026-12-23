@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { prisma } from "../../database/prisma.js";
 import type { LegalDocumentRender } from "../../generated/prisma/client.js";
-import { getMediaStorage } from "../../lib/storage/s3-storage.js";
+import { privateLocation, storageForTarget } from "../../lib/storage/s3-storage.js";
 import type { MediaStorage } from "../../lib/storage/media-storage.js";
 import { logger } from "../../lib/logger.js";
 import { findAssetById } from "../../repositories/media/asset.repository.js";
@@ -185,12 +185,13 @@ export function findRenderById(id: string): Promise<LegalDocumentRender | null> 
 /** The stored PDF's bytes, for the download path. */
 export async function readRenderedPdf(
   render: LegalDocumentRender,
-  storage: MediaStorage = getMediaStorage(),
+  /** A test's fake; otherwise the location the row recorded (#158). */
+  storage?: MediaStorage,
 ): Promise<Buffer> {
   if (render.status !== "READY" || !render.storageKey) {
     throw new Error(`render ${render.id} has no artefact to read (status ${render.status})`);
   }
-  return readObject(storage, render.storageKey);
+  return readObject(storage ?? storageForTarget(render.storageTarget), render.storageKey);
 }
 
 /** Read a stream fully — the artefact or the logo, fetched back out of storage. */
@@ -213,7 +214,8 @@ export interface InvoiceRenderJob {
  */
 export async function runDocumentRender(
   data: InvoiceRenderJob,
-  storage: MediaStorage = getMediaStorage(),
+  /** A test's fake; otherwise the private location, recorded on the row (#158). */
+  injected?: MediaStorage,
 ): Promise<void> {
   // The claim: exactly one worker moves it to RUNNING. A second delivery of
   // the same job sees zero rows updated and walks away — the
@@ -237,7 +239,11 @@ export async function runDocumentRender(
     const document = await findDocumentById(render.documentId);
     if (!document) throw new Error(`legal document ${render.documentId} not found`);
 
-    const [timeZone, branding] = await Promise.all([getReportTimeZone(), loadBranding(storage)]);
+    // Where the PDF goes, recorded beside its key: the active location moves
+    // when a migration completes, and the download reads the row (#158).
+    const location = privateLocation();
+    const storage = injected ?? storageForTarget(location);
+    const [timeZone, branding] = await Promise.all([getReportTimeZone(), loadBranding(injected)]);
     const { pdf } = await renderLegalDocumentPdf(
       await toRenderable(document),
       toRenderableLines(document),
@@ -252,6 +258,7 @@ export async function runDocumentRender(
       data: {
         status: "READY",
         storageKey,
+        storageTarget: location,
         sizeBytes: pdf.length,
         pdfSha256: createHash("sha256").update(pdf).digest("hex"),
         renderedAt: new Date(),
@@ -277,7 +284,8 @@ export async function runDocumentRender(
  */
 export async function sweepExpiredRenders(
   now: Date = new Date(),
-  storage: MediaStorage = getMediaStorage(),
+  /** A test's fake; otherwise each row's own location (#158). */
+  storage?: MediaStorage,
 ): Promise<number> {
   const cutoff = new Date(now.getTime() - RENDER_RETENTION_DAYS * 86_400_000);
   const expired = await prisma.legalDocumentRender.findMany({
@@ -292,7 +300,9 @@ export async function sweepExpiredRenders(
     take: 500,
   });
   for (const render of expired) {
-    if (render.storageKey) await storage.delete(render.storageKey);
+    if (render.storageKey) {
+      await (storage ?? storageForTarget(render.storageTarget)).delete(render.storageKey);
+    }
     await prisma.legalDocumentRender.delete({ where: { id: render.id } });
   }
   return expired.length;
@@ -305,14 +315,17 @@ export async function sweepExpiredRenders(
  */
 export async function removeDocumentRenders(
   documentId: string,
-  storage: MediaStorage = getMediaStorage(),
+  /** A test's fake; otherwise each row's own location (#158). */
+  storage?: MediaStorage,
 ): Promise<void> {
   const renders = await prisma.legalDocumentRender.findMany({
     where: { documentId },
-    select: { id: true, storageKey: true },
+    select: { id: true, storageKey: true, storageTarget: true },
   });
   for (const render of renders) {
-    if (render.storageKey) await storage.delete(render.storageKey);
+    if (render.storageKey) {
+      await (storage ?? storageForTarget(render.storageTarget)).delete(render.storageKey);
+    }
     await prisma.legalDocumentRender.deleteMany({ where: { id: render.id } });
   }
 }
@@ -331,7 +344,7 @@ export const documentRendersRemoved = defineErasureDischargeStep({
 });
 
 /** The instance's name and logo, decoration-tolerant: a broken logo renders no logo. */
-async function loadBranding(storage: MediaStorage): Promise<RenderBranding> {
+async function loadBranding(storage?: MediaStorage): Promise<RenderBranding> {
   const siteName = await getSiteName();
   try {
     const row = await resolveSettingValue("logo");
@@ -341,7 +354,12 @@ async function loadBranding(storage: MediaStorage): Promise<RenderBranding> {
     if (!asset || asset.kind !== "IMAGE") return { siteName, logo: null };
     return {
       siteName,
-      logo: { bytes: await readObject(storage, asset.storageKey), mime: asset.mimeType },
+      // The logo is an ASSET: read from the location its row names, like
+      // every other asset (#158) — it used to be read from the default bucket.
+      logo: {
+        bytes: await readObject(storage ?? storageForTarget(asset.storageTarget), asset.storageKey),
+        mime: asset.mimeType,
+      },
     };
   } catch (error) {
     logger.warn({ err: error }, "invoice logo unavailable; rendering the neutral header");

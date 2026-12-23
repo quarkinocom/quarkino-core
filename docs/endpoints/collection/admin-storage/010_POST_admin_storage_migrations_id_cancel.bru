@@ -1,11 +1,11 @@
 meta {
-  name: Confirm a direct upload and create its asset
+  name: Stop a migration between rows
   type: http
-  seq: 11
+  seq: 10
 }
 
 post {
-  url: {{baseUrl}}/admin/media/uploads/:id/confirm
+  url: {{baseUrl}}/admin/storage/migrations/:id/cancel
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /admin/media/uploads/{id}/confirm
+  POST /admin/storage/migrations/{id}/cancel
   Tier: authenticated-write · Auth: admin
 }

@@ -15,3 +15,4 @@ the task that implements it.
 | [D-007](D-007-services-for-app-back-ends.md)                  | Services for app back ends: the wallet as a module, sign-in by code, token sessions, error keys           | M80       |
 | [D-008](D-008-real-time-and-services-for-a-second-product.md) | Real-time delivery, payments as a module, outside identities, service clients, channel providers          | M81       |
 | [D-009](D-009-starting-a-project.md)                          | Starting a project on the core: one project file, its own API document and client, its CI and its version | M82       |
+| [D-010](D-010-storage-locations.md)                           | Storage locations: where a file lives, who may read it, and how it moves between stores                   | #158      |

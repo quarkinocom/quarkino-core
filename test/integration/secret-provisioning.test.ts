@@ -105,11 +105,12 @@ describe("DB secret provisioning (M23 T23.6)", () => {
     expect(first.generated.sort()).toEqual([
       "address_hash_key",
       "content_preview_secret",
+      "media_link_key",
       "revalidate_webhook_secret",
     ]);
     expect(mockNotify.notify).toHaveBeenCalledWith(
       "admin.secrets_provisioned",
-      expect.objectContaining({ count: "3" }),
+      expect.objectContaining({ count: "4" }),
       expect.anything(),
     );
 

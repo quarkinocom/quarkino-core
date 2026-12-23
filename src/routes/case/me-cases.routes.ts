@@ -175,6 +175,7 @@ export default function meCasesRoutes(fastify: FastifyInstance) {
           413: errorRef,
           415: errorRef,
           422: errorRef,
+          409: errorRef,
         },
       },
     },

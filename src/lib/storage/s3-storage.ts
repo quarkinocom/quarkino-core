@@ -19,6 +19,9 @@ import { requireEnv } from "../../config/load-env.js";
 import { contentKey, extFromMimeSafe, joinPublicUrl } from "./keys.js";
 import { createLocalStorage, readLocalConfigFromEnv } from "./local-storage.js";
 import { resolveStorageMode } from "./storage-mode.js";
+import { resolve as resolvePath } from "node:path";
+import { logger } from "../logger.js";
+import { storageFallbackReads, storageMirrorFailures } from "../metrics/storage-counters.js";
 import { findStorageTarget, TARGET_ENV_PREFIX } from "./targets.js";
 import {
   IMMUTABLE_CACHE_CONTROL,
@@ -293,97 +296,391 @@ export function assertMediaStorageConfigured(env: Record<string, string | undefi
   }
 }
 
-let cached: MediaStorage | undefined;
-
 /**
- * The process-wide storage singleton, and the ONE place the deployment shape is
- * chosen (M60 T60.7 AC 3).
+ * Where objects live, by NAME (#158, ADR D-010).
  *
- * ## Why the accessor did not move when it grew a branch
+ * Every stored object's row records one of these names, and a name means one
+ * place for the life of the instance:
  *
- * This file is named for one driver and now builds either. Moving the accessor
- * to a neutrally-named module would rewrite one import line in forty-six files
- * — twenty-one under `src/` and twenty-five test files belonging to four other
- * milestones being written concurrently — for no behavioural change. What AC 3
- * actually asks is that the DECISION be written once, and
- * `test/unit/storage-mode.test.ts` pins that by deriving the set of files that
- * construct a driver from the source rather than by listing it.
+ * - `local` — the directory `MEDIA_LOCAL_ROOT` names;
+ * - `s3` — the bucket the `S3_*` variables describe (or the panel's settings
+ *   for it, which take precedence when an operator has saved any);
+ * - any other name — a named target (`MEDIA_TARGET_<NAME>_*`, or one an
+ *   operator added in the panel).
  *
- * ## There is no fallback here, deliberately (AC 5)
- *
- * Nothing catches a storage failure and reaches for the other driver — the
- * guard asserts the absence of `try` and `catch` in this function, because the
- * absence of code is what is being promised. An instance configured for
- * `direct` whose bucket is unreachable fails loudly and keeps failing. A silent
- * fallback is how a deployment comes to believe it has been using object
- * storage for a year while the objects sit on a disk nobody backs up: the
- * uploads work, the dashboard is green, and the discovery is a restore that
- * finds nothing.
+ * The environment's `MEDIA_STORAGE_MODE` no longer decides where an EXISTING
+ * object is read from. It seeds the ACTIVE location — where new objects go —
+ * the first time an instance boots, and after that the stored value rules and
+ * moves only when a migration between locations completes. Flipping the
+ * variable on an instance that already holds files therefore strands nothing:
+ * the rows still name where their bytes are.
  */
-export function getMediaStorage(): MediaStorage {
-  cached ??=
-    resolveStorageMode() === "in_process"
-      ? createLocalStorage(readLocalConfigFromEnv())
-      : createS3Storage(readS3ConfigFromEnv());
-  return cached;
+export const LOCAL_LOCATION = "local";
+export const S3_LOCATION = "s3";
+
+/** The location the environment's mode points at: where an instance's first objects went. */
+export function envBaseLocation(env: Record<string, string | undefined> = process.env): string {
+  return resolveStorageMode(env) === "in_process" ? LOCAL_LOCATION : S3_LOCATION;
 }
 
-/** Drivers for named targets, one per target. See {@link storageForTarget}. */
-const byTarget = new Map<string, MediaStorage>();
+/**
+ * What this process knows about the stored storage configuration.
+ *
+ * Loaded from the database at boot and refreshed on a short timer by
+ * `services/storage/storage-config.service.ts` — this file is below the
+ * repositories and cannot read it itself, and the accessors here stay
+ * synchronous because some fifty call sites resolve a driver inline.
+ *
+ * A stale snapshot is SAFE by construction, which is why a timer is enough:
+ * every row records the location it was written to, so a process that wrote
+ * one more object to the previous active location wrote a row that says so.
+ */
+export interface StorageRuntime {
+  /** Where new objects go. Null until loaded: the environment's base location answers. */
+  activeLocation: string | null;
+  /** Where new PRIVATE objects go when no rule names a target. Null: the active location. */
+  privateLocation: string | null;
+  /**
+   * Where a READ goes when the row's location answers "no such object" (#158 B):
+   * the source of a migration, for its window. Null: no fallback, ever.
+   */
+  fallbackLocation: string | null;
+  /** Where every write and delete is repeated (#158 B). Null: nowhere. Never public. */
+  mirrorLocation: string | null;
+  /**
+   * S3 locations configured in the panel, by name. A name here replaces the
+   * environment's configuration of the same name (`s3`, or a named target).
+   */
+  panelLocations: ReadonlyMap<string, PanelLocation>;
+}
+
+/** An S3 location an operator configured in the panel. */
+export interface PanelLocation {
+  name: string;
+  isPublicBucket: boolean;
+  config: S3StorageConfig;
+  /** Changes whenever the settings do, so a driver built from older ones is rebuilt. */
+  revision: string;
+}
+
+let runtime: StorageRuntime = {
+  activeLocation: null,
+  privateLocation: null,
+  fallbackLocation: null,
+  mirrorLocation: null,
+  panelLocations: new Map(),
+};
+
+/** Replace what this process knows about the stored configuration. */
+export function setStorageRuntime(next: Partial<StorageRuntime>): void {
+  runtime = { ...runtime, ...next };
+  // A location whose settings changed must not keep its old client.
+  for (const name of [...byTarget.keys()]) {
+    const panel = runtime.panelLocations.get(name);
+    const built = builtFrom.get(name);
+    if ((panel?.revision ?? "env") !== built) {
+      byTarget.delete(name);
+      builtFrom.delete(name);
+    }
+  }
+}
+
+/** The stored configuration as this process last loaded it. */
+export function storageRuntime(): StorageRuntime {
+  return runtime;
+}
+
+/** Where NEW objects go: the stored active location, or the environment's until one is stored. */
+export function activeLocation(): string {
+  return runtime.activeLocation ?? envBaseLocation();
+}
 
 /**
- * The driver for a named target, or the default when the name is null (M60 T60.9).
+ * Where new PRIVATE objects go when no rule names a target: private uploads and
+ * every file this system generates (exports, invoices, imports, personal-data
+ * exports). The stored private location, or the active one when none is set.
+ */
+export function privateLocation(): string {
+  return runtime.privateLocation ?? activeLocation();
+}
+
+/**
+ * The location a write goes to: the policy's named target, or the private or
+ * active one by the policy's privacy.
+ *
+ * A POLICY's null means "wherever new objects go now", and that is a legitimate
+ * question about the future. A ROW's null used to mean the same thing about the
+ * past, which is the bug #158 closes: call this once, record the answer on the
+ * row, and resolve the driver from that answer.
+ */
+export function locationForWrite(
+  policyTarget: string | null | undefined,
+  isPrivate = false,
+): string {
+  return policyTarget || (isPrivate ? privateLocation() : activeLocation());
+}
+
+/** Whether a location of this name is configured, by the environment or the panel. */
+export function isLocationConfigured(name: string): boolean {
+  if (name === LOCAL_LOCATION) return true;
+  if (runtime.panelLocations.has(name)) return true;
+  if (name === S3_LOCATION) return S3_ENV_KEYS.every((key) => Boolean(process.env[key]));
+  return findStorageTarget(name) !== null;
+}
+
+/**
+ * Whether anybody holding an object's URL can read it without this application.
+ *
+ * Declared, never inferred — the same rule as a named target's `PUBLIC`. The
+ * disk is never public: nothing in this API serves its directory, and the
+ * install documents that nothing else should. The environment's bucket answers
+ * `S3_PUBLIC`; an undeclared one is treated as PRIVATE, which is how every
+ * instance before #158 behaved (see the ADR for why this is the upgrade rule).
+ */
+export function isPublicLocation(name: string): boolean {
+  if (name === LOCAL_LOCATION) return false;
+  const panel = runtime.panelLocations.get(name);
+  if (panel) return panel.isPublicBucket;
+  if (name === S3_LOCATION) return process.env.S3_PUBLIC?.trim() === "true";
+  return findStorageTarget(name)?.isPublicBucket ?? false;
+}
+
+/**
+ * The driver of the ACTIVE location — where a new object this system generates
+ * goes (an export, an invoice, an import's input).
+ *
+ * Only for WRITING something new. Reading or deleting an object resolves the
+ * location its row recorded, through {@link storageForTarget}; and a writer
+ * records {@link activeLocation} on its row in the same breath, so the read
+ * later finds it wherever the active location has moved since.
+ */
+export function getMediaStorage(): MediaStorage {
+  return withWindow(activeLocation());
+}
+
+/** Drivers by location name, built once each. See {@link driverFor}. */
+const byTarget = new Map<string, MediaStorage>();
+/** The panel revision (or "env") each memoised driver was built from. */
+const builtFrom = new Map<string, string>();
+
+/**
+ * The driver for the location a ROW names (M60 T60.9, #158).
  *
  * ## This is the resolution point, and there is only one
  *
- * T60.9's target state is that resolution happens where `getMediaStorage()` is
- * called today, so no call site learns about it. That is what this function is:
- * a call site that used to write `getMediaStorage()` now writes
- * `storageForTarget(asset.storageTarget)` and is otherwise unchanged. It does
- * not know what a target is, only that a row carries one.
+ * A call site that handles a stored object writes
+ * `storageForTarget(row.storageTarget)` and is otherwise unchanged. It does not
+ * know what a location is, only that a row carries one.
  *
- * ## Null is the DEFAULT, not "unknown"
+ * ## Null is a row written before #158, and nothing else
  *
- * Every asset written before this task has `storageTarget = null`, and null
- * resolves here to exactly the driver they were written through (AC 3). That is
- * why the column is nullable rather than defaulted to a string: a backfilled
- * `"default"` would be a claim about where old objects are, and the honest
- * statement is that they are wherever the unnamed configuration pointed when
- * they were written — which is what null means and what this returns.
+ * Rows used to leave this null to mean "the default", and the default was
+ * whatever the environment pointed at NOW — so switching `MEDIA_STORAGE_MODE`
+ * sent every old read to a place that never held the bytes. Null is now
+ * resolved to the location the environment's mode named, which is where such a
+ * row was written, and the boot-time backfill (`storage-backfill.service.ts`)
+ * writes that name onto the row so even this reading of null stops mattering.
+ * It is NOT the active location: that is where new objects go, which says
+ * nothing about where old ones are.
  *
  * ## Mocking this in a test
  *
  * A `vi.mock` of this module that overrides only `getMediaStorage` does NOT
- * stub an asset path. `storageForTarget(null)` calls the module's own binding,
- * and that call never leaves the module for a mock to intercept. Three suites
- * discovered this the loud way when targets landed; each now hands the SAME
- * fake back from both accessors, which is also the honest shape — there is one
- * driver, reached two ways.
+ * stub an object path: `storageForTarget` calls the module's own binding, and
+ * that call never leaves the module for a mock to intercept. Hand the SAME fake
+ * back from both accessors.
  *
  * ## An unconfigured name throws, and that is the second line of defence
  *
- * A policy naming an unconfigured target is refused at CONFIGURATION time
- * (AC 2), so reaching here with an unknown name means the environment changed
- * under rows that already exist — a target removed from the deployment while
- * assets still live in it. Throwing names the target and the fix. Returning the
- * default instead would send a private document to the public bucket, quietly,
- * which is the failure this whole task exists to make impossible.
+ * A row naming a location nothing configures means the configuration changed
+ * under rows that already exist. Throwing names the location and the fix.
+ * Returning another driver instead would send a private document to a public
+ * bucket, quietly, which is the failure this whole layer exists to prevent.
  */
 export function storageForTarget(target: string | null | undefined): MediaStorage {
-  if (!target) return getMediaStorage();
-  const existing = byTarget.get(target);
-  if (existing) return existing;
-  const configured = findStorageTarget(target);
-  if (!configured) {
-    throw new Error(
-      `No storage target named "${target}" is configured, but a row points at it. Restore its ` +
-        `${TARGET_ENV_PREFIX}${target.toUpperCase()}_* configuration, or migrate the objects ` +
-        `that live there. Nothing falls back to the default bucket: a private policy's objects ` +
-        `must not silently move to a public one.`,
+  return withWindow(target || envBaseLocation());
+}
+
+/**
+ * The driver of one location, without the fallback and the mirror: for the
+ * migration job and the connection test, which must see one store as it is.
+ */
+export function rawStorageFor(name: string): MediaStorage {
+  return driverFor(name);
+}
+
+/**
+ * Where a location's objects physically are: the directory, or the endpoint and
+ * bucket. Two names with the same identity are one store, and a migration
+ * between them would delete the only copy when its source is cleared.
+ */
+export function locationIdentity(name: string): string {
+  if (name === LOCAL_LOCATION) return `disk:${resolvePath(readLocalConfigFromEnv().root)}`;
+  const config =
+    runtime.panelLocations.get(name)?.config ??
+    (name === S3_LOCATION ? readS3ConfigFromEnv() : findStorageTarget(name)?.config);
+  if (!config) return `unconfigured:${name}`;
+  return `s3:${config.endpoint.replace(/\/+$/, "").toLowerCase()}/${config.bucket}`;
+}
+
+/**
+ * A location's driver with the migration window around it (#158 B, ADR D-010):
+ * the configured fallback for reads, and the configured mirror for writes and
+ * deletes. With neither configured it is the driver itself.
+ *
+ * ## The fallback answers "no such object", and nothing else
+ *
+ * A read that failed is retried at the fallback only when the row's location,
+ * asked again, says the object is not there. Denied, timed out, unreachable:
+ * those are the location's failures and are reported as such, because reading
+ * around them would hide a broken store behind a working one. Every read the
+ * fallback answers is counted (`quarkino_storage_fallback_reads_total`) and
+ * logged, so the window is visible and its end can be proven.
+ *
+ * ## The mirror never fails a write
+ *
+ * The primary write is the one the row records. The mirror's copy is repeated
+ * after it, and a mirror that refuses is counted
+ * (`quarkino_storage_mirror_failures_total`) and logged, not thrown: an outage
+ * of the second store must not stop uploads to the first.
+ */
+/** What the window reports when it is used: a fallback read, or a write the mirror refused. */
+export interface StorageWindowEvent {
+  kind: "fallback" | "mirror";
+  location: string;
+  other: string;
+  key: string;
+}
+let windowAlert: ((event: StorageWindowEvent) => void) | null = null;
+
+/** Register who hears of the window's use (the runtime service, which notifies operators). */
+export function onStorageWindowUsed(listener: ((event: StorageWindowEvent) => void) | null): void {
+  windowAlert = listener;
+}
+
+export function withWindow(
+  name: string,
+  driverOf: (location: string) => MediaStorage = driverFor,
+): MediaStorage {
+  const primary = driverOf(name);
+  const fallback =
+    runtime.fallbackLocation && runtime.fallbackLocation !== name ? runtime.fallbackLocation : null;
+  const mirror =
+    runtime.mirrorLocation && runtime.mirrorLocation !== name ? runtime.mirrorLocation : null;
+  if (!fallback && !mirror) return primary;
+
+  const fellBack = (key: string, to: string) => {
+    storageFallbackReads.inc({ location: name, fallback: to });
+    windowAlert?.({ kind: "fallback", location: name, other: to, key });
+    logger.warn(
+      { location: name, fallback: to, key },
+      "storage: an object missing at its location was read from the fallback location",
     );
+  };
+  const mirrorFailed = (operation: string, key: string, err: unknown) => {
+    storageMirrorFailures.inc({ mirror: mirror ?? "", operation });
+    windowAlert?.({ kind: "mirror", location: name, other: mirror ?? "", key });
+    logger.warn(
+      { err, mirror, operation, key },
+      "storage: the mirror location did not take a write",
+    );
+  };
+  const toMirror = async (
+    operation: string,
+    key: string,
+    run: (m: MediaStorage) => Promise<unknown>,
+  ) => {
+    if (!mirror) return;
+    if (isPublicLocation(mirror)) {
+      // Refused when it is set; re-checked here because a location can be redeclared public.
+      mirrorFailed(operation, key, new Error(`mirror location "${mirror}" is public`));
+      return;
+    }
+    await run(driverOf(mirror)).catch((err: unknown) => mirrorFailed(operation, key, err));
+  };
+
+  return {
+    async put(input) {
+      const key = await primary.put(input);
+      await toMirror("put", key, (m) => m.put({ ...input, key }));
+      return key;
+    },
+    async putStream(input) {
+      const key = await primary.putStream(input);
+      // A stream is read once; the mirror's copy is read back from the primary.
+      await toMirror("put", key, (m) => copyObject(primary, m, key));
+      return key;
+    },
+    async getObject(key) {
+      if (!fallback) return primary.getObject(key);
+      return primary.getObject(key).catch(async (err: unknown) => {
+        const head = await primary.headObject(key).catch(() => undefined);
+        if (head !== null) throw err;
+        const found = await driverOf(fallback).getObject(key);
+        fellBack(key, fallback);
+        return found;
+      });
+    },
+    async headObject(key) {
+      const head = await primary.headObject(key);
+      if (head !== null || !fallback) return head;
+      const found = await driverOf(fallback).headObject(key);
+      if (found) fellBack(key, fallback);
+      return found;
+    },
+    async delete(key) {
+      await primary.delete(key);
+      await toMirror("delete", key, (m) => m.delete(key));
+    },
+    publicUrl: (key) => primary.publicUrl(key),
+    createUploadGrant: (input) => primary.createUploadGrant(input),
+  };
+}
+
+/** Copy one object between two stores, streamed. */
+async function copyObject(from: MediaStorage, to: MediaStorage, key: string): Promise<void> {
+  const object = await from.getObject(key);
+  await to.putStream({
+    body: object.body,
+    key,
+    contentType: object.contentType ?? "application/octet-stream",
+    ...(object.contentLength !== undefined ? { contentLength: object.contentLength } : {}),
+  });
+}
+
+/**
+ * Build (once) the driver of one named location — the ONE place a driver is
+ * constructed (M60 T60.7 AC 3).
+ *
+ * ## There is no fallback here, deliberately (AC 5)
+ *
+ * Nothing in this function catches a storage failure and reaches for another
+ * driver; the guard asserts the absence of `try` and `catch` in it. Reading
+ * from a second location during a migration window is a separate, explicit,
+ * configured wrapper with a metric on every use (ADR D-010), never a catch here.
+ */
+function driverFor(name: string): MediaStorage {
+  const existing = byTarget.get(name);
+  if (existing) return existing;
+  const panel = runtime.panelLocations.get(name);
+  let driver: MediaStorage;
+  if (panel) driver = createS3Storage(panel.config);
+  else if (name === LOCAL_LOCATION) driver = createLocalStorage(readLocalConfigFromEnv());
+  else if (name === S3_LOCATION) driver = createS3Storage(readS3ConfigFromEnv());
+  else {
+    const configured = findStorageTarget(name);
+    if (!configured) {
+      throw new Error(
+        `No storage location named "${name}" is configured, but a row points at it. Restore its ` +
+          `${TARGET_ENV_PREFIX}${name.toUpperCase()}_* configuration (or its settings in the ` +
+          `panel), or migrate the objects that live there. Nothing falls back to another ` +
+          `location: a private policy's objects must not silently move to a public one.`,
+      );
+    }
+    driver = createS3Storage(configured.config);
   }
-  const driver = createS3Storage(configured.config);
-  byTarget.set(target, driver);
+  byTarget.set(name, driver);
+  builtFrom.set(name, panel?.revision ?? "env");
   return driver;
 }
 
@@ -395,6 +692,13 @@ export function storageForTarget(target: string | null | undefined): MediaStorag
  * runs.
  */
 export function resetMediaStorage(): void {
-  cached = undefined;
   byTarget.clear();
+  builtFrom.clear();
+  runtime = {
+    activeLocation: null,
+    privateLocation: null,
+    fallbackLocation: null,
+    mirrorLocation: null,
+    panelLocations: new Map(),
+  };
 }

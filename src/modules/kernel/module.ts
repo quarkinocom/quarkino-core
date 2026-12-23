@@ -9,6 +9,7 @@ import {
   SECURITY_RETENTION_INTERVAL_MS,
   TRANSFER_FILE_SWEEP_INTERVAL_MS,
   UPLOAD_GRANT_SWEEP_INTERVAL_MS,
+  ORPHAN_PURGE_INTERVAL_MS,
   STALE_SCAN_SWEEP_INTERVAL_MS,
   DEFERRED_ERASURE_INTERVAL_MS,
 } from "../../config/constants.js";
@@ -22,6 +23,7 @@ import {
   scheduleSecurityRetention,
   scheduleTransferFileSweep,
   scheduleUploadGrantSweep,
+  scheduleOrphanPurge,
   scheduleStaleScanSweep,
   scheduleDeferredErasureSweep,
 } from "../../lib/queue/queues.js";
@@ -37,6 +39,7 @@ import { startNotificationReminderWorker } from "../../lib/queue/workers/notific
 import { startTransferRunWorker } from "../../lib/queue/workers/transfer-run.worker.js";
 import { startDeferredErasureWorker } from "../../lib/queue/workers/deferred-erasure.worker.js";
 import { startUploadGrantSweepWorker } from "../../lib/queue/workers/upload-grant-sweep.worker.js";
+import { startStorageMigrationWorker } from "../../lib/queue/workers/storage-migration.worker.js";
 import { startMediaScanWorker } from "../../lib/queue/workers/media-scan.worker.js";
 import { startExchangeRateWorker } from "../../lib/queue/workers/exchange-rate.worker.js";
 import { startDomainEventWorker } from "../../lib/queue/workers/domain-event.worker.js";
@@ -82,6 +85,7 @@ import adminReportScheduleRoutes from "../../routes/admin/report-schedules.route
 import adminExportRoutes from "../../routes/admin/exports.routes.js";
 import adminExportPresetRoutes from "../../routes/admin/export-presets.routes.js";
 import adminExportDestinationRoutes from "../../routes/admin/export-destinations.routes.js";
+import adminStorageRoutes from "../../routes/admin/storage.routes.js";
 import adminExportScheduleRoutes from "../../routes/admin/export-schedules.routes.js";
 import adminImportRoutes from "../../routes/admin/imports.routes.js";
 import adminRoleRoutes from "../../routes/admin/roles.routes.js";
@@ -221,6 +225,8 @@ export const KERNEL = defineKernel({
     { scope: "admin", prefix: "/exports", plugin: adminExportRoutes },
     { scope: "admin", prefix: "/export-presets", plugin: adminExportPresetRoutes },
     { scope: "admin", prefix: "/export-destinations", plugin: adminExportDestinationRoutes },
+    // #158: where files are stored, and the panel's locations.
+    { scope: "admin", prefix: "/storage", plugin: adminStorageRoutes },
     { scope: "admin", prefix: "/export-schedules", plugin: adminExportScheduleRoutes },
     { scope: "admin", prefix: "/imports", plugin: adminImportRoutes },
     // Roles, grants and assignment (M33 T33.1c). No prefix: the routes are
@@ -317,6 +323,7 @@ export const KERNEL = defineKernel({
     { queue: QueueName.NotificationReminder, start: startNotificationReminderWorker },
     { queue: QueueName.TransferRun, start: startTransferRunWorker },
     { queue: QueueName.UploadGrantSweep, start: startUploadGrantSweepWorker },
+    { queue: QueueName.StorageMigration, start: startStorageMigrationWorker },
     { queue: QueueName.DeferredErasure, start: startDeferredErasureWorker },
     { queue: QueueName.MediaScan, start: startMediaScanWorker },
     // M76 T76.2: the exchange-rate refresh, the kernel's with the currencies (IDEA-76.4).
@@ -341,6 +348,14 @@ export const KERNEL = defineKernel({
       install: () => scheduleUploadGrantSweep(UPLOAD_GRANT_SWEEP_INTERVAL_MS),
       alwaysRuns:
         "it removes expired upload grants and the objects nobody claimed, which are billed.",
+    },
+    // #158 G — daily. Off by default: the job runs and returns at once.
+    {
+      key: "orphan-asset-purge",
+      queue: QueueName.UploadGrantSweep,
+      install: () => scheduleOrphanPurge(ORPHAN_PURGE_INTERVAL_MS),
+      alwaysRuns:
+        "it does nothing while media_orphan_purge_enabled is off, and reads that setting on each run.",
     },
     // F-198 — hourly. A scan whose enqueue failed leaves its asset withheld
     // until something asks for that scan again; this is the something.

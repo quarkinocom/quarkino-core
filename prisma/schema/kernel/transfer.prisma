@@ -155,10 +155,16 @@ model TransferJob {
   /// purging the first job's file would break the second job's download while
   /// its row still said READY. An Asset is content; an export is an EVENT that
   /// happens to have bytes.
-  objectKey String? @map("object_key")
-  sizeBytes Int?    @map("size_bytes")
+  objectKey     String? @map("object_key")
+  sizeBytes     Int?    @map("size_bytes")
+  /// The storage location the objects of this job (the generated file and an import's upload) are written to (#158):
+  /// `local`, `s3`, or a named target. Recorded when the row is written, never
+  /// derived later — the active location moves when a migration completes, and
+  /// a row that read it back would look for its bytes where they never were.
+  /// Null only on rows older than #158; the upgrade's storage step fills it.
+  storageTarget String? @map("storage_target")
   /// The name the download is served under, decided when the file is built.
-  fileName  String? @map("file_name")
+  fileName      String? @map("file_name")
 
   /// The collection credential, HASHED at rest, so a leaked row — a database
   /// backup, an export of this very table — cannot fetch the file. The link is

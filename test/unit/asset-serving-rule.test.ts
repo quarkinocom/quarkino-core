@@ -71,6 +71,10 @@ function bodyOf(source: string): string {
  * becoming the place a reader silences the test.
  */
 const EXEMPT: Record<string, string> = {
+  "services/storage/storage-migration.service.ts":
+    "reads every stored object to copy it to another location and to hash both copies (#158 C). " +
+    "The bytes go from one store to another and to a SHA-256, never to a caller, so there is no " +
+    "audience for a serving verdict; a quarantined file moves like any other.",
   "services/media/regeneration.service.ts":
     "reads an asset's ORIGINAL in order to rebuild its renditions. The bytes never leave the " +
     "building — they go to `sharp` and back to storage — so there is no audience for a verdict " +

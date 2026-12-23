@@ -1,6 +1,11 @@
 import { ValidationError } from "../../utils/app-error.js";
 import type { UploadPolicy } from "../../generated/prisma/client.js";
-import { findStorageTarget, TARGET_NAME_PATTERN } from "../../lib/storage/targets.js";
+import { TARGET_NAME_PATTERN } from "../../lib/storage/targets.js";
+import {
+  isLocationConfigured,
+  isPublicLocation,
+  locationForWrite,
+} from "../../lib/storage/s3-storage.js";
 
 /**
  * What an upload policy IS, and what makes one invalid (M36 T36.1a).
@@ -376,10 +381,15 @@ export function normalizeUploadPolicy(
   const isPrivate = out.isPrivate ?? existing?.isPrivate ?? false;
   const target =
     out.storageTarget !== undefined ? out.storageTarget : (existing?.storageTarget ?? null);
-  if (isPrivate && target) {
-    const configured = findStorageTarget(target);
-    if (configured?.isPublicBucket) {
-      refuse("storageTarget", "upload_policy.private_on_public_target", { target });
+  // The default bucket too (#158, finding 4). A private policy with no target
+  // writes to the ACTIVE location, and that used to be skipped here — so a
+  // public-read default bucket held every form file and receipt where anyone
+  // with the key could read it. The upload path checks again, for what changes
+  // after this write.
+  if (isPrivate) {
+    const location = locationForWrite(target, true);
+    if (isPublicLocation(location)) {
+      refuse("storageTarget", "upload_policy.private_on_public_target", { target: location });
     }
   }
 
@@ -407,7 +417,9 @@ function normalizeStorageTarget(raw: string | null): string | null {
   if (!TARGET_NAME_PATTERN.test(name)) {
     refuse("storageTarget", "upload_policy.storage_target_invalid", { target: name });
   }
-  if (!findStorageTarget(name)) {
+  // Any configured location since #158 — `local` and `s3` included, so a rule
+  // can keep private files on the disk while public ones go to a bucket.
+  if (!isLocationConfigured(name)) {
     refuse("storageTarget", "upload_policy.storage_target_unknown", { target: name });
   }
   return name;
