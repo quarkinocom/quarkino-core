@@ -71,7 +71,7 @@ export function loadMessageOverrides(): Promise<Loaded> {
     for (const row of rows) {
       if (!overrideApplies(overrideState(row))) continue;
       let locale = snapshot.get(row.locale);
-      if (!locale) snapshot.set(row.locale, (locale = new Map()));
+      if (!locale) snapshot.set(row.locale, (locale = new Map<string, string>()));
       locale.set(row.key, row.message);
       applied++;
     }
