@@ -10,7 +10,7 @@ the [redirects](redirects.md) are made from.
 - **Visitor**: asks by GET or HEAD for what does not exist **at the API**. A 404 page drawn by the
   storefront alone is not seen here.
 - Settings: `not_found_max_paths` (5000, at least 10), `not_found_resurface_after_hits` (0 is never).
-  Both are read, neither is offered on a settings screen (see below).
+  Both are offered on the settings screen, group `seo` (see below).
 
 ## The map
 

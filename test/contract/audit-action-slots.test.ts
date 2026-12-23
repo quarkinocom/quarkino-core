@@ -93,7 +93,7 @@ describe("what a definition is held to", () => {
 });
 
 describe("the kernel's registry, through the slot", () => {
-  it("no existing key changes: the registry's values are the 346 they are, in their order", () => {
+  it("no existing key changes: the registry's values are the 352 they are, in their order", () => {
     // Taken from the registry before the list was opened. A renamed value would
     // orphan every row already written under it; an added one changes this
     // digest on purpose, in the commit that adds it.
@@ -221,8 +221,11 @@ describe("the kernel's registry, through the slot", () => {
     //
     // Division packs: + `division_pack.requested` and `division_pack.finished`, appended. The
     // 344 before them are held to #158 part 4's digest.
-    expect(values).toHaveLength(346);
-    expect(new Set(values).size).toBe(346);
+    // #181 (departments): + the six of a team (`department.create`, `.update`, `.delete`,
+    // `.member_add`, `.member_update`, `.member_remove`), appended after the packs'. The 346
+    // before them are held to the digest the division packs pinned.
+    expect(values).toHaveLength(352);
+    expect(new Set(values).size).toBe(352);
     expect(createHash("sha256").update(values.slice(0, 243).join("\n")).digest("hex")).toBe(
       "636ae3f11f75421505002eeac3f2517ea193e25e917de1878d693d4e19bf9d53",
     );
@@ -328,8 +331,11 @@ describe("the kernel's registry, through the slot", () => {
     expect(createHash("sha256").update(values.slice(0, 344).join("\n")).digest("hex")).toBe(
       "3eacc27d7cb40f28eb9d26144dcf05d1896762fcddcac16a45401462a2e0108c",
     );
-    expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
+    expect(createHash("sha256").update(values.slice(0, 346).join("\n")).digest("hex")).toBe(
       "1d54760e9727202ee961cb0de4310d7c3db099e4f696383f6a869c6f8a519cba",
+    );
+    expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
+      "3243a44f4e7743747b46a129c24b2af8dfdf33977bd77445b90b5460dc0f0707",
     );
   });
 

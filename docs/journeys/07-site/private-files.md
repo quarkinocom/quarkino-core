@@ -15,7 +15,7 @@ route; a person opens a private file they sent themselves through their own rout
   its policy names or, with none, to the instance's private storage location; never to a public one: a
   private upload to a public location is refused with 409 `media.private_on_public_location`
   ([uploading files](uploading-files.md)). In the library the file is listed with a `url` all the
-  same, and that address answers 404 ([media library](media-library.md) J1; Seen as a product, 8).
+  same, and that address answers 404 ([media library](media-library.md), J1).
 - **Operator** with `media:private_link` (resource `private_links`, action `create`), held by
   `super_admin` and `developer` per [the API changes](../../api-versioning.md) (_unverified_ in the role
   seed), **and** the permission of the file's content, in the file's
@@ -164,9 +164,9 @@ link minted before it. Every failure is the same 404, so the route cannot be ask
    are refused with 409: a reader without those meets 404, not 409. Checked in the code.
 7. A person's own link to a private file they sent (a claim photograph, for example) is told in
    [my private files](my-private-files.md): `POST /me/media/{id}/private-link`.
-8. The library's answer for a file carries a `url` built for every asset, private or not, and no word
-   that it is private [src/models/media/media-view.ts:92-106, 122-137]; a screen cannot tell which files
-   need a link without trying. Checked in the code.
+8. **Fixed (#178):** the library's answer for a file carries `isPrivate`, and a private file's `url`
+   is null, with every size's and the cover's [src/models/media/media-view.ts]: a screen knows which
+   files need a link without trying.
 
 ## Operations told here
 

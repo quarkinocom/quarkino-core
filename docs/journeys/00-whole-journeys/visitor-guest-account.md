@@ -29,7 +29,7 @@ sequenceDiagram
   W->>I: "Your order is confirmed"
   Note over V,I: a month passes
   V->>A: "POST /auth/otp/request, /auth/otp/verify"
-  A-->>V: an account, and an empty order list
+  A-->>V: an account, and the guest order in its list
   V->>A: "POST /orders/lookup (number and email)"
   A-->>V: the order
 ```
@@ -69,12 +69,14 @@ sequenceDiagram
     the same person to anybody but the system.
 12. At the first signed-in cart call the guest's basket is joined to the account's
     ([cart](../12-buying/cart.md) J5). Joined by product, not by size: an M and an L of one shirt become one.
-13. Proving the address links what we **sent** to it: earlier deliveries get the account's id, and a
-    marketing agreement given as a guest becomes the account's
-    [src/services/notifications/history-linking.ts]. This is called from the confirm link only.
-14. Their order list, `GET /me/orders/`, is empty. Orders are not moved; `POST /orders/lookup` still works.
-    An **unpaid** guest order can be paid by anybody signed in whose account email equals the order's
-    [src/services/checkout/order-access.ts].
+13. Proving the address (the confirm link, a sign-in code sent to it, or Google with a verified email) links
+    what we **sent** to it and what they **bought** with it: earlier deliveries get the account's id, a
+    marketing agreement given as a guest becomes the account's, and every order placed with that exact address
+    that nobody owns becomes the account's; an order that already has an owner is never moved (F-262, F-263)
+    [src/services/notifications/history-linking.ts, src/services/order/guest-orders.decorator.ts].
+14. Their order list, `GET /me/orders/`, now shows the guest orders; `POST /orders/lookup` still works.
+    Until the address is proved, an **unpaid** guest order can be paid only by an account whose **proved**
+    address equals the order's (F-089) [src/services/checkout/order-access.ts].
 15. From here: [my home](../02-people/my-home.md), [address book](../02-people/address-book.md), favourites,
     [waitlist](../09-catalogue/back-in-stock-waitlist.md), [own cases](../15-data-support/own-cases.md).
 
@@ -88,14 +90,14 @@ sequenceDiagram
 
 ## Where it breaks off, and how it is picked up
 
-| Where                              | What is left                              | How to go on                                                                   |
-| ---------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------ |
-| Cookie cleared before checkout     | A basket nobody can open                  | Start again; holds lapse by themselves                                         |
-| Cookie cleared after checkout      | An order they cannot pay                  | Lookup shows it; sign in with the same email and pay, or a staff link          |
-| Answer of the checkout lost        | Perhaps an order                          | Pressing again may make a second; there is no Idempotency-Key                  |
-| 48 hours without money             | Cancelled, pieces back, `order.cancelled` | Buy again; a code's use is given back                                          |
-| A guest wants to cancel or return  | No route for them                         | Write to the shop; [the return desk](../12-buying/return-desk.md) J1 raises it |
-| Bought a file as a guest (allowed) | Paid, and the file never reaches them     | [Downloads](../12-buying/downloads.md), **Found** 1                            |
+| Where                              | What is left                              | How to go on                                                                                          |
+| ---------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Cookie cleared before checkout     | A basket nobody can open                  | Start again; holds lapse by themselves                                                                |
+| Cookie cleared after checkout      | An order they cannot pay                  | Lookup shows it; sign in with the same email (proved) and the order is theirs to pay, or a staff link |
+| Answer of the checkout lost        | Perhaps an order                          | Pressing again may make a second; there is no Idempotency-Key                                         |
+| 48 hours without money             | Cancelled, pieces back, `order.cancelled` | Buy again; a code's use is given back                                                                 |
+| A guest wants to cancel or return  | No route for them                         | Write to the shop; [the return desk](../12-buying/return-desk.md) J1 raises it                        |
+| Bought a file as a guest (allowed) | Paid, and the file never reaches them     | [Downloads](../12-buying/downloads.md), **Found** 1                                                   |
 
 ## What others see at the same moment
 
@@ -112,12 +114,13 @@ person sends.
 
 ## Seen as a product
 
-1. **The guest's order never becomes the account's.** checked. [01](../01-access/signing-in.md) J6 says
-   earlier orders are joined to the account on confirming; the code links notification deliveries and
-   consent, not orders. **Found:** `src/services/notifications/history-linking.ts:34` (the comment above
-   it speaks of "history"; the first call it makes is to the delivery table).
-2. **A sign-in code proves the address and links nothing.** checked (searched in all of `src`: one caller, the confirm link; no other function moves orders by address). **Found:** `src/services/auth/email-verification.service.ts:77`. A Google sign-in marks
-   the address verified too ([src/services/auth/google-auth.service.ts:262]) and does not call it either.
+1. **Fixed (F-262):** proving the address now also gives the account every guest order placed with that exact
+   address and owned by nobody, beside the deliveries and the consent (`claimGuestOrdersByAddress`, a decorator
+   of the kernel's address-proved step, `src/services/order/guest-orders.decorator.ts`).
+2. **Fixed (F-263):** every door that proves an address calls the same linking: the confirm link
+   (`src/services/auth/email-verification.service.ts:84`), a sign-in code sent to the address
+   (`src/services/auth/auth.service.ts:303`) and Google with a verified email
+   (`src/services/auth/google-auth.service.ts:245`).
 3. Guests can be charged and cannot be refused a refund: they have no cancel, no return, no invoice.
    Consumer law rarely makes that distinction.
 4. The first message comes after the money. A guest who loses the tab has nothing in hand, not even the

@@ -10,14 +10,14 @@ this folder starts the moment after it was sent.
 
 | Who                   | What they do here                                                                        | What opens it                                                                                                                    |
 | --------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Visitor               | Searches, reads a collection, answers a form, subscribes, unsubscribes                   | The switches `search`, `forms`, `newsletter`; collections have none                                                              |
-| Signed-in person      | All of that, and reacts, reports, edits or withdraws own posts, keeps searches, articles | A live session. Saved articles need the switch `cases`; own posts and reactions need no switch                                   |
+| Visitor               | Searches, reads a collection, answers a form, subscribes, unsubscribes                   | The switches `search`, `forms`, `newsletter`; collections and the newsletter's way out have none                                 |
+| Signed-in person      | All of that, and reacts, reports, edits or withdraws own posts, keeps searches, articles | A live session. Saved articles, own posts and reactions need no switch                                                           |
 | Author who is a guest | Writes, and can do nothing afterwards                                                    | No endpoint: a guest's post has no owner                                                                                         |
 | Moderator             | Approves, rejects, marks as spam, hides, answers                                         | `ugc.list`, `ugc.view`, `ugc.process`, `ugc.edit`; `ugc:manage` gives all of them                                                |
 | Instance moderator    | Decides on public profiles                                                               | The same permissions, and the root organisation or the reach `:all_orgs`                                                         |
 | Form builder          | Makes questions and forms                                                                | `forms.list/create/view/edit/destroy`; `forms:manage`                                                                            |
 | Lead handler          | Reads, sorts, answers and exports what came in                                           | `submissions.list/view/edit/process/export`; `submissions:manage`. Names and addresses in a file need `personal_data:export` too |
-| Newsletter owner      | Reads and exports the list                                                               | `newsletter.list` (both operations ask for this one); `newsletter:manage`                                                        |
+| Newsletter owner      | Reads and exports the list                                                               | `newsletter.list` for the list and one row (`newsletter:view` grants it), `newsletter.export` for the file; `newsletter:manage`  |
 | Curator               | Arranges collections                                                                     | `collections.list/create/view/edit/destroy`, which the content capabilities carry                                                |
 | The system            | Sends mail, holds reported posts, keeps consent                                          | Queue and settings                                                                                                               |
 
@@ -63,7 +63,7 @@ stateDiagram-v2
     Pending --> Subscribed: link in the mail
     Subscribed --> Unsubscribed: link in any mail
     Pending --> Unsubscribed: link in the mail
-    Unsubscribed --> Pending: typed by anybody
+    Unsubscribed --> Subscribed: link mailed after it was typed again
     Unsubscribed --> Subscribed: typed by the signed-in owner
   }
 ```

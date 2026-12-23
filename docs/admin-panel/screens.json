@@ -146,9 +146,9 @@
     {
       "id": "organizations",
       "phase": 4,
-      "title": "Organisations, members, storefront keys",
+      "title": "Organisations, members, departments, storefront keys",
       "navigation": "people.organizations",
-      "match": ["/admin/organizations"]
+      "match": ["/admin/organizations", "/admin/departments"]
     },
     {
       "id": "notifications",
@@ -226,8 +226,7 @@
       "phase": 4,
       "title": "Tax",
       "navigation": "commerce.tax",
-      "match": ["/admin/tax"],
-      "gaps": ["D7"]
+      "match": ["/admin/tax"]
     },
     {
       "id": "order-workflow",
@@ -434,8 +433,7 @@
       "phase": 9,
       "title": "Newsletter",
       "navigation": "engagement.newsletter",
-      "match": ["/admin/newsletter"],
-      "gaps": ["D7"]
+      "match": ["/admin/newsletter"]
     },
     {
       "id": "cases",

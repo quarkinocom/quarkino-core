@@ -90,7 +90,7 @@ one page may disagree. Scheduled work is not removed: at the next "on" a run doe
 [src/services/features/scheduled-runs.ts].
 
 **Can it be taken back.** Switch it on: everything is where it was, except what people tried to do
-meanwhile, and dashboards saved meanwhile ([dashboard](dashboard.md), Found 2).
+meanwhile. A dashboard saved meanwhile keeps the feature's tiles ([dashboard](dashboard.md), F-316).
 
 ### J3. An owner opens the shop: several switches at once
 
@@ -105,24 +105,20 @@ meanwhile, and dashboards saved meanwhile ([dashboard](dashboard.md), Found 2).
 
 **If, and else.**
 
-| What is different           | Answer                        | What they see                                   | What next                                                       |
-| --------------------------- | ----------------------------- | ----------------------------------------------- | --------------------------------------------------------------- |
-| One is refused              | 200, `failed: 1`, its `error` | "The request conflicts with the current state." | Found 1: the reason is lost. Try it alone (J2) to read why      |
-| Unknown key among them      | 200, last in the list, failed | —                                               | —                                                               |
-| The call dies half-way      | Those before are switched     | Unknown                                         | Read the list; send again: idempotent but for audit and e-mails |
-| Two owners, opposite wishes | Both 200                      | A set that does not hold together is possible   | See "Seen as a product" 2                                       |
+| What is different           | Answer                                                                    | What they see                                                                         | What next                                                       |
+| --------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| One is refused              | 200, `failed: 1`, its `error`, `errorKey`, `details`                      | The reason in their language, with its key and the dependents or dependencies (F-317) | Act on the reason, as J2                                        |
+| Unknown key among them      | 200, last in the list, failed                                             | —                                                                                     | —                                                               |
+| The call dies half-way      | Those before are switched                                                 | Unknown                                                                               | Read the list; send again: idempotent but for audit and e-mails |
+| Two owners, opposite wishes | One waits for the other; the second is judged on the rows the first wrote | The later one may be refused (409)                                                    | See "Seen as a product" 2                                       |
 
 **What else changes.** One audit row and one e-mail **per feature**. **Order and time.** One after
 another, not in one transaction. **Can it be taken back.** The same form.
 
 ## Seen as a product
 
-1. **Found:** the bulk answer's `error` is the exception's English default, not the reason:
-   `src/services/features/feature-flags.service.ts:210` takes `err.message`, which for a keyed refusal
-   is the class's sentence. Key, language and the list of dependents are lost.
-2. **Found (race):** a switch checks the cached states (up to 30 s old) and then writes (`src/services/features/feature-flags.service.ts:64`); nothing
-   serialises two operators. "Cart off" and "coupons on" pressed together both succeed and leave
-   coupons on without a cart (read, not reproduced).
+1. **Fixed (F-317):** a refused row of the bulk answer carries `errorKey` and `details` (`key`, `dependents` or `dependencies`), and `error` is written in the caller's language (`src/services/features/feature-flags.service.ts`).
+2. **Fixed (F-318):** the check and the write run under one lock, on the stored rows read inside the transaction and not on the cache, so two operators cannot both pass a dependency check (`src/services/features/feature-flags.service.ts`).
 3. A toggle that changes nothing is audited and e-mailed (checked). The e-mail's de-duplication key holds the time (`src/services/features/feature-flags.service.ts:90`), so it never de-duplicates.
 4. Nothing says what a switch will interrupt: open carts, unpaid orders, running translations,
    scheduled exports. An owner decides blind.

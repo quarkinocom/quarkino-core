@@ -32,18 +32,18 @@ stateDiagram-v2
 
 **If, and else.**
 
-| What is different                            | Answer                                                                                   | What the person sees       | What next                                                                               |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------- | -------------------------- | --------------------------------------------------------------------------------------- |
-| Nothing in the list                          | Event off (writes nothing), feature off (a log line), or never raised                    | Empty                      | [Events](events-and-routing.md)                                                         |
-| It was skipped                               | Skips carry no account: the `userId` filter hides them                                   | Empty, though a row exists | Filter by event and `SKIPPED` and by time; compare the mask                             |
-| A guest                                      | No account; no filter by address exists                                                  | —                          | By event and time. After the guest verifies the address, the rows attach to the account |
-| They want to send it again                   | There is no resend: the text is not kept, and a code must not be sent twice              | —                          | The person asks anew                                                                    |
-| In another organisation                      | 403 `notification.delivery_instance_only`                                                | Hide it                    | —                                                                                       |
-| Unknown id, or older than 90 days            | 404 `notification.delivery_not_found`                                                    | —                          | Purged                                                                                  |
-| The gateway reports by being asked           | First after 30 s, then doubling to an hour; after 24 h `unknown`                         | —                          | —                                                                                       |
-| It reports by calling, and never calls       | `pending` for good                                                                       | "Waiting" after a week     | The gateway's panel                                                                     |
-| The call came before the attempt was written | Parked, placed by the next scan; dropped after 24 h                                      | —                          | —                                                                                       |
-| A digest                                     | Each event has its row; one carried the message, the others name an attempt without cost | Several `SENT`, one bill   | —                                                                                       |
+| What is different                            | Answer                                                                                   | What the person sees     | What next                                                                               |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------ | --------------------------------------------------------------------------------------- |
+| Nothing in the list                          | Event off (writes nothing), feature off (a log line), or never raised                    | Empty                    | [Events](events-and-routing.md)                                                         |
+| It was skipped                               | The skip names the account where one is known (F-548): the `userId` filter finds it      | The skip and its reason  | —                                                                                       |
+| A guest                                      | No account; no filter by address exists                                                  | —                        | By event and time. After the guest verifies the address, the rows attach to the account |
+| They want to send it again                   | There is no resend: the text is not kept, and a code must not be sent twice              | —                        | The person asks anew                                                                    |
+| In another organisation                      | 403 `notification.delivery_instance_only`                                                | Hide it                  | —                                                                                       |
+| Unknown id, or older than 90 days            | 404 `notification.delivery_not_found`                                                    | —                        | Purged                                                                                  |
+| The gateway reports by being asked           | First after 30 s, then doubling to an hour; after 24 h `unknown`                         | —                        | —                                                                                       |
+| It reports by calling, and never calls       | `unknown` after the same 24 h (F-549)                                                    | "No receipt"             | The gateway's panel                                                                     |
+| The call came before the attempt was written | Parked, placed by the next scan; dropped after 24 h                                      | —                        | —                                                                                       |
+| A digest                                     | Each event has its row; one carried the message, the others name an attempt without cost | Several `SENT`, one bill | —                                                                                       |
 
 **What else changes.** Nothing. **Order and time.** Three tries of the job, 2 s apart and growing, and several per step; a gateway's "come back later" is obeyed up to an hour. **Can it be taken back.** —
 
@@ -54,7 +54,7 @@ stateDiagram-v2
 
 **Result.** One bad number, or one bad gateway.
 
-**If, and else.** Skipped SMS rows say transport `EMAIL_SMTP` and no channel, so filter by kind and not by type. No counts by hour here: usage and cost are in the reports (_unverified_ which screen).
+**If, and else.** Skipped rows name the transport of their own kind and no channel (F-548). No counts by hour here: usage and cost are in the reports (_unverified_ which screen).
 
 **What else changes.** Nothing. **Order and time.** — **Can it be taken back.** —
 
@@ -67,26 +67,26 @@ stateDiagram-v2
 
 **If, and else.**
 
-| What is different                              | Answer                                                    | What the person sees                   | What next             |
-| ---------------------------------------------- | --------------------------------------------------------- | -------------------------------------- | --------------------- |
-| Token false, or the delivery purged            | The same image; the click: 302 to the base address or `/` | The site's front page                  | They search by hand   |
-| A destination cannot be forged                 | It is read from the row, not from the link                | —                                      | —                     |
-| The link had `&` in it                         | 302 to an address with `&amp;`                            | The page, without its other parameters | See **Found** 3       |
-| More than 100 in a minute from one address     | 429                                                       | A broken link                          | A minute              |
-| Images blocked, or fetched by the mail service | No open, or an open nobody made                           | —                                      | Opens are an estimate |
-| Opted out of tracking                          | Links and images are not rewritten at all                 | —                                      | —                     |
-| Opted out after the mail was sent              | _unverified_ whether the old link still records           | —                                      | —                     |
-| Base address changed later                     | Old mails point at the old host                           | Dead links if it is gone               | Keep the old host     |
+| What is different                              | Answer                                                    | What the person sees     | What next             |
+| ---------------------------------------------- | --------------------------------------------------------- | ------------------------ | --------------------- |
+| Token false, or the delivery purged            | The same image; the click: 302 to the base address or `/` | The site's front page    | They search by hand   |
+| A destination cannot be forged                 | It is read from the row, not from the link                | —                        | —                     |
+| The link had `&` in it                         | 302 to the address with its parameters intact (F-243)     | The page as linked       | —                     |
+| More than 100 in a minute from one address     | 429                                                       | A broken link            | A minute              |
+| Images blocked, or fetched by the mail service | No open, or an open nobody made                           | —                        | Opens are an estimate |
+| Opted out of tracking                          | Links and images are not rewritten at all                 | —                        | —                     |
+| Opted out after the mail was sent              | _unverified_ whether the old link still records           | —                        | —                     |
+| Base address changed later                     | Old mails point at the old host                           | Dead links if it is gone | Keep the old host     |
 
 **What else changes.** A tracking event, which goes with its delivery. **Order and time.** At most 90 days. **Can it be taken back.** The person's switch, for later mails.
 
 ## Seen as a product
 
 1. Support thinks in persons. The log should open on a person's page with all kinds together, skips included.
-2. **Found:** skipped rows are written without the account (src/services/notifications/notify.ts:586–600, and :822, :864, :887, :915), so "why did she not get it" finds nothing by `userId`; they also all claim `EMAIL_SMTP` as their transport.
+2. **Fixed (F-548):** a skipped row names the account where one is known and the transport of its kind (`skip` in `src/services/notifications/notify.ts`).
 3. **Fixed (F-243):** `decodeAttribute` (notifications/tracking/rewrite.ts) decodes the HTML entities of an `href` before it is stored, so a link with two parameters keeps both.
 4. **Fixed (F-063):** `isTrackable` (notifications/tracking/rewrite.ts) spares the account's `/notifications/opt-out/` link as well as the newsletter's unsubscribe, so it no longer dies with the delivery row.
-5. **Found:** a receipt that the gateway should send has no horizon; only those asked for become `unknown` (receipt-poll.service.ts:174).
+5. **Fixed (F-549):** a receipt the gateway is to send by callback is aged to `unknown` after the same horizon as a polled one (`src/services/notifications/receipt-poll.service.ts`).
 6. A tracking host shared with the site means a filter that dislikes the tracker dislikes the site. The setting allows another; say it where it is set.
 7. Open: 90 days for "did you tell me" is short for a dispute over a hold or a renewal notice.
 

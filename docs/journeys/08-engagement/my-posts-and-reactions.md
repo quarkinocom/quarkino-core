@@ -51,24 +51,27 @@ it was edited except `editedAt`.
 
 **If, and else.**
 
-| What is different                        | Answer                                      | What the person sees                                         | What they can do next                    |
-| ---------------------------------------- | ------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------- |
-| Already approved or rejected             | 409 `ugc.this_post_can_no_longer_be`        | The text is closed                                           | Withdraw and write again                 |
-| The window has passed                    | 409 `ugc.the_edit_window_for_this_post`     | The text is closed, though nobody has judged it              | Withdraw and write again                 |
-| The type's window is 0                   | 409 `ugc.the_edit_window_for_this_post`     | An edit button that never works: no response says the window | Withdraw and write again                 |
-| The entry was deleted                    | 404 `entry.not_found`                       | The post is in the list and cannot be opened                 | Withdraw                                 |
-| The type stopped accepting posts         | 404 `ugc.this_content_type_does_not_accept` | The same                                                     | Withdraw                                 |
-| Only spaces                              | 422 `validation.failed`, field `text`       | The field is required                                        | Type                                     |
-| Somebody else's id, or already withdrawn | 404 `ugc.post_not_found`                    | Not there                                                    | Reload the list                          |
-| The post was judged spam                 | Whatever a clean post would answer          | Nothing different: the mask and the refusal read one value   | Edits are stored and the post stays spam |
+| What is different                                               | Answer                                      | What the person sees                                         | What they can do next                    |
+| --------------------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------- |
+| Already approved or rejected                                    | 409 `ugc.this_post_can_no_longer_be`        | The text is closed                                           | Withdraw and write again                 |
+| Approved, or the window closed, between the check and the write | 409 `ugc.this_post_can_no_longer_be`        | The text is closed                                           | Withdraw and write again                 |
+| The new text trips the spam screen                              | 200, shown as PENDING                       | Nothing different; the post is now SPAM                      | —                                        |
+| The window has passed                                           | 409 `ugc.the_edit_window_for_this_post`     | The text is closed, though nobody has judged it              | Withdraw and write again                 |
+| The type's window is 0                                          | 409 `ugc.the_edit_window_for_this_post`     | An edit button that never works: no response says the window | Withdraw and write again                 |
+| The entry was deleted                                           | 404 `entry.not_found`                       | The post is in the list and cannot be opened                 | Withdraw                                 |
+| The type stopped accepting posts                                | 404 `ugc.this_content_type_does_not_accept` | The same                                                     | Withdraw                                 |
+| Only spaces                                                     | 422 `validation.failed`, field `text`       | The field is required                                        | Type                                     |
+| Somebody else's id, or already withdrawn                        | 404 `ugc.post_not_found`                    | Not there                                                    | Reload the list                          |
+| The post was judged spam                                        | Whatever a clean post would answer          | Nothing different: the mask and the refusal read one value   | Edits are stored and the post stays spam |
 
 **What else changes.** Audit row `UgcEdited` without the old text: there is no history of what a post
-said. The text is cleaned again, and is **not** screened for spam again. Sending no `bodyFormat`
+said. The text is cleaned again and screened for spam with the limits of the post's organisation, as a
+new post is (no duplicate check); a hit makes it SPAM, which the author is not told. Sending no `bodyFormat`
 renders the text as plain, so a client that omits it on a rich post flattens it. The rating, the
 attachment and the private flag cannot be changed.
 
-**Order and time.** The state is read, then the text is written. A moderator who approves between the
-two approves one text and publishes another. The window counts from creation, not from the last edit.
+**Order and time.** The state is read, then the text is written under the same condition (the status
+read, the window, the row not withdrawn): a moderator who decides in between wins, and the edit is 409. The window counts from creation, not from the last edit.
 
 **Can it be taken back.** Only by another edit inside the window; the earlier text is not kept.
 
@@ -83,18 +86,18 @@ two approves one text and publishes another. The window counts from creation, no
 
 **If, and else.**
 
-| What is different       | Answer                   | What the person sees                               | What they can do next |
-| ----------------------- | ------------------------ | -------------------------------------------------- | --------------------- |
-| Pressed twice           | 404 `ugc.post_not_found` | The same end; treat as done                        | Nothing               |
-| Others answered it      | 204                      | The answers disappear from the page with it        | Nothing               |
-| The page was in a cache | 204                      | The composed page still counts it until it expires | Wait                  |
+| What is different       | Answer                   | What the person sees                        | What they can do next |
+| ----------------------- | ------------------------ | ------------------------------------------- | --------------------- |
+| Pressed twice           | 404 `ugc.post_not_found` | The same end; treat as done                 | Nothing               |
+| Others answered it      | 204                      | The answers disappear from the page with it | Nothing               |
+| The page was in a cache | 204                      | The composed page is refreshed at once      | —                     |
 
 **What else changes.** Audit `UgcDeleted`. Reactions and reports on it stay as rows. The moderators'
 queue no longer lists it. A later erasure of the account deletes the row itself
 ([close, reopen and erase](../02-people/close-reopen-and-erase-an-account.md)).
 
-**Order and time.** Immediate for the lists; the composed page is not told
-[src/services/ugc/ugc-post.service.ts:509].
+**Order and time.** Immediate for the lists and for the composed page, which is refreshed after the
+soft delete. Answers under the withdrawn post leave the page's comment count with it.
 
 **Can it be taken back.** No, by nobody: neither the author nor a moderator has a restore. It is a soft
 delete without a trash to look into.
@@ -132,9 +135,10 @@ moves where the kept account has none ([merge](../02-people/merge-two-accounts.m
 1. Press report, perhaps type why → `POST /ugc/{id}/report` with `{reason}` (up to 500 characters;
    empty is kept as "unspecified") → 201 `{reported: true}`.
 
-**Result.** The reports of the post go up by one. Below the threshold nothing else happens; moderators
-see it only with the "reported" filter. At the threshold, if the post is APPROVED, it goes back to
-PENDING with a note and the operators get a mail.
+**Result.** The open reports of the post go up by one. Below the threshold nothing else happens;
+moderators see it only with the "reported" filter. At the threshold of the post's organisation, if the
+post is APPROVED, it goes back to PENDING with a note, the entry's composed pages are refreshed and the
+operators get a mail.
 
 **If, and else.**
 
@@ -152,29 +156,27 @@ PENDING with a note and the operators get a mail.
 **Order and time.** The report is stored, then the state is compared, then the post is held: three
 steps. Two reports crossing the line together hold it twice, harmlessly.
 
-**Can it be taken back.** The report, never. The hold, by a moderator's approval; the reports stay
-counted (see below).
+**Can it be taken back.** The report, never. The hold, by a moderator's approval, which settles the open
+reports: they stay as history and the count starts again from zero.
 
 ## Seen as a product
 
-1. **Found:** reports are never cleared. After a moderator approves a held post, its count is still at
-   or past the threshold, so the **next single report** takes it down again, and that time no mail is
-   sent because the mail's key is the post. One person with one account can silence a post the
-   moderators already judged. [src/services/ugc/ugc-engagement.service.ts:81 and :86] Checked.
-2. **Found:** holding a reported post does not refresh the composed page, where the moderators' own
-   decisions do. A post taken down for abuse keeps its place in the counted page until the cache
-   expires. [src/services/ugc/ugc-engagement.service.ts:82 against ugc-admin.service.ts:175] Checked.
-3. **Found:** withdrawing one's own post does not refresh it either.
-   [src/services/ugc/ugc-post.service.ts:509] Checked; the same line is noted from the page's side in
-   [comments and reviews](../06-editorial/comments-and-reviews.md).
-4. **Found:** an edit is never screened for spam: a clean first text can become links within the
-   window, in a post that already passed the screen. Under automatic moderation a clean post is
-   APPROVED at once and cannot be edited, so it is the waiting posts this reaches.
-   [src/services/ugc/ugc-post.service.ts:491] Checked.
-5. **Found:** an edit checks the state and then writes without repeating the condition, so it can land
-   on a post approved in between. [src/services/ugc/ugc-post.service.ts:480 and :493] Read, not run.
-6. **Found:** answers to a withdrawn root vanish from the thread and stay in the page's comment count,
-   which counts every approved comment. [src/repositories/ugc/ugc-post.repository.ts:204] Checked.
+1. **Fixed (F-437):** an approval settles the open reports (`resolveReportsForPost`), so a held and
+   approved post needs the whole threshold again before it is held again
+   (src/repositories/ugc/ugc-report.repository.ts). **Found:** the operators' mail `ugc.reported.ops` is
+   still keyed by the post alone, so the second hold of a post is not mailed while the first delivery
+   row lives [src/services/ugc/ugc-engagement.service.ts:96].
+2. **Fixed (F-439):** a hold at the threshold goes through `holdReportedPost`, which refreshes the entry's
+   composed pages (src/services/ugc/ugc-admin.service.ts, src/services/ugc/ugc-engagement.service.ts).
+3. **Fixed (F-375):** `deleteOwnPost` refreshes the entry's composed pages after the soft delete
+   (src/services/ugc/ugc-post.service.ts).
+4. **Fixed (F-440):** `editOwnPost` screens the new title and text with the post's organisation's limits;
+   a hit writes SPAM, masked to the author as PENDING (src/services/ugc/ugc-post.service.ts).
+5. **Fixed (F-441):** `updateUgcPostBody` writes only where the status read, the window and the undeleted
+   row still hold; otherwise 409 `ugc.this_post_can_no_longer_be` (src/services/ugc/ugc-post.service.ts).
+6. **Fixed (F-442):** `countApprovedComments` counts level by level from shown roots, to the type's depth,
+   so answers under a withdrawn comment, and below the depth, are not counted
+   (src/repositories/ugc/ugc-post.repository.ts:215).
 7. The list does not say **where**: `entryId` only, without title, slug, type or address. "My comments"
    cannot link to the page without one more call per row, and no public read takes an entry id.
 8. The list does not say **why**: a rejection's note goes by mail only, and a person whose account has

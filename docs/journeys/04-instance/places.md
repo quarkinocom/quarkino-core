@@ -121,7 +121,8 @@ one. **Order and time.** A day of public cache. **Can it be taken back.** Change
 1. "Move" → `PATCH /admin/divisions/{id}/move` `{parentId}` (or `null` for the root) → 200. Everything
    below moves with it, in one transaction.
 2. In the new place they drag it into order → `PATCH /admin/divisions/reorder` with the parent and
-   **every** sibling's id, once each → 200.
+   the ids they placed, once each (at most 500); those come first and the siblings left out follow in
+   their order → 200 with the whole set.
 
 **Result.** Zones and promotions that name the new city now cover it; those of the old no longer do.
 
@@ -183,7 +184,7 @@ back.** Only by writing another name: a **dead end** for removing it.
 | Two people at the same moment  | 204 and possibly 500             | —                                    | Read, not reproduced                                                                                                                 |
 
 **Result.** It is gone. **What else changes.** Audit `DivisionDelete`; addresses lose the link; its
-translated names go with it (F-325). **Order and time.** The site may offer a
+translated names are deleted with it, in one transaction, and their cache is dropped (F-325). **Order and time.** The site may offer a
 deleted province for a day. **Can it be taken back.** No: adding it again makes another id.
 
 ### J7. An operator retires a place and restores it
@@ -275,20 +276,16 @@ uninstall of a pack leaves them; they are deleted one by one in the panel.
 
 ## Seen as a product
 
-1. **Fixed (F-321):** moving a place under a parent that has that name at that level answers 409
-   `geo.sibling_name_taken`, as a create does.
-2. **Fixed (F-322):** ordering takes some of the siblings (at most 500 a request); the rest keep their
-   order after them, so a larger set is ordered in steps.
+1. **Fixed (F-321):** a move under a parent that has that name at that level answers 409 `geo.sibling_name_taken`, as a creation does (`src/services/geo/division-admin.service.ts`).
+2. **Fixed (F-322):** `orderedIds` may list part of a sibling set, at most 500: the places listed come first and the rest keep their order after them, so a larger set is arranged in steps (`src/models/geo/division.schemas.ts`, `src/services/geo/division-admin.service.ts`).
 3. **Fixed (F-227):** a translated name is read now: `GET /reference/countries/{code}/provinces` answers each
    province in the request's locale (the translation, else the default language's, else the base name; the
    order and the codes stay the base name's), and tells caches it varies by `Accept-Language`. The admin
    reads keep the base name, because that is the one a `PATCH` edits; the search still matches every
    language. `GET /admin/i18n/translatable/division/{id}` stays 404: the type has no surface of its own.
-4. **Fixed (F-323):** deleting a place a shipping zone names answers 409
-   `geo.named_by_shipping_zone`, naming the zones.
-5. **Fixed (F-324):** a move and a create take one lock for the tree, so a place added under a subtree
-   being moved takes the new path.
-6. **Fixed (F-325):** deleting a place removes its translated names and their cache.
+4. **Fixed (F-323):** deleting a place a shipping zone lists is refused with 409 `geo.named_by_shipping_zone`, naming the zones (`findZoneNamesNamingDivision`, `src/services/geo/division-admin.service.ts`).
+5. **Fixed (F-324):** a move reads the subtree inside its transaction, under the one lock every write that depends on the tree's shape takes (`lockTree`, `src/repositories/geo/division.repository.ts`).
+6. **Fixed (F-325):** a place's translations are deleted with it in one transaction, and their cache is dropped (`deleteDivision`, `src/repositories/geo/division.repository.ts`).
 7. **Fixed:** places come in by the hundred from a spreadsheet (J8) or a division pack
    ([division packs](division-packs.md)), not four hundred forms.
 8. The refusal "a promotion names it" does not say which promotion (checked).

@@ -13,9 +13,9 @@ Where staff look at one customer's credit, open a wallet, freeze it, and give or
 ```mermaid
 flowchart TD
   U["Pick a customer"] --> L["GET /admin/wallets/?userId="]
-  L -->|"none, provisioning on"| P["Made on the read"]
+  L -->|"none"| P["An empty list: a staff read makes nothing"]
   L --> W["One wallet"]
-  P --> W
+  P --> N
   W --> S["Summary and entries"]
   W --> F{"Freeze or unfreeze"}
   W --> A{"Adjust"}
@@ -31,7 +31,7 @@ flowchart TD
 
 **Where they are.** The customer's page or "Wallets" with the customer picked.
 
-1. `GET /admin/wallets/?userId=…` → their wallets with balance, held, available, drift. No `userId`: 400. If they had none and provisioning is on, **this read makes them**.
+1. `GET /admin/wallets/?userId=…` → their wallets with balance, held, available, drift. No `userId`: 400. If they had none the list is empty: a staff read makes no wallet (F-536); the customer's own `GET /me/wallets` still makes the default one.
 2. `GET /admin/wallets/{id}` → numbers and the latest entries.
 3. `GET /admin/wallets/{id}/summary?from&to` for the month, `GET /admin/wallets/{id}/entries?kind=…`, and `GET /admin/wallets/{id}/entries/{entryId}` for the line: which order, which operator.
 4. They read the entry's code to the customer, who sees the same code in [their own history](own-wallets.md).
@@ -49,13 +49,13 @@ flowchart TD
 | Available under balance      | 200: a hold                                       | No list of holds here                    | Wait; the sweep frees expired holds every 5 minutes      |
 | Without `users.view`         | 403                                               | —                                        | —                                                        |
 
-**What else changes.** Perhaps new wallets, by a read. **Order and time.** — **Can it be taken back.** —
+**What else changes.** Nothing: reading writes nothing. **Order and time.** — **Can it be taken back.** —
 
 ### J2. An operator gives 10 as an apology
 
 **Where they are.** The wallet's page, "Adjust".
 
-1. Direction credit, amount, and a reason the **customer will read**. The form makes one `idempotencyKey` when it opens.
+1. Direction credit, amount, and a reason the **customer will read**. The form makes one `idempotencyKey` when it opens (in the body, or as the `Idempotency-Key` header; either alone is the key).
 2. `POST /admin/wallets/{id}/adjust` → 200 with the new numbers.
 3. The customer gets `wallet.credited` with the reason in it, by email.
 
@@ -72,6 +72,7 @@ flowchart TD
 | Drift                           | 409 `wallet.balance_drift`                                      | —                              | A developer                       |
 | Second click, same key          | 200, no second entry, no second email; no second audit row      | Same numbers                   | —                                 |
 | Same key, other amount          | 409 `wallet.idempotency_mismatch`                               | —                              | A new key                         |
+| Header and body keys differ     | 422 `wallet.idempotency_key_mismatch`                           | —                              | Send one key                      |
 | No key, two clicks              | Two entries                                                     | 20 given                       | Debit 10                          |
 | Frozen wallet                   | 200, also for a debit                                           | —                              | —                                 |
 | Without the capability          | 403                                                             | The button should not be drawn | —                                 |
@@ -98,24 +99,25 @@ flowchart TD
 
 **Where they are.** A customer who needs a second wallet; or an instance that has just switched wallets on.
 
-1. One: `POST /admin/wallets/` with owner, currency, perhaps code, title, purpose, default → 201.
+1. One: `POST /admin/wallets/` with owner, currency, perhaps code, title, purpose, default → 201 for a wallet this call made.
 2. Everybody: `POST /admin/wallets/backfill` → runs while the browser waits, over every user, and answers how many it passed.
 
 **Result.** Wallets exist.
 
 **If, and else.**
 
-| What is different                  | Answer                                                                                 | What the person sees                        | What next                                    |
-| ---------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------- | -------------------------------------------- |
-| Unknown currency                   | 422 `currency.not_found` (field `currencyCode`)                                        | —                                           | —                                            |
-| The owner already has that code    | 201 with the **existing** wallet, even of another currency; title and the rest ignored | "Created"                                   | Compare what came back                       |
-| Unknown owner                      | The database refuses the row; the answer is _unverified_, likely 500                   | —                                           | —                                            |
-| A second "default" in one currency | 201                                                                                    | Two defaults                                | Which one a checkout uses is the first found |
-| Backfill on many users             | One long request; a proxy may cut it                                                   | An error while it goes on or stops half way | Press again: it is repeatable                |
-| Some users fail in a backfill      | Counted as processed                                                                   | A number that looks complete                | The log                                      |
-| Second click on backfill           | Both run; unique codes prevent doubles                                                 | —                                           | —                                            |
+| What is different                                 | Answer                                                                                | What the person sees                        | What next                                    |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------- | -------------------------------------------- |
+| Unknown currency                                  | 422 `currency.not_found` (field `currencyCode`)                                       | —                                           | —                                            |
+| The owner already has that code, same currency    | 200 with the existing wallet, no creation audited; title and the rest ignored (F-534) | "Already there"                             | —                                            |
+| The owner already has that code, another currency | 409 `wallet.code_taken_other_currency` (F-534)                                        | Refused                                     | Another code                                 |
+| Unknown owner                                     | 404 `user.not_found` (F-535)                                                          | —                                           | —                                            |
+| A second "default" in one currency                | 201                                                                                   | Two defaults                                | Which one a checkout uses is the first found |
+| Backfill on many users                            | One long request; a proxy may cut it                                                  | An error while it goes on or stops half way | Press again: it is repeatable                |
+| Some users fail in a backfill                     | Counted as processed                                                                  | A number that looks complete                | The log                                      |
+| Second click on backfill                          | Both run; unique codes prevent doubles                                                | —                                           | —                                            |
 
-**What else changes.** Audit `WalletCreate` with the **asked** currency. No message to customers. **Order and time.** — **Can it be taken back.** No: wallets are not closed.
+**What else changes.** Audit `WalletCreate`, only for a wallet the call made (F-534). No message to customers. **Order and time.** — **Can it be taken back.** No: wallets are not closed.
 
 ### J5. The nightly check finds a wallet that does not add up
 
@@ -128,12 +130,12 @@ flowchart TD
 
 ## Seen as a product
 
-1. **Found (checked):** src/services/wallet/wallet.service.ts:355 (`adminCreateWallet`) — an existing owner and code answers 201 with the old wallet, in whatever currency, and audits a creation that did not happen.
-2. **Found (checked):** the same function checks the currency and not the owner; the route documents 404.
+1. **Fixed (F-534):** an existing owner and code answers 200 with that wallet and no creation audit when the currency matches, and 409 `wallet.code_taken_other_currency` when it does not; 201 is for a wallet the call made (`src/services/wallet/wallet.service.ts`, `adminCreateWallet`).
+2. **Fixed (F-535):** the same function checks the owner first: an owner that is nobody is 404 `user.not_found`.
 3. **Fixed (F-040):** the audit of an adjustment carries its reason and the entry it wrote, and a repeat of the same key, which moves
    nothing, is not audited again.
 4. **Fixed (F-171):** src/services/wallet/wallet.service.ts — the operator's `idempotencyKey` is written to the ledger as `admin:<key>`, so no key an operator can type is one the system writes. A key an operator used before, stored as typed, is still recognised as a retry (an adjustment entry already under that key is used as stored; nothing was rewritten).
-5. **Found (checked):** reading `GET /admin/wallets/` creates wallets: an operator with only "list" writes.
+5. **Fixed (F-536):** `GET /admin/wallets?userId=` reads with provisioning off: a customer with no wallet has an empty list (`src/controllers/wallet/wallet.controller.ts`).
 6. Freezing has no reason and no note (checked), and nothing tells a system freeze from a human one.
 7. Opening, freezing and backfilling are `users.create`: a person who may register customers may stop their money.
 8. No repair of drift and no list of drifted wallets in the panel.

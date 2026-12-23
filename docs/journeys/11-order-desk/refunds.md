@@ -30,7 +30,7 @@ stateDiagram-v2
 
 **Where they are.** A paid order, "Refund". `refundSupported` in the order's read tells whether the gateway can.
 
-1. "Refund 1 250" → `POST /admin/orders/{id}/refund`, no body.
+1. "Refund 1 250" → `POST /admin/orders/{id}/refund`, no body, and an optional `Idempotency-Key`: a repeat with the same key answers the first answer (`Idempotent-Replayed: true`) and writes nothing.
 2. Under the order's lock the rest is worked out and **reserved**, and an attempt row is written. Then the gateway is asked, with a key made of the order, what was refunded before, and the amount.
 3. Yes → the move runs: payment `REFUNDED`, slot seat free, the store-credit part back in the wallet (unless the setting `wallet_refundable` is off), downloads revoked, membership cancelled → 200 with the order in `refunded`.
 
@@ -47,7 +47,7 @@ stateDiagram-v2
 | The gateway says no                                  | An error; attempt `FAILED`, reservation returned, order `paid`         | The gateway's reason is in the attempt                         | Try again: a second row, the same key              |
 | The gateway is not configured any more               | An error; attempt `FAILED`                                             | —                                                              | Configure it                                       |
 | **No answer came**                                   | An error; attempt `ERROR`, reservation kept, order `paid`              | "Unknown. Do not press again"                                  | J2                                                 |
-| **Pressed again after that**                         | **200, order `refunded`, nothing sent**                                | Looks done                                                     | Seen as a product 1                                |
+| Pressed again after that                             | 409 `refund_resolution.attempt_unanswered`; the order stays `paid`     | "Decide the open refund first"                                 | J2, then press again                               |
 | The process dies between reservation and answer      | Nothing; attempt `PENDING`                                             | Order `paid`                                                   | J2 with `stalePendingMinutes`                      |
 | Operator without the move's capability               | 403                                                                    | —                                                              | —                                                  |
 | Two operators at once                                | One sends; the other finds nothing left, and one of the two moves wins | 200 for one, 409 `order.state_moved` or 200-like for the other | One refund                                         |
@@ -71,16 +71,16 @@ stateDiagram-v2
 
 **If, and else.**
 
-| What is different                                                       | Answer                                                    | What the person sees                                             | What next                             |
-| ----------------------------------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------- |
-| Note empty / spaces                                                     | 400 / 422 `refund_resolution.note_required`               | —                                                                | Where did you look, what did you find |
-| A colleague decided first, second click                                 | 409 `refund_resolution.already_terminal` with its outcome | "Decided as failed"                                              | Read                                  |
-| Unknown, other organisation                                             | 404 `refund_resolution.not_found`                         | —                                                                | —                                     |
-| A `PENDING` that is seconds old                                         | 200: it can be decided by id                              | —                                                                | The list hides it, the call does not  |
-| Decided `FAILED` and it had succeeded                                   | 200; a retry asks with the same key                       | Depends on the gateway's memory                                  | Danger: an old key may be forgotten   |
-| Decided `FAILED` after a second press had moved the order to `refunded` | 200                                                       | Money returned to "refundable" on an order that has no such move | **Dead end**                          |
-| `stalePendingMinutes` 0 or over 20 160                                  | 400                                                       | —                                                                | —                                     |
-| No power to decide                                                      | 403                                                       | Read only                                                        | —                                     |
+| What is different                                                                                                                                   | Answer                                                    | What the person sees                                             | What next                             |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------- |
+| Note empty / spaces                                                                                                                                 | 400 / 422 `refund_resolution.note_required`               | —                                                                | Where did you look, what did you find |
+| A colleague decided first, second click                                                                                                             | 409 `refund_resolution.already_terminal` with its outcome | "Decided as failed"                                              | Read                                  |
+| Unknown, other organisation                                                                                                                         | 404 `refund_resolution.not_found`                         | —                                                                | —                                     |
+| A `PENDING` that is seconds old                                                                                                                     | 200: it can be decided by id                              | —                                                                | The list hides it, the call does not  |
+| Decided `FAILED` and it had succeeded                                                                                                               | 200; a retry asks with the same key                       | Depends on the gateway's memory                                  | Danger: an old key may be forgotten   |
+| Decided `FAILED` after a second press had moved the order to `refunded` (still possible after a `PENDING` whose process died, Seen as a product 11) | 200                                                       | Money returned to "refundable" on an order that has no such move | **Dead end**                          |
+| `stalePendingMinutes` 0 or over 20 160                                                                                                              | 400                                                       | —                                                                | —                                     |
+| No power to decide                                                                                                                                  | 403                                                       | Read only                                                        | —                                     |
 
 **What else changes.** The attempt, and the order's refunded amount on `FAILED`. Audit: `refund_attempt.resolve`, with the amount and the note. No mail.
 
@@ -115,16 +115,17 @@ stateDiagram-v2
 
 ## Seen as a product
 
-1. **Fixed (F-099):** `claimOrderRefund` refuses with 409 `refund_resolution.attempt_unanswered` while an `ERROR` attempt is open, so a second press cannot mark the order refunded (src/services/order/refund-claim.ts:258-263).
+1. **Partly fixed (F-099):** `claimOrderRefund` refuses with 409 `refund_resolution.attempt_unanswered` while an `ERROR` attempt is open, so a second press after an unanswered refund cannot mark the order refunded (src/services/order/refund-claim.ts:257-263). A `PENDING` attempt is not counted: item 11.
 2. **Fixed (F-040):** deciding an attempt writes `refund_attempt.resolve`, with the outcome, the amount and the reason.
 3. **Fixed (F-100):** `answeredAt` is stamped only for an answer, not for `ERROR`, so a row never carries both `answeredAt` and `resolvedAt` (src/services/order/refund-claim.ts:489-492).
 4. **Fixed (F-101):** money received by hand is given back by hand and recorded (J3). An order is `REFUNDED` only when its money is back.
-5. Refund does not restock. An unsent piece is sold for ever after a refund, and an operator cannot cancel instead ([working an order](working-an-order.md)). Decide: restock when nothing was dispatched.
+5. Refund does not restock. An unsent piece is sold for ever after a refund. An operator may cancel instead, with a reason ([working an order](working-an-order.md)), and the seeded cancel of a paid order refunds first; decide whether the refund button should restock when nothing was dispatched.
 6. No mail to the customer about a refund. They will call.
 7. The queue hides stuck `PENDING` unless asked with a number. Make it a default, say 60.
 8. The queue has no filter by order and no way back from an order to its attempts.
 9. Whole refunds only. A goodwill part goes by the wallet ([wallet desk](../13-money/wallet-desk.md)).
-10. The reach of "decide" is asked with `orders.list` (the handler) while the door asks `orders.refund_resolve.create`.
+10. The reach of "decide" is asked with `orders.list` (the handler's `actor`, src/controllers/order/admin-refund-attempt.controller.ts:46-55) while the door asks `orders.refund_resolve.create` (src/routes/admin/refund-attempts.routes.ts:43-45).
+11. **Found (read, not run):** the refusal of a second press counts only `ERROR` attempts (`claimOrderRefund`, src/services/order/refund-claim.ts:257-263). An attempt left `PENDING` because the process died keeps its claim, so a second press without a key finds nothing left to claim, answers "nothing to refund", and the move marks the order refunded with nobody knowing whether money moved: F-099 by the other door. A second operator pressing while the first request is still at the gateway may meet the same (_unverified_ which move wins and what a refusal from the gateway then leaves).
 
 ## Operations told here
 

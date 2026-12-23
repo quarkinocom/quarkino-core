@@ -36,6 +36,7 @@ flowchart TD
   subgraph WHERE["Where they act"]
     ORG["Organisations"]
     MEM["Members and invitations"]
+    DEP["Departments: the teams of an organisation"]
     SFK["Storefront keys"]
   end
   subgraph MACHINE["Which machines call"]
@@ -74,7 +75,7 @@ flowchart TD
 | Role                     | custom, system                                                                         | A custom role is made and deleted here. A system role is made by the install, never deleted, and its grants return on the next reference sync |
 | Role grant               | in force, kept (its module is off), gone                                               | `PUT …/capabilities`; history keeps it                                                                                                        |
 | Role held by a person    | live, expired, swept                                                                   | The date decides at once; a sweep removes the row later ([src/services/authz/grant-sweep.service.ts])                                         |
-| Organisation             | `ACTIVE`, `SUSPENDED`, `ARCHIVED`, deleted                                             | All back and forth but deletion, which needs `SUSPENDED` and has no undo                                                                      |
+| Organisation             | `ACTIVE`, `SUSPENDED`, `ARCHIVED`, deleted                                             | All back and forth but deletion, which needs `SUSPENDED` or `ARCHIVED` and has no undo                                                        |
 | Organisation key         | held, retired                                                                          | A key once held by one organisation is never given to another                                                                                 |
 | Membership               | `INVITED`, `ACTIVE`, `SUSPENDED`; on top of it expired, and its organisation suspended | Declared status is kept; the **effective** status is worked out on each request                                                               |
 | Invitation               | `PENDING`, then one of `ACCEPTED`, `REVOKED`, `EXPIRED`                                | One way. Seven days                                                                                                                           |
@@ -84,7 +85,7 @@ flowchart TD
 | Timeline node            | recorded, confirmed                                                                    | One way                                                                                                                                       |
 | Remark                   | there, edited, pinned or not, gone                                                     | Deleting is final                                                                                                                             |
 | Label assignment         | on, off                                                                                | Back and forth, not recorded                                                                                                                  |
-| Saved view               | private, by role, for all; default or not                                              | Its owner alone                                                                                                                               |
+| Saved view               | private, by role, for all; default or not                                              | Its owner alone; a shared one whose owner is gone, a holder of `settings:manage`                                                              |
 | Audit row, change record | written                                                                                | Append only                                                                                                                                   |
 
 ## What every call in this folder may answer
@@ -139,6 +140,7 @@ Reference: [authorization](../../authorization.md), [service clients](../../serv
 | [permissions-and-denials.md](permissions-and-denials.md)                           | See what I may do, browse the catalogue, find out why somebody is refused |
 | [organizations.md](organizations.md)                                               | Open, rename, suspend and delete an organisation                          |
 | [organization-members-and-invitations.md](organization-members-and-invitations.md) | Bring people in, bound them, suspend them, let them go; accept; switch    |
+| [departments.md](departments.md)                                                   | Make an organisation's teams, put people on them, name a lead             |
 | [storefront-keys.md](storefront-keys.md)                                           | Let a storefront say whose shop it is                                     |
 | [service-clients.md](service-clients.md)                                           | Give a partner's program a key, rotate it, cut it off                     |
 | [audit-log.md](audit-log.md)                                                       | Find out who did something                                                |

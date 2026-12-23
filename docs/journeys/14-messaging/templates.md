@@ -29,7 +29,7 @@ flowchart TD
 
 **Where they are.** The event, kind `email`, audience "customer", language English.
 
-1. `GET /admin/notifications/events/{key}/templates/{channelKind}?audience=USER&locale=en` → subject, body, the event's variables, `fallsBack`, whether it is customised.
+1. `GET /admin/notifications/events/{key}/templates/{channelKind}?audience=USER&locale=en` → subject, body, the event's variables with `variableInfo` beside them (`name`, `labelKey` `notification.variable.<name>`, `example` or null), `fallsBack`, whether it is customised.
 2. They write. Variables are `{{orderNumber}}`; the list beside the editor inserts them.
 3. `POST …/preview` with the candidate subject and body → rendered with samples, and `unresolved` for what could not be filled. Nothing is saved. A `push` preview never carries `collapseKey`: the producer sets that when it sends (the device folds notifications by it).
 4. `PUT …/templates/{channelKind}` → 200, customised from now on.
@@ -44,15 +44,15 @@ flowchart TD
 | A variable the event does not have                                  | 400 `notification.template_undeclared_vars` with the undeclared and the allowed             | Both lists                                     | Correct                                            |
 | Language not enabled                                                | 422 `locale.not_enabled`                                                                    | —                                              | Enable it                                          |
 | Subject over 300, body over 65 536                                  | 400                                                                                         | —                                              | —                                                  |
-| Script or unsafe markup in a mail                                   | Cleaned on saving, silently                                                                 | The saved text differs from what they typed    | Show the answer, not the form's own copy           |
+| Script or unsafe markup in a mail                                   | Cleaned on saving, silently; `tel:` links are kept                                          | The saved text differs from what they typed    | Show the answer, not the form's own copy           |
 | An event that does not go by that kind                              | 400 `notification.event_channel_unsupported`; unknown kind 400 `…channel_kind_unregistered` | —                                              | —                                                  |
 | Nothing exists in any language                                      | 404 `notification.no_template_exists_for_this_event`                                        | An empty editor                                | Save the first                                     |
-| An audience the event never addresses                               | 200: saved and never used                                                                   | Nothing                                        | —                                                  |
+| An audience the event never addresses                               | 422 `notification.template_audience_not_of_event` on `audience` (F-560)                     | Under the audience                             | Another audience                                   |
 | Pattern for a kind that has none / unknown arguments / no reference | 422 `pattern_not_supported_for_kind` / `pattern_args_undeclared` / `pattern_ref_required`   | —                                              | [Patterns](approved-patterns.md)                   |
 | Buttons on a kind without them                                      | 422 `notification.buttons_not_supported_for_kind`                                           | —                                              | —                                                  |
 | More than 8 buttons, both address and data, data over 64 bytes      | 422 `notification.buttons_invalid` with the reason                                          | —                                              | —                                                  |
 | Pattern or buttons left out of the body                             | They keep their value                                                                       | —                                              | Send an empty list to clear buttons (_unverified_) |
-| A marketing text without `{{unsubscribeUrl}}`                       | 200. Then each send is `SKIPPED` "its template renders no unsubscribe link"                 | Nothing until the log is read                  | The editor must check it                           |
+| A text of a consent-gated event without `{{unsubscribeUrl}}`        | 422 `notification.template_needs_unsubscribe` on `body`, with the variable (F-559)          | Under the body                                 | Insert the variable                                |
 | Two operators                                                       | Last write wins, no version                                                                 | One's text is gone; the audit does not hold it | Keep a copy outside                                |
 | Session gone while writing                                          | 401                                                                                         | Sign in                                        | The screen keeps the draft                         |
 
@@ -76,7 +76,7 @@ flowchart TD
 
 **Result.** For a translation: its row is deleted, and the fallback shown. For English: the code's copy is written back and the row follows deployments again.
 
-**If, and else.** English with no row: 404. A translation with no row: 200, nothing to do. Second click: the same. For an inbox, SMS, push or chat text whose event has its own short copy, the reset writes the **mail** copy instead (see below): send a test after each reset. Buttons and pattern are cleared, also where the code ships them (_unverified_ that any does).
+**If, and else.** English with no row: 404. A translation with no row: 200, nothing to do. Second click: the same. For an inbox, SMS, push or chat text whose event has its own short copy, the reset writes that kind's copy (`defaultsByKind`), the one the send uses (F-558). Buttons and pattern are cleared, also where the code ships them (_unverified_ that any does).
 
 **What else changes.** Audit `TemplateReset`. **Order and time.** — **Can it be taken back.** No: the customised text is gone.
 
@@ -87,29 +87,30 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                                    | Answer                                                  | What the person sees            | What next                                                     |
-| ---------------------------------------------------- | ------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------- |
-| Email not verified                                   | 400 `notification.test_send_email_unverified`           | —                               | Verify own address                                            |
-| No verified phone                                    | 400 `notification.test_send_phone_unverified`           | —                               | [Contact numbers](../01-access/contact-numbers.md)            |
-| No device                                            | 400 `notification.test_send_no_push_device`             | —                               | [Register one](push-devices.md)                               |
-| The event's feature, the kind's feature, kill switch | 200 `SKIPPED` with those words                          | —                               | —                                                             |
-| No channel accepts their number                      | 200 `SKIPPED` "no sms channel accepts this destination" | —                               | Their country is in no list                                   |
-| The event is switched off                            | It is sent all the same                                 | A false "it works"              | Use the [event test](events-and-routing.md) for that question |
-| A route bound to one channel                         | Ignored: any active channel of the kind                 | Same                            | —                                                             |
-| Pattern-only event                                   | Sent as free text                                       | Another message than customers' | **Dead end**                                                  |
-| Pressed twice                                        | Two messages, both billed                               | —                               | —                                                             |
+| What is different                                    | Answer                                                                 | What the person sees | What next                                                     |
+| ---------------------------------------------------- | ---------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------- |
+| Email not verified                                   | 400 `notification.test_send_email_unverified`                          | —                    | Verify own address                                            |
+| No verified phone                                    | 400 `notification.test_send_phone_unverified`                          | —                    | [Contact numbers](../01-access/contact-numbers.md)            |
+| No device                                            | 400 `notification.test_send_no_push_device`                            | —                    | [Register one](push-devices.md)                               |
+| The event's feature, the kind's feature, kill switch | 200 `SKIPPED` with those words                                         | —                    | —                                                             |
+| No channel accepts their number                      | 200 `SKIPPED` "no sms channel accepts this destination"                | —                    | Their country is in no list                                   |
+| The event is switched off                            | It is sent all the same                                                | A false "it works"   | Use the [event test](events-and-routing.md) for that question |
+| A route bound to one channel                         | Ignored: any active channel of the kind                                | Same                 | —                                                             |
+| Pattern-only event, SMS                              | Sent with the event's patterns, in the form its `smsForm` says (F-538) | As customers get it  | —                                                             |
+| A skipped test                                       | The delivery row names the kind's own transport (F-651)                | —                    | —                                                             |
+| Pressed twice                                        | Two messages, both billed                                              | —                    | —                                                             |
 
 **What else changes.** A delivery row marked `isTest`; a billed SMS; audit `TemplateTestSend`. **Order and time.** Through the queue, so seconds later. **Can it be taken back.** No.
 
 ## Seen as a product
 
 1. Two tests (event and template) answer two halves of one question. One button "send this to me exactly as a customer gets it", through route, pattern and preference, would replace both.
-2. The editor needs: the variables with an example of each, "this language falls back to", the SMS length in parts, and the missing unsubscribe link as an error.
-3. **Found:** `resetTemplateForAdmin` writes `def.defaults` (src/services/notifications/template-admin.service.ts:342) and not the copy of the kind, `defaultsByKind`, which the boot sync (events/sync.ts:87) and the send (render/resolve-template.ts:49) use. After a reset an SMS or an inbox row reads as the mail's HTML, until the next boot, when the sync finds it uncustomised and writes the right copy.
-4. **Found:** a test send carries no patterns and ignores `smsForm`, test-send.service.ts:215.
-5. **Found:** a marketing template without its unsubscribe variable is accepted by `PUT` and refused at each send, src/services/notifications/notify.ts:902.
-6. **Found:** the audience of a saved text is not compared with the event's audiences.
-7. **Found:** `test-send` of a skipped test names its transport `EMAIL_SMTP` whatever the kind (test-send.service.ts, `skip`).
+2. The editor needs "this language falls back to" and the SMS length in parts. The variables' labels and examples (`variableInfo`) and the SMS limits (`limits` on the provider list) are now served; the missing unsubscribe link is now a 422 (F-559).
+3. **Fixed (F-558):** `resetTemplateForAdmin` writes the kind's copy, `defaultsByKind`, and the event's default only where the kind has none (`src/services/notifications/template-admin.service.ts`).
+4. **Fixed (F-538):** a test send by SMS carries the patterns the real send would (`src/services/notifications/test-send.service.ts`, `patternsForRoute`).
+5. **Fixed (F-559):** a text of an event that is not transactional, without its unsubscribe variable, is refused at `PUT` with 422 `notification.template_needs_unsubscribe` (template-admin.service.ts).
+6. **Fixed (F-560):** an audience the event is not sent to is 422 `notification.template_audience_not_of_event` (template-admin.service.ts).
+7. **Fixed (F-651):** a skipped test's delivery row names the kind's own transport (`transportTypeForKind`, test-send.service.ts `skip`).
 8. A version history of texts is missing; a legal text is edited here by whoever may, and the old words are in no table.
 
 ## Operations told here

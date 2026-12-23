@@ -19,7 +19,7 @@ review".
 ```mermaid
 stateDiagram-v2
   [*] --> Marked: a job or an accepted assist suggestion wrote fields
-  Marked --> Marked: rejected, nothing is cleared
+  Marked --> Marked: rejected, marks kept and dated with a reason
   Marked --> PartlyMarked: a person edits one field
   PartlyMarked --> Clear: the last marked field is edited or approved
   Marked --> Clear: approved
@@ -35,10 +35,13 @@ stateDiagram-v2
 
 **Where they are.** Translation, Review: a list, the oldest change first.
 
-1. → `GET /admin/i18n/review/?page=1` → drafts with at least one machine field: title, language, how
-   many fields, who wrote them (a provider's key, `memory`, `assist`).
+1. → `GET /admin/i18n/review/?page=1` → drafts with at least one machine field that the reviewer may
+   see (an entry restricted to other roles is not listed): title, language, how many fields, who wrote
+   them (a provider's key, `memory`, `assist`), and `rejectedAt` / `rejectionReason` of the latest
+   refusal.
 2. They open the first → `GET /admin/i18n/review/{id}` → per field: where it is, the source's text as it
-   is **now**, the text in the draft as it is now, and `sourceChanged` when the source was edited since.
+   is **now**, the text in the draft as it is now, and `sourceChanged` when the source was edited since;
+   beside them the draft's `version`, `rejectedAt` and `rejectionReason`.
 3. A wrong word: they correct it in the entry editor (06-editorial). That field loses its mark and, if it
    is a plain top-level text, the pair goes to the [memory](glossary-and-memory.md).
 
@@ -46,17 +49,17 @@ stateDiagram-v2
 
 **If, and else.**
 
-| What is different                                | Answer                                   | What they see                 | What next                                                           |
-| ------------------------------------------------ | ---------------------------------------- | ----------------------------- | ------------------------------------------------------------------- |
-| Nothing waits                                    | 200, empty                               | "All reviewed"                | —                                                                   |
-| The entry has no machine fields (any more)       | 200, `fields: []`                        | "Nothing to review"           | Back to the list                                                    |
-| Deleted, or another organisation's               | 404 `entry.not_found`                    | —                             | Next                                                                |
-| The source page was deleted, or its type changed | `sourceText: null`                       | Only the draft's side         | Judge it alone, or delete the draft                                 |
-| The source changed                               | `sourceChanged: true`                    | A mark on the field           | Translate the stale fields again (06-editorial), or correct by hand |
-| A long text                                      | Many paths, `body#0`, `items[2].caption` | Pieces of one text            | Group them by field                                                 |
-| Persian                                          | —                                        | Left: English; right: Persian | Each column in its own direction                                    |
-| An assist suggestion (same language)             | Source: the same language's own text     | The same words twice          | Approve or edit: there is no translation to compare                 |
-| Two reviewers open one                           | Both 200                                 | —                             | Nobody is told (product 5)                                          |
+| What is different                                             | Answer                                   | What they see                 | What next                                                           |
+| ------------------------------------------------------------- | ---------------------------------------- | ----------------------------- | ------------------------------------------------------------------- |
+| Nothing waits                                                 | 200, empty                               | "All reviewed"                | —                                                                   |
+| The entry has no machine fields (any more)                    | 200, `fields: []`                        | "Nothing to review"           | Back to the list                                                    |
+| Deleted, another organisation's, or restricted to other roles | 404 `entry.not_found`                    | —                             | Next (F-046)                                                        |
+| The source page was deleted, or its type changed              | `sourceText: null`                       | Only the draft's side         | Judge it alone, or delete the draft                                 |
+| The source changed                                            | `sourceChanged: true`                    | A mark on the field           | Translate the stale fields again (06-editorial), or correct by hand |
+| A long text                                                   | Many paths, `body#0`, `items[2].caption` | Pieces of one text            | Group them by field                                                 |
+| Persian                                                       | —                                        | Left: English; right: Persian | Each column in its own direction                                    |
+| An assist suggestion (same language)                          | Source: the same language's own text     | The same words twice          | Approve or edit: there is no translation to compare                 |
+| Two reviewers open one                                        | Both 200                                 | —                             | Nobody is told (product 5)                                          |
 
 **What else changes.** Nothing. **Order and time.** Fresh. **Can it be taken back.** Not applicable.
 
@@ -64,7 +67,8 @@ stateDiagram-v2
 
 **Where they are.** The review sheet, all read.
 
-1. → `POST /admin/i18n/review/{id}/approve` (no body) → 200 `{approved: 7, learned: 5}`.
+1. → `POST /admin/i18n/review/{id}/approve` `{version}` (the sheet's; the body is optional) → 200
+   `{approved: 7, learned: 5}`.
 2. Publish is a further act (06-editorial), allowed now.
 
 **Result.** In this order [src/services/content/translation-review.service.ts]: the call that was paid
@@ -74,15 +78,16 @@ matches becomes a memory unit approved by review; the marks go; an audit row
 
 **If, and else.**
 
-| What is different                          | Answer                                     | What they see                | What next                                                          |
-| ------------------------------------------ | ------------------------------------------ | ---------------------------- | ------------------------------------------------------------------ |
-| Pressed twice, or somebody else was faster | 400 `translation_review.nothing_to_review` | —                            | It is approved                                                     |
-| No `translation_review.process`            | 403                                        | No button                    | —                                                                  |
-| Some sources changed                       | 200, fewer learned                         | "5 of 7 remembered"          | Stale pairs are approved but not taught                            |
-| The draft was translated again meanwhile   | 200                                        | Approved text they never saw | Found 2                                                            |
-| Network lost                               | none                                       | Unknown                      | Open it: `fields: []` means done                                   |
-| Step-up                                    | 403 `STEP_UP_REQUIRED`                     | Confirm                      | —                                                                  |
-| The entry is published                     | 200                                        | —                            | It can be approved by its address, though the queue never lists it |
+| What is different                               | Answer                                            | What they see                 | What next                                                          |
+| ----------------------------------------------- | ------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------ |
+| Pressed twice, or somebody else was faster      | 400 `translation_review.nothing_to_review`        | —                             | It is approved                                                     |
+| No `translation_review.process`                 | 403                                               | No button                     | —                                                                  |
+| Some sources changed                            | 200, fewer learned                                | "5 of 7 remembered"           | Stale pairs are approved but not taught                            |
+| The draft was changed meanwhile, `version` sent | 409 `common.changed_since_read`, nothing released | "Changed since you opened it" | Open the sheet again (Fixed, F-335)                                |
+| The same, without `version`                     | 200                                               | Approved text they never saw  | The last approval wins                                             |
+| Network lost                                    | none                                              | Unknown                       | Open it: `fields: []` means done                                   |
+| Step-up                                         | 403 `STEP_UP_REQUIRED`                            | Confirm                       | —                                                                  |
+| The entry is published                          | 200                                               | —                             | It can be approved by its address, though the queue never lists it |
 
 **What else changes.** The memory, the ledger row's verdict, the audit. No e-mail. **Order and time.**
 Not one transaction: a crash after the lesson and before the release leaves the marks; approving again
@@ -92,20 +97,24 @@ is harmless. **Can it be taken back.** No: marks do not come back, units stay. U
 
 **Where they are.** The sheet; the text is nonsense.
 
-1. → `POST /admin/i18n/review/{id}/reject` (no body, no reason) → 200 `{rejected: 7}`.
+1. → `POST /admin/i18n/review/{id}/reject` `{reason}` (optional, up to 500 characters) → 200
+   `{rejected: 7}`.
 
 **Result.** The paid call's verdict is "discarded", an audit row `TranslationReviewRejected` is
-written. **Nothing else**: the draft, its marks and its place in the queue stay.
+written with the reason, and the machine marks carry who rejected, when and why. The draft, its marks
+and its place in the queue stay; the queue row and the sheet now show `rejectedAt` and
+`rejectionReason`, until a fresh machine write clears them.
 
 **If, and else.**
 
-| What is different   | Answer                                     | What they see                     | What next                                                               |
-| ------------------- | ------------------------------------------ | --------------------------------- | ----------------------------------------------------------------------- |
-| Nothing marked      | 400 `translation_review.nothing_to_review` | —                                 | —                                                                       |
-| No permission       | 403                                        | —                                 | —                                                                       |
-| Rejected again      | 200                                        | A second audit row                | —                                                                       |
-| The next reviewer   | —                                          | The same page at the top, no sign | Found 3: rewrite it by hand, translate again with `force`, or delete it |
-| Approved afterwards | 200                                        | —                                 | The last verdict counts                                                 |
+| What is different             | Answer                                     | What they see                                             | What next                                                              |
+| ----------------------------- | ------------------------------------------ | --------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Nothing marked                | 400 `translation_review.nothing_to_review` | —                                                         | —                                                                      |
+| No permission                 | 403                                        | —                                                         | —                                                                      |
+| Rejected again                | 200                                        | A second audit row; the latest date and reason            | —                                                                      |
+| Over 500 characters of reason | 400 `REQUEST_VALIDATION`                   | —                                                         | Shorten it                                                             |
+| The next reviewer             | —                                          | The same page at the top, marked rejected with the reason | Rewrite it by hand, translate again with `force`, or delete it (F-336) |
+| Approved afterwards           | 200                                        | —                                                         | The last verdict counts                                                |
 
 **What else changes.** As above; the person who asked for the translation is not told. **Order and
 time.** At once. **Can it be taken back.** Approve.
@@ -121,29 +130,25 @@ time.** At once. **Can it be taken back.** Approve.
 
 **Result.** The text stays in draft. **If, and else.**
 
-| What is different                   | Answer                                      | What they see                               | What next                                                          |
-| ----------------------------------- | ------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------ |
-| The last mark was just cleared      | The publish goes on                         | —                                           | —                                                                  |
-| A mark on `seo` or `terms` (assist) | 403 `entry.needs_review` whatever they edit | Nothing left to correct                     | **Dead end** for an editor alone: only an approval helps (Found 4) |
-| The setting is off                  | A named person may publish                  | —                                           | A schedule still may not                                           |
-| A schedule was set before the mark  | Refused at its hour                         | The page is simply not there in the morning | Review it, publish by hand                                         |
-| A title only was changed            | —                                           | No mark on a title                          | Titles are never translated here                                   |
+| What is different                   | Answer                                                             | What they see                               | What next                                                 |
+| ----------------------------------- | ------------------------------------------------------------------ | ------------------------------------------- | --------------------------------------------------------- |
+| The last mark was just cleared      | The publish goes on                                                | —                                           | —                                                         |
+| A mark on `seo` or `terms` (assist) | Cleared when they change the search strings or the term assignment | The publish goes on after the change        | Fixed (F-337); a save that changes nothing keeps the mark |
+| The setting is off                  | A named person may publish                                         | —                                           | A schedule still may not                                  |
+| A schedule was set before the mark  | Refused at its hour                                                | The page is simply not there in the morning | Review it, publish by hand                                |
+| A title only was changed            | —                                                                  | No mark on a title                          | Titles are never translated here                          |
 
 **What else changes.** Nothing. **Order and time.** A scheduled publish is refused at its hour.
 **Can it be taken back.** Not applicable.
 
 ## Seen as a product
 
-1. **Fixed (F-187) for translation:** a forced translation of a published sister now takes it back to a
+1. **Partly fixed (F-187):** a forced translation of a published sister now takes it back to a
    draft, so it reaches this queue. An accepted assist suggestion still writes to a published entry
    ([assist](assist.md), Found 3).
-2. **Found (race):** approve carries no version. It reads the draft as it is then and deletes the marks
-   by path (`translation-review.service.ts:286`); a job that rewrote the draft after the reviewer opened
-   it is approved unseen (read, not reproduced).
-3. **Found:** a rejection leaves no state: the queue has no field for it, the page returns to the same
-   place, and no reason can be given (`translation-review.service.ts:306`).
-4. **Found:** marks named `seo` and `terms` are not cleared by a person's edit:
-   it is called only when `data` is in the body (`src/services/content/entry-admin.service.ts:537`) and compares the fields of `data` (`src/services/content/machine-origin.service.ts:219`); search strings and terms live elsewhere.
+2. **Fixed (F-335):** the sheet carries `version` (the draft's `updatedAt`), and an approval that sends it is claimed in one conditional write: a draft changed since answers 409 `common.changed_since_read` and releases nothing (`approveTranslation`, `src/services/content/translation-review.service.ts`). Without `version` the last approval wins.
+3. **Partly fixed (F-336):** a rejection takes an optional `reason` and is recorded on the machine marks (`rejected_at`, `rejected_by_id`, `rejection_reason`), shown as `rejectedAt` / `rejectionReason` on the queue and the sheet; a fresh machine write clears it (`rejectTranslation`, `src/services/content/translation-review.service.ts`). Still open: the queue's order does not change, so a rejected page keeps its place at the top for the next reviewer.
+4. **Fixed (F-337):** a person's change of the search strings clears the `seo` mark (`src/services/content/entry-admin.service.ts`), and a change of the term assignment clears the `terms` mark (`src/services/taxonomy/entry-term.service.ts`); a write that changes nothing leaves the mark.
 5. **Fixed (F-046):** the queue and the sheet narrow by the viewer as well as the organisation (`whereFor(viewer)` in `reviewQueue` and `reviewableEntry`, `src/services/content/translation-review.service.ts`), so an entry restricted to other roles is not listed or opened.
 6. No filter by language, type or who wrote it; no "mine"; no claim, so two reviewers read one page.
 7. The refusal's words speak of translation also when the mark is an assist suggestion's.

@@ -1,0 +1,24 @@
+meta {
+  name: List a department's members (paginated)
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/admin/departments/:id/members
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/departments/{id}/members
+  Tier: authenticated-read · Auth: admin
+}

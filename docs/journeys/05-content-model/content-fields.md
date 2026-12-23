@@ -30,7 +30,7 @@ stateDiagram-v2
   Attached --> AttachedInactive: deactivate
   AttachedInactive --> Attached: PATCH isActive true
   Inactive --> Active: PATCH isActive true
-  Inactive --> AttachedInactive: attach, which is not refused
+  Inactive --> Inactive: attach, 422 field_inactive
   Active --> [*]: delete, 204
   Inactive --> [*]: delete, 204
   note right of Attached
@@ -39,8 +39,8 @@ stateDiagram-v2
   end note
   note right of AttachedInactive
     still on every form and page:
-    inactive only hides it
-    from the picker and facets
+    inactive hides it from the
+    picker and facets, and refuses attach
   end note
 ```
 
@@ -48,12 +48,12 @@ stateDiagram-v2
 flowchart TD
   e["PATCH a field"] --> q1{"key or type changed?"}
   q1 -->|"no"| save["save, refresh pages"]
-  q1 -->|"yes"| q2{"any live entry has the old key?"}
+  q1 -->|"yes"| q2{"any live entry holds a non-null value?"}
   q2 -->|"no"| save
   q2 -->|"type changed"| q3{"lossless widening?"}
   q3 -->|"no"| dead["409 field_type_has_values<br/>no force: dead end"]
   q3 -->|"yes, and renamed too"| two["409 field_widen_with_rename<br/>do it in two saves"]
-  q3 -->|"yes"| wrap["values rewritten, versions too"]
+  q3 -->|"yes"| wrap["values rewritten, versions too, audited"]
   q2 -->|"key changed"| q4{"force?"}
   q4 -->|"no"| ask["409 field_key_has_values<br/>with the count"]
   q4 -->|"yes"| move["values moved, versions too, audited"]
@@ -106,8 +106,9 @@ flowchart TD
 The server checks in this order, and the first failure answers
 [src/services/content/content-field-admin.service.ts:108]: speaking for the instance; the type is one
 content accepts; the field set, if named, is applied into the config; the config is legal; an album's
-lead form is the instance's and published; the upload policy exists; the length range is possible; the
-key is free.
+lead form is the instance's and published; the upload policy exists; the vocabulary or type a
+REFERENCE or TAXONOMY names exists, nested members included; the length range is possible; the key is
+free.
 
 **Result.** A definition attached to nothing. No entry form changes yet.
 
@@ -123,7 +124,7 @@ key is free.
 | Facet or variant on a field that draws its options from a source                         | 422 `content.field_facet_needs_own_options` or `content.field_variant_needs_own_options`                                                             | beside the switch                    | give it its own options                                                       |
 | Facet or variant on a type that is not a single choice, or inside a group                | 422 `content.field_facet_not_single_choice`, `content.field_variant_not_single_choice`, `content.field_facet_nested`, `content.field_variant_nested` | beside the switch                    | use SELECT at the top level                                                   |
 | REFERENCE without a target, TAXONOMY without a vocabulary                                | 422 `content.field_reference_requires_type` or `content.field_taxonomy_requires_key`                                                                 | beside the target                    | pick one                                                                      |
-| The named target does not exist                                                          | **201**                                                                                                                                              | nothing                              | it surfaces later, when an author finds no choices: see "Seen as a product"   |
+| The named target does not exist (also one named inside `subFields` or `itemFields`)      | 422 `content.field_reference_unknown` at the config path                                                                                             | beside the target                    | pick a type or vocabulary that exists                                         |
 | GROUP without members                                                                    | 422 `content.field_group_requires_subfield`                                                                                                          | on the members                       | add one, or apply a field set                                                 |
 | A group inside a group inside a group                                                    | 422 `content.field_group_too_deep`                                                                                                                   | on the inner group                   | flatten; two levels is the limit                                              |
 | Member keys invalid or repeated                                                          | 422 `content.subfield_key_invalid` or `content.subfield_key_duplicate`                                                                               | on that member                       | correct it                                                                    |
@@ -138,8 +139,9 @@ key is free.
 | A set and hand-written members together                                                  | 409 `field_set.both_sources`                                                                                                                         | a banner                             | keep one                                                                      |
 | Second click on Save                                                                     | the second answers 409 on the key                                                                                                                    | looks like a failure after a success | the screen must disable Save and, on 409, look for the key before complaining |
 
-**What else changes.** No audit row, no event, no cache. `requiredByDefault` is the `required` of an attach that does not
-say (F-229).
+**What else changes.** No audit row, no event, no cache. `requiredByDefault` is the `required` of an
+attach that does not say (F-229). The answer carries `fieldSetKey`, the set the field follows, or
+null.
 
 **Order and time.** Two people inventing the same key: the database decides, the loser gets 409.
 
@@ -170,10 +172,12 @@ those types is marked stale and rebuilt on next visit, and the catalogue's facet
 | New limits that today's entries break                       | 200                                                                                        | nothing                          | those entries are refused on their next save, by 06-editorial                                                 |
 | A patch with `maxLength` only, below the stored `minLength` | 422 `content.field_length_range_impossible`: judged on the merged result                   | on both                          | correct one                                                                                                   |
 | Only `force: true` is sent                                  | 200, nothing changes                                                                       | nothing                          | harmless                                                                                                      |
+| A REFERENCE or TAXONOMY target that names nothing           | 422 `content.field_reference_unknown` at the config path                                   | beside the target                | pick one that exists                                                                                          |
 | A colleague saved a moment earlier                          | 200                                                                                        | their colleague's config is gone | **no version is asked for**: reload before editing                                                            |
 
-**What else changes.** Audit only for a forced member removal (`ContentItemFieldRemoved`, with
-`fieldKey`, `removed`, `forced`). Field metadata reflects it at once; nothing caches it.
+**What else changes.** Audit only for a forced removal: of a member (`ContentItemFieldRemoved`, with
+`fieldKey`, `removed`, `forced`) or of an option (`content.field_option_removed`, the same metadata).
+Field metadata reflects it at once; nothing caches it.
 
 **Order and time.** An author with the old form open saves against the new definition: what they typed
 is judged by the new rules.
@@ -186,12 +190,13 @@ with the same key is added, unless the entry was saved meanwhile.
 **Where they are.** The same editor, the key or the type.
 
 1. They change `key` from `subtitle` to `strapline` → `PATCH /admin/content-fields/{id}` → 409
-   `content.field_key_has_values` with the number of live entries, in every organisation, that hold
-   the old key.
+   `content.field_key_has_values` with the number of live entries, in every organisation, that hold a
+   non-null value under the old key.
 2. The screen says the number and asks. They confirm → the same body with `force: true` → **200**. In
-   one transaction the definition is renamed and the value is moved in every live entry and in **every
-   saved version**. If an entry already held the new key from some earlier rename, the moved value
-   wins.
+   one transaction the definition is renamed and the value is moved in every entry, the trash
+   included, and in **every saved version**, and everything that names the key follows it (see "Seen
+   as a product", F-173). If an entry already held the new key from some earlier rename, the moved
+   value wins.
 3. Or they change TEXT to TEXTAREA → **200** straight away; or SELECT to MULTISELECT → 200 and each
    stored value becomes a list of one, entries and versions, in one transaction.
 
@@ -199,23 +204,24 @@ with the same key is added, unless the entry was saved meanwhile.
 
 **If, and else.**
 
-| What is different                 | The answer                                                                               | What the person sees                     | What they can do next                                                        |
-| --------------------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------- |
-| No entry holds it                 | 200 without asking                                                                       | nothing                                  | —                                                                            |
-| Any other type change with values | 409 `content.field_type_has_values` with the count, `force` ignored                      | "cannot"                                 | make a new field and move the content by hand: a **dead end** for this field |
-| Widening and renaming in one save | 409 `content.field_widen_with_rename`                                                    | a banner                                 | two saves                                                                    |
-| The new key is taken              | 409 `content.field_key_exists`                                                           | on the key                               | choose another                                                               |
-| The stored "values" are all empty | still counted: the count asks whether the key is present, not whether it holds something | a large number                           | confirm anyway                                                               |
-| Thousands of entries              | the widening reads and rewrites row by row in one transaction                            | a long wait, perhaps a timed-out request | reload: either all of it happened or none                                    |
-| The lost answer, then Save again  | 200 and nothing to do: the key already is the new one                                    | fine                                     | —                                                                            |
+| What is different                                                       | The answer                                                             | What the person sees                     | What they can do next                                                        |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------- |
+| No entry holds it                                                       | 200 without asking                                                     | nothing                                  | —                                                                            |
+| Any other type change with values                                       | 409 `content.field_type_has_values` with the count, `force` ignored    | "cannot"                                 | make a new field and move the content by hand: a **dead end** for this field |
+| Widening and renaming in one save                                       | 409 `content.field_widen_with_rename`                                  | a banner                                 | two saves                                                                    |
+| The new key is taken                                                    | 409 `content.field_key_exists`                                         | on the key                               | choose another                                                               |
+| The stored "values" are all empty                                       | not counted: a stored `null` is no value (F-342)                       | 200 without asking                       | —                                                                            |
+| A GROUP, ALBUM or GALLERY that follows a set is retyped to another type | 200; its `fieldSetKey` is cleared, since the new type holds no members | the set link gone                        | —                                                                            |
+| Thousands of entries                                                    | the widening reads and rewrites row by row in one transaction          | a long wait, perhaps a timed-out request | reload: either all of it happened or none                                    |
+| The lost answer, then Save again                                        | 200 and nothing to do: the key already is the new one                  | fine                                     | —                                                                            |
 
 **What else changes.** The forced rename is audited (`ContentFieldKeyRenamed`: from, to,
-entriesMoved, forced). The widening is **not** audited. Pages and facets refresh.
+entriesMoved, forced). The widening is audited too (`content.field_widened`: fieldKey, from, to,
+entriesMigrated, versionsMigrated). Pages and facets refresh.
 
-**Order and time.** The count is taken before the transaction; an author who saves in between has
-their value moved by the same statement if it landed first, and left under the old key if it landed
-after. Whoever integrates with the API by field name breaks at the moment of the rename: nothing is
-announced.
+**Order and time.** The count is read inside the transaction that rewrites (F-173), so the 409's
+number is the number moved. Whoever integrates with the API by field name breaks at the moment of the
+rename: nothing is announced.
 
 **Can it be taken back.** Rename back, again with `force`. A widening cannot be narrowed while values
 exist.
@@ -234,15 +240,17 @@ exist.
 
 **If, and else.**
 
-| What is different                   | The answer                                                         | What the person sees | What they can do next                                         |
-| ----------------------------------- | ------------------------------------------------------------------ | -------------------- | ------------------------------------------------------------- |
-| They expected it to leave the forms | 200, and it does not                                               | it is still there    | detach it type by type ([content-types.md](content-types.md)) |
-| It was a facet in the shop          | 200; the facet goes, but only when the facet cache next turns over | the filter lingers   | save the field by PATCH instead, which refreshes facets       |
-| Unknown id                          | 404 `content.field_not_found`                                      | not found            | reload                                                        |
+| What is different                   | The answer                                                                       | What the person sees | What they can do next                                         |
+| ----------------------------------- | -------------------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------- |
+| They expected it to leave the forms | 200, and it does not                                                             | it is still there    | detach it type by type ([content-types.md](content-types.md)) |
+| It was a facet in the shop          | 200; the facet cache and the types' composed pages are refreshed at once (F-339) | the filter goes      | —                                                             |
+| Unknown id                          | 404 `content.field_not_found`                                                    | not found            | reload                                                        |
 
-**What else changes.** Nothing audited, nothing refreshed.
+**What else changes.** Nothing audited. The composed pages of every type that attaches it and the
+catalogue's facets are refreshed.
 
-**Order and time.** Another operator with the picker open can still attach it: nothing refuses.
+**Order and time.** Another operator with the picker open who attaches it is refused: 422
+`content.field_inactive` on `fieldId`.
 
 **Can it be taken back.** Yes, completely.
 
@@ -281,16 +289,17 @@ exist.
    retired ones too, move with their signature, and so do the saved searches on a type that has it.
 2. **Fixed (F-229):** `requiredByDefault` is the `required` of an attach that does not send one
    (`body.required ?? field.requiredByDefault`); a sent `required` still wins.
-3. **Found:** the response never carries `fieldSetKey` although the schema declares it, so an editor
-   cannot show that a field follows a set [src/services/content/mappers.ts:17;
-   src/models/content/content-admin.schemas.ts:125].
-4. **Found:** deactivating refreshes no facets although facets read `isActive`
-   [src/services/content/content-field-admin.service.ts:509; src/services/catalog/facet-fields.ts:55].
+3. **Fixed (F-338):** the field's answer carries `fieldSetKey`, the set it follows or null
+   (`src/services/content/mappers.ts` `toContentFieldDTO`).
+4. **Fixed (F-339):** deactivating refreshes the composed pages of every type that attaches the field
+   and the catalogue's facets (`src/services/content/content-field-admin.service.ts`
+   `deactivateContentFieldDef`, `bustTypesAttaching`).
 5. **Fixed (F-229, with F-340):** attaching a deactivated field is refused, 422 `content.field_inactive`
    on `fieldId`.
-6. **Found:** the target of REFERENCE and TAXONOMY is not checked to exist when the field is written
-   [src/services/content/config-validation.ts]; the operator who mistyped it is not the author who
-   finds an empty picker.
+6. **Fixed (F-341):** a REFERENCE type or TAXONOMY vocabulary that names nothing, at the top or inside
+   `subFields` or `itemFields`, is 422 `content.field_reference_unknown` on create and on update
+   (`src/services/content/field-targets.ts` `assertFieldTargetsExist`). A recipe installing a whole
+   graph may name a type it creates later.
 7. **Fixed (F-174):** removing a member of a nested group is counted like one at the first level: the
    comparison walks every level and the count follows the path (`place.street`), so the answer is a 409
    with the count, and `force` keeps the values and audits the removal.
@@ -298,15 +307,16 @@ exist.
    options and the count, as it is on a spec key. Unlike a spec key it has the `force` the rest of this
    field's destructive edits have: the entries keep what they hold, and the removal is audited
    (`content.field_option_removed`).
-9. **Found:** "has values" counts a stored `null`: the predicate is key presence
-   [src/repositories/content/content-field.repository.ts:91], so nearly every saved entry counts and a
-   type change is refused on an instance where nobody ever typed anything.
+9. **Fixed (F-342):** "has values" counts only non-null stored values
+   (`src/repositories/content/content-field.repository.ts` `countEntriesHoldingField`), so a blank
+   question left by the entry form no longer blocks a type change.
 10. **Fixed (F-173):** the guard's count of a rename or retype is read inside the transaction that
     rewrites, no longer before it.
-11. **Found:** a lossless widening rewrites entries and their versions and leaves no audit row
-    [content-field-admin.service.ts:424 to :440].
-12. **Found:** the scenario for PATCH says every type change with values is refused; widenings are now
-    allowed [docs/endpoints/scenarios/admin-content/PATCH_admin_content_fields_id.md:71].
+11. **Fixed (F-343):** a lossless widening is audited as `content.field_widened` with
+    `entriesMigrated` and `versionsMigrated` (`src/services/content/content-field-admin.service.ts`
+    `editContentFieldDef`).
+12. **Fixed (F-600):** the scenario for PATCH now tells the two declared widenings and their audit
+    [docs/endpoints/scenarios/admin-content/PATCH_admin_content_fields_id.md:65].
 13. Missing: search (`q`), "where is this used", and a dry run that answers the counts without trying
     to save.
 14. To decide: whether retiring should also take the field off forms. The word the panel uses will

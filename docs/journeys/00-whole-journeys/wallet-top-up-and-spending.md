@@ -61,7 +61,8 @@ sequenceDiagram
 8. **The nightly check** compares every ledger with its balance. A wallet that does not add up refuses writes
    (409 `wallet.balance_drift`), and `wallet.reconciliation_mismatch` goes to operations (J5).
 9. **The store changes its mind.** For 30 days a daily re-check asks the stores; a reversed purchase takes the
-   credit back, and what was already spent freezes the wallet (`wallet.top_up_refund_uncovered` to staff).
+   credit back, and what was already spent freezes the wallet (`wallet.top_up_refund_uncovered` to staff). A refund at
+   the card gateway does the same through its `charge.refunded` notice, a part by the same share (F-163).
 
 ## Decision points
 
@@ -72,16 +73,16 @@ sequenceDiagram
 
 ## Where it breaks off, and how it is picked up
 
-| Where                                  | What is left                            | How to go on                                                                           |
-| -------------------------------------- | --------------------------------------- | -------------------------------------------------------------------------------------- |
-| Deposit started, not paid              | An open deposit                         | `GET /me/wallets/{id}/deposits`, pay it or leave it                                    |
-| Paid, amount differs                   | `payments.amount_mismatch`              | [Review](../13-money/payment-review.md) J3                                             |
-| Over the ceiling at confirmation       | Money taken, `payments.apply_refused`   | Raise the ceiling, confirm again; or refund outside                                    |
-| Order abandoned with a hold            | Less available than they think          | The hold lapses (`wallet.hold_expired`), swept every five minutes                      |
-| Store product id changed after buying  | 422 for a paid purchase                 | The owner puts the old id back; **Found** 1 of [topping up](../13-money/topping-up.md) |
-| Refund at the card gateway of a top-up | Money back **and** credit kept          | Adjust by hand; nobody is told                                                         |
-| Drift                                  | A wallet that refuses everything        | A developer: dead end in the panel                                                     |
-| Account erased                         | Wallet, deposits, holds and ledger stay | [Data and erasure](data-copy-and-erasure.md): whoever erases pays it out first         |
+| Where                                  | What is left                                                                                         | How to go on                                                                              |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Deposit started, not paid              | An open deposit                                                                                      | `GET /me/wallets/{id}/deposits`, pay it or leave it                                       |
+| Paid, amount differs                   | Card or generic gateway: `payments.amount_mismatch`, open; a redirecting bank: `FAILED`, no flag     | [Review](../13-money/payment-review.md) J3; [bank gateways](../13-money/bank-gateways.md) |
+| Over the ceiling at confirmation       | Money taken, `payments.apply_refused`                                                                | Raise the ceiling, confirm again; or refund outside                                       |
+| Order abandoned with a hold            | Less available than they think                                                                       | The hold lapses (`wallet.hold_expired`), swept every five minutes                         |
+| Store product id changed after buying  | Credited: the store is asked about the id the deposit was opened with (F-170)                        | —                                                                                         |
+| Refund at the card gateway of a top-up | The credit is taken back, whole or the same share; spent: the wallet frozen, staff told once (F-163) | Settle the frozen wallet by hand                                                          |
+| Drift                                  | A wallet that refuses everything                                                                     | A developer: dead end in the panel                                                        |
+| Account erased                         | Wallet, deposits, holds and ledger stay                                                              | [Data and erasure](data-copy-and-erasure.md): whoever erases pays it out first            |
 
 ## What others see at the same moment
 
@@ -97,8 +98,8 @@ Customer → gateway → API; customer → support by an entry's code; job → o
 
 ## Seen as a product
 
-1. A read that makes rows (customer's and support's) means wallets exist for people who never asked.
+1. The customer's own read makes the default wallet, so wallets exist for people who never asked; support's read no longer does (F-536).
 2. A wallet cannot be closed and cannot be paid out; the only way is an adjustment whose reason is a sentence.
-3. A card gateway's reversal is logged and not applied, a store's is applied fully: same event, two fates.
-4. `docs/payments.md:290` and the ledger disagree on credit to a frozen wallet
-   ([topping up](../13-money/topping-up.md), **Found** 10).
+3. **Fixed (F-163):** a card gateway's refund of a top-up takes the credit back as a store's does, a part by the same share.
+4. **Fixed (F-646):** the documents now say what the ledger does: a frozen wallet still receives credit
+   ([topping up](../13-money/topping-up.md), item 10).

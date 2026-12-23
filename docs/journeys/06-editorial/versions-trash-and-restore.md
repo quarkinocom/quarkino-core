@@ -34,8 +34,9 @@ flowchart TD
 1. Open → `GET /admin/entries/{id}/versions` → newest first: event, title, slug, status, who, when.
    Events: `SAVE`, `PUBLISH`, `UNPUBLISH`, `ROLLBACK`, `RESTORE`, `SCHEDULED_PUBLISH`,
    `SCHEDULED_UNPUBLISH`; a scheduled one has no person.
-2. Pick one → `GET /admin/entries/{id}/versions/{versionId}` → also locale, order, `data`, `seo`. The
-   screen compares it with the present, field by field.
+2. Pick one → `GET /admin/entries/{id}/versions/{versionId}` → also locale, order, `data`, `seo`; fields
+   the caller may not read are left out of `data`, as in the entry read (F-048). The screen compares it
+   with the present, field by field.
 3. "Bring this back", with the warning "the page goes offline until published" →
    `POST /admin/entries/{id}/versions/{versionId}/rollback` → 200 with the entry.
 
@@ -44,21 +45,24 @@ Blocks, rows, directly set terms, specs, prices: as they are now.
 
 **If, and else.**
 
-| What is different                                     | The answer                       | What the person sees                       | What they can do                                     |
-| ----------------------------------------------------- | -------------------------------- | ------------------------------------------ | ---------------------------------------------------- |
-| No versions (imported, very old)                      | 200, empty                       | "No history"                               |                                                      |
-| Version thrown away, or of another entry              | 404 `entry.version_not_found`    | Reload                                     |                                                      |
-| The type has changed: a field removed or now required | 422, by field                    | "This version no longer fits"              | **Dead end** for the button; copy the values by hand |
-| A term of it was removed                              | 422 `term.invalid_terms`         | The same                                   | The same                                             |
-| Its slug is used by another now                       | 409 `entry.slug_exists`          |                                            | **Dead end** until the other moves                   |
-| Files of an organisation other than the root          | 422                              | "File not found", for a file that is there | **Dead end**, see below                              |
-| It was published                                      | 200                              | The page is offline                        | Publish                                              |
-| It has a pending publish time                         | 200; the schedule is cleared     | It stays a draft                           | Schedule it again if wanted                          |
-| Second click                                          | 200, one more `ROLLBACK` version |                                            | Harmless                                             |
+| What is different                                                         | The answer                           | What the person sees          | What they can do                                                    |
+| ------------------------------------------------------------------------- | ------------------------------------ | ----------------------------- | ------------------------------------------------------------------- |
+| No versions (imported, very old)                                          | 200, empty                           | "No history"                  |                                                                     |
+| Version thrown away, or of another entry                                  | 404 `entry.version_not_found`        | Reload                        |                                                                     |
+| The type has changed: a field removed or now required                     | 422, by field                        | "This version no longer fits" | **Dead end** for the button; copy the values by hand                |
+| A term of it was removed                                                  | 422 `term.invalid_terms`             | The same                      | The same                                                            |
+| Its slug is used by another now                                           | 409 `entry.slug_exists`              |                               | **Dead end** until the other moves                                  |
+| A unique code of it is held by another product now                        | 409 `entry.shared_field_value_taken` | Error at the code             | Change the other product's code, or copy the values by hand (F-183) |
+| A file of the root organisation only, on an entry of another organisation | 422                                  | "File not found"              | Pick a file of the entry's own organisation (F-051)                 |
+| It was published                                                          | 200                                  | The page is offline           | Publish                                                             |
+| It has a pending publish or end time                                      | 200; both times are cleared          | It stays a draft              | Schedule it again if wanted (F-184)                                 |
+| Second click                                                              | 200, one more `ROLLBACK` version     |                               | Harmless                                                            |
 
 **What else changes.** Audit `EntryRollback`; a version; references, files and terms recomputed; the
-page taken off the cache and the storefront told. If the slug changed on a published entry, a redirect
-is written to a page that is now a draft. Marks of machine text stay as they were.
+page taken off the cache and the storefront told. The snapshot's shared unique codes are claimed for the
+group and the shared values mirrored onto every sister, as a save does. If the slug changed on a
+published entry, a redirect is written to a page that is now a draft. Marks of machine text stay as they
+were.
 
 **Order and time.** Somebody saving at the same moment: an edit that sends the `version` it read is refused with 409 `common.changed_since_read` when the other saved first (#95); without it the last write wins. Both are in the history.
 **Can it be taken back.** Yes: the state before has a version of its own if it was saved; then publish.
@@ -74,19 +78,21 @@ is written to a page that is now a draft. Marks of machine text stay as they wer
 
 **If, and else.**
 
-| What is different                                    | The answer                                      | What the person sees                                           | What they can do                                          |
-| ---------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------- |
-| Referred to                                          | 409 `reference.has_incoming`                    | The list of those                                              | Change them. There is no forced delete                    |
-| Referred to only from something they cannot see      | 409, with titles they may not open              | A name and nothing to do                                       | **Dead end**: ask somebody who may                        |
-| Referred to by a block that was removed with its row | 409, naming an entry without any such reference | Bafflement                                                     | Save that entry once (its references are then recomputed) |
-| Already deleted, second click                        | 404 `entry.not_found`                           | Treat as done                                                  |                                                           |
-| It has pages below                                   | 200 with the number                             | "3 pages moved up". Their addresses changed, with no redirects | Add redirects by hand (`07-site`)                         |
-| A published product in carts or orders               | 204                                             | Nothing                                                        | Carts are told in `12-buying`                             |
-| Scheduled                                            | 204                                             | It does not publish while in the trash                         |                                                           |
+| What is different                               | The answer                         | What the person sees                                                                     | What they can do                       |
+| ----------------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------- |
+| Referred to                                     | 409 `reference.has_incoming`       | The list of those                                                                        | Change them. There is no forced delete |
+| Referred to only from something they cannot see | 409, with titles they may not open | A name and nothing to do                                                                 | **Dead end**: ask somebody who may     |
+| Already deleted, second click                   | 404 `entry.not_found`              | Treat as done                                                                            |                                        |
+| It has pages below                              | 200 with the number                | "3 pages moved up". Their composed addresses changed, and redirects are written for them | Nothing (F-385)                        |
+| A published product in carts or orders          | 204                                | Nothing                                                                                  | Carts are told in `12-buying`          |
+| Scheduled                                       | 204                                | It does not publish while in the trash                                                   |                                        |
 
-**What else changes.** The page is taken out of the cache and the storefront told (too early; see below); collections that held it show a
+**What else changes.** The page is taken out of the cache and the storefront told, before the delete and
+once more after it (F-185); the pages that were below it are refreshed. Collections that held it show a
 sister instead where there is one; its own references and file links are dropped. A change record; no
-audit row from this call. Its claims on unique codes are kept. A preview link can still be made for it and answers 404 when opened.
+audit row from this call. When no live sister is left in its group, the group's claims on unique codes
+are released, so a new product may use the code (F-403). A preview link can still be made for it and
+answers 404 when opened.
 
 **Order and time.** A reference made between the check and the deletion is not seen.
 **Can it be taken back.** J3. For good: the API has no such call, by intent.
@@ -101,10 +107,12 @@ audit row from this call. Its claims on unique codes are kept. A preview link ca
 
 **If, and else.** Not deleted → 409 `entry.not_deleted`. Its address was taken meanwhile → `-2`, `-3`; the
 screen says so. Its parent is gone → under the nearest living one. A sister took its language → it stands
-alone, and the person links by hand. Two restores race for one name, three times → 409
+alone, and the person links by hand. A unique code it wore is held by another product now → 409
+`entry.shared_field_value_taken`, and nothing is restored (F-403). Two restores race for one name, three times → 409
 `entry.slug_exists`; press again. Out of reach → 404.
 
-**What else changes.** Audit `EntryRestore`; version `RESTORE`; references, files and terms rebuilt; no
+**What else changes.** Audit `EntryRestore`; version `RESTORE`; its shared unique codes claimed again for
+the group it comes back in; references, files and terms rebuilt; no
 redirect from the new address to the old. Collections keep the sister; pages that were lifted stay
 lifted; a preview link dies if the slug changed.
 
@@ -112,24 +120,29 @@ lifted; a preview link dies if the slug changed.
 
 ## Seen as a product
 
-1. **Found:** src/services/content/entry-version.service.ts:110 returns `data` whole; fields the caller
-   may not read are withheld everywhere else and not here. Checked to the end of
-   `getEntryVersionForAdmin` (:171).
-2. **Found:** src/services/content/entry-admin.service.ts:697 validates a rollback's files against the
-   root organisation. Checked.
+1. **Fixed (F-048):** `getEntryVersionForAdmin` redacts from `data` the fields the caller may not read
+   (`withheldFieldsForViewer`, `redactEntryData`), as the entry read does
+   (src/services/content/entry-version.service.ts).
+2. **Fixed (F-051):** a rollback validates the snapshot's files against the entry's own organisation
+   (`validateData(type, snapshotData, existing.organizationId)` in
+   src/services/content/entry-admin.service.ts).
 3. **Fixed (F-183):** a rollback claims its shared, unique codes for the translation group before the
    write (409 `entry.shared_field_value_taken` when another product holds one now), releases the stale
    claims and mirrors the values onto every sister, as a save does.
 4. **Fixed (F-184):** a rollback clears `scheduledPublishAt` and `scheduledUnpublishAt`; a page brought
    back to be looked at no longer goes online by itself.
-5. **Found:** src/services/content/entry-admin.service.ts:758: deleting keeps the claims on unique
-   values, so the code of a product in the trash cannot be used again, and a detached restore is refused
-   on its first save. Checked.
+5. **Fixed (F-403):** a delete releases the group's claims on unique values when no live sister is left
+   (`releaseGroupClaims` in src/services/content/entry-admin.service.ts), and a restore claims them again
+   in its transaction, 409 `entry.shared_field_value_taken` when another product holds one now
+   (src/services/content/entry-restore.service.ts).
 6. **Fixed (F-185):** `deleteEntryForAdmin` refreshes the pages before it deletes, for the edges it is
    about to remove, and once more right after the row is soft-deleted, so a page stored by a read in
    between does not outlive the delete.
-7. **Found:** the comment above `deleteEntryForAdmin` says a second delete is idempotent; it is 404.
-   Checked.
+7. **Found (F-618):** the comment above `DeleteEntryResult` (src/services/content/entry-admin.service.ts:888)
+   says a second delete is idempotent; it is 404. `checkDeleteEntry` finds the trashed row
+   (`includeDeleted: true`), but `reparentChildrenToGrandparent` then loads the node with
+   `deletedAt: null` and throws 404 `entry.not_found` (`loadNode`,
+   src/services/content/entry-hierarchy.service.ts:72-84). Checked by reading.
 8. Missing: blocks and rows in versions. The name "version" promises the page.
 9. Missing: rolling back without going offline. An editor who restores yesterday's text on the home page
    takes the home page down.

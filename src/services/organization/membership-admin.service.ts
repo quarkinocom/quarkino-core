@@ -1,4 +1,5 @@
 import { contactAddressOf } from "../notifications/contact-address.js";
+import { deleteDepartmentMembershipsIn } from "../../repositories/department/department.repository.js";
 import { isExpired, liveGrantFilter } from "../authz/grant-expiry.js";
 import { prisma } from "../../database/prisma.js";
 import { whereForOrg } from "../authz/scope.js";
@@ -380,9 +381,15 @@ export async function removeMember(
     await assertOrganizationKeepsAnAdmin(organizationId, userId);
   }
 
-  await prisma.membership.delete({
-    where: { userId_organizationId: { userId, organizationId } },
-  });
+  // Their places on the organisation's teams go with the membership (#181): a
+  // department row stands only on a membership, and one left behind would be
+  // restored by a later invitation the inviter knew nothing about.
+  await prisma.$transaction([
+    deleteDepartmentMembershipsIn(organizationId, userId, prisma),
+    prisma.membership.delete({
+      where: { userId_organizationId: { userId, organizationId } },
+    }),
+  ]);
   await invalidateUser(userId);
 
   await notify(

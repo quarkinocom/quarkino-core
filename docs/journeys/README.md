@@ -22,7 +22,7 @@ and what expires and overtakes what ([order and time](00-whole-journeys/order-an
 | -------------------------------------------------------------------- | ----------------------------------------------- | ---------- |
 | [`01-access`](01-access/README.md)                                   | Signing in and account security                 | 56         |
 | [`02-people`](02-people/README.md)                                   | People and profiles                             | 61         |
-| [`03-governance`](03-governance/README.md)                           | Roles, organisations and the record             | 61         |
+| [`03-governance`](03-governance/README.md)                           | Roles, organisations and the record             | 70         |
 | [`04-instance`](04-instance/README.md)                               | The shell, settings, languages and the instance | 80         |
 | [`05-content-model`](05-content-model/README.md)                     | Content modelling                               | 61         |
 | [`06-editorial`](06-editorial/README.md)                             | Writing and publishing                          | 69         |
@@ -107,8 +107,10 @@ built: numbered, each concrete enough to become an issue. Mark which are checked
 
 [`FINDINGS.md`](FINDINGS.md) gathers the **Found** items of every folder, ranked, with the serious ones
 opened a second time in the code. CONFIRMED there means read twice and not run: a finding is reproduced
-by a failing test before it is fixed, and its row and its **Found** line go with the fix. Until then this
-folder describes open weaknesses: it is not for publishing outside the team.
+by a failing test before it is fixed. The fix turns the journey's **Found (F-nnn)** line into **Fixed
+(F-nnn)**, with what the code does now, and corrects the steps that told the old behaviour; the register's
+row stays as the first reading. A finding still open is told as **Found (F-nnn)**: this folder still
+describes open weaknesses, and is not for publishing outside the team.
 
 ## Rules
 
