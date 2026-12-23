@@ -2,7 +2,7 @@ import { NO, purgeable, retained, scoped } from "../../data/models/classify.js";
 import { defineModel, type ModelDeclaration } from "../../data/models/define.js";
 
 /**
- * The tables the `helpdesk` module owns (D-011 §4.9, #182 C1), each classified
+ * The tables the `helpdesk` module owns (D-011 §4.9, #182 C1; the chat's, #183 D1), each classified
  * in every registry that governs data. The registries read these whether or
  * not the module is composed: the tables exist either way.
  */
@@ -144,5 +144,94 @@ export const HELPDESK_MODELS: readonly ModelDeclaration[] = Object.freeze([
       "an organisation's next ticket number. Deleting it would hand out numbers already given; it " +
         "goes only with its organisation, by cascade.",
     ),
+  }),
+  defineModel({
+    model: "HelpdeskChatSession",
+    // Its own `organization_id`, held to its conversation's by the two-column key.
+    scope: scoped(),
+    personalData: {
+      holds: "personal",
+      link: { by: "parent", via: "HelpdeskConversation", through: "conversation" },
+      // Its states and times, beside the conversation it belongs to.
+      export: "summary",
+      // The session stays, as the conversation does: its times are the
+      // organisation's metrics. Where the person was browsing goes.
+      erase: "detach",
+      columns: ["pageUrl"],
+      note: "`agentId` names the operator who served the chat, who acted; it stays, as the conversation's assignee does.",
+    },
+    merge: "stays",
+    mergeBecause:
+      "its one account column is the operator who served the chat, who acted; the requester is reached through the conversation, which moves.",
+    retention: retained(
+      "a live episode of a conversation. It has no lifetime of its own: it cascades with the " +
+        "conversation, which is what retention ages.",
+    ),
+    exportSection: "support",
+  }),
+  defineModel({
+    model: "HelpdeskWidget",
+    scope: scoped(),
+    personalData: {
+      ...NO,
+      because:
+        "an organisation's configuration of its chat: a name, its appearance, the sites that embed it. The signing secret is a credential, sealed by the secret box, and names nobody.",
+    },
+    retention: retained(
+      "an organisation's chat configuration, for as long as the organisation keeps it. A key is " +
+        "revoked, never deleted, so a visitor it brought keeps its widget; it goes with the organisation.",
+    ),
+  }),
+  defineModel({
+    model: "HelpdeskVisitor",
+    scope: scoped(),
+    personalData: {
+      holds: "personal",
+      // An anonymous visitor names no account and is reached by none; once
+      // linked by a sign-in it is the account's.
+      link: { by: "column", via: "userId" },
+      export: "full",
+      // Detached and blanked rather than deleted: a conversation names its
+      // visitor, and a conversation with nobody else on it would be left with
+      // no requester at all, which the database refuses.
+      erase: "detach",
+      columns: ["externalId", "name", "email", "phone", "locale", "ipHash", "userAgent"],
+      note: "the row stays as a nameless browser until retention takes it, 30 days after no conversation names it. Its token hash is a random value's and identifies nobody. A conversation held only through the visitor names no account and is not reached by an account's erasure or export (the guest gap, #182 C12).",
+    },
+    merge: "moves",
+    retention: purgeable(
+      "a browser that opened an organisation's chat. Kept while a conversation names it, so the " +
+        "requester's thread keeps its requester, and 30 days after the last one went (by its own " +
+        "retention or never having had one), so a returning browser finds its place. A null " +
+        "`noConversationSince` is never before a cutoff.",
+      { by: "age", days: 30 },
+    ),
+    exportSection: "supportVisitors",
+    purge: {
+      key: "helpdesk_visitors",
+      model: "HelpdeskVisitor",
+      column: "noConversationSince",
+      description:
+        "Widget visitors no conversation has named for 30 days. A visitor a conversation names has no `noConversationSince` and is never taken.",
+    },
+  }),
+  defineModel({
+    model: "HelpdeskAgentProfile",
+    scope: scoped(),
+    personalData: {
+      holds: "personal",
+      link: { by: "column", via: "userId" },
+      // What they are called to visitors and what they declared, per organisation.
+      export: "summary",
+      erase: "delete",
+    },
+    merge: "stays",
+    mergeBecause:
+      "an operator's place in an organisation's live chat stands on the membership that organisation gave, and travels with no merge, as the membership and the team do; one row per operator per organisation.",
+    retention: retained(
+      "an operator's live-chat settings in one organisation. Deleted by their erasure, and with " +
+        "the account or the organisation.",
+    ),
+    exportSection: "supportAgentProfiles",
   }),
 ]);

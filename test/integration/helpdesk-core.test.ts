@@ -255,7 +255,11 @@ describe("an erasure", () => {
        WHERE c.contype = 'f' AND c.confrelid = 'users'::regclass
          AND c.conrelid::regclass::text LIKE 'helpdesk_%'
        ORDER BY 1`;
+    // The chat's (#183) are in `helpdesk-chat-models.test.ts`: the agent who
+    // served a session acted, and a visitor and an agent profile are reached there.
     expect(userColumns.map((row) => row.column)).toEqual([
+      "helpdesk_agent_profiles.user_id",
+      "helpdesk_chat_sessions.agent_id",
       "helpdesk_conversations.assignee_id",
       "helpdesk_conversations.created_by_id",
       "helpdesk_conversations.requester_user_id",
@@ -263,6 +267,7 @@ describe("an erasure", () => {
       "helpdesk_messages.redacted_by_id",
       "helpdesk_participants.user_id",
       "helpdesk_read_states.user_id",
+      "helpdesk_visitors.user_id",
     ]);
   });
 

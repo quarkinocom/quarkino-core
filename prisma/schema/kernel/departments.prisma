@@ -43,6 +43,8 @@ model Department {
   /// The helpdesk's conversations routed here (#182). A module's key, so the
   /// kernel holds no column for it; the delete counts them as references.
   helpdeskConversations HelpdeskConversation[]
+  /// The chat sessions queued for it (#183), counted the same way.
+  helpdeskChatSessions  HelpdeskChatSession[]
 
   @@unique([organizationId, key])
   /// The composite-key target (D-004 rule 7, #182): a module's row points at

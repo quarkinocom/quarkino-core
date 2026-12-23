@@ -19,6 +19,20 @@ export function findConversationsOfRequester(userId: string) {
         select: { authorType: true, body: true, createdAt: true },
       },
       ticket: { select: { number: true, subject: true, status: true } },
+
+      // Its live episodes (#183): when it was waited on, served and ended. Never
+      // who served it, which would put an operator's identity in the copy.
+      chatSessions: {
+        orderBy: { createdAt: "asc" },
+        select: {
+          state: true,
+          queuedAt: true,
+          acceptedAt: true,
+          endedAt: true,
+          endedBy: true,
+          pageUrl: true,
+        },
+      },
     },
   });
 }

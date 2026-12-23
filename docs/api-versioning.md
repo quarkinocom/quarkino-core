@@ -9017,3 +9017,14 @@ setting below gives them. A grant scoped `@own` gives no queue and no organisati
 | Table `helpdesk_tickets`                            | additive | The ticket aspect of a conversation, 0..1 per conversation and cascading with it: `number` (per organisation, from 1), `subject`, `status`, `priority`, a source, and its times. No route yet |
 | Table `helpdesk_counters`                           | additive | An organisation's next ticket number, made on its first ticket; a rolled-back opening takes no number. Cascades with the organisation                                                         |
 | Enums `helpdesk_ticket_status`, `helpdesk_priority` | additive | `NEW OPEN PENDING ON_HOLD SOLVED CLOSED`; `LOW NORMAL HIGH URGENT`. What a response will name once the ticket routes come                                                                     |
+
+### Additive: the chat models (#183 D1)
+
+| Surface                           | Change    | Detail                                                                                                                                                                                                 |
+| --------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Tables of the `helpdesk` module   | additive  | `helpdesk_chat_sessions`, `helpdesk_widgets`, `helpdesk_visitors`, `helpdesk_agent_profiles`. No route and no feature yet; `helpdesk_chat` comes with the widget API that reads it                     |
+| `helpdesk_conversations`          | additive  | A unique index on `(organization_id, id)`, and `requester_visitor_id` becomes a two-column key to the visitor in the same organisation                                                                 |
+| `GET /me/data-export` bundle      | additive  | `support[].chats`: each conversation's chat sessions (`state`, `queuedAt`, `acceptedAt`, `endedAt`, `endedBy`, `pageUrl`); never who served them                                                       |
+| `GET /me/data-export` bundle      | additive  | `supportVisitors`: the widget visitors linked to the account and what each holds; never the token hash or the address digest. `supportAgentProfiles`: an operator's live-chat profile per organisation |
+| Erasure                           | behaviour | A linked visitor is detached and blanked (name, email, phone, locale, external id, address digest, user agent); an agent profile is deleted; a chat session loses `pageUrl` and keeps its agent        |
+| Retention job `helpdesk_visitors` | additive  | Deletes a visitor no conversation has named for 30 days; one a conversation names is never taken                                                                                                       |

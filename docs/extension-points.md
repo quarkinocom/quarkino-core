@@ -1003,6 +1003,10 @@ No entries yet.
 | `HelpdeskParticipant`       | helpdesk   |
 | `HelpdeskTicket`            | helpdesk   |
 | `HelpdeskCounter`           | helpdesk   |
+| `HelpdeskChatSession`       | helpdesk   |
+| `HelpdeskWidget`            | helpdesk   |
+| `HelpdeskVisitor`           | helpdesk   |
+| `HelpdeskAgentProfile`      | helpdesk   |
 
 ## `slots`
 
@@ -1612,9 +1616,11 @@ No entries yet.
 
 ## `exportSectionBuilders`
 
-| Key       | Owner    |
-| --------- | -------- |
-| `support` | helpdesk |
+| Key                    | Owner    |
+| ---------------------- | -------- |
+| `support`              | helpdesk |
+| `supportVisitors`      | helpdesk |
+| `supportAgentProfiles` | helpdesk |
 
 ## `recipeSchemaDefs`
 

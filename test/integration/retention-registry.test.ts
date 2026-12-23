@@ -527,6 +527,9 @@ describe("M37 T37.5b — the purge registry", () => {
     expect(classified).toEqual([
       ["content_type_fields", "none"],
       ["entries", "none"],
+      // #183: a conversation that goes starts its visitor's retention clock. It
+      // refuses nothing, so the conversations' purge is never stopped by it.
+      ["helpdesk_conversations", "none"],
       ["legal_document_lines", "conditional"],
       ["legal_documents", "conditional"],
       ["organizations", "conditional"],
