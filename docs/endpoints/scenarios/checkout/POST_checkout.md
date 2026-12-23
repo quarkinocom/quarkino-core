@@ -65,8 +65,10 @@ This closes #863 for a client that sends the key. A client that sends none is an
   shop's order.
 - **The answer is kept secret-boxed**: it is an order with an address, an email and a phone.
 - **Known hole, left on purpose:** a guest who signs in between the two presses is a new owner, so the
-  second press runs. Its handling is a pending order superseded by the next checkout of the same
-  buyer and cart, which is separate work.
+  second press runs. Signing in merges the guest's basket into the account's and deletes it, while
+  the guest's order keeps holding its pieces: the second press is refused on them (409
+  `checkout.piece_unavailable`) until that order is paid, cancelled or expires. Nothing here reaches
+  that order from the account's basket.
 
 K1 to K6 are held by `test/endpoint/checkout/idempotency.test.ts`; the registration rule and the
 storefront by `test/integration/idempotency-key.test.ts`.
