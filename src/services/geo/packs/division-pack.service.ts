@@ -120,13 +120,8 @@ export async function getDivisionPackForAdmin(
   return { ...packDTO(pack, locale, install), inTree };
 }
 
-/** Ask for a pack to be installed, or updated to the image's version. 202: the worker does it. */
-export async function requestDivisionPackInstall(
-  key: string,
-  actorId: string | null,
-  locale: string,
-): Promise<DivisionPackDTO> {
-  const pack = packOr404(key);
+/** The packs `pack` requires that are not installed: the refusal an install meets first. */
+async function assertInstallable(pack: DivisionPack): Promise<Map<string, DivisionPackInstall>> {
   const installs = await listPackInstalls();
   const missing = pack.requires.filter(
     (dependency) => installs.get(dependency)?.status !== "INSTALLED",
@@ -137,7 +132,17 @@ export async function requestDivisionPackInstall(
       params: { packs: missing.join(", ") },
     });
   }
-  if (!(await claimPackJob(key, "INSTALLING", actorId))) {
+  return installs;
+}
+
+/** Mark the pack's job as asked for and audit it, or refuse: one job per pack at a time. */
+async function claimJob(
+  key: string,
+  job: "install" | "uninstall",
+  actorId: string | null,
+  metadata: Record<string, unknown>,
+): Promise<void> {
+  if (!(await claimPackJob(key, job === "install" ? "INSTALLING" : "UNINSTALLING", actorId))) {
     throw new ConflictError({ messageKey: "division_packs.busy" });
   }
   await recordAudit({
@@ -145,11 +150,21 @@ export async function requestDivisionPackInstall(
     action: AuditAction.DivisionPackRequested,
     targetType: AuditTargetType.DivisionPackInstall,
     targetId: key,
-    metadata: {
-      job: "install",
-      version: pack.version,
-      from: installs.get(key)?.version ?? null,
-    },
+    metadata: { job, ...metadata },
+  });
+}
+
+/** Ask for a pack to be installed, or updated to the image's version. 202: the worker does it. */
+export async function requestDivisionPackInstall(
+  key: string,
+  actorId: string | null,
+  locale: string,
+): Promise<DivisionPackDTO> {
+  const pack = packOr404(key);
+  const installs = await assertInstallable(pack);
+  await claimJob(key, "install", actorId, {
+    version: pack.version,
+    from: installs.get(key)?.version ?? null,
   });
   await enqueueDivisionPackJob({ key, action: "install" });
   return packDTO(pack, locale, await findPackInstall(key));
@@ -205,16 +220,7 @@ export async function requestDivisionPackUninstall(
 ): Promise<DivisionPackDTO> {
   const pack = packOr404(key);
   const install = await assertUninstallable(key);
-  if (!(await claimPackJob(key, "UNINSTALLING", actorId))) {
-    throw new ConflictError({ messageKey: "division_packs.busy" });
-  }
-  await recordAudit({
-    actorId,
-    action: AuditAction.DivisionPackRequested,
-    targetType: AuditTargetType.DivisionPackInstall,
-    targetId: key,
-    metadata: { job: "uninstall", version: install.version },
-  });
+  await claimJob(key, "uninstall", actorId, { version: install.version });
   await enqueueDivisionPackJob({ key, action: "uninstall" });
   return packDTO(pack, locale, await findPackInstall(key));
 }
@@ -258,18 +264,30 @@ async function finish(
   });
 }
 
+/** What one job did: the counts an install or an uninstall reports. */
+export type PackJobOutcome =
+  | {
+      action: "install";
+      version: string;
+      created: number;
+      updated: number;
+      kept: number;
+      deletedByOperator: number;
+      dropped: number;
+    }
+  | ({ action: "uninstall" } & RemovalCounts);
+
 /** The worker's job: one pack, one action. */
 export async function runDivisionPackJob(job: {
   key: string;
   action: "install" | "uninstall";
-}): Promise<void> {
+}): Promise<PackJobOutcome> {
   const install = await findPackInstall(job.key);
   if (job.action === "uninstall") {
     const plan = await removePack(job.key, packDefinitionKey({ key: job.key }));
-    await finish(job.key, install, {
-      metadata: { job: "uninstall", ...(await countsOf(job.key, plan)) },
-    });
-    return;
+    const counts = await countsOf(job.key, plan);
+    await finish(job.key, install, { metadata: { job: "uninstall", ...counts } });
+    return { action: "uninstall", ...counts };
   }
   const pack = packOr404(job.key);
   const { report, dropped } = await applyDivisionPack(job.key);
@@ -281,17 +299,16 @@ export async function runDivisionPackJob(job: {
     error: null,
     installedAt: new Date(),
   });
-  await finish(job.key, install, {
-    metadata: {
-      job: "install",
-      version: pack.version,
-      created: report.created.length,
-      updated: report.defaultUpdated.length,
-      kept: report.customised.length,
-      deletedByOperator: report.deletedByOperator.length,
-      dropped,
-    },
-  });
+  const counts = {
+    version: pack.version,
+    created: report.created.length,
+    updated: report.defaultUpdated.length,
+    kept: report.customised.length,
+    deletedByOperator: report.deletedByOperator.length,
+    dropped,
+  };
+  await finish(job.key, install, { metadata: { job: "install", ...counts } });
+  return { action: "install", ...counts };
 }
 
 /**
@@ -313,6 +330,58 @@ export async function failDivisionPackJob(
     error,
   });
   await finish(job.key, install, { error, metadata: { job: job.action } });
+}
+
+/**
+ * Run a claimed job here and now, ending it as the worker would when it fails:
+ * a failure never leaves the pack marked as busy.
+ */
+async function runNow(job: { key: string; action: "install" | "uninstall" }) {
+  try {
+    return await runDivisionPackJob(job);
+  } catch (error) {
+    await failDivisionPackJob(job, error instanceof Error ? error.message : String(error));
+    throw error;
+  }
+}
+
+/**
+ * Install a pack, or update it to the image's version, in this process: what a
+ * recipe step and `quarkino division-pack install` run, with the API's refusals
+ * (not found, requires, busy). Returns when the pack's places are written.
+ */
+export async function installDivisionPackNow(
+  key: string,
+  actorId: string | null,
+): Promise<Extract<PackJobOutcome, { action: "install" }>> {
+  const pack = packOr404(key);
+  const installs = await assertInstallable(pack);
+  await claimJob(key, "install", actorId, {
+    version: pack.version,
+    from: installs.get(key)?.version ?? null,
+  });
+  return (await runNow({ key, action: "install" })) as Extract<
+    PackJobOutcome,
+    { action: "install" }
+  >;
+}
+
+/**
+ * Uninstall a pack in this process: what removing a recipe and `quarkino
+ * division-pack uninstall` run, with the API's refusals (not found,
+ * not_installed, required_by, busy).
+ */
+export async function uninstallDivisionPackNow(
+  key: string,
+  actorId: string | null,
+): Promise<Extract<PackJobOutcome, { action: "uninstall" }>> {
+  packOr404(key);
+  const install = await assertUninstallable(key);
+  await claimJob(key, "uninstall", actorId, { version: install.version });
+  return (await runNow({ key, action: "uninstall" })) as Extract<
+    PackJobOutcome,
+    { action: "uninstall" }
+  >;
 }
 
 /**

@@ -34,6 +34,12 @@ export const metaKey = (topic: string): string => `rt:meta:${topic}`;
 export const stopKey = (topic: string): string => `rt:stop:${topic}`;
 export const wakeChannel = (topic: string): string => `rt:wake:${topic}`;
 export const WAKE_PREFIX = "rt:wake:";
+/**
+ * A live kind's channel (#181 B4): it carries the event itself, since there is
+ * no log to read it from. A wake channel carries nothing.
+ */
+export const liveChannel = (topic: string): string => `rt:live:${topic}`;
+export const LIVE_PREFIX = "rt:live:";
 /** What a wake says when it is a request to stop and not a new event. */
 export const WAKE_STOP = "stop";
 

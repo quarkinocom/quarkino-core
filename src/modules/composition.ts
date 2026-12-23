@@ -112,7 +112,11 @@ import {
   type DomainEvent,
   type EventHandler,
 } from "../services/events/define.js";
-import { assertStreamKind, streamKindUnit, type StreamKind } from "../services/realtime/define.js";
+import {
+  assertStreamKind,
+  streamKindUnit,
+  type AnyStreamKind,
+} from "../services/realtime/define.js";
 import {
   assertPrincipalType,
   principalTypeUnit,
@@ -773,7 +777,7 @@ export const SLOT_SPECS: { readonly [S in KernelSlotName]: SlotSpec<unknown> } =
   }),
   // The kinds of stream a unit publishes on (M81 T81.2), each keyed for the
   // unit that owns it: two units declaring one key do not compose.
-  streamKinds: spec<StreamKind>({
+  streamKinds: spec<AnyStreamKind>({
     slot: "streamKinds",
     keyOf: (entry) => entry.key,
     validate: (entry) => assertStreamKind(entry),

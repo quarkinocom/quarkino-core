@@ -16,6 +16,9 @@ decisions behind the layer are
   3… within the topic.
 - A **cursor** is where you are: every topic's last offset, as one opaque string. You never build
   one; you send back the last one you were given.
+- A kind is **logged** (the default: its events are kept, and you are handed what you missed) or
+  **live**: somebody typing, a presence. A live event is said to whoever reads the topic at that
+  moment, carries offset `0`, and is kept nowhere. See [A live kind](#a-live-kind).
 
 **The API stays the source of truth.** The stream tells you sooner; it never tells you something the
 API would not. If the stream is unavailable (404, 503, a network that will not hold a connection),
@@ -248,6 +251,25 @@ Where pieces of text waited for you (a slow network, a backgrounded tab), a kind
 you receive fewer, longer `delta` events whose text adds up to the same, and the joined event
 carries the offset of the last piece in it.
 
+## A live kind
+
+Some things are only worth knowing now: that somebody is typing, that an agent is looking at the
+same conversation. A kind declared `delivery: "live"` carries them. Its events reach you on the same
+connection and in the same frame as any other, with three differences:
+
+- **Offset `0`, and the cursor does not move.** A live event's `id` (SSE) or `cursor` (WebSocket) is
+  the one the connection already had. `rt.subscribed` lists a live topic with cursor `:0`, whatever
+  cursor you sent for it, and a cursor never names one.
+- **Nothing is replayed.** What was said while you were away was said to the others: coming back
+  with your cursor hands you the logged topics' events, and none of a live one's. Ask the module's
+  API for the state ("who is here"), then let the live events keep it current.
+- **A slow reader loses live events, never its connection for them.** A live event that finds your
+  connection's queue waiting (a slow network, a backgrounded tab) is dropped on arrival. The logged
+  events behind it are kept to their own rule.
+
+A live topic is never closed, and cannot be read without a stream: `GET
+/realtime/topics/{topic}/events` answers it 400 `realtime.live_kind_not_readable`.
+
 ## Without a stream
 
 ```
@@ -258,6 +280,8 @@ GET /realtime/topics/{topic}/events?after=<cursor>&limit=<1..1000>
 The same log, under the same authorisation, for a client that polls. Send the `cursor` you were
 answered as the next `after`. `reset: true` is `rt.reset`. A topic you may not read and one that
 does not exist are the same 403 `realtime.no_topic_allowed`; with nobody signed in, the same 401.
+A live kind's topic, which keeps nothing, is 400 `realtime.live_kind_not_readable` to whoever may
+read it.
 
 ## A route that answers with the stream itself
 
@@ -275,6 +299,13 @@ reference module's `stream.ts`.
 - **Declare a kind** (`defineStreamKind`, contributed in `streamKinds`): keyed `<module>.<subject>`,
   an audience, every event with a closed and bounded schema, the events that end a topic, how much
   is kept. An event the kind does not describe is refused before it reaches the log.
+- **Or declare a live kind** (`delivery: "live"`), for what is only worth knowing now. It declares
+  no `terminal` and no `coalesce`, and `slowConsumer` is omitted (or `"drop_oldest"`): it keeps
+  nothing, so it ends nothing and joins nothing. A `retention` may be omitted, and is ignored. A publish
+  is validated as any other, then said on the topic's channel `rt:live:<topic>` and written nowhere;
+  it resolves with offset 0 whether or not it went out, so only `{ strict: true }` tells you it did
+  not. `read`, `writer` and `requestStop` refuse it (`realtime.live_kind_not_readable`). What a
+  reader must not miss is never live: write it to your table and a logged kind.
 - **Publish from wherever the work is.** `realtimeApi.publish(topic, { name, data })` from a request
   or a job: both processes write one log. It never throws because nobody could be told: with the
   layer off or its store down it resolves with offset 0, and your work goes on. Pass
@@ -309,6 +340,7 @@ reference module's `stream.ts`.
 | ------ | -------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | 400    | `realtime.too_many_topics`             | More topics than a connection carries (sixteen, or the setting)                                        |
 | 400    | `realtime.invalid_cursor`              | A cursor this server did not issue. Reconnect without it                                               |
+| 400    | `realtime.live_kind_not_readable`      | `GET /realtime/topics/{topic}/events` for a live kind's topic: nothing of it is kept                   |
 | 401    | `auth.missing_or_invalid_access_token` | Nobody signed in, and none of the topics may be read                                                   |
 | 403    | `realtime.no_topic_allowed`            | Signed in, and none of the topics asked for may be read                                                |
 | 404    | `feature.not_found`                    | The feature `realtime` is off                                                                          |
