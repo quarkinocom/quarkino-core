@@ -48,6 +48,9 @@ x-app-environment: &app-environment
   ENCRYPTION_KEY: ${ENCRYPTION_KEY}
   PUBLIC_APP_URL: ${PUBLIC_APP_URL}
   PUBLIC_WEB_URL: ${PUBLIC_WEB_URL}
+  # Where the admin panel is served: the password-reset link lands there. Empty:
+  # the link is built on PUBLIC_APP_URL.
+  ADMIN_APP_URL: ${ADMIN_APP_URL:-}
   CORS_ORIGIN: ${CORS_ORIGIN}
   COOKIE_DOMAIN: ${COOKIE_DOMAIN}
   COOKIE_SAMESITE: ${COOKIE_SAMESITE:-lax}
