@@ -116,8 +116,11 @@ docker compose run --rm install --recipe corporate-site --recipe shop
 A division pack can also be installed later, from the panel or the command line, without a recipe:
 `quarkino division-pack list`, then `quarkino division-pack install ir` (it runs in that process, and
 needs no worker). `quarkino division-pack uninstall ir --dry-run` says what removing it would delete
-and retire. A pack installed that way is not the recipe's: a recipe naming it skips it, and removing
+and retire; the names the pack gave the country's existing provinces are kept. A pack installed that way is not the recipe's: a recipe naming it skips it, and removing
 the recipe leaves it installed.
+
+A command that answers from the message catalogue (such as `division-pack`) speaks English unless
+`--locale <l>` is given: operator tools default to English, and the next such command follows this.
 
 `docker compose run --rm install --help` lists every option, and
 [`data-lifecycle.md`](data-lifecycle.md) says what install, recipes and reference data are.
