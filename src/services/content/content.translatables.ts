@@ -2,6 +2,7 @@ import { prisma } from "../../database/prisma.js";
 import { readSpecOptions } from "../../models/spec/spec.mappers.js";
 import { defineTranslatable } from "../i18n/translatable-define.js";
 import { getTranslationGroup } from "./entry-translation.service.js";
+import { countGroupsWithoutLocale } from "../../repositories/content/entry.repository.js";
 
 /**
  * Content's translatable types (M28, M35, M76 T76.2 #1318): the copy of its
@@ -147,6 +148,7 @@ export const entryTranslatable = defineTranslatable({
     capability: "content:manage",
     permission: "content.*.view",
     read: (id, access) => getTranslationGroup(id, access),
+    countWithout: (locale) => countGroupsWithoutLocale(locale),
   },
 });
 

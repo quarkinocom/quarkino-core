@@ -17,6 +17,8 @@ export interface CountryDTO {
 }
 
 export interface ProvinceDTO {
+  /** The place id: the `divisionId` an address stores, and the parent for `/reference/divisions`. */
+  id: string;
   /**
    * ISO 3166-2 where the subdivision has one, and its division id where it does
    * not (M54 T54.8).
@@ -60,6 +62,7 @@ export async function getProvinces(
   ]);
   return {
     provinces: rows.map((row) => ({
+      id: row.id,
       code: row.isoCode ?? row.id,
       name: locale
         ? mergeRecord(

@@ -534,6 +534,8 @@ describe("M37 T37.5b — the purge registry", () => {
       ["legal_documents", "conditional"],
       ["organizations", "conditional"],
       ["stock_movements", "unconditional"],
+      // Refolds a place's search text when its translated name is deleted; never refuses.
+      ["translations", "none"],
     ]);
   });
 

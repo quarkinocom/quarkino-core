@@ -1,0 +1,20 @@
+meta {
+  name: The languages this instance knows, which are enabled, and the default
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin/i18n/locales
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/i18n/locales
+  Tier: authenticated-read · Auth: admin
+}

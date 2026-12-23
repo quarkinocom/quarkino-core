@@ -101,6 +101,8 @@ export function makeQueueMocks() {
     ORPHAN_PURGE_JOB: "orphan-purge",
     storageMigrationQueue: { add: vi.fn(), getJob: vi.fn(), upsertJobScheduler: vi.fn() },
     enqueueStorageMigration: vi.fn(),
+    divisionPackQueue: { add: vi.fn(), getJob: vi.fn(), upsertJobScheduler: vi.fn() },
+    enqueueDivisionPackJob: vi.fn(),
     STORAGE_MIGRATE_JOB: "migrate",
     STORAGE_DELETE_SOURCE_JOB: "delete-source",
     STORAGE_RECONCILE_JOB: "reconcile-writes",

@@ -57,13 +57,26 @@ interface MirroredIssue {
  * or that no document holds, fails as stale.
  */
 const CARRIED_ELSEWHERE: Readonly<Record<string, { by: string; reason: string }>> = {
-  "T30.235": {
+  "T30.236": {
+    by: "T54.8",
+    reason:
+      "the public place tree's reads below the provinces continue the provinces route T54.8 " +
+      "built on the division tree; the work was tracked on the new tracker, in the division " +
+      "packs proposal (#193) and its pull requests.",
+  },
+  "T30.237": {
+    by: "T54.8",
+    reason:
+      "the division packs' endpoints continue the division tree T54.8 built; the work was " +
+      "tracked on the new tracker, in the division packs proposal (#193) and its pull requests.",
+  },
+  "T30.238": {
     by: "T30.67",
     reason:
       "the departments' endpoints (ADR D-011) extend an organisation's memberships, which T30.67 " +
       "covers; the work is tracked on the new tracker's epic #181, which carries their checklist.",
   },
-  "T30.241": {
+  "T30.239": {
     by: "T30.39",
     reason:
       "the helpdesk desk's reads (#182 C5a, ADR D-011) are an operator's support queue, as the " +
@@ -98,6 +111,12 @@ const CARRIED_ELSEWHERE: Readonly<Record<string, { by: string; reason: string }>
     reason:
       "the stock locations' list (#172) that the cap of ten endpoints cut out of the stock " +
       "vocabulary bundle's claim; the work is the same resource's, the transfer's locations.",
+  },
+  "T30.235": {
+    by: "T30.63",
+    reason:
+      "the instance's languages (#20 D14, ADR D-012 D): three endpoints of the i18n route file, " +
+      "whose bundle is the translation workbench's; the new tracker's issue is #20.",
   },
   "T30.230": {
     by: "T30.64",

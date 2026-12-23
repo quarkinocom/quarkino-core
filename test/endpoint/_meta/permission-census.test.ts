@@ -146,6 +146,9 @@ const COLLAPSED: readonly string[] = [
   // #181: five verbs, all carried by `departments:manage`. A role that may see
   // the teams and not change them is the split an issue would ask for.
   "departments",
+  // Division packs: a new resource, reached by `settings:manage` alone as the tree is. Its
+  // install and uninstall are separate verbs a role may be given apart; no system role does yet.
+  "division_packs",
   "divisions",
   "export_destinations",
   "features",

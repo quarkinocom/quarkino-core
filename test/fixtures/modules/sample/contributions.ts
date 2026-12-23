@@ -71,6 +71,7 @@ import { RecipeStepError } from "../../../../src/recipes/refs.js";
 import { updateSettingForAdmin } from "../../../../src/services/settings/settings.service.js";
 import { defineFieldOptionSource } from "../../../../src/services/fields/option-sources.js";
 import { defineStreamKind } from "../../../../src/services/realtime/define.js";
+import { definePrincipalType } from "../../../../src/services/realtime/principals.js";
 
 /**
  * One entry in every slot a module can fill (M72 T72.10), from outside the core.
@@ -497,6 +498,13 @@ export const sampleProbeStream = defineStreamKind({
   terminal: ["done"],
   retention: { maxEvents: 100, ttlSeconds: 60 },
   slowConsumer: "disconnect",
+});
+
+/** Somebody who connects and is not a user (#181 B3): a probe's own console. */
+export const samplePrincipal = definePrincipalType({
+  type: "sample.console",
+  description: "A probe's console, connected to read its readings.",
+  stillStands: () => Promise.resolve(true),
 });
 
 /** A system that knows people by an id of its own (M81 T81.11). */
@@ -943,6 +951,7 @@ export const SAMPLE_CONTRIBUTIONS: Contributions = {
   sharedSchemas: [SAMPLE_PROBE_SCHEMA],
   translatables: [sampleTranslatable],
   streamKinds: [sampleProbeStream],
+  realtimePrincipals: [samplePrincipal],
   identityProviders: [sampleIdentityProvider],
   accountMergeSteps: [sampleMergeStep],
   notificationChannelProviders: [sampleChannelProvider],
