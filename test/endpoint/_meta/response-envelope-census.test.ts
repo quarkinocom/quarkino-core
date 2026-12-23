@@ -92,6 +92,13 @@ const ENTITY_AS_RESPONSE: readonly string[] = [
   "publicEntrySchema",
   "publicMenuSchema",
   "redirectResponseSchema",
+  // #182 C6: the requester's ticket, message and file. Each write answers the
+  // one thing it made (a ticket opened or solved, a message sent, a file
+  // uploaded) as the list or thread beside it shows it, so a client adds it
+  // without a second read; the controllers send the mapper's view and nothing else.
+  "requesterAttachmentSchema",
+  "requesterMessageSchema",
+  "requesterTicketSchema",
   "runReportResponseSchema",
   "savedViewResponseSchema",
   "shortLinkResponseSchema",

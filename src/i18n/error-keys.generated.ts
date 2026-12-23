@@ -633,6 +633,8 @@ export const ERROR_KEYS: readonly string[] = [
   "glossary.term_invalid",
   "helpdesk.closed_read_only",
   "helpdesk.conversation_not_found",
+  "helpdesk.guest_link_invalid",
+  "helpdesk.guest_tickets_off",
   "helpdesk.message_id_taken",
   "helpdesk.stale_reply",
   "history.batch_not_found",

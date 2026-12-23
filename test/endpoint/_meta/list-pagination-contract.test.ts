@@ -47,6 +47,14 @@ const REQUEST_SCHEMA = /(?:Body|Query|Querystring|Params)\w*Schema$/;
  * an exemption from a MISCLASSIFICATION belongs in `NOT_A_LIST` instead.
  */
 const EXEMPT: Readonly<Record<string, string>> = {
+  // #182 C6: a ticket's thread is read by its gapless `seq`, not by page.
+  requesterThreadSchema:
+    "a ticket's thread, paged by `afterSeq`/`beforeSeq` and `limit` (at most 100) over a gapless " +
+    "`seq`, with `lastSeq` beside it: the cursor a chat client already keeps, and a page number " +
+    "would move under it as messages arrive",
+  requesterMessageSchema:
+    "one message; its `attachments` are the files on it, at most five (the reply's own bound), " +
+    "read whole with the message",
   // #144, #146: registries the code declares, read whole by a form builder.
   couponRuleTypeListResponseSchema:
     "the rule types the code registers: a fixed, small set a form is built from, never a page",

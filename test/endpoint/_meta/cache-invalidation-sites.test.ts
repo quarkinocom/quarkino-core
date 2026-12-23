@@ -172,6 +172,8 @@ const CACHES: Readonly<Record<string, Cache>> = {
 
 /** A write that touches an embedded model and busts nothing. */
 const SILENT_WRITES: Readonly<Record<string, string>> = {
+  "src/services/helpdesk/requester/attachments.service.ts::linkAttachments":
+    "files a requester's upload under their helpdesk message (#182 C6): it spends the asset's upload intent and writes an `Attachment` owned by a `helpdesk_message`; a menu's cached icon is a public asset's id in a URL, and a helpdesk file is private and never a menu's",
   "src/services/storage/storage-backfill.service.ts::stampStorageLocations":
     "the upgrade's step records where each object already is (#158): it writes `storage_target` on rows that had none, and the seed of the storage state; a menu's cached icon is the asset's id in a URL, which this does not change",
   "src/services/content/translation-review.service.ts::approveTranslation":

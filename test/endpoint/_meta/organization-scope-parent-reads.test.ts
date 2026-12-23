@@ -143,6 +143,16 @@ const UNDERIVABLE_PARENT_LINK: Record<string, string> = {
  * two is how a defect acquires the appearance of a design.
  */
 const DELIBERATELY_UNNARROWED: Record<string, string> = {
+  "src/repositories/helpdesk/attachment.repository.ts → findMessageAttachments":
+    "the files of messages the caller has already read through their conversation (#182 C6): " +
+    "the ids come from `listPublicMessages` on a conversation reached by the requester's own id " +
+    "or their guest link, and an attachment is keyed by its message. Joining the asset's " +
+    "organisation again would narrow nothing the message has not.",
+  "src/repositories/helpdesk/attachment.repository.ts → findMessagesCarryingAsset":
+    "the helpdesk's door to a private file (#182 C6): every message that carries one asset, " +
+    "with its conversation's requester and organisation, so the door can compare them with the " +
+    "reader it was asked about. It answers yes or no to the media layer, never a row to a " +
+    "person, and `requester-attachments.test.ts` proves another requester's file is a 404.",
   "src/repositories/helpdesk/message.repository.ts → findUnpublishedMessages":
     "the republish sweep (#182 C3), a worker job that acts for no organisation: it takes every " +
     "message whose realtime publish has not gone out, in every organisation, oldest first, and " +
