@@ -10,7 +10,7 @@ import type { Frame, Transport } from "./connection.js";
 import { decodeConnectionCursor } from "./cursor.js";
 import type { Connection, OpenTopic } from "./hub.js";
 import { START, type Cursor } from "./keys.js";
-import { admitConnection, seatOf } from "./limits.js";
+import { admitConnection, holderOf, seatOf } from "./limits.js";
 import { MAX_TOPICS } from "./serve.js";
 import { connectionEndsAt, getRealtimeSettings, type RealtimeSettings } from "./settings.js";
 import { admissionOf, withinTicket, type Admission } from "./tickets.js";
@@ -199,15 +199,29 @@ export function createWsTransport(
  * 🔒 Not a proof of anything by itself: a client that is not a browser sends
  * whatever `Origin` it likes. It is what stops a browser from lending one
  * site's cookie to another's script, which is the only thing asked of it.
+ *
+ * A handshake that presents a ticket is not refused here (D-011 K3): a
+ * principal's ticket was issued to a page that need not be on the instance's
+ * list (a widget on a customer's site), and which page it was is in the
+ * ticket, not yet read. Such a request is marked, and `admitWs` decides once
+ * the ticket is spent: a person's ticket from a page not on the list is
+ * refused exactly as before, a principal's must come from the page it was
+ * issued to. A ticket is no cookie: a page that holds one was given it.
  */
 export function checkHandshakeOrigin(request: FastifyRequest): Promise<void> {
   const origin = request.headers.origin;
   if (origin !== undefined && !request.server.browserOriginAllowed(origin)) {
-    return Promise.reject(new ForbiddenError({ messageKey: "auth.origin_not_allowed" }));
+    const ticket = (request.query as { ticket?: unknown } | undefined)?.ticket;
+    if (typeof ticket !== "string") {
+      return Promise.reject(new ForbiddenError({ messageKey: "auth.origin_not_allowed" }));
+    }
+    unvetted.add(request);
   }
   return Promise.resolve();
 }
 
+/** Handshakes from a page not on the list that presented a ticket: decided after it is spent. */
+const unvetted = new WeakSet<FastifyRequest>();
 const admissions = new WeakMap<FastifyRequest, Admission>();
 const settingsAt = new WeakMap<FastifyRequest, RealtimeSettings>();
 
@@ -224,7 +238,16 @@ const settingsAt = new WeakMap<FastifyRequest, RealtimeSettings>();
 export async function admitWs(request: FastifyRequest): Promise<void> {
   const ticket = (request.query as { ticket?: unknown } | undefined)?.ticket;
   const admission = await admissionOf(request, typeof ticket === "string" ? ticket : undefined);
-  if (admission.subject.userId === null) {
+  if (admission.origin !== undefined) {
+    // 🔒 A principal's ticket opens a connection from the page it was issued
+    // to and from no other, on the list or not.
+    if ((request.headers.origin ?? null) !== admission.origin) {
+      throw new ForbiddenError({ messageKey: "auth.origin_not_allowed" });
+    }
+  } else if (unvetted.has(request)) {
+    throw new ForbiddenError({ messageKey: "auth.origin_not_allowed" });
+  }
+  if (admission.subject.userId === null && admission.subject.principal === null) {
     throw new UnauthorizedError({ messageKey: "auth.missing_or_invalid_access_token" });
   }
   admissions.set(request, admission);
@@ -245,10 +268,11 @@ export async function requireHub(request: FastifyRequest, reply: FastifyReply): 
   // A request that is not an upgrade is answered 400 by the handler: it opens
   // nothing, so it takes no place.
   if (request.headers.upgrade?.toLowerCase() !== "websocket") return;
-  const userId = admissions.get(request)?.subject.userId ?? request.user?.userId ?? null;
+  const admission = admissions.get(request);
+  const who = admission ? holderOf(admission.subject) : (request.user?.userId ?? null);
   const settings = await getRealtimeSettings();
   settingsAt.set(request, settings);
-  await admitConnection(request, reply, hub, userId, settings);
+  await admitConnection(request, reply, hub, who, settings);
 }
 
 // ---------------------------------------------------------------------------

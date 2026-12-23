@@ -61,6 +61,7 @@ until M77, it holds the sample's model to every model-keyed guard.
 | `domainEvents`                 | kernel      | `DomainEvent`                   | `src/services/events/define.ts`                   | open (M76 T76.3)  | `test/contract/domain-events.test.ts`           | `test/contract/extension-slots.test.ts`      |
 | `eventHandlers`                | kernel      | `EventHandler`                  | `src/services/events/define.ts`                   | open (M76 T76.3)  | `test/contract/domain-events.test.ts`           | `test/contract/extension-slots.test.ts`      |
 | `streamKinds`                  | kernel      | `StreamKind`                    | `src/services/realtime/define.ts`                 | open (M81 T81.2)  | `test/contract/stream-kinds.test.ts`            | `test/contract/extension-slots.test.ts`      |
+| `realtimePrincipals`           | kernel      | `RealtimePrincipalType`         | `src/services/realtime/principals.ts`             | open (#181 B3)    | `test/integration/realtime-principal.test.ts`   | `test/contract/extension-slots.test.ts`      |
 | `identityProviders`            | kernel      | `IdentityProvider`              | `src/services/identity/define.ts`                 | open (M81 T81.11) | `test/contract/identity-providers.test.ts`      | `test/contract/extension-slots.test.ts`      |
 | `notificationChannelProviders` | kernel      | `NotificationChannelProvider`   | `src/services/notifications/providers/define.ts`  | open (M81 T81.15) | `test/contract/channel-provider-slots.test.ts`  | `test/contract/extension-slots.test.ts`      |
 | `auditActions`                 | kernel      | `AuditActionDefinition`         | `src/services/audit/define.ts`                    | open (M81 T81.19) | `test/contract/audit-action-slots.test.ts`      | `test/contract/extension-slots.test.ts`      |
@@ -159,6 +160,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `kernel.domainEvents`                 | slot        | kernel     | experimental | 1.0.0 | `test/contract/domain-events.test.ts`            |
 | `kernel.eventHandlers`                | slot        | kernel     | experimental | 1.0.0 | `test/contract/domain-events.test.ts`            |
 | `kernel.streamKinds`                  | slot        | kernel     | experimental | 2.0.0 | `test/contract/stream-kinds.test.ts`             |
+| `kernel.realtimePrincipals`           | slot        | kernel     | experimental | 1.0.0 | `test/integration/realtime-principal.test.ts`    |
 | `kernel.identityProviders`            | slot        | kernel     | experimental | 2.0.0 | `test/contract/identity-providers.test.ts`       |
 | `kernel.notificationChannelProviders` | slot        | kernel     | experimental | 2.0.0 | `test/contract/channel-provider-slots.test.ts`   |
 | `kernel.auditActions`                 | slot        | kernel     | experimental | 2.0.0 | `test/contract/audit-action-slots.test.ts`       |
@@ -1146,6 +1148,10 @@ No entries yet.
 | -------------- | ------ |
 | `kernel.inbox` | kernel |
 
+## `realtimePrincipals`
+
+No entries yet.
+
 ## `identityProviders`
 
 | Key        | Owner     |
@@ -1514,6 +1520,8 @@ No entries yet.
 | `storage_migration.source_deleted`            | kernel |
 | `storage.fallback_set`                        | kernel |
 | `storage.mirror_set`                          | kernel |
+| `division_pack.requested`                     | kernel |
+| `division_pack.finished`                      | kernel |
 | `department.create`                           | kernel |
 | `department.update`                           | kernel |
 | `department.delete`                           | kernel |

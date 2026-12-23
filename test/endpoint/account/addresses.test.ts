@@ -31,8 +31,9 @@ const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
 const { asUser } = await import("../../helpers/actors.js");
 const { expectPersisted, expectGone, expectRowCount } = await import("../../helpers/round-trip.js");
-const { expectError, expectValidationError, expectNoPii } =
+const { expectError, expectValidationError, expectNoPii, expectFieldValidationError } =
   await import("../../helpers/contract.js");
+const { plantDivisionTree, setAddressRequired } = await import("../../helpers/division-tree.js");
 
 let app: FastifyInstance;
 
@@ -334,6 +335,135 @@ describe("POST /me/addresses/ — save one", () => {
       phone: null,
     });
     expect(Object.keys(body).sort()).toEqual(ADDRESS_KEYS);
+  });
+});
+
+describe("POST and PATCH /me/addresses — an address that names its place", () => {
+  const TEHRAN = {
+    firstName: "Sara",
+    lastName: "Ahmadi",
+    address1: "Vali Asr 1",
+    zip: "1001234567",
+    countryCode: "IR",
+  };
+
+  it("S20 201 — 🔴 `city` may be left out when the place names one; the city and province are read from it", async () => {
+    const tree = await plantDivisionTree();
+    const user = await asUser(app);
+    const res = await create(user.cookie, { ...TEHRAN, divisionId: tree.tajrish.id });
+    expect(res.statusCode).toBe(201);
+    expect(res.json().address).toMatchObject({
+      divisionId: tree.tajrish.id,
+      city: "Tehran",
+      province: "IR-23",
+    });
+    await expectPersisted("address", { id: res.json().address.id }, { city: "Tehran" });
+  });
+
+  it("S21 201 — the customer's own words win over the place's", async () => {
+    const tree = await plantDivisionTree();
+    const user = await asUser(app);
+    const res = await create(user.cookie, {
+      ...TEHRAN,
+      city: "Tehrān",
+      province: "Tehran",
+      divisionId: tree.tehran.id,
+    });
+    expect(res.json().address).toMatchObject({ city: "Tehrān", province: "Tehran" });
+  });
+
+  it("S22 422 — a place with no city above it still needs `city`", async () => {
+    const tree = await plantDivisionTree();
+    const user = await asUser(app);
+    // Fars has nothing below it, so it is precise enough; but it names no city.
+    expectFieldValidationError(
+      await create(user.cookie, { ...TEHRAN, divisionId: tree.fars.id }),
+      "city",
+    );
+    // Without a place, `city` is required by the schema, as it always was.
+    expectValidationError(await create(user.cookie, { ...TEHRAN, divisionId: null }), "city");
+    await expectRowCount("address", { userId: user.id }, 0);
+  });
+
+  it("S23 422 — each refusal names `divisionId`: another country, retired, too shallow", async () => {
+    const tree = await plantDivisionTree();
+    await prisma.division.update({ where: { id: tree.shemiran.id }, data: { isActive: false } });
+    const user = await asUser(app);
+    for (const [divisionId, key] of [
+      [tree.lombardy.id, "geo.outside_country"],
+      [tree.shemiran.id, "geo.retired"],
+      [tree.tehranProvince.id, "geo.too_shallow"],
+    ] as const) {
+      const envelope = expectFieldValidationError(
+        await create(user.cookie, { ...TEHRAN, city: "Tehran", divisionId }),
+        "divisionId",
+      );
+      expect(envelope.key, key).toBe(key);
+    }
+    await expectRowCount("address", { userId: user.id }, 0);
+  });
+
+  it("S24 200 — an address keeps a place retired since, but cannot move to another country with it", async () => {
+    const tree = await plantDivisionTree();
+    const user = await asUser(app);
+    const saved = (await create(user.cookie, { ...TEHRAN, divisionId: tree.shemiran.id })).json()
+      .address;
+    await prisma.division.update({ where: { id: tree.shemiran.id }, data: { isActive: false } });
+
+    // A form that sends every field back, the retired place included.
+    const kept = await edit(user.cookie, saved.id, { divisionId: tree.shemiran.id, zip: "222" });
+    expect(kept.statusCode).toBe(200);
+    expect(kept.json().address.divisionId).toBe(tree.shemiran.id);
+
+    const moved = await edit(user.cookie, saved.id, { countryCode: "IT" });
+    expect(expectFieldValidationError(moved, "divisionId").key).toBe("geo.outside_country");
+  });
+
+  it("S25 201 — address_division_required false (A, the default): an address with only text is saved", async () => {
+    await plantDivisionTree();
+    const user = await asUser(app);
+    const res = await create(user.cookie, { ...TEHRAN, city: "Tehran" });
+    expect(res.statusCode).toBe(201);
+    expect(res.json().address).toMatchObject({ city: "Tehran", divisionId: null });
+  });
+
+  it("S26 422 — 🔴 required (B): no place, in a country whose tree has cities, names `divisionId`", async () => {
+    await plantDivisionTree();
+    await setAddressRequired(true);
+    const user = await asUser(app);
+    const envelope = expectFieldValidationError(
+      await create(user.cookie, { ...TEHRAN, city: "Tehran" }),
+      "divisionId",
+    );
+    expect(envelope.key).toBe("geo.division_required");
+    await expectRowCount("address", { userId: user.id }, 0);
+  });
+
+  it("S27 201 — required (B), in a country whose tree stops above the city: no dead end", async () => {
+    await plantDivisionTree();
+    await setAddressRequired(true);
+    const user = await asUser(app);
+    // Italy has Lombardy and nothing below it, so there is no city to choose.
+    const res = await create(user.cookie, MILAN);
+    expect(res.statusCode).toBe(201);
+    expect(res.json().address.divisionId).toBeNull();
+  });
+
+  it("S28 200 — required (B): an older text-only address keeps a label edit, and refuses a move without a place", async () => {
+    const tree = await plantDivisionTree();
+    const user = await asUser(app);
+    const saved = (await create(user.cookie, { ...TEHRAN, city: "Tehran" })).json().address;
+    await setAddressRequired(true);
+
+    const relabelled = await edit(user.cookie, saved.id, { label: "Home" });
+    expect(relabelled.statusCode).toBe(200);
+
+    const moved = await edit(user.cookie, saved.id, { city: "Shemiran" });
+    expect(expectFieldValidationError(moved, "divisionId").key).toBe("geo.division_required");
+
+    const placed = await edit(user.cookie, saved.id, { divisionId: tree.shemiran.id });
+    expect(placed.statusCode).toBe(200);
+    expect(placed.json().address.divisionId).toBe(tree.shemiran.id);
   });
 });
 

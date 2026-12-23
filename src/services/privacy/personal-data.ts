@@ -785,6 +785,8 @@ export const KERNEL_PERSONAL_DATA: Readonly<Record<string, PersonalDataEntry>> =
       "a place, not a person. The LINK from an address to a place is personal and is `Address`'s, " +
       "which is classified in full above; the place itself is reference data on `Country`'s footing.",
   },
+  // Names an operator by id, as every back-office job does; the act, not a person's data.
+  DivisionPackInstall: NO,
   // The kernel's since M76 T76.2: a currency and a dated rate name nobody.
   Currency: NO,
   ExchangeRate: NO,

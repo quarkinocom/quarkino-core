@@ -35,6 +35,9 @@ export const BUNDLES: BundleDef[] = [
     // anything, which is exactly this bundle's subject. Claimed by id, and it
     // lives in its own route file so no lane ends up sharing one with T30.14.
     ids: ["GET /auth/config"],
+    // The place tree below the provinces is its own bundle (T30.236): three
+    // reads with their own scenario class, and this one is at the cap.
+    exclude: ["/reference/divisions"],
     routes: [
       "src/routes/health/health.routes.ts",
       "src/routes/settings/config.routes.ts",
@@ -4206,6 +4209,71 @@ export const BUNDLES: BundleDef[] = [
   },
   {
     id: "T30.235",
+    title: "The instance's languages",
+    lane: "L7",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: ["GET /admin/i18n/locales", "PUT /admin/i18n/locales", "GET /admin/i18n/locales/impact"],
+    routes: ["src/routes/admin/i18n.routes.ts"],
+    focus:
+      "Which languages the instance offers and which is the default (#20 D14, ADR D-012 D). The " +
+      "scenario class is A PAIR HALF WRITTEN: an enabled set without its default, or a default " +
+      "outside the set, at either door that writes them.",
+    extraAcs: [
+      "The enabled set and the default change together or not at all, and the settings PATCH refuses what the language write refuses.",
+      "Disabling a language deletes nothing, and the catalogue coverage of fa is complete.",
+      "A company's operator is refused, whatever their role there grants.",
+    ],
+  },
+  {
+    id: "T30.236",
+    title: "The public place tree",
+    lane: "L1",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: [
+      "GET /reference/divisions",
+      "GET /reference/divisions/search",
+      "GET /reference/divisions/{id}",
+    ],
+    routes: ["src/routes/reference/reference.routes.ts"],
+    focus:
+      "The lists an address form walks below the provinces, and the search a customer types " +
+      "into. The scenario class is A PICKER THAT OFFERS ONLY WHAT THE ADDRESS CHECK ACCEPTS: a " +
+      "retired place, and everything under it, is neither listed, found nor served by id.",
+    extraAcs: [
+      "Names, ancestors included, are in the request's language, else the default one, else the base name.",
+      "A search needs a scope (a country or a place), and a place outside the country it names is refused.",
+    ],
+  },
+  {
+    id: "T30.237",
+    title: "The division packs",
+    lane: "L7",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: [
+      "GET /admin/division-packs/",
+      "GET /admin/division-packs/{key}",
+      "POST /admin/division-packs/{key}/install",
+      "POST /admin/division-packs/{key}/uninstall",
+    ],
+    routes: ["src/routes/admin/division-packs.routes.ts"],
+    focus:
+      "A country's places, installed, updated and uninstalled a pack at a time by a job. The " +
+      "scenario class is AN OPERATOR'S EDIT OUTLIVES THE DATA'S NEXT VERSION: a place renamed, " +
+      "translated, moved or deleted in the panel stays so through every update, and an uninstall " +
+      "never deletes a place something still names.",
+    extraAcs: [
+      "The provinces a pack binds by ISO code are never duplicated, and an uninstall leaves them.",
+      "A dry run of an uninstall writes nothing and says what would be deleted and retired, and why.",
+    ],
+  },
+  {
+    id: "T30.238",
     title: "Departments: an organisation's teams, and who is on them",
     lane: "L6",
     phase: 3,

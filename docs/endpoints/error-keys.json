@@ -2995,6 +2995,36 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "division_packs.busy",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "division_packs.not_found",
+      "unit": "kernel",
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "division_packs.not_installed",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "division_packs.required_by",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "division_packs.requires",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "documents.acceptance_is_personal",
       "unit": "kernel",
       "statuses": [403],
@@ -3691,6 +3721,12 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "geo.division_required",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "geo.has_children",
       "unit": "kernel",
       "statuses": [400],
@@ -3721,6 +3757,12 @@
       "codes": ["NOT_FOUND", "VALIDATION_FAILED"]
     },
     {
+      "key": "geo.outside_country",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "geo.parent_not_found",
       "unit": "kernel",
       "statuses": [400],
@@ -3733,6 +3775,18 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "geo.retired",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "geo.search_scope_required",
+      "unit": "kernel",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"]
+    },
+    {
       "key": "geo.sibling_name_taken",
       "unit": "kernel",
       "statuses": [409],
@@ -3740,6 +3794,18 @@
     },
     {
       "key": "geo.too_deep",
+      "unit": "kernel",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "geo.too_shallow",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "geo.within_outside_country",
       "unit": "kernel",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
@@ -4505,6 +4571,18 @@
       "unit": "kernel",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "locale.default_not_enabled",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "locale.instance_only",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
     },
     {
       "key": "locale.not_enabled",
@@ -8933,6 +9011,12 @@
       "unit": "kernel",
       "statuses": [400, 422],
       "codes": ["REQUEST_VALIDATION", "VALIDATION_FAILED"]
+    },
+    {
+      "key": "validation.required",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
     },
     {
       "key": "wallet.amount_too_large",

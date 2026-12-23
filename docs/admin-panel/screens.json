@@ -204,7 +204,7 @@
       "phase": 4,
       "title": "Divisions (countries, provinces, cities)",
       "navigation": "system.divisions",
-      "match": ["/admin/divisions"]
+      "match": ["/admin/divisions", "/admin/division-packs"]
     },
     {
       "id": "payment-methods",
@@ -263,6 +263,14 @@
       "title": "Instance: version, queues, extension points, retention, connections",
       "navigation": "system.instance, system.retention, system.realtime",
       "match": ["/admin/system", "/admin/retention", "/admin/realtime"]
+    },
+    {
+      "id": "languages",
+      "phase": 4,
+      "title": "Languages: enabled, the default, coverage, what a new default leaves",
+      "navigation": "system.languages",
+      "match": ["/admin/i18n/locales"],
+      "gaps": ["D14"]
     },
     {
       "id": "content-types",
