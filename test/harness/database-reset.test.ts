@@ -154,6 +154,20 @@ describe("the database reset is derived from the schema (#684)", () => {
     expect(repointed).toBe(0);
   });
 
+  it("🔴 forgets the storage configuration a previous file's rows loaded into memory", async () => {
+    // A file that builds its app before its first reset loads the storage
+    // configuration the previous file left behind (#158). The reset empties the
+    // table, but the snapshot in memory kept naming a location the previous file
+    // configured, and every upload of the next file was a 500 until the refresh.
+    const storage = await import("../../src/lib/storage/s3-storage.js");
+    const fallbackBefore = storage.activeLocation();
+    storage.setStorageRuntime({ activeLocation: "a_location_this_file_configured" });
+
+    await resetDatabase();
+
+    expect(storage.activeLocation()).toBe(fallbackBefore);
+  });
+
   it("drops a policy a test created, and keeps the system ones", async () => {
     await resetDatabase();
     await prisma.uploadPolicy.create({
