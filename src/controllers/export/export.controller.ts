@@ -66,6 +66,13 @@ function toJobDto(job: TransferJob) {
     startedAt: job.startedAt?.toISOString() ?? null,
     finishedAt: job.finishedAt?.toISOString() ?? null,
     createdAt: job.createdAt.toISOString(),
+  };
+}
+
+/** One job on its own: for an import, its last preview's summary and the apply's outcome. */
+function toJobDetailDto(job: TransferJob) {
+  return {
+    ...toJobDto(job),
     importPreview: job.direction === "IMPORT" ? (job.previewSummary ?? null) : null,
     importResult: job.direction === "IMPORT" ? (job.importResult ?? null) : null,
   };
@@ -173,7 +180,7 @@ export async function getExportJob(
   reply: FastifyReply,
 ) {
   const job = await requireOwnTransferJob(request.params.id, actorFrom(request));
-  return reply.code(200).send({ job: toJobDto(job) });
+  return reply.code(200).send({ job: toJobDetailDto(job) });
 }
 
 export async function cancelExportJob(
