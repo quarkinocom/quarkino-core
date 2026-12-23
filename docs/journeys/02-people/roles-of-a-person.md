@@ -142,7 +142,7 @@ Empty them first.
 ## Seen as a product
 
 1. **Fixed (F-025):** `changeUserRoleForAdmin` (`src/services/user/admin-user.service.ts`) calls `assertOutranksEveryRoleOf` before a promotion, as it does before a demotion.
-2. **Fixed (F-026):** `setUserRoles` (`src/services/authz/role-admin.service.ts`) runs `assertMayGrant` over the capabilities of each role newly given.
+2. **Partly fixed (F-026):** `setUserRoles` (`src/services/authz/role-admin.service.ts`), the reassignment of a deleted role's holders and the expiry edit run `assertMayGrant` over the capabilities of each role newly given. Two paths still compare the role's `level` only: changing a member's role in an organisation (`membership-admin.service.ts`) and the role an invitation names (`invitation.service.ts:assertRoleGrantable`).
 3. **Fixed (F-027):** `setUserRoles` and the roles read in `src/services/authz/role-admin.service.ts` answer 404 `user.not_found` for an erased account.
 4. **Fixed (F-293):** `patchUserRole` writes `user.role_change` only when `changeUserRoleForAdmin`
    reports a change, and the row carries `previousRoleKeys` beside `roleKeys`

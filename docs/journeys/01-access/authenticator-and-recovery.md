@@ -213,10 +213,8 @@ activity. Sessions and remembered browsers stay.
 6. Policy `required` changes nothing for an account that never enrolls, except that its writes ask for a
    step-up by password. (checked in code; open question: should the panel be closed until enrolment?)
 
-7. **Partly fixed (F-575):** both scenario documents now tell the repair of #856 and #857: a passkey-only
-   account regenerates with a recovery code, and the status has five keys. Left:
-   docs/endpoints/scenarios/account-security/GET_me_security_2fa.md:46 and :72 still say "three fields" and
-   "three scalars".
+7. **Fixed (F-575):** the scenario documents tell the repair of #856 and #857: a passkey-only account
+   regenerates with a recovery code, and the status has five keys.
 
 ## Operations told here
 

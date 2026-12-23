@@ -235,11 +235,9 @@ leaves the visit open.
    operator. Should the client be told that the identity changed? (checked in code: the visit replaces the
    access cookie only, src/controllers/admin/admin-impersonation.controller.ts:72)
 
-10. **Partly fixed (F-578):** docs/endpoints/scenarios/account-security/DELETE_me_security_sessions_id.md:10
-    now says that revocation ends the session on the next request (#864, repaired). Left:
-    docs/endpoints/scenarios/account-security/POST_me_security_sessions_revoke-others.md:10 and :46-49 still say
-    that a revoked device can call it for the rest of its access token's life; the guard asks whether
-    the session is live on every request (src/plugins/auth.plugin.ts:422).
+10. **Fixed (F-578):** the session scenario documents say that revocation ends the session on its next
+    request (#864): the guard asks whether the session is live on every request
+    (src/plugins/auth.plugin.ts:422), so a revoked device cannot call revoke-others either.
 
 ## Operations told here
 

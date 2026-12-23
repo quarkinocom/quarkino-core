@@ -266,11 +266,9 @@ mention the type's `isActive`. So public pages stay up and authors can still add
 7. **Fixed (F-345):** attach chooses the position inside the transaction that inserts, under the
    lock every writer of the type's positions takes, so two attaches no longer share one
    (`src/services/content/content-type-admin.service.ts` `attachFieldToType`).
-8. **Found (F-601), partly fixed:** the attach scenario now tells the positions as the code chooses
-   them, and the create scenario accepts underscores in type keys. Still behind: the PATCH scenario
-   tells reference errors as 400 without field paths
-   [docs/endpoints/scenarios/admin-content/PATCH_admin_content_types_id.md:46]; they are 422 with the
-   path.
+8. **Fixed (F-601):** the attach scenario tells the positions as the code chooses them, the create
+   scenario accepts underscores in type keys, and the PATCH scenario tells reference errors as 422 with
+   the path inside the config.
 9. Creating, attaching, detaching, reordering and retiring leave no audit row. Checked: the content
    controller writes one, for config [src/controllers/content/content-admin.controller.ts:143].
 

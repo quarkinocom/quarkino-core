@@ -162,7 +162,7 @@ savedAt}], total, page, pageSize}`, newest first: only entries the person may st
    instance in Persian only finds entries without the client sending `locale`. It does not negotiate from
    the browser, as before. [src/services/search/search.service.ts]
 3. **Fixed (F-055):** the saved list and its count use one predicate, `readableSavedSql` in src/repositories/case/saved-article.repository.ts (published, not restricted, not a template, entitlement), and `saveArticleForUser` applies the reader's gate when saving.
-4. **Fixed (F-444):** `countSavedArticles` uses the same `readableSavedSql` predicate as the list, which leaves out deleted entries too, so `total` and the dashboard number count only what the person may still read.
+4. **Partly fixed (F-444):** `countSavedArticles` uses the same `readableSavedSql` predicate as the list, so deleted, unpublished, restricted and gated articles are left out of `total` and the dashboard number. The date rules are still applied after paging (`gate.allows` in `listSavedArticlesForUser`), so an article outside its dates is counted, and a page can come back shorter than `pageSize`.
 5. **Fixed (F-445):** `runSavedSearchById` passes the storefront's address and organisation
    (`getStorefrontUrl`, `storefrontReadScope`), so the run lists that organisation's entries with that
    site's links (src/controllers/content/saved-search.controller.ts).

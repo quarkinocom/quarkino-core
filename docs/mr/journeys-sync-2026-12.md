@@ -471,7 +471,7 @@ FIXED: the code no longer does it; the journey says `**Fixed (F-nnn):**`. PARTLY
 - F-023 · FIXED · signing-in.md (J2 Order and time) · src/services/auth/otp.service.ts:188 tryOtpCode
 - F-024 · FIXED · administrator-access.md (item 4 names the file) · src/services/security/two-factor-login.service.ts:369
 - F-025 · FIXED · 02-people/roles-of-a-person.md · admin-user.service.ts:changeUserRoleForAdmin assertOutranksEveryRoleOf
-- F-026 · FIXED · 02-people/roles-of-a-person.md · role-admin.service.ts:setUserRoles assertMayGrant
+- F-026 · PARTLY · 02-people/roles-of-a-person.md · role-admin.service.ts:setUserRoles assertMayGrant · left: a membership role change and an invitation's role compare level only (audit)
 - F-027 · FIXED · 02-people/roles-of-a-person.md · role-admin.service.ts:setUserRoles user.not_found
 - F-028 · FIXED · organization-members-and-invitations.md (J4 rows; Fixed line already right) · membership-admin.service.ts:213 `assertMayActOnMember`, called at :278, :281, :371
 - F-029 · PARTLY · organization-members-and-invitations.md · membership-admin.service.ts:149 `countOrganizationAdmins` now uses `liveGrantFilter` (expired left out); a membership with an end date still to come still counts, so the organisation can still run out of administrators by the clock
@@ -524,9 +524,9 @@ FIXED: the code no longer does it; the journey says `**Fixed (F-nnn):**`. PARTLY
 - F-064 · FIXED (already marked; checked) · push-devices.md (another-account row: passes once the session ended) · auth.service.ts deletePushSubscriptionsForSession; inbox.service.ts:158 sessionEnded
 - F-065 · FIXED (already marked; checked) · own-orders.md (step 1, item 2 path) · src/models/order/customer-order.fields.ts
 - F-066 · OPEN · 02-people/profile-fields.md (F-number added, line :91) · src/services/account/profile.service.ts:91
-- F-067 · FIXED · 02-people/public-profile.md · public-profile.repository.ts:findPublicProfileByHandle
+- F-067 · PARTLY · 02-people/public-profile.md · public-profile.repository.ts:findPublicProfileByHandle · left: an entry's threads and reviews serve a deactivated account's posts (audit)
 - F-068 · PARTLY · 02-people/create-and-correct-an-account.md · now mailed (`account.phone_changed_by_support`), audited `user.phone_change` {from,to}, 429 after six in an hour; left: takes effect at once with no code, and not in the activity feed (admin-user.service.ts:updateUserForAdmin, activity-feed.service.ts)
-- F-069 · FIXED · already right · user.repository.ts:964 clears phoneVerifiedAt
+- F-069 · PARTLY · already right · user.repository.ts:964 clears phoneVerifiedAt · left: the customer import writes a new phone and keeps phoneVerifiedAt (audit)
 - F-070 · FIXED · 02-people/my-profile.md · profile.service.ts:updateProfile StepUpRequiredError
 - F-071 · FIXED · 02-people/privacy-and-retention.md · data-export.service.ts:runDataExport, sweepAbandonedExports
 - F-072 · FIXED · already right (item verified) · src/services/inventory/warranty.service.ts:registerWarranty :170-182; the J3 refusal row now names the e-mail mismatch
@@ -948,8 +948,7 @@ FIXED: the code no longer does it; the journey says `**Fixed (F-nnn):**`. PARTLY
 - F-442 · FIXED · my-posts-and-reactions.md (item 6, J2), moderation-desk.md (item 1) · ugc-post.repository.ts:215 `countApprovedComments`
 - F-443 · FIXED · newsletter.md (Who, J3 row, item 6), README.md · newsletter-unsubscribe.routes.ts; module.ts:45 (no feature). Method still GET by owner decision
 - F-443 · FIXED · newsletter.md (Who, J3 row, item 6), README.md · newsletter-unsubscribe.routes.ts; module.ts:45 (no feature). Method still GET by owner decision
-- F-444 · FIXED · searching-and-saving.md (J3 rows; item 4 relabelled from F-055 to F-444) · saved-article.repository.ts `countSavedArticles` with `readableSavedSql` (`deleted_at IS NULL`)
-- F-444 · FIXED · searching-and-saving.md (J3 rows; item 4 relabelled from F-055 to F-444) · saved-article.repository.ts `countSavedArticles` with `readableSavedSql` (`deleted_at IS NULL`)
+- F-444 · PARTLY · searching-and-saving.md (J3 rows; item 4 relabelled from F-055 to F-444) · saved-article.repository.ts `countSavedArticles` with `readableSavedSql` (`deleted_at IS NULL`) · left: the date rules drop rows after paging (audit)
 - F-445 · FIXED · searching-and-saving.md (J2 step 3, item 5) · saved-search.controller.ts `runSavedSearchById` (`getStorefrontUrl`, `storefrontReadScope`)
 - F-445 · FIXED · searching-and-saving.md (J2 step 3, item 5) · saved-search.controller.ts `runSavedSearchById` (`getStorefrontUrl`, `storefrontReadScope`)
 - F-446 · FIXED · searching-and-saving.md (J2 step 3, item 6) · saved-search.controller.ts (`locale`, `onlyLocale`)
@@ -1086,10 +1085,10 @@ FIXED: the code no longer does it; the journey says `**Fixed (F-nnn):**`. PARTLY
 - F-572 · FIXED · report-annotations.md (map, J2 row, audit, item 4) · annotations.ts:deleteReportAnnotation, audit `report_annotation.delete`
 - F-573 · FIXED · report-schedules.md (map, The band, item 3) · reports/schedule.service.ts:831-882 `report_schedule.recovered`
 - F-574 · FIXED · authenticator-and-recovery.md (item 4) · two-factor.service.ts:getTwoFactorStatus countActiveRecoveryCodes
-- F-575 · PARTLY · authenticator-and-recovery.md (item 7) · regenerate doc :10 and GET 2fa doc :11 now tell the repair; left: docs/endpoints/scenarios/account-security/GET_me_security_2fa.md:46 and :72 still say "three fields" / "three scalars"
+- F-575 · FIXED · authenticator-and-recovery.md (item 7) · regenerate doc :10 and GET 2fa doc :11 now tell the repair; left: docs/endpoints/scenarios/account-security/GET_me_security_2fa.md:46 and :72 still say "three fields" / "three scalars" · completed by this pull request: GET_me_security_2fa.md now says five fields
 - F-576 · FIXED · passkeys.md (item 8) · POST_me_security_webauthn_register_verify.md:12, DELETE_me_security_webauthn_id.md:44 say "#856, repaired"
 - F-577 · FIXED · second-step.md (item 7) · docs/endpoints/scenarios/auth/POST_auth_2fa.md:12, :48 say single-use
-- F-578 · PARTLY · sessions.md (item 10) · DELETE_me_security_sessions_id.md:10 fixed; left: POST_me_security_sessions_revoke-others.md:10 and :46-49 still say a revoked device can call it for its token's life
+- F-578 · FIXED · sessions.md (item 10) · DELETE_me_security_sessions_id.md:10 fixed; left: POST_me_security_sessions_revoke-others.md:10 and :46-49 still say a revoked device can call it for its token's life · completed by this pull request: POST_me_security_sessions_revoke-others.md now says a revoked session is refused
 - F-579 · FIXED · signing-in.md (item 9) · src/routes/auth/auth.routes.ts:404 lists five statuses
 - F-580 · FIXED · signing-in.md (item 13) · docs/endpoints/scenarios/auth/POST_auth_password.md:14 "#841, repaired"
 - F-581 · FIXED · signing-in.md (item 14) · POST_auth_otp_verify.md:14, POST_auth_google.md:64-69
@@ -1112,13 +1111,13 @@ FIXED: the code no longer does it; the journey says `**Fixed (F-nnn):**`. PARTLY
 - F-598 · FIXED · settings.md · PATCH_admin_settings_key.md:25, :50
 - F-599 · FIXED · site-bootstrap.md · docs/endpoints/scenarios/config/GET_config.md:28
 - F-600 · FIXED · content-fields.md · docs/endpoints/scenarios/admin-content/PATCH_admin_content_fields_id.md:65 tells the widenings
-- F-601 · PARTLY · content-types.md · attach and create scenarios corrected; PATCH_admin_content_types_id.md:46 still says 400 without fields
+- F-601 · FIXED · content-types.md · attach and create scenarios corrected; PATCH_admin_content_types_id.md:46 still says 400 without fields · completed by this pull request: PATCH_admin_content_types_id.md now says 422 with details.fields
 - F-602 · FIXED · layout-templates.md · layout-template.service.ts:requireApplicableType 422 layout.not_enabled
 - F-603 · FIXED · layout-templates.md · POST/PATCH_admin_layout_templates*.md say 422; GET_admin_layout_templates_id.md says capture carries structure only
 - F-604 · FIXED · sale-rules.md · admin.service.ts isDeepStrictEqual in save and preview
 - F-605 · FIXED · sale-rules.md · sale-rules/resolve.ts:forReader hides legacy keys without settings:manage
 - F-606 · FIXED · sale-rules.md · admin-sale-rules.controller.ts:putSaleRules targetId typeId
-- F-607 · PARTLY · spec-forms.md · GET_admin_spec-forms.md:46 corrected; PATCH_admin_spec-forms_id_groups_groupId_keys_reorder.md:10 note still says a group's PATCH does not answer real keys
+- F-607 · FIXED · spec-forms.md · GET_admin_spec-forms.md:46 corrected; PATCH_admin_spec-forms_id_groups_groupId_keys_reorder.md:10 note still says a group's PATCH does not answer real keys · completed by this pull request: the keys-reorder note now says a group's PATCH answers real keys
 - F-608 · FIXED · spec-groups-and-keys.md · spec-admin.service.ts:translateSpecGroupForAdmin answers real keys
 - F-609 · FIXED · spec-groups-and-keys.md · spec.schemas.ts specKeySchema fieldSetKey; update takes it
 - F-610 · FIXED (already marked; checked) · already right · entry-term.service.ts term.not_found / term.of_another_taxonomy keys
@@ -1147,15 +1146,15 @@ FIXED: the code no longer does it; the journey says `**Fixed (F-nnn):**`. PARTLY
 - F-629 · FIXED · currencies-and-rates.md (J2 What else changes) · admin-currency.controller.ts `patchCurrency` `changedFields(before, currency, CHANGE_TRACKED)`
 - F-630 · FIXED · granted-memberships.md · scenario POST_admin_commerce_customers_userId_memberships.md lines 27-28, S8 now say 409 `membership.already_active_in_category`
 - F-631 · FIXED · price-lists.md (J1/J2 What else changes) · customer-groups.routes.ts: `AuditTargetType.PriceList` ("price_list"), delete metadata `{ key, deleted, prices }`
-- F-632 · FIXED · serials-and-warranty.md · docs/endpoints/scenarios/admin-inventory/GET_admin_inventory_items_serial.md (S7 narrows), docs/endpoints/scenarios/inventory/GET_inventory_verify_serial.md (storefront's organisation)
+- F-632 · FIXED · serials-and-warranty.md · docs/endpoints/scenarios/admin-inventory/GET_admin_inventory_items_serial.md (S7 narrows), docs/endpoints/scenarios/inventory/GET_inventory_verify_serial.md (storefront's organisation) · sibling scenario sentences corrected by this pull request after the audit
 - F-633 · FIXED · serials-and-warranty.md · GET_inventory_verify_serial.md "A serial whose product is gone is a 200 without the title (F-633)"
-- F-634 · FIXED · variants-and-units.md · POST_admin_inventory_products_entryId_units.md and PATCH_admin_inventory_units_id.md now name both grants; src/services/authz/legacy-aliases.ts:436
+- F-634 · FIXED · variants-and-units.md · POST_admin_inventory_products_entryId_units.md and PATCH_admin_inventory_units_id.md now name both grants; src/services/authz/legacy-aliases.ts:436 · sibling scenario sentences corrected by this pull request after the audit
 - F-635 · FIXED · coupons.md (Seen 4, the `MIN_TOTAL` row); coupon-rulebooks.md (J2 row on the reason's language) · src/services/coupon/reason-params.ts (`Money.format` with the default locale), called from coupon-cart.service.ts and rulebook-admin.service.ts
 - F-636 · FIXED · delivery-windows-and-slots.md (Seen 5 given its source; J1 row names the field keys) · shipping-admin.service.ts `assertWindowValid` and `assertSlotValid`: the fields hold message keys
 - F-637 · FIXED · already right · order-edit.service.ts:notifyEdited (locale, changeId)
 - F-638 · FIXED · order-workflow.md · docs/order-workflow.md section "The draft state"
 - F-639 · FIXED · taking-the-money.md, draft-delivery-and-finalising.md · order-payment-record.service.ts:197-206
-- F-640 · FIXED · working-an-order.md · docs/endpoints/scenarios/admin-orders/PATCH_admin_orders_id_status.md
+- F-640 · FIXED · working-an-order.md · docs/endpoints/scenarios/admin-orders/PATCH_admin_orders_id_status.md · sibling scenario sentences corrected by this pull request after the audit
 - F-641 · FIXED · working-an-order.md, closing-and-reopening.md · admin-order.controller.ts reach(...) per route (orders.edit, orders.process)
 - F-642 · FIXED · asking-for-a-return.md (J2 and item 3) · order-cancel.service.ts withdrawal.note_* catalogue keys
 - F-643 · FIXED · codes-in-the-cart.md · docs/endpoints/scenarios/cart/POST_cart_coupon.md:22 says the coupons switch gates it
@@ -1171,6 +1170,55 @@ FIXED: the code no longer does it; the journey says `**Fixed (F-nnn):**`. PARTLY
 - F-653 · FIXED · reading-the-site.md (J5 row) · content-breadcrumb.service.ts:44, 70 `entryReaderCheck`
 - F-654 · FIXED · searching-and-saving.md (Who, J1 row, Order and time, item 1) · search.repository.ts `content_public_search_data`
 - F-654 · FIXED · searching-and-saving.md (Who, J1 row, Order and time, item 1) · search.repository.ts `content_public_search_data`
+
+### Open and partly fixed
+
+The 12 open and 29 partly fixed findings. "Tracked by" names an open issue that lists the finding; "none yet"
+means only closed issues name it, or none does.
+
+| Finding | Severity | State  | What is left                                                                                                                            | Tracked by                                                      |
+| ------- | -------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| F-026   | S1       | Partly | A membership role change and an invitation's role compare levels only.                                                                  | none yet                                                        |
+| F-029   | S1       | Partly | A membership whose end date is still to come counts as an administrator, so an organisation can run out of administrators by the clock. | none yet                                                        |
+| F-043   | S1       | Partly | The sale-rules preview ignores `enabled`.                                                                                               | [#22](https://github.com/quarkinocom/quarkino-core/issues/22)   |
+| F-066   | S1       | Open   | A profile field meant for operators is sent to the person.                                                                              | none yet                                                        |
+| F-067   | S1       | Partly | An entry's threads and reviews serve a deactivated account's posts.                                                                     | none yet                                                        |
+| F-068   | S1       | Partly | A phone changed by support takes effect at once, with no code, and is not in the activity feed.                                         | none yet                                                        |
+| F-069   | S1       | Partly | The customer import writes a new phone and keeps the old verified mark.                                                                 | none yet                                                        |
+| F-080   | S1       | Partly | The report run keeps a fixed reason on purpose; the CSV is metered.                                                                     | none yet                                                        |
+| F-090   | S2       | Partly | Finalising a draft does not ask whether it still holds its pieces.                                                                      | [#22](https://github.com/quarkinocom/quarkino-core/issues/22)   |
+| F-099   | S2       | Partly | A `PENDING` refund attempt left by a dead process does not hold the order.                                                              | none yet                                                        |
+| F-109   | S2       | Partly | Recording a payment again without a key is 409 and leaves the order unpaid.                                                             | none yet                                                        |
+| F-148   | S2       | Partly | A price list in another currency is never reached.                                                                                      | none yet                                                        |
+| F-165   | S2       | Partly | The payer's second proof clears the half it leaves out.                                                                                 | none yet                                                        |
+| F-169   | S2       | Partly | A `PENDING` online incoming attempt can still be confirmed by hand.                                                                     | none yet                                                        |
+| F-187   | S2       | Partly | An accepted assist answer on a published entry does not unpublish it.                                                                   | none yet                                                        |
+| F-205   | S3       | Open   | An account without an email cannot check out.                                                                                           | [#162](https://github.com/quarkinocom/quarkino-core/issues/162) |
+| F-218   | S3       | Partly | Asking again without leaving the waitlist writes nothing; the rest is by design.                                                        | none yet                                                        |
+| F-239   | S3       | Partly | An event test sends SMS, push and inbox to the operator's email.                                                                        | none yet                                                        |
+| F-302   | S4       | Partly | Open invitations naming a deleted role are not counted and lose the role.                                                               | none yet                                                        |
+| F-308   | S4       | Open   | Starring a `ROLE` view clears the star of every co-holder's view.                                                                       | [#22](https://github.com/quarkinocom/quarkino-core/issues/22)   |
+| F-328   | S4       | Open   | A realtime ticket is spent before the checks that can still refuse, so a retry needs a new ticket.                                      | [#22](https://github.com/quarkinocom/quarkino-core/issues/22)   |
+| F-336   | S4       | Partly | A rejected translation stays at the top of the queue.                                                                                   | none yet                                                        |
+| F-374   | S4       | Partly | A block has no version, change record or rollback; kept on purpose.                                                                     | none yet                                                        |
+| F-376   | S4       | Partly | Guests are outside the one-review-per-account index.                                                                                    | none yet                                                        |
+| F-398   | S4       | Partly | The audit records how many blocks were destroyed, not their data.                                                                       | none yet                                                        |
+| F-419   | S4       | Partly | A short link to a composed page goes to the short path.                                                                                 | none yet                                                        |
+| F-420   | S4       | Open   | Canonical and sitemap are not narrowed to the storefront's organisation.                                                                | [#22](https://github.com/quarkinocom/quarkino-core/issues/22)   |
+| F-421   | S4       | Open   | `/seo/site` reads the instance's settings while the address is the organisation's.                                                      | [#22](https://github.com/quarkinocom/quarkino-core/issues/22)   |
+| F-444   | S4       | Partly | The date rules drop saved articles after paging, so `total` counts them and a page can be short.                                        | none yet                                                        |
+| F-454   | S4       | Open   | A `GET` on the waitlist still changes state (mail scanners follow it); a POST twin exists.                                              | [#162](https://github.com/quarkinocom/quarkino-core/issues/162) |
+| F-457   | S4       | Open   | Catalogue price filters still read `price_cents`; deferred past 1.0.                                                                    | [#162](https://github.com/quarkinocom/quarkino-core/issues/162) |
+| F-458   | S4       | Partly | The sale window opens a product when any unit is open; there is no per-variant window.                                                  | none yet                                                        |
+| F-475   | S4       | Partly | `inventory.stocktake_line_not_in_count` names no unit.                                                                                  | none yet                                                        |
+| F-482   | S4       | Partly | Campaign discounts have no ceiling on their sum (each step is clamped).                                                                 | none yet                                                        |
+| F-501   | S4       | Partly | Unsetting the default tax zone leaves none.                                                                                             | none yet                                                        |
+| F-552   | S4       | Partly | Only mandatory events are guarded against losing their last route.                                                                      | none yet                                                        |
+| F-555   | S4       | Open   | The notification opt-out still acts on GET.                                                                                             | [#162](https://github.com/quarkinocom/quarkino-core/issues/162) |
+| F-567   | S4       | Partly | An import's apply is not reached by the stuck-transfer sweep.                                                                           | none yet                                                        |
+| F-618   | S5       | Open   | A second delete of an entry is 404, while the code comment calls it idempotent.                                                         | [#22](https://github.com/quarkinocom/quarkino-core/issues/22)   |
+| F-626   | S5       | Open   | The line breaks of a reply collapse: the body goes into the mail as escaped text in one `<p>`.                                          | none yet                                                        |
+| F-645   | S5       | Open   | A customer is shown `drifted` and `driftMinor`, the instance's internal alarm.                                                          | [#22](https://github.com/quarkinocom/quarkino-core/issues/22)   |
 
 ## The panel's screens
 

@@ -167,11 +167,8 @@ _unverified_.
 4. **Fixed (F-360):** deleting a sheet clears `config.specFormKey` on every type that named it, and
    refreshes those types' pages (`src/services/spec/spec-admin.service.ts` `deleteSpecFormForAdmin`).
 5. **Fixed (F-041):** every write of this family takes the caller's reach and refuses one who does not speak for the instance (`assertSpeaksForTheInstance` in `src/services/spec/spec-admin.service.ts`).
-6. **Found (F-607), partly fixed:** the list's scenario now says the public sheet serves the translated
-   name [docs/endpoints/scenarios/admin-specs/GET_admin_spec-forms.md:46]. Still behind: the key
-   reorder scenario's note says that, unlike it, a group's PATCH does not answer the group's real keys
-   [docs/endpoints/scenarios/admin-specs/PATCH_admin_spec-forms_id_groups_groupId_keys_reorder.md:10];
-   the code answers them.
+6. **Fixed (F-607):** the list's scenario says the public sheet serves the translated name, and the key
+   reorder scenario's note says that a group's PATCH answers the group's real keys, as the code does.
 7. Missing: "where is this used" (terms, types, how many entries answered), and a copy of a sheet.
 
 ## Operations told here
