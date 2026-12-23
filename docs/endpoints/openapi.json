@@ -154149,8 +154149,47 @@
                           },
                           "title": {
                             "type": "string"
+                          },
+                          "variants": {
+                            "description": "The product's variants on sale, as its own page lists them: `id` is the `productUnitId` `POST /cart/lines` takes. Empty for a product without variants, which is added by its id.",
+                            "items": {
+                              "properties": {
+                                "availability": {
+                                  "type": "string"
+                                },
+                                "code": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "options": {
+                                  "additionalProperties": true,
+                                  "description": "Open by design — a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
+                                  "type": "object"
+                                },
+                                "price": {
+                                  "$ref": "#/components/schemas/Price"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "code",
+                                "options",
+                                "price",
+                                "availability"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
                           }
                         },
+                        "required": [
+                          "variants"
+                        ],
                         "type": "object"
                       },
                       "type": "array"
@@ -154467,8 +154506,47 @@
                           },
                           "title": {
                             "type": "string"
+                          },
+                          "variants": {
+                            "description": "The product's variants on sale, as its own page lists them: `id` is the `productUnitId` `POST /cart/lines` takes. Empty for a product without variants, which is added by its id.",
+                            "items": {
+                              "properties": {
+                                "availability": {
+                                  "type": "string"
+                                },
+                                "code": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "options": {
+                                  "additionalProperties": true,
+                                  "description": "Open by design — a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
+                                  "type": "object"
+                                },
+                                "price": {
+                                  "$ref": "#/components/schemas/Price"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "code",
+                                "options",
+                                "price",
+                                "availability"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
                           }
                         },
+                        "required": [
+                          "variants"
+                        ],
                         "type": "object"
                       },
                       "type": "array"
@@ -154992,8 +155070,47 @@
                           },
                           "title": {
                             "type": "string"
+                          },
+                          "variants": {
+                            "description": "The product's variants on sale, as its own page lists them: `id` is the `productUnitId` `POST /cart/lines` takes. Empty for a product without variants, which is added by its id.",
+                            "items": {
+                              "properties": {
+                                "availability": {
+                                  "type": "string"
+                                },
+                                "code": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "options": {
+                                  "additionalProperties": true,
+                                  "description": "Open by design — a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
+                                  "type": "object"
+                                },
+                                "price": {
+                                  "$ref": "#/components/schemas/Price"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "code",
+                                "options",
+                                "price",
+                                "availability"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
                           }
                         },
+                        "required": [
+                          "variants"
+                        ],
                         "type": "object"
                       },
                       "type": "array"

@@ -71,7 +71,10 @@ shows more than one, and a grid.
 | 5     | nothing                                                                   | no price                                                              | no price and no buy button                                   |
 
 A campaign then changes the figure and names itself in the reader's language. A product whose variants differ has
-`priceRange` as well. A unit's own typed price beats its product's. A group may be shown prices without tax
+`priceRange` as well. Every card carries `variants`, the same list the product's page has (`id`, `code`, `options`,
+`price`, `availability`), empty for a product without variants: a grid can show the sizes and put one in the basket
+with `POST /cart/lines {productId, productUnitId: variants[n].id}` without opening the product. Option labels are
+the page's alone. A unit's own typed price beats its product's. A group may be shown prices without tax
 (`displayMode: EXCLUSIVE`); the card says which.
 
 **Result.** The grid shows published products of this shop that this person may see. Nothing is recorded by these
