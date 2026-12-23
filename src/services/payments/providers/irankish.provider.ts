@@ -4,6 +4,7 @@ import {
   codeOf,
   defineIranGateway,
   gatewayRefused,
+  pickReturnFields,
   queryValue,
   type VerifyAnswer,
   type VerifyContext,
@@ -141,6 +142,16 @@ export const irankishPaymentProvider = defineIranGateway({
   redirectForm: (providerRef) => ({ action: PAYMENT_PAGE, fields: { tokenIdentity: providerRef } }),
 
   referenceOf: (query) => queryValue(query, "token", "Token", "tokenIdentity") || null,
+
+  // The receipt the confirmation is asked with exists only in the return (#174).
+  keepFromReturn: (query) =>
+    pickReturnFields(
+      query,
+      "token",
+      "responseCode",
+      "retrievalReferenceNumber",
+      "systemTraceAuditNumber",
+    ),
 
   async verify(context): Promise<VerifyAnswer> {
     const returned = codeText(queryValue(context.query, "responseCode", "ResponseCode"));

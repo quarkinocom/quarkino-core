@@ -3,6 +3,7 @@ import {
   codeOf,
   defineIranGateway,
   gatewayRefused,
+  pickReturnFields,
   queryValue,
   type VerifyAnswer,
 } from "./iran/gateway.js";
@@ -66,6 +67,9 @@ export const bitpayIrPaymentProvider = defineIranGateway({
   },
 
   referenceOf: (query) => queryValue(query, "id_get") || null,
+
+  // The transaction id verify is asked with exists only in the return (#174).
+  keepFromReturn: (query) => pickReturnFields(query, "id_get", "trans_id"),
 
   async verify({ method, query, providerRef }): Promise<VerifyAnswer> {
     const transId = queryValue(query, "trans_id");

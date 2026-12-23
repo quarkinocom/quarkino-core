@@ -525,3 +525,42 @@ export function listPaymentTransactionsOf(input: {
     take: input.take,
   });
 }
+
+/**
+ * Keep what a gateway's return named that a later re-check needs (#174), on
+ * an attempt still waiting for its answer. A closed attempt keeps what it had:
+ * nothing re-checks it.
+ */
+export async function keepReturnFields(
+  id: string,
+  fields: Readonly<Record<string, string>>,
+): Promise<void> {
+  await prisma.paymentTransaction.updateMany({
+    where: { id, status: "PENDING" },
+    data: { returnFields: { ...fields } },
+  });
+}
+
+/**
+ * The attempts the re-check asks about (#174): still PENDING, started through
+ * one of `providerKeys`, given a reference, and at least `startedBefore` old.
+ * Oldest first and bounded, so one tick's work is bounded whatever the backlog.
+ */
+export function listPaymentsToRecheck(input: {
+  providerKeys: readonly string[];
+  startedBefore: Date;
+  limit: number;
+}): Promise<PaymentTransaction[]> {
+  if (input.providerKeys.length === 0) return Promise.resolve([]);
+  return prisma.paymentTransaction.findMany({
+    where: {
+      status: "PENDING",
+      direction: "IN",
+      providerKey: { in: [...input.providerKeys] },
+      providerRef: { not: null },
+      createdAt: { lte: input.startedBefore },
+    },
+    orderBy: { createdAt: "asc" },
+    take: input.limit,
+  });
+}
