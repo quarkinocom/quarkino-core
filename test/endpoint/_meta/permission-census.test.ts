@@ -150,6 +150,10 @@ const COLLAPSED: readonly string[] = [
   "export_destinations",
   "features",
   "forms",
+  // #182 C5a: the desk declares `.list` and `.view`, and `helpdesk:work` and
+  // `helpdesk:oversee` each carry both. A role that may read a conversation
+  // and not list the queue is no role a desk has.
+  "helpdesk_conversations",
   "membership_plans",
   "memberships",
   "menus",

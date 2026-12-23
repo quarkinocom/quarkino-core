@@ -122,11 +122,10 @@ describe("every /admin/helpdesk handler reaches a conversation through findVisib
     expect(ROUTES.length, "a registration whose handler the scan could not read").toBe(
       REGISTRATIONS,
     );
-    for (const route of ROUTES) {
-      expect(SOURCE.has(route.handler), `${route.method} ${route.path}: ${route.handler}`).toBe(
-        true,
-      );
-    }
+    const unread = ROUTES.filter((route) => !SOURCE.has(route.handler)).map(
+      (route) => `${route.method} ${route.path}: ${route.handler}`,
+    );
+    expect(unread, "a handler the graph does not hold").toEqual([]);
     expect(SOURCE.has(VISIBLE)).toBe(true);
   });
 

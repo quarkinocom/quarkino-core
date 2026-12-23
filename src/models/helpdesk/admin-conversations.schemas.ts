@@ -216,11 +216,8 @@ const requesterSchema = {
 const conversationDetailSchema = {
   type: "object",
   additionalProperties: false,
-  properties: {
-    ...conversationProperties,
-    createdById: { type: ["string", "null"] },
-  },
-  required: [...CONVERSATION_REQUIRED, "createdById"],
+  properties: { ...conversationProperties },
+  required: CONVERSATION_REQUIRED,
 } as const;
 
 const messageSchema = {

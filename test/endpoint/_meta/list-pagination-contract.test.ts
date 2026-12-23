@@ -47,6 +47,10 @@ const REQUEST_SCHEMA = /(?:Body|Query|Querystring|Params)\w*Schema$/;
  * an exemption from a MISCLASSIFICATION belongs in `NOT_A_LIST` instead.
  */
 const EXEMPT: Readonly<Record<string, string>> = {
+  // #182 C5a (D-011 §9): a thread is read from a point, by `seq`, not by page.
+  messageListResponseSchema:
+    "a helpdesk conversation's thread: paged by `afterSeq`/`beforeSeq` and `limit` (at most 100), " +
+    "answering `lastSeq` and `hasMore`, the one list D-011 §9 takes out of the page contract",
   // #144, #146: registries the code declares, read whole by a form builder.
   couponRuleTypeListResponseSchema:
     "the rule types the code registers: a fixed, small set a form is built from, never a page",

@@ -55779,12 +55779,6 @@
                           "format": "date-time",
                           "type": "string"
                         },
-                        "createdById": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
                         "departmentId": {
                           "description": "Null: routed to no team.",
                           "type": [
@@ -55888,8 +55882,7 @@
                         "readSeq",
                         "unread",
                         "createdAt",
-                        "updatedAt",
-                        "createdById"
+                        "updatedAt"
                       ],
                       "type": "object"
                     },

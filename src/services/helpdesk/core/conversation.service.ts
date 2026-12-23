@@ -234,10 +234,7 @@ export async function getConversation(scope: OperatorScope, id: string) {
     : null;
   const { session } = parts;
   return {
-    conversation: {
-      ...conversationFields(conversation, assignee, parts.readSeq),
-      createdById: conversation.createdById,
-    },
+    conversation: conversationFields(conversation, assignee, parts.readSeq),
     ticket: parts.ticket,
     session: session
       ? {

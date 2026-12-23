@@ -64,6 +64,18 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "`services/helpdesk/core/visibility.ts`, whose first clause is `whereForOrg` over the " +
     "operator's scope and wraps every other branch, the assignee's included. " +
     "`helpdesk-visibility.test.ts` proves it on two organisations, and fails when that clause is dropped.",
+  // --- #182 C5a: the operator desk's reads, through the same predicate -------
+  "src/repositories/helpdesk/desk.repository.ts → readConversationPage":
+    "narrowed, though the scan cannot see it: the `where` ANDs `conversationWhere(scope)`, whose " +
+    "first clause is `whereForOrg`, into the list and its count. The desk's list test plants " +
+    "another organisation's row and fails when the clause is dropped.",
+  "src/repositories/helpdesk/desk.repository.ts → countOtherConversationsOf":
+    "narrowed the same way: `conversationWhere(scope)` is the first term of its `AND`, so the " +
+    "requester panel never counts a conversation of another organisation (conversation-get S5).",
+  "src/repositories/helpdesk/desk.repository.ts → readConversationParts":
+    "a conversation's ticket, open session and the caller's read state, keyed by a conversation " +
+    "the caller has already resolved through `findVisibleConversation`; " +
+    "`helpdesk-visible-loads.test.ts` fails on a handler that reaches it any other way.",
   // --- #181 B2: whether an account should reach the back office at all ------
   "src/repositories/authz/admin-reach.repository.ts → findReachingMemberships":
     "one person's memberships across every organisation, read to decide whether their account " +
@@ -2146,6 +2158,10 @@ const UPSTREAM_CLAIM =
  * recorded in the wave's report rather than pretended about here.
  */
 const NOT_A_DELEGATION: Record<string, string> = {
+  "src/repositories/helpdesk/desk.repository.ts → readConversationParts":
+    "names `findVisibleConversation`, which is exempted only because the scan cannot see its " +
+    "narrowing: its `where` is `conversationWhere(scope)`, whose first clause is `whereForOrg`. " +
+    "The caller is held to it structurally by `helpdesk-visible-loads.test.ts`, not by trust.",
   "machine-origin.service.ts → sourceDigestsFor":
     "names `sourcesFor` to say where the ids came from, not to borrow a narrowing from it. Its " +
     "own argument stands alone and is about the RETURN VALUE: a sixteen-character digest answers " +
