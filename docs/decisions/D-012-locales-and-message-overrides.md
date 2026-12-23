@@ -1,7 +1,8 @@
 # D-012 — Locales and messages: the catalogues, the overrides, the languages, the registry labels
 
-- **Status:** proposed. Waiting for the maintainer's review, and for the answers to questions Q1 to
-  Q4 at the end.
+- **Status:** accepted on 2026-12-23. The maintainer delegated the calls ("do what is standard and
+  right"); the four recommendations were accepted as they stand, with two additions (see "The
+  answers" at the end).
 - **Author:** Quarkino Core maintainers
 - **Date:** 2026-12-23
 - **Issue:** quarkinocom/quarkino-core#20, item D14, together with backlog 1474
@@ -93,6 +94,10 @@ Where they disagree, this design chooses as follows:
   `fa`) must have every key of every first-party unit. The parity test already enforces this
   (`catalogueParity`). The gate keeps it as a hard failure that names the unit, the locale and the
   keys.
+- **The cost of decision B for a Persian shop is a gap shown in English, so `fa` is held complete
+  by a test, not by care.** The parity test fails, naming the unit and the keys, when any key of
+  any first-party unit has an `en` message and no `fa` one. Each new registry label of decision G
+  adds its `fa` message in the same pull request, or the gate refuses it.
 - An operator's directory may be incomplete. The boot logs each gap and `npm run locales:check`
   lists them, exiting non-zero, so a deploy can refuse an incomplete translation. That is as today.
 - The language read of decision D answers each known language's coverage (keys present out of
@@ -179,6 +184,10 @@ A key is resolved in this order. At each step an instance override wins over the
   answers. A broken sentence is worse than an un-customised one. It is listed as `invalid`.
 - An override whose `base_digest` no longer matches the base still applies, but is listed as
   `outdated` (Shopify's pattern [8]), so an operator can see that the original changed.
+- **An operator is told without going looking.** The panel's override list answers the state of
+  each row and a count of `outdated`, `orphaned` and `invalid` rows at its head, and `quarkino
+doctor` has a `messages` check that warns (exit 0, as every `warn`) naming how many overrides are
+  outdated, orphaned or invalid, with the first keys.
 - None of these stops a boot. A process composes only its own modules, so "not in this
   composition" is normal for a worker without commerce, not an error.
 
@@ -371,18 +380,27 @@ lookup.
 - Add plural rules (decision F).
 - Let an override add a key: the base defines what exists.
 
-## Questions for the maintainer
+## The answers
+
+Accepted on 2026-12-23, each as recommended:
 
 - **Q1.** Language management stays at the developer tier (`locales:manage`), as the `i18n` skill
-  says. **Recommendation: yes.** Enabling a language changes what every visitor can be answered in,
+  says. **Accepted.** Enabling a language changes what every visitor can be answered in,
   and changing the default changes content fallback.
 - **Q2.** Who may override a message? **Recommendation:** a new capability, `messages:manage`,
   granted by default to the owner or developer tier and to super-admin. Fixing a sentence is an
-  operator's job; adding a language is not.
+  operator's job; adding a language is not. **Accepted.**
 - **Q3.** The fallback after the requested locale and its parent is `en`, not the instance
-  default (decision B). **Recommendation: yes.**
+  default (decision B). **Accepted.**
 - **Q4.** The caps: 1,000 characters per message, 5,000 overrides per instance, and markup refused.
-  **Recommendation: yes.** Each can be raised later without a change of meaning.
+  **Accepted.** Each can be raised later without a change of meaning.
+
+The two additions:
+
+- The `fa` coverage is a test (decision A): the core ships `fa` complete for every key `en` has,
+  and the language read reports each language's coverage by unit.
+- An outdated, orphaned or invalid override is shown in the panel's list and by `quarkino doctor`
+  (decision C, "After an upgrade").
 
 ## Sources
 

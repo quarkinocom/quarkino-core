@@ -222,8 +222,12 @@ for the maintainer's decision in #22; the wrong ones are listed there and droppe
     `?token=` is censored in the request log, storage question 5).
   - #176, the safe part of #172 (idempotent desk writes, `twoFactor.hasPasskey`, `scopesSecret`,
     the carrier lockout, `GET /admin/inventory/locations`); the rest is sorted on #172.
-  - Helpdesk (ticketing and live chat): designed and reviewed, implementation not started; the
-    maintainer starts it.
+- **In flight: the helpdesk** (ticketing and live chat, `1.0.0-rc.3`). Decided in
+  [D-011](decisions/D-011-helpdesk.md), designed in [`proposals/helpdesk/`](proposals/helpdesk/README.md).
+  ADR issue #180; epics #181 (kernel: departments, back-office reach, realtime), #182 (conversation
+  core and ticketing), #183 (live chat), #184 (the admin panel's screens). This round builds P0 to P3;
+  P4 to P8 are unchecked items on the epics. One pull request per step, stacked where one needs
+  another; the open ones are listed on the epics.
 - **Lesson (#170):** a CI run started by hand (`workflow_dispatch`) runs the six `gate` shards and
   skips the `tests` matrix, whose file grouping differs. Read the pull request's own check rollup,
   all three `tests` shards, before enqueueing. A test-database reset that leaves module state behind

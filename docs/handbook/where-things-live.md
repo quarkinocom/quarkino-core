@@ -116,6 +116,7 @@ names the routes, jobs and contributions that belong to it, wherever they are.
 | `docs/runbooks/`      | core      | What an operator does when a named thing goes wrong on an instance.                                                                               |
 | `docs/milestones/`    | core team | One breakdown per milestone of the core: its options, decisions in progress and task lists.                                                       |
 | `docs/mr/`            | core team | The record of each of the core's merge requests, written as the work was done.                                                                    |
+| `docs/proposals/`     | core team | A reviewed design kept beside the ADR that decided it, for the work that builds it; history once built.                                           |
 | `docs/projects/`      | yours     | Absent in the core; your documents.                                                                                                               |
 
 Two more files in `docs/` are the core team's: `docs/ISSUES.md`, a generated mirror of the core's
