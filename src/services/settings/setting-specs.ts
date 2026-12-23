@@ -998,6 +998,18 @@ export function settingSpecs(): SettingSpec[] {
       },
       isPublic: false,
     },
+    // #182 C7, last so no setting above moves: the forms whose submissions
+    // open a helpdesk ticket, by id. Not every form is a request for help (a
+    // newsletter sign-up, a survey), so none does until it is named. Per
+    // organisation, as each organisation's forms and helpdesk are its own.
+    {
+      key: "helpdesk_intake_forms",
+      group: "helpdesk",
+      label: "Forms whose submissions open a helpdesk ticket (form ids, one per line)",
+      type: "TEXTAREA",
+      value: "",
+      isPublic: false,
+    },
   ];
   return declared.map((spec, sortOrder) => ({ ...spec, sortOrder }));
 }

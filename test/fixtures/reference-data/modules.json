@@ -1265,6 +1265,16 @@
       "type": "NUMBER",
       "value": 20
     },
+    "helpdesk_intake_forms": {
+      "config": null,
+      "group": "helpdesk",
+      "isPublic": false,
+      "key": "helpdesk_intake_forms",
+      "label": "Forms whose submissions open a helpdesk ticket (form ids, one per line)",
+      "sortOrder": 189,
+      "type": "TEXTAREA",
+      "value": ""
+    },
     "helpdesk_retention_days": {
       "config": {
         "integer": true,

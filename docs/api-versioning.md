@@ -9018,6 +9018,19 @@ setting below gives them. A grant scoped `@own` gives no queue and no organisati
 | Table `helpdesk_counters`                           | additive | An organisation's next ticket number, made on its first ticket; a rolled-back opening takes no number. Cascades with the organisation                                                         |
 | Enums `helpdesk_ticket_status`, `helpdesk_priority` | additive | `NEW OPEN PENDING ON_HOLD SOLVED CLOSED`; `LOW NORMAL HIGH URGENT`. What a response will name once the ticket routes come                                                                     |
 
+### Additive: tickets from forms and orders (#182 C7)
+
+No route of its own. A form's submission becomes a ticket in the background; the order's
+"contact the seller" is a service the requester API (C6) calls.
+
+| Surface                                 | Change    | Detail                                                                                                                                                                                                                                                                                                                                                  |
+| --------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Domain event `kernel.form.submitted`    | additive  | `{ submissionId, formId, organizationId }`, the kernel's, stated by engagement with the submission beside `engagement.form.submitted` (unchanged). A webhook may subscribe to it. A module reacts to a form without depending on engagement                                                                                                             |
+| Kernel port `kernel.references.forms`   | additive  | An optional `submissionById(id, organizationId)`: the submission in the form's organisation only (submitter, contact, locale, answers, form title). A store without it composes, and no submission resolves                                                                                                                                             |
+| Setting `helpdesk_intake_forms`         | additive  | Group `helpdesk`, text, empty. Form ids, one per line: the forms whose submissions open a ticket. Overridable per organisation, and read for the form's organisation                                                                                                                                                                                    |
+| Event handler `helpdesk.ticketFromForm` | additive  | On `kernel.form.submitted`, for a form the setting names: a conversation on channel `form`, its first PUBLIC message the answers (label: value, one per line), and ticket N with `sourceType` `form_submission` and `sourceId` the submission, in one transaction. Once per submission, however often delivered. A failure never touches the submission |
+| Requester of such a ticket              | behaviour | The submitter's account (`requesterUserId`) when they were signed in; otherwise a guest named by the form's address (`requesterEmail`), reached by no account                                                                                                                                                                                           |
+
 ### Additive: the chat models (#183 D1)
 
 | Surface                           | Change    | Detail                                                                                                                                                                                                 |

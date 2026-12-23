@@ -1136,7 +1136,9 @@ No entries yet.
 
 ## `eventHandlers`
 
-No entries yet.
+| Key                       | Owner    |
+| ------------------------- | -------- |
+| `helpdesk.ticketFromForm` | helpdesk |
 
 ## `streamKinds`
 

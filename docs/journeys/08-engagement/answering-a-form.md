@@ -73,8 +73,14 @@ contact name, address and phone, and the file's id, which is now spent.
 | More than 10 sends, or 20 uploads, in 10 minutes  | 429                                                | Slow down; an office behind one address shares the limit | Wait                                           |
 
 **What else changes.** The event `engagement.form.submitted` leaves with the lead, in one transaction,
-for [messaging](../14-messaging/README.md) and webhooks. The network address and browser are stored and no panel screen shows
-them.
+for [messaging](../14-messaging/README.md) and webhooks, and so does the kernel's `kernel.form.submitted`.
+Where the helpdesk runs and the form's organisation names the form in `helpdesk_intake_forms`, the
+lead also becomes a helpdesk ticket in that organisation, after the answer and in the background
+(#182 C7): one conversation per submission, its first message the answers, the requester the
+visitor's account when signed in and otherwise the address they gave. The visitor is told nothing
+of it here; an operator answers on the ticket. If the ticket cannot be opened, the lead still
+stands and the ticket is tried again. The network address and browser are stored and no panel
+screen shows them.
 
 **Order and time.** Lead and event together; then the files are marked spent; then the mails. A failure
 after the lead answers an error although the lead exists, and pressing again makes a second.
