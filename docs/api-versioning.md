@@ -8973,9 +8973,7 @@ Additive unless a row says fix. A fix changes an answer that was a defect; nothi
 | `POST /admin/notifications/events/{key}/templates/{channelKind}/preview` | additive | The response declares an optional `collapseKey` (string), since the schema is the union of every channel shape. A preview renders no send and never fills it                                     |
 | `NotifyOptions.collapseKey`                                              | additive | A producer's key that folds pushes on a device: FCM `android.collapse_key` and `apns-collapse-id`, a web push's `tag` in its payload. `[A-Za-z0-9._:-]{1,64}`; another is dropped with a warning |
 | Usage purpose `conversation_translation`                                 | additive | A ledger purpose, served by the providers configured for `translation`. The provider purposes an operator configures are unchanged                                                               |
-<<<<<<< HEAD
 | `POST /admin/division-packs/{key}/uninstall?dryRun=true`                 | additive | The answer adds `namesKept`: the country's existing provinces the pack named, which an uninstall keeps with those names. The job's `division_pack.finished` audit entry carries it too.          |
-=======
 
 ### Behaviour and additive: live stream kinds (#181 B4, D-011 §6)
 
@@ -8985,4 +8983,3 @@ Additive unless a row says fix. A fix changes an answer that was a defect; nothi
 | `GET /realtime/sse`, `GET /realtime/ws`                 | behaviour | A live topic's event carries `offset: 0` and leaves the connection's cursor (`id`, `cursor`) as it was; `rt.subscribed` lists the topic with cursor `:0`; a reconnection replays none of it; one that finds the queue waiting is dropped.        |
 | `GET /realtime/topics/{topic}/events`                   | behaviour | 400 `realtime.live_kind_not_readable` for a live kind's topic, to whoever may read it. No live kind is declared by the core, so no existing topic changes answer.                                                                                |
 | `realtimeApi.read`, `writer`, `requestStop`             | behaviour | Refuse a live kind's topic with `realtime.live_kind_not_readable`. `publish` resolves with offset 0 for every live event; only `{ strict: true }` tells one that went out from one that did not.                                                 |
->>>>>>> origin/main
