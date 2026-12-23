@@ -649,7 +649,11 @@ export const STORAGE_WRITE_GRACE_MS = 60 * 60 * 1000;
 /** Journal entries the reconciliation settles per run. */
 export const STORAGE_RECONCILE_BATCH = 500;
 
-/** A hook a test uses to act while a deleter holds a key's lock (a rendezvous, not a delay). */
+/**
+ * A hook a test uses to act while a deleter holds a key's lock, after it has
+ * decided and before it deletes: the moment a writer of the key must not slip
+ * into (a rendezvous, not a delay).
+ */
 type WhileDeciding = (location: string, key: string) => Promise<void>;
 let whileDeciding: WhileDeciding | null = null;
 export function setWhileDecidingDeletionForTests(hook: WhileDeciding | null): void {
@@ -702,7 +706,6 @@ export async function runSourceDeletion(id: string, now = Date.now()): Promise<v
   let waiting = 0;
   for (const key of keys) {
     const outcome = await withWriteLock(migration.source, key, async (entry) => {
-      if (whileDeciding) await whileDeciding(migration!.source, key);
       // A writer may be on its way to naming it: decided again on a later run.
       if (entry && young(entry.createdAt, now)) return "waiting";
       // A row at the source still names it (a row that failed, or one written since).
@@ -711,6 +714,7 @@ export async function runSourceDeletion(id: string, now = Date.now()): Promise<v
       if ((await target.headObject(key)) === null && (await keyReferencedAnywhere(tables, key))) {
         return "kept";
       }
+      if (whileDeciding) await whileDeciding(migration!.source, key);
       await source.delete(key);
       await markSourceDeleted(id, key);
       await dropWrite(migration!.source, key);
@@ -802,7 +806,6 @@ export async function reconcileStorageWrites(now = Date.now()): Promise<Reconcil
       continue;
     }
     const outcome = await withWriteLock(candidate.location, candidate.key, async (entry) => {
-      if (whileDeciding) await whileDeciding(candidate.location, candidate.key);
       // Gone, renewed or settled since it was listed: a later run decides again.
       if (!entry || entry.leftBehind || young(entry.createdAt, now)) return "skipped";
       if (await keyReferencedAt(tables, candidate.location, candidate.key)) {
@@ -813,6 +816,7 @@ export async function reconcileStorageWrites(now = Date.now()): Promise<Reconcil
         await markLeftBehind(candidate.location, candidate.key, entry.createdAt);
         return "leftBehind";
       }
+      if (whileDeciding) await whileDeciding(candidate.location, candidate.key);
       await rawStorageFor(candidate.location).delete(candidate.key);
       await dropWrite(candidate.location, candidate.key, entry.createdAt);
       return "removed";
