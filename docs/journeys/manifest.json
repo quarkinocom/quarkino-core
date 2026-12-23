@@ -187,7 +187,16 @@
       "GET /admin/timeline/{targetType}/{targetId}",
       "GET /me/organizations",
       "POST /me/organizations/invitations/{token}/accept",
-      "POST /admin/timeline/{targetType}/{targetId}/nodes"
+      "POST /admin/timeline/{targetType}/{targetId}/nodes",
+      "GET /admin/departments/",
+      "POST /admin/departments/",
+      "GET /admin/departments/{id}",
+      "PATCH /admin/departments/{id}",
+      "DELETE /admin/departments/{id}",
+      "GET /admin/departments/{id}/members",
+      "POST /admin/departments/{id}/members",
+      "PATCH /admin/departments/{id}/members/{userId}",
+      "DELETE /admin/departments/{id}/members/{userId}"
     ]
   },
   "04-instance": {

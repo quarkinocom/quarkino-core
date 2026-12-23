@@ -22,7 +22,7 @@ and what expires and overtakes what ([order and time](00-whole-journeys/order-an
 | -------------------------------------------------------------------- | ----------------------------------------------- | ---------- |
 | [`01-access`](01-access/README.md)                                   | Signing in and account security                 | 54         |
 | [`02-people`](02-people/README.md)                                   | People and profiles                             | 60         |
-| [`03-governance`](03-governance/README.md)                           | Roles, organisations and the record             | 58         |
+| [`03-governance`](03-governance/README.md)                           | Roles, organisations and the record             | 67         |
 | [`04-instance`](04-instance/README.md)                               | The shell, settings, languages and the instance | 65         |
 | [`05-content-model`](05-content-model/README.md)                     | Content modelling                               | 60         |
 | [`06-editorial`](06-editorial/README.md)                             | Writing and publishing                          | 69         |
