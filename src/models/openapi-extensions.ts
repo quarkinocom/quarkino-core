@@ -23,6 +23,13 @@ export interface MultipartBody {
  */
 export const multipartBody = (body: MultipartBody): MultipartBody => body;
 
+/** What `If-Match` carries on a desk write, said once for every operation that takes it (#172). */
+export const IF_MATCH_DESCRIPTION =
+  "The `version` of the draft order as last read (the order's `version` field; for " +
+  "`convertReservation`, the draft named by `orderId`). A write made from an older read is " +
+  "409 `order_desk.version_stale`, none at all is 422 `order_desk.version_required`, and every " +
+  "accepted write raises the version.";
+
 /** `"x-if-match": IF_MATCH_REQUIRED`: the operation needs the version read, as an `If-Match` header. */
 export const IF_MATCH_REQUIRED = "required" as const;
 

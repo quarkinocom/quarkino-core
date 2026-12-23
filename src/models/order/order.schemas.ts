@@ -1,5 +1,6 @@
 /** Shared JSON schema for an order DTO (checkout + order read APIs). */
 import { labelFilterQueryProperty } from "../labels/label.schemas.js";
+import { IF_MATCH_DESCRIPTION } from "../openapi-extensions.js";
 import {
   actorSchema,
   openResponse,
@@ -524,13 +525,6 @@ export const draftOrderFreeLineBodySchema = {
  * treated as "latest", since a client that forgot to send it is a client whose
  * concurrency check has silently stopped working.
  */
-/** What `If-Match` carries on a desk write, said once for every operation that takes it (#172). */
-export const IF_MATCH_DESCRIPTION =
-  "The `version` of the draft order as last read (the order's `version` field; for " +
-  "`convertReservation`, the draft named by `orderId`). A write made from an older read is " +
-  "409 `order_desk.version_stale`, none at all is 422 `order_desk.version_required`, and every " +
-  "accepted write raises the version.";
-
 export const draftMutationHeadersSchema = {
   type: "object",
   required: ["if-match"],

@@ -6,8 +6,7 @@
  * is served today is served the same way, and a body is written as it was.
  */
 
-import type { MultipartBody } from "../models/openapi-extensions.js";
-import { IF_MATCH_DESCRIPTION } from "../models/order/order.schemas.js";
+import { IF_MATCH_DESCRIPTION, type MultipartBody } from "../models/openapi-extensions.js";
 
 type Json = Record<string, unknown>;
 const METHODS = ["get", "put", "post", "delete", "options", "head", "patch", "trace"] as const;
