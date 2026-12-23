@@ -79,13 +79,16 @@ export interface FormSubmittedPayload {
  * `kernel.references.forms` and not through engagement. The keeper's own
  * `engagement.form.submitted` states the same fact, and stays: it is a
  * published webhook. 🔒 Ids only, as that one: a handler reads the submission
- * by id, through the form store, scoped to the organisation.
+ * by id, through the form store, scoped to the organisation. Internal: on the
+ * domain bus only, never sent to a webhook.
  */
 export const FORM_SUBMITTED = defineDomainEvent<FormSubmittedPayload>({
   key: "kernel.form.submitted",
   since: "1.0.0",
   contractTest: "test/integration/domain-event-emitters.test.ts",
   description: "Somebody submitted a form, to the organisation that owns it.",
+  // One public event per fact: the webhook is `engagement.form.submitted`.
+  internal: true,
   schema: {
     type: "object",
     required: ["submissionId", "formId", "organizationId"],
