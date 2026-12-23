@@ -4248,4 +4248,28 @@ export const BUNDLES: BundleDef[] = [
       "A search needs a scope (a country or a place), and a place outside the country it names is refused.",
     ],
   },
+  {
+    id: "T30.235",
+    title: "The division packs",
+    lane: "L7",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: [
+      "GET /admin/division-packs/",
+      "GET /admin/division-packs/{key}",
+      "POST /admin/division-packs/{key}/install",
+      "POST /admin/division-packs/{key}/uninstall",
+    ],
+    routes: ["src/routes/admin/division-packs.routes.ts"],
+    focus:
+      "A country's places, installed, updated and uninstalled a pack at a time by a job. The " +
+      "scenario class is AN OPERATOR'S EDIT OUTLIVES THE DATA'S NEXT VERSION: a place renamed, " +
+      "translated, moved or deleted in the panel stays so through every update, and an uninstall " +
+      "never deletes a place something still names.",
+    extraAcs: [
+      "The provinces a pack binds by ISO code are never duplicated, and an uninstall leaves them.",
+      "A dry run of an uninstall writes nothing and says what would be deleted and retired, and why.",
+    ],
+  },
 ];
