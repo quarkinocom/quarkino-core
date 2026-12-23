@@ -16,7 +16,10 @@ beforeEach(async () => {
 });
 
 async function textOf(id: string): Promise<string> {
-  const row = await prisma.division.findUniqueOrThrow({ where: { id }, select: { searchText: true } });
+  const row = await prisma.division.findUniqueOrThrow({
+    where: { id },
+    select: { searchText: true },
+  });
   return row.searchText;
 }
 

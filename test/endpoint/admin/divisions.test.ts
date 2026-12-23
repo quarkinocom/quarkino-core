@@ -819,7 +819,7 @@ describe("GET /admin/divisions/search — the ways one name is written are one n
   const ids = (res: { json: () => { divisions: { id: string }[] } }) =>
     res.json().divisions.map((d) => d.id);
 
-  it("S5 200 — Arabic letter forms, a space for a ZWNJ, and Persian digits find the Persian name", async () => {
+  it("S7 200 — Arabic letter forms, a space for a ZWNJ, and Persian digits find the Persian name", async () => {
     const admin = await asAdmin(app);
     const { country } = await seeded(admin.cookie);
     const city = (
@@ -840,7 +840,7 @@ describe("GET /admin/divisions/search — the ways one name is written are one n
     }
   });
 
-  it("S6 200 — an accent in the stored name does not hide it from a plain query, nor the reverse", async () => {
+  it("S8 200 — an accent in the stored name does not hide it from a plain query, nor the reverse", async () => {
     const admin = await asAdmin(app);
     const { country } = await seeded(admin.cookie);
     const fars = (
@@ -850,7 +850,7 @@ describe("GET /admin/divisions/search — the ways one name is written are one n
     expect(ids(await search(admin.cookie, "FĀRS"))).toEqual([fars.id]);
   });
 
-  it("S7 200 — 🔴 a query of wildcards or punctuation matches nothing, never everything", async () => {
+  it("S9 200 — 🔴 a query of wildcards or punctuation matches nothing, never everything", async () => {
     const admin = await asAdmin(app);
     await seeded(admin.cookie);
     // `%` and `_` are LIKE's wildcards. The normaliser strips punctuation, so
@@ -862,7 +862,7 @@ describe("GET /admin/divisions/search — the ways one name is written are one n
     }
   });
 
-  it("S8 200 — a match never spans two names of one place", async () => {
+  it("S10 200 — a match never spans two names of one place", async () => {
     const admin = await asAdmin(app);
     const { country } = await seeded(admin.cookie);
     const city = (
@@ -879,7 +879,7 @@ describe("GET /admin/divisions/search — the ways one name is written are one n
     expect(ids(await search(admin.cookie, "rasht"))).toEqual([city.id]);
   });
 
-  it("S9 200 — `isActive` finds the retired places, or only the active ones", async () => {
+  it("S11 200 — `isActive` finds the retired places, or only the active ones", async () => {
     const admin = await asAdmin(app);
     const { country } = await seeded(admin.cookie);
     const old = (
@@ -897,7 +897,7 @@ describe("GET /admin/divisions/search — the ways one name is written are one n
 });
 
 describe("PATCH /admin/divisions/{id} with `isActive` — retire a place and restore it", () => {
-  it("S1 200 — retiring keeps the row and every address that names it; restoring undoes it", async () => {
+  it("S7 200 — retiring keeps the row and every address that names it; restoring undoes it", async () => {
     const admin = await asAdmin(app);
     const { province } = await seeded(admin.cookie);
     const user = await prisma.user.create({
@@ -928,13 +928,16 @@ describe("PATCH /admin/divisions/{id} with `isActive` — retire a place and res
     await expectPersisted("division", { id: province.id }, { isActive: true });
   });
 
-  it("S2 400 — `isActive` is a boolean", async () => {
+  it("S8 400 — `isActive` is a boolean", async () => {
     const admin = await asAdmin(app);
     const { province } = await seeded(admin.cookie);
-    expectValidationError(await patch(admin.cookie, `/${province.id}`, { isActive: "no" }), "isActive");
+    expectValidationError(
+      await patch(admin.cookie, `/${province.id}`, { isActive: "no" }),
+      "isActive",
+    );
   });
 
-  it("S3 400 — the outside key and the pack are not this API's to write", async () => {
+  it("S9 400 — the outside key and the pack are not this API's to write", async () => {
     const admin = await asAdmin(app);
     const { province } = await seeded(admin.cookie);
     for (const field of ["sourceKey", "packKey"]) {
@@ -946,7 +949,7 @@ describe("PATCH /admin/divisions/{id} with `isActive` — retire a place and res
     }
   });
 
-  it("S4 200 — the list filters on `isActive` and on `packKey`", async () => {
+  it("S10 200 — the list filters on `isActive` and on `packKey`", async () => {
     const admin = await asAdmin(app);
     const { country, province } = await seeded(admin.cookie);
     const packed = await prisma.division.create({
@@ -963,7 +966,11 @@ describe("PATCH /admin/divisions/{id} with `isActive` — retire a place and res
     await patch(admin.cookie, `/${province.id}`, { isActive: false });
     const list = async (query: string) =>
       (
-        await app.inject({ method: "GET", url: `${URL}?${query}`, headers: { cookie: admin.cookie } })
+        await app.inject({
+          method: "GET",
+          url: `${URL}?${query}`,
+          headers: { cookie: admin.cookie },
+        })
       )
         .json()
         .divisions.map((d: { id: string }) => d.id);
@@ -972,7 +979,11 @@ describe("PATCH /admin/divisions/{id} with `isActive` — retire a place and res
     expect(await list("isActive=true")).not.toContain(province.id);
     expect(await list("packKey=ir")).toEqual([packed.id]);
     const [row] = (
-      await app.inject({ method: "GET", url: `${URL}?packKey=ir`, headers: { cookie: admin.cookie } })
+      await app.inject({
+        method: "GET",
+        url: `${URL}?packKey=ir`,
+        headers: { cookie: admin.cookie },
+      })
     ).json().divisions;
     expect([row.sourceKey, row.packKey, row.isActive]).toEqual(["wd:Q182027", "ir", true]);
   });
