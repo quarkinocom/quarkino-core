@@ -44,6 +44,12 @@ const FIXTURES = join(import.meta.dirname, "__fixtures__");
  */
 const DELIBERATELY_UNSCOPED: Record<string, string> = {
   // --- #182: a person's copy of their data -----------------------------------
+  "src/repositories/helpdesk/chat.repository.ts → findVisitorsOfUser":
+    "the widget visitors linked to a person's account, in every organisation, for their own copy " +
+    "of their data (`supportVisitors`). Read by their own id, for the person, as their conversations are.",
+  "src/repositories/helpdesk/chat.repository.ts → findAgentProfilesOfUser":
+    "an operator's live-chat profile in each organisation they answer chats for, for their own copy " +
+    "of their data (`supportAgentProfiles`). Read by their own id and returns only their rows.",
   "src/repositories/helpdesk/conversation.repository.ts → findConversationsOfRequester":
     "the conversations a person opened, in every organisation, for their own copy of their data " +
     "(`support`). It answers the person, not an operator: a person's conversations are theirs in " +

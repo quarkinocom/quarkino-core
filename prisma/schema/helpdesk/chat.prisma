@@ -1,0 +1,198 @@
+// ---------------------------------------------------------------------
+// The helpdesk's live chat models (D-011 §4.4, §4.7; #183 D1).
+//
+// A chat session is one live episode of a conversation: queued, perhaps
+// offered, served by an agent, ended. A conversation has at most one session
+// that has not ended (a partial unique index, in SQL), and a message after the
+// end opens a new session on the same conversation. The widget is an
+// organisation's embeddable chat, a visitor the anonymous person on the other
+// side of it, and an agent profile an operator's live-chat state in one
+// organisation.
+// ---------------------------------------------------------------------
+
+/// Where a chat session is (D-011 §4.4). The edges are `chat-state.ts`'s.
+enum HelpdeskChatState {
+  /// Waiting for an agent.
+  QUEUED
+  /// Offered to one agent, who has not answered yet (accept mode).
+  OFFERED
+  /// An agent is serving it.
+  ACTIVE
+  /// Over. Terminal: a message after the end opens a new session.
+  ENDED
+
+  @@map("helpdesk_chat_state")
+}
+
+/// What an operator has declared about themselves. Whether they can take a
+/// chat also needs a live connection and room under their limit (§5.5).
+enum HelpdeskAgentStatus {
+  ONLINE
+  AWAY
+  OFFLINE
+
+  @@map("helpdesk_agent_status")
+}
+
+/// One live episode of a conversation (D-011 §4.4).
+model HelpdeskChatSession {
+  id String @id @default(cuid())
+
+  /// Its conversation, in the same organisation: the key has both columns, so
+  /// the database refuses a session whose organisation is not its conversation's.
+  conversationId String               @map("conversation_id")
+  organizationId String               @map("organization_id")
+  conversation   HelpdeskConversation @relation(fields: [organizationId, conversationId], references: [organizationId, id], onDelete: Cascade)
+  organization   Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  /// The team it was queued for, for the queue and the reports. A department in
+  /// use is not deleted (#181), as for the conversation.
+  departmentId String?     @map("department_id")
+  department   Department? @relation(fields: [organizationId, departmentId], references: [organizationId, id], onDelete: NoAction)
+
+  state   HelpdeskChatState @default(QUEUED)
+  /// The agent it is offered to or served by. Kept after the end: who served it.
+  agentId String?           @map("agent_id")
+  agent   User?             @relation("HelpdeskChatSessionAgent", fields: [agentId], references: [id], onDelete: SetNull)
+
+  /// The range of the conversation's `seq` it covers: from its first message,
+  /// to its last once it ended.
+  firstSeq Int  @map("first_seq")
+  lastSeq  Int? @map("last_seq")
+
+  queuedAt     DateTime  @default(now()) @map("queued_at")
+  offeredAt    DateTime? @map("offered_at")
+  /// The first time an agent took it.
+  acceptedAt   DateTime? @map("accepted_at")
+  endedAt      DateTime? @map("ended_at")
+  /// `requester`, `agent`, `idle`, `system` or `converted` (`chat-state.ts`).
+  endedBy      String?   @map("ended_by")
+  /// Ended with no public message from an agent.
+  missed       Boolean   @default(false)
+  /// Where the chat started: origin and path, the query stripped.
+  pageUrl      String?   @map("page_url")
+  /// When the idle warning was sent, so it is sent once.
+  idleWarnedAt DateTime? @map("idle_warned_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  @@index([organizationId, state, departmentId, queuedAt])
+  @@index([state, updatedAt])
+  @@index([conversationId, createdAt])
+  @@index([agentId])
+  @@map("helpdesk_chat_sessions")
+}
+
+/// An organisation's embeddable chat (livechat-technical §2.2). On a
+/// marketplace each seller organisation has its own, so its chats are its own.
+model HelpdeskWidget {
+  id String @id @default(cuid())
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  /// Public and random, as a storefront key is: it names the organisation and
+  /// its widget and grants nothing. Never re-issued; a revoked key is refused as
+  /// an unknown one is.
+  key                String    @unique
+  name               String
+  isActive           Boolean   @default(true) @map("is_active")
+  /// The teams offered in the pre-chat form; empty means no choice.
+  departmentIds      String[]  @default([]) @map("department_ids")
+  /// Appearance and texts, validated against a closed schema where it is written.
+  config             Json      @default("{}")
+  /// The sites that may embed it. Empty means none yet.
+  allowedOrigins     String[]  @default([]) @map("allowed_origins")
+  /// `anonymous`, `instance_session` or `jwt`.
+  identityMode       String    @default("anonymous") @map("identity_mode")
+  /// The key a host application signs its visitors' tokens with (HS256), sealed
+  /// by the secret box: it is read back to verify a signature, so it cannot be a
+  /// hash. Never returned.
+  jwtSecret          String?   @map("jwt_secret")
+  jwtSecretRotatedAt DateTime? @map("jwt_secret_rotated_at")
+  /// `ticket` or `queued_chat`: what a message becomes with nobody online.
+  offlineMode        String    @default("ticket") @map("offline_mode")
+  revokedAt          DateTime? @map("revoked_at")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  visitors HelpdeskVisitor[]
+
+  /// The composite-key target for a visitor's widget.
+  @@unique([organizationId, id])
+  @@index([organizationId])
+  @@map("helpdesk_widgets")
+}
+
+/// The person on the other side of a widget (livechat-technical §2.4): one per
+/// browser per organisation, so two sellers never share one.
+model HelpdeskVisitor {
+  id String @id @default(cuid())
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  /// The widget it came by. A widget is revoked, never deleted, while it has visitors.
+  widgetId String?         @map("widget_id")
+  widget   HelpdeskWidget? @relation(fields: [organizationId, widgetId], references: [organizationId, id], onDelete: NoAction)
+
+  /// SHA-256 of the 256-bit visitor token: the token is only ever verified.
+  tokenHash  String  @unique @map("token_hash")
+  /// The host application's id for the person (`jwt` identity mode).
+  externalId String? @map("external_id")
+  /// The account it was linked to, by a sign-in or the instance's own session.
+  userId     String? @map("user_id")
+  user       User?   @relation("HelpdeskVisitor", fields: [userId], references: [id], onDelete: SetNull)
+  name       String?
+  email      String?
+  phone      String?
+  locale     String?
+  /// A keyed digest of the address it last came from, as an IP block's.
+  ipHash     String? @map("ip_hash")
+  /// Truncated.
+  userAgent  String? @map("user_agent")
+
+  firstSeenAt         DateTime  @default(now()) @map("first_seen_at")
+  lastSeenAt          DateTime  @default(now()) @map("last_seen_at")
+  revokedAt           DateTime? @map("revoked_at")
+  /// Since when no conversation names it; null while one does. Kept by a
+  /// trigger on the conversations, so a conversation purged by retention counts.
+  /// Retention ages a visitor from it.
+  noConversationSince DateTime? @default(now()) @map("no_conversation_since")
+
+  conversations HelpdeskConversation[]
+
+  @@unique([organizationId, externalId])
+  /// The composite-key target for a conversation's visitor.
+  @@unique([organizationId, id])
+  @@index([organizationId, userId])
+  @@index([userId])
+  @@index([noConversationSince])
+  @@map("helpdesk_visitors")
+}
+
+/// An operator's live-chat state in one organisation (livechat-technical §2.5,
+/// less the mobile columns: presence is Redis's, D-011 §5.5). One person can be
+/// an operator in two seller organisations, with a different status in each.
+model HelpdeskAgentProfile {
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String       @map("user_id")
+  user           User         @relation("HelpdeskAgentProfile", fields: [userId], references: [id], onDelete: Cascade)
+
+  status             HelpdeskAgentStatus @default(OFFLINE)
+  statusChangedAt    DateTime            @default(now()) @map("status_changed_at")
+  /// Null takes the department's or the organisation's default.
+  maxConcurrentChats Int?                @map("max_concurrent_chats")
+  /// For round-robin among the available.
+  lastAssignedAt     DateTime?           @map("last_assigned_at")
+  /// What visitors see them as; null shows their first name.
+  displayName        String?             @map("display_name")
+  createdAt          DateTime            @default(now()) @map("created_at")
+  updatedAt          DateTime            @updatedAt @map("updated_at")
+
+  @@id([organizationId, userId])
+  @@index([organizationId, status])
+  @@index([userId])
+  @@map("helpdesk_agent_profiles")
+}

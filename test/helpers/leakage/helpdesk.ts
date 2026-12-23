@@ -2,9 +2,11 @@ import { prisma } from "../db.js";
 import { uid, type RowFactoryKit } from "./kit.js";
 
 /**
- * One row of each of the helpdesk module's organisation-scoped tables (#182).
- * Its messages, read states and participants are scoped through their
- * conversation, so the conversation is the row the matrix needs.
+ * One row of each of the helpdesk module's organisation-scoped tables (#182,
+ * #183). Its messages, read states and participants are scoped through their
+ * conversation, so the conversation is the row the matrix needs for them; a
+ * chat session, a widget, a visitor and an agent profile carry their own
+ * organisation.
  */
 export const HELPDESK_ROW_FACTORIES: RowFactoryKit = {
   HelpdeskConversation: (organizationId, _side, parents) =>
@@ -16,4 +18,20 @@ export const HELPDESK_ROW_FACTORIES: RowFactoryKit = {
         requesterEmail: `r-${uid()}@x.com`,
       },
     }),
+  HelpdeskChatSession: async (organizationId, _side, parents) => {
+    const conversation = await prisma.helpdeskConversation.create({
+      data: { organizationId, channel: "widget", requesterUserId: parents.userId },
+    });
+    return prisma.helpdeskChatSession.create({
+      data: { organizationId, conversationId: conversation.id, firstSeq: 1 },
+    });
+  },
+  HelpdeskWidget: (organizationId) =>
+    prisma.helpdeskWidget.create({
+      data: { organizationId, key: `hw_${uid()}${uid()}`, name: "Site" },
+    }),
+  HelpdeskVisitor: (organizationId) =>
+    prisma.helpdeskVisitor.create({ data: { organizationId, tokenHash: `t-${uid()}${uid()}` } }),
+  HelpdeskAgentProfile: (organizationId, _side, parents) =>
+    prisma.helpdeskAgentProfile.create({ data: { organizationId, userId: parents.userId } }),
 };

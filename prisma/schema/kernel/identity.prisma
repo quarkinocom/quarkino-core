@@ -262,6 +262,9 @@ model User {
   helpdeskRedactions     HelpdeskMessage[]      @relation("HelpdeskMessageRedactedBy")
   helpdeskParticipations HelpdeskParticipant[]  @relation("HelpdeskParticipant")
   helpdeskReadStates     HelpdeskReadState[]    @relation("HelpdeskReadState")
+  helpdeskChatsServed    HelpdeskChatSession[]  @relation("HelpdeskChatSessionAgent")
+  helpdeskVisitors       HelpdeskVisitor[]      @relation("HelpdeskVisitor")
+  helpdeskAgentProfiles  HelpdeskAgentProfile[] @relation("HelpdeskAgentProfile")
 
   otpTokens                 OtpToken[]
   googleIdentity            GoogleIdentity?

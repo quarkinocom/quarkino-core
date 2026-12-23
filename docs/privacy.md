@@ -104,6 +104,18 @@ at the erased account (`test/integration/helpdesk-core.test.ts`). An internal no
 way and was never in the person's copy. A guest's conversation, held by an address with no account,
 is not reached yet by either right: a known gap, to close before `1.0.0-rc.3` (#182, C12).
 
+The live chat's tables (#183) follow the conversation. A **chat session** is kept with it and loses
+the page the chat started on; who served it is an operator who acted, and stays. A **widget
+visitor** linked to an account is that account's: in its copy (`supportVisitors`, never its token
+hash or its address digest), and detached and blanked by its erasure rather than deleted, because a
+conversation may name the visitor and nobody else, and a conversation with no requester is refused
+by the database. A visitor is deleted 30 days after no conversation names it. An unlinked visitor
+names no account and widens the guest gap above by nothing new: a conversation held only through a
+visitor is reached by neither right until the visitor's conversations are linked to the account. An
+operator's **agent profile** (what visitors see them as, their declared status) is in their copy
+as a summary (`supportAgentProfiles`) and deleted by their erasure; it stays with the absorbed
+account in a merge, as the membership it stands on does.
+
 No entry ships carrying an unmade decision. A test refuses the words `PROVISIONAL`, `OPEN` and `TODO`
 anywhere in a reason: a map that becomes behaviour must not contain a judgement nobody has made.
 

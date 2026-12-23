@@ -1461,6 +1461,54 @@ export const FURNISHES: Record<string, Furnishing> = {
       return value;
     },
   },
+  // #183: a live chat on a conversation they opened, a widget visitor linked to
+  // their account, and their live-chat profile as an operator.
+  HelpdeskChatSession: {
+    witnessedBy: "the page the chat started on, in the conversation's `chats`, in `support`",
+    furnish: async (ctx) => {
+      const org = await organization(ctx);
+      const value = `https://shop.example/${witness(ctx, "HelpdeskChatSession")}`;
+      const conversation = await prisma.helpdeskConversation.create({
+        data: { organizationId: org.id, channel: "widget", requesterUserId: ctx.userId },
+      });
+      await prisma.helpdeskChatSession.create({
+        data: {
+          organizationId: org.id,
+          conversationId: conversation.id,
+          firstSeq: 1,
+          pageUrl: value,
+        },
+      });
+      return value;
+    },
+  },
+  HelpdeskVisitor: {
+    witnessedBy: "the visitor's `name`, in `supportVisitors`",
+    furnish: async (ctx) => {
+      const org = await organization(ctx);
+      const value = witness(ctx, "HelpdeskVisitor");
+      await prisma.helpdeskVisitor.create({
+        data: {
+          organizationId: org.id,
+          tokenHash: `token-${ctx.tag}`,
+          userId: ctx.userId,
+          name: value,
+        },
+      });
+      return value;
+    },
+  },
+  HelpdeskAgentProfile: {
+    witnessedBy: "the `displayName` visitors see them as, in `supportAgentProfiles`",
+    furnish: async (ctx) => {
+      const org = await organization(ctx);
+      const value = witness(ctx, "HelpdeskAgentProfile");
+      await prisma.helpdeskAgentProfile.create({
+        data: { organizationId: org.id, userId: ctx.userId, displayName: value },
+      });
+      return value;
+    },
+  },
   DepartmentMember: {
     witnessedBy: "the team's `name`, beside the membership it stands on (#181)",
     furnish: async (ctx) => {
