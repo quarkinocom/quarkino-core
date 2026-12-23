@@ -572,6 +572,20 @@ its documented meaning: the account has been ERASED.
 
 **A client exists? No.** As of 2026-09-18 nothing consumes this API.
 
+### An address's place is checked, and names the city for it (division packs)
+
+| Operation                                                          | What changed                                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /me/addresses`, `PATCH /me/addresses/{id}`                   | **Change of meaning.** A `divisionId` must be active, inside `countryCode`, and as precise as `address_division_depth` asks (default `CITY`), unless nothing active lies below it: else 422 `geo.retired`, `geo.outside_country` or `geo.too_shallow` by `divisionId`. A place the address already names is kept even if retired since                                                          |
+| `POST /me/addresses`, `POST /checkout`                             | `city` is no longer required when a `divisionId` is given: the city and the province are read from the place. Without a place it is required as before                                                                                                                                                                                                                                          |
+| `POST /me/addresses`, `PATCH /me/addresses/{id}`, `POST /checkout` | **Off by default.** A new public setting, `address_division_required` (false). While false, nothing changes. When true, an address with no `divisionId` (added, moved, or typed at checkout) is refused with 422 `geo.division_required` by `divisionId`, but only in a country whose visible tree reaches `address_division_depth`. A saved address's stale place still never refuses an order |
+| `GET /settings`                                                    | `general.address_division_required` is served beside `address_division_depth`, additive                                                                                                                                                                                                                                                                                                         |
+| `GET /reference/countries/{code}/provinces`                        | Each province gains `id`, and a retired province is left out                                                                                                                                                                                                                                                                                                                                    |
+
+Checkout never refuses an order for its place: a retired or foreign place only fills what the address
+leaves empty. A client that sent a place of another country to the address book was answered 201 and
+is now answered 422.
+
 ## Breaks that were taken, with the label
 
 The other half of the record. A merge request labelled `breaking-change` exits 0 and prints its

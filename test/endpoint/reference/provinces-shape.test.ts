@@ -100,9 +100,12 @@ describe("GET /reference/countries/{code}/provinces — the same answer, whateve
     expect(Object.keys(body)).toEqual(["provinces"]);
     expect(body.provinces.length).toBeGreaterThan(0);
     for (const province of body.provinces) {
-      // Exactly two fields. A tree row carries a path, a depth, coordinates and
+      // Exactly three fields. A tree row carries a path, a depth, coordinates and
       // a parent, and none of them may leak into a contract that never had them.
-      expect(Object.keys(province).sort()).toEqual(["code", "name"]);
+      // `id` was added for the division packs: the `divisionId` an address
+      // stores, and the parent `/reference/divisions` lists a province's cities by.
+      expect(Object.keys(province).sort()).toEqual(["code", "id", "name"]);
+      expect(typeof province.id).toBe("string");
       expect(typeof province.code).toBe("string");
       expect(typeof province.name).toBe("string");
     }

@@ -1,0 +1,28 @@
+meta {
+  name: Queue an uninstall (202), or say what it would do (`dryRun=true`, 200)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/admin/division-packs/:key/uninstall
+  body: json
+  auth: none
+}
+
+params:path {
+  key: replace-me-key
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/division-packs/{key}/uninstall
+  Tier: authenticated-write · Auth: admin
+}

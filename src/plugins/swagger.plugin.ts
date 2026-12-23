@@ -299,6 +299,12 @@ export default fp(async function swaggerPlugin(
             "and appear in no request body.",
         },
         {
+          name: "admin-division-packs",
+          description:
+            "Division packs: the places below the provinces of one country, shipped in the image " +
+            "with their source and licence, installed, updated and uninstalled by a job.",
+        },
+        {
           name: "admin-taxonomies",
           description:
             "Back-office taxonomies: vocabularies and their nested terms (tree, reorder, reparent, icons).",

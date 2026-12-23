@@ -30743,6 +30743,1094 @@
         "x-rate-limit-tier": "authenticated-read"
       }
     },
+    "/admin/division-packs/": {
+      "get": {
+        "operationId": "listDivisionPacks",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "attribution": {
+                            "description": "The line the licence asks to show.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "country": {
+                            "description": "ISO 3166-1 alpha-2.",
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "install": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "error": {
+                                "description": "Why the last job failed.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "installedAt": {
+                                "format": "date-time",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "rowCount": {
+                                "description": "The pack's places in the tree after the last job.",
+                                "type": "integer"
+                              },
+                              "status": {
+                                "enum": [
+                                  "INSTALLING",
+                                  "INSTALLED",
+                                  "FAILED",
+                                  "UNINSTALLING"
+                                ],
+                                "type": "string"
+                              },
+                              "updateAvailable": {
+                                "description": "The image carries another version than the one installed.",
+                                "type": "boolean"
+                              },
+                              "updatedAt": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "version": {
+                                "description": "The version last applied in full.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "version",
+                              "status",
+                              "rowCount",
+                              "error",
+                              "installedAt",
+                              "updatedAt",
+                              "updateAvailable"
+                            ],
+                            "type": [
+                              "object",
+                              "null"
+                            ]
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "levels": {
+                            "items": {
+                              "enum": [
+                                "PROVINCE",
+                                "CITY",
+                                "TOWN",
+                                "NEIGHBOURHOOD"
+                              ],
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "license": {
+                            "description": "SPDX identifier.",
+                            "type": "string"
+                          },
+                          "requires": {
+                            "description": "Packs to install first.",
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "rowCount": {
+                            "description": "Places in the pack's file.",
+                            "type": "integer"
+                          },
+                          "sources": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "license": {
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "retrieved": {
+                                  "description": "The day the data was read, YYYY-MM-DD.",
+                                  "type": "string"
+                                },
+                                "url": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "url",
+                                "license",
+                                "retrieved"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "title": {
+                            "description": "In the request's language, else English.",
+                            "type": "string"
+                          },
+                          "version": {
+                            "description": "The version this image carries.",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "title",
+                          "description",
+                          "country",
+                          "levels",
+                          "requires",
+                          "license",
+                          "attribution",
+                          "sources",
+                          "version",
+                          "rowCount",
+                          "install"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List the packs the image carries, with this instance's install of each",
+        "tags": [
+          "admin-division-packs"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "division_packs.list",
+        "x-rate-limit-tier": "authenticated-read"
+      }
+    },
+    "/admin/division-packs/{key}": {
+      "get": {
+        "operationId": "getDivisionPack",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "pattern": "^[a-z][a-z0-9-]*$",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "attribution": {
+                      "description": "The line the licence asks to show.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "country": {
+                      "description": "ISO 3166-1 alpha-2.",
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "inTree": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "retired": {
+                          "type": "integer"
+                        },
+                        "total": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "total",
+                        "retired"
+                      ],
+                      "type": "object"
+                    },
+                    "install": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "description": "Why the last job failed.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "installedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "rowCount": {
+                          "description": "The pack's places in the tree after the last job.",
+                          "type": "integer"
+                        },
+                        "status": {
+                          "enum": [
+                            "INSTALLING",
+                            "INSTALLED",
+                            "FAILED",
+                            "UNINSTALLING"
+                          ],
+                          "type": "string"
+                        },
+                        "updateAvailable": {
+                          "description": "The image carries another version than the one installed.",
+                          "type": "boolean"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "description": "The version last applied in full.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "version",
+                        "status",
+                        "rowCount",
+                        "error",
+                        "installedAt",
+                        "updatedAt",
+                        "updateAvailable"
+                      ],
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "key": {
+                      "type": "string"
+                    },
+                    "levels": {
+                      "items": {
+                        "enum": [
+                          "PROVINCE",
+                          "CITY",
+                          "TOWN",
+                          "NEIGHBOURHOOD"
+                        ],
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "license": {
+                      "description": "SPDX identifier.",
+                      "type": "string"
+                    },
+                    "requires": {
+                      "description": "Packs to install first.",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "rowCount": {
+                      "description": "Places in the pack's file.",
+                      "type": "integer"
+                    },
+                    "sources": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "license": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "retrieved": {
+                            "description": "The day the data was read, YYYY-MM-DD.",
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "url",
+                          "license",
+                          "retrieved"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "title": {
+                      "description": "In the request's language, else English.",
+                      "type": "string"
+                    },
+                    "version": {
+                      "description": "The version this image carries.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "title",
+                    "description",
+                    "country",
+                    "levels",
+                    "requires",
+                    "license",
+                    "attribution",
+                    "sources",
+                    "version",
+                    "rowCount",
+                    "install",
+                    "inTree"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "One pack, with how many of its places the tree holds and how many are retired",
+        "tags": [
+          "admin-division-packs"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "division_packs.view",
+        "x-rate-limit-tier": "authenticated-read"
+      }
+    },
+    "/admin/division-packs/{key}/install": {
+      "post": {
+        "description": "An operator's renamed, translated, moved or deleted place is kept; an untouched one follows the new version. The provinces with an ISO code are the kernel's, and gain only the pack's names in other languages.",
+        "operationId": "installDivisionPack",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "pattern": "^[a-z][a-z0-9-]*$",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "attribution": {
+                      "description": "The line the licence asks to show.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "country": {
+                      "description": "ISO 3166-1 alpha-2.",
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "install": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "description": "Why the last job failed.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "installedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "rowCount": {
+                          "description": "The pack's places in the tree after the last job.",
+                          "type": "integer"
+                        },
+                        "status": {
+                          "enum": [
+                            "INSTALLING",
+                            "INSTALLED",
+                            "FAILED",
+                            "UNINSTALLING"
+                          ],
+                          "type": "string"
+                        },
+                        "updateAvailable": {
+                          "description": "The image carries another version than the one installed.",
+                          "type": "boolean"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "description": "The version last applied in full.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "version",
+                        "status",
+                        "rowCount",
+                        "error",
+                        "installedAt",
+                        "updatedAt",
+                        "updateAvailable"
+                      ],
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "key": {
+                      "type": "string"
+                    },
+                    "levels": {
+                      "items": {
+                        "enum": [
+                          "PROVINCE",
+                          "CITY",
+                          "TOWN",
+                          "NEIGHBOURHOOD"
+                        ],
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "license": {
+                      "description": "SPDX identifier.",
+                      "type": "string"
+                    },
+                    "requires": {
+                      "description": "Packs to install first.",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "rowCount": {
+                      "description": "Places in the pack's file.",
+                      "type": "integer"
+                    },
+                    "sources": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "license": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "retrieved": {
+                            "description": "The day the data was read, YYYY-MM-DD.",
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "url",
+                          "license",
+                          "retrieved"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "title": {
+                      "description": "In the request's language, else English.",
+                      "type": "string"
+                    },
+                    "version": {
+                      "description": "The version this image carries.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "title",
+                    "description",
+                    "country",
+                    "levels",
+                    "requires",
+                    "license",
+                    "attribution",
+                    "sources",
+                    "version",
+                    "rowCount",
+                    "install"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Queue an install, or an update to the image's version (202)",
+        "tags": [
+          "admin-division-packs"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "division_packs.create",
+        "x-rate-limit-tier": "authenticated-write"
+      }
+    },
+    "/admin/division-packs/{key}/uninstall": {
+      "post": {
+        "description": "A place an address, a shipping zone or a promotion names, or one with a place of no pack under it, is retired rather than deleted, with the pack's places above it.",
+        "operationId": "uninstallDivisionPack",
+        "parameters": [
+          {
+            "description": "Answer 200 with what uninstalling would delete and retire, and change nothing.",
+            "in": "query",
+            "name": "dryRun",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "pattern": "^[a-z][a-z0-9-]*$",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "because": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "address": {
+                          "description": "Places an address names.",
+                          "type": "integer"
+                        },
+                        "placeBelow": {
+                          "description": "Places of no pack, made under one of this pack's.",
+                          "type": "integer"
+                        },
+                        "promotion": {
+                          "description": "Places a promotion's rule names.",
+                          "type": "integer"
+                        },
+                        "shippingZone": {
+                          "description": "Places a shipping zone lists.",
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "address",
+                        "shippingZone",
+                        "promotion",
+                        "placeBelow"
+                      ],
+                      "type": "object"
+                    },
+                    "deleted": {
+                      "description": "Places nothing needs, which are deleted.",
+                      "type": "integer"
+                    },
+                    "retired": {
+                      "description": "Places something still needs, which are retired instead, with the pack's places above them.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "deleted",
+                    "retired",
+                    "because"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "attribution": {
+                      "description": "The line the licence asks to show.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "country": {
+                      "description": "ISO 3166-1 alpha-2.",
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "install": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "description": "Why the last job failed.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "installedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "rowCount": {
+                          "description": "The pack's places in the tree after the last job.",
+                          "type": "integer"
+                        },
+                        "status": {
+                          "enum": [
+                            "INSTALLING",
+                            "INSTALLED",
+                            "FAILED",
+                            "UNINSTALLING"
+                          ],
+                          "type": "string"
+                        },
+                        "updateAvailable": {
+                          "description": "The image carries another version than the one installed.",
+                          "type": "boolean"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "description": "The version last applied in full.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "version",
+                        "status",
+                        "rowCount",
+                        "error",
+                        "installedAt",
+                        "updatedAt",
+                        "updateAvailable"
+                      ],
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "key": {
+                      "type": "string"
+                    },
+                    "levels": {
+                      "items": {
+                        "enum": [
+                          "PROVINCE",
+                          "CITY",
+                          "TOWN",
+                          "NEIGHBOURHOOD"
+                        ],
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "license": {
+                      "description": "SPDX identifier.",
+                      "type": "string"
+                    },
+                    "requires": {
+                      "description": "Packs to install first.",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "rowCount": {
+                      "description": "Places in the pack's file.",
+                      "type": "integer"
+                    },
+                    "sources": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "license": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "retrieved": {
+                            "description": "The day the data was read, YYYY-MM-DD.",
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "url",
+                          "license",
+                          "retrieved"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "title": {
+                      "description": "In the request's language, else English.",
+                      "type": "string"
+                    },
+                    "version": {
+                      "description": "The version this image carries.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "title",
+                    "description",
+                    "country",
+                    "levels",
+                    "requires",
+                    "license",
+                    "attribution",
+                    "sources",
+                    "version",
+                    "rowCount",
+                    "install"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Queue an uninstall (202), or say what it would do (`dryRun=true`, 200)",
+        "tags": [
+          "admin-division-packs"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "division_packs.destroy",
+        "x-rate-limit-tier": "authenticated-write"
+      }
+    },
     "/admin/divisions/": {
       "get": {
         "operationId": "listDivisions",
@@ -154164,6 +155252,24 @@
                 "properties": {
                   "address": {
                     "additionalProperties": false,
+                    "anyOf": [
+                      {
+                        "required": [
+                          "city"
+                        ]
+                      },
+                      {
+                        "properties": {
+                          "divisionId": {
+                            "maxLength": 64,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "divisionId"
+                        ]
+                      }
+                    ],
                     "properties": {
                       "address1": {
                         "maxLength": 200,
@@ -154237,7 +155343,6 @@
                     },
                     "required": [
                       "address1",
-                      "city",
                       "zip",
                       "countryCode"
                     ],
@@ -161942,6 +163047,24 @@
             "application/json": {
               "schema": {
                 "additionalProperties": false,
+                "anyOf": [
+                  {
+                    "required": [
+                      "city"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "divisionId": {
+                        "maxLength": 64,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "divisionId"
+                    ]
+                  }
+                ],
                 "properties": {
                   "address1": {
                     "maxLength": 200,
@@ -162038,7 +163161,6 @@
                   "firstName",
                   "lastName",
                   "address1",
-                  "city",
                   "countryCode",
                   "zip"
                 ],
@@ -183909,6 +185031,10 @@
                             ],
                             "type": "string"
                           },
+                          "id": {
+                            "description": "The province's place id: the `divisionId` an address stores, and the `parentId` for `/reference/divisions` to ask for its cities.",
+                            "type": "string"
+                          },
                           "name": {
                             "examples": [
                               "Abruzzo"
@@ -183917,6 +185043,7 @@
                           }
                         },
                         "required": [
+                          "id",
                           "code",
                           "name"
                         ],
@@ -183949,6 +185076,550 @@
           }
         },
         "summary": "List a country's subdivisions (ISO 3166-2)",
+        "tags": [
+          "reference"
+        ],
+        "x-rate-limit-tier": "public-unauthenticated"
+      }
+    },
+    "/reference/divisions": {
+      "get": {
+        "description": "Active places only, in the operator's order, named in the request's language. `hasChildren` says whether to ask one level further down.",
+        "operationId": "listPublicDivisions",
+        "parameters": [
+          {
+            "description": "1-based page number.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows per page (1–100). Asking for more is refused, not clamped.",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The place to list the children of: a province's id from `/reference/countries/{code}/provinces`, or any id this API returned.",
+            "in": "query",
+            "name": "parentId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "divisions": {
+                      "items": {
+                        "properties": {
+                          "ancestors": {
+                            "description": "Root first, the country and above included.",
+                            "items": {
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "level": {
+                                  "enum": [
+                                    "CONTINENT",
+                                    "COUNTRY",
+                                    "PROVINCE",
+                                    "CITY",
+                                    "TOWN",
+                                    "NEIGHBOURHOOD"
+                                  ],
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "level",
+                                "name"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "hasChildren": {
+                            "description": "Whether a form can ask one level further down from this place.",
+                            "type": "boolean"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "isoCode": {
+                            "examples": [
+                              "IR-23"
+                            ],
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "level": {
+                            "enum": [
+                              "CONTINENT",
+                              "COUNTRY",
+                              "PROVINCE",
+                              "CITY",
+                              "TOWN",
+                              "NEIGHBOURHOOD"
+                            ],
+                            "type": "string"
+                          },
+                          "name": {
+                            "description": "In the request's language, else the default one.",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "level",
+                          "name",
+                          "isoCode",
+                          "hasChildren",
+                          "ancestors"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "page": {
+                      "description": "The page actually returned.",
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "description": "The page size actually applied.",
+                      "type": "integer"
+                    },
+                    "total": {
+                      "description": "Total rows matching the query, across all pages — not the length of this page.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "divisions",
+                    "total",
+                    "page",
+                    "pageSize"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "summary": "List the places inside a place (a province's cities, a city's districts)",
+        "tags": [
+          "reference"
+        ],
+        "x-rate-limit-tier": "public-unauthenticated"
+      }
+    },
+    "/reference/divisions/search": {
+      "get": {
+        "description": "Active places only, each with its ancestors so two places of one name can be told apart.",
+        "operationId": "searchPublicDivisions",
+        "parameters": [
+          {
+            "description": "1-based page number.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows per page (1–100). Asking for more is refused, not clamped.",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Any part of any of the place's names. Arabic and Persian letter forms, digits, accents, spaces and ZWNJ are folded. A name that starts with it comes first.",
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Search inside this country (ISO 3166-1 alpha-2). This or `within` is required.",
+            "in": "query",
+            "name": "country",
+            "required": false,
+            "schema": {
+              "maxLength": 2,
+              "minLength": 2,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Search inside this place. Inside `country` when both are given.",
+            "in": "query",
+            "name": "within",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "enum": [
+                "CONTINENT",
+                "COUNTRY",
+                "PROVINCE",
+                "CITY",
+                "TOWN",
+                "NEIGHBOURHOOD"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "divisions": {
+                      "items": {
+                        "properties": {
+                          "ancestors": {
+                            "description": "Root first, the country and above included.",
+                            "items": {
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "level": {
+                                  "enum": [
+                                    "CONTINENT",
+                                    "COUNTRY",
+                                    "PROVINCE",
+                                    "CITY",
+                                    "TOWN",
+                                    "NEIGHBOURHOOD"
+                                  ],
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "level",
+                                "name"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "hasChildren": {
+                            "description": "Whether a form can ask one level further down from this place.",
+                            "type": "boolean"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "isoCode": {
+                            "examples": [
+                              "IR-23"
+                            ],
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "level": {
+                            "enum": [
+                              "CONTINENT",
+                              "COUNTRY",
+                              "PROVINCE",
+                              "CITY",
+                              "TOWN",
+                              "NEIGHBOURHOOD"
+                            ],
+                            "type": "string"
+                          },
+                          "name": {
+                            "description": "In the request's language, else the default one.",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "level",
+                          "name",
+                          "isoCode",
+                          "hasChildren",
+                          "ancestors"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "page": {
+                      "description": "The page actually returned.",
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "description": "The page size actually applied.",
+                      "type": "integer"
+                    },
+                    "total": {
+                      "description": "Total rows matching the query, across all pages — not the length of this page.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "divisions",
+                    "total",
+                    "page",
+                    "pageSize"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "summary": "Find a place by the start of its name, inside a country or a place",
+        "tags": [
+          "reference"
+        ],
+        "x-rate-limit-tier": "public-unauthenticated"
+      }
+    },
+    "/reference/divisions/{id}": {
+      "get": {
+        "operationId": "getPublicDivision",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "division": {
+                      "properties": {
+                        "ancestors": {
+                          "description": "Root first, the country and above included.",
+                          "items": {
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "level": {
+                                "enum": [
+                                  "CONTINENT",
+                                  "COUNTRY",
+                                  "PROVINCE",
+                                  "CITY",
+                                  "TOWN",
+                                  "NEIGHBOURHOOD"
+                                ],
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "level",
+                              "name"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "hasChildren": {
+                          "description": "Whether a form can ask one level further down from this place.",
+                          "type": "boolean"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "isoCode": {
+                          "examples": [
+                            "IR-23"
+                          ],
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "level": {
+                          "enum": [
+                            "CONTINENT",
+                            "COUNTRY",
+                            "PROVINCE",
+                            "CITY",
+                            "TOWN",
+                            "NEIGHBOURHOOD"
+                          ],
+                          "type": "string"
+                        },
+                        "name": {
+                          "description": "In the request's language, else the default one.",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "level",
+                        "name",
+                        "isoCode",
+                        "hasChildren",
+                        "ancestors"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "division"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "summary": "Get one place with its ancestors (to prefill an address form)",
         "tags": [
           "reference"
         ],
@@ -186370,6 +188041,10 @@
       "name": "admin-divisions"
     },
     {
+      "description": "Division packs: the places below the provinces of one country, shipped in the image with their source and licence, installed, updated and uninstalled by a job.",
+      "name": "admin-division-packs"
+    },
+    {
       "description": "Back-office taxonomies: vocabularies and their nested terms (tree, reorder, reparent, icons).",
       "name": "admin-taxonomies"
     },
@@ -187963,6 +189638,11 @@
     "dashboard.widget_no_config",
     "dashboard.widget_title_too_long",
     "dashboard.widget_unknown_config_option",
+    "division_packs.busy",
+    "division_packs.not_found",
+    "division_packs.not_installed",
+    "division_packs.required_by",
+    "division_packs.requires",
     "documents.acceptance_is_personal",
     "documents.acceptance_required",
     "documents.acceptance_required_at_registration",
@@ -188079,15 +189759,21 @@
     "geo.country_code_required",
     "geo.country_unknown",
     "geo.cycle",
+    "geo.division_required",
     "geo.has_children",
     "geo.level_not_deeper",
     "geo.named_by_promotion",
     "geo.named_by_shipping_zone",
     "geo.not_found",
+    "geo.outside_country",
     "geo.parent_not_found",
     "geo.reorder_siblings",
+    "geo.retired",
+    "geo.search_scope_required",
     "geo.sibling_name_taken",
     "geo.too_deep",
+    "geo.too_shallow",
+    "geo.within_outside_country",
     "glossary.import_too_large",
     "glossary.not_found",
     "glossary.target_locale_not_enabled",
@@ -188952,6 +190638,7 @@
     "user.password_required_promote",
     "validation.credential_in_plaintext_settings",
     "validation.failed",
+    "validation.required",
     "wallet.amount_too_large",
     "wallet.balance_drift",
     "wallet.cannot_adjust_own",

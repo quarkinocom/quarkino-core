@@ -187,6 +187,28 @@ job then settles. Show "removing" until `sourceDeletedAt` is set, with `sourceOb
   delete is refused with `geo.named_by_shipping_zone`.
 - `sourceKey` and `packKey` are shown read-only, as where the row came from (a pack, an import). The
   list filters on `packKey`.
+- **Address depth**: show the `address_division_depth` setting (Settings, General: Province, City or
+  Neighbourhood) at the top of the tree, with a link to change it. It decides how far down the
+  address form and the address check ask; a place with nothing active below it always passes.
+- **Place required**: beside it, the `address_division_required` setting (Settings, General, a
+  switch, off by default). Off: an address may name its place, and one with only text is saved. On:
+  an address must name a place down to that depth, wherever its country's tree reaches it (else 422
+  `geo.division_required` on `divisionId`); a country whose tree stops above the depth is never
+  asked. Say so beside the switch, and warn that clients sending only text are refused once it is on.
+- **Packs tab** (`GET /admin/division-packs`): one card per pack the image carries, with its title,
+  country, levels, place count, licence, attribution (shown wherever its places are listed, when it
+  has one) and sources with the day each was read. Its install shows the installed version and status
+  (`INSTALLING`, `INSTALLED`, `FAILED` with `error`, `UNINSTALLING`); poll `GET
+/admin/division-packs/{key}` while a job runs.
+  - **Install** (`POST …/{key}/install`, 202), and **Update** when `install.updateAvailable`: the
+    same call. A pack that `requires` another is disabled until that one is installed
+    (`division_packs.requires`).
+  - **Uninstall**: first `POST …/{key}/uninstall?dryRun=true`, and show its counts — how many places
+    are deleted, and how many retired because an address, a zone, a promotion or an operator's own
+    place still needs them. Then the same call without `dryRun` (202). Refused while a pack that
+    requires it is installed (`division_packs.required_by`).
+  - `division_packs.busy` (409): a job is already running for the pack; keep polling.
+  - The gate is `division_packs.*`, reached by `settings:manage`.
 
 ### `payment-methods`
 

@@ -1,0 +1,1788 @@
+{
+  "formatVersion": 1,
+  "key": "ir-tehran-neighbourhoods",
+  "version": "2026.12.23",
+  "title": {
+    "en": "Iran: Tehran neighbourhoods",
+    "fa": "ایران: محله‌های تهران"
+  },
+  "description": {
+    "en": "Neighbourhoods of the city of Tehran, named in Persian and English. Installs under the city from the Iran pack.",
+    "fa": "محله‌های شهر تهران به فارسی و انگلیسی. زیر شهر تهران از بستهٔ ایران نصب می‌شود."
+  },
+  "country": "IR",
+  "levels": ["NEIGHBOURHOOD"],
+  "requires": ["ir"],
+  "license": "CC-BY-4.0",
+  "attribution": "Place data from Wikidata (CC0) and GeoNames (geonames.org, CC BY 4.0).",
+  "generatedBy": "scripts/geo/packs/build-ir-packs.mjs",
+  "sources": [
+    {
+      "name": "Wikidata",
+      "license": "CC0-1.0",
+      "url": "https://www.wikidata.org/",
+      "retrieved": "2026-12-23",
+      "queries": [
+        "SELECT ?item ?fa ?en ?coord ?geonames ?enwiki WHERE {\n  ?item wdt:P31 wd:Q5556082.\n  FILTER NOT EXISTS { ?item wdt:P576 ?dissolved }\n  OPTIONAL { ?item rdfs:label ?fa FILTER(LANG(?fa) = \"fa\") }\n  OPTIONAL { ?item rdfs:label ?en FILTER(LANG(?en) = \"en\") }\n  OPTIONAL { ?item wdt:P625 ?coord }\n  OPTIONAL { ?item wdt:P1566 ?geonames }\n  OPTIONAL { ?enwiki schema:about ?item; schema:isPartOf <https://en.wikipedia.org/> }\n}",
+        "SELECT ?item ?label ?lang WHERE {\n  ?item wdt:P31 wd:Q5556082; rdfs:label ?label.\n  BIND(LANG(?label) AS ?lang)\n  FILTER(?lang IN (\"en-gb\", \"mul\", \"de\", \"fr\", \"nl\", \"it\", \"sv\", \"es\"))\n}"
+      ]
+    },
+    {
+      "name": "GeoNames",
+      "license": "CC-BY-4.0",
+      "url": "https://download.geonames.org/export/dump/IR.zip",
+      "retrieved": "2026-12-23",
+      "usedFor": "3 names Wikidata does not have"
+    }
+  ],
+  "merged": [],
+  "heldOut": [
+    {
+      "key": "wd:Q2879018",
+      "fa": null,
+      "en": "Bagh-e Haj-Seyf",
+      "reason": "no Persian name"
+    },
+    {
+      "key": "wd:Q2928132",
+      "fa": null,
+      "en": "Bulvar-e Ferdows",
+      "reason": "no Persian name"
+    },
+    {
+      "key": "wd:Q2947594",
+      "fa": null,
+      "en": "Chahar Bari",
+      "reason": "no Persian name"
+    },
+    {
+      "key": "wd:Q3033815",
+      "fa": null,
+      "en": "Dokhaniat",
+      "reason": "no Persian name"
+    },
+    {
+      "key": "wd:Q3038293",
+      "fa": null,
+      "en": "Dowlat Abad",
+      "reason": "no Persian name"
+    },
+    {
+      "key": "wd:Q3046845",
+      "fa": null,
+      "en": "Ebn-e Babaveyh",
+      "reason": "no Persian name"
+    },
+    {
+      "key": "wd:Q3051956",
+      "fa": null,
+      "en": "Emamzadeh Hassan",
+      "reason": "no Persian name"
+    },
+    {
+      "key": "wd:Q3058031",
+      "fa": null,
+      "en": "Esfahanak",
+      "reason": "no Persian name"
+    },
+    {
+      "key": "wd:Q3128668",
+      "fa": null,
+      "en": "Hava Niruz",
+      "reason": "no Persian name"
+    },
+    {
+      "key": "wd:Q3178495",
+      "fa": null,
+      "en": "Jey",
+      "reason": "no Persian name"
+    },
+    {
+      "key": "wd:Q3192538",
+      "fa": null,
+      "en": "Kan",
+      "reason": "no Persian name"
+    },
+    {
+      "key": "wd:Q3196112",
+      "fa": null,
+      "en": "Khazaneh Bokharaee",
+      "reason": "no Persian name"
+    },
+    {
+      "key": "wd:Q3196206",
+      "fa": null,
+      "en": "Chorasan",
+      "reason": "no Persian name"
+    },
+    {
+      "key": "wd:Q3200726",
+      "fa": null,
+      "en": "Kuy-e Sazman-e Barnameh",
+      "reason": "no Persian name"
+    },
+    {
+      "key": "wd:Q3317526",
+      "fa": null,
+      "en": "Mo'allem",
+      "reason": "no Persian name"
+    },
+    {
+      "key": "wd:Q3337518",
+      "fa": null,
+      "en": "Ne'mat Abad",
+      "reason": "no Persian name"
+    },
+    {
+      "key": "wd:Q3342558",
+      "fa": null,
+      "en": "Nobonyad",
+      "reason": "no Persian name"
+    },
+    {
+      "key": "wd:Q3363899",
+      "fa": null,
+      "en": "Parc Sa'ei",
+      "reason": "no Persian name"
+    },
+    {
+      "key": "wd:Q3410821",
+      "fa": null,
+      "en": "Punak-e Bakhtari",
+      "reason": "no Persian name"
+    },
+    {
+      "key": "wd:Q3413343",
+      "fa": null,
+      "en": "quartiers de Téhéran",
+      "reason": "no Persian name"
+    },
+    {
+      "key": "wd:Q3470610",
+      "fa": null,
+      "en": "Samangan",
+      "reason": "no Persian name"
+    },
+    {
+      "key": "wd:Q3473232",
+      "fa": null,
+      "en": "Sar-Asyab",
+      "reason": "no Persian name"
+    },
+    {
+      "key": "wd:Q3481148",
+      "fa": null,
+      "en": "Shad Abad",
+      "reason": "no Persian name"
+    },
+    {
+      "key": "wd:Q3481228",
+      "fa": null,
+      "en": "Shahrak-e Vali-Asr",
+      "reason": "no Persian name"
+    },
+    {
+      "key": "wd:Q3485775",
+      "fa": null,
+      "en": "Sizdah-e Aban",
+      "reason": "no Persian name"
+    },
+    {
+      "key": "wd:Q3530585",
+      "fa": null,
+      "en": "Tolid Daru",
+      "reason": "no Persian name"
+    },
+    {
+      "key": "wd:Q3571355",
+      "fa": null,
+      "en": "Yakhchi Abad",
+      "reason": "no Persian name"
+    },
+    {
+      "key": "wd:Q5675608",
+      "fa": "شهرک گلستان",
+      "en": null,
+      "reason": "no English name"
+    },
+    {
+      "key": "wd:Q6554875",
+      "fa": "دریاننو",
+      "en": null,
+      "reason": "no English name"
+    },
+    {
+      "key": "wd:Q85974341",
+      "fa": "محله کاووسیه",
+      "en": null,
+      "reason": "no English name"
+    },
+    {
+      "key": "wd:Q117266524",
+      "fa": "شهرک بیمه",
+      "en": "Bimeh",
+      "reason": "same name as wd:Q5960283 in the same county"
+    }
+  ],
+  "rows": [
+    {
+      "key": "wd:Q5680545",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "آتیساز",
+        "en": "Ati-Saz"
+      },
+      "lat": 35.785177,
+      "lng": 51.39032
+    },
+    {
+      "key": "wd:Q4699931",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "آجودانیه",
+        "en": "Ajodanieh"
+      },
+      "lat": 35.805667,
+      "lng": 51.482492
+    },
+    {
+      "key": "wd:Q2426160",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "آریاشهر",
+        "en": "Sadeghiyeh"
+      },
+      "lat": 35.721944,
+      "lng": 51.342222
+    },
+    {
+      "key": "wd:Q5668997",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "احتشامیه",
+        "en": "Ehteshamieh"
+      }
+    },
+    {
+      "key": "wd:Q3049607",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "اختیاریه",
+        "en": "Ekhtiarieh"
+      },
+      "lat": 35.7875,
+      "lng": 51.462778
+    },
+    {
+      "key": "wd:Q3359214",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "ازگل",
+        "en": "Ozgol"
+      },
+      "lat": 35.794444,
+      "lng": 51.499167
+    },
+    {
+      "key": "wd:Q2826287",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "افسریه",
+        "en": "Afsariyeh"
+      },
+      "lat": 35.651717,
+      "lng": 51.492577
+    },
+    {
+      "key": "wd:Q4692421",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "اقدسیه",
+        "en": "Aqdasiyeh"
+      },
+      "lat": 35.794722,
+      "lng": 51.488056
+    },
+    {
+      "key": "wd:Q104212095",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "المهدی",
+        "en": "Almahdi"
+      },
+      "lat": 35.774444,
+      "lng": 51.327778
+    },
+    {
+      "key": "wd:Q2429196",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "الهیه",
+        "en": "Elahiyeh"
+      },
+      "lat": 35.791389,
+      "lng": 51.428056
+    },
+    {
+      "key": "wd:Q2718889",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "امیرآباد",
+        "en": "Amir Abad"
+      },
+      "lat": 35.736944,
+      "lng": 51.394167
+    },
+    {
+      "key": "wd:Q11951472",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "امیریه",
+        "en": "Amiriyeh"
+      },
+      "lat": 35.678056,
+      "lng": 51.400556
+    },
+    {
+      "key": "wd:Q5418486",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "اوین",
+        "en": "Evin"
+      },
+      "lat": 35.793889,
+      "lng": 51.393611
+    },
+    {
+      "key": "wd:Q2879017",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "باغ آذری",
+        "en": "Bagh-e Azari"
+      },
+      "lat": 35.652778,
+      "lng": 51.423333
+    },
+    {
+      "key": "wd:Q5708911",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "باغ صبا",
+        "en": "Bagh-e Saba"
+      },
+      "lat": 35.720833,
+      "lng": 51.434722
+    },
+    {
+      "key": "wd:Q2879024",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "باغفیض",
+        "en": "Bagh Feiz"
+      },
+      "lat": 35.7442,
+      "lng": 51.3225
+    },
+    {
+      "key": "wd:Q2899800",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "بریانک",
+        "en": "Beryanak"
+      },
+      "lat": 35.675556,
+      "lng": 51.376944
+    },
+    {
+      "key": "wd:Q4842417",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "بهار",
+        "en": "Bahar, Tehran"
+      },
+      "lat": 35.426667,
+      "lng": 51.426667
+    },
+    {
+      "key": "wd:Q2893907",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "بهجت‌آباد",
+        "en": "Behjatabad"
+      },
+      "lat": 35.718056,
+      "lng": 51.411667
+    },
+    {
+      "key": "wd:Q3367748",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "پاسداران",
+        "en": "Pasdaran"
+      },
+      "lat": 35.773333,
+      "lng": 51.470278
+    },
+    {
+      "key": "wd:Q3361784",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "پامنار",
+        "en": "Pamenar"
+      },
+      "lat": 35.681389,
+      "lng": 51.424722
+    },
+    {
+      "key": "wd:Q3410825",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "پونک",
+        "en": "Punak"
+      },
+      "lat": 35.766667,
+      "lng": 51.333333
+    },
+    {
+      "key": "wd:Q3382474",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "پیچ شمیران",
+        "en": "Pich-e Shemiran"
+      },
+      "lat": 35.701917,
+      "lng": 51.430238,
+      "nameSources": {
+        "en": "wikidata:fr"
+      }
+    },
+    {
+      "key": "wd:Q117270557",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "پیروزی",
+        "en": "Piruzi"
+      },
+      "lat": 35.695278,
+      "lng": 51.486389
+    },
+    {
+      "key": "wd:Q3377847",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "پیکان شهر",
+        "en": "Peykan-Shahr"
+      },
+      "lat": 35.73465,
+      "lng": 51.18323,
+      "nameSources": {
+        "en": "wikidata:fr"
+      }
+    },
+    {
+      "key": "wd:Q1019120",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "تجریش",
+        "en": "Tajrish"
+      },
+      "lat": 35.804722,
+      "lng": 51.43
+    },
+    {
+      "key": "wd:Q3517168",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "تهرانپارس",
+        "en": "Tehranpars"
+      },
+      "lat": 35.736389,
+      "lng": 51.533056
+    },
+    {
+      "key": "wd:Q3517170",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "تهرانسر",
+        "en": "Tehransar"
+      },
+      "lat": 35.6975,
+      "lng": 51.255278
+    },
+    {
+      "key": "wd:Q3517160",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "تهراننو",
+        "en": "Tehranno"
+      },
+      "lat": 35.709444,
+      "lng": 51.501111
+    },
+    {
+      "key": "wd:Q6542655",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "تهرانویلا",
+        "en": "Tehran Vila"
+      },
+      "nameSources": {
+        "en": "geonames"
+      }
+    },
+    {
+      "key": "wd:Q117567806",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "جردن",
+        "en": "Jordan"
+      },
+      "lat": 35.773056,
+      "lng": 51.418611
+    },
+    {
+      "key": "wd:Q3160809",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "جماران",
+        "en": "Jamaran"
+      },
+      "lat": 35.815278,
+      "lng": 51.459722
+    },
+    {
+      "key": "wd:Q5630704",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "جمشیدیه",
+        "en": "Jamshidieh"
+      }
+    },
+    {
+      "key": "wd:Q3032804",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "جنت‌آباد",
+        "en": "Jannatabad"
+      },
+      "lat": 35.7525,
+      "lng": 51.304722
+    },
+    {
+      "key": "wd:Q3163117",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "جوانمرد قصاب",
+        "en": "Javanmard-e Qassab"
+      },
+      "lat": 35.611667,
+      "lng": 51.426389
+    },
+    {
+      "key": "wd:Q5665312",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "چالهحصار",
+        "en": "Chaleh Hesar"
+      },
+      "lat": 35.677222,
+      "lng": 51.415556
+    },
+    {
+      "key": "wd:Q2947596",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "چهارصد دستگاه",
+        "en": "Chaharsad Dastgah"
+      },
+      "lat": 35.688611,
+      "lng": 51.456944
+    },
+    {
+      "key": "wd:Q2964038",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "چیذر",
+        "en": "Chizar"
+      },
+      "lat": 35.796944,
+      "lng": 51.453056
+    },
+    {
+      "key": "wd:Q138869210",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "حصارک",
+        "en": "Hesarak"
+      },
+      "lat": 35.782,
+      "lng": 51.31,
+      "nameSources": {
+        "en": "wikidata:fr"
+      }
+    },
+    {
+      "key": "wd:Q125406407",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "حکمت",
+        "en": "Hekmat"
+      },
+      "lat": 35.800833,
+      "lng": 51.442778
+    },
+    {
+      "key": "wd:Q3125852",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "حکیمیه",
+        "en": "Hakimiyeh"
+      },
+      "lat": 35.74,
+      "lng": 51.596389
+    },
+    {
+      "key": "wd:Q3195943",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "خاک سفید",
+        "en": "Khak Sefid"
+      },
+      "lat": 35.742332,
+      "lng": 51.561563
+    },
+    {
+      "key": "wd:Q3196074",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "خانی‌آباد",
+        "en": "Khaniabad"
+      },
+      "lat": 35.662778,
+      "lng": 51.410278
+    },
+    {
+      "key": "wd:Q3196109",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "خاوران",
+        "en": "Khavaran, Tehran"
+      }
+    },
+    {
+      "key": "wd:Q5953028",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "خوردین",
+        "en": "Khovardin"
+      }
+    },
+    {
+      "key": "wd:Q3015903",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "دارآباد",
+        "en": "Darabad"
+      },
+      "lat": 35.818333,
+      "lng": 51.491389
+    },
+    {
+      "key": "wd:Q4991449",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "داودیه",
+        "en": "Davudiyeh"
+      },
+      "lat": 35.762222,
+      "lng": 51.435
+    },
+    {
+      "key": "wd:Q1019128",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "دربند",
+        "en": "Darband"
+      },
+      "lat": 35.813333,
+      "lng": 51.430278
+    },
+    {
+      "key": "wd:Q5954359",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "درخونگاه",
+        "en": "Darkhungah"
+      }
+    },
+    {
+      "key": "wd:Q5222440",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "دردشت",
+        "en": "Dardasht"
+      },
+      "lat": 35.724167,
+      "lng": 51.501944
+    },
+    {
+      "key": "wd:Q1019384",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "درکه",
+        "en": "Darakeh"
+      },
+      "lat": 35.807778,
+      "lng": 51.3825
+    },
+    {
+      "key": "wd:Q5713790",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "دروازه دولت",
+        "en": "Darvazeh Dowlat"
+      },
+      "lat": 35.700833,
+      "lng": 51.426111
+    },
+    {
+      "key": "wd:Q5938871",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "دروازه شمیران",
+        "en": "Darvazeh Shemiran"
+      },
+      "lat": 35.695833,
+      "lng": 51.441667
+    },
+    {
+      "key": "wd:Q106864131",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "دروازه غار",
+        "en": "Darvazeh Ghar"
+      },
+      "lat": 35.660278,
+      "lng": 51.421389
+    },
+    {
+      "key": "wd:Q5954932",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "دزاشیب",
+        "en": "Dezashib"
+      },
+      "lat": 35.809722,
+      "lng": 51.453333
+    },
+    {
+      "key": "wd:Q3041653",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "دوشانتپه",
+        "en": "Doshan Tappeh"
+      },
+      "lat": 35.693333,
+      "lng": 51.5
+    },
+    {
+      "key": "wd:Q3041103",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "دولاب",
+        "en": "Dulab"
+      },
+      "lat": 35.6665,
+      "lng": 51.4506,
+      "nameSources": {
+        "fa": "geonames"
+      }
+    },
+    {
+      "key": "wd:Q3038092",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "دولت",
+        "en": "Doulat"
+      }
+    },
+    {
+      "key": "wd:Q5869379",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "دولت‌آباد",
+        "en": "Dowlatabad"
+      },
+      "lat": 35.621667,
+      "lng": 51.446944
+    },
+    {
+      "key": "wd:Q1001820",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "ده ونک",
+        "en": "Vanak"
+      },
+      "lat": 35.770833,
+      "lng": 51.394444
+    },
+    {
+      "key": "wd:Q5252285",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "دهکده المپیک",
+        "en": "Olympic Village"
+      }
+    },
+    {
+      "key": "wd:Q3427655",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "رسالت",
+        "en": "Resalat"
+      },
+      "lat": 35.738107,
+      "lng": 51.486976
+    },
+    {
+      "key": "wd:Q3574861",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "زرگنده",
+        "en": "Zargandeh"
+      },
+      "lat": 35.776667,
+      "lng": 51.432778
+    },
+    {
+      "key": "wd:Q140170",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "زعفرانیه",
+        "en": "Zafaraniyeh"
+      },
+      "lat": 35.805278,
+      "lng": 51.414167
+    },
+    {
+      "key": "wd:Q3460466",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "سبلان",
+        "en": "Sabalan"
+      },
+      "lat": 35.7254,
+      "lng": 51.462985,
+      "nameSources": {
+        "en": "wikidata:fr"
+      }
+    },
+    {
+      "key": "wd:Q5682346",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "سربند",
+        "en": "Sarband"
+      },
+      "lat": 35.828574,
+      "lng": 51.426852
+    },
+    {
+      "key": "wd:Q5706752",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "سرپولک",
+        "en": "Sarpulak"
+      },
+      "lat": 35.674444,
+      "lng": 51.429167
+    },
+    {
+      "key": "wd:Q3460341",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "سعادت‌آباد",
+        "en": "Sa'adat Abad"
+      },
+      "lat": 35.780833,
+      "lng": 51.374167
+    },
+    {
+      "key": "wd:Q96252699",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "سلسبیل",
+        "en": "Salsabil"
+      },
+      "lat": 35.683333,
+      "lng": 51.35
+    },
+    {
+      "key": "wd:Q6558741",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "سنگلج",
+        "en": "Sangelaj"
+      },
+      "lat": 35.676667,
+      "lng": 51.4125
+    },
+    {
+      "key": "wd:Q15278392",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "سهروردی",
+        "en": "Sohrevardi"
+      },
+      "lat": 35.583333,
+      "lng": 51.433333
+    },
+    {
+      "key": "wd:Q2275808",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "سیدخندان",
+        "en": "Seyyed Khandan"
+      },
+      "lat": 35.741914,
+      "lng": 51.446828
+    },
+    {
+      "key": "wd:Q565405",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "شمیران",
+        "en": "Shemiran"
+      },
+      "lat": 35.804728,
+      "lng": 51.465454
+    },
+    {
+      "key": "wd:Q3481859",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "شمیراننو",
+        "en": "Shemiran No"
+      },
+      "lat": 35.756386,
+      "lng": 51.505666,
+      "nameSources": {
+        "en": "wikidata:fr"
+      }
+    },
+    {
+      "key": "wd:Q3481230",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "شهر زیبا",
+        "en": "Shahr-e Ziba"
+      },
+      "lat": 35.747778,
+      "lng": 51.291111
+    },
+    {
+      "key": "wd:Q3481234",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "شهرآرا",
+        "en": "Shahrara"
+      },
+      "lat": 35.718056,
+      "lng": 51.374167
+    },
+    {
+      "key": "wd:Q7462168",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "شهران",
+        "en": "Shahran"
+      },
+      "lat": 35.759444,
+      "lng": 51.291944
+    },
+    {
+      "key": "wd:Q4778976",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "شهرک آپادانا",
+        "en": "Apadana"
+      },
+      "lat": 35.711389,
+      "lng": 51.323889
+    },
+    {
+      "key": "wd:Q1003150",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "شهرک اکباتان",
+        "en": "Ekbatan"
+      },
+      "lat": 35.707778,
+      "lng": 51.309167
+    },
+    {
+      "key": "wd:Q5963294",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "شهرک امید",
+        "en": "Omid Town"
+      },
+      "lat": 35.762222,
+      "lng": 51.5325
+    },
+    {
+      "key": "wd:Q117230091",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "شهرک پرواز",
+        "en": "Parvaz"
+      },
+      "lat": 35.725,
+      "lng": 51.306389
+    },
+    {
+      "key": "wd:Q3481224",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "شهرک چشمه",
+        "en": "Shahrak-e Cheshmeh"
+      },
+      "lat": 35.750558,
+      "lng": 51.258753,
+      "nameSources": {
+        "en": "wikidata:fr"
+      }
+    },
+    {
+      "key": "wd:Q3481226",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "شهرک راه آهن",
+        "en": "Shahrak-e Rah-Ahan"
+      },
+      "lat": 35.753056,
+      "lng": 51.239722,
+      "nameSources": {
+        "en": "wikidata:fr"
+      }
+    },
+    {
+      "key": "wd:Q3481225",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "شهرک ژاندارمری",
+        "en": "Shahrak-e Jandarmeri"
+      },
+      "nameSources": {
+        "en": "wikidata:fr"
+      }
+    },
+    {
+      "key": "wd:Q2974753",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "شهرک سینمایی غزالی",
+        "en": "Ghazali Cinema Town"
+      },
+      "lat": 35.730194,
+      "lng": 51.166139
+    },
+    {
+      "key": "wd:Q117230243",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "شهرک شهید فکوری",
+        "en": "Shahid Fakuri"
+      },
+      "lat": 35.703611,
+      "lng": 51.327778
+    },
+    {
+      "key": "wd:Q2724998",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "شهرک غرب",
+        "en": "Shahrak-e Gharb"
+      },
+      "lat": 35.759444,
+      "lng": 51.376111
+    },
+    {
+      "key": "wd:Q3296483",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "شهرک مسعودیه",
+        "en": "Town of Masoudieh"
+      },
+      "lat": 35.668501,
+      "lng": 51.439441
+    },
+    {
+      "key": "wd:Q5943329",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "شهرک ولیعصر",
+        "en": "Shahrak-e Vali-ye Asr"
+      },
+      "lat": 35.643611,
+      "lng": 51.344444
+    },
+    {
+      "key": "wd:Q125951071",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "شهید هرندی",
+        "en": "Shahid Harandi"
+      },
+      "lat": 35.664167,
+      "lng": 51.424722
+    },
+    {
+      "key": "wd:Q3481998",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "شیخ هادی",
+        "en": "Sheikh Hadi"
+      },
+      "lat": 35.693889,
+      "lng": 51.407778
+    },
+    {
+      "key": "wd:Q3461061",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "صد دستگاه",
+        "en": "Sad Dastgah"
+      },
+      "lat": 35.67983,
+      "lng": 51.472515,
+      "nameSources": {
+        "en": "wikidata:fr",
+        "fa": "geonames"
+      }
+    },
+    {
+      "key": "wd:Q915548",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "طرشت",
+        "en": "Tarasht"
+      },
+      "lat": 35.708056,
+      "lng": 51.345556
+    },
+    {
+      "key": "wd:Q785502",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "عباس‌آباد",
+        "en": "Abbas Abad"
+      },
+      "lat": 35.742222,
+      "lng": 51.426389
+    },
+    {
+      "key": "wd:Q5958476",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "عودلاجان",
+        "en": "Oudlajan"
+      },
+      "lat": 35.680833,
+      "lng": 51.429167
+    },
+    {
+      "key": "wd:Q3066770",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "فرحزاد",
+        "en": "Farahzad"
+      },
+      "lat": 35.789167,
+      "lng": 51.343611
+    },
+    {
+      "key": "wd:Q3068745",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "فردوسی",
+        "en": "Ferdowsi"
+      },
+      "lat": 35.695131,
+      "lng": 51.419754,
+      "nameSources": {
+        "en": "wikidata:fr"
+      }
+    },
+    {
+      "key": "wd:Q3066958",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "فرمانیه",
+        "en": "Farmanieh"
+      },
+      "lat": 35.799167,
+      "lng": 51.468889
+    },
+    {
+      "key": "wd:Q3196115",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "فلاح",
+        "en": "Fallah"
+      },
+      "lat": 35.654167,
+      "lng": 51.365
+    },
+    {
+      "key": "wd:Q3412406",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "قلعهمرغی",
+        "en": "Qaleh Morghi"
+      },
+      "lat": 35.65,
+      "lng": 51.366667
+    },
+    {
+      "key": "wd:Q915504",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "قلهک",
+        "en": "Gholhak"
+      },
+      "lat": 35.771389,
+      "lng": 51.445556
+    },
+    {
+      "key": "wd:Q913376",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "قیطریه",
+        "en": "Gheytarieh"
+      },
+      "lat": 35.791667,
+      "lng": 51.440278
+    },
+    {
+      "key": "wd:Q6359635",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "کامرانیه",
+        "en": "Kamranieh"
+      },
+      "lat": 35.807,
+      "lng": 51.462528
+    },
+    {
+      "key": "wd:Q5963383",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "کن",
+        "en": "Kan"
+      },
+      "lat": 35.759167,
+      "lng": 51.276389
+    },
+    {
+      "key": "wd:Q5960283",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "کوی بیمه",
+        "en": "Bimeh"
+      },
+      "lat": 35.705,
+      "lng": 51.318,
+      "nameSources": {
+        "en": "wikidata:fr"
+      }
+    },
+    {
+      "key": "wd:Q5889103",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "کوی زینبیه",
+        "en": "Kuy-e Zeynabiyeh"
+      },
+      "lat": 35.709444,
+      "lng": 51.508333
+    },
+    {
+      "key": "wd:Q5963515",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "کوی فردوس",
+        "en": "Ferdows"
+      },
+      "lat": 35.665317,
+      "lng": 51.324433
+    },
+    {
+      "key": "wd:Q3196305",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "کیانشهر",
+        "en": "Kianshahr"
+      },
+      "lat": 35.633106,
+      "lng": 51.448744,
+      "nameSources": {
+        "en": "wikidata:fr"
+      }
+    },
+    {
+      "key": "wd:Q3110959",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "گرگان",
+        "en": "Gorgan"
+      },
+      "lat": 35.708056,
+      "lng": 51.449167,
+      "nameSources": {
+        "en": "wikidata:fr"
+      }
+    },
+    {
+      "key": "wd:Q643991",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "گمرک",
+        "en": "Gomrok"
+      },
+      "lat": 35.666111,
+      "lng": 51.395556
+    },
+    {
+      "key": "wd:Q1527228",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "گیشا",
+        "en": "Gisha"
+      },
+      "lat": 35.73617,
+      "lng": 51.37624
+    },
+    {
+      "key": "wd:Q3218305",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "لشکر",
+        "en": "Lashkar"
+      },
+      "lat": 35.682337,
+      "lng": 51.393642,
+      "nameSources": {
+        "en": "wikidata:fr"
+      }
+    },
+    {
+      "key": "wd:Q2718885",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "لویزان",
+        "en": "Lavizan"
+      },
+      "lat": 35.766667,
+      "lng": 51.5
+    },
+    {
+      "key": "wd:Q16051304",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "مجیدآباد",
+        "en": "Majidabad"
+      },
+      "lat": 35.761667,
+      "lng": 51.544722
+    },
+    {
+      "key": "wd:Q5675478",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "مجیدیه",
+        "en": "Majidieh"
+      },
+      "nameSources": {
+        "en": "wikidata:fr"
+      }
+    },
+    {
+      "key": "wd:Q16051655",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "محله آب منگل",
+        "en": "Abmangol"
+      },
+      "lat": 35.671667,
+      "lng": 51.441944
+    },
+    {
+      "key": "wd:Q56365826",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "محله امانیه",
+        "en": "Amaniyeh"
+      },
+      "lat": 35.784167,
+      "lng": 51.419167
+    },
+    {
+      "key": "wd:Q112275537",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "محله بهارستان",
+        "en": "Baharestan"
+      },
+      "lat": 35.694444,
+      "lng": 51.43
+    },
+    {
+      "key": "wd:Q3535946",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "محله توحید",
+        "en": "Towhid"
+      },
+      "lat": 35.7047,
+      "lng": 51.37206
+    },
+    {
+      "key": "wd:Q109292524",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "محله زرکش",
+        "en": "Zarkesh"
+      },
+      "lat": 35.716667,
+      "lng": 51.477778
+    },
+    {
+      "key": "wd:Q3125683",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "محله هفت چنار",
+        "en": "Haft Chenar"
+      },
+      "lat": 35.67581,
+      "lng": 51.36944,
+      "nameSources": {
+        "en": "wikidata:fr"
+      }
+    },
+    {
+      "key": "wd:Q5722193",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "محمودیه",
+        "en": "Mahmudiyeh"
+      }
+    },
+    {
+      "key": "wd:Q3324795",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "مشیریه",
+        "en": "Moshirieh"
+      },
+      "lat": 35.624875,
+      "lng": 51.477334,
+      "nameSources": {
+        "en": "wikidata:mul"
+      }
+    },
+    {
+      "key": "wd:Q5869067",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "منظریه",
+        "en": "Manzariyeh"
+      },
+      "lat": 35.81625,
+      "lng": 51.465694
+    },
+    {
+      "key": "wd:Q3320956",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "منیریه",
+        "en": "Moniriyeh"
+      },
+      "lat": 35.684167,
+      "lng": 51.401389
+    },
+    {
+      "key": "wd:Q3051955",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "میدان امام حسین",
+        "en": "Imam Hossein Square"
+      },
+      "lat": 35.702,
+      "lng": 51.448194
+    },
+    {
+      "key": "wd:Q3336111",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "نارمک",
+        "en": "Narmak"
+      },
+      "lat": 35.75,
+      "lng": 51.516667
+    },
+    {
+      "key": "wd:Q2718874",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "نازی‌آباد",
+        "en": "Nazi Abad"
+      },
+      "lat": 35.641111,
+      "lng": 51.403056
+    },
+    {
+      "key": "wd:Q6399703",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "نظام‌آباد",
+        "en": "Nezam Abad"
+      },
+      "nameSources": {
+        "en": "wikidata:fr"
+      }
+    },
+    {
+      "key": "wd:Q6982592",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "نواب",
+        "en": "Navvab"
+      },
+      "lat": 35.695222,
+      "lng": 51.37825
+    },
+    {
+      "key": "wd:Q916618",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "نیاوران",
+        "en": "Niavaran"
+      },
+      "lat": 35.816667,
+      "lng": 51.466667
+    },
+    {
+      "key": "wd:Q3342126",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "نیروی هوایی",
+        "en": "Niru Havayi"
+      },
+      "nameSources": {
+        "en": "wikidata:fr"
+      }
+    },
+    {
+      "key": "wd:Q5699997",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "وردآورد",
+        "en": "Vardavard"
+      },
+      "lat": 35.737778,
+      "lng": 51.125833
+    },
+    {
+      "key": "wd:Q649180",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "ولنجک",
+        "en": "Velenjak"
+      },
+      "lat": 35.805,
+      "lng": 51.401111
+    },
+    {
+      "key": "wd:Q2904752",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "ولیعصر - بیسیم",
+        "en": "Bissim"
+      },
+      "lat": 35.65244,
+      "lng": 51.4499,
+      "nameSources": {
+        "en": "wikidata:fr"
+      }
+    },
+    {
+      "key": "wd:Q55572990",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "یاخچی‌آباد",
+        "en": "Yakhchi Abad"
+      },
+      "lat": 35.62659,
+      "lng": 51.402049
+    },
+    {
+      "key": "wd:Q3571292",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "یافت‌آباد",
+        "en": "Yaft Abad"
+      },
+      "lat": 35.643611,
+      "lng": 51.305
+    },
+    {
+      "key": "wd:Q3572925",
+      "level": "NEIGHBOURHOOD",
+      "parent": "wd:Q3616",
+      "names": {
+        "fa": "یوسف‌آباد",
+        "en": "Yusef Abad"
+      },
+      "lat": 35.733333,
+      "lng": 51.404167
+    }
+  ]
+}
