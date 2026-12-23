@@ -100,7 +100,9 @@ describe("GET /admin/notifications/providers — #146: a format a form can read"
       for (const field of provider.configFields ?? []) {
         const one = published.get(`${provider.type}.${field.name}`)!;
         if (field.scopesSecret === true) scoping++;
-        expect(one.scopesSecret, `${provider.type}.${field.name}`).toBe(field.scopesSecret === true);
+        expect(one.scopesSecret, `${provider.type}.${field.name}`).toBe(
+          field.scopesSecret === true,
+        );
       }
     }
     // SMTP's host and user, at least: moving either moves where the password goes.

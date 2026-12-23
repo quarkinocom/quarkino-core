@@ -122,3 +122,27 @@ describe("PATCH /admin/orders/{id}/status — #172: a retried move is made once"
     expect((await move(order.id)).statusCode).toBe(409);
   });
 });
+
+describe("#172: what If-Match carries is said in the OpenAPI document", () => {
+  type Parameter = { in: string; name: string; description?: string };
+  type Spec = {
+    paths: Record<string, Record<string, { operationId?: string; parameters?: Parameter[] }>>;
+    components: {
+      schemas: Record<string, { properties?: Record<string, { description?: string }> }>;
+    };
+  };
+  const operation = (spec: Spec, id: string) =>
+    Object.values(spec.paths)
+      .flatMap((methods) => Object.values(methods))
+      .find((one) => one.operationId === id)!;
+
+  it("🔴 #172: convertReservation's If-Match names the draft's version, and a draft write's too", () => {
+    const spec = app.swagger() as unknown as Spec;
+    for (const id of ["convertReservation", "addOrderDraftLine"]) {
+      const ifMatch = (operation(spec, id).parameters ?? []).find(
+        (p) => p.in === "header" && p.name.toLowerCase() === "if-match",
+      );
+      expect(ifMatch?.description ?? "", id).toMatch(/`version`/);
+    }
+  });
+});

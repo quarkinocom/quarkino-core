@@ -7,6 +7,7 @@
  */
 
 import type { MultipartBody } from "../models/openapi-extensions.js";
+import { IF_MATCH_DESCRIPTION } from "../models/order/order.schemas.js";
 
 type Json = Record<string, unknown>;
 const METHODS = ["get", "put", "post", "delete", "options", "head", "patch", "trace"] as const;
@@ -139,6 +140,7 @@ export function withSharedRequestHeaders(document: Json): Json {
         in: "header",
         name: "if-match",
         required: true,
+        description: IF_MATCH_DESCRIPTION,
         schema: { type: "string", minLength: 1, maxLength: 20 },
       });
     }

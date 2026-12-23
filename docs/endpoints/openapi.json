@@ -87315,6 +87315,7 @@
             }
           },
           {
+            "description": "The `version` of the draft order as last read (the order's `version` field; for `convertReservation`, the draft named by `orderId`). A write made from an older read is 409 `order_desk.version_stale`, none at all is 422 `order_desk.version_required`, and every accepted write raises the version.",
             "in": "header",
             "name": "if-match",
             "required": true,
@@ -87475,6 +87476,7 @@
             }
           },
           {
+            "description": "The `version` of the draft order as last read (the order's `version` field; for `convertReservation`, the draft named by `orderId`). A write made from an older read is 409 `order_desk.version_stale`, none at all is 422 `order_desk.version_required`, and every accepted write raises the version.",
             "in": "header",
             "name": "if-match",
             "required": true,
@@ -87764,6 +87766,7 @@
             }
           },
           {
+            "description": "The `version` of the draft order as last read (the order's `version` field; for `convertReservation`, the draft named by `orderId`). A write made from an older read is 409 `order_desk.version_stale`, none at all is 422 `order_desk.version_required`, and every accepted write raises the version.",
             "in": "header",
             "name": "if-match",
             "required": true,
@@ -87951,6 +87954,7 @@
             }
           },
           {
+            "description": "The `version` of the draft order as last read (the order's `version` field; for `convertReservation`, the draft named by `orderId`). A write made from an older read is 409 `order_desk.version_stale`, none at all is 422 `order_desk.version_required`, and every accepted write raises the version.",
             "in": "header",
             "name": "if-match",
             "required": true,
@@ -88171,6 +88175,7 @@
             }
           },
           {
+            "description": "The `version` of the draft order as last read (the order's `version` field; for `convertReservation`, the draft named by `orderId`). A write made from an older read is 409 `order_desk.version_stale`, none at all is 422 `order_desk.version_required`, and every accepted write raises the version.",
             "in": "header",
             "name": "if-match",
             "required": true,
@@ -88388,6 +88393,7 @@
             }
           },
           {
+            "description": "The `version` of the draft order as last read (the order's `version` field; for `convertReservation`, the draft named by `orderId`). A write made from an older read is 409 `order_desk.version_stale`, none at all is 422 `order_desk.version_required`, and every accepted write raises the version.",
             "in": "header",
             "name": "if-match",
             "required": true,
@@ -88577,6 +88583,7 @@
             }
           },
           {
+            "description": "The `version` of the draft order as last read (the order's `version` field; for `convertReservation`, the draft named by `orderId`). A write made from an older read is 409 `order_desk.version_stale`, none at all is 422 `order_desk.version_required`, and every accepted write raises the version.",
             "in": "header",
             "name": "if-match",
             "required": true,
@@ -88753,6 +88760,7 @@
             }
           },
           {
+            "description": "The `version` of the draft order as last read (the order's `version` field; for `convertReservation`, the draft named by `orderId`). A write made from an older read is 409 `order_desk.version_stale`, none at all is 422 `order_desk.version_required`, and every accepted write raises the version.",
             "in": "header",
             "name": "if-match",
             "required": true,
@@ -89008,6 +89016,7 @@
             }
           },
           {
+            "description": "The `version` of the draft order as last read (the order's `version` field; for `convertReservation`, the draft named by `orderId`). A write made from an older read is 409 `order_desk.version_stale`, none at all is 422 `order_desk.version_required`, and every accepted write raises the version.",
             "in": "header",
             "name": "if-match",
             "required": true,
@@ -89244,6 +89253,7 @@
             }
           },
           {
+            "description": "The `version` of the draft order as last read (the order's `version` field; for `convertReservation`, the draft named by `orderId`). A write made from an older read is 409 `order_desk.version_stale`, none at all is 422 `order_desk.version_required`, and every accepted write raises the version.",
             "in": "header",
             "name": "if-match",
             "required": true,
@@ -89441,6 +89451,7 @@
             }
           },
           {
+            "description": "The `version` of the draft order as last read (the order's `version` field; for `convertReservation`, the draft named by `orderId`). A write made from an older read is 409 `order_desk.version_stale`, none at all is 422 `order_desk.version_required`, and every accepted write raises the version.",
             "in": "header",
             "name": "if-match",
             "required": true,
@@ -89667,6 +89678,7 @@
             }
           },
           {
+            "description": "The `version` of the draft order as last read (the order's `version` field; for `convertReservation`, the draft named by `orderId`). A write made from an older read is 409 `order_desk.version_stale`, none at all is 422 `order_desk.version_required`, and every accepted write raises the version.",
             "in": "header",
             "name": "if-match",
             "required": true,
@@ -89875,6 +89887,7 @@
             }
           },
           {
+            "description": "The `version` of the draft order as last read (the order's `version` field; for `convertReservation`, the draft named by `orderId`). A write made from an older read is 409 `order_desk.version_stale`, none at all is 422 `order_desk.version_required`, and every accepted write raises the version.",
             "in": "header",
             "name": "if-match",
             "required": true,
@@ -90098,6 +90111,7 @@
             }
           },
           {
+            "description": "The `version` of the draft order as last read (the order's `version` field; for `convertReservation`, the draft named by `orderId`). A write made from an older read is 409 `order_desk.version_stale`, none at all is 422 `order_desk.version_required`, and every accepted write raises the version.",
             "in": "header",
             "name": "if-match",
             "required": true,
@@ -90338,6 +90352,7 @@
             }
           },
           {
+            "description": "The `version` of the draft order as last read (the order's `version` field; for `convertReservation`, the draft named by `orderId`). A write made from an older read is 409 `order_desk.version_stale`, none at all is 422 `order_desk.version_required`, and every accepted write raises the version.",
             "in": "header",
             "name": "if-match",
             "required": true,
@@ -107394,6 +107409,7 @@
             "$ref": "#/components/parameters/ActingOrganization"
           },
           {
+            "description": "The `version` of the draft order as last read (the order's `version` field; for `convertReservation`, the draft named by `orderId`). A write made from an older read is 409 `order_desk.version_stale`, none at all is 422 `order_desk.version_required`, and every accepted write raises the version.",
             "in": "header",
             "name": "if-match",
             "required": true,
