@@ -258,13 +258,20 @@ export function listParticipants(conversationId: string) {
   });
 }
 
-/** Follow: idempotent, and a mention or collaborator row already there is kept as it is. */
-export async function addParticipant(conversationId: string, userId: string, role: string) {
-  await prisma.helpdeskParticipant.upsert({
-    where: { conversationId_userId: { conversationId, userId } },
-    create: { conversationId, userId, role },
-    update: {},
+/**
+ * Follow: idempotent, and a mention or collaborator row already there is kept
+ * as it is. True when the row is new.
+ */
+export async function addParticipant(
+  conversationId: string,
+  userId: string,
+  role: string,
+): Promise<boolean> {
+  const { count } = await prisma.helpdeskParticipant.createMany({
+    data: [{ conversationId, userId, role }],
+    skipDuplicates: true,
   });
+  return count > 0;
 }
 
 /** Unfollow: idempotent. */

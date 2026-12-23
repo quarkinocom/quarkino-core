@@ -1,3 +1,4 @@
+import { helpdeskDeskNavItem } from "../../services/admin-nav/helpdesk.nav.js";
 import { helpdeskSettings } from "../../services/settings/reference-data.js";
 import type { UnitInput } from "../types.js";
 import { HELPDESK_DOMAIN } from "./domain.js";
@@ -30,5 +31,6 @@ export const HELPDESK_UNIT = {
     ...HELPDESK_DOMAIN,
     messages: HELPDESK_CATALOGUES,
     models: HELPDESK_MODELS,
+    navItems: [helpdeskDeskNavItem],
   },
 } satisfies UnitInput;

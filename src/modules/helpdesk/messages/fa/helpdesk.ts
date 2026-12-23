@@ -33,4 +33,6 @@ export const faHelpdesk: Readonly<Record<string, string>> = {
     "این پیام متنی برای حذف ندارد: یک رویداد است، یا پیش‌تر حذف شده است.",
   "helpdesk.requester_not_found": "حسابی با این شناسه وجود ندارد.",
   "helpdesk.bulk_params_invalid": "اقدام {action} به این مقدار نیاز دارد.",
+  // #182 C5b: the desk's sidebar entry.
+  "helpdesk.nav.desk": "پشتیبانی",
 };

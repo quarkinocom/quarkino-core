@@ -93,7 +93,7 @@ describe("what a definition is held to", () => {
 });
 
 describe("the kernel's registry, through the slot", () => {
-  it("no existing key changes: the registry's values are the 352 they are, in their order", () => {
+  it("no existing key changes: the registry's values are the 365 they are, in their order", () => {
     // Taken from the registry before the list was opened. A renamed value would
     // orphan every row already written under it; an added one changes this
     // digest on purpose, in the commit that adds it.
@@ -225,8 +225,13 @@ describe("the kernel's registry, through the slot", () => {
     //
     // #181 B2: + `account.admin_reach_granted` and `account.admin_reach_revoked`, appended.
     // The 350 before them are held to the departments' digest.
-    expect(values).toHaveLength(352);
-    expect(new Set(values).size).toBe(352);
+    //
+    // #182 C5b: + the thirteen of the operator's helpdesk writes (`helpdesk.message.posted`,
+    // `.edited`, `.redacted`; `helpdesk.conversation.claimed`, `.released`, `.assigned`,
+    // `.updated`, `.followed`, `.unfollowed`, `.spam_marked`, `.intervened`;
+    // `helpdesk.ticket.created`, `.updated`), appended. The 352 before them are held to B2's digest.
+    expect(values).toHaveLength(365);
+    expect(new Set(values).size).toBe(365);
     expect(createHash("sha256").update(values.slice(0, 243).join("\n")).digest("hex")).toBe(
       "636ae3f11f75421505002eeac3f2517ea193e25e917de1878d693d4e19bf9d53",
     );
@@ -335,8 +340,11 @@ describe("the kernel's registry, through the slot", () => {
     expect(createHash("sha256").update(values.slice(0, 350).join("\n")).digest("hex")).toBe(
       "afdb2f7f03eaa6f2673f9ab51dcde6278dbf8b18b0b6af30e84ab489a9f9236d",
     );
-    expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
+    expect(createHash("sha256").update(values.slice(0, 352).join("\n")).digest("hex")).toBe(
       "b4d37ab7714941ffa08ddf012418d02ba3cc0fa8ad88fc0f12b28b1cf3f56539",
+    );
+    expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
+      "4b1eb61d8c358348a7aae4028032a7dac53950ff997901536f8e315318370453",
     );
   });
 

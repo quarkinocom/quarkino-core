@@ -69,6 +69,12 @@ const CARRIED_ELSEWHERE: Readonly<Record<string, { by: string; reason: string }>
       "the helpdesk desk's reads (#182 C5a, ADR D-011) are an operator's support queue, as the " +
       "cases desk T30.39 is; the work is tracked on the new tracker's epic #182, which carries its checklist.",
   },
+  "T30.242": {
+    by: "T30.39",
+    reason:
+      "the helpdesk desk's writes (#182 C5b, ADR D-011) are an operator's work on a support queue, " +
+      "as the cases desk T30.39 is; the work is tracked on the new tracker's epic #182, which carries its checklist.",
+  },
   "T30.231": {
     by: "T60.9",
     reason:

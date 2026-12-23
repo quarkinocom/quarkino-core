@@ -33,4 +33,6 @@ export const enHelpdesk: Readonly<Record<string, string>> = {
     "This message has no text to redact: it is an event, or already redacted.",
   "helpdesk.requester_not_found": "There is no account with this id.",
   "helpdesk.bulk_params_invalid": "The {action} action needs this value.",
+  // #182 C5b: the desk's sidebar entry.
+  "helpdesk.nav.desk": "Helpdesk",
 };

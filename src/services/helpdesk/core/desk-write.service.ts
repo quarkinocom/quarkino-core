@@ -533,7 +533,7 @@ export async function follow(
 ) {
   const { conversation } = await writable(scope, id, "work");
   const changed = on
-    ? (await addParticipant(conversation.id, scope.userId, "follower"), true)
+    ? await addParticipant(conversation.id, scope.userId, "follower")
     : await removeParticipant(conversation.id, scope.userId);
   if (changed) {
     await recordAudit(
