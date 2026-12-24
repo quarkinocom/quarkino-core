@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { ROOT_ORGANIZATION_ID } from "../../../../src/services/organization/constants.js";
 import type { FastifyInstance } from "fastify";
 import { expectError, expectValidationError } from "../../../helpers/contract.js";
 import { makeQueueMocks } from "../../../helpers/queue-mocks.js";
@@ -22,6 +23,7 @@ const {
   eventsOf,
   operator,
   organization,
+  rootOperator,
   stored,
   team,
   thread,
@@ -220,9 +222,8 @@ describe("POST /admin/helpdesk/conversations/{id}/messages — reply or write a 
   });
 
   it("S12 201 · audit — `oversee@all_orgs` with work writes into another organisation: an intervention, in its log", async () => {
-    const a = await organization();
     const b = await organization();
-    const wide = await operator(app, a, ["helpdesk:work", "helpdesk:oversee@all_orgs"]);
+    const wide = await rootOperator(app, ["helpdesk:work", "helpdesk:oversee@all_orgs"]);
     const c = await conversation(b.id);
     const res = await post(c.id, wide.headers, reply({ visibility: "INTERNAL" }));
     expect(res.statusCode).toBe(201);
@@ -231,7 +232,7 @@ describe("POST /admin/helpdesk/conversations/{id}/messages — reply or write a 
       actorId: wide.id,
       targetId: c.id,
       organizationId: b.id,
-      metadata: { actingOrganizationId: a.id, what: "note" },
+      metadata: { actingOrganizationId: ROOT_ORGANIZATION_ID, what: "note" },
     });
     expect(await auditOf("helpdesk.message.posted")).toHaveLength(1);
   });

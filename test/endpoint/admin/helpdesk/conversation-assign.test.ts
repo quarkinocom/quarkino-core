@@ -22,6 +22,7 @@ const {
   liveChat,
   operator,
   organization,
+  rootOperator,
   team,
 } = await import("../../../helpers/helpdesk-desk.js");
 
@@ -164,7 +165,7 @@ describe("POST /admin/helpdesk/conversations/{id}/assign — give it to somebody
     const { a, lead, c } = await world();
     const overseer = await operator(app, a, ["helpdesk:oversee"]);
     expectError(await assign(c.id, overseer.headers, { assigneeId: lead.id }), 403, "FORBIDDEN");
-    const wide = await operator(app, a, ["helpdesk:assign", "helpdesk:oversee@all_orgs"]);
+    const wide = await rootOperator(app, ["helpdesk:assign", "helpdesk:oversee@all_orgs"]);
     const elsewhere = await conversation((await organization()).id);
     const res = await assign(elsewhere.id, wide.headers, { assigneeId: null });
     expect(expectError(res, 403, "FORBIDDEN").key).toBe("helpdesk.cross_organization_write");

@@ -49,6 +49,7 @@ const {
   eventsOf,
   operator,
   organization,
+  rootOperator,
   stored,
   team,
   ticketOn,
@@ -199,7 +200,7 @@ describe("POST /admin/helpdesk/conversations/{id}/claim — take an unassigned c
     const c = await conversation(a.id, { departmentId: t.id });
     expectError(await claim(c.id, overseer.headers), 403, "FORBIDDEN");
 
-    const wide = await operator(app, a, ["helpdesk:work", "helpdesk:oversee@all_orgs"]);
+    const wide = await rootOperator(app, ["helpdesk:work", "helpdesk:oversee@all_orgs"]);
     const elsewhere = await conversation((await organization()).id);
     const res = await claim(elsewhere.id, wide.headers);
     expectError(res, 403, "FORBIDDEN");

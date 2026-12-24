@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { ROOT_ORGANIZATION_ID } from "../../../../src/services/organization/constants.js";
 import type { FastifyInstance } from "fastify";
 import { expectError, expectValidationError } from "../../../helpers/contract.js";
 import { makeQueueMocks } from "../../../helpers/queue-mocks.js";
@@ -17,6 +18,7 @@ const {
   eventsOf,
   operator,
   organization,
+  rootOperator,
   stored,
   team,
   thread,
@@ -145,15 +147,17 @@ describe("POST /admin/helpdesk/conversations/{id}/messages/{mid}/redact — take
   });
 
   it("S7 200 · audit — `oversee@all_orgs` with moderate redacts in another organisation, logged there", async () => {
-    const a = await organization();
     const b = await organization();
-    const wide = await operator(app, a, ["helpdesk:moderate", "helpdesk:oversee@all_orgs"]);
+    const wide = await rootOperator(app, ["helpdesk:moderate", "helpdesk:oversee@all_orgs"]);
     const c = await conversation(b.id);
     await thread(c.id, 1, wide.id);
     const m = await prisma.helpdeskMessage.findFirstOrThrow({ where: { conversationId: c.id } });
     expect((await redact(c.id, m.id, wide.headers)).statusCode).toBe(200);
     const [entry] = await auditOf("helpdesk.message.redacted");
-    expect(entry).toMatchObject({ organizationId: b.id, metadata: { actingOrganizationId: a.id } });
+    expect(entry).toMatchObject({
+      organizationId: b.id,
+      metadata: { actingOrganizationId: ROOT_ORGANIZATION_ID },
+    });
   });
 
   it("S8 400 · validation — no reason, an empty one", async () => {

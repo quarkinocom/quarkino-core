@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { appendMessage } from "../../src/services/helpdesk/core/message.service.js";
-import { asOperatorIn, type GrantableCapability } from "./actors.js";
+import { asAdmin, asOperatorIn, type GrantableCapability } from "./actors.js";
 import { prisma } from "./db.js";
 
 /**
@@ -39,6 +39,17 @@ export async function operator(
     });
   }
   return actor;
+}
+
+/**
+ * An operator of the instance itself: `grants` held globally, acting at the
+ * root (no `X-Organization`). Only here does `helpdesk:oversee@all_orgs` reach
+ * every organisation; held through an organisation's role it is that
+ * organisation's `oversee` (#182 T1).
+ */
+export async function rootOperator(app: FastifyInstance, grants: readonly GrantableCapability[]) {
+  const actor = await asAdmin(app, grants);
+  return { ...actor, headers: { cookie: actor.cookie } };
 }
 
 export interface ConversationOver {

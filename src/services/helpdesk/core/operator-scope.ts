@@ -20,7 +20,7 @@ export interface OperatorScope {
   userId: string;
   /** The acting organisation. */
   orgId: string;
-  /** `helpdesk:oversee@all_orgs`: every organisation's conversations. */
+  /** `helpdesk:oversee@all_orgs`, acting at the root: every organisation's conversations. */
   allOrgs: boolean;
   /** `helpdesk:oversee` in `orgId`. */
   oversee: boolean;
@@ -53,8 +53,10 @@ const OVERSEE = "helpdesk:oversee";
  * A grant scoped `@own` is read as the narrowest thing it can mean. `work@own`
  * and `oversee@own` give no queue and no organisation-wide view: what is
  * assigned to the operator is visible without either, so `@own` adds nothing.
- * Only `oversee@all_orgs` reaches past the acting organisation, and it implies
- * `oversee` there.
+ * Only `oversee@all_orgs`, acting at the root, reaches past the acting
+ * organisation, and it implies `oversee` there. Held through an
+ * organisation's role it is only that organisation's `oversee`: a seller's
+ * operators never read another seller's conversations.
  *
  * Departments and lead status are the kernel's (`departmentsOf`), read every
  * time: a suspended or expired membership, a suspended organisation or a
@@ -81,7 +83,11 @@ export async function operatorScopeFor(
     if (capability === WORK) work = true;
     if (capability === OVERSEE) {
       oversee = true;
-      if (scope === "all_orgs") allOrgs = true;
+      // Only the instance reaches every organisation (#182 T1): an
+      // organisation's role holding `@all_orgs` is that organisation's
+      // overseer, never another's. The kernel passes the suffix through
+      // (`scopedCapabilitiesForContext`); the helpdesk reads it at the root only.
+      if (scope === "all_orgs" && acting.isRoot) allOrgs = true;
     }
   }
 
