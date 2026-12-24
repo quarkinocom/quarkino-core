@@ -95,6 +95,7 @@ leaves the ticket waiting on them); a note, a claim of a NEW ticket or a priorit
 conversation stays open: a reply to it is taken, and the ticket moves as C4's machine says.
 
 **Can it be taken back.** A note, for ten minutes. A public reply, never: a moderator may redact it.
+A note's edit reaches the open desks as `desk.message_updated`, with its new body and `rev`.
 
 ### J3. Hand it on
 
@@ -151,7 +152,11 @@ priority or ON_HOLD).
 1. `POST …/messages/{mid}/redact { reason }` (`moderate`) → the message with no body.
 
 **Result.** The text is gone for good; the row, its place in the thread and who redacted it stay.
-The audit entry has the reason, not the text. Redacting again is 409.
+The audit entry has the reason, not the text. Redacting again is 409. After the commit the
+message's earlier events are taken out of its `desk` and `thread` logs, so no reconnecting client,
+from any cursor, is handed the text again; then both are told `message_updated` with no body (the
+thread only for a public message). A screen that already showed the text replaces it; a client that
+received it before the redaction still has it, which nothing can undo.
 
 **Can it be taken back.** No: confirm before sending.
 
@@ -178,11 +183,8 @@ a missing one. A new ticket: the operator is its creator, not its owner.
 ## Seen as a product
 
 1. No attachments, mentions, custom fields or categories yet.
-2. A note's edit and a redaction are not pushed live (`message_updated` is not published yet): a
-   colleague sees them on their next read, and a redacted public message stays in the stream's
-   day-long log as it was said.
-3. Spam does not block the sender: there is no block list yet.
-4. Bulk has no undo; its results say what was done.
+2. Spam does not block the sender: there is no block list yet.
+3. Bulk has no undo; its results say what was done.
 
 ## Operations told here
 

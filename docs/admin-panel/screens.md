@@ -811,8 +811,9 @@ priority, subject }`, each with `If-Match` (the conversation's `version`, the ti
 for "mine". Each topic answers to the same predicate as the REST reads, so a refused topic is the
 conversation the panel could not open either. Every write above is said there after it commits, the
 operator's own included: apply an event by `seq`, and keep the REST answer for the row being edited.
-A `message` event with `truncated: true` is read again by REST. Nothing is live where `realtime` or
-`helpdesk_tickets` is off: poll then.
+A `message` event with `truncated: true` is read again by REST; `message_updated` replaces a message
+already shown (a note's edit, a redaction, which then has no body). Nothing is live where `realtime`
+is off: poll then. `helpdesk_tickets` silences only the requester's thread, never the desk.
 
 ### `ugc`
 

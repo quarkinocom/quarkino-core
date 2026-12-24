@@ -238,8 +238,9 @@ and is counted with the others; it is not ended for its age, because an old clie
 
 ## The helpdesk
 
-Where the `helpdesk` module runs, with `helpdesk_tickets` on, four kinds carry the desk and the
-requester's thread ([the list](realtime-kinds.md)):
+Where the `helpdesk` module runs, four kinds carry the desk and the requester's thread
+([the list](realtime-kinds.md)). The operators' three are on wherever the module and `realtime` are;
+the requester's `thread` also needs `helpdesk_tickets`:
 
 | Topic                                                                    | Who may read it                                                                         |
 | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
@@ -256,7 +257,16 @@ within 90 s).
 
 Every message is said after it is stored, at least once: keep the highest `seq` you have per
 conversation (on `thread`, it is the `publicSeq`), drop an `id` you already have unless its `rev` is
-higher, and on a gap wait a second, then read `GET …/messages?afterSeq=<last>`. A `message` whose
+higher, and resume with the connection's cursor, which is the offset in the topic's log. On `desk`
+the `seq` is dense: on a gap wait a second, then read `GET …/messages?afterSeq=<last>`. **On `thread`
+it is not**: a public EVENT message (a status notice) takes a `publicSeq` and is neither on the
+thread nor in `GET /me/helpdesk/tickets/{id}/messages`, which lists text only, so a missing number is
+not a missing message there. Trust the cursor, and refetch only after `rt.reset`.
+
+A message that changes after it was said comes again as `message_updated`, in the shape of
+`message`: a note's edit on `desk`, and a redaction on both (no body, `redacted: true`). A redaction
+also takes the message's earlier events out of both logs, so a replay from any cursor never hands
+its text back; a screen that already showed it replaces it with the redacted form. A `message` whose
 `truncated` is true carries only the first 8 KB of its body: read the message by REST. After
 `rt.reset`, or a first open, read the messages and the lists by REST, then go on live.
 
@@ -290,6 +300,11 @@ connection and in the same frame as any other, with three differences:
 - **A slow reader loses live events, never its connection for them.** A live event that finds your
   connection's queue waiting (a slow network, a backgrounded tab) is dropped on arrival. The logged
   events behind it are kept to their own rule.
+
+A module can take events out of a logged topic by their offsets (`realtimeApi.forget`): text that
+must not be said again, such as a redacted message. The other offsets, the head and the epoch do not
+move, so a cursor still holds; a reader reading past a removed offset sees a gap in the offsets, not
+a reset.
 
 A live topic is never closed, and cannot be read without a stream: `GET
 /realtime/topics/{topic}/events` answers it 400 `realtime.live_kind_not_readable`.
