@@ -25,7 +25,6 @@ import {
   EXEMPTIONS,
   IMAGE_FILE,
   IMAGE_HOMES,
-  PRIVATE_SOURCE,
   PRIVATE_TERMS_ENV,
   PRIVATE_TERMS_FILE,
   PUBLIC_DENYLIST,
@@ -110,21 +109,28 @@ describe("the denylist", () => {
     }
   });
 
-  it.skipIf(PRIVATE_SOURCE === "none")(
-    "reads the Persian name with a ZWNJ, a space, nothing, or an Arabic yeh between its parts",
-    () => {
-      const term = DENYLIST.find((each) => each.id === "second-client-fa")!;
-      const [head, tail] = term.sample.split("\u200c") as [string, string];
-      for (const spelling of [
-        `${head}\u200c${tail}`,
-        `${head} ${tail}`,
-        `${head}${tail}`,
-        `${head}${tail.replace("ی", "ي")}`,
-      ]) {
-        expect(matchesIn(spelling, [term]), JSON.stringify(spelling)).toHaveLength(1);
-      }
-    },
-  );
+  it("reads a Persian name with a ZWNJ, a space, nothing, or an Arabic yeh between its parts", () => {
+    // A term of its own, from an invented two-part name, so the case runs with
+    // or without a private list and depends on no entry in one: what it tests
+    // is that a term written this way matches every spelling a person types.
+    const [head, tail] = ["تلور", "ماسی"] as const;
+    const term = {
+      id: "invented-two-part-fa",
+      pattern: new RegExp(`${head}[\\u200c ]?${tail.slice(0, -1)}[یي]`, "iu"),
+      reason: "an invented name, for this test only",
+      sample: `${head}\u200c${tail}`,
+    };
+    for (const spelling of [
+      `${head}\u200c${tail}`,
+      `${head} ${tail}`,
+      `${head}${tail}`,
+      `${head}${tail.replace("ی", "ي")}`,
+    ]) {
+      expect(matchesIn(spelling, [term]), JSON.stringify(spelling)).toHaveLength(1);
+    }
+    // …and not a different word that shares the first part.
+    expect(matchesIn(`${head}ان`, [term])).toEqual([]);
+  });
 
   it("finds a term in any letter case, and every occurrence on a line", () => {
     const line = `${ABBREVIATION.toUpperCase()} and ${ABBREVIATION}`;
