@@ -16,13 +16,20 @@ const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../../helpers/db.js");
 const { seedShop, guestCartWith, setSetting, ADDRESS } = await import("../checkout/_fixtures.js");
 const { setFeature, setSaleRule } = await import("./_fixtures.js");
+const { asAdmin } = await import("../../helpers/actors.js");
 
 interface CartAnswer {
   giftPackaging: boolean;
   giftPackagingOptions: { key: string; name: string; image: unknown; priceMinor: number }[];
   giftPackagingOption: { key: string; name: string; priceMinor: number } | null;
   giftPackagingDropped: { reason: string } | null;
-  money: { subtotalMinor: number; chargesMinor: number; discountMinor: number; totalMinor: number };
+  money: {
+    subtotalMinor: number;
+    chargesMinor: number;
+    discountMinor: number;
+    totalMinor: number;
+    tax: { totalMinor: number } | null;
+  };
 }
 
 /**
@@ -163,12 +170,23 @@ describe("POST /cart/gift — gift packaging options, from the basket to the ord
     });
     expect(preview.statusCode, preview.body.slice(0, 300)).toBe(200);
     const priced = preview.json() as {
-      money: { subtotalMinor: number; giftPackagingMinor: number; totalMinor: number };
+      money: {
+        subtotalMinor: number;
+        giftPackagingMinor: number;
+        shippingMinor: number;
+        taxMinor: number;
+        totalMinor: number;
+      };
       expectedTotalMinor: number;
     };
     // The packaging is a line of the order: inside its subtotal, and said apart.
     expect(priced.money.giftPackagingMinor).toBe(450);
     expect(priced.money.subtotalMinor).toBe(cart.money.subtotalMinor + 450);
+    // Delivery to Italy is free here, so the basket's sum is the order's: the
+    // box is taxed in the basket as it is on the order, and discounted alike.
+    expect(priced.money.shippingMinor).toBe(0);
+    expect(cart.money.tax?.totalMinor).toBe(priced.money.taxMinor);
+    expect(cart.money.totalMinor).toBe(priced.money.totalMinor);
 
     const placed = await app.inject({
       method: "POST",
@@ -196,7 +214,12 @@ describe("POST /cart/gift — gift packaging options, from the basket to the ord
       unitPriceCents: 450,
       quantity: 1,
       productEntryId: null,
+      // Its own kind, which the desk and an edit read: never weighed or shipped.
+      kind: "GIFT_PACKAGING",
     });
+    // Unpaid, the order leaves the basket as it was, choice included: it is
+    // taken out on payment (`test/integration/basket-lines.test.ts`, F-130).
+    expect(await prisma.cartGiftPackaging.count()).toBe(1);
     // Taxed as the goods are, and the lines still sum to the order.
     expect(wrap!.taxCents).toBeGreaterThan(0);
     const linesGross = order.lines.reduce(
@@ -243,5 +266,94 @@ describe("POST /cart/gift — gift packaging options, from the basket to the ord
       giftPackagingDropped: null,
       money: { chargesMinor: 0 },
     });
+  });
+
+  it("S6 200 — 🔴 the shop deletes the chosen box: the basket is not charged for the other option", async () => {
+    await prisma.giftPackagingOption.create({
+      data: {
+        key: "ribbon",
+        name: "Ribbon",
+        position: 2,
+        prices: { create: [{ currencyCode: "EUR", amountMinor: 200 }] },
+      },
+    });
+    const { cookie } = await guestCartWith(app, "vase", 10_000);
+    expect((await gift(cookie, { giftPackagingKey: "box" })).statusCode).toBe(200);
+    const operator = await asAdmin(app, ["shipping:manage"]);
+    const box = await prisma.giftPackagingOption.findFirstOrThrow({ where: { key: "box" } });
+    const removed = await app.inject({
+      method: "DELETE",
+      url: `/admin/gift-packaging/${box.id}`,
+      headers: { cookie: operator.cookie },
+    });
+    expect(removed.statusCode, removed.body.slice(0, 300)).toBe(200);
+
+    // Not the ribbon, which `giftPackaging: true` with no choice would take.
+    expect(await read(cookie)).toMatchObject({
+      giftPackaging: false,
+      giftPackagingOption: null,
+      money: { chargesMinor: 0 },
+    });
+  });
+
+  it("S7 200 — the box neither ships nor counts toward free delivery: the quote and the order agree", async () => {
+    await prisma.shippingMethod.update({
+      where: { id: expressId },
+      data: {
+        rules: [
+          { type: "per_item", config: { amountMinor: 500 } },
+          { type: "free_over_threshold", config: { thresholdMinor: 20_000 } },
+        ],
+      },
+    });
+    // 198.00 of goods and a 4.50 box: over 200.00 only if the box counted.
+    const { cookie } = await guestCartWith(app, "vase", 19_800);
+    expect((await gift(cookie, { giftPackagingKey: "box" })).statusCode).toBe(200);
+    const quote = await app.inject({
+      method: "GET",
+      url: "/cart/shipping-quote?country=IT",
+      headers: { cookie },
+    });
+    expect(quote.statusCode, quote.body.slice(0, 300)).toBe(200);
+    const offer = (
+      quote.json() as {
+        offers: {
+          methodId: string;
+          amountMinor: number;
+          freeShipping?: { remainingMinor: number };
+        }[];
+      }
+    ).offers.find((o) => o.methodId === expressId)!;
+    // One piece at 5.00, and 2.00 short of the threshold: the box is neither.
+    expect(offer).toMatchObject({ amountMinor: 500, freeShipping: { remainingMinor: 200 } });
+
+    const placed = await app.inject({
+      method: "POST",
+      url: "/checkout",
+      headers: { cookie },
+      remoteAddress: `198.51.100.${++ip}`,
+      payload: { ...body, shippingMethodId: expressId, consentAccepted: true },
+    });
+    expect(placed.statusCode, placed.body.slice(0, 300)).toBe(201);
+    const order = await prisma.order.findUniqueOrThrow({ where: { id: placed.json().order.id } });
+    expect(order.shippingCents).toBe(500);
+  });
+
+  it("S8 200 — a guest's choice comes along on sign-in when the account had none", async () => {
+    const { cookie: guest } = await guestCartWith(app, "vase", 10_000);
+    expect((await gift(guest, { giftPackagingKey: "box" })).statusCode).toBe(200);
+    const user = await prisma.user.create({ data: { email: "wrapped@example.test" } });
+    const auth = `access_token=${app.jwt.sign({ userId: user.id })}`;
+
+    const merged = await read(`${auth}; ${guest}`);
+    expect(merged).toMatchObject({
+      giftPackaging: true,
+      giftPackagingOption: { key: "box", priceMinor: 450 },
+    });
+    const accountCart = await prisma.cart.findFirstOrThrow({
+      where: { userId: user.id },
+      include: { giftPackagingChoice: true },
+    });
+    expect(accountCart.giftPackagingChoice).toHaveLength(1);
   });
 });

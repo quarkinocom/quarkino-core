@@ -68,8 +68,10 @@ back.** Yes, by another edit; a basket that lost its choice must choose again.
 
 1. `DELETE /admin/gift-packaging/{id}` → `200` with the option as it was.
 
-**Result.** The option and its prices are gone; a basket that had chosen it loses the choice, as in J2.
-Orders keep their packaging line.
+**Result.** The option and its prices are gone. A basket that had chosen it has its wrapping turned
+off in the same transaction, and is charged nothing: it is not moved to another option. Unlike J2
+the read does not say so (`giftPackagingDropped` stays null): the row that would say which option it
+was is gone. Orders keep their packaging line.
 
 **If, and else.** A second click: `404`. **What else changes.** Audit `gift_packaging_option.delete`.
 **Can it be taken back.** No; create it again.
@@ -80,13 +82,14 @@ Orders keep their packaging line.
 
 1. `POST /checkout/preview` shows it inside `money.subtotalMinor`, and apart as
    `money.giftPackagingMinor`.
-2. `POST /checkout` places the order with one more line: `origin: "gift_packaging"`, the option's
-   name as `title`, its key as `reference`, quantity 1, no product.
+2. `POST /checkout` places the order with one more line: `origin: "gift_packaging"`, `kind:
+   "GIFT_PACKAGING"`, the option's name as `title`, its key as `reference`, quantity 1, no product.
 
 **Result.** The line is taxed as the goods are, where they are delivered, and is never shipped,
-weighed or held: it does not count toward a method's free-shipping threshold, and stock is untouched.
-A code's discount is the one the basket showed, reckoned on the goods. The basket's total, the
-preview's and the order's are the same sum. The invoice lists it; a refund of it is the refund of
+weighed or held: it does not count toward a method's free-shipping threshold or a per-piece fee, and
+stock is untouched. Its kind is stored, so the desk's recomposition and an edit of the order read the
+same answer. A code's discount is the one the basket showed. The basket's total and tax, the
+preview's and the order's are the same sum (`test/endpoint/cart/gift-packaging.test.ts` S3, S7). The invoice lists it; a refund of it is the refund of
 a line.
 
 **If, and else.** A wrapping priced 0 adds no line. Buying the order again (`POST /me/orders/{id}/reorder`)

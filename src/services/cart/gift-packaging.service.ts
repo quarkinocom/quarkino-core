@@ -16,7 +16,7 @@ import {
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
 import { whereForOrg, type OrgScope } from "../authz/scope.js";
-import { PHYSICAL_KIND } from "../catalog/product-kind.js";
+import { GIFT_PACKAGING_KIND } from "../catalog/product-kind.js";
 import type { LineKind } from "../../modules/commerce/public/line-kinds.js";
 
 /**
@@ -30,11 +30,10 @@ export const GIFT_PACKAGING_ORIGIN = "gift_packaging";
  * How the order prices the packaging line: taxed as the goods are, where they
  * are delivered, but no parcel of its own, no weight in a quote, no stock.
  */
-export const GIFT_PACKAGING_LINE_KIND: LineKind = {
-  ...PHYSICAL_KIND.implementation,
-  requiresShipping: false,
-  holdsStock: false,
-};
+export const GIFT_PACKAGING_LINE_KIND: LineKind = GIFT_PACKAGING_KIND.implementation;
+
+/** The kind the line stores, so the desk and an edit read what checkout did. */
+export const GIFT_PACKAGING_STORED_KIND = "GIFT_PACKAGING";
 
 /** The composition's id for the packaging line; a cart line's key is never this. */
 export const GIFT_PACKAGING_LINE_ID = "gift_packaging";

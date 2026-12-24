@@ -105,6 +105,9 @@ Recorded because the next reader will ask the same question.
 | S15 | 🔴 the box chosen, a 10% code, 22% VAT, then preview and checkout | preview's `giftPackagingMinor` 450, inside its subtotal; the order's total is the preview's, with a taxed `gift_packaging` line (S3) | round-trip                      |
 | S16 | 🔴 the chosen box switched off by the shop                        | the next read drops it, says `giftPackagingDropped` once, charges nothing (S4)                                                       | round-trip                      |
 | S17 | `giftPackaging: true` alone; then no options at all               | the first offered is chosen; with none, the flag stays and nothing is charged (S5)                                                   | happy                           |
+| S18 | 🔴 the chosen box deleted at the desk, a ribbon still offered      | the wrapping is off and nothing charged: never moved to the ribbon (S6)                                                              | round-trip                      |
+| S19 | goods of 198.00 and the 4.50 box, free delivery over 200.00       | the quote charges one piece and says 2.00 short; the order charges the same delivery (S7)                                            | round-trip                      |
+| S20 | a guest's box, then sign-in to an account with no wrapping        | the account's basket has the box (S8)                                                                                                | round-trip                      |
 
 **Not applicable:** `unauth`/`forbidden` (public), `notfound` (no id in the path — the cart is the
 cookie's), `conflict` (last write wins; the toggle is not unique-keyed), `list`, `locale`

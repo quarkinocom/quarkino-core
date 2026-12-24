@@ -21,6 +21,7 @@ import {
   GIFT_PACKAGING_LINE_ID,
   GIFT_PACKAGING_LINE_KIND,
   GIFT_PACKAGING_ORIGIN,
+  GIFT_PACKAGING_STORED_KIND,
 } from "../cart/gift-packaging.service.js";
 
 /** Whether the basket pays for gift packaging: an option with a price above nothing. */
@@ -362,7 +363,7 @@ export async function priceCheckout(
               productEntryId: null,
               quantity: 1,
               unitPriceMinor: view.giftPackagingCharge!.priceMinor,
-              kind: "PHYSICAL" as const,
+              kind: GIFT_PACKAGING_STORED_KIND,
               lineKind: GIFT_PACKAGING_LINE_KIND,
             },
           ]
@@ -732,7 +733,8 @@ async function placePricedOrder(
                   title: view.giftPackagingCharge!.name,
                   reference: view.giftPackagingCharge!.key,
                   unitPriceCents: view.giftPackagingCharge!.priceMinor,
-                  kind: "PHYSICAL" as const,
+                  // Its own kind, so the desk and an edit never weigh or ship it.
+                  kind: GIFT_PACKAGING_STORED_KIND,
                   origin: GIFT_PACKAGING_ORIGIN,
                   netCents: composition.lineMoney.get(GIFT_PACKAGING_LINE_ID)?.netMinor ?? null,
                   taxCents: composition.lineMoney.get(GIFT_PACKAGING_LINE_ID)?.taxMinor ?? null,

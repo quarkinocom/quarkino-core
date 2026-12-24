@@ -164,6 +164,26 @@ describe("a payment is a reference and an amount (AC2)", () => {
     // The token reaches a guest basket. It is a credential, not a fact.
     expect(JSON.stringify(sections)).not.toContain(cart.token);
   });
+
+  it("carries the wrapping the basket chose, by the shop's key and name", async () => {
+    const user = await asUser(app);
+    const cart = await prisma.cart.create({ data: { userId: user.id, giftPackaging: true } });
+    const option = await prisma.giftPackagingOption.create({
+      data: { key: "box", name: "Gift box" },
+    });
+    await prisma.cartGiftPackaging.create({ data: { cartId: cart.id, optionId: option.id } });
+
+    const sections = await sectionsOf(user.id);
+
+    const [exported] = sections.carts as {
+      giftPackaging: boolean;
+      giftPackagingChoice: { key: string; name: string; chosenAt: string }[];
+    }[];
+    expect(exported?.giftPackaging).toBe(true);
+    expect(exported?.giftPackagingChoice).toEqual([
+      { key: "box", name: "Gift box", chosenAt: expect.any(String) },
+    ]);
+  });
 });
 
 describe("a file travels by reference (AC3)", () => {

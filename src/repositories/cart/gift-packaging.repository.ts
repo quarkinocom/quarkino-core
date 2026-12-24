@@ -89,8 +89,22 @@ export function updateGiftPackagingOption(
 }
 
 /** Removes an option, its prices and every basket's choice of it (they cascade). */
+/**
+ * Deletes an option, and turns the wrapping off in the baskets that chose it.
+ *
+ * 🔴 The choice rows cascade away with the option; a basket left with its flag
+ * on and no choice would read as "wrap it, in the first option offered", and
+ * be charged for a wrapping nobody chose. So the flag goes in the same
+ * transaction, before the rows that say which baskets they were.
+ */
 export function deleteGiftPackagingOption(id: string): Promise<unknown> {
-  return prisma.giftPackagingOption.delete({ where: { id } });
+  return prisma.$transaction(async (tx) => {
+    await tx.cart.updateMany({
+      where: { giftPackagingChoice: { some: { optionId: id } } },
+      data: { giftPackaging: false },
+    });
+    return tx.giftPackagingOption.delete({ where: { id } });
+  });
 }
 
 /**

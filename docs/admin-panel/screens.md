@@ -391,8 +391,9 @@ follow.
   wrappings, each a key, a name (or a `nameKey`), a picture, a position, on or off, and one price per
   currency. Edit the prices as one row per currency: a `PATCH` with `prices` replaces the list. Show
   `missingCurrencies` beside each option: the active currencies it is not offered in. A repeated or
-  unknown currency is 422 at `prices`, a key taken 409 `gift_packaging.key_taken`. Switching one off or
-  removing it takes it out of the baskets that chose it; placed orders keep their packaging line. See
+  unknown currency is 422 at `prices`, a key taken 409 `gift_packaging.key_taken`. Switching one off takes it
+  out of the baskets that chose it, which are told on their next read; removing it turns the wrapping
+  off in those baskets, never moving them to another option. Placed orders keep their packaging line. See
   [the journey](../journeys/10-promotions-tax-shipping/gift-packaging.md).
 
 ### `tax`
