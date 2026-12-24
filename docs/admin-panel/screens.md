@@ -243,7 +243,7 @@ takes `config.pattern` (at most 200 characters); one that does not compile is 42
 
 ### `upload-policies`
 
-**Nav** `system.upload_policies`. Types, sizes, privacy and renditions per use. `simulate` tries a description of a file;
+**Nav** `system.upload_policies`. Types, sizes, privacy and renditions per use; each row says how many files it accepted (`assetCount`). `simulate` tries a description of a file;
 `regenerate` rebuilds renditions. A rendition takes `fit` (`cover`, the default, or `contain`) and
 `format` (`webp`, the default, `avif`, `jpeg`, `png`; not with `fromVideoAtSec`). A private policy whose
 files would land on a public location, the default one included, is refused
@@ -253,7 +253,7 @@ files would land on a public location, the default one included, is refused
 
 **Nav** `system.storage` (`storage.view`; changes need `storage.config`, from `storage:configure`). Read
 `GET /admin/storage/status` first: the active and private locations, every location with whether it
-answered and how many objects of each kind it holds, and rows that name no location yet (zero after an
+answered, how many objects of each kind it holds and which upload rules point at it (`uploadPolicies`), and rows that name no location yet (zero after an
 upgrade). Locations set here are S3-compatible; the credential is write-only (`credentialsSet`, a
 fingerprint). Send `revision` with a change. A location that holds objects keeps its endpoint and
 bucket and cannot be removed: say so before the operator types. A key id and its secret are sent

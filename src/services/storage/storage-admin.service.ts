@@ -22,6 +22,7 @@ import {
   createStorageLocation,
   deleteStorageLocation,
   findStorageLocation,
+  listPoliciesWithTarget,
   listStorageLocations,
   locationHoldsObjects,
   privateAssetAt,
@@ -482,6 +483,8 @@ export interface LocationStatus {
   reachable: boolean;
   /** Stored objects whose rows name this location, per kind (SQL table). */
   objects: Record<string, number>;
+  /** The upload rules whose target is this location: each one keeps it from being removed. */
+  uploadPolicies: { id: string; key: string; name: string }[];
 }
 
 export interface StorageStatus {
@@ -523,6 +526,12 @@ export async function storageStatus(): Promise<StorageStatus> {
   names.add(active);
   if (config?.privateLocation) names.add(config.privateLocation);
 
+  const rules = new Map<string, LocationStatus["uploadPolicies"]>();
+  for (const { storageTarget, ...rule } of await listPoliciesWithTarget()) {
+    names.add(storageTarget!);
+    rules.set(storageTarget!, [...(rules.get(storageTarget!) ?? []), rule]);
+  }
+
   const counts = await countObjectsByLocation(await objectTables());
   const unrecorded: Record<string, number> = {};
   const byLocation = new Map<string, Record<string, number>>();
@@ -555,6 +564,7 @@ export async function storageStatus(): Promise<StorageStatus> {
       isPublic: isPublicLocation(name),
       reachable: reach[i]!,
       objects: byLocation.get(name) ?? {},
+      uploadPolicies: rules.get(name) ?? [],
     })),
     unrecorded,
     migration: await latestMigration(),
