@@ -122,4 +122,19 @@ describe("issueGuestLink (#182 C6)", () => {
     const issued = await issueGuestLink(conversation.id, now);
     expect(issued!.expiresAt.toISOString()).toBe("2027-01-31T00:00:00.000Z");
   });
+
+  it("sends the link by email only: the event's inbox kind is an account's (#182 C10)", async () => {
+    await prisma.notificationChannel.create({
+      data: { name: "Inbox", type: "INBOX", isDefault: true, isActive: true, config: {} },
+    });
+    const conversation = await aGuestConversation();
+    await issueGuestLink(conversation.id);
+
+    const rows = await prisma.notificationDelivery.findMany({
+      where: { eventKey: "helpdesk.ticket_received" },
+      select: { channelKind: true, status: true },
+    });
+    expect(rows.map((row) => row.channelKind)).toEqual(["email"]);
+    expect(mockQueues.notificationDeliveryQueue.add).toHaveBeenCalledTimes(1);
+  });
 });
