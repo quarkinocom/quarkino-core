@@ -14,6 +14,9 @@ const { selectModules } = await import("../../src/modules/selection.js");
 const { DEPARTMENT_WORK } = await import("../../src/modules/kernel/public/department-work.js");
 const { updateDepartment } = await import("../../src/services/department/department.service.js");
 const { strategiesOf } = await import("../../src/services/strategies/registry.js");
+const { assign } = await import("../../src/services/helpdesk/routing/assignment.service.js");
+const { lockDepartment } =
+  await import("../../src/repositories/department/department.repository.js");
 const { DESK_MODULES, auditOf, conversation, eventsOf, operator, organization, stored, team } =
   await import("../helpers/helpdesk-desk.js");
 
@@ -43,6 +46,18 @@ beforeEach(async () => {
   await resetDatabase();
   add.mockClear();
 });
+
+/** Until some backend of this database waits on a lock; fails after 10 s. */
+async function waitForLockWait(): Promise<void> {
+  for (let i = 0; i < 1000; i += 1) {
+    const [row] = await prisma.$queryRaw<{ n: bigint }[]>`
+      SELECT count(*) AS n FROM pg_stat_activity
+       WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+    if (row && row.n > 0n) return;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error("nothing waited on a lock");
+}
 
 describe("kernel.departments.work", () => {
   it("the kernel answers none, and the helpdesk answers with its conversations", () => {
@@ -153,5 +168,43 @@ describe("kernel.departments.work", () => {
     expect((await prisma.department.findUniqueOrThrow({ where: { id: from.id } })).isActive).toBe(
       true,
     );
+  });
+
+  it("a move onto a team being deactivated waits for the deactivation, then is refused; nothing lands there", async () => {
+    const a = await organization();
+    const [from, onto] = [await team(a.id), await team(a.id)];
+    const c = await conversation(a.id, { departmentId: from.id });
+    // The deactivation, as the kernel's: the team's row FOR UPDATE, then the
+    // write, held open until the move is seen waiting on it.
+    let holding!: () => void;
+    const held = new Promise<void>((resolve) => (holding = resolve));
+    let finish!: () => void;
+    const gate = new Promise<void>((resolve) => (finish = resolve));
+    const deactivation = prisma.$transaction(
+      async (tx) => {
+        await lockDepartment(tx, a.id, onto.id);
+        await tx.department.update({ where: { id: onto.id }, data: { isActive: false } });
+        holding();
+        await gate;
+      },
+      { timeout: 20_000 },
+    );
+    await held;
+    const move = runInComposition(withHelpdesk, () =>
+      assign(undefined, c.id, { departmentId: onto.id, by: "system" }),
+    ).then(
+      () => null,
+      (error: unknown) => error,
+    );
+    // The rendezvous: the move is waiting on a lock, not merely started.
+    await waitForLockWait();
+    finish();
+    await deactivation;
+    expect(await move).toMatchObject({
+      statusCode: 422,
+      messageKey: "helpdesk.department_inactive",
+    });
+    expect(await stored(c.id)).toMatchObject({ departmentId: from.id });
+    expect(await prisma.helpdeskConversation.count({ where: { departmentId: onto.id } })).toBe(0);
   });
 });

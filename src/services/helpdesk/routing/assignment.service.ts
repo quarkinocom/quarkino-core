@@ -1,7 +1,6 @@
 import type { FastifyBaseLogger } from "fastify";
 import type { Prisma } from "../../../generated/prisma/client.js";
 import {
-  departmentIsActive,
   inDeskTransaction,
   lockDeskConversation,
   moveAssignment,
@@ -15,6 +14,7 @@ import { resolveMemberships } from "../../organization/membership.service.js";
 import { appendMessageInTransaction, type HelpdeskMessageRow } from "../core/message.service.js";
 import { operatorScopeFor, type OperatorScope } from "../core/operator-scope.js";
 import { publishAndMark } from "../realtime/republish.js";
+import { departmentActiveForMove } from "../../../repositories/helpdesk/routing.repository.js";
 import { requestRouting } from "./triggers.js";
 
 /**
@@ -354,6 +354,46 @@ export function unassign(
 }
 
 /**
+     * #182 C8: release only from this owner, read under the row lock. Somebody
+     * else's by then (reassigned since the caller read it) is left alone, and
+     * the move says it changed nothing.
+     */
+    onlyIfAssigneeIs?: string;
+  },
+  logger?: FastifyBaseLogger,
+): Promise<AssignmentMove> {
+  return inMove(
+    tx,
+    async (t) => {
+      const conversation = await locked(t, conversationId);
+      assertMovable(conversation, input.by);
+      if (
+        input.onlyIfAssigneeIs !== undefined &&
+        conversation.assigneeId !== input.onlyIfAssigneeIs
+      ) {
+        return writeMove(
+          t,
+          conversation,
+          "unassign",
+          input.by,
+          { assigneeId: conversation.assigneeId, departmentId: conversation.departmentId },
+          undefined,
+        );
+      }
+      return writeMove(
+        t,
+        conversation,
+        "unassign",
+        input.by,
+        { assigneeId: null, departmentId: conversation.departmentId },
+        input.note,
+      );
+    },
+    logger,
+  );
+}
+
+/**
  * Assign or transfer (`POST …/assign`; C8's hand-out): to a person, to a team,
  * or both.
  *
@@ -385,7 +425,9 @@ export function assign(
         input.departmentId === undefined ? conversation.departmentId : input.departmentId;
       const teamChanges = departmentId !== conversation.departmentId;
       if (teamChanges && departmentId !== null) {
-        if (!(await departmentIsActive(conversation.organizationId, departmentId))) {
+        // #182 C8: read under a share lock in this transaction, so a move onto a team
+        // being deactivated waits for that deactivation and then refuses.
+        if (!(await departmentActiveForMove(t, conversation.organizationId, departmentId))) {
           throw new ValidationError(
             { departmentId: "helpdesk.department_inactive" },
             { messageKey: "helpdesk.department_inactive" },

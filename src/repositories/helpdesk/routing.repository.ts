@@ -259,3 +259,23 @@ export async function findOpenInDepartment(
   });
   return rows.map((row) => row.id);
 }
+
+// --- a team a conversation moves onto ------------------------------------------
+
+/**
+ * Whether the organisation's department is active, read `FOR SHARE` in `tx`
+ * (#182 C8): a move onto a team waits for a deactivation holding the team's
+ * row `FOR UPDATE`, then reads what it committed. False for a department that
+ * is not the organisation's.
+ */
+export async function departmentActiveForMove(
+  tx: Tx,
+  organizationId: string,
+  departmentId: string,
+): Promise<boolean> {
+  const rows = await tx.$queryRaw<{ isActive: boolean }[]>`
+    SELECT is_active AS "isActive" FROM departments
+     WHERE id = ${departmentId} AND ${sqlForOrg("own_org", organizationId)}
+     FOR SHARE`;
+  return rows[0]?.isActive ?? false;
+}
