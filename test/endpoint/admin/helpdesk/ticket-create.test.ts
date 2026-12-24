@@ -12,6 +12,7 @@ vi.mock("../../../../src/lib/queue/queues.js", () => queues);
 Object.assign(queues, makeQueueMocks());
 
 const { buildApp } = await import("../../../../src/app.js");
+const { appendMessage } = await import("../../../../src/services/helpdesk/core/message.service.js");
 const { prisma, resetDatabase } = await import("../../../helpers/db.js");
 const {
   DESK,
@@ -202,6 +203,21 @@ describe("POST /admin/helpdesk/tickets — open a ticket for somebody", () => {
     await prisma.membership.create({ data: { userId: u.id, organizationId: a.id } });
     expect(await refused(u.id)).toEqual(unknown);
     expect(await prisma.helpdeskConversation.count()).toBe(0);
+
+    // A conversation in A about them, in which only an operator wrote.
+    const about = await prisma.helpdeskConversation.create({
+      data: { organizationId: a.id, channel: "agent", requesterUserId: u.id },
+    });
+    await appendMessage({
+      conversationId: about.id,
+      kind: "TEXT",
+      visibility: "PUBLIC",
+      author: { type: "AGENT", userId: seller.id },
+      body: "We called you.",
+      channel: "panel",
+    });
+    expect(await refused(u.id)).toEqual(unknown);
+    expect(await prisma.helpdeskTicket.count()).toBe(0);
 
     // The person wrote to A before: A knows them.
     await wroteIn(a.id, u.id);
