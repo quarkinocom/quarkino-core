@@ -561,7 +561,9 @@ experimental. Outside identities are in the user's detail; an operator unlinks o
 A group (with `memberCount`) and a price list are each read by id (experimental). Deleting a price list
 that holds prices is 409 `price_list.has_prices` with the count: confirm, then send `?force=true`, which
 deletes the prices too. A group a membership plan gives is 409 `customer_group.in_use` (counting
-`plans`). Use of a member's allowance outside the product is recorded with
+`plans`). A person's page shows `effective`, the group in force: with `implicit: true` it is the shop's
+default and they are in no group. A taken key is 409 marked at `key`. Use of a member's allowance outside
+the product is recorded with
 `POST …/memberships/{subscriptionId}/usage` (`amount`, a reason, an `idempotencyKey`; 409 when less is
 left or the plan has none), experimental.
 
