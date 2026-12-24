@@ -38,7 +38,10 @@ describe("the Persian order and stock notices", () => {
     );
   });
 
-  it.each(notices.flatMap((event) => (["sms", "inbox"] as const).map((kind) => [event, kind])))(
+  const cases = notices.flatMap((event) =>
+    (["sms", "inbox"] as const).map((kind) => [event, kind] as const),
+  );
+  it.each(cases)(
     "%# has a Persian copy with the English one's placeholders",
     (event, kind) => {
       const english = event.defaultsByKind?.[kind];
