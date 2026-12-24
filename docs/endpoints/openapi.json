@@ -165491,6 +165491,19 @@
             }
           },
           {
+            "description": "`default` (when omitted): every count is over the products all the filters match, as before. `disjunctive`: each group's counts (brand, availability, each attribute, collections) ignore that group's own filter and keep every other, so a multi-select panel can show what ticking one more value of a group would add. `total` is always the products all the filters match.",
+            "in": "query",
+            "name": "facetMode",
+            "required": false,
+            "schema": {
+              "enum": [
+                "default",
+                "disjunctive"
+              ],
+              "type": "string"
+            }
+          },
+          {
             "$ref": "#/components/parameters/AcceptLanguage"
           }
         ],
@@ -165573,6 +165586,38 @@
                         "type": "object"
                       },
                       "type": "array"
+                    },
+                    "collections": {
+                      "description": "The published collections the matching products are in, through the product type's REFERENCE fields, most products first; each count is the list's `total` with that collection applied. Empty when none is.",
+                      "items": {
+                        "properties": {
+                          "count": {
+                            "type": "integer"
+                          },
+                          "id": {
+                            "description": "What `?collectionId=` takes.",
+                            "type": "string"
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "slug",
+                          "title",
+                          "count"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "total": {
+                      "description": "How many products the filters match: the list's `total` for the same query.",
+                      "type": "integer"
                     }
                   },
                   "type": "object"

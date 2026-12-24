@@ -98,6 +98,12 @@ const { bustSaleRules } = await import("../../src/services/commerce/sale-rules/r
  * **The product cards re-captured: `fields`, nothing else.** A card carries the
  * fields its product type names for it; this instance's type names none, so
  * each card gains `fields: {}` and no other line moves.
+ *
+ * **`catalog.facets` re-captured: `collections` and `total`, nothing else.** The
+ * facets now say which collections the matching products are in, and how many
+ * products match. This instance's two pieces are in no collection, so the
+ * re-capture adds `collections: []` and `total: 2` (the list's own total) to
+ * that one surface; every other byte is the same.
  */
 
 const FIXTURE = fileURLToPath(

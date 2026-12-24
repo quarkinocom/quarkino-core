@@ -7,10 +7,10 @@ import {
   getProducts,
 } from "../../controllers/catalog/catalog-public.controller.js";
 import {
+  facetsQuerySchema,
   facetsResponseSchema,
   productListQuerySchema,
   productListResponseSchema,
-  productQuerySchema,
   productCurrencyQuerySchema,
   productVariantQuerySchema,
   productVariantResponseSchema,
@@ -59,7 +59,7 @@ export default function catalogRoutes(fastify: FastifyInstance) {
         tags: ["catalog"],
         summary: "Filter facets (available brands/colors/… with counts) for the current filter set",
         operationId: "listCatalogFacets",
-        querystring: productQuerySchema,
+        querystring: facetsQuerySchema,
         response: { 200: facetsResponseSchema, 400: errorRef },
       },
     },

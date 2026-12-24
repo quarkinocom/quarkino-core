@@ -408,3 +408,32 @@ export async function facetProducts(
   for (const { dimension, value, count } of rows) out[dimension]?.push({ value, count });
   return out;
 }
+
+/**
+ * How many of the matching products each collection holds: the collections
+ * their REFERENCE fields point at, counted once per product. That is the
+ * `total` the list answers for `collectionId=<that collection>` beside the same
+ * filters, since that filter follows the same edge. Only a published collection
+ * of the shop being read; its title and slug are the caller's to resolve.
+ */
+export async function facetCollections(filters: ProductQueryFilters): Promise<FacetBucket[]> {
+  return prisma.$queryRaw<FacetBucket[]>(Prisma.sql`
+    SELECT c.id AS value, COUNT(DISTINCT er.from_entry_id)::int AS count
+    FROM entry_references er
+    JOIN entries c ON c.id = er.to_entry_id
+    WHERE er.from_entry_id IN (SELECT id FROM entries WHERE ${buildWhere(filters)})
+      AND c.content_type_id = (SELECT id FROM content_types WHERE key = 'collection')
+      AND c.status = 'PUBLISHED' AND c.deleted_at IS NULL
+      ${filters.storefront ? Prisma.sql`AND c.organization_id = ${filters.storefront}` : Prisma.empty}
+    GROUP BY c.id
+    ORDER BY count DESC, c.id ASC
+  `);
+}
+
+/** How many products match: the list's own `total` for the same filters. */
+export async function countProducts(filters: ProductQueryFilters): Promise<number> {
+  const rows = await prisma.$queryRaw<{ count: number }[]>(Prisma.sql`
+    SELECT COUNT(*)::int AS count FROM entries WHERE ${buildWhere(filters)}
+  `);
+  return rows[0]?.count ?? 0;
+}

@@ -72,6 +72,24 @@ export const productListQuerySchema = {
   },
 } as const;
 
+/** The facets' query: the shared filters, and how the counts are counted. */
+export const facetsQuerySchema = {
+  ...productQuerySchema,
+  properties: {
+    ...productQuerySchema.properties,
+    facetMode: {
+      type: "string",
+      enum: ["default", "disjunctive"],
+      description:
+        "`default` (when omitted): every count is over the products all the filters match, as " +
+        "before. `disjunctive`: each group's counts (brand, availability, each attribute, " +
+        "collections) ignore that group's own filter and keep every other, so a multi-select " +
+        "panel can show what ticking one more value of a group would add. `total` is always " +
+        "the products all the filters match.",
+    },
+  },
+} as const;
+
 /** `?currency=` on a single-product read. */
 export const productCurrencyQuerySchema = {
   type: "object",
@@ -217,6 +235,27 @@ export const facetsResponseSchema = {
       description:
         "Every field the product type marks `facet: true`, in the product form's order — " +
         "present with no options when nothing matches.",
+    },
+    collections: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["id", "slug", "title", "count"],
+        properties: {
+          id: { type: "string", description: "What `?collectionId=` takes." },
+          slug: { type: "string" },
+          title: { type: "string" },
+          count: { type: "integer" },
+        },
+      },
+      description:
+        "The published collections the matching products are in, through the product " +
+        "type's REFERENCE fields, most products first; each count is the list's `total` " +
+        "with that collection applied. Empty when none is.",
+    },
+    total: {
+      type: "integer",
+      description: "How many products the filters match: the list's `total` for the same query.",
     },
   },
 } as const;

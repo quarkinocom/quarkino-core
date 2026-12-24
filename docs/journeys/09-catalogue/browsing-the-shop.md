@@ -51,9 +51,15 @@ shows more than one, and a grid.
 2. Beside it → `GET /catalog/facets` with the same filters. Back come three families: `brand`, `availability` and
    `attributes`, each option with a count. A family with nothing in it is present and empty, so the panel keeps its
    shape. Labels are in the reader's language; the values are the same in every language and are what is sent back.
+   Beside them come `collections`, the published collections the matching products are in, each `{id, slug, title,
+count}` with `id` what `collectionId` takes, and `total`, the products every filter matches: the same number the
+   grid's `total` says.
 3. They tick Black, then Blue → `attribute=colour:black&attribute=colour:blue`. Two values of one key widen
    (black **or** blue); a second key narrows (**and** size M). Both calls go out again together: the counts must
-   narrow with the grid.
+   narrow with the grid. By default every count is over all the filters, so once Black is ticked Blue's count is
+   the products that are both. A panel that lets a person tick several values of one group asks
+   `facetMode=disjunctive`: each group's counts then ignore that group's own filter and keep the others, so Blue
+   still says how many blue products there are under the rest of the filters.
 4. They choose a brand (the brand's entry id, not its slug), a price band, "on sale", "in stock", or type in the
    search box → `brand`, `priceMin`/`priceMax`, `onSale`, `availability`, `search`. The search reads title,
    reference and tagline, and any part of a word. Both sides are compared folded: Arabic and Persian letters typed

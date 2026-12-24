@@ -305,7 +305,9 @@
           "label": "Material",
           "options": []
         }
-      ]
+      ],
+      "collections": [],
+      "total": 2
     }
   },
   "catalog.product.in_stock": {
