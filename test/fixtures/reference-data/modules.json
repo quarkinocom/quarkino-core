@@ -1956,7 +1956,7 @@
       "group": "wallet",
       "isPublic": false,
       "key": "wallet_top_up_min_price",
-      "label": "Lowest price of a top-up product, by currency, in minor units (JSON, e.g. {\"IRT\": 50000})",
+      "label": "Lowest price of a top-up product, by currency, in minor units (a JSON object of currency codes to amounts)",
       "sortOrder": 84,
       "type": "TEXT",
       "value": "{}"

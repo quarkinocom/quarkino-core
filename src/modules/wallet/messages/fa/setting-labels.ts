@@ -14,5 +14,5 @@ export const faWalletSettingLabels: Readonly<Record<string, string>> = {
   "wallet_setting.wallet_hold_max_age_minutes.label":
     "آزادکردن نگه‌داشت کیف پولی که کسی تعیینش نکرده پس از (دقیقه)",
   "wallet_setting.wallet_top_up_min_price.label":
-    'کمترین قیمت محصول شارژ، به تفکیک ارز، به کوچک‌ترین واحد (JSON، مثلاً {"IRT": 50000})',
+    "کمترین قیمت محصول شارژ، به تفکیک ارز، به کوچک‌ترین واحد (یک شیء JSON از کد ارز به مبلغ)",
 };

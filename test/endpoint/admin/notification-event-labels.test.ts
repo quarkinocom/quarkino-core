@@ -51,7 +51,7 @@ interface Event {
 }
 const eventsOf = (body: { groups: { events: Event[] }[] }) => body.groups.flatMap((g) => g.events);
 
-describe("the notification events by name", () => {
+describe("GET /admin/notifications/events/ — the events by name in the reader's language", () => {
   it("🔴 L1 — GET the list: every event is named in Persian in fa and in English in en, with its key", async () => {
     const fa = await get(`${ROOT}?pageSize=100`, "fa");
     expect(fa.statusCode).toBe(200);

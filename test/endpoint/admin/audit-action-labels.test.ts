@@ -45,7 +45,7 @@ interface Log {
   actionLabelKey: string | null;
 }
 
-describe("the audit log's actions by name", () => {
+describe("GET /admin/audit-logs/ — the actions by name in the reader's language", () => {
   it("🔴 L1 — the list names each action in Persian in fa and in English in en, with its key", async () => {
     await seed("user.deactivate");
     await seed("bulk.entries.publish");

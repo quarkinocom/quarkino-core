@@ -14,5 +14,5 @@ export const enWalletSettingLabels: Readonly<Record<string, string>> = {
   "wallet_setting.wallet_hold_max_age_minutes.label":
     "Release a wallet hold nobody resolved after (minutes)",
   "wallet_setting.wallet_top_up_min_price.label":
-    'Lowest price of a top-up product, by currency, in minor units (JSON, e.g. {"IRT": 50000})',
+    "Lowest price of a top-up product, by currency, in minor units (a JSON object of currency codes to amounts)",
 };
