@@ -1,5 +1,9 @@
 import { logger } from "../../../lib/logger.js";
-import { realtimeApi, type AnyStreamKind } from "../../../modules/kernel/public/realtime.js";
+import {
+  kindSwitchedOn,
+  realtimeApi,
+  type AnyStreamKind,
+} from "../../../modules/kernel/public/realtime.js";
 import type { HelpdeskMessageRow } from "../../../repositories/helpdesk/message.repository.js";
 import {
   findAuthorName,
@@ -11,7 +15,6 @@ import {
 } from "../../../repositories/helpdesk/requester.repository.js";
 import type { HelpdeskTicketStatus as TicketStatus } from "../../../generated/prisma/enums.js";
 import { AppError } from "../../../utils/app-error.js";
-import { kindSwitchedOn } from "../../realtime/api.js";
 import { attachmentsOfMessages } from "../requester/attachments.service.js";
 import { requesterStatus, toRequesterMessage } from "../requester/ticket-view.js";
 import { UNROUTED_QUEUE_PREFIX } from "./audiences.js";

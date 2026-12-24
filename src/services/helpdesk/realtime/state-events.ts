@@ -1,15 +1,22 @@
 import type { HelpdeskTicketStatus } from "../../../generated/prisma/enums.js";
 import { findConversationSnapshot } from "../../../repositories/helpdesk/realtime.repository.js";
+import { logger } from "../../../lib/logger.js";
+import { realtimeApi } from "../../../modules/kernel/public/realtime.js";
+import type { HelpdeskMessageRow } from "../../../repositories/helpdesk/message.repository.js";
 import { forgetConversationAccess } from "./audiences.js";
 import {
   agentMoved,
   deliverBestEffort,
   deskConversation,
-  queueRemoved,
+  deskMessage,
   deskTicket,
+  deskTopic,
+  queueRemoved,
   requesterSeesMove,
   summaries,
+  threadMessage,
   threadTicket,
+  threadTopic,
   type Said,
 } from "./events.js";
 
@@ -73,41 +80,101 @@ export interface TicketMove {
   to: HelpdeskTicketStatus;
 }
 
-/**
- * Why the ticket may have changed: an operator's write, with the status move
- * it made (or null: a priority, a subject, a note that moved nothing), or the
- * requester's own act (a reply, a solve).
- */
-export type TicketChange = TicketMove | null | "requester";
-
-/**
- * The status move an operator's write recorded on the thread, read from its
- * internal `ticket_status` EVENT message; null when there is none.
- */
-export function moveOf(message: { event: unknown } | null): TicketMove | null {
-  const event = message?.event as { type?: unknown; from?: unknown; to?: unknown } | null;
-  if (event?.type !== "ticket_status") return null;
-  return { from: event.from as HelpdeskTicketStatus, to: event.to as HelpdeskTicketStatus };
+/** The move C4's `applyTicketEvent` made, or null where the status stayed. */
+export function moveOf(result: {
+  kind: string;
+  from: HelpdeskTicketStatus;
+  t?: { to: HelpdeskTicketStatus };
+}): TicketMove | null {
+  return result.kind === "change" && result.t ? { from: result.from, to: result.t.to } : null;
 }
 
 /**
- * The ticket's status or priority may have moved (after C4's `applyTicketEvent`
- * committed in the caller's transaction): `desk.ticket`, the conversation's
- * lines in its queue and its assignee's list, and, only when the requester is
- * shown the change, `thread.ticket`. 🔒 An operator's work that leaves the
- * requester's category where it was says nothing on their topic.
+ * What a write did to a ticket: the status move it made (null for none), and
+ * whether it changed one of the ticket's own fields (its priority, its subject).
+ */
+export interface TicketChange {
+  moved: TicketMove | null;
+  fields?: boolean;
+}
+
+/**
+ * The ticket changed (after C4's `applyTicketEvent` committed in the caller's
+ * transaction): `desk.ticket`, and the conversation's lines in its queue and
+ * its assignee's list. `thread.ticket` only when the status the requester is
+ * shown moved. 🔒 A write that moved nothing says nothing: a note, a reply that
+ * leaves the status where it was, a requester's reply to a ticket already open.
  */
 export async function publishTicketChanged(
   conversationId: string,
   change: TicketChange,
 ): Promise<void> {
+  const { moved } = change;
+  if (!moved && !change.fields) return;
   await deliverBestEffort("ticket", async () => {
     const s = await findConversationSnapshot(conversationId);
     if (!s?.ticket) return [];
-    const toRequester = change === "requester" || (change !== null && requesterSeesMove(change));
+    const toRequester = moved !== null && requesterSeesMove(moved);
     return [...deskTicket(s), ...(toRequester ? threadTicket(s) : []), ...summaries(s)];
   });
 }
+
+/**
+ * A message changed after it was said (a note's edit, a redaction):
+ * `desk.message_updated`, and, for a public one, `thread.message_updated` in
+ * the requester's shape (a redacted one with no body, as REST shows it).
+ *
+ * 🔒 A redaction first takes the message's earlier events out of both
+ * topics' logs (`realtimeApi.forget`), so a reader who comes back with an
+ * old cursor is never handed the text again. That runs whether or not the
+ * layer is switched on now: the log may hold the text from before. A socket
+ * that already received the text keeps it; that cannot be undone.
+ */
+export async function publishMessageUpdated(
+  message: HelpdeskMessageRow,
+  organizationId: string,
+): Promise<void> {
+  if (message.redactedAt !== null) await forgetMessage(message.conversationId, message.id);
+  await deliverBestEffort("message_updated", async () => {
+    const said: Said[] = [updated(await deskMessage(message))];
+    const thread = await threadMessage(message, organizationId);
+    if (thread) said.push(updated(thread));
+    if (message.redactedAt !== null) {
+      const s = await findConversationSnapshot(message.conversationId);
+      if (s) said.push(...summaries(s));
+    }
+    return said;
+  });
+}
+
+const updated = (said: Said): Said => ({ ...said, name: "message_updated" });
+
+/** The events that carry one message, on its desk and thread topics, taken out of their logs. */
+async function forgetMessage(conversationId: string, messageId: string): Promise<void> {
+  for (const topic of [deskTopic(conversationId), threadTopic(conversationId)]) {
+    try {
+      const { events } = await realtimeApi.read(topic, { limit: FORGET_READ_LIMIT });
+      const offsets = events
+        .filter(
+          (e) =>
+            (e.name === "message" || e.name === "message_updated") &&
+            (e.data as { id?: unknown } | null)?.id === messageId,
+        )
+        .map((e) => e.offset);
+      await realtimeApi.forget(topic, offsets);
+    } catch (error) {
+      // The redaction stands; its text may still be in this topic's log until
+      // the log's own retention ends it (24 h).
+      logger.warn(
+        { err: error, topic, messageId },
+        "helpdesk realtime: a redacted message could not be taken out of the log",
+      );
+    }
+  }
+}
+
+/** Every kind's log is at most this long, so one read sees all of it. */
+const FORGET_READ_LIMIT = 1_000;
 
 /**
  * The conversation's own fields changed (the desk's `PATCH`: its tags):

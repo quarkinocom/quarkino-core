@@ -146,7 +146,7 @@ function propertyNames(schema: unknown, into = new Set<string>()): Set<string> {
 }
 
 describe("the helpdesk's stream kinds (#182 C9, D-011 §5.3)", () => {
-  it("declares the four logged kinds, composed with the module, each following helpdesk_tickets", () => {
+  it("declares the four logged kinds, composed with the module; only the requester's follows helpdesk_tickets", () => {
     expect(HELPDESK_STREAM_KINDS.map((k) => k.key)).toEqual([
       "helpdesk.thread",
       "helpdesk.desk",
@@ -155,12 +155,14 @@ describe("the helpdesk's stream kinds (#182 C9, D-011 §5.3)", () => {
     ]);
     for (const kind of HELPDESK_STREAM_KINDS) {
       expect(kind.delivery).toBeUndefined();
-      expect(kind).toMatchObject({
-        terminal: [],
-        feature: "helpdesk_tickets",
-        audience: { type: "authorize" },
-      });
+      expect(kind).toMatchObject({ terminal: [], audience: { type: "authorize" } });
     }
+    expect(HELPDESK_STREAM_KINDS.map((k) => k.feature)).toEqual([
+      "helpdesk_tickets",
+      undefined,
+      undefined,
+      undefined,
+    ]);
     expect(HELPDESK_STREAM_KINDS.map((k) => [k.retention.maxEvents, k.slowConsumer])).toEqual([
       [500, "disconnect"],
       [1000, "disconnect"],
@@ -309,22 +311,42 @@ async function closedPort(): Promise<number> {
 }
 
 describe("what the publisher answers (D-011 §5.6)", () => {
-  it("a kind switched off is `skipped`: the row is stamped and nothing is said", async () => {
+  it("the layer switched off is `skipped`: the row is stamped and nothing is said", async () => {
     const { requester, c } = await world();
-    await setFeature("helpdesk_tickets", false);
+    await setFeature("realtime", false);
     // The layer remembers a switch for two seconds; its losses' reset forgets it.
     resetRealtimeLossesForTests();
     const { message } = await fromRequester(c.id, requester.id, "nobody is listening");
     expect(message.publishedAt).not.toBeNull();
-
-    await setFeature("helpdesk_tickets", true);
-    await setFeature("realtime", false);
-    resetRealtimeLossesForTests();
     expect(await publishMessage(message)).toBe("skipped");
 
     await setFeature("realtime", true);
     resetRealtimeLossesForTests();
     expect(await logOf(deskTopic(c.id))).toEqual([]);
+    expect(await logOf(threadTopic(c.id))).toEqual([]);
+  });
+
+  it("helpdesk_tickets off: the desk is still live, the requester's thread is not", async () => {
+    const { agent1, requester, c } = await world();
+    await ticketOn(c, "PENDING", 7);
+    await setFeature("helpdesk_tickets", false);
+    resetRealtimeLossesForTests();
+    const { message } = await fromRequester(c.id, requester.id, "still there?");
+    expect(message.publishedAt).not.toBeNull();
+    await patchTicket(
+      c.id,
+      { status: "OPEN" },
+      { userId: agent1.id, organizationId: c.organizationId },
+      null,
+    );
+
+    await setFeature("helpdesk_tickets", true);
+    resetRealtimeLossesForTests();
+    const desk = await logOf(deskTopic(c.id));
+    expect(desk.map((e) => e.name)).toEqual(["message", "message", "ticket"]);
+    expect(desk[0]!.data).toMatchObject({ body: "still there?" });
+    expect(await logOf(queueTopic(c.organizationId, c.departmentId))).not.toEqual([]);
+    expect(await logOf(threadTopic(c.id)), "the thread was told with its feature off").toEqual([]);
   });
 
   it("a store that cannot be reached is `failed`: the row is left for the sweep, which publishes it once it is back", async () => {
@@ -497,9 +519,9 @@ describe("what the desk's writes tell the open screens (D-011 §5.4)", () => {
     });
     expect(claimed.statusCode, claimed.body).toBe(200);
 
-    // The desk was told each of them; the requester was told nothing.
+    // The desk was told what changed: the priority, not the note; the
+    // requester was told nothing.
     expect((await logOf(deskTopic(c.id))).filter((e) => e.name === "ticket")).toEqual([
-      { name: "ticket", data: { number: 7, status: "OPEN", priority: "NORMAL" } },
       { name: "ticket", data: { number: 7, status: "OPEN", priority: "HIGH" } },
     ]);
     expect((await logOf(deskTopic(fresh.id))).filter((e) => e.name === "ticket")).toEqual([
@@ -556,6 +578,20 @@ describe("what the desk's writes tell the open screens (D-011 §5.4)", () => {
     ]);
   });
 
+  it("a requester's reply that leaves their status where it was says no ticket event, on either side", async () => {
+    const { requester, c } = await world();
+    await ticketOn(c, "OPEN", 7);
+    const replied = await app.inject({
+      method: "POST",
+      url: `/me/helpdesk/tickets/${c.id}/messages`,
+      headers: { cookie: requester.cookie },
+      payload: { body: "one more thing", clientMessageId: clientId() },
+    });
+    expect(replied.statusCode, replied.body).toBe(201);
+    expect((await logOf(deskTopic(c.id))).map((e) => e.name)).toEqual(["message"]);
+    expect((await logOf(threadTopic(c.id))).map((e) => e.name)).toEqual(["message"]);
+  });
+
   it("the conversation's tags: the desk's conversation event", async () => {
     const { agent1, c } = await world();
     const res = await app.inject({
@@ -591,6 +627,94 @@ describe("what the desk's writes tell the open screens (D-011 §5.4)", () => {
         },
       ]);
     }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Edits and redactions
+// ---------------------------------------------------------------------------
+
+describe("a message that changed after it was said (D-011 §4.5)", () => {
+  it("a note's edit: `message_updated` on the desk, nothing on the thread", async () => {
+    const { agent1, requester, c } = await world();
+    await fromRequester(c.id, requester.id, "hello");
+    const { message } = await note(c.id, agent1.id, "draft");
+    const res = await app.inject({
+      method: "PATCH",
+      url: `${DESK}/${c.id}/messages/${message.id}`,
+      headers: agent1.headers,
+      payload: { body: "final" },
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    const updated = (await logOf(deskTopic(c.id))).filter((e) => e.name === "message_updated");
+    expect(updated).toHaveLength(1);
+    expect(updated[0]!.data).toMatchObject({ id: message.id, body: "final", rev: 1 });
+    expect((await logOf(threadTopic(c.id))).map((e) => e.name)).toEqual(["message"]);
+  });
+
+  it("🔒 a redaction: both topics are told the redacted form, and no replay hands the text back", async () => {
+    const { a, t1, requester, c } = await world();
+    const moderator = await operator(app, a, ["helpdesk:work", "helpdesk:moderate"], [t1]);
+    const seen = await connect(requester.cookie);
+    seen.send({ op: "subscribe", topics: [threadTopic(c.id)] });
+    await seen.nextOf("rt.subscribed");
+    await fromRequester(c.id, requester.id, "before");
+    const socketCursor = (await seen.nextOf("event")).cursor;
+    await seen.close();
+    const before = {
+      desk: (await realtimeApi.read(deskTopic(c.id))).cursor,
+      thread: (await realtimeApi.read(threadTopic(c.id))).cursor,
+    };
+    const secret = "my card number is in this message";
+    const { message } = await fromRequester(c.id, requester.id, secret);
+    await fromRequester(c.id, requester.id, "after");
+
+    const res = await app.inject({
+      method: "POST",
+      url: `${DESK}/${c.id}/messages/${message.id}/redact`,
+      headers: moderator.headers,
+      payload: { reason: "card data" },
+    });
+    expect(res.statusCode, res.body).toBe(200);
+
+    for (const [topic, cursor] of [
+      [threadTopic(c.id), before.thread],
+      [deskTopic(c.id), before.desk],
+    ] as const) {
+      // From the start, and from a cursor taken before the message was said.
+      for (const after of [null, cursor]) {
+        const read = await realtimeApi.read(topic, { after });
+        expect(JSON.stringify(read.events), `${topic} replayed the text`).not.toContain(secret);
+        if (after) expect(read.reset, `${topic}: the cursor still holds`).toBe(false);
+      }
+      const events = await logOf(topic);
+      const last = events.filter((e) => e.name === "message_updated").at(-1);
+      expect(last?.data, `${topic}: no message_updated`).toMatchObject({
+        id: message.id,
+        body: null,
+        redacted: true,
+      });
+      // The messages around it are still there.
+      expect(
+        events
+          .filter((e) => e.name === "message")
+          .map((e) => (e.data as { body: string }).body)
+          .filter((body) => body === "before" || body === "after"),
+      ).toEqual(["before", "after"]);
+    }
+
+    // A socket that comes back with the old cursor is handed no text either.
+    const ws = await connect(requester.cookie);
+    ws.send({ op: "subscribe", topics: [threadTopic(c.id)], cursor: socketCursor });
+    await ws.nextOf("rt.subscribed");
+    const replayed: unknown[] = [];
+    for (;;) {
+      const frame = await ws.nextOf("event");
+      replayed.push(frame);
+      if (frame.name === "message_updated") break;
+    }
+    expect(JSON.stringify(replayed)).not.toContain(secret);
+    await ws.close();
   });
 });
 

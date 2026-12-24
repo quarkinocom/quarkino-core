@@ -27,8 +27,14 @@ import { AGENT_AUDIENCE, DESK_AUDIENCE, QUEUE_AUDIENCE, THREAD_AUDIENCE } from "
  * `test/integration/helpdesk-realtime.test.ts` scans these schemas and fails on
  * any of them.
  *
- * Every kind follows `helpdesk_tickets` (§5.3: "all carry `helpdesk_tickets`
- * or `helpdesk_chat`"); the chat's feature arrives with the widget (D3).
+ * Only `thread`, the requester's surface, follows `helpdesk_tickets`, the
+ * feature of the requester's routes. The operators' three kinds follow the
+ * module being composed and the `realtime` feature, as the desk's REST routes
+ * follow the module and nothing else: a desk is live wherever it runs.
+ *
+ * `message_updated` carries a message again after it changed (a note's edit,
+ * a redaction), in the same shape as `message`; a redaction also takes the
+ * message's earlier events out of the topic's log (`state-events.ts`).
  */
 
 const ID = { type: "string", maxLength: 64 } as const;
@@ -66,12 +72,44 @@ const kind = (key: string, description: string, change: Partial<StreamKind>): St
     key,
     since: "1.0.0",
     description,
-    feature: HELPDESK_TICKETS_FEATURE,
     terminal: [],
     retention: { maxEvents: 1000, ttlSeconds: 86_400 },
     slowConsumer: "disconnect",
     ...change,
   } as StreamKind);
+
+const THREAD_MESSAGE = object(
+  {
+    id: ID,
+    // Its `publicSeq`. Not dense on this topic: a public EVENT message takes
+    // one and is not a thread message (REST lists TEXT only).
+    seq: SEQ,
+    rev: SEQ,
+    author: object({
+      type: { type: "string", enum: ["requester", "agent", "system"] },
+      name: NULLABLE_TEXT(SUMMARY_TEXT_MAX),
+    }),
+    body: NULLABLE_TEXT(EVENT_BODY_MAX),
+    redacted: { type: "boolean" },
+    // The body was cut to fit the stream; the client reads the message by REST.
+    truncated: { type: "boolean" },
+    attachments: {
+      type: "array",
+      maxItems: 20,
+      items: object({
+        id: ID,
+        name: { type: "string", maxLength: 255 },
+        size: { type: "integer", minimum: 0 },
+        mime: { type: "string", maxLength: 255 },
+        state: { type: "string", enum: ["available", "pending"] },
+      }),
+    },
+    // Only on the requester's own messages: what their client sent it with.
+    clientMessageId: NULLABLE_ID,
+    createdAt: AT,
+  },
+  ["id", "seq", "rev", "author", "body", "redacted", "attachments", "createdAt"],
+);
 
 // ---------------------------------------------------------------------------
 // helpdesk.thread: the requester's
@@ -84,41 +122,13 @@ export const HELPDESK_THREAD_STREAM = kind(
     "id is the conversation's; only its signed-in requester reads it.",
   {
     audience: THREAD_AUDIENCE,
+    feature: HELPDESK_TICKETS_FEATURE,
     retention: { maxEvents: 500, ttlSeconds: 86_400 },
     events: {
       // The message as `GET /me/helpdesk/tickets/{id}/messages` lists it, with
       // the requester's own `clientMessageId` and the message's `rev`.
-      message: object(
-        {
-          id: ID,
-          // Its `publicSeq`: gapless over what the requester may read.
-          seq: SEQ,
-          rev: SEQ,
-          author: object({
-            type: { type: "string", enum: ["requester", "agent", "system"] },
-            name: NULLABLE_TEXT(SUMMARY_TEXT_MAX),
-          }),
-          body: NULLABLE_TEXT(EVENT_BODY_MAX),
-          redacted: { type: "boolean" },
-          // The body was cut to fit the stream; the client reads the message by REST.
-          truncated: { type: "boolean" },
-          attachments: {
-            type: "array",
-            maxItems: 20,
-            items: object({
-              id: ID,
-              name: { type: "string", maxLength: 255 },
-              size: { type: "integer", minimum: 0 },
-              mime: { type: "string", maxLength: 255 },
-              state: { type: "string", enum: ["available", "pending"] },
-            }),
-          },
-          // Only on the requester's own messages: what their client sent it with.
-          clientMessageId: NULLABLE_ID,
-          createdAt: AT,
-        },
-        ["id", "seq", "rev", "author", "body", "redacted", "attachments", "createdAt"],
-      ),
+      message: THREAD_MESSAGE,
+      message_updated: THREAD_MESSAGE,
       // The ticket's status as the requester is shown it (`ticket-view.ts`).
       ticket: object({
         number: { type: "integer", minimum: 1 },
@@ -129,6 +139,54 @@ export const HELPDESK_THREAD_STREAM = kind(
       }),
     },
   },
+);
+
+/** The message as the desk's `GET …/messages` answers it. */
+const DESK_MESSAGE = object(
+  {
+    id: ID,
+    seq: SEQ,
+    publicSeq: { anyOf: [SEQ, { type: "null" }] },
+    rev: SEQ,
+    kind: { type: "string", enum: ["TEXT", "EVENT"] },
+    visibility: { type: "string", enum: ["PUBLIC", "INTERNAL"] },
+    authorType: { type: "string", enum: ["REQUESTER", "AGENT", "SYSTEM"] },
+    authorUserId: NULLABLE_ID,
+    author: {
+      anyOf: [
+        object({
+          id: ID,
+          firstName: NULLABLE_TEXT(SUMMARY_TEXT_MAX),
+          lastName: NULLABLE_TEXT(SUMMARY_TEXT_MAX),
+        }),
+        { type: "null" },
+      ],
+    },
+    body: NULLABLE_TEXT(EVENT_BODY_MAX),
+    redacted: { type: "boolean" },
+    truncated: { type: "boolean" },
+    // An EVENT message's `{ type, ... }` (an assignment, a status move).
+    event: { anyOf: [{ type: "object", maxProperties: 32 }, { type: "null" }] },
+    channel: { type: "string", maxLength: 64 },
+    clientMessageId: NULLABLE_ID,
+    createdAt: AT,
+  },
+  [
+    "id",
+    "seq",
+    "publicSeq",
+    "rev",
+    "kind",
+    "visibility",
+    "authorType",
+    "authorUserId",
+    "author",
+    "body",
+    "redacted",
+    "event",
+    "channel",
+    "createdAt",
+  ],
 );
 
 // ---------------------------------------------------------------------------
@@ -143,53 +201,8 @@ export const HELPDESK_DESK_STREAM = kind(
   {
     audience: DESK_AUDIENCE,
     events: {
-      // The message as the desk's `GET …/messages` answers it.
-      message: object(
-        {
-          id: ID,
-          seq: SEQ,
-          publicSeq: { anyOf: [SEQ, { type: "null" }] },
-          rev: SEQ,
-          kind: { type: "string", enum: ["TEXT", "EVENT"] },
-          visibility: { type: "string", enum: ["PUBLIC", "INTERNAL"] },
-          authorType: { type: "string", enum: ["REQUESTER", "AGENT", "SYSTEM"] },
-          authorUserId: NULLABLE_ID,
-          author: {
-            anyOf: [
-              object({
-                id: ID,
-                firstName: NULLABLE_TEXT(SUMMARY_TEXT_MAX),
-                lastName: NULLABLE_TEXT(SUMMARY_TEXT_MAX),
-              }),
-              { type: "null" },
-            ],
-          },
-          body: NULLABLE_TEXT(EVENT_BODY_MAX),
-          redacted: { type: "boolean" },
-          truncated: { type: "boolean" },
-          // An EVENT message's `{ type, ... }` (an assignment, a status move).
-          event: { anyOf: [{ type: "object", maxProperties: 32 }, { type: "null" }] },
-          channel: { type: "string", maxLength: 64 },
-          clientMessageId: NULLABLE_ID,
-          createdAt: AT,
-        },
-        [
-          "id",
-          "seq",
-          "publicSeq",
-          "rev",
-          "kind",
-          "visibility",
-          "authorType",
-          "authorUserId",
-          "author",
-          "body",
-          "redacted",
-          "event",
-          "channel",
-          "createdAt",
-        ],
-      ),
+      message: DESK_MESSAGE,
+      message_updated: DESK_MESSAGE,
       conversation: object({
         assigneeId: NULLABLE_ID,
         departmentId: NULLABLE_ID,
