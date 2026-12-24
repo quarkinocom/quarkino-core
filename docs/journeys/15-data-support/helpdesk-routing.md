@@ -128,8 +128,7 @@ the deactivation's `department.update` entry carries `reassignedTo` and `moved`.
 4. Somebody who gives a conversation back is not handed it again by routing for ten minutes
    (`hd:route-not:<conversationId>`), even when nobody else is available; a lead may still assign it
    to them.
-5. Deactivating a team moves its open work in one transaction, so a very large team may time out;
-   a ticket an operator opens on the team at that instant can still land in it.
+5. Deactivating a team moves its open work in one transaction, so a very large team may time out.
 
 ## Operations told here
 

@@ -15,7 +15,7 @@ notes: "Open a ticket on a requester's behalf: an account or a guest address. 20
 - **Auth:** admin; `helpdesk_conversations.create` (`helpdesk:work`) in the acting organisation
 - **Test:** `test/endpoint/admin/helpdesk/ticket-create.test.ts`
 
-`{ requester: { userId } | { email, name? }, subject, body, visibility?, priority?, departmentId?, clientMessageId }` → `{ conversationId, ticket }` (#182 C5b, D-011 §9.1). One transaction: the conversation (channel `agent`, `createdById` the operator), C4's `openTicket`, the first message as the requester's (or a note), and `agent_acted` (NEW → OPEN).
+`{ requester: { userId } | { email, name? }, subject, body, visibility?, priority?, departmentId?, clientMessageId }` → `{ conversationId, ticket }` (#182 C5b, D-011 §9.1). One transaction: the conversation (channel `agent`, `createdById` the operator), C4's `openTicket`, the first message as the requester's (or a note), and `agent_acted` (NEW → OPEN). The team is read under a share lock inside that transaction (#182 C8): a team being deactivated at that moment makes the ticket wait for the deactivation, then refuse with 422 `helpdesk.department_inactive`, writing nothing (proved in `test/integration/department-deactivation.test.ts`).
 
 ## What can go wrong that a status code does not describe
 

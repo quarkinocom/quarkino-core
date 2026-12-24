@@ -10,10 +10,10 @@ import { defineStrategySlot } from "../../../services/strategies/define.js";
  * Both calls run inside the kernel's transaction, with the department's row
  * locked `FOR UPDATE`. A row routed to it before the lock is counted (the lock
  * waits for its commit). A module that moves work onto a team reads the team
- * `FOR SHARE` in its own transaction (the helpdesk's assignment service does),
- * so a move during the deactivation waits for it and then sees the team
- * inactive. A row merely inserted with the team meanwhile waits on its foreign
- * key and lands once the deactivation commits; that residue is the module's.
+ * `FOR SHARE` in its own transaction (the helpdesk's assignments and new
+ * tickets do), so a move during the deactivation waits for it and then sees the
+ * team inactive. A module that inserts a row onto a team without that read lets
+ * it land once the deactivation commits; that residue is the module's.
  */
 export interface DepartmentWork {
   /** How many open items this module holds in the department. */

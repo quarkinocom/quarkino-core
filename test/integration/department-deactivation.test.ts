@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { makeQueueMocks } from "../helpers/queue-mocks.js";
 
@@ -205,6 +206,46 @@ describe("kernel.departments.work", () => {
       messageKey: "helpdesk.department_inactive",
     });
     expect(await stored(c.id)).toMatchObject({ departmentId: from.id });
+    expect(await prisma.helpdeskConversation.count({ where: { departmentId: onto.id } })).toBe(0);
+  });
+
+  it("an operator's new ticket onto a team being deactivated waits for it, then is refused; nothing lands there", async () => {
+    const a = await organization();
+    const onto = await team(a.id);
+    const agent = await operator(app, a, ["helpdesk:work"], [onto]);
+    let holding!: () => void;
+    const held = new Promise<void>((resolve) => (holding = resolve));
+    let finish!: () => void;
+    const gate = new Promise<void>((resolve) => (finish = resolve));
+    const deactivation = prisma.$transaction(
+      async (tx) => {
+        await lockDepartment(tx, a.id, onto.id);
+        await tx.department.update({ where: { id: onto.id }, data: { isActive: false } });
+        holding();
+        await gate;
+      },
+      { timeout: 20_000 },
+    );
+    await held;
+    const opening = app.inject({
+      method: "POST",
+      url: "/admin/helpdesk/tickets",
+      headers: agent.headers,
+      payload: {
+        requester: { email: "caller@x.test" },
+        subject: "Cannot log in",
+        body: "The code never arrives.",
+        departmentId: onto.id,
+        clientMessageId: randomUUID(),
+      },
+    });
+    // The rendezvous: the ticket is waiting on a lock, not merely started.
+    await waitForLockWait();
+    finish();
+    await deactivation;
+    const res = await opening;
+    expect(res.statusCode, res.body).toBe(422);
+    expect(res.json().error.key).toBe("helpdesk.department_inactive");
     expect(await prisma.helpdeskConversation.count({ where: { departmentId: onto.id } })).toBe(0);
   });
 });

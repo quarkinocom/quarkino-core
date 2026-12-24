@@ -3,7 +3,6 @@ import type { Prisma } from "../../../generated/prisma/client.js";
 import { isUniqueViolation } from "../../../database/unique-violation.js";
 import {
   accountExists,
-  departmentIsActive,
   findDeskTicket,
   findOnBehalfConversation,
   inDeskTransaction,
@@ -17,6 +16,7 @@ import { AuditAction, recordAudit } from "../../audit/audit.service.js";
 import { appendMessageInTransaction, type HelpdeskMessageRow } from "../core/message.service.js";
 import type { OperatorScope } from "../core/operator-scope.js";
 import { publishAndMark } from "../realtime/republish.js";
+import { departmentActiveForMove } from "../../../repositories/helpdesk/routing.repository.js";
 import { requestRouting } from "../routing/triggers.js";
 import { applyTicketEvent, openTicket } from "./ticket.service.js";
 import type { SettableStatus, TicketEvent, TicketStatus } from "./ticket-status.js";
@@ -154,16 +154,20 @@ export async function openTicketOnBehalf(
       { messageKey: "helpdesk.requester_not_found" },
     );
   }
-  if (input.departmentId && !(await departmentIsActive(scope.orgId, input.departmentId))) {
-    throw new ValidationError(
-      { departmentId: "helpdesk.department_inactive" },
-      { messageKey: "helpdesk.department_inactive" },
-    );
-  }
-
   let written: { conversationId: string; messages: (HelpdeskMessageRow | null)[] };
   try {
     written = await inDeskTransaction(async (tx) => {
+      // #182 C8: the team read under a share lock in this transaction, so a ticket
+      // opened onto a team being deactivated waits for it and then refuses.
+      if (
+        input.departmentId &&
+        !(await departmentActiveForMove(tx, scope.orgId, input.departmentId))
+      ) {
+        throw new ValidationError(
+          { departmentId: "helpdesk.department_inactive" },
+          { messageKey: "helpdesk.department_inactive" },
+        );
+      }
       const { id: conversationId } = await insertOnBehalfConversation(tx, {
         organizationId: scope.orgId,
         channel: ON_BEHALF_CHANNEL,
