@@ -135,8 +135,11 @@ async function ticketed(
   return conversation;
 }
 
-/** A message, written in place (the append is C3's and has its own tests). */
-let seq = 0;
+/**
+ * A message, written in place (the append is C3's and has its own tests), with
+ * the conversation's counters moved as the append moves them, so a later
+ * append in the same test takes the next number.
+ */
 async function message(
   conversationId: string,
   data: {
@@ -146,13 +149,20 @@ async function message(
     visibility?: "PUBLIC" | "INTERNAL";
   },
 ) {
-  seq += 1;
   const visibility = data.visibility ?? "PUBLIC";
+  const counters = await prisma.helpdeskConversation.update({
+    where: { id: conversationId },
+    data: {
+      lastSeq: { increment: 1 },
+      ...(visibility === "PUBLIC" ? { lastPublicSeq: { increment: 1 } } : {}),
+    },
+    select: { lastSeq: true, lastPublicSeq: true },
+  });
   return prisma.helpdeskMessage.create({
     data: {
       conversationId,
-      seq,
-      publicSeq: visibility === "PUBLIC" ? seq : null,
+      seq: counters.lastSeq,
+      publicSeq: visibility === "PUBLIC" ? counters.lastPublicSeq : null,
       visibility,
       authorType: data.authorType,
       authorUserId: data.authorUserId ?? null,
@@ -575,6 +585,9 @@ describe("a person's copy (item 2)", () => {
     });
 
     const bundle = await buildExportBundle(sara.id);
+    const text = JSON.stringify(bundle);
+    expect(text, "a note's body is never in the copy").not.toContain("NOTE-ONLY");
+    expect(text, "nor a note's file").not.toContain("note-only-courier-scan");
     const [support] = bundle.sections.support as Record<string, unknown>[];
     expect(support).toMatchObject({
       ticket: { number: 1, subject: "Lost parcel", status: "NEW" },
@@ -595,9 +608,6 @@ describe("a person's copy (item 2)", () => {
         { from: "support", body: "We have sent a replacement.", files: [] },
       ],
     });
-    const text = JSON.stringify(bundle);
-    expect(text).not.toContain("NOTE-ONLY");
-    expect(text).not.toContain("note-only-courier-scan");
 
     // The link in the copy is the requester's own door to that file: a private
     // file of the helpdesk's policy, as an upload through the requester's route is.
@@ -862,10 +872,9 @@ describe("the backstop for open guest conversations (6d)", () => {
     expect(first.noticed).toEqual({ [org.id]: 1 });
     expect(first.purged).toEqual({});
     expect(await exists(conversation.id)).toBe(true);
-    const [event, vars, options] = mail.notify.mock.calls.find(
-      ([key]) => key === "helpdesk.guest_purge_notice",
-    )!;
-    expect(event).toBe("helpdesk.guest_purge_notice");
+    const call = mail.notify.mock.calls.find(([key]) => key === "helpdesk.guest_purge_notice");
+    expect(call, "the organisation's ops inbox is told before anything is purged").toBeDefined();
+    const [, vars, options] = call!;
     expect(vars).toMatchObject({
       count: "1",
       purgeOn: new Date(now + 30 * DAY).toISOString().slice(0, 10),
