@@ -51,6 +51,14 @@ const { assign, claim } = await import("../../src/services/helpdesk/routing/assi
 const { raiseRequesterReadState } =
   await import("../../src/repositories/helpdesk/requester.repository.js");
 const { openPortalTicket } = await import("../../src/services/helpdesk/requester/opener.js");
+const { replyAsRequester } =
+  await import("../../src/services/helpdesk/requester/thread.service.js");
+const { findTicketOfUser } =
+  await import("../../src/repositories/helpdesk/requester.repository.js");
+const { ticketFromOrderContact } =
+  await import("../../src/services/helpdesk/ticket/intake.service.js");
+const { openTicketOnBehalf } =
+  await import("../../src/services/helpdesk/ticket/desk-ticket.service.js");
 const { runRequesterEmail, ANSWERS_QUOTED } =
   await import("../../src/services/helpdesk/notify/requester-email.js");
 const { noticeAppended, requesterEmailJobId } =
@@ -248,6 +256,47 @@ describe("an agent's public answer (D-011 §7.3)", () => {
     expect(email!.options).not.toHaveProperty("accounts");
   });
 
+  it("tells a requester who answered as the agent nothing, now or later", async () => {
+    const { org, t, c } = await world();
+    const staff = await operator(app, org, ["helpdesk:work"], [t]);
+    await prisma.helpdeskConversation.update({
+      where: { id: c.id },
+      data: { requesterUserId: staff.id },
+    });
+    await answer(staff, c, "Testing my own desk.");
+    expect(sent("helpdesk.reply_waiting")).toEqual([]);
+    expect(await jobsOf()).toEqual([]);
+  });
+
+  it("tells the requester of an operator's public opening message, and of no opening note", async () => {
+    const { org, agent, user } = await world();
+    const scope = (await operatorScopeIn(agent.id, org.id))!;
+    const opened = await openTicketOnBehalf(scope, {
+      requester: { userId: user!.id },
+      subject: "Your call",
+      body: "As we said on the phone.",
+      visibility: "PUBLIC",
+      clientMessageId: clientId(),
+    });
+    expect(sent("helpdesk.reply_waiting")[0]!.options).toMatchObject({
+      accounts: user!.id,
+      onlyKinds: ["push"],
+    });
+    expect((await jobsOf()).map((j) => j.id)).toEqual([requesterEmailJobId(opened.conversationId)]);
+
+    notifyCalls.length = 0;
+    await helpdeskQueue.obliterate({ force: true });
+    await openTicketOnBehalf(scope, {
+      requester: { userId: user!.id },
+      subject: "Internal",
+      body: "Logged for the record.",
+      visibility: "INTERNAL",
+      clientMessageId: clientId(),
+    });
+    expect(notifyCalls).toEqual([]);
+    expect(await jobsOf()).toEqual([]);
+  });
+
   it("tells nobody of a note, and enqueues nothing", async () => {
     const { agent, c } = await world();
     await answer(agent, c, "Internal only.", "INTERNAL");
@@ -352,6 +401,25 @@ describe("a requester's message (D-011 §7.3)", () => {
     expect(told!.options.dedupeKey).toMatch(new RegExp(`^requester-replied:${c.id}:t\\d+$`));
   });
 
+  it("tells the assignee of a reply through the requester's own route", async () => {
+    const { org, t, user, c } = await world();
+    const owner = await operator(app, org, ["helpdesk:work"], [t]);
+    await prisma.helpdeskConversation.update({
+      where: { id: c.id },
+      data: { assigneeId: owner.id },
+    });
+    const row = (await findTicketOfUser(user!.id, c.id))!;
+    await replyAsRequester(
+      row,
+      { type: "REQUESTER", userId: user!.id },
+      { body: "Still waiting.", clientMessageId: clientId() },
+      "portal",
+    );
+    expect(sent("helpdesk.requester_replied").map((call) => call.options.accounts)).toEqual([
+      [owner.id],
+    ]);
+  });
+
   it("never tells the actor of their own message", async () => {
     const { org, t, c } = await world();
     const staff = await operator(app, org, ["helpdesk:work"], [t]);
@@ -441,5 +509,24 @@ describe("a new ticket (D-011 §7.3)", () => {
     });
     expect(acks[0]!.context).toMatchObject({ subject: "Broken lid", ticketNumber: "1" });
     expect(sent("helpdesk.requester_replied"), "nobody is assigned, nor routed").toEqual([]);
+  });
+
+  it("acknowledges an order's contact ticket in the buyer's inbox", async () => {
+    const org = await organization();
+    const user = await prisma.user.create({ data: { email: `req-${clientId()}@x.test` } });
+    const opened = await ticketFromOrderContact({
+      organizationId: org.id,
+      orderId: "order-1",
+      requesterUserId: user.id,
+      subject: "Late parcel",
+      body: "Where is it?",
+      clientMessageId: clientId(),
+    });
+    const [ack] = sent("helpdesk.ticket_received");
+    expect(ack!.options).toMatchObject({
+      accounts: user.id,
+      onlyKinds: ["inbox"],
+      dedupeKey: `ticket-received:${opened.conversationId}`,
+    });
   });
 });

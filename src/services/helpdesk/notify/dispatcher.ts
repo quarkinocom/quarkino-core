@@ -153,19 +153,18 @@ async function agentAnswered(message: HelpdeskMessageRow): Promise<void> {
   const conversation = await ticketConversation(message.conversationId);
   if (!conversation) return;
   if (!conversation.requesterUserId && !conversation.requesterEmail) return;
+  // A requester who is the answering agent (staff testing their own desk) is
+  // told of their own words neither now nor by email.
+  if (conversation.requesterUserId && conversation.requesterUserId === message.authorUserId) return;
 
   if (conversation.requesterUserId) {
-    // A requester who is the answering agent (staff testing their own desk) is
-    // not told of their own words.
-    if (conversation.requesterUserId !== message.authorUserId) {
-      await notify(REPLY_WAITING_EVENT, ticketContext(conversation), {
-        accounts: conversation.requesterUserId,
-        onlyKinds: ["push"],
-        dedupeKey: `reply-push:${conversation.id}:${message.publicSeq}`,
-        collapseKey: collapseKeyOf(conversation.id),
-        origin: originOf(conversation),
-      });
-    }
+    await notify(REPLY_WAITING_EVENT, ticketContext(conversation), {
+      accounts: conversation.requesterUserId,
+      onlyKinds: ["push"],
+      dedupeKey: `reply-push:${conversation.id}:${message.publicSeq}`,
+      collapseKey: collapseKeyOf(conversation.id),
+      origin: originOf(conversation),
+    });
   }
 
   const delay = await emailDelaySeconds(conversation.organizationId);

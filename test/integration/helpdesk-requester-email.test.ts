@@ -25,6 +25,7 @@ const { encryptSecret } = await import("../../src/lib/crypto/secret-box.js");
 const { setFeature } = await import("../helpers/features.js");
 const { appendMessage } = await import("../../src/services/helpdesk/core/message.service.js");
 const { runRequesterEmail } = await import("../../src/services/helpdesk/notify/requester-email.js");
+const { notify } = await import("../../src/services/notifications/notify.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
 
 await composeFirstParty();
@@ -122,6 +123,43 @@ describe("the requester's delayed email (#182 C10)", () => {
     expect(
       await prisma.notificationDelivery.count({ where: { eventKey: "helpdesk.reply_waiting" } }),
     ).toBe(1);
+  });
+
+  it("reaches an operator's inbox by account for an assignment, and an account's for its new ticket", async () => {
+    await prisma.notificationChannel.create({
+      data: { name: "Inbox", type: "INBOX", isDefault: true, isActive: true, config: {} },
+    });
+    const operator = await prisma.user.create({ data: { email: "op@example.test" } });
+    const requester = await prisma.user.create({ data: { email: "req@example.test" } });
+    const { conversation } = await aGuestTicket();
+    await prisma.helpdeskConversation.update({
+      where: { id: conversation.id },
+      data: { requesterUserId: requester.id, requesterEmail: null },
+    });
+    const context = {
+      ticketNumber: "7",
+      subject: "Where is my parcel",
+      conversationId: conversation.id,
+    };
+    await notify("helpdesk.assigned", context, { accounts: operator.id, onlyKinds: ["inbox"] });
+    await notify("helpdesk.ticket_received", context, {
+      accounts: requester.id,
+      onlyKinds: ["inbox"],
+    });
+
+    const rows = await prisma.notificationDelivery.findMany({
+      where: { eventKey: { in: ["helpdesk.assigned", "helpdesk.ticket_received"] } },
+      orderBy: { eventKey: "asc" },
+    });
+    expect(rows.map((r) => [r.eventKey, r.channelKind, r.userId, r.status])).toEqual([
+      ["helpdesk.assigned", "inbox", operator.id, expect.not.stringMatching(/SKIPPED|FAILED/)],
+      [
+        "helpdesk.ticket_received",
+        "inbox",
+        requester.id,
+        expect.not.stringMatching(/SKIPPED|FAILED/),
+      ],
+    ]);
   });
 
   it("sends nothing while the feature is off", async () => {

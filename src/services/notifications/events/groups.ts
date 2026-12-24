@@ -446,9 +446,14 @@ export const NOTIFICATION_GROUPS = {
    * are addressed to a PERSON by account id and that person may switch them off.
    * Every member of an `ops_*` group goes to a recipient list an organisation
    * names, which is why the preference surface hides those groups; one
-   * user-audience event among them would put an operator group on every
-   * customer's preference screen. This is the design's named fallback for that
-   * case.
+   * user-audience event among them would have un-hidden that group. This is the
+   * design's named fallback for that case.
+   *
+   * It IS on the preference surface, for everybody: the surface hides a group
+   * only when every event in it is admin-audience, and it does not know who is
+   * an operator. A customer sees a "Support desk" switch that silences nothing
+   * they receive. Hiding it from non-operators is the preference surface's to
+   * decide (#182 C10 report).
    */
   support_desk: {
     mandatory: false,

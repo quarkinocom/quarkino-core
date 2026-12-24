@@ -29,8 +29,9 @@ import { REPLY_WAITING_EVENT } from "./events.js";
  * 3. it sends one `helpdesk.reply_waiting` email quoting the newest
  *    {@link ANSWERS_QUOTED} answers, oldest first, with
  *    `dedupeKey = reply:<conversationId>:<newest publicSeq>`;
- * 4. an answer written while it ran, after its read, is past what it claimed:
- *    a follow-up job takes it after another wait.
+ * 4. an answer written while it ran, after its read, is past what it claimed
+ *    (or past the receipt, when nothing was new): a follow-up job takes it
+ *    after another wait. A run that lost the claim leaves that to the winner.
  */
 
 /** How many answers one email quotes. Older ones are in the thread. */
@@ -60,7 +61,12 @@ export async function runRequesterEmail(
   const delivered = await requesterDeliveredSeq(conversation.id);
   const floor = Math.max(delivered, conversation.lastEmailedPublicSeq);
   const answers = await agentAnswersAfter(conversation.id, floor, ANSWERS_QUOTED);
-  if (answers.length === 0) return { sent: false, reason: "nothing_new" };
+  if (answers.length === 0) {
+    // An answer may have committed after the read above, while this job was
+    // still active and its own enqueue was ignored.
+    await followUpIfAnswered(conversation.id, conversation.organizationId, floor, now);
+    return { sent: false, reason: "nothing_new" };
+  }
 
   const upTo = answers[0]!.publicSeq!;
   if (!(await claimEmailedUpTo(conversation.id, upTo))) {
