@@ -4501,6 +4501,12 @@
       "codes": ["FORBIDDEN"]
     },
     {
+      "key": "label.operators_instance_only",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
       "key": "label.owner_not_found",
       "unit": "kernel",
       "statuses": [404],

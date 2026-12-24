@@ -752,6 +752,7 @@ export const ERROR_KEYS: readonly string[] = [
   "label.not_applicable_to",
   "label.not_found",
   "label.not_yours_to_use",
+  "label.operators_instance_only",
   "label.owner_not_found",
   "label.parent_not_found",
   "label.too_deep",

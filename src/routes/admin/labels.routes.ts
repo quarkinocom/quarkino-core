@@ -23,6 +23,7 @@ import {
   labelResponseSchema,
   labelsOnRecordResponseSchema,
 } from "../../models/labels/label.schemas.js";
+import { instanceOnly } from "../../plugins/instance-guard.js";
 import { errorRef } from "../../models/common.schemas.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
 
@@ -36,6 +37,9 @@ import type { ListQueryInput } from "../../utils/list-query.js";
  */
 export default function adminLabelRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticateAdmin);
+  // A label is shared by every organisation, and the list of who may use it names
+  // the operators of all of them (#222): one of them neither reads nor replaces it.
+  const operatorsOfTheInstance = instanceOnly("content:manage", "label.operators_instance_only");
 
   fastify.get<{ Querystring: ListQueryInput & { ownerType?: string } }>(
     "/",
@@ -181,6 +185,7 @@ export default function adminLabelRoutes(fastify: FastifyInstance) {
   fastify.get<{ Params: { id: string } }>(
     "/:id/operators",
     {
+      onRequest: operatorsOfTheInstance,
       schema: {
         tags: ["admin-labels"],
         summary: "Which operators may use this label",
@@ -206,6 +211,7 @@ export default function adminLabelRoutes(fastify: FastifyInstance) {
   fastify.put<{ Params: { id: string }; Body: { userIds: string[] } }>(
     "/:id/operators",
     {
+      onRequest: operatorsOfTheInstance,
       schema: {
         tags: ["admin-labels"],
         summary: "Replace the operators who may use this label",
