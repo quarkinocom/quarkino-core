@@ -91,6 +91,7 @@ export const enNotificationVariable: Readonly<Record<string, string>> = {
   "notification.variable.from": "From",
   "notification.variable.fromVersion": "From version",
   "notification.variable.graceEndsAt": "Grace period ends",
+  "notification.variable.greeting": "Greeting",
   "notification.variable.handle": "Handle",
   "notification.variable.handlerKey": "Handler",
   "notification.variable.heading": "Heading",

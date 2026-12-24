@@ -113,6 +113,12 @@ docker compose run --rm install --recipe corporate-site --recipe shop
 | `divisions-ir`                       | Iran's 1,274 cities under the kernel's 31 provinces, named in Persian and English: the division pack `ir`                                                                      | —                                       |
 | `divisions-ir-tehran-neighbourhoods` | The 138 neighbourhoods of the city of Tehran: the division pack `ir-tehran-neighbourhoods`                                                                                     | `divisions-ir`, applied first           |
 
+`corporate-site`, `shop` and `showcase` name placeholder images, and their files are stored when the recipe
+is applied, so the media storage has to work by then: `MEDIA_LOCAL_ROOT` a directory this container can
+write (the `media` volume of this file), or `MEDIA_STORAGE_MODE=direct` with real `S3_*` values. They are
+stored before the recipe's first step. If storage refuses, nothing of the recipe is applied and the command
+names the image and the reason: fix the storage and run it again. The instance itself is installed either way.
+
 A division pack can also be installed later, from the panel or the command line, without a recipe:
 `quarkino division-pack list`, then `quarkino division-pack install ir` (it runs in that process, and
 needs no worker). `quarkino division-pack uninstall ir --dry-run` says what removing it would delete
@@ -184,7 +190,8 @@ only behind an edge that overwrites `X-Forwarded-For`.
 
 The admin password-reset link lands on the panel. It is built from `ADMIN_APP_URL` when that is set
 (the panel's public address, for a panel served from another origin) and from `PUBLIC_APP_URL`
-otherwise.
+otherwise. The link that confirms an operator's new email address lands on the panel too, at
+`{ADMIN_APP_URL}/account`; without `ADMIN_APP_URL` it lands on the storefront.
 
 To publish the API without a proxy, set `QUARKINO_BIND_ADDRESS` and `QUARKINO_HTTP_PORT`, and set
 `TRUST_PROXY=false`.

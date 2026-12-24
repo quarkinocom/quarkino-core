@@ -93,17 +93,18 @@ Audit `media.poster_set`. **Order and time.** Last writer wins. **Can it be take
 
 **If, and else.**
 
-| What is different                        | The answer                                                         | What the visitor sees                                                     |
-| ---------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------- |
-| No such file, private, waiting, infected | 404 `media.media_not_found`, one answer                            | A broken picture; nothing is told                                         |
-| No such size                             | 404 `media.media_variant_not_found`                                | The same. A size added yesterday, old picture: rebuild it                 |
-| A document with a Persian name           | 200, downloaded                                                    | Under its Persian name; an old client shows the ASCII fallback            |
-| Seeking in a long film                   | 200, the whole from the start                                      | Phones that ask for parts may not play it (_unverified_ in a browser)     |
-| Read again, the original                 | nothing is asked: kept a year                                      | Its key is its content, so it cannot change                               |
-| Read again, a size                       | 304 while the tag matches                                          | A new focus or a rebuild changes the tag: the new cut                     |
-| Deleted or infected since                | 404 for new visitors                                               | Who has it keeps it, also proxies                                         |
-| The bytes are missing in storage         | 500 (_unverified_); with a fallback location set, answered from it | A broken picture, or the file ([storage locations](storage-locations.md)) |
-| Signed out, another language             | the same                                                           | The same: nobody is identified                                            |
+| What is different                                       | The answer                                                                                  | What the visitor sees                                                                                                          |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| No such file, private, waiting, infected                | 404 `media.media_not_found`, one answer                                                     | A broken picture; nothing is told                                                                                              |
+| No such size                                            | 404 `media.media_variant_not_found`                                                         | The same. A size added yesterday, old picture: rebuild it                                                                      |
+| A document with a Persian name                          | 200, downloaded                                                                             | Under its Persian name; an old client shows the ASCII fallback                                                                 |
+| Seeking in a long film                                  | 200, the whole from the start                                                               | Phones that ask for parts may not play it (_unverified_ in a browser)                                                          |
+| Read again, the original                                | nothing is asked: kept a year                                                               | Its key is its content, so it cannot change                                                                                    |
+| Read again, a size                                      | 304 while the tag matches                                                                   | A new focus or a rebuild changes the tag: the new cut                                                                          |
+| Deleted or infected since                               | 404 for new visitors                                                                        | Who has it keeps it, also proxies                                                                                              |
+| The bytes are missing in storage                        | 404 `media.media_not_found`, kept by nobody; with a fallback location set, answered from it | A broken picture, or the file ([storage locations](storage-locations.md)). `quarkino doctor` names the pictures without a file |
+| The page is on another origin (the panel, a storefront) | the same 200, marked `Cross-Origin-Resource-Policy: cross-origin`                           | The picture                                                                                                                    |
+| Signed out, another language                            | the same                                                                                    | The same: nobody is identified                                                                                                 |
 
 **What else changes.** Nothing; views are not counted. Private files go out elsewhere:
 [album downloads](../06-editorial/album-downloads.md), [signed links](private-files.md).
@@ -130,6 +131,9 @@ taken back.** An original not from caches.
 6. Missing: parts of a film (Range), sizes of a film, a still taken from it.
 7. Missing: AVIF, and a size by request.
 8. To decide: nine places of cut, or the exact point.
+9. **Fixed (#192):** the panel and a storefront run on origins of their own, and a browser refused them every
+   picture: the header said `same-origin`. A public file says `cross-origin` now. A picture whose file is
+   lost answered 500 and answers 404; a fresh install no longer makes records without files.
 
 ## Operations told here
 

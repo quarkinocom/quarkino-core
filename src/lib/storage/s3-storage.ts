@@ -25,6 +25,7 @@ import { storageFallbackReads, storageMirrorFailures } from "../metrics/storage-
 import { findStorageTarget, TARGET_ENV_PREFIX } from "./targets.js";
 import {
   IMMUTABLE_CACHE_CONTROL,
+  StoredObjectMissingError,
   type MediaStorage,
   type ObjectHead,
   type PutInput,
@@ -149,7 +150,11 @@ export function createS3Storage(config: S3StorageConfig): MediaStorage {
     },
 
     async getObject(key: string) {
-      const res = await client.send(new GetObjectCommand({ Bucket: config.bucket, Key: key }));
+      const res = await client
+        .send(new GetObjectCommand({ Bucket: config.bucket, Key: key }))
+        .catch((error: unknown) => {
+          throw isNotFound(error) ? new StoredObjectMissingError(key, error) : error;
+        });
       return {
         body: res.Body as Readable,
         contentType: res.ContentType,

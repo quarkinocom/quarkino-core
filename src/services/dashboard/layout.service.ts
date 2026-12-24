@@ -24,6 +24,8 @@ export interface ActingAdmin {
   capabilities: CapabilitySet;
   /** The organisation this dashboard is being rendered for (M33 T33.5b). */
   organizationId: string;
+  /** The scoped grants, for a widget whose reading has a permission's reach. */
+  grants: readonly string[];
 }
 
 /** One widget placed on a dashboard, resolved against the live registry. */

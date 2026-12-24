@@ -65,9 +65,10 @@ The breakdown left six rows to be argued once, here. Each ruling is in the appen
     identity) move to the `corporate-site` recipe, which sets them through the settings service.
   - A row is owned by the domain that reads it, so an instance without commerce has no commerce
     settings, as D-002 decision 5 requires of a disabled module. The split is below.
-- **`media.ts`'s placeholder assets are named by settings and recipes.** They are kernel reference
-  data, synced before the settings that name them (`dependsOn`). No bytes are fetched: an asset
-  record points at a storage key an operator fills.
+- **`media.ts`'s placeholder assets are named by recipes.** They were kernel reference data, rows with no
+  file behind them, and a fresh instance answered an error for its own logo. Since #192 a placeholder is
+  no reference data: its files are stored, and its row written, when a recipe first names it
+  (`src/services/media/placeholder-assets.ts`). It belongs to the instance, so removing the recipe leaves it.
 - **`onboarding.ts` is content, but kernel-owned.** The tour is a content type, and content types
   are the kernel's data model. The kernel's `/me/onboarding` reads it. So it is kernel reference
   data: the type and its fields, and never a step.

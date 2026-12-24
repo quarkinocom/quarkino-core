@@ -168,8 +168,12 @@ const FEATURE_KEY_PATTERN = /^[a-z][a-z0-9_]*$/;
  * injected by `notify()` on every send. It is ambient because the alternative
  * is a white-label product whose default emails greet a customer with another
  * client's brand — which is exactly what they did before this.
+ *
+ * `greeting` is the opening line in the copy's language, by the recipient's
+ * first name where the event carries one and neutral where it does not
+ * (#214, `render/reader.ts`).
  */
-export const AMBIENT_TEMPLATE_VARIABLES = ["siteName"] as const;
+export const AMBIENT_TEMPLATE_VARIABLES = ["siteName", "greeting"] as const;
 
 /**
  * The per-recipient link a consent-gated message withdraws its consent with

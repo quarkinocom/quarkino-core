@@ -27,14 +27,18 @@ The response is never cached (`private, no-store`, no ETag, no 304) and is sent 
 the path with the token censored. The file is read again on every use: a file deleted, made public
 or quarantined since the link was made is refused.
 
-| #   | Given / When                                                                                              | Then                                                          | Class     |
-| --- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | --------- |
-| L3  | a link just minted                                                                                        | 200, the bytes, `private, no-store`, `no-referrer`, audited   | happy     |
-| L4  | 🔴 the variant or the asset changed in the payload, the expiry pushed, the MAC altered, a malformed token | 404 `media.private_link_invalid`, every one                   | notfound  |
-| L4  | 🔴 the link after its lifetime                                                                            | 404 `media.private_link_invalid`                              | notfound  |
-| L5  | the file quarantined, or made public, after the mint                                                      | 404                                                           | notfound  |
-| L4  | a link to the thumbnail                                                                                   | serves the thumbnail and cannot be made to serve the original | ownership |
-| L6  | 🔴 the same private file at `/media/{id}`, `/original`, a variant, its key                                | 404, and none of its bytes                                    | ownership |
+| #   | Given / When                                                                                              | Then                                                                                                                                                               | Class     |
+| --- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- |
+| L3  | a link just minted                                                                                        | 200, the bytes, `private, no-store`, `no-referrer`, audited                                                                                                        | happy     |
+| L4  | 🔴 the variant or the asset changed in the payload, the expiry pushed, the MAC altered, a malformed token | 404 `media.private_link_invalid`, every one                                                                                                                        | notfound  |
+| L4  | 🔴 the link after its lifetime                                                                            | 404 `media.private_link_invalid`                                                                                                                                   | notfound  |
+| L5  | the file quarantined, or made public, after the mint                                                      | 404                                                                                                                                                                | notfound  |
+| L4  | a link to the thumbnail                                                                                   | serves the thumbnail and cannot be made to serve the original                                                                                                      | ownership |
+| L6  | 🔴 the same private file at `/media/{id}`, `/original`, a variant, its key                                | 404, and none of its bytes                                                                                                                                         | ownership |
+| L7  | 🔴 storage does not hold the file                                                                         | 404 `media.media_not_found`, and no audit row (#192)                                                                                                               | notfound  |
+| L8  | 🔴 the header that lets another origin embed a file                                                       | `Cross-Origin-Resource-Policy: same-origin`: the link is opened as a page or a download, which the header does not restrict, and no other site may embed it (#192) | ownership |
+
+L7 and L8 are in `test/endpoint/media/public-file.test.ts`.
 
 **Not applicable:** `unauth`, `forbidden` — no session is asked for; the token is the credential.
 `validation` — a malformed token is the same 404 as a forged one, on purpose. `list`, `locale`,

@@ -14,6 +14,13 @@ notes: "🔴 Checks existence and capability, never the widget's FEATURE — #80
 
 - **Auth:** admin, any · **Test:** `test/endpoint/admin/dashboard-and-navigation.test.ts`
 
+## Whose entries
+
+`activity.audit_feed` answers with the audit entries of the acting organisation, by the rule of
+`GET /admin/audit-logs/`: the root organisation, and `audit.list` held across organisations, read every
+entry. The reach is part of the cache key, so a wider answer is never served to a narrower reader. Proved in
+`test/endpoint/admin/dashboard-activity-reach.test.ts`.
+
 ## What this endpoint is
 
 The card's refresh button. The route's own summary says so, and it matters: a dashboard tile calls

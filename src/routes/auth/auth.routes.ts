@@ -398,11 +398,17 @@ export default function authRoutes(fastify: FastifyInstance) {
     {
       schema: {
         tags: ["auth"],
-        summary: "Verify an email address from an admin-issued link (redirects to the storefront)",
+        summary:
+          "Follow an emailed address link (redirects to a page of the panel or the storefront)",
         operationId: "verifyEmail",
         description:
-          "Opened from the emailed link. Processes the single-use token and 302-redirects to " +
-          "`{PUBLIC_WEB_URL}/email-verified?status=verified|changed|unavailable|invalid|expired`: " +
+          "Opened from the emailed link. Processes the single-use token and 302-redirects to a page " +
+          "that says what happened. The account the link belongs to decides which: an operator's is " +
+          "`{ADMIN_APP_URL}/account?emailStatus=…`, the panel's account page, when that is configured, " +
+          "and anybody else's " +
+          "`{storefront}/email-verified?status=verified|changed|unavailable|invalid|expired`, on the storefront of the one " +
+          "organisation they belong to or of the instance. A token nobody holds goes to the instance's " +
+          "storefront. The request cannot choose. Both carry the same values: " +
           "`verified` an address confirmed, `changed` the account now signs in with its new address, " +
           "`unavailable` the address asked for was taken in the meantime, `invalid` the link is not " +
           "one (or was already used), `expired` the link ran out.",
