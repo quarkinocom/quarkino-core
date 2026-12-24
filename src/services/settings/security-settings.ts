@@ -112,7 +112,10 @@ export async function getStepUpMaxAgeMinutes(
   return toClampedInt(value, DEFAULT_STEP_UP_MAX_AGE_MINUTES, 1);
 }
 
-/** Hours after a phone change before a code to it counts as a step-up (min 1: never zero). */
+/**
+ * Hours from when the number was confirmed, or last changed if later, before a
+ * code to it counts as a step-up (min 1: never zero).
+ */
 export async function getStepUpPhoneCooldownHours(
   organization?: OrganizationContext | null,
 ): Promise<number> {

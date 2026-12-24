@@ -7505,7 +7505,7 @@
       "group": "security",
       "isPublic": false,
       "key": "security_step_up_phone_cooldown_hours",
-      "label": "Step-up by a code to the phone: hours after a phone change before it counts",
+      "label": "Step-up by a code to the phone: hours from when the number was confirmed, or last changed if later, before it counts",
       "sortOrder": 8,
       "type": "NUMBER",
       "value": 24

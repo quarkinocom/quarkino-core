@@ -103,7 +103,8 @@ export function securitySettingSpecs(): SettingSpec[] {
     },
     {
       key: "security_step_up_phone_cooldown_hours",
-      label: "Step-up by a code to the phone: hours after a phone change before it counts",
+      label:
+        "Step-up by a code to the phone: hours from when the number was confirmed, or last changed if later, before it counts",
       type: "NUMBER",
       value: DEFAULT_STEP_UP_PHONE_COOLDOWN_HOURS,
     },
