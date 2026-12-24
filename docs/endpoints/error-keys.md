@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1602 keys.
+1603 keys.
 
 ## kernel (742)
 
@@ -1565,13 +1565,14 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `helpdesk.transfer_not_allowed`     | 403    | `FORBIDDEN`         |
 | `helpdesk.transfer_note_required`   | 422    | `VALIDATION_FAILED` |
 
-## payments (30)
+## payments (31)
 
 | Key                                      | Status        | Code                                                    |
 | ---------------------------------------- | ------------- | ------------------------------------------------------- |
 | `payment.method_key_exists`              | 409           | `CONFLICT`                                              |
 | `payment.method_not_found`               | 404           | `NOT_FOUND`                                             |
 | `payment.method_not_offline`             | 422           | `VALIDATION_FAILED`                                     |
+| `payment.methods_instance_only`          | 403           | `FORBIDDEN`                                             |
 | `payment.not_claimable`                  | 409           | `CONFLICT`                                              |
 | `payment.not_confirmable`                | 409           | `CONFLICT`                                              |
 | `payment.not_rejectable`                 | 409           | `CONFLICT`                                              |

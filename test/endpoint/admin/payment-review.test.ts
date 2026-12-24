@@ -13,7 +13,7 @@ vi.mock("../../../src/services/notifications/notify.js", async (original) => ({
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../../helpers/db.js");
-const { asAdminWithCapability, asBareAdmin, giveSystemRole } =
+const { asAdminWithCapability, asOperatorIn, asBareAdmin, giveSystemRole } =
   await import("../../helpers/actors.js");
 const { expectError } = await import("../../helpers/contract.js");
 const { expectPersisted } = await import("../../helpers/round-trip.js");
@@ -185,6 +185,71 @@ describe("POST /admin/payments/transactions/{id}/confirm — AC16, which desk ma
     expect((await act(admin.cookie, tx.id, "confirm")).statusCode).toBe(200);
     expect((await act(admin.cookie, topUp.tx.id, "confirm")).statusCode).toBe(200);
     expect(await balanceOf(topUp.wallet.id)).toBe(4000);
+  });
+});
+
+describe("🔴 a payment that is not the acting organisation's (#222)", () => {
+  /** An operator with every right over payments, in an organisation of their own. */
+  async function seller() {
+    const shop = await prisma.organization.create({ data: { key: "seller", name: "Seller" } });
+    return asOperatorIn(app, shop, ["orders:manage", "payments:review"]);
+  }
+
+  it("a top-up is neither confirmed, nor refused, nor its receipt read, by one organisation's operator", async () => {
+    const { headers } = await seller();
+    const topUp = await topUpPayment("seller-friend@example.test");
+    const unknown = await app.inject({
+      method: "POST",
+      url: "/admin/payments/transactions/nothing-here/confirm",
+      headers,
+    });
+    for (const [method, action] of [
+      ["POST", "confirm"],
+      ["POST", "reject"],
+      ["GET", "receipt"],
+    ] as const) {
+      const res = await app.inject({
+        method,
+        url: `/admin/payments/transactions/${topUp.tx.id}/${action}`,
+        headers,
+        ...(action === "reject" ? { payload: { reason: "no" } } : {}),
+      });
+      expect(res.statusCode, `${action}: ${res.body}`).toBe(404);
+      // As for a payment that does not exist: which of the two is not said.
+      expect(res.json()).toEqual(unknown.json());
+    }
+    await expectPersisted("paymentTransaction", { id: topUp.tx.id }, { status: "CLAIMED" });
+    await expectPersisted("walletDeposit", { id: topUp.deposit.id }, { status: "PENDING" });
+    expect(await balanceOf(topUp.wallet.id)).toBe(0);
+
+    // The instance's own desk still settles it.
+    const desk = await paymentsDesk();
+    expect((await act(desk.cookie, topUp.tx.id, "confirm")).statusCode).toBe(200);
+    expect(await balanceOf(topUp.wallet.id)).toBe(4000);
+  });
+
+  it("the ways to pay, and the credentials of a gateway, are not one organisation's to read or change", async () => {
+    const shop = await prisma.organization.create({ data: { key: "seller-2", name: "Seller" } });
+    const tenant = await asOperatorIn(app, shop, ["settings:manage"]);
+    const method = await prisma.paymentMethod.create({
+      data: { key: "bank", title: "Bank", providerKey: "offline", isOffline: true },
+    });
+    const one = `/admin/payments/methods/${method.id}`;
+    const asked = [
+      { method: "GET", url: "/admin/payments/methods" },
+      { method: "GET", url: one },
+      { method: "PATCH", url: one, payload: { title: "Mine" } },
+      { method: "DELETE", url: one },
+    ] as const;
+    for (const request of asked) {
+      const res = await app.inject({ ...request, headers: tenant.headers });
+      expect(res.statusCode, `${request.method} ${request.url}`).toBe(403);
+      expect(res.json().error.key).toBe("payment.methods_instance_only");
+    }
+    await expectPersisted("paymentMethod", { id: method.id }, { title: "Bank", deletedAt: null });
+    const own = await asAdminWithCapability(app, ["settings:manage"]);
+    const read = await app.inject({ url: one, headers: { cookie: own.cookie } });
+    expect(read.statusCode, read.body).toBe(200);
   });
 });
 

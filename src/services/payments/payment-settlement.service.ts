@@ -1,5 +1,5 @@
 import { prisma } from "../../database/prisma.js";
-import type { OrgReach } from "../authz/org-reach.js";
+import { speaksForTheInstance, type OrgReach } from "../authz/org-reach.js";
 import { permissionGranted } from "../authz/catalog.js";
 import { logger } from "../../lib/logger.js";
 import {
@@ -733,6 +733,17 @@ export async function settlePaymentByProviderRef(
 
 // --- admin: confirm / reject an offline receipt -----------------------------
 
+/** Whether a record of a kind with no desk of its own is this reach's. */
+async function isTheirs(
+  kind: PayableKind | undefined,
+  recordId: string | null,
+  reach: OrgReach,
+): Promise<boolean> {
+  if (speaksForTheInstance(reach)) return true;
+  const owner = recordId === null ? null : await kind?.organizationOf?.(recordId);
+  return owner === reach.organizationId;
+}
+
 /**
  * The transaction, if the operator's organisation reaches what it settles
  * (#1110) — the same 404 an unknown id gives otherwise.
@@ -742,18 +753,22 @@ export async function settlePaymentByProviderRef(
  * its tenancy is the record's, and the record's kind says whether a reach
  * covers it (`PayableKind.review.inReach`): an order's does, and nothing asked
  * until #1110, so an operator in one organisation confirmed a receipt against
- * another's order. A wallet deposit is instance-wide by the owner's decision
- * of 2026-08-24, and a kind that declares no desk of its own is too.
+ * another's order. A record of a kind with no desk of its own is reached by its
+ * own organisation's operators, and one with no organisation, a wallet's top-up,
+ * by whoever speaks for the instance (#222): confirming one credits money that
+ * is spent everywhere, to an account the operator may hold.
  */
 async function transactionInReach(id: string, reachFor: (permission: string) => OrgReach) {
   const current = await findPaymentTransactionById(id);
   if (!current) throw new NotFoundError({ messageKey: "payment.transaction_not_found" });
-  const review = payableKind(current.relatedType)?.review;
+  const kind = payableKind(current.relatedType);
+  const review = kind?.review;
   // A receipt naming no record is refused rather than waved through: there is
   // nothing to check its organisation against.
-  if (review && !(await review.inReach(current.relatedId, reachFor(review.permission)))) {
-    throw new NotFoundError({ messageKey: "payment.transaction_not_found" });
-  }
+  const inReach = review
+    ? await review.inReach(current.relatedId, reachFor(review.permission))
+    : await isTheirs(kind, current.relatedId, reachFor(PAYMENTS_PROCESS));
+  if (!inReach) throw new NotFoundError({ messageKey: "payment.transaction_not_found" });
   return current;
 }
 

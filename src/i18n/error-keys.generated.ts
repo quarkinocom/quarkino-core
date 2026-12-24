@@ -1076,6 +1076,7 @@ export const ERROR_KEYS: readonly string[] = [
   "payment.method_key_exists",
   "payment.method_not_found",
   "payment.method_not_offline",
+  "payment.methods_instance_only",
   "payment.not_claimable",
   "payment.not_confirmable",
   "payment.not_rejectable",

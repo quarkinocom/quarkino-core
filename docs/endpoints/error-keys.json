@@ -6445,6 +6445,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "payment.methods_instance_only",
+      "unit": "payments",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
       "key": "payment.not_claimable",
       "unit": "payments",
       "statuses": [409],
