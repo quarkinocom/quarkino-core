@@ -2164,6 +2164,22 @@
       "isEnabled": true,
       "position": 0
     },
+    "inventory.back_in_stock:inbox:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "inbox",
+      "eventKey": "inventory.back_in_stock",
+      "isEnabled": true,
+      "position": 0
+    },
+    "inventory.back_in_stock:sms:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "sms",
+      "eventKey": "inventory.back_in_stock",
+      "isEnabled": false,
+      "position": 0
+    },
     "invoice.overdue:email:USER:0": {
       "audience": "USER",
       "channel": null,
@@ -2388,6 +2404,22 @@
       "isEnabled": true,
       "position": 0
     },
+    "order.cancelled:inbox:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "inbox",
+      "eventKey": "order.cancelled",
+      "isEnabled": true,
+      "position": 0
+    },
+    "order.cancelled:sms:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "sms",
+      "eventKey": "order.cancelled",
+      "isEnabled": false,
+      "position": 0
+    },
     "order.confirmation:email:USER:0": {
       "audience": "USER",
       "channel": null,
@@ -2396,12 +2428,44 @@
       "isEnabled": true,
       "position": 0
     },
+    "order.confirmation:inbox:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "inbox",
+      "eventKey": "order.confirmation",
+      "isEnabled": true,
+      "position": 0
+    },
+    "order.confirmation:sms:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "sms",
+      "eventKey": "order.confirmation",
+      "isEnabled": false,
+      "position": 0
+    },
     "order.delivered:email:USER:0": {
       "audience": "USER",
       "channel": null,
       "channelKind": "email",
       "eventKey": "order.delivered",
       "isEnabled": true,
+      "position": 0
+    },
+    "order.delivered:inbox:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "inbox",
+      "eventKey": "order.delivered",
+      "isEnabled": true,
+      "position": 0
+    },
+    "order.delivered:sms:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "sms",
+      "eventKey": "order.delivered",
+      "isEnabled": false,
       "position": 0
     },
     "order.download_ready:email:USER:0": {
@@ -2420,12 +2484,44 @@
       "isEnabled": true,
       "position": 0
     },
+    "order.edited:inbox:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "inbox",
+      "eventKey": "order.edited",
+      "isEnabled": true,
+      "position": 0
+    },
+    "order.edited:sms:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "sms",
+      "eventKey": "order.edited",
+      "isEnabled": false,
+      "position": 0
+    },
     "order.handed_to_courier:email:USER:0": {
       "audience": "USER",
       "channel": null,
       "channelKind": "email",
       "eventKey": "order.handed_to_courier",
       "isEnabled": true,
+      "position": 0
+    },
+    "order.handed_to_courier:inbox:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "inbox",
+      "eventKey": "order.handed_to_courier",
+      "isEnabled": true,
+      "position": 0
+    },
+    "order.handed_to_courier:sms:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "sms",
+      "eventKey": "order.handed_to_courier",
+      "isEnabled": false,
       "position": 0
     },
     "order.invoice_not_issued.ops:email:ADMIN:0": {
@@ -2444,6 +2540,22 @@
       "isEnabled": true,
       "position": 0
     },
+    "order.out_for_delivery:inbox:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "inbox",
+      "eventKey": "order.out_for_delivery",
+      "isEnabled": true,
+      "position": 0
+    },
+    "order.out_for_delivery:sms:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "sms",
+      "eventKey": "order.out_for_delivery",
+      "isEnabled": false,
+      "position": 0
+    },
     "order.paid.ops:email:ADMIN:0": {
       "audience": "ADMIN",
       "channel": null,
@@ -2460,12 +2572,44 @@
       "isEnabled": true,
       "position": 0
     },
+    "order.shipped:inbox:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "inbox",
+      "eventKey": "order.shipped",
+      "isEnabled": true,
+      "position": 0
+    },
+    "order.shipped:sms:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "sms",
+      "eventKey": "order.shipped",
+      "isEnabled": false,
+      "position": 0
+    },
     "order.state_changed:email:USER:0": {
       "audience": "USER",
       "channel": null,
       "channelKind": "email",
       "eventKey": "order.state_changed",
       "isEnabled": true,
+      "position": 0
+    },
+    "order.state_changed:inbox:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "inbox",
+      "eventKey": "order.state_changed",
+      "isEnabled": true,
+      "position": 0
+    },
+    "order.state_changed:sms:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "sms",
+      "eventKey": "order.state_changed",
+      "isEnabled": false,
       "position": 0
     },
     "order.unpaid_reminder:email:USER:0": {
@@ -2482,6 +2626,22 @@
       "channelKind": "email",
       "eventKey": "order.withdrawal",
       "isEnabled": true,
+      "position": 0
+    },
+    "order.withdrawal:inbox:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "inbox",
+      "eventKey": "order.withdrawal",
+      "isEnabled": true,
+      "position": 0
+    },
+    "order.withdrawal:sms:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "sms",
+      "eventKey": "order.withdrawal",
+      "isEnabled": false,
       "position": 0
     },
     "organization.invitation_accepted:email:USER:0": {
@@ -2650,6 +2810,22 @@
       "channelKind": "email",
       "eventKey": "reservation.expiring",
       "isEnabled": true,
+      "position": 0
+    },
+    "reservation.expiring:inbox:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "inbox",
+      "eventKey": "reservation.expiring",
+      "isEnabled": true,
+      "position": 0
+    },
+    "reservation.expiring:sms:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "sms",
+      "eventKey": "reservation.expiring",
+      "isEnabled": false,
       "position": 0
     },
     "security.ip_block.created:email:ADMIN:0": {
@@ -3950,6 +4126,30 @@
       "patternRef": null,
       "subject": "{{product}} is back in stock"
     },
+    "inventory.back_in_stock:inbox:USER:en": {
+      "audience": "USER",
+      "body": "{{product}} is available again. Stock is limited.",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "inventory.back_in_stock",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "{{product}} is back in stock"
+    },
+    "inventory.back_in_stock:sms:USER:en": {
+      "audience": "USER",
+      "body": "{{siteName}}: {{product}} is back in stock. {{shopUrl}}",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "inventory.back_in_stock",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "{{product}} is back in stock"
+    },
     "invoice.overdue:email:USER:en": {
       "audience": "USER",
       "body": "<p>Invoice <strong>{{documentNumber}}</strong> for {{formattedTotal}} fell due on {{dueDate}}, {{ageDays}} day(s) ago.</p><p>If you have already sent it, thank you — this crossed with your payment.</p>",
@@ -4298,6 +4498,30 @@
       "patternRef": null,
       "subject": "Your {{siteName}} order has been cancelled"
     },
+    "order.cancelled:inbox:USER:en": {
+      "audience": "USER",
+      "body": "{{refundNote}}",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "order.cancelled",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Order {{orderNumber}} cancelled"
+    },
+    "order.cancelled:sms:USER:en": {
+      "audience": "USER",
+      "body": "{{siteName}}: your order {{orderNumber}} was cancelled. {{refundNote}}",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "order.cancelled",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Order {{orderNumber}} cancelled"
+    },
     "order.confirmation:email:USER:en": {
       "audience": "USER",
       "body": "<p>Your order <strong>{{orderNumber}}</strong> is confirmed.</p><p>Total: {{formattedTotal}}.</p>",
@@ -4310,6 +4534,30 @@
       "patternRef": null,
       "subject": "Your {{siteName}} order is confirmed"
     },
+    "order.confirmation:inbox:USER:en": {
+      "audience": "USER",
+      "body": "Total: {{formattedTotal}}.",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "order.confirmation",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Order {{orderNumber}} confirmed"
+    },
+    "order.confirmation:sms:USER:en": {
+      "audience": "USER",
+      "body": "{{siteName}}: your order {{orderNumber}} is confirmed. Total {{formattedTotal}}.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "order.confirmation",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Order {{orderNumber}} confirmed"
+    },
     "order.delivered:email:USER:en": {
       "audience": "USER",
       "body": "<p>Your order <strong>{{orderNumber}}</strong> has been delivered. We hope you enjoy it.</p>",
@@ -4321,6 +4569,30 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "Your {{siteName}} order has been delivered"
+    },
+    "order.delivered:inbox:USER:en": {
+      "audience": "USER",
+      "body": "Your order has been delivered.",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "order.delivered",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Order {{orderNumber}} delivered"
+    },
+    "order.delivered:sms:USER:en": {
+      "audience": "USER",
+      "body": "{{siteName}}: your order {{orderNumber}} has been delivered.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "order.delivered",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Order {{orderNumber}} delivered"
     },
     "order.download_ready:email:USER:en": {
       "audience": "USER",
@@ -4346,6 +4618,30 @@
       "patternRef": null,
       "subject": "Your {{siteName}} order {{orderNumber}} has been updated"
     },
+    "order.edited:inbox:USER:en": {
+      "audience": "USER",
+      "body": "{{summary}}.",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "order.edited",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Order {{orderNumber}} updated"
+    },
+    "order.edited:sms:USER:en": {
+      "audience": "USER",
+      "body": "{{siteName}}: your order {{orderNumber}} was updated: {{summary}}.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "order.edited",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Order {{orderNumber}} updated"
+    },
     "order.handed_to_courier:email:USER:en": {
       "audience": "USER",
       "body": "<p>Your order <strong>{{orderNumber}}</strong> has been handed to {{courier}}.</p>",
@@ -4357,6 +4653,30 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "Your {{siteName}} order is on its way"
+    },
+    "order.handed_to_courier:inbox:USER:en": {
+      "audience": "USER",
+      "body": "Handed to {{courier}}.",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "order.handed_to_courier",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Order {{orderNumber}} is on its way"
+    },
+    "order.handed_to_courier:sms:USER:en": {
+      "audience": "USER",
+      "body": "{{siteName}}: your order {{orderNumber}} is with {{courier}}.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "order.handed_to_courier",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Order {{orderNumber}} is on its way"
     },
     "order.invoice_not_issued.ops:email:ADMIN:en": {
       "audience": "ADMIN",
@@ -4382,6 +4702,30 @@
       "patternRef": null,
       "subject": "Your {{siteName}} order is out for delivery"
     },
+    "order.out_for_delivery:inbox:USER:en": {
+      "audience": "USER",
+      "body": "Tracking code {{trackingCode}}.",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "order.out_for_delivery",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Order {{orderNumber}} is out for delivery"
+    },
+    "order.out_for_delivery:sms:USER:en": {
+      "audience": "USER",
+      "body": "{{siteName}}: your order {{orderNumber}} is out for delivery today.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "order.out_for_delivery",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Order {{orderNumber}} is out for delivery"
+    },
     "order.paid.ops:email:ADMIN:en": {
       "audience": "ADMIN",
       "body": "<p>A new paid order arrived: <strong>{{orderNumber}}</strong> ({{formattedTotal}}).</p>",
@@ -4406,6 +4750,30 @@
       "patternRef": null,
       "subject": "Your {{siteName}} order has shipped"
     },
+    "order.shipped:inbox:USER:en": {
+      "audience": "USER",
+      "body": "Tracking code {{trackingCode}}, with {{courier}}.",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "order.shipped",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Order {{orderNumber}} shipped"
+    },
+    "order.shipped:sms:USER:en": {
+      "audience": "USER",
+      "body": "{{siteName}}: your order {{orderNumber}} has shipped. Tracking: {{trackingCode}}.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "order.shipped",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Order {{orderNumber}} shipped"
+    },
     "order.state_changed:email:USER:en": {
       "audience": "USER",
       "body": "<p>Your order <strong>{{orderNumber}}</strong> is now <strong>{{stateName}}</strong>.</p>",
@@ -4417,6 +4785,30 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "Your {{siteName}} order is now {{stateName}}"
+    },
+    "order.state_changed:inbox:USER:en": {
+      "audience": "USER",
+      "body": "Your order is now {{stateName}}.",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "order.state_changed",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Order {{orderNumber}}: {{stateName}}"
+    },
+    "order.state_changed:sms:USER:en": {
+      "audience": "USER",
+      "body": "{{siteName}}: your order {{orderNumber}} is now {{stateName}}.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "order.state_changed",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Order {{orderNumber}}: {{stateName}}"
     },
     "order.unpaid_reminder:email:USER:en": {
       "audience": "USER",
@@ -4441,6 +4833,30 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "We've received your withdrawal request"
+    },
+    "order.withdrawal:inbox:USER:en": {
+      "audience": "USER",
+      "body": "For order {{orderNumber}}. We will be in touch with next steps.",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "order.withdrawal",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Withdrawal request received"
+    },
+    "order.withdrawal:sms:USER:en": {
+      "audience": "USER",
+      "body": "{{siteName}}: we received your withdrawal request for order {{orderNumber}}.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "order.withdrawal",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Withdrawal request received"
     },
     "organization.invitation_accepted:email:USER:en": {
       "audience": "USER",
@@ -4705,6 +5121,30 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "{{title}} is reserved for you until {{expiresAt}}"
+    },
+    "reservation.expiring:inbox:USER:en": {
+      "audience": "USER",
+      "body": "We are holding {{title}} ({{reference}}) for another {{hoursLeft}} hour(s).",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "reservation.expiring",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "{{title}} is held until {{expiresAt}}"
+    },
+    "reservation.expiring:sms:USER:en": {
+      "audience": "USER",
+      "body": "{{siteName}}: {{title}} ({{reference}}) is held for you until {{expiresAt}}.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "reservation.expiring",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "{{title}} is held until {{expiresAt}}"
     },
     "security.ip_block.created:email:ADMIN:en": {
       "audience": "ADMIN",
@@ -5325,7 +5765,7 @@
       "isPublic": true,
       "key": "address_division_depth",
       "label": "How precise a place an address asks for",
-      "sortOrder": 187,
+      "sortOrder": 188,
       "type": "SELECT",
       "value": "CITY"
     },
@@ -5335,7 +5775,7 @@
       "isPublic": true,
       "key": "address_division_required",
       "label": "An address must name its place",
-      "sortOrder": 188,
+      "sortOrder": 189,
       "type": "BOOLEAN",
       "value": false
     },
@@ -5548,6 +5988,20 @@
       "type": "NUMBER",
       "value": 0
     },
+    "auth_refresh_reuse_seconds": {
+      "config": {
+        "integer": true,
+        "max": 60,
+        "min": 0
+      },
+      "group": "auth",
+      "isPublic": false,
+      "key": "auth_refresh_reuse_seconds",
+      "label": "Seconds a rotated refresh token may be replayed for the same successor (0 to 60; 0 is off)",
+      "sortOrder": 111,
+      "type": "NUMBER",
+      "value": 0
+    },
     "auth_registration_open": {
       "config": null,
       "group": "auth",
@@ -5598,7 +6052,7 @@
       "isPublic": false,
       "key": "checkout_terms_document",
       "label": "Document a checkout agrees to (key; empty for none)",
-      "sortOrder": 186,
+      "sortOrder": 187,
       "type": "TEXT",
       "value": "terms"
     },
@@ -5713,7 +6167,7 @@
       "isPublic": false,
       "key": "export_file_retention_days",
       "label": "Days a generated export file stays collectable (1 or more)",
-      "sortOrder": 156,
+      "sortOrder": 157,
       "type": "NUMBER",
       "value": 7
     },
@@ -5844,7 +6298,7 @@
       "isPublic": false,
       "key": "impersonation_notify_customer",
       "label": "Tell a customer that support signed in as them",
-      "sortOrder": 157,
+      "sortOrder": 158,
       "type": "BOOLEAN",
       "value": true
     },
@@ -5985,7 +6439,7 @@
       "isPublic": false,
       "key": "media_orphan_purge_enabled",
       "label": "Delete unused public files past the orphan grace period, a batch a day",
-      "sortOrder": 184,
+      "sortOrder": 185,
       "type": "BOOLEAN",
       "value": false
     },
@@ -5999,7 +6453,7 @@
       "isPublic": false,
       "key": "media_private_link_ttl_seconds",
       "label": "How long a link to a private file is good for (30 to 600 seconds)",
-      "sortOrder": 185,
+      "sortOrder": 186,
       "type": "NUMBER",
       "value": 120
     },
@@ -6042,7 +6496,7 @@
       "isPublic": false,
       "key": "notifications_breaker_cooldown_seconds",
       "label": "Seconds before an open breaker is probed again (1 or more)",
-      "sortOrder": 145,
+      "sortOrder": 146,
       "type": "NUMBER",
       "value": 300
     },
@@ -6055,7 +6509,7 @@
       "isPublic": false,
       "key": "notifications_breaker_threshold",
       "label": "Consecutive channel outages that open its breaker (1 or more)",
-      "sortOrder": 144,
+      "sortOrder": 145,
       "type": "NUMBER",
       "value": 5
     },
@@ -6068,7 +6522,7 @@
       "isPublic": false,
       "key": "notifications_channel_max_attempts",
       "label": "Delivery attempts per message (empty is what its plugin declares)",
-      "sortOrder": 128,
+      "sortOrder": 129,
       "type": "NUMBER",
       "value": null
     },
@@ -6081,7 +6535,7 @@
       "isPublic": false,
       "key": "notifications_channel_max_attempts_chat",
       "label": "Delivery attempts per message — for the chat kind only (empty is the setting above)",
-      "sortOrder": 143,
+      "sortOrder": 144,
       "type": "NUMBER",
       "value": null
     },
@@ -6094,7 +6548,7 @@
       "isPublic": false,
       "key": "notifications_channel_max_attempts_email",
       "label": "Delivery attempts per message — for the email kind only (empty is the setting above)",
-      "sortOrder": 131,
+      "sortOrder": 132,
       "type": "NUMBER",
       "value": null
     },
@@ -6107,7 +6561,7 @@
       "isPublic": false,
       "key": "notifications_channel_max_attempts_inbox",
       "label": "Delivery attempts per message — for the inbox kind only (empty is the setting above)",
-      "sortOrder": 134,
+      "sortOrder": 135,
       "type": "NUMBER",
       "value": null
     },
@@ -6120,7 +6574,7 @@
       "isPublic": false,
       "key": "notifications_channel_max_attempts_push",
       "label": "Delivery attempts per message — for the push kind only (empty is the setting above)",
-      "sortOrder": 140,
+      "sortOrder": 141,
       "type": "NUMBER",
       "value": null
     },
@@ -6133,7 +6587,7 @@
       "isPublic": false,
       "key": "notifications_channel_max_attempts_sms",
       "label": "Delivery attempts per message — for the sms kind only (empty is the setting above)",
-      "sortOrder": 137,
+      "sortOrder": 138,
       "type": "NUMBER",
       "value": null
     },
@@ -6146,7 +6600,7 @@
       "isPublic": false,
       "key": "notifications_channel_rate_per_window",
       "label": "Sends one channel may make per window (empty is what its plugin declares)",
-      "sortOrder": 126,
+      "sortOrder": 127,
       "type": "NUMBER",
       "value": null
     },
@@ -6159,7 +6613,7 @@
       "isPublic": false,
       "key": "notifications_channel_rate_per_window_chat",
       "label": "Sends one channel may make per window — for the chat kind only (empty is the setting above)",
-      "sortOrder": 141,
+      "sortOrder": 142,
       "type": "NUMBER",
       "value": null
     },
@@ -6172,7 +6626,7 @@
       "isPublic": false,
       "key": "notifications_channel_rate_per_window_email",
       "label": "Sends one channel may make per window — for the email kind only (empty is the setting above)",
-      "sortOrder": 129,
+      "sortOrder": 130,
       "type": "NUMBER",
       "value": null
     },
@@ -6185,7 +6639,7 @@
       "isPublic": false,
       "key": "notifications_channel_rate_per_window_inbox",
       "label": "Sends one channel may make per window — for the inbox kind only (empty is the setting above)",
-      "sortOrder": 132,
+      "sortOrder": 133,
       "type": "NUMBER",
       "value": null
     },
@@ -6198,7 +6652,7 @@
       "isPublic": false,
       "key": "notifications_channel_rate_per_window_push",
       "label": "Sends one channel may make per window — for the push kind only (empty is the setting above)",
-      "sortOrder": 138,
+      "sortOrder": 139,
       "type": "NUMBER",
       "value": null
     },
@@ -6211,7 +6665,7 @@
       "isPublic": false,
       "key": "notifications_channel_rate_per_window_sms",
       "label": "Sends one channel may make per window — for the sms kind only (empty is the setting above)",
-      "sortOrder": 135,
+      "sortOrder": 136,
       "type": "NUMBER",
       "value": null
     },
@@ -6224,7 +6678,7 @@
       "isPublic": false,
       "key": "notifications_channel_rate_window_seconds",
       "label": "The rate window of a channel in seconds (empty is what its plugin declares)",
-      "sortOrder": 127,
+      "sortOrder": 128,
       "type": "NUMBER",
       "value": null
     },
@@ -6237,7 +6691,7 @@
       "isPublic": false,
       "key": "notifications_channel_rate_window_seconds_chat",
       "label": "The rate window of a channel in seconds — for the chat kind only (empty is the setting above)",
-      "sortOrder": 142,
+      "sortOrder": 143,
       "type": "NUMBER",
       "value": null
     },
@@ -6250,7 +6704,7 @@
       "isPublic": false,
       "key": "notifications_channel_rate_window_seconds_email",
       "label": "The rate window of a channel in seconds — for the email kind only (empty is the setting above)",
-      "sortOrder": 130,
+      "sortOrder": 131,
       "type": "NUMBER",
       "value": null
     },
@@ -6263,7 +6717,7 @@
       "isPublic": false,
       "key": "notifications_channel_rate_window_seconds_inbox",
       "label": "The rate window of a channel in seconds — for the inbox kind only (empty is the setting above)",
-      "sortOrder": 133,
+      "sortOrder": 134,
       "type": "NUMBER",
       "value": null
     },
@@ -6276,7 +6730,7 @@
       "isPublic": false,
       "key": "notifications_channel_rate_window_seconds_push",
       "label": "The rate window of a channel in seconds — for the push kind only (empty is the setting above)",
-      "sortOrder": 139,
+      "sortOrder": 140,
       "type": "NUMBER",
       "value": null
     },
@@ -6289,7 +6743,7 @@
       "isPublic": false,
       "key": "notifications_channel_rate_window_seconds_sms",
       "label": "The rate window of a channel in seconds — for the sms kind only (empty is the setting above)",
-      "sortOrder": 136,
+      "sortOrder": 137,
       "type": "NUMBER",
       "value": null
     },
@@ -6299,7 +6753,7 @@
       "isPublic": false,
       "key": "notifications_metered_kill_switch",
       "label": "Stop every metered channel at once",
-      "sortOrder": 121,
+      "sortOrder": 122,
       "type": "BOOLEAN",
       "value": false
     },
@@ -6313,7 +6767,7 @@
       "isPublic": false,
       "key": "notifications_quiet_hours_end",
       "label": "Hour it ends (0 to 23; empty is no quiet hours)",
-      "sortOrder": 147,
+      "sortOrder": 148,
       "type": "NUMBER",
       "value": null
     },
@@ -6327,7 +6781,7 @@
       "isPublic": false,
       "key": "notifications_quiet_hours_start",
       "label": "Hour a reminder-free night begins (0 to 23; empty is no quiet hours)",
-      "sortOrder": 146,
+      "sortOrder": 147,
       "type": "NUMBER",
       "value": null
     },
@@ -6337,7 +6791,7 @@
       "isPublic": false,
       "key": "notifications_quiet_hours_timezone",
       "label": "Time zone the quiet hours are told in (an IANA name)",
-      "sortOrder": 148,
+      "sortOrder": 149,
       "type": "TEXT",
       "value": "UTC"
     },
@@ -6350,7 +6804,7 @@
       "isPublic": false,
       "key": "notifications_rate_alert_sends",
       "label": "Alert ops when sends within the window pass this (1 or more)",
-      "sortOrder": 124,
+      "sortOrder": 125,
       "type": "NUMBER",
       "value": 500
     },
@@ -6363,7 +6817,7 @@
       "isPublic": false,
       "key": "notifications_rate_alert_window_minutes",
       "label": "The window of that alert (minutes, 1 or more)",
-      "sortOrder": 125,
+      "sortOrder": 126,
       "type": "NUMBER",
       "value": 10
     },
@@ -6376,7 +6830,7 @@
       "isPublic": false,
       "key": "notifications_reminder_cap_per_window",
       "label": "Reminders one person may be sent per window (1 or more)",
-      "sortOrder": 149,
+      "sortOrder": 150,
       "type": "NUMBER",
       "value": 3
     },
@@ -6389,7 +6843,7 @@
       "isPublic": false,
       "key": "notifications_reminder_cap_window_hours",
       "label": "That window in hours (1 or more)",
-      "sortOrder": 150,
+      "sortOrder": 151,
       "type": "NUMBER",
       "value": 24
     },
@@ -6402,7 +6856,7 @@
       "isPublic": false,
       "key": "notifications_spend_alert_minor",
       "label": "Alert ops when a month's message spend passes this (minor units of the usage currency; 0 is never)",
-      "sortOrder": 122,
+      "sortOrder": 123,
       "type": "NUMBER",
       "value": 50000
     },
@@ -6412,7 +6866,7 @@
       "isPublic": false,
       "key": "notifications_tracking_base_url",
       "label": "Public address tracking links are built on (empty turns tracking off)",
-      "sortOrder": 151,
+      "sortOrder": 152,
       "type": "URL",
       "value": null
     },
@@ -6425,7 +6879,7 @@
       "isPublic": false,
       "key": "notifications_usage_currency",
       "label": "Currency the message spend is reported in (three letters)",
-      "sortOrder": 123,
+      "sortOrder": 124,
       "type": "TEXT",
       "value": "EUR"
     },
@@ -6455,7 +6909,7 @@
       "isPublic": false,
       "key": "organization_members_reach_admin",
       "label": "Members invited with a role can sign in to the back office",
-      "sortOrder": 189,
+      "sortOrder": 190,
       "type": "BOOLEAN",
       "value": true
     },
@@ -6468,7 +6922,7 @@
       "isPublic": false,
       "key": "orphan_asset_grace_days",
       "label": "Days a file must have been unused before it counts as an orphan (1 or more)",
-      "sortOrder": 155,
+      "sortOrder": 156,
       "type": "NUMBER",
       "value": 7
     },
@@ -6588,7 +7042,7 @@
       "isPublic": false,
       "key": "security_captcha_provider",
       "label": "CAPTCHA provider (blank = use PoW)",
-      "sortOrder": 12,
+      "sortOrder": 13,
       "type": "TEXT",
       "value": ""
     },
@@ -6598,7 +7052,7 @@
       "isPublic": false,
       "key": "security_captcha_secret",
       "label": "CAPTCHA provider secret",
-      "sortOrder": 13,
+      "sortOrder": 14,
       "type": "TEXT",
       "value": ""
     },
@@ -6618,7 +7072,7 @@
       "isPublic": false,
       "key": "security_idempotency_retention_days",
       "label": "Idempotency-Key: how long a key and its answer are remembered (days)",
-      "sortOrder": 16,
+      "sortOrder": 17,
       "type": "NUMBER",
       "value": 7
     },
@@ -6658,7 +7112,7 @@
       "isPublic": false,
       "key": "security_pow_after_failures",
       "label": "Anti-automation: failures before PoW",
-      "sortOrder": 10,
+      "sortOrder": 11,
       "type": "NUMBER",
       "value": 3
     },
@@ -6668,7 +7122,7 @@
       "isPublic": false,
       "key": "security_pow_difficulty",
       "label": "Anti-automation: PoW difficulty (leading zero bits)",
-      "sortOrder": 11,
+      "sortOrder": 12,
       "type": "NUMBER",
       "value": 16
     },
@@ -6681,6 +7135,16 @@
       "sortOrder": 7,
       "type": "NUMBER",
       "value": 10
+    },
+    "security_step_up_phone_cooldown_hours": {
+      "config": null,
+      "group": "security",
+      "isPublic": false,
+      "key": "security_step_up_phone_cooldown_hours",
+      "label": "Step-up by a code to the phone: hours after a phone change before it counts",
+      "sortOrder": 8,
+      "type": "NUMBER",
+      "value": 24
     },
     "security_trusted_device_days": {
       "config": null,
@@ -6698,7 +7162,7 @@
       "isPublic": false,
       "key": "security_webauthn_origin",
       "label": "WebAuthn origin (https://your-domain)",
-      "sortOrder": 15,
+      "sortOrder": 16,
       "type": "TEXT",
       "value": ""
     },
@@ -6708,7 +7172,7 @@
       "isPublic": false,
       "key": "security_webauthn_rp_id",
       "label": "WebAuthn RP-ID (this instance's domain)",
-      "sortOrder": 14,
+      "sortOrder": 15,
       "type": "TEXT",
       "value": ""
     },
@@ -6733,7 +7197,7 @@
       "isPublic": false,
       "key": "sign_in_risk_admin",
       "label": "Suspicious sign-in: operators",
-      "sortOrder": 8,
+      "sortOrder": 9,
       "type": "SELECT",
       "value": "CHALLENGE"
     },
@@ -6758,7 +7222,7 @@
       "isPublic": false,
       "key": "sign_in_risk_customer",
       "label": "Suspicious sign-in: customers",
-      "sortOrder": 9,
+      "sortOrder": 10,
       "type": "SELECT",
       "value": "OFF"
     },
@@ -6781,7 +7245,7 @@
       "isPublic": false,
       "key": "support_read_retention_days",
       "label": "Days the record of an operator viewing somebody's data is kept (1 or more)",
-      "sortOrder": 158,
+      "sortOrder": 159,
       "type": "NUMBER",
       "value": 90
     },
