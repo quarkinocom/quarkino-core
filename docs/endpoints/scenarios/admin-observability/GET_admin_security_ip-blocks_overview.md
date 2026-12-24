@@ -31,3 +31,4 @@ merely too large until the day it matters.
 | S2  | forbidden    | 403 — an admin without `security:manage`                                                                              |
 | S3  | unauth       | 401 — no cookie                                                                                                       |
 | S4  | ownership 🔴 | 403 `security.instance_only` — an operator acting for one organisation (`test/endpoint/admin/security-reach.test.ts`) |
+| S5  | happy        | 200 — `daily`: thirty days in the instance's zone, zeros included, automatic and manual apart                         |

@@ -79,8 +79,11 @@ taken back.** Write the old words; audit does not keep them.
 
 **Where they are.** Content, Translation: a table, kinds down, languages across.
 
+0. Which kinds → `GET /admin/i18n/translatable` → the kinds this operator may translate, with their
+   fields. A kind translated as `rows` (an entry) has no coverage here.
 1. For each cell → `GET /admin/i18n/coverage?entityType=form&locale=fa` → `total`, `translated`,
-   `missing: [{id, missingFields}]` up to 1000.
+   `missing: [{id, name, missingFields}]` up to 1000. `name` is what the record is called in the language it
+   was written in.
 2. They open the first missing one (J1), save, go on to the next.
 
 **Result.** A list that gets shorter.
@@ -92,7 +95,6 @@ taken back.** Write the old words; audit does not keep them.
 | `entityType` is `entry`       | 404 `translation.entity_type_not_translatable` | No figure for pages | The entries list filters by language (06-editorial) |
 | A language that is off        | 422 `locale.not_enabled`                       | —                   | —                                                   |
 | The default language          | 200, everything "missing"                      | 0 %                 | Leave that column out                               |
-| Only ids come back            | 200                                            | A list of codes     | One more call per row for its name                  |
 | A kind with ten thousand rows | 200, slow: all rows are read                   | A spinner           | Ask on demand, not for the whole table at once      |
 | No capability for one kind    | 403 for that cell                              | A dash              | —                                                   |
 | Settings of a group they lack | 200, those rows left out                       | A smaller total     | (F-045)                                             |
@@ -229,6 +231,7 @@ and time.** As J4. **Can it be taken back.** Delete the draft.
 | ------------------------------------------------ | ------- | ----------------------------------------------------------------------------------------------------- |
 | `GET /admin/i18n/translatable/{entityType}/{id}` | J1      | [scenario](../../endpoints/scenarios/admin-platform/GET_admin_i18n_translatable_entityType_id.md)     |
 | `PUT /admin/i18n/translatable/{entityType}/{id}` | J1      | [scenario](../../endpoints/scenarios/admin-platform/PUT_admin_i18n_translatable_entityType_id.md)     |
+| `GET /admin/i18n/translatable`                   | J2      | [scenario](../../endpoints/scenarios/admin-platform/GET_admin_i18n_translatable.md)                   |
 | `GET /admin/i18n/coverage`                       | J2      | [scenario](../../endpoints/scenarios/admin-platform/GET_admin_i18n_coverage.md)                       |
 | `POST /admin/i18n/bulk-translate/estimate`       | J3      | [scenario](../../endpoints/scenarios/admin-bulk-translate/POST_admin_i18n_bulk-translate_estimate.md) |
 | `POST /admin/i18n/bulk-translate/`               | J3      | [scenario](../../endpoints/scenarios/admin-bulk-translate/POST_admin_i18n_bulk-translate.md)          |

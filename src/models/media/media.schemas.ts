@@ -337,6 +337,12 @@ export const listMediaQuerySchema = {
       type: "boolean",
       description: "Answer `totalBytes` beside the page: the size of every asset it matches.",
     },
+    missingAltText: {
+      type: "boolean",
+      description:
+        "Only pictures (`IMAGE`, `SVG`) with no alt text in the instance's default language, " +
+        "which is what a reader of any language without one is given.",
+    },
     page: { type: "integer", minimum: 1, default: 1 },
     pageSize: { type: "integer", minimum: 1, maximum: 100, default: 20 },
   },

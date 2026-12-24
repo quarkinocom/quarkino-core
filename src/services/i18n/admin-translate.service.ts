@@ -4,13 +4,14 @@ import { loadOneEntityTranslations, writeEntityTranslations } from "./translatio
 import {
   entitySource,
   sourceLabelMap,
+  surfacedTypes,
   translatableField,
   translatableFields,
   translatableSurface,
   type SourceRow,
 } from "./translatable-registry.js";
 import { validateTranslationValue } from "./translate.service.js";
-import type { AnyCapability, CapabilitySet } from "../authz/capabilities.js";
+import { hasCapability, type AnyCapability, type CapabilitySet } from "../authz/capabilities.js";
 import type { AdminIdentity } from "../../plugins/auth.plugin.js";
 import { adminAccess } from "../authz/admin-access.js";
 import { assertSpeaksForTheInstance } from "../authz/org-reach.js";
@@ -28,6 +29,29 @@ import type { TranslationTuple } from "../../repositories/i18n/translation.repos
 /** The admin capability required for an entityType, or null if nothing composed opens it. */
 export function capabilityForEntityType(entityType: string): AnyCapability | null {
   return translatableSurface(entityType)?.capability ?? null;
+}
+
+/** A type this operator may translate, as the unified surface opens it. */
+export interface TranslatableTypeView {
+  entityType: string;
+  /** `rows`: a record per language (an entry), written by its own endpoints and not counted here. */
+  translatedAs: "fields" | "rows";
+  fields: { field: string; kind: "text" | "json-labels" }[];
+}
+
+/**
+ * The types the caller's capabilities open: the ones the surface's reads and
+ * the coverage report answer, and for every other one a 403.
+ */
+export function listTranslatableTypes(capabilities: CapabilitySet): TranslatableTypeView[] {
+  return surfacedTypes()
+    .filter(({ surface }) => hasCapability(capabilities, surface.capability))
+    .map(({ type, surface, fields }) => ({
+      entityType: type,
+      translatedAs: surface.kind,
+      fields: fields.map(({ field, kind }) => ({ field, kind: kind ?? "text" })),
+    }))
+    .sort((a, b) => (a.entityType < b.entityType ? -1 : 1));
 }
 
 /**

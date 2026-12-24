@@ -11,7 +11,13 @@ import { assertResourceAllowed } from "./admin-resources.js";
 import { bulkActionAllowed, bulkActionsForAdmin, getBulkAction } from "../admin-bulk/registry.js";
 import { assertSelectionVisible } from "../admin-bulk/selection-visibility.js";
 import type { Viewer } from "../authz/visibility.js";
-import type { BulkActionInfo, BulkResultItem, BulkRunResult } from "../admin-bulk/types.js";
+import type {
+  BulkActionDefinition,
+  BulkActionInfo,
+  BulkParamInfo,
+  BulkResultItem,
+  BulkRunResult,
+} from "../admin-bulk/types.js";
 
 /** Hard cap on ids per synchronous request (D2). Larger sets → a queued job (IDEA-21.5). */
 export const MAX_BULK_IDS = 200;
@@ -235,14 +241,28 @@ export async function listBulkActions(
 ): Promise<BulkActionInfo[]> {
   assertResourceAllowed(resource, actor.capabilities);
   const states = await getFeatureStates();
-  return bulkActionsForAdmin(resource, [...actor.capabilities])
-    .filter((def) => !def.feature || states[def.feature] !== false)
-    .map((def) => ({
+  const defs = bulkActionsForAdmin(resource, [...actor.capabilities]).filter(
+    (def) => !def.feature || states[def.feature] !== false,
+  );
+  return Promise.all(
+    defs.map(async (def) => ({
       action: def.action,
       // The catalogue first, in the request's language (F-588); an action a
       // module adds without a catalogue entry keeps the label it declared.
       label: resolveMessage(`admin.bulk_label.${def.resource}.${def.action}`, locale, {
         fallback: def.label,
       }),
-    }));
+      params: await describedParams(def),
+    })),
+  );
+}
+
+async function describedParams(def: BulkActionDefinition): Promise<BulkParamInfo[] | null> {
+  if (!def.params) return def.parseParams ? null : [];
+  return Promise.all(
+    def.params.map(async ({ values, ...param }) => ({
+      ...param,
+      values: values ? [...(await values())] : null,
+    })),
+  );
 }

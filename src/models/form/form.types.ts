@@ -114,7 +114,19 @@ export interface FormDTO {
   ackBody: string | null;
   honeypotKey: string | null;
   notifyEmails: string[];
+  createdAt: string;
+  updatedAt: string;
   fields: FormFieldDTO[];
+  /** On the single read only: what the core stores that asks this form. */
+  usedBy?: FormUse[];
+}
+
+/** One stored configuration that names a form. A setting has a key, and no id or name. */
+export interface FormUse {
+  kind: "content_type_case" | "helpdesk_intake";
+  id: string | null;
+  key: string;
+  name: string | null;
 }
 
 // ---- Public: form definition for the frontend ----

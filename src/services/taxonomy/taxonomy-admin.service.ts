@@ -51,11 +51,15 @@ async function assertContentTypeKeys(keys: string[] | undefined): Promise<void> 
   }
 }
 
-export async function listTaxonomiesForAdmin(query: ListQueryInput = {}) {
+export async function listTaxonomiesForAdmin(
+  query: ListQueryInput & { hierarchical?: boolean } = {},
+) {
   const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
   const { where, orderBy, page } = taxonomyListContract.resolve(query, dateContext);
   const { rows, total } = await listTaxonomiesPage({
-    filter: where,
+    filter: {
+      AND: [where, query.hierarchical === undefined ? {} : { hierarchical: query.hierarchical }],
+    },
     orderBy,
     skip: page.skip,
     take: page.take,

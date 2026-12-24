@@ -51,6 +51,15 @@ const EXEMPT: Readonly<Record<string, string>> = {
   messageListResponseSchema:
     "a helpdesk conversation's thread: paged by `afterSeq`/`beforeSeq` and `limit` (at most 100), " +
     "answering `lastSeq` and `hasMore`, the one list D-011 §9 takes out of the page contract",
+  // #222: three answers with a short list inside.
+  broadcastDetailResponseSchema:
+    "ONE broadcast, with `skippedByReason`: one row per reason a recipient was passed over, a " +
+    "handful the send path declares",
+  translatableTypesResponseSchema:
+    "the kinds of record the code declares translatable, narrowed to the caller's capabilities: " +
+    "as many as the composed modules register, never a page of rows",
+  ipBlockOverviewResponseSchema:
+    "the block counts, with `daily`: always thirty days, a chart's points and not rows to page",
   // #182 C5b: two answers of a write, each bounded by what was written.
   participantsResponseSchema:
     "who follows one helpdesk conversation, answered by the follow and unfollow that change it: " +
@@ -779,6 +788,9 @@ const EXEMPT: Readonly<Record<string, string>> = {
  * envelope is.
  */
 const NOT_A_LIST: Readonly<Record<string, string>> = {
+  broadcastMessageResponseSchema:
+    "ONE rendered message (#222). The envelope is `message`, an object; the array inside it is " +
+    "`buttons`, the ones its author wrote, at most what a chat message holds.",
   methodDetailResponseSchema:
     "ONE shipping method (F-496). The envelope is `method`, an object; the arrays inside it are " +
     "its own `rules` and `rulesPreview`: the method's rule list as stored, and what each rule " +

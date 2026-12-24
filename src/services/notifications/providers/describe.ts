@@ -26,6 +26,12 @@ export interface ChannelConfigFieldDescription {
   pattern?: string;
   /** The catalogue key naming the shape `pattern` asks for (#146). */
   patternMessageKey?: string;
+  /** What a new form starts with (#222). The code's own, never a stored value. */
+  default?: string | number | boolean;
+  /** A string of several lines, a secret included (#222). */
+  multiline?: true;
+  /** An amount in minor units of the currency that field of the form holds (#222). */
+  currencyKey?: string;
 }
 
 function kindOf(field: ChannelConfigField): ChannelConfigFieldKind {
@@ -54,5 +60,8 @@ export function describeConfigField(field: ChannelConfigField): ChannelConfigFie
     ...(field.pattern && field.patternMessageKey
       ? { patternMessageKey: field.patternMessageKey }
       : {}),
+    ...(field.default !== undefined ? { default: field.default } : {}),
+    ...(field.multiline ? { multiline: true as const } : {}),
+    ...(field.currencyKey ? { currencyKey: field.currencyKey } : {}),
   };
 }

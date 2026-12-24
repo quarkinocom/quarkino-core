@@ -1,5 +1,10 @@
 /** JSON schemas for the admin menu CRUD (T12.2–T12.4) + the public read (T12.6). */
-import { openResponse, paginationMetaProperties } from "../common.schemas.js";
+import { defaultAscendingListContract } from "../../utils/list-query.js";
+import {
+  openResponse,
+  paginationMetaProperties,
+  paginationQueryProperties,
+} from "../common.schemas.js";
 
 const SLUG_PATTERN = "^[a-z0-9]+(?:-[a-z0-9]+)*$";
 const LAYOUTS = ["STANDARD", "MEGA", "MULTI_COLUMN"] as const;
@@ -10,6 +15,19 @@ export const idParamsSchema = {
   required: ["id"],
   properties: { id: { type: "string" } },
   additionalProperties: false,
+} as const;
+
+export const menuListQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    ...defaultAscendingListContract.queryProperties,
+    ...paginationQueryProperties,
+    isActive: {
+      type: "boolean",
+      description: "`true`: only the menus that are on. `false`: only the ones that are off.",
+    },
+  },
 } as const;
 
 export const menuItemParamsSchema = {

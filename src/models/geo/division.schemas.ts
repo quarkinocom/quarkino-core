@@ -174,12 +174,26 @@ export const translateDivisionBodySchema = {
 
 // --- responses -------------------------------------------------------------
 
+const displayNameSchema = {
+  type: "string",
+  description:
+    "The name in the request's language, or as it was written where that language has none. On " +
+    "the list, the search and the single read.",
+} as const;
+
 const divisionSchema = {
   type: "object",
   required: ["id", "name", "level", "parentId", "path", "depth", "sortOrder", "isActive"],
   properties: {
     id: { type: "string" },
-    name: { type: "string" },
+    name: { type: "string", description: "As it was written: what an edit changes." },
+    displayName: displayNameSchema,
+    childCount: {
+      type: "integer",
+      description:
+        "The places directly under it, retired ones included. On the list, the search and the " +
+        "single read.",
+    },
     level: { type: "string" },
     parentId: { type: ["string", "null"] },
     // Readable, never writable: a panel drawing a breadcrumb needs it, and the
@@ -209,6 +223,7 @@ const ancestorSchema = {
   properties: {
     id: { type: "string" },
     name: { type: "string" },
+    displayName: displayNameSchema,
     level: { type: "string" },
   },
 } as const;

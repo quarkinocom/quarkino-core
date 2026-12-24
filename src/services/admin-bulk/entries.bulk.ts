@@ -134,6 +134,17 @@ export const entriesBulkActions: BulkActionDefinition[] = [
     action: "duplicate",
     label: "Duplicate",
     capability: "content:manage",
+    params: [
+      {
+        key: "scope",
+        type: "object",
+        required: false,
+        description:
+          "What is copied, as `{ <part>: true or false }` with the parts " +
+          `${COPY_CONCERNS.map((concern) => `\`${concern}\``).join(", ")}. A part left out is ` +
+          "as a single duplicate has it.",
+      },
+    ],
     parseParams: (params) => {
       parseScope(params);
     },
@@ -160,6 +171,22 @@ export const entriesBulkActions: BulkActionDefinition[] = [
     action: "pin",
     label: "Pin",
     capability: "content:manage",
+    params: [
+      {
+        key: "order",
+        type: "integer",
+        required: false,
+        description:
+          "The position of every selected entry, or `{ <entry id>: position }` for one each. " +
+          "Omitted: 0.",
+      },
+      {
+        key: "until",
+        type: "date-time",
+        required: false,
+        description: "When the pin ends. Omitted or null: it does not.",
+      },
+    ],
     parseParams: (params) => {
       parsePinParams(params);
     },

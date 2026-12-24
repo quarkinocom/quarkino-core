@@ -35,6 +35,7 @@ not a parameter here, and sending it is a refusal rather than a silent no-op.
 
 | #   | Given / When                                                                                                | Then                                                                                                             | Class      |
 | --- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---------- |
+| S0  | a place whose ancestors are translated, read in Persian                                                     | `displayName` on it and on each ancestor, `name` as written, and `childCount`                                    | locale     |
 | S1  | no `q` · `?q=` · a 201-character `q` · `?q=a&parentId=x`                                                    | 400 each, naming `q` where the schema saw it                                                                     | validation |
 | S2  | a query nothing matches                                                                                     | 200 with an empty list and `total` 0, page meta intact                                                           | list       |
 | S3  | three matching cities, `?pageSize=2`                                                                        | 2 then 1, `total` 3 on both pages                                                                                | list       |

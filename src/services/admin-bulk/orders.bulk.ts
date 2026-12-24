@@ -1,7 +1,7 @@
 import { BadRequestError } from "../../utils/app-error.js";
 import { advanceOrderStatus, checkAdvanceOrder } from "../order/order-admin.service.js";
 import { loadOrderWorkflow } from "../order/workflow/workflow.service.js";
-import { defineBulkAction } from "./define.js";
+import { defineBulkAction, NOTE_PARAM } from "./define.js";
 import type { BulkActionDefinition } from "./types.js";
 
 /**
@@ -21,6 +21,16 @@ export const ordersBulkActions: BulkActionDefinition[] = [
     label: "Advance fulfillment stage",
     capability: "orders:manage",
     feature: "checkout",
+    params: [
+      {
+        key: "status",
+        type: "string",
+        required: true,
+        description: "The key of the workflow state every selected order moves to.",
+        values: async () => [...(await loadOrderWorkflow()).stateByKey.keys()],
+      },
+      NOTE_PARAM,
+    ],
     parseParams: async (params) => {
       if (typeof params.status !== "string") {
         throw new BadRequestError({ messageKey: "admin.params_status_must_be_a_valid" });

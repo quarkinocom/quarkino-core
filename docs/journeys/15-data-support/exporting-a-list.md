@@ -74,6 +74,7 @@ flowchart TD
 | Form submissions without a form                                          | `400 transfer.missing_filter`                                         | "formId"                                                                | Choose the form                                          |
 | Filters and a saved view together                                        | `400 transfer.filters_and_saved_view`                                 | One or the other                                                        | Drop one                                                 |
 | A saved view of another list, or one whose stored query no longer parses | `400 transfer.saved_view_wrong_resource` / `saved_view_query_invalid` |                                                                         | Fix it in [saved views](../03-governance/saved-views.md) |
+| An export made from a saved view                                         | `savedView` `{id, name}` on the job                                   | A link back to the view; no name once it is deleted or not shared       |                                                          |
 | A saved view that is deleted or not shared with them                     | `404 transfer.saved_view_not_found`                                   |                                                                         | Choose another                                           |
 | A preset and a column list together, or a preset of another exporter     | `400 transfer.preset_and_columns` / `preset_wrong_exporter`           |                                                                         | See [export presets](export-presets.md)                  |
 | A preset whose columns have all gone                                     | `400 transfer.preset_no_columns`                                      |                                                                         | Edit the preset                                          |
@@ -138,7 +139,7 @@ flowchart TD
 
 **Where they are.** The quota line on the exports page, or a supervisor looking at a colleague.
 
-1. `GET /admin/exports/quota` → rows taken in the rolling window, the ceiling, the days. `export_quota_rows` (default 10 000) over `export_quota_period_days` (default 30); both are [settings](../04-instance/settings.md).
+1. `GET /admin/exports/quota` → rows taken in the rolling window, the ceiling, the days. `export_quota_rows` (default 10 000) over `export_quota_period_days` (default 30); both are [settings](../04-instance/settings.md). `requestLimit` is another limit, and it does refuse: how many exports one operator may ask for in an hour, past which the request is 429.
 2. With `ownerId` of another operator: needs `supervision.list`.
 
 **Result.** A number. It **never refuses** an export: the quota is a tripwire. The first export past the ceiling in each fixed period writes an audit entry and tells the administrators (`ops.export_quota.exceeded`), once per operator per period [src/services/export/quota.ts].

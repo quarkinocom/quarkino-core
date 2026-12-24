@@ -144,7 +144,8 @@ const SERIALIZER_PAIRS: PairPin = {
 const ROUTES_BY_PREFIX: Record<string, number> = {
   // M81 T81.17: a broadcast's eight: its list, draft, read and change, and
   // preview, send, cancel and the read of what did not go.
-  "/admin/broadcasts": 8,
+  // #222: + deleting a draft, and the message read without sending it.
+  "/admin/broadcasts": 10,
   // B7 of #1467: + `/metrics`.
   "": 5,
   // M81 T81.12: + one account absorbing another (`/admin/users/:id/absorb`).
@@ -191,7 +192,8 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/form-fields": 6,
   "/admin/forms": 6,
   "/admin/history": 3,
-  "/admin/i18n": 10,
+  // #222: + the kinds of record a caller may translate.
+  "/admin/i18n": 11,
   "/admin/i18n/bulk-translate": 3,
   "/admin/i18n/glossary": 5,
   "/admin/i18n/review": 4,
@@ -243,6 +245,8 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/system": 5,
   "/admin/tax": 20,
   "/admin/taxonomies": 10,
+  // #222: the terms of every vocabulary.
+  "/admin/terms": 1,
   // F-231: + recording a step by hand.
   "/admin/timeline": 3,
   "/admin/ugc": 7,
@@ -350,7 +354,8 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   commerce: 252,
   // M76 T76.2: `/me/onboarding`'s two routes, the kernel's until the tour moved
   // into content; and content's and engagement's surfaces, which left the kernel (#1288).
-  content: 194,
+  // #222: + the terms of every vocabulary.
+  content: 195,
   // F-246: + the case documents waiting for review.
   engagement: 75,
   // M81 T81.12: + the operator's merge of two accounts.
@@ -371,7 +376,8 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // Division packs: + the public place tree's three reads, and the four of the packs.
   // #181: + the nine of an organisation's departments.
   // #20 D14: + the system's messages (four).
-  kernel: 405,
+  // #222: + the two of a broadcast, and the kinds a caller may translate.
+  kernel: 408,
   // M81 T81.8: + the four from commerce, the receipt's read at the desk, and
   // the eight a payer calls (`/payments`, `/me/payments`).
   payments: 22,

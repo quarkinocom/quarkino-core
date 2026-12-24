@@ -38,7 +38,7 @@ flowchart TD
 **Where they are.** System, Upload policies.
 
 1. The list → `GET /admin/upload-policies/` → all of them, with a title in the reader's language for the
-   system ones.
+   system ones, and how many files stand under each (`assetCount`, 0 for none).
 2. One → `GET /admin/upload-policies/{id}` → every limit, the sizes, how many files stand under it.
 
 **If, and else.**

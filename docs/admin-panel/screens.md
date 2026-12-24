@@ -63,7 +63,8 @@ for a report favourite): show it as a badge, and nothing where it is null.
 
 ### `bulk`
 
-`GET /admin/bulk/{resource}/actions`, then `POST` with `dryRun` first: it answers, per id, whether it would succeed and the refusal key, and writes nothing. Resources today include users,
+`GET /admin/bulk/{resource}/actions` lists the actions, each with its `params`: draw the form from them (send a
+value of `values` exactly as given). Then `POST` with `dryRun` first: it answers, per id, whether it would succeed and the refusal key, and writes nothing. Resources today include users,
 entries, orders, coupons, media (delete, never forced), submissions, cases and case documents, UGC,
 labels and customer groups. Stock is counted in bulk by a stocktake, and a balance is adjusted one
 wallet at a time on purpose.
@@ -81,7 +82,8 @@ say so, rather than "empty". A restore asks what an edit asks: 403, or 409
 - **Labels.** `GET /admin/labels/records/{ownerType}/{ownerId}` lists a record's labels with
   `displayName` (the caller's language) and `canApply`; a record's detail and the lists of users, orders,
   entries, submissions, coupons, taxonomies, media, forms, spec forms, cases and posts carry `labels` and
-  take `?label=<key>`. `GET /admin/labels/` lists every label, also one kept for other operators
+  take `?label=<key>`. A picker for one kind of record (a bulk action too) asks `GET /admin/labels/?ownerType=orders`;
+  `ownerTypes` in the answer lists the kinds. `GET /admin/labels/` lists every label, also one kept for other operators
   (`canApply: false`): show it, disabled, since applying it is 403 `label.not_yours_to_use`.
   `PATCH /admin/labels/{id}` renames a label and names it per language (`translations`); the key never
   changes. Experimental.
@@ -203,7 +205,9 @@ and test send (the preview's `collapseKey` is declared for a push and never fill
 - **Build the channel form from `GET /admin/notifications/providers/`**: per channel kind, each provider's
   `configFields` (`kind` text, secret, number, boolean or select; `required`, `min`/`max`, `options`,
   `pattern` with `patternMessageKey` for the sentence to show, `labelKey`, `scopesSecret` for a field
-  that decides where a stored secret is sent). A value outside them is 422 on that field. An optional
+  that decides where a stored secret is sent). Start a new form with `default`, draw a text area for
+  `multiline` (a secret's too), and draw a field with `currencyKey` as money of the currency that
+  field holds. A value outside them is 422 on that field. An optional
   field is cleared with `null` (or `""` for text). Each kind's `limits` (`bodyMaxChars`, `smsParts`,
   `buttonsMax`, `buttonDataMaxBytes`, null where nothing is enforced) drive a counter in the template
   editor. `health.lastError` is a message key, not the provider's text.
@@ -235,7 +239,7 @@ never be sent again. Experimental.
 **Nav** `system.security`. The whole page is the instance's: `GET /admin/navigation` leaves the item out for an
 operator acting for one organisation, and every operation here is 403 `security.instance_only` to them. Show the
 page only when the menu has the item, and read the menu again after a switch of organisation.
-Sign-in attempts, sensitive actions, address blocks. A block
+Sign-in attempts, sensitive actions, address blocks (a chart of `daily` from the overview). A block
 needs an expiry; show the address before confirming. An address that is not IPv4 or IPv6 is 422 on
 `address`; a block lifted twice at once is 200 and 409.
 
@@ -248,14 +252,15 @@ a checkout agrees to.
 
 ### `profile-fields`
 
-**Nav** `people.profile_fields`. Extra fields on a person, with deactivate beside delete. A text field
+**Nav** `people.profile_fields`. Extra fields on a person, with deactivate beside delete. A row says how many people answered it
+(`answerCount`): above zero it can be deactivated and not deleted. A text field
 takes `config.pattern` (at most 200 characters); one that does not compile is 422
 `profile_field.pattern_invalid`. Making a field unique over answers that collide is 409
 `profile_field.existing_values_collide`.
 
 ### `upload-policies`
 
-**Nav** `system.upload_policies`. Types, sizes, privacy and renditions per use. `simulate` tries a description of a file;
+**Nav** `system.upload_policies`. Types, sizes, privacy and renditions per use; each row says how many files it accepted (`assetCount`). `simulate` tries a description of a file;
 `regenerate` rebuilds renditions. A rendition takes `fit` (`cover`, the default, or `contain`) and
 `format` (`webp`, the default, `avif`, `jpeg`, `png`; not with `fromVideoAtSec`). A private policy whose
 files would land on a public location, the default one included, is refused
@@ -265,7 +270,7 @@ files would land on a public location, the default one included, is refused
 
 **Nav** `system.storage` (`storage.view`; changes need `storage.config`, from `storage:configure`). Read
 `GET /admin/storage/status` first: the active and private locations, every location with whether it
-answered and how many objects of each kind it holds, and rows that name no location yet (zero after an
+answered, how many objects of each kind it holds and which upload rules point at it (`uploadPolicies`), and rows that name no location yet (zero after an
 upgrade). Locations set here are S3-compatible; the credential is write-only (`credentialsSet`, a
 fingerprint). Send `revision` with a change. A location that holds objects keeps its endpoint and
 bucket and cannot be removed: say so before the operator types. A key id and its secret are sent
@@ -316,7 +321,8 @@ is 409 `currency.already_exists`. A rate is a plain positive decimal (422 on `ra
 
 ### `divisions`
 
-**Nav** `system.divisions`. Countries to cities, as a tree with move, reorder and translation. A place a
+**Nav** `system.divisions`. Countries to cities, as a tree with move, reorder and translation. Show
+`displayName`, edit `name`, and open a row only when `childCount` is above zero. A place a
 shipping zone lists is not deleted (409 `geo.named_by_shipping_zone`, naming the zones); a move onto a
 name taken at the new parent is 409 `geo.sibling_name_taken`. A reorder may list some siblings: the rest
 follow.
@@ -522,7 +528,9 @@ its Save button when `panels` is empty.
 
 ### `taxonomies`
 
-**Nav** `content.taxonomy`. Trees of terms, drag to reorder, translation per language. A vocabulary in use
+**Nav** `content.taxonomy`. Trees of terms, drag to reorder, translation per language. `hierarchical` filters
+the list to trees or flat vocabularies. Any picker of a term uses `GET /admin/terms/` (`q`, `ids`,
+`isActive=true`) and shows each term's vocabulary. A vocabulary in use
 is 409 `taxonomy.in_use` with the counts of fields and entries. Vocabularies, spec forms, layout
 templates, sale rules and form questions are the instance's: writing them from one organisation is 403
 with the area's `…_are_the_instances` key.
@@ -535,7 +543,8 @@ key needs a member (400 `spec.group_requires_subfield`); a key takes `fieldSetKe
 
 ### `layout-templates`
 
-**Nav** `content.layout_templates`. Reusable page layouts; `capture` makes one from an entry. A taken key is
+**Nav** `content.layout_templates`. Reusable page layouts, filtered by origin (`isSeeded`) and by "any type"
+(`forAnyType`), each with `contentTypeName`; `capture` makes one from an entry. A taken key is
 409 `layout.template_key_taken`, a template for a type with layouts off 422 `layout.not_enabled`.
 
 ## Phase 6: People
@@ -583,7 +592,7 @@ left or the plan has none), experimental.
 
 1. list per type with `GET /admin/entries/filters` driving the filters;
 2. create and edit, rendered from field metadata, with `data` errors per field (422);
-3. publish, unpublish, schedule, duplicate, restore, pin, parent;
+3. publish, unpublish, schedule, duplicate, restore, pin (offer "unpin" when `pinnedAt` is set), parent;
 4. terms, specs, prices;
 5. blocks, rows and layout;
 6. versions with rollback, incoming references before a delete, a preview token;
@@ -603,7 +612,8 @@ not enabled (422 `locale.not_enabled`), scheduling a published entry (409
 poster, usages (show them before a delete), orphans. Build the picker as a component: many screens use
 it. A public file can be shown from the panel's own origin (#192). Its record may have lost its file: the
 address is then 404, so give every image a fallback. Alt text, title and caption (a map per locale) and the folder are edited with `PATCH /admin/media/{id}`;
-the library is searched with `q`, `folder`, `unfiled` and `mimeFamily`, and `GET /admin/media/folders`
+the library is searched with `q`, `folder`, `unfiled` and `mimeFamily`, its "missing alt text" tab is
+`missingAltText=true`, and `GET /admin/media/folders`
 feeds a folder picker. Experimental. Every asset carries `isPrivate`; a private one answers `url` null,
 and so do each size and the video's cover (#178). Branch on `isPrivate`, never build an `<img>` from a
 private asset, and draw an icon by kind in the library and the picker. A private file has no public address: to open one, `POST /admin/media/{id}/private-link`
@@ -621,15 +631,17 @@ its `format`.
 
 ### `menus`
 
-**Nav** `content.menus`. A tree of items, drag to reorder.
+**Nav** `content.menus`. A tree of items, drag to reorder. The list's tabs are `?isActive=true` and `false`.
 
 ### `collections`
 
-**Nav** `content.collections`. Hand-ordered sets of entries.
+**Nav** `content.collections`. Hand-ordered sets of entries, terms and people. An item's `name` is null when
+the member is gone or is not this operator's to read: show its type and id then.
 
 ### `translation`
 
-**Nav** `content.translation`. Coverage, translate a record, bulk with an **estimate first** (it costs money), review queue, glossary
+**Nav** `content.translation`. Ask `GET /admin/i18n/translatable` first: it lists the kinds this operator may
+translate, so no column answers 403. Coverage names each missing record (`missing[].name`). Coverage, translate a record, bulk with an **estimate first** (it costs money), review queue, glossary
 with import, memory. Partly experimental. The estimate carries `calls`, the vendor calls the run needs;
 a run over the hour's allowance is 422 `automation.run_exceeds_hourly_limit` (`details.needed`,
 `details.remaining`), and with automation off a start is 400 `automation.disabled`. In the review queue,
@@ -778,7 +790,9 @@ public media address, which answers 404 for a private file. `formSlug` of anothe
 
 ### `forms`
 
-**Nav** `engagement.forms`. Forms and reusable form fields. Before a question is changed or deleted, ask
+**Nav** `engagement.forms`. Forms and reusable form fields. A form's own read says which content types open
+their enquiries with it, and whether the helpdesk opens tickets from it (`usedBy`): show it before it is switched off, and say that a page of the
+storefront is not in it. Before a question is changed or deleted, ask
 `GET /admin/form-fields/{id}/forms` and list the forms that carry it (`status`, `required`, the real
 `total`). A question a form has keeps its key (409 `form.field_key_in_use`): change its label instead. A
 form with leads is not deleted (409 `form.form_has_submissions`). A trap field (`honeypotKey`) named after
@@ -846,11 +860,17 @@ made public by an operator (409 `ugc.author_kept_private`; the summary carries `
 
 ### `broadcasts`
 
-**Nav** `system.broadcasts`. Draft, audience, schedule, send, deliveries, cancel. **`preview` sends one real message** to the
-operator and may be billed; show its estimate before send. Send needs an `Idempotency-Key` and
+**Nav** `system.broadcasts`. Draft, audience, schedule, send, deliveries, cancel. An audience's
+parameter with a list of values has them in `availableAudiences[].paramOptions` (`with_identity`: the
+identity providers). **`preview` sends one real message** to the
+operator and may be billed; show its estimate before send. `GET …/message?locale=` answers the message as a
+recipient would get it and sends nothing: use it for the on-screen preview, with the HTML in a sandboxed
+frame. `skippedByReason` on the detail read counts why people were passed over; null once the delivery log
+is purged. Send needs an `Idempotency-Key` and
 step-up. Experimental. See [broadcasts.md](../broadcasts.md). `class` defaults to `marketing`; a `service`
 broadcast needs `confirmService: true` (422 `broadcast.service_needs_confirmation`): ask the operator to
-confirm that it is not marketing. A broadcast whose fan-out gave up (`FAILED`) can be cancelled. A send
+confirm that it is not marketing. A broadcast whose fan-out gave up (`FAILED`) can be cancelled. Offer
+`DELETE /admin/broadcasts/{id}` on a `DRAFT` only: any other is 409 `broadcast.not_a_draft`, and is kept. A send
 the queue refuses is 503 `broadcast.queue_unavailable` and the broadcast is a draft again.
 
 ## Phase 10: Data and oversight
@@ -869,7 +889,7 @@ or `descriptionKey` of null marks a literal.
 
 ### `exports`
 
-**Nav** `data.exports`, `data.export_destinations`. Every export is a job. Presets, destinations, schedules, quota. Personal columns are marked: ask for
+**Nav** `data.exports`, `data.export_destinations`. Every export is a job. Presets, destinations, schedules, quota (rows taken, and `requestLimit`: how many requests an hour are accepted). A job made from a saved view links back to it (`savedView`; a null `name` means it is gone). Personal columns are marked: ask for
 the reason where the API does. Collect a finished file with
 `GET /admin/exports/jobs/{id}/download`: only the requester may, an unfinished job is 403
 `transfer.download_refused`, a file past its seven days 404 `transfer.download_expired`. A job left

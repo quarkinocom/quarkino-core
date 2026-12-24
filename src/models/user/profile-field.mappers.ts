@@ -20,5 +20,6 @@ export function toProfileFieldDTO(row: ProfileFieldDefinition): ProfileFieldDTO 
     groupKey: row.groupKey,
     sortOrder: row.sortOrder,
     isActive: row.isActive,
+    createdAt: row.createdAt.toISOString(),
   };
 }

@@ -159,6 +159,28 @@ export function listTerms(taxonomyId: string) {
   });
 }
 
+/** A page of terms across the vocabularies, each with the vocabulary it is in. */
+export async function listTermsPage(options: {
+  where: Prisma.TermWhereInput;
+  orderBy: Prisma.TermOrderByWithRelationInput[];
+  skip: number;
+  take: number;
+}) {
+  const [rows, total] = await prisma.$transaction([
+    prisma.term.findMany({
+      ...options,
+      include: { taxonomy: { select: { id: true, key: true, name: true, isActive: true } } },
+    }),
+    prisma.term.count({ where: options.where }),
+  ]);
+  return { rows, total };
+}
+
+/** The names of several terms, as they were written. */
+export function findTermNames(ids: string[]) {
+  return prisma.term.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } });
+}
+
 export function findTermById(id: string) {
   return prisma.term.findUnique({ where: { id } });
 }

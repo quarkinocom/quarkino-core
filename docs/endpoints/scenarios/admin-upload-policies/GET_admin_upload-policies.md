@@ -16,11 +16,12 @@ notes: "🔴 Hosts the AC 1 scenario. The route names `media.list`, but no actor
 
 ## Scenarios
 
-| #   | class        | actor                     | expectation                                      |
-| --- | ------------ | ------------------------- | ------------------------------------------------ |
-| S1  | happy · list | `media:manage`            | 200; the page envelope                           |
-| S2  | forbidden    | a role really without it  | 403                                              |
-| S3  | 🔴 forbidden | both, across all 7 routes | one gate, whatever the routes name (AC 1, #1024) |
+| #   | class        | actor                     | expectation                                                         |
+| --- | ------------ | ------------------------- | ------------------------------------------------------------------- |
+| S1  | happy · list | `media:manage`            | 200; the page envelope                                              |
+| S2  | forbidden    | a role really without it  | 403                                                                 |
+| S3  | 🔴 forbidden | both, across all 7 routes | one gate, whatever the routes name (AC 1, #1024)                    |
+| S4  | happy        | `media:manage`            | `assetCount` per policy, as the single read, 0 for one with no file |
 
 S3 is asserted once, here, and covers every route in the bundle.
 

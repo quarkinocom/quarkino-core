@@ -2,7 +2,7 @@ import { defineBulkAction } from "./define.js";
 import { assignLabel, checkLabelChange, removeLabel } from "../labels/label.service.js";
 import { BadRequestError } from "../../utils/app-error.js";
 import type { NO_CAPABILITIES } from "../authz/capabilities.js";
-import type { BulkActionDefinition } from "./types.js";
+import type { BulkActionDefinition, BulkParam } from "./types.js";
 
 /**
  * Applying and removing a label across a selection (M37 T37.4b).
@@ -23,6 +23,15 @@ const labelParam = (params: Record<string, unknown>): string => {
     throw new BadRequestError({ messageKey: "label.bulk_requires_label" });
   }
   return key;
+};
+
+const LABEL_PARAM: BulkParam = {
+  key: "label",
+  type: "string",
+  required: true,
+  description:
+    "The label's `key`, not its id or name. `GET /admin/labels/?ownerType=` lists the ones a " +
+    "record of this kind may carry.",
 };
 
 /**
@@ -50,6 +59,7 @@ export const labelsBulkActions: BulkActionDefinition[] = RESOURCES.flatMap(
         label: "Apply label",
         capability,
         ...feature,
+        params: [LABEL_PARAM],
         parseParams: (params) => void labelParam(params),
         check: async (id, params, ctx) => {
           await checkLabelChange(
@@ -90,6 +100,7 @@ export const labelsBulkActions: BulkActionDefinition[] = RESOURCES.flatMap(
         label: "Remove label",
         capability,
         ...feature,
+        params: [LABEL_PARAM],
         parseParams: (params) => void labelParam(params),
         check: async (id, params, ctx) => {
           await checkLabelChange(

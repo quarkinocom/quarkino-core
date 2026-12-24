@@ -50,6 +50,21 @@ export interface BulkActionContext {
   capabilities: CapabilitySet;
 }
 
+/**
+ * One entry of an action's `params`, as a client has to send it (#222). The
+ * list of actions answers it, so a form is built from what the action declares
+ * and not from what somebody read in its code.
+ */
+export interface BulkParam {
+  key: string;
+  type: "string" | "integer" | "boolean" | "date-time" | "object";
+  required: boolean;
+  /** For whoever builds the form, in English: what it is, and what omitting it means. */
+  description: string;
+  /** The only values it takes, exactly as they are sent. */
+  values?: () => readonly string[] | Promise<readonly string[]>;
+}
+
 export interface BulkActionDefinition {
   /** The admin resource this action operates on (see admin-resources.ts). */
   resource: string;
@@ -66,6 +81,8 @@ export interface BulkActionDefinition {
   permission?: string;
   /** Optional white-label feature key (M23) — the action is hidden + refused when disabled. */
   feature?: string;
+  /** What `params` holds. Omitted: the action takes none, unless it has a `parseParams`. */
+  params?: readonly BulkParam[];
   /**
    * Optional one-shot validation of `params` BEFORE the loop — throw a
    * BadRequestError to reject the whole request (400) rather than fail every id.
@@ -116,4 +133,10 @@ export interface BulkRunResult {
 export interface BulkActionInfo {
   action: string;
   label: string;
+  /** Null: the action checks its params and does not describe them (a module's). */
+  params: BulkParamInfo[] | null;
+}
+
+export interface BulkParamInfo extends Omit<BulkParam, "values"> {
+  values: string[] | null;
 }

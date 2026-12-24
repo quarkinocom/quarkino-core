@@ -810,6 +810,8 @@ export const AuditAction = {
   HelpdeskTicketCreated: "helpdesk.ticket.created",
   /** #182 C5b — an operator changed a ticket's status, priority or subject: before and after. */
   HelpdeskTicketUpdated: "helpdesk.ticket.updated",
+  /** #222 — a draft broadcast removed. One that was sent is never removed. */
+  BroadcastDeleted: "broadcast.deleted",
 } as const;
 
 /**

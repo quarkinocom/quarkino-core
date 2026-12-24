@@ -13,6 +13,7 @@ import {
 import {
   createForm,
   deleteFormIfEmpty,
+  findContentTypesUsingForm,
   findFormByIdForOrg,
   listFormsPage,
   updateForm,
@@ -29,6 +30,7 @@ import type {
   FormFieldAssignmentInput,
   FormFieldConfig,
   FormFieldDefinitionDTO,
+  FormUse,
   ListFieldsQuery,
   UpdateFieldBody,
   UpdateFormBody,
@@ -41,6 +43,7 @@ import { assertConditionsResolvable } from "../fields/visibility.js";
 import { assertUploadPolicyExists } from "../media/policy-resolution.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
 import { patchedValue } from "../../utils/patch.js";
+import { organizationById, resolveSettingValue } from "../settings/setting-resolution.js";
 import { listDateContext } from "../settings/report-settings.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
 import { assertSpeaksForTheInstance, type OrgReach } from "../authz/org-reach.js";
@@ -465,7 +468,33 @@ export async function getForm(id: string, organizationId: string): Promise<FormD
   if (!form) {
     throw new NotFoundError({ messageKey: "form.form_not_found" });
   }
-  return toFormDTO(form);
+  return { ...toFormDTO(form), usedBy: await usesOfForm(form) };
+}
+
+/** The setting naming, by id, the forms whose submissions open a helpdesk ticket. */
+const INTAKE_FORMS_SETTING = "helpdesk_intake_forms";
+
+/**
+ * What this instance has stored that names a form: the content types whose
+ * enquiry it is (by slug), and its own organisation's helpdesk intake (by id).
+ * The intake value is one text, split as the intake itself splits it.
+ */
+async function usesOfForm(form: {
+  id: string;
+  slug: string;
+  organizationId: string;
+}): Promise<FormUse[]> {
+  const [types, intake] = await Promise.all([
+    findContentTypesUsingForm(form.slug),
+    resolveSettingValue(INTAKE_FORMS_SETTING, organizationById(form.organizationId)),
+  ]);
+  const opensTickets = typeof intake === "string" && intake.split(/[\s,]+/).includes(form.id);
+  return [
+    ...types.map((type) => ({ kind: "content_type_case" as const, ...type })),
+    ...(opensTickets
+      ? [{ kind: "helpdesk_intake" as const, id: null, key: INTAKE_FORMS_SETTING, name: null }]
+      : []),
+  ];
 }
 
 /**
