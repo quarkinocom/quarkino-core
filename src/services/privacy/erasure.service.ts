@@ -43,10 +43,25 @@ export function delegateName(model: string): string {
 
 export interface ErasureSubject {
   id: string;
-  /** Null for an account that never had one (M80 T80.16). */
+  /**
+   * Null for an account that never had one (M80 T80.16). Where a deferred
+   * erasure is reported; never what a row is matched by (`verifiedEmail` is).
+   */
   email: string | null;
+  /**
+   * The account's address when it is verified, else null: what a link's
+   * address column is matched against, as the data copy matches (F-089). An
+   * address nobody proved reaches no guest's row: matching by it would erase
+   * another person's records with this account.
+   */
+  verifiedEmail: string | null;
   /** Only read to keep an address the deferred erasure can still be reported to. */
   phone?: string | null;
+  /**
+   * The account's phone when it is verified, else null: what a link's
+   * `verifiedPhone` column is matched against. Never an unverified phone.
+   */
+  verifiedPhone?: string | null;
 }
 
 /**
@@ -55,7 +70,7 @@ export interface ErasureSubject {
  * account without an email would be everybody else's.
  */
 function addressClause(column: string, subject: ErasureSubject): Prisma.InputJsonObject[] {
-  return subject.email === null ? [] : [{ [column]: subject.email }];
+  return subject.verifiedEmail === null ? [] : [{ [column]: subject.verifiedEmail }];
 }
 
 /** A `where` that matches nothing, on a column the model certainly has. */
@@ -97,6 +112,11 @@ function buildWhere(
       if (link.and) {
         if (/email/i.test(link.and)) clauses.push(...addressClause(link.and, subject));
         else clauses.push({ [link.and]: subject.id });
+      }
+      // A guest's row that gave only a phone, found through the account's
+      // verified phone; with no verified phone there is no clause at all.
+      if (link.verifiedPhone && subject.verifiedPhone) {
+        clauses.push({ [link.verifiedPhone]: subject.verifiedPhone });
       }
       return clauses.length === 1 ? clauses[0]! : { OR: clauses };
     }
@@ -140,7 +160,7 @@ export function deletionOrder(models: readonly string[]): string[] {
 /** What a `scrub`/`detach` writes: the nulls, the replacements, and the link. */
 export function erasureDataFor(
   entry: HoldsPersonalData,
-  subject: ErasureSubject,
+  subject: Pick<ErasureSubject, "id">,
 ): Record<string, unknown> {
   const data: Record<string, unknown> = {};
   for (const column of entry.columns ?? []) data[column] = null;
@@ -296,7 +316,7 @@ export async function eraseUserData(tx: Client, subject: ErasureSubject): Promis
     select: { id: true },
   });
   for (const account of absorbed) {
-    const theirs = await eraseUserData(tx, { id: account.id, email: null });
+    const theirs = await eraseUserData(tx, { id: account.id, email: null, verifiedEmail: null });
     for (const [model, count] of Object.entries(theirs.touched)) {
       touched[model] = (touched[model] ?? 0) + count;
     }

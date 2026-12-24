@@ -43,7 +43,9 @@ describe("the deferred-erasure sweep (B8)", () => {
     const document = await prisma.$transaction((tx) =>
       issueInvoiceForOrder(tx, reloaded!, { at: issuedAt, effectiveAt: issuedAt }),
     );
-    await prisma.$transaction((tx) => eraseUserData(tx, { id: user.id, email }));
+    await prisma.$transaction((tx) =>
+      eraseUserData(tx, { id: user.id, email, verifiedEmail: email }),
+    );
     return { user, documentId: document!.id };
   }
 

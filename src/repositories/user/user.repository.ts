@@ -461,7 +461,13 @@ export async function softDeleteUserIfAllowed(id: string): Promise<AdminGuardOut
     // Everything personal, from the map (#548). What used to stand here was a
     // hand-written list of nine models and a fixed column set — correct when it
     // was written, and quietly wrong from the next migration onwards.
-    const report = await eraseUserData(tx, { id, email: user.email, phone: user.phone });
+    const report = await eraseUserData(tx, {
+      id,
+      email: user.email,
+      verifiedEmail: user.emailVerifiedAt ? user.email : null,
+      phone: user.phone,
+      verifiedPhone: user.phoneVerifiedAt ? user.phone : null,
+    });
     deferred = report.deferred;
     subjectAddress = contactAddressOf(user);
 

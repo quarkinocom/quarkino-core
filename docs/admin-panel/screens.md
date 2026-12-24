@@ -502,7 +502,9 @@ See [order-workflow.md](../order-workflow.md).
 ### `webhooks`
 
 **Nav** `system.webhooks`. Endpoints, subscribed events, deliveries with resend, secret rotation, test. A secret is shown once.
-Experimental. See [webhooks.md](../webhooks.md).
+Experimental. See [webhooks.md](../webhooks.md). The event picker lists what `GET /admin/webhooks/events` answers, and
+draws no list of its own: it now includes the events a shop's front end rebuilds its pages on (entries, and the rest
+of [that table](../webhooks.md#the-events-a-storefront-rebuilds-on)), each with its description and payload.
 
 ### `links`
 
@@ -855,7 +857,13 @@ no number. Offer a top-up product's `providerKey` from `receiptProviders` in the
 `name`, `mimeType`, `sizeBytes`, `downloadUrl`; null when the file is gone): download it with
 `GET /admin/submissions/{id}/files/{assetId}` (`submissions.view`, an attachment, audited), never by the
 public media address, which answers 404 for a private file. `formSlug` of another organisation's form is
-404 `form.form_not_found`.
+404 `form.form_not_found`. A lead whose sender gave only a phone has `contactEmail: null` and
+`contactPhone` set, in the list (which now carries `contactPhone`) and the detail: show the phone where the
+email would be, and a row with no name falls back to the phone. Its reply box is replaced by the phone:
+`POST /admin/submissions/{id}/replies` answers 409 `form.reply_needs_an_email` and keeps nothing. In the
+export its Email cell is empty. Where the form opens helpdesk tickets (`helpdesk_intake_forms`), a guest's
+lead with only a phone opens **no ticket**: it stays here, in the forms inbox, and is answered from here by
+phone. The screen should not offer a link to a ticket for it. A signed-in sender's lead opens one as usual.
 
 ### `forms`
 

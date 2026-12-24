@@ -12,6 +12,11 @@ import {
   updateMenu,
   updateMenuItem,
 } from "../../src/repositories/menu/menu.repository.js";
+import { composeFirstParty } from "../helpers/composition.js";
+
+// A menu write states content.menu.changed, and the event catalogue is the modules': this file
+// calls the repository with no app, so it composes them (M76 D76.4).
+await composeFirstParty();
 
 // T12.1 — Menu / MenuItem repository against real Postgres. Verifies the
 // adjacency-list foundation: round-trip, unique slug, cascade deletes, and the

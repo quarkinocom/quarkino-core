@@ -113,7 +113,8 @@ and no account, even when an account has that address, because a typed address p
 writes a conversation with that name and address, its first message, its ticket, and a **guest
 link** (`helpdesk_guest_links`): the sha256 of the token, the conversation, the address the link was
 sent to, when it expires, was revoked and was last used. A guest link is personal (linked by the
-address), not in any copy (a revocable credential, not the person's data), deleted by an erasure,
+address), not in any copy (a revocable credential, not the person's data), deleted by the erasure
+of an account that proved the address (erasure matches guest records by verified contact only),
 and purged 30 days after it expires and with its conversation. **C12's guest erasure must revoke the
 address's links** (`revokeGuestLinksForAddress`) as well as blank the conversation. The token is
 never stored or logged: it is in the email, in the link's fragment, and comes back in the redacted

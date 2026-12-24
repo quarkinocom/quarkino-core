@@ -8,7 +8,9 @@ without an account: an account only supplies the contact address and links the a
 - **Anybody.** No session needed; one is used when present.
 - **The switch `forms`** is on and the form is PUBLISHED. A draft, a retired and an unknown form are one
   answer: 404 `form.form_not_found`. With a storefront key, so is another organisation's form.
-- **An email address** from somewhere: the account's, or the first answered question of type `EMAIL`.
+- **A way to answer the sender**: an email address (the account's, or the first answered question of
+  type `EMAIL`) or a phone number (the first answered question of type `PHONE`, or the account's). A
+  shop whose visitors have only a phone asks for that alone.
 - **For files**, the upload policy of the question, otherwise `form_file`, which the seed makes
   private: the file goes to the instance's private storage location and the public `/media/{id}` answers
   404 for it.
@@ -24,7 +26,7 @@ flowchart TD
   F --> S["Send"]
   S -->|"trap filled"| T["Thanked, nothing stored"]
   S -->|"422"| F
-  S -->|"400 no email"| E["Only a form with an email question, or an account with one, helps"]
+  S -->|"400 no email and no phone"| E["Only a form with an email or phone question, or an account with one, helps"]
   S -->|"201"| L["Lead stored"]
   L --> A["Thank-you mail, only to a signed-in verified address"]
   L --> M["Mail to the people of the form"]
@@ -59,34 +61,35 @@ spent.
 
 **If, and else.**
 
-| What is different                                 | Answer                                                    | What the visitor sees                                    | What they can do next                          |
-| ------------------------------------------------- | --------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------- |
-| Closed while typing                               | 404 `form.form_not_found`                                 | The form is gone, with what they typed                   | Nothing (**dead end**)                         |
-| A required answer missing, too long, not a choice | 422 `validation.failed`, one message per key              | The messages, in the request's language                  | Repair                                         |
-| An answer to a question their other answers hide  | 422, `field.hidden_not_writable` on that key              | A message about a question they cannot see               | The client must drop it before sending         |
-| A key the form does not have                      | 201                                                       | Ignored                                                  | —                                              |
-| No email question, guest                          | 400 `form.an_email_address_is_required_to`                | An email is needed, and there is nowhere to type it      | Nothing (**dead end**)                         |
-| No email question, account with only a phone      | 400, the same                                             | The same                                                 | Add an email to the account                    |
-| Signed in and types another address               | 201                                                       | The thank-you goes to the account's address              | Sign out                                       |
-| A guest, or an account whose address is unproved  | 201                                                       | Thanked on the page; no thank-you mail                   | —                                              |
-| A person fills the trap (an auto-fill)            | 201 `{id, message}`, `id` random of a real shape          | Thanked; nothing arrived anywhere                        | Nothing (**dead end**)                         |
-| Pressed twice, no file                            | 201 twice                                                 | Two leads, two mails                                     | —                                              |
-| Pressed twice, with a file                        | 201, then 422 on the file                                 | "Please re-upload", after it succeeded                   | Ignore                                         |
-| Uploads the same file again for a second request  | 422 at the send                                           | The same bytes lead back to the spent upload             | Change the file (**dead end** for most people) |
-| Uploaded as a guest, then signed in               | 422 on the file                                           | "Please re-upload"                                       | Upload again                                   |
-| Wrong kind or too big                             | 415, 413 `media.file_too_large`, 422 of the policy        | The limit                                                | Another file                                   |
-| Not multipart                                     | 400 `media.expected_multipart`                            | A fault of the client                                    | —                                              |
-| The question is not a file question               | 400 `form.this_form_has_no_such_file`                     | A fault of the client                                    | Reload the form                                |
-| More than 10 sends, or 20 uploads, in 10 minutes  | 429                                                       | Slow down; an office behind one address shares the limit | Wait                                           |
-| Refusals from one address trip the abuse counter  | 429 (`engagement.form_submission`, `media.public_upload`) | Slow down                                                | Wait                                           |
-| The private file would go to a public location    | 409 `media.private_on_public_location`                    | A fault of the instance's storage set-up (_unverified_)  | Tell the operator                              |
+| What is different                                      | Answer                                                    | What the visitor sees                                              | What they can do next                             |
+| ------------------------------------------------------ | --------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------- |
+| Closed while typing                                    | 404 `form.form_not_found`                                 | The form is gone, with what they typed                             | Nothing (**dead end**)                            |
+| A required answer missing, too long, not a choice      | 422 `validation.failed`, one message per key              | The messages, in the request's language                            | Repair                                            |
+| An answer to a question their other answers hide       | 422, `field.hidden_not_writable` on that key              | A message about a question they cannot see                         | The client must drop it before sending            |
+| A key the form does not have                           | 201                                                       | Ignored                                                            | —                                                 |
+| No email and no phone question, guest                  | 400 `form.contact_required`                               | An email or a phone is needed, and there is nowhere to type either | Nothing (**dead end**)                            |
+| Only a phone answered, or an account with only a phone | 201; the lead's email is null, its phone set              | Thanked on the page                                                | An operator calls back: a reply cannot be emailed |
+| Signed in and types another address                    | 201                                                       | The thank-you goes to the account's address                        | Sign out                                          |
+| A guest, or an account whose address is unproved       | 201                                                       | Thanked on the page; no thank-you mail                             | —                                                 |
+| A person fills the trap (an auto-fill)                 | 201 `{id, message}`, `id` random of a real shape          | Thanked; nothing arrived anywhere                                  | Nothing (**dead end**)                            |
+| Pressed twice, no file                                 | 201 twice                                                 | Two leads, two mails                                               | —                                                 |
+| Pressed twice, with a file                             | 201, then 422 on the file                                 | "Please re-upload", after it succeeded                             | Ignore                                            |
+| Uploads the same file again for a second request       | 422 at the send                                           | The same bytes lead back to the spent upload                       | Change the file (**dead end** for most people)    |
+| Uploaded as a guest, then signed in                    | 422 on the file                                           | "Please re-upload"                                                 | Upload again                                      |
+| Wrong kind or too big                                  | 415, 413 `media.file_too_large`, 422 of the policy        | The limit                                                          | Another file                                      |
+| Not multipart                                          | 400 `media.expected_multipart`                            | A fault of the client                                              | —                                                 |
+| The question is not a file question                    | 400 `form.this_form_has_no_such_file`                     | A fault of the client                                              | Reload the form                                   |
+| More than 10 sends, or 20 uploads, in 10 minutes       | 429                                                       | Slow down; an office behind one address shares the limit           | Wait                                              |
+| Refusals from one address trip the abuse counter       | 429 (`engagement.form_submission`, `media.public_upload`) | Slow down                                                          | Wait                                              |
+| The private file would go to a public location         | 409 `media.private_on_public_location`                    | A fault of the instance's storage set-up (_unverified_)            | Tell the operator                                 |
 
 **What else changes.** The event `engagement.form.submitted` leaves with the lead, in one transaction,
 for [messaging](../14-messaging/README.md) and webhooks, and so does the kernel's `kernel.form.submitted`.
 Where the helpdesk runs and the form's organisation names the form in `helpdesk_intake_forms`, the
 lead also becomes a helpdesk ticket in that organisation, after the answer and in the background
 (#182 C7): one conversation per submission, its first message the answers, the requester the
-visitor's account when signed in and otherwise the address they gave. The visitor is told nothing
+visitor's account when signed in and otherwise the address they gave; a guest who gave only a phone
+opens no ticket, and the lead stays in the inbox. The visitor is told nothing
 of it here; an operator answers on the ticket. If the ticket cannot be opened, the lead still
 stands and the ticket is tried again. The network address and browser are stored and no panel
 screen shows them.
@@ -96,7 +99,9 @@ after the lead answers an error although the lead exists, and pressing again mak
 
 **Can it be taken back.** No. A visitor has no list of what they sent, not even signed in; the
 [data copy](../02-people/privacy-and-retention.md) has it. Erasing the account removes the personal
-parts of the lead and leaves the lead.
+parts of the lead and leaves the lead. A guest's lead is the account's by its verified address, or,
+when it gave only a phone, by the account's verified phone; an unverified one claims nothing. The
+erasure reads it the same way as the copy: it now matches guest records by verified contact only.
 
 ### J2. Come back to a half-filled form
 

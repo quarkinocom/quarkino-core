@@ -33,6 +33,11 @@ flowchart TD
   edit --> eff["See what is inherited"]
 ```
 
+**What else it tells.** Saving an entry that is published, or was until that save, states
+`content.entry.updated` with its page's address and, when the save changed the slug, the slug it
+had (`previousSlug`); a draft's saves state nothing
+([webhooks](../../webhooks.md#the-events-a-storefront-rebuilds-on)).
+
 ## Journeys
 
 ### J1. Find the piece I was working on

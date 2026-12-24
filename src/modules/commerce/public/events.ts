@@ -56,3 +56,98 @@ export const ORDER_STATE_CHANGED = defineDomainEvent<OrderStateChangedPayload>({
     properties: { orderId: ID, organizationId: ID, transition: KEY, from: KEY, to: KEY },
   },
 });
+
+/** An ISO 8601 instant, as `toISOString` writes it. */
+const MOMENT = {
+  type: "string",
+  pattern: "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+  maxLength: 40,
+} as const;
+
+export interface CampaignChangedPayload {
+  readonly campaignId: string;
+  readonly key: string;
+  /** What it applies to: everything, content types, terms, entries or price lists. */
+  readonly scope: "ALL" | "CONTENT_TYPE" | "TERM" | "ENTRY" | "PRICE_LIST";
+  readonly isActive: boolean;
+  /** Its window, as it stands after the change; absent at an open end. `endsAt` is exclusive. */
+  readonly startsAt?: string;
+  readonly endsAt?: string;
+  readonly change: "created" | "updated" | "deleted";
+}
+
+/**
+ * An operator made, changed or deleted a campaign. Written with the change.
+ *
+ * A campaign's price is worked out when it is read, so its window opening or
+ * closing writes nothing and states nothing: there is no fact to state at that
+ * moment. The window is in the payload instead, and a receiver that caches
+ * prices rebuilds at `startsAt` and `endsAt` by its own clock. Campaigns are
+ * the instance's (their model is global), so no organisation is named.
+ */
+export const CAMPAIGN_CHANGED = defineDomainEvent<CampaignChangedPayload>({
+  key: "commerce.campaign.changed",
+  since: "1.0.0",
+  contractTest: "test/integration/campaign-changed-event.test.ts",
+  description:
+    "An operator made, changed or deleted a campaign; its window is in the payload. A campaign is the instance's own, so the payload names no organizationId.",
+  schema: {
+    type: "object",
+    required: ["campaignId", "key", "scope", "isActive", "change"],
+    additionalProperties: false,
+    properties: {
+      campaignId: ID,
+      key: KEY,
+      scope: {
+        type: "string",
+        enum: ["ALL", "CONTENT_TYPE", "TERM", "ENTRY", "PRICE_LIST"],
+        maxLength: 12,
+      },
+      isActive: { type: "boolean" },
+      startsAt: MOMENT,
+      endsAt: MOMENT,
+      change: { type: "string", enum: ["created", "updated", "deleted"], maxLength: 7 },
+    },
+  },
+});
+
+export interface PriceChangedPayload {
+  /** The product's entry. */
+  readonly entryId: string;
+  readonly organizationId: string;
+  /** Its slug, the address a storefront rebuilds. */
+  readonly slug: string;
+  /** The currencies whose prices moved, each once. Never an amount. */
+  readonly currencies: readonly string[];
+}
+
+/**
+ * A product's own price was saved, changed or removed on its own: by an
+ * operator, or by a price import. Written in the transaction of the write. A
+ * write that names several currencies of one product, as an import does, is
+ * one event: a later write of the same product folds its currencies into the
+ * event while it is still waiting to be sent. The amount is never sent: a
+ * receiver reads the price it shows from the catalogue.
+ */
+export const PRICE_CHANGED = defineDomainEvent<PriceChangedPayload>({
+  key: "commerce.price.changed",
+  since: "1.0.0",
+  contractTest: "test/integration/price-changed-event.test.ts",
+  description: "A product's price was saved or removed on its own; the currencies it moved in.",
+  schema: {
+    type: "object",
+    required: ["entryId", "organizationId", "slug", "currencies"],
+    additionalProperties: false,
+    properties: {
+      entryId: ID,
+      organizationId: ID,
+      slug: { type: "string", minLength: 1, maxLength: 2048 },
+      currencies: {
+        type: "array",
+        minItems: 1,
+        maxItems: 64,
+        items: { type: "string", minLength: 1, maxLength: 8 },
+      },
+    },
+  },
+});

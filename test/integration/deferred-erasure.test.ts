@@ -74,7 +74,7 @@ describe("deferred erasure (M40)", () => {
   }
 
   const erase = (userId: string, email: string) =>
-    prisma.$transaction((tx) => eraseUserData(tx, { id: userId, email }));
+    prisma.$transaction((tx) => eraseUserData(tx, { id: userId, email, verifiedEmail: email }));
 
   // --- the whole cycle, which is the guard the milestone asked for ---------
 

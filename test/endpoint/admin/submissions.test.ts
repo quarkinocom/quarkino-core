@@ -288,6 +288,31 @@ describe("GET /admin/submissions/{id} — one lead with its answers and thread",
     ]);
   });
 
+  it("S1b 200 — a lead that gave only a phone reads with its email null, in the detail and the list", async () => {
+    const admin = await operator();
+    const { form } = await seedForm("apply");
+    const submission = await seedSubmission(form.id, ROOT, {
+      contactEmail: null,
+      contactPhone: "+989121234567",
+    });
+
+    const detail = await send("GET", `${BASE}${submission.id}`, admin.cookie);
+    expect(detail.statusCode, detail.body.slice(0, 160)).toBe(200);
+    expect(detail.json().submission).toMatchObject({
+      contactEmail: null,
+      contactPhone: "+989121234567",
+    });
+    const list = await send("GET", BASE, admin.cookie);
+    expect(list.statusCode, list.body.slice(0, 160)).toBe(200);
+    expect(list.json().submissions).toEqual([
+      expect.objectContaining({
+        id: submission.id,
+        contactEmail: null,
+        contactPhone: "+989121234567",
+      }),
+    ]);
+  });
+
   it("S2 200 — a FILE answer is an asset id, never a storage URL", async () => {
     // AC 4. The detail hands out a handle, so the bytes are reachable only
     // through the media route that can refuse them; a bucket URL in this body
@@ -661,6 +686,22 @@ describe("POST /admin/submissions/{id}/replies — replying to a lead", () => {
     // Addressed to the submitter's captured address, not to anything the
     // request supplied.
     expect(target).toMatchObject({ user: submission.contactEmail });
+  });
+
+  it("S1b 409 — a lead that gave only a phone cannot be emailed: nothing is kept, nobody is mailed", async () => {
+    const admin = await operator();
+    const { form } = await seedForm("apply");
+    const submission = await seedSubmission(form.id, ROOT, {
+      contactEmail: null,
+      contactPhone: "+989121234567",
+    });
+
+    const res = await send("POST", `${BASE}${submission.id}/replies`, admin.cookie, {
+      body: "We tried to write.",
+    });
+    expect(expectError(res, 409, "CONFLICT").key).toBe("form.reply_needs_an_email");
+    await expectRowCount("formSubmissionReply", { submissionId: submission.id }, 0);
+    expect(notifyMock.notify).not.toHaveBeenCalled();
   });
 
   it("S2 201 — replying marks the lead read, and a second reply appends", async () => {

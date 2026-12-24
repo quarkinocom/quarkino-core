@@ -15,7 +15,7 @@ What each unit owns, read off its manifest. What a module is, and how to add one
 | `engagement` | `content`                       | 6        | 19           | 0       | 0         |
 | `chat_bots`  | `payments`                      | 1        | 2            | 1       | 0         |
 | `helpdesk`   | —                               | 1        | 4            | 1       | 1         |
-| **all**      |                                 | 38       | 186          | 31      | 31        |
+| **all**      |                                 | 38       | 187          | 31      | 31        |
 
 ### `kernel` — The kernel
 

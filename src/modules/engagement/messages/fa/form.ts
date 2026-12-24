@@ -6,7 +6,9 @@ export const faForm: Readonly<Record<string, string>> = {
   "form.form_not_found": "فرم یافت نشد.",
   "form.uploaded_file_not_found": "فایل بارگذاری‌شده پیدا نشد. لطفاً دوباره بارگذاری کنید.",
   "form.this_form_has_no_such_file": "این فرم چنین فیلد فایلی ندارد.",
-  "form.an_email_address_is_required_to": "برای ارسال این فرم یک آدرس ایمیل الزامی است.",
+  "form.contact_required": "برای ارسال این فرم یک آدرس ایمیل یا شمارهٔ تلفن الزامی است.",
+  "form.reply_needs_an_email":
+    "در این ارسال شمارهٔ تلفن آمده و آدرس ایمیلی نیامده است، پس پاسخ را نمی‌توان ایمیل کرد. با فرستنده تماس بگیرید یا به او پیام بدهید.",
   "form.submission_file_not_found": "فایل پیوست‌شده به این دریافتی پیدا نشد.",
   "form.submission_not_found": "ارسال یافت نشد.",
   "form.field_not_found": "فیلد یافت نشد.",

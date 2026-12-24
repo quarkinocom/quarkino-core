@@ -50,8 +50,12 @@ export interface WebhookEventEntry {
   readonly schema: SchemaNode;
 }
 
-/** The release the test event and the envelope were first sent in. */
-const WEBHOOKS_SINCE = "2.0.0";
+/**
+ * The release the test event and the envelope were first sent in: the first
+ * public release, 1.0.0 (#244). Never above `API_CONTRACT_VERSION`, which
+ * `test/unit/webhook-catalogue-since.test.ts` holds for every entry.
+ */
+const WEBHOOKS_SINCE = "1.0.0";
 
 /** Every event a receiver can be sent, by key, the test event last. An internal event is none. */
 export function webhookEventEntries(events: readonly DomainEvent[]): WebhookEventEntry[] {

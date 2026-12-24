@@ -3649,7 +3649,7 @@
       "codes": ["CONFLICT"]
     },
     {
-      "key": "form.an_email_address_is_required_to",
+      "key": "form.contact_required",
       "unit": "engagement",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
@@ -3713,6 +3713,12 @@
       "unit": "engagement",
       "statuses": [403],
       "codes": ["FORBIDDEN"]
+    },
+    {
+      "key": "form.reply_needs_an_email",
+      "unit": "engagement",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "form.submission_file_not_found",

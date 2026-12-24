@@ -42,6 +42,10 @@ vi.mock("../../src/lib/queue/queues.js", () => queues);
 Object.assign(queues, makeQueueMocks());
 
 const { prisma, resetDatabase } = await import("../helpers/db.js");
+// A storefront setting's override states content.setting.changed, and the event catalogue is the
+// modules': this file writes overrides with no app, so it composes them (M76 D76.4).
+const { composeFirstParty } = await import("../helpers/composition.js");
+await composeFirstParty();
 const { kernelSettings, commerceSettings, contentSettings, engagementSettings } =
   await import("../../src/services/settings/reference-data.js");
 const { securitySettings } = await import("../../src/services/security/reference-data.js");

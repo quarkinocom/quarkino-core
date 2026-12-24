@@ -553,7 +553,9 @@ describe("what the account's data says of its identities", () => {
       expect(identities[0]![time], time).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     }
 
-    await prisma.$transaction((tx) => eraseUserData(tx, { id: userId, email: null }));
+    await prisma.$transaction((tx) =>
+      eraseUserData(tx, { id: userId, email: null, verifiedEmail: null }),
+    );
     expect(await prisma.externalIdentity.count()).toBe(0);
     expect(await prisma.sessionHandoff.count()).toBe(0);
     // The subject is free again: the person may come back as somebody new.

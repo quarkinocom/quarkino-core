@@ -98,13 +98,13 @@ the owner declares it, so the last column is the whole list; a module that needs
 the core for it ([the extension request](modules.md#rules)). Rungs 1 to 4 are offered, and the
 last is not.
 
-| Rung                    | The module                                                                               | Open at                                                                                                                                                                                                                                                                                                                                                                                  |
-| ----------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1. React                | handles an event after its transaction committed, and cannot change it (`eventHandlers`) | `kernel.user.registered`, `kernel.user.absorbed`, `kernel.form.submitted`, `content.entry.published`, `wallet.entry.appended`, `wallet.hold.expired`, `commerce.order.placed`, `commerce.order.stateChanged`, `engagement.form.submitted`                                                                                                                                                |
-| 2. Adjust a value       | contributes a pure, ordered value filter (`valueFilters`)                                | `content.entry.beforePublish`, `commerce.price.adjust`, `commerce.cartLine.validate`                                                                                                                                                                                                                                                                                                     |
-| 3. Answer instead       | contributes an implementation the owner may choose (`strategies`)                        | `kernel.notifications.consent`, `kernel.references.forms`, `kernel.references.orders`, `kernel.media.privateFileDoors`, `content.search.provider`, `wallet.ledger.entryKind`, `wallet.topUp.receiptProvider`, `payments.payable.kind`, `commerce.order.lineKind`                                                                                                                         |
-| 4. Wrap a call          | contributes a decorator that calls what it wraps (`decorators`)                          | `kernel.http.notFound`, `kernel.settings.invalidate`, `kernel.account.provision`, `kernel.auth.signIn`, `kernel.account.addressProved`, `content.search.run`, `content.entry.afterSave`, `content.entry.readVariants`, `wallet.transfer.conversionFee`, `wallet.charge.guard`, `wallet.provision.plan`, `wallet.topUp.payment`, `wallet.deposit.payments`, `payments.gateway.unrecorded` |
-| 5. Intercept or replace | changes a call's arguments or answers in its place                                       | not offered: no call is declared replaceable                                                                                                                                                                                                                                                                                                                                             |
+| Rung                    | The module                                                                               | Open at                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ----------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. React                | handles an event after its transaction committed, and cannot change it (`eventHandlers`) | `kernel.user.registered`, `kernel.user.absorbed`, `kernel.form.submitted`, `kernel.setting.changed`, `content.entry.published`, `content.entry.unpublished`, `content.entry.deleted`, `content.entry.updated`, `content.collection.changed`, `content.taxonomy.changed`, `content.term.changed`, `content.menu.changed`, `wallet.entry.appended`, `wallet.hold.expired`, `commerce.order.placed`, `commerce.order.stateChanged`, `commerce.campaign.changed`, `commerce.price.changed`, `engagement.form.submitted`, `engagement.review.moderated` |
+| 2. Adjust a value       | contributes a pure, ordered value filter (`valueFilters`)                                | `content.entry.beforePublish`, `commerce.price.adjust`, `commerce.cartLine.validate`                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| 3. Answer instead       | contributes an implementation the owner may choose (`strategies`)                        | `kernel.notifications.consent`, `kernel.references.forms`, `kernel.references.orders`, `kernel.media.privateFileDoors`, `content.search.provider`, `wallet.ledger.entryKind`, `wallet.topUp.receiptProvider`, `payments.payable.kind`, `commerce.order.lineKind`                                                                                                                                                                                                                                                                                   |
+| 4. Wrap a call          | contributes a decorator that calls what it wraps (`decorators`)                          | `kernel.http.notFound`, `kernel.settings.invalidate`, `kernel.account.provision`, `kernel.auth.signIn`, `kernel.account.addressProved`, `content.search.run`, `content.entry.afterSave`, `content.entry.readVariants`, `wallet.transfer.conversionFee`, `wallet.charge.guard`, `wallet.provision.plan`, `wallet.topUp.payment`, `wallet.deposit.payments`, `payments.gateway.unrecorded`                                                                                                                                                           |
+| 5. Intercept or replace | changes a call's arguments or answers in its place                                       | not offered: no call is declared replaceable                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 
 ## The catalogue
 
@@ -123,108 +123,119 @@ written for a point without one. [`extension-points.json`](extension-points.json
 list for a machine, and `release:hygiene` compares it with the target branch's: a stable or
 deprecated point that goes needs the merge request to be a breaking one.
 
-| Id                                    | Kind        | Owner      | Stability    | Since | Contract test                                    |
-| ------------------------------------- | ----------- | ---------- | ------------ | ----- | ------------------------------------------------ |
-| `kernel.referenceData`                | slot        | kernel     | experimental | 1.0.0 | `test/integration/reference-data-sync.test.ts`   |
-| `kernel.recipes`                      | slot        | kernel     | experimental | 1.0.0 | `test/unit/first-party-recipes.test.ts`          |
-| `kernel.preferences`                  | slot        | kernel     | experimental | 1.0.0 | `test/contract/extension-points.test.ts`         |
-| `kernel.navGroups`                    | slot        | kernel     | experimental | 1.0.0 | `test/contract/back-office-slots.test.ts`        |
-| `kernel.navItems`                     | slot        | kernel     | experimental | 1.0.0 | `test/contract/back-office-slots.test.ts`        |
-| `kernel.adminSearch`                  | slot        | kernel     | experimental | 1.0.0 | `test/contract/back-office-slots.test.ts`        |
-| `kernel.bulkActions`                  | slot        | kernel     | experimental | 1.0.0 | `test/contract/back-office-slots.test.ts`        |
-| `kernel.dashboardWidgets`             | slot        | kernel     | experimental | 1.0.0 | `test/contract/back-office-slots.test.ts`        |
-| `kernel.reports`                      | slot        | kernel     | experimental | 1.0.0 | `test/contract/back-office-slots.test.ts`        |
-| `kernel.exporters`                    | slot        | kernel     | experimental | 1.0.0 | `test/contract/back-office-slots.test.ts`        |
-| `kernel.importers`                    | slot        | kernel     | experimental | 1.0.0 | `test/contract/back-office-slots.test.ts`        |
-| `kernel.notificationEvents`           | slot        | kernel     | experimental | 1.0.0 | `test/contract/domain-slots.test.ts`             |
-| `kernel.fieldTypes`                   | slot        | kernel     | experimental | 1.0.0 | `test/contract/domain-slots.test.ts`             |
-| `kernel.reminderScanners`             | slot        | kernel     | experimental | 1.0.0 | `test/contract/domain-slots.test.ts`             |
-| `kernel.translationProviders`         | slot        | kernel     | experimental | 1.0.0 | `test/contract/provider-slots.test.ts`           |
-| `kernel.generationProviders`          | slot        | kernel     | experimental | 1.0.0 | `test/contract/provider-slots.test.ts`           |
-| `kernel.visionProviders`              | slot        | kernel     | experimental | 1.0.0 | `test/contract/provider-slots.test.ts`           |
-| `kernel.filterPoints`                 | slot        | kernel     | experimental | 1.0.0 | `test/contract/value-filter-slots.test.ts`       |
-| `kernel.valueFilters`                 | slot        | kernel     | experimental | 1.0.0 | `test/contract/value-filter-slots.test.ts`       |
-| `kernel.strategySlots`                | slot        | kernel     | experimental | 1.0.0 | `test/contract/strategy-slots.test.ts`           |
-| `kernel.strategies`                   | slot        | kernel     | experimental | 1.0.0 | `test/contract/strategy-slots.test.ts`           |
-| `kernel.decoratables`                 | slot        | kernel     | experimental | 1.0.0 | `test/contract/strategy-slots.test.ts`           |
-| `kernel.decorators`                   | slot        | kernel     | experimental | 1.0.0 | `test/contract/strategy-slots.test.ts`           |
-| `kernel.fieldOptionSources`           | slot        | kernel     | experimental | 1.0.0 | `test/contract/field-option-sources.test.ts`     |
-| `kernel.capabilities`                 | slot        | kernel     | experimental | 1.0.0 | `test/contract/capability-slots.test.ts`         |
-| `kernel.locales`                      | slot        | kernel     | experimental | 1.0.0 | `test/contract/i18n-slots.test.ts`               |
-| `kernel.messages`                     | slot        | kernel     | experimental | 1.0.0 | `test/contract/i18n-slots.test.ts`               |
-| `kernel.models`                       | slot        | kernel     | experimental | 1.0.0 | `test/contract/model-slots.test.ts`              |
-| `kernel.slots`                        | slot        | kernel     | experimental | 1.0.0 | `test/contract/declared-slots.test.ts`           |
-| `kernel.organizationDeleteSteps`      | slot        | kernel     | experimental | 1.0.0 | `test/contract/kernel-points.test.ts`            |
-| `kernel.sharedSchemas`                | slot        | kernel     | experimental | 1.0.0 | `test/contract/kernel-points.test.ts`            |
-| `kernel.translatables`                | slot        | kernel     | experimental | 1.0.0 | `test/contract/translatable-slots.test.ts`       |
-| `kernel.currencyUses`                 | slot        | kernel     | experimental | 1.0.0 | `test/contract/currency-uses.test.ts`            |
-| `kernel.domainEvents`                 | slot        | kernel     | experimental | 1.0.0 | `test/contract/domain-events.test.ts`            |
-| `kernel.eventHandlers`                | slot        | kernel     | experimental | 1.0.0 | `test/contract/domain-events.test.ts`            |
-| `kernel.streamKinds`                  | slot        | kernel     | experimental | 2.0.0 | `test/contract/stream-kinds.test.ts`             |
-| `kernel.realtimePrincipals`           | slot        | kernel     | experimental | 1.0.0 | `test/integration/realtime-principal.test.ts`    |
-| `kernel.identityProviders`            | slot        | kernel     | experimental | 2.0.0 | `test/contract/identity-providers.test.ts`       |
-| `kernel.notificationChannelProviders` | slot        | kernel     | experimental | 2.0.0 | `test/contract/channel-provider-slots.test.ts`   |
-| `kernel.auditActions`                 | slot        | kernel     | experimental | 2.0.0 | `test/contract/audit-action-slots.test.ts`       |
-| `kernel.clientScopes`                 | slot        | kernel     | experimental | 2.0.0 | `test/contract/client-scopes.test.ts`            |
-| `kernel.broadcastAudiences`           | slot        | kernel     | experimental | 2.0.0 | `test/contract/broadcast-audiences.test.ts`      |
-| `kernel.reportDatasets`               | slot        | kernel     | experimental | 2.0.0 | `test/contract/report-vocabulary-slots.test.ts`  |
-| `kernel.reportCategories`             | slot        | kernel     | experimental | 2.0.0 | `test/contract/report-vocabulary-slots.test.ts`  |
-| `kernel.widgetCategories`             | slot        | kernel     | experimental | 2.0.0 | `test/contract/widget-category-slots.test.ts`    |
-| `kernel.uploadPolicies`               | slot        | kernel     | experimental | 2.0.0 | `test/contract/upload-slots.test.ts`             |
-| `kernel.assetIntents`                 | slot        | kernel     | experimental | 2.0.0 | `test/contract/upload-slots.test.ts`             |
-| `kernel.accountMergeSteps`            | slot        | kernel     | experimental | 2.0.0 | `test/contract/account-merge-steps.test.ts`      |
-| `kernel.personSummaries`              | slot        | kernel     | experimental | 2.0.0 | `test/contract/person-summaries.test.ts`         |
-| `kernel.erasureDischargeSteps`        | slot        | kernel     | experimental | 2.0.0 | `test/contract/kernel-points.test.ts`            |
-| `kernel.exportSectionBuilders`        | slot        | kernel     | experimental | 2.0.0 | `test/contract/kernel-points.test.ts`            |
-| `kernel.recipeSchemaDefs`             | slot        | kernel     | experimental | 1.0.0 | `test/contract/recipe-kind-slots.test.ts`        |
-| `kernel.recipeRecords`                | slot        | kernel     | experimental | 1.0.0 | `test/contract/recipe-kind-slots.test.ts`        |
-| `kernel.recipeStepKinds`              | slot        | kernel     | experimental | 1.0.0 | `test/contract/recipe-kind-slots.test.ts`        |
-| `content.assistActions`               | slot        | content    | experimental | 1.0.0 | `test/contract/back-office-slots.test.ts`        |
-| `content.contentFilters`              | slot        | content    | experimental | 1.0.0 | `test/contract/domain-slots.test.ts`             |
-| `content.sitemap`                     | slot        | content    | experimental | 1.0.0 | `test/contract/domain-slots.test.ts`             |
-| `payments.paymentProviders`           | slot        | payments   | experimental | 1.0.0 | `test/contract/provider-slots.test.ts`           |
-| `commerce.salePanels`                 | slot        | commerce   | experimental | 1.0.0 | `test/contract/domain-slots.test.ts`             |
-| `commerce.orderEffects`               | slot        | commerce   | experimental | 1.0.0 | `test/contract/domain-slots.test.ts`             |
-| `commerce.claimEffects`               | slot        | commerce   | experimental | 1.0.0 | `test/contract/domain-slots.test.ts`             |
-| `commerce.shippingProviders`          | slot        | commerce   | experimental | 1.0.0 | `test/contract/provider-slots.test.ts`           |
-| `commerce.shippingRules`              | slot        | commerce   | experimental | 1.0.0 | `test/contract/provider-slots.test.ts`           |
-| `commerce.couponRules`                | slot        | commerce   | experimental | 1.0.0 | `test/contract/provider-slots.test.ts`           |
-| `chat_bots.chatUpdateHandlers`        | slot        | chat_bots  | experimental | 1.0.0 | `test/contract/chat-update-handlers.test.ts`     |
-| `kernel.user.registered`              | event       | kernel     | experimental | 1.0.0 | `test/integration/domain-event-emitters.test.ts` |
-| `kernel.user.absorbed`                | event       | kernel     | experimental | 2.0.0 | `test/integration/account-merge.test.ts`         |
-| `kernel.form.submitted`               | event       | kernel     | experimental | 1.0.0 | `test/integration/domain-event-emitters.test.ts` |
-| `content.entry.published`             | event       | content    | experimental | 1.0.0 | `test/integration/domain-event-emitters.test.ts` |
-| `wallet.entry.appended`               | event       | wallet     | experimental | 2.0.0 | `test/integration/wallet-events.test.ts`         |
-| `wallet.hold.expired`                 | event       | wallet     | experimental | 2.0.0 | `test/integration/wallet-events.test.ts`         |
-| `commerce.order.placed`               | event       | commerce   | experimental | 1.0.0 | `test/integration/domain-event-emitters.test.ts` |
-| `commerce.order.stateChanged`         | event       | commerce   | experimental | 1.0.0 | `test/integration/domain-event-emitters.test.ts` |
-| `engagement.form.submitted`           | event       | engagement | experimental | 1.0.0 | `test/integration/domain-event-emitters.test.ts` |
-| `content.entry.beforePublish`         | filter      | content    | experimental | 1.0.0 | `test/contract/value-filter-slots.test.ts`       |
-| `commerce.price.adjust`               | filter      | commerce   | experimental | 1.0.0 | `test/contract/value-filter-slots.test.ts`       |
-| `commerce.cartLine.validate`          | filter      | commerce   | experimental | 1.0.0 | `test/contract/value-filter-slots.test.ts`       |
-| `kernel.notifications.consent`        | strategy    | kernel     | experimental | 1.0.0 | `test/contract/kernel-points.test.ts`            |
-| `kernel.references.forms`             | strategy    | kernel     | experimental | 1.0.0 | `test/contract/kernel-points.test.ts`            |
-| `kernel.references.orders`            | strategy    | kernel     | experimental | 1.0.0 | `test/contract/kernel-points.test.ts`            |
-| `kernel.media.privateFileDoors`       | strategy    | kernel     | experimental | 1.0.0 | `test/contract/kernel-points.test.ts`            |
-| `content.search.provider`             | strategy    | content    | experimental | 1.0.0 | `test/contract/strategy-slots.test.ts`           |
-| `wallet.ledger.entryKind`             | strategy    | wallet     | experimental | 2.0.0 | `test/contract/wallet-entry-kinds.test.ts`       |
-| `wallet.topUp.receiptProvider`        | strategy    | wallet     | experimental | 2.0.0 | `test/contract/wallet-receipt-providers.test.ts` |
-| `payments.payable.kind`               | strategy    | payments   | experimental | 2.0.0 | `test/contract/payable-kinds.test.ts`            |
-| `commerce.order.lineKind`             | strategy    | commerce   | experimental | 1.0.0 | `test/contract/line-kinds.test.ts`               |
-| `kernel.http.notFound`                | decoratable | kernel     | experimental | 1.0.0 | `test/contract/kernel-points.test.ts`            |
-| `kernel.settings.invalidate`          | decoratable | kernel     | experimental | 1.0.0 | `test/contract/setting-invalidation.test.ts`     |
-| `kernel.account.provision`            | decoratable | kernel     | experimental | 1.0.0 | `test/contract/account-points.test.ts`           |
-| `kernel.auth.signIn`                  | decoratable | kernel     | experimental | 1.0.0 | `test/contract/account-points.test.ts`           |
-| `kernel.account.addressProved`        | decoratable | kernel     | experimental | 1.0.0 | `test/contract/account-points.test.ts`           |
-| `content.search.run`                  | decoratable | content    | experimental | 1.0.0 | `test/contract/strategy-slots.test.ts`           |
-| `content.entry.afterSave`             | decoratable | content    | experimental | 1.0.0 | `test/contract/entry-points.test.ts`             |
-| `content.entry.readVariants`          | decoratable | content    | experimental | 1.0.0 | `test/contract/entry-points.test.ts`             |
-| `wallet.transfer.conversionFee`       | decoratable | wallet     | experimental | 2.0.0 | `test/contract/wallet-points.test.ts`            |
-| `wallet.charge.guard`                 | decoratable | wallet     | experimental | 2.0.0 | `test/contract/wallet-points.test.ts`            |
-| `wallet.provision.plan`               | decoratable | wallet     | experimental | 2.0.0 | `test/contract/wallet-points.test.ts`            |
-| `wallet.topUp.payment`                | decoratable | wallet     | experimental | 2.0.0 | `test/contract/wallet-points.test.ts`            |
-| `wallet.deposit.payments`             | decoratable | wallet     | experimental | 2.0.0 | `test/contract/wallet-points.test.ts`            |
-| `payments.gateway.unrecorded`         | decoratable | payments   | experimental | 2.0.0 | `test/contract/payments-points.test.ts`          |
+| Id                                    | Kind        | Owner      | Stability    | Since | Contract test                                     |
+| ------------------------------------- | ----------- | ---------- | ------------ | ----- | ------------------------------------------------- |
+| `kernel.referenceData`                | slot        | kernel     | experimental | 1.0.0 | `test/integration/reference-data-sync.test.ts`    |
+| `kernel.recipes`                      | slot        | kernel     | experimental | 1.0.0 | `test/unit/first-party-recipes.test.ts`           |
+| `kernel.preferences`                  | slot        | kernel     | experimental | 1.0.0 | `test/contract/extension-points.test.ts`          |
+| `kernel.navGroups`                    | slot        | kernel     | experimental | 1.0.0 | `test/contract/back-office-slots.test.ts`         |
+| `kernel.navItems`                     | slot        | kernel     | experimental | 1.0.0 | `test/contract/back-office-slots.test.ts`         |
+| `kernel.adminSearch`                  | slot        | kernel     | experimental | 1.0.0 | `test/contract/back-office-slots.test.ts`         |
+| `kernel.bulkActions`                  | slot        | kernel     | experimental | 1.0.0 | `test/contract/back-office-slots.test.ts`         |
+| `kernel.dashboardWidgets`             | slot        | kernel     | experimental | 1.0.0 | `test/contract/back-office-slots.test.ts`         |
+| `kernel.reports`                      | slot        | kernel     | experimental | 1.0.0 | `test/contract/back-office-slots.test.ts`         |
+| `kernel.exporters`                    | slot        | kernel     | experimental | 1.0.0 | `test/contract/back-office-slots.test.ts`         |
+| `kernel.importers`                    | slot        | kernel     | experimental | 1.0.0 | `test/contract/back-office-slots.test.ts`         |
+| `kernel.notificationEvents`           | slot        | kernel     | experimental | 1.0.0 | `test/contract/domain-slots.test.ts`              |
+| `kernel.fieldTypes`                   | slot        | kernel     | experimental | 1.0.0 | `test/contract/domain-slots.test.ts`              |
+| `kernel.reminderScanners`             | slot        | kernel     | experimental | 1.0.0 | `test/contract/domain-slots.test.ts`              |
+| `kernel.translationProviders`         | slot        | kernel     | experimental | 1.0.0 | `test/contract/provider-slots.test.ts`            |
+| `kernel.generationProviders`          | slot        | kernel     | experimental | 1.0.0 | `test/contract/provider-slots.test.ts`            |
+| `kernel.visionProviders`              | slot        | kernel     | experimental | 1.0.0 | `test/contract/provider-slots.test.ts`            |
+| `kernel.filterPoints`                 | slot        | kernel     | experimental | 1.0.0 | `test/contract/value-filter-slots.test.ts`        |
+| `kernel.valueFilters`                 | slot        | kernel     | experimental | 1.0.0 | `test/contract/value-filter-slots.test.ts`        |
+| `kernel.strategySlots`                | slot        | kernel     | experimental | 1.0.0 | `test/contract/strategy-slots.test.ts`            |
+| `kernel.strategies`                   | slot        | kernel     | experimental | 1.0.0 | `test/contract/strategy-slots.test.ts`            |
+| `kernel.decoratables`                 | slot        | kernel     | experimental | 1.0.0 | `test/contract/strategy-slots.test.ts`            |
+| `kernel.decorators`                   | slot        | kernel     | experimental | 1.0.0 | `test/contract/strategy-slots.test.ts`            |
+| `kernel.fieldOptionSources`           | slot        | kernel     | experimental | 1.0.0 | `test/contract/field-option-sources.test.ts`      |
+| `kernel.capabilities`                 | slot        | kernel     | experimental | 1.0.0 | `test/contract/capability-slots.test.ts`          |
+| `kernel.locales`                      | slot        | kernel     | experimental | 1.0.0 | `test/contract/i18n-slots.test.ts`                |
+| `kernel.messages`                     | slot        | kernel     | experimental | 1.0.0 | `test/contract/i18n-slots.test.ts`                |
+| `kernel.models`                       | slot        | kernel     | experimental | 1.0.0 | `test/contract/model-slots.test.ts`               |
+| `kernel.slots`                        | slot        | kernel     | experimental | 1.0.0 | `test/contract/declared-slots.test.ts`            |
+| `kernel.organizationDeleteSteps`      | slot        | kernel     | experimental | 1.0.0 | `test/contract/kernel-points.test.ts`             |
+| `kernel.sharedSchemas`                | slot        | kernel     | experimental | 1.0.0 | `test/contract/kernel-points.test.ts`             |
+| `kernel.translatables`                | slot        | kernel     | experimental | 1.0.0 | `test/contract/translatable-slots.test.ts`        |
+| `kernel.currencyUses`                 | slot        | kernel     | experimental | 1.0.0 | `test/contract/currency-uses.test.ts`             |
+| `kernel.domainEvents`                 | slot        | kernel     | experimental | 1.0.0 | `test/contract/domain-events.test.ts`             |
+| `kernel.eventHandlers`                | slot        | kernel     | experimental | 1.0.0 | `test/contract/domain-events.test.ts`             |
+| `kernel.streamKinds`                  | slot        | kernel     | experimental | 2.0.0 | `test/contract/stream-kinds.test.ts`              |
+| `kernel.realtimePrincipals`           | slot        | kernel     | experimental | 1.0.0 | `test/integration/realtime-principal.test.ts`     |
+| `kernel.identityProviders`            | slot        | kernel     | experimental | 2.0.0 | `test/contract/identity-providers.test.ts`        |
+| `kernel.notificationChannelProviders` | slot        | kernel     | experimental | 2.0.0 | `test/contract/channel-provider-slots.test.ts`    |
+| `kernel.auditActions`                 | slot        | kernel     | experimental | 2.0.0 | `test/contract/audit-action-slots.test.ts`        |
+| `kernel.clientScopes`                 | slot        | kernel     | experimental | 2.0.0 | `test/contract/client-scopes.test.ts`             |
+| `kernel.broadcastAudiences`           | slot        | kernel     | experimental | 2.0.0 | `test/contract/broadcast-audiences.test.ts`       |
+| `kernel.reportDatasets`               | slot        | kernel     | experimental | 2.0.0 | `test/contract/report-vocabulary-slots.test.ts`   |
+| `kernel.reportCategories`             | slot        | kernel     | experimental | 2.0.0 | `test/contract/report-vocabulary-slots.test.ts`   |
+| `kernel.widgetCategories`             | slot        | kernel     | experimental | 2.0.0 | `test/contract/widget-category-slots.test.ts`     |
+| `kernel.uploadPolicies`               | slot        | kernel     | experimental | 2.0.0 | `test/contract/upload-slots.test.ts`              |
+| `kernel.assetIntents`                 | slot        | kernel     | experimental | 2.0.0 | `test/contract/upload-slots.test.ts`              |
+| `kernel.accountMergeSteps`            | slot        | kernel     | experimental | 2.0.0 | `test/contract/account-merge-steps.test.ts`       |
+| `kernel.personSummaries`              | slot        | kernel     | experimental | 2.0.0 | `test/contract/person-summaries.test.ts`          |
+| `kernel.erasureDischargeSteps`        | slot        | kernel     | experimental | 2.0.0 | `test/contract/kernel-points.test.ts`             |
+| `kernel.exportSectionBuilders`        | slot        | kernel     | experimental | 2.0.0 | `test/contract/kernel-points.test.ts`             |
+| `kernel.recipeSchemaDefs`             | slot        | kernel     | experimental | 1.0.0 | `test/contract/recipe-kind-slots.test.ts`         |
+| `kernel.recipeRecords`                | slot        | kernel     | experimental | 1.0.0 | `test/contract/recipe-kind-slots.test.ts`         |
+| `kernel.recipeStepKinds`              | slot        | kernel     | experimental | 1.0.0 | `test/contract/recipe-kind-slots.test.ts`         |
+| `content.assistActions`               | slot        | content    | experimental | 1.0.0 | `test/contract/back-office-slots.test.ts`         |
+| `content.contentFilters`              | slot        | content    | experimental | 1.0.0 | `test/contract/domain-slots.test.ts`              |
+| `content.sitemap`                     | slot        | content    | experimental | 1.0.0 | `test/contract/domain-slots.test.ts`              |
+| `payments.paymentProviders`           | slot        | payments   | experimental | 1.0.0 | `test/contract/provider-slots.test.ts`            |
+| `commerce.salePanels`                 | slot        | commerce   | experimental | 1.0.0 | `test/contract/domain-slots.test.ts`              |
+| `commerce.orderEffects`               | slot        | commerce   | experimental | 1.0.0 | `test/contract/domain-slots.test.ts`              |
+| `commerce.claimEffects`               | slot        | commerce   | experimental | 1.0.0 | `test/contract/domain-slots.test.ts`              |
+| `commerce.shippingProviders`          | slot        | commerce   | experimental | 1.0.0 | `test/contract/provider-slots.test.ts`            |
+| `commerce.shippingRules`              | slot        | commerce   | experimental | 1.0.0 | `test/contract/provider-slots.test.ts`            |
+| `commerce.couponRules`                | slot        | commerce   | experimental | 1.0.0 | `test/contract/provider-slots.test.ts`            |
+| `chat_bots.chatUpdateHandlers`        | slot        | chat_bots  | experimental | 1.0.0 | `test/contract/chat-update-handlers.test.ts`      |
+| `kernel.user.registered`              | event       | kernel     | experimental | 1.0.0 | `test/integration/domain-event-emitters.test.ts`  |
+| `kernel.user.absorbed`                | event       | kernel     | experimental | 1.0.0 | `test/integration/account-merge.test.ts`          |
+| `kernel.form.submitted`               | event       | kernel     | experimental | 1.0.0 | `test/integration/domain-event-emitters.test.ts`  |
+| `kernel.setting.changed`              | event       | kernel     | experimental | 1.0.0 | `test/integration/setting-changed-event.test.ts`  |
+| `content.entry.published`             | event       | content    | experimental | 1.0.0 | `test/integration/domain-event-emitters.test.ts`  |
+| `content.entry.unpublished`           | event       | content    | experimental | 1.0.0 | `test/integration/content-webhook-events.test.ts` |
+| `content.entry.deleted`               | event       | content    | experimental | 1.0.0 | `test/integration/content-webhook-events.test.ts` |
+| `content.entry.updated`               | event       | content    | experimental | 1.0.0 | `test/integration/content-webhook-events.test.ts` |
+| `content.collection.changed`          | event       | content    | experimental | 1.0.0 | `test/integration/content-webhook-events.test.ts` |
+| `content.taxonomy.changed`            | event       | content    | experimental | 1.0.0 | `test/integration/content-webhook-events.test.ts` |
+| `content.term.changed`                | event       | content    | experimental | 1.0.0 | `test/integration/content-webhook-events.test.ts` |
+| `content.menu.changed`                | event       | content    | experimental | 1.0.0 | `test/integration/content-webhook-events.test.ts` |
+| `wallet.entry.appended`               | event       | wallet     | experimental | 1.0.0 | `test/integration/wallet-events.test.ts`          |
+| `wallet.hold.expired`                 | event       | wallet     | experimental | 1.0.0 | `test/integration/wallet-events.test.ts`          |
+| `commerce.order.placed`               | event       | commerce   | experimental | 1.0.0 | `test/integration/domain-event-emitters.test.ts`  |
+| `commerce.order.stateChanged`         | event       | commerce   | experimental | 1.0.0 | `test/integration/domain-event-emitters.test.ts`  |
+| `commerce.campaign.changed`           | event       | commerce   | experimental | 1.0.0 | `test/integration/campaign-changed-event.test.ts` |
+| `commerce.price.changed`              | event       | commerce   | experimental | 1.0.0 | `test/integration/price-changed-event.test.ts`    |
+| `engagement.form.submitted`           | event       | engagement | experimental | 1.0.0 | `test/integration/domain-event-emitters.test.ts`  |
+| `engagement.review.moderated`         | event       | engagement | experimental | 1.0.0 | `test/integration/review-moderated-event.test.ts` |
+| `content.entry.beforePublish`         | filter      | content    | experimental | 1.0.0 | `test/contract/value-filter-slots.test.ts`        |
+| `commerce.price.adjust`               | filter      | commerce   | experimental | 1.0.0 | `test/contract/value-filter-slots.test.ts`        |
+| `commerce.cartLine.validate`          | filter      | commerce   | experimental | 1.0.0 | `test/contract/value-filter-slots.test.ts`        |
+| `kernel.notifications.consent`        | strategy    | kernel     | experimental | 1.0.0 | `test/contract/kernel-points.test.ts`             |
+| `kernel.references.forms`             | strategy    | kernel     | experimental | 1.0.0 | `test/contract/kernel-points.test.ts`             |
+| `kernel.references.orders`            | strategy    | kernel     | experimental | 1.0.0 | `test/contract/kernel-points.test.ts`             |
+| `kernel.media.privateFileDoors`       | strategy    | kernel     | experimental | 1.0.0 | `test/contract/kernel-points.test.ts`             |
+| `content.search.provider`             | strategy    | content    | experimental | 1.0.0 | `test/contract/strategy-slots.test.ts`            |
+| `wallet.ledger.entryKind`             | strategy    | wallet     | experimental | 2.0.0 | `test/contract/wallet-entry-kinds.test.ts`        |
+| `wallet.topUp.receiptProvider`        | strategy    | wallet     | experimental | 2.0.0 | `test/contract/wallet-receipt-providers.test.ts`  |
+| `payments.payable.kind`               | strategy    | payments   | experimental | 2.0.0 | `test/contract/payable-kinds.test.ts`             |
+| `commerce.order.lineKind`             | strategy    | commerce   | experimental | 1.0.0 | `test/contract/line-kinds.test.ts`                |
+| `kernel.http.notFound`                | decoratable | kernel     | experimental | 1.0.0 | `test/contract/kernel-points.test.ts`             |
+| `kernel.settings.invalidate`          | decoratable | kernel     | experimental | 1.0.0 | `test/contract/setting-invalidation.test.ts`      |
+| `kernel.account.provision`            | decoratable | kernel     | experimental | 1.0.0 | `test/contract/account-points.test.ts`            |
+| `kernel.auth.signIn`                  | decoratable | kernel     | experimental | 1.0.0 | `test/contract/account-points.test.ts`            |
+| `kernel.account.addressProved`        | decoratable | kernel     | experimental | 1.0.0 | `test/contract/account-points.test.ts`            |
+| `content.search.run`                  | decoratable | content    | experimental | 1.0.0 | `test/contract/strategy-slots.test.ts`            |
+| `content.entry.afterSave`             | decoratable | content    | experimental | 1.0.0 | `test/contract/entry-points.test.ts`              |
+| `content.entry.readVariants`          | decoratable | content    | experimental | 1.0.0 | `test/contract/entry-points.test.ts`              |
+| `wallet.transfer.conversionFee`       | decoratable | wallet     | experimental | 2.0.0 | `test/contract/wallet-points.test.ts`             |
+| `wallet.charge.guard`                 | decoratable | wallet     | experimental | 2.0.0 | `test/contract/wallet-points.test.ts`             |
+| `wallet.provision.plan`               | decoratable | wallet     | experimental | 2.0.0 | `test/contract/wallet-points.test.ts`             |
+| `wallet.topUp.payment`                | decoratable | wallet     | experimental | 2.0.0 | `test/contract/wallet-points.test.ts`             |
+| `wallet.deposit.payments`             | decoratable | wallet     | experimental | 2.0.0 | `test/contract/wallet-points.test.ts`             |
+| `payments.gateway.unrecorded`         | decoratable | payments   | experimental | 2.0.0 | `test/contract/payments-points.test.ts`           |
 
 ## `referenceData`
 
@@ -1146,12 +1157,23 @@ No entries yet.
 | `kernel.user.registered`      | kernel     |
 | `kernel.user.absorbed`        | kernel     |
 | `kernel.form.submitted`       | kernel     |
+| `kernel.setting.changed`      | kernel     |
 | `content.entry.published`     | content    |
+| `content.entry.unpublished`   | content    |
+| `content.entry.deleted`       | content    |
+| `content.entry.updated`       | content    |
+| `content.collection.changed`  | content    |
+| `content.taxonomy.changed`    | content    |
+| `content.term.changed`        | content    |
+| `content.menu.changed`        | content    |
 | `wallet.entry.appended`       | wallet     |
 | `wallet.hold.expired`         | wallet     |
 | `commerce.order.placed`       | commerce   |
 | `commerce.order.stateChanged` | commerce   |
+| `commerce.campaign.changed`   | commerce   |
+| `commerce.price.changed`      | commerce   |
 | `engagement.form.submitted`   | engagement |
+| `engagement.review.moderated` | engagement |
 
 ## `eventHandlers`
 
@@ -1562,6 +1584,7 @@ No entries yet.
 | `helpdesk.conversation.intervened`            | kernel |
 | `helpdesk.ticket.created`                     | kernel |
 | `helpdesk.ticket.updated`                     | kernel |
+| `auth.otp.test_number`                        | kernel |
 | `broadcast.deleted`                           | kernel |
 
 ## `clientScopes`
