@@ -522,6 +522,7 @@ describe("a new ticket (D-011 §7.3)", () => {
       body: "Where is it?",
       clientMessageId: clientId(),
     });
+    if (opened.kind !== "opened") throw new Error(`the order contact opened nothing: ${opened.kind}`);
     const [ack] = sent("helpdesk.ticket_received");
     expect(ack!.options).toMatchObject({
       accounts: user.id,

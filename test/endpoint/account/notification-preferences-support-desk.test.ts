@@ -97,7 +97,7 @@ describe("/me/notification-preferences — the support desk's switch (#182 C10)"
     expect(await keysOf(agent.cookie)).not.toContain(GROUP);
   });
 
-  it("refuses a customer's switch exactly as it refuses a group that does not exist", async () => {
+  it("refuses a customer's switch as the service refuses a group it does not know", async () => {
     const me = await asUser(app);
     const res = await patch(me.cookie, GROUP);
     expect(res.statusCode).toBe(422);

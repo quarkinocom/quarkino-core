@@ -9,6 +9,7 @@ import {
   NOTIFICATION_GROUPS,
   NOTIFICATION_GROUP_KEYS,
   isNotificationGroupKey,
+  notificationGroup,
   type NotificationGroupKey,
 } from "../notifications/events/groups.js";
 import { digestWindowMinutesFor } from "../notifications/digest/plan.js";
@@ -284,12 +285,12 @@ function isOperatorOnly(key: NotificationGroupKey): boolean {
  */
 async function groupsShownTo(userId: string): Promise<(key: NotificationGroupKey) => boolean> {
   const gated = NOTIFICATION_GROUP_KEYS.filter(
-    (key) => NOTIFICATION_GROUPS[key].shownWithCapability !== undefined,
+    (key) => notificationGroup(key).shownWithCapability !== undefined,
   );
   if (gated.length === 0) return () => true;
   const held = await capabilitiesHeldInAMembership(userId);
   return (key) => {
-    const needed = NOTIFICATION_GROUPS[key].shownWithCapability;
+    const needed = notificationGroup(key).shownWithCapability;
     return needed === undefined || held.has(needed);
   };
 }
