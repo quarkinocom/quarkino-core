@@ -126,8 +126,9 @@ export const systemWidgets: DashboardWidgetDefinition[] = [
     sizes: ["M", "L"],
     configurable: false,
     cacheTtlSeconds: 30,
-    resolve: async () => {
-      const rows = await auditFeed(AUDIT_LIMIT);
+    auditPermission: "audit.list",
+    resolve: async ({ reach }) => {
+      const rows = await auditFeed(AUDIT_LIMIT, reach);
       return {
         kind: "feed",
         events: rows.map((r) => ({

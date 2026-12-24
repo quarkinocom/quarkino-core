@@ -1,6 +1,5 @@
 import { prisma } from "../database/prisma.js";
-import { whereForOrg } from "../services/authz/scope.js";
-import { ROOT_ORGANIZATION_ID } from "../services/organization/constants.js";
+import { ensurePlaceholderAsset } from "../services/media/placeholder-assets.js";
 
 /**
  * A recipe's references to the kernel's rows, from the natural keys it writes
@@ -9,9 +8,10 @@ import { ROOT_ORGANIZATION_ID } from "../services/organization/constants.js";
  *
  * A recipe names rows by what they are called, because no id exists until it
  * is applied: an account by its e-mail, an image `{"asset": "<placeholder
- * key>"}`. Every look-up here is a read, and a key that names nothing is a
+ * key>"}`. Every look-up here is a read but the image's, whose files and row
+ * are made when it is first named, and a key that names nothing is a
  * `RecipeStepError` saying which. Recipes write into the root organisation,
- * so an asset is read there. A module's look-ups live with its kinds
+ * so an image is kept there. A module's look-ups live with its kinds
  * (content's entries and terms, engagement's forms; M76 D76.9).
  */
 
@@ -32,16 +32,17 @@ export async function userIdOf(email: string): Promise<string> {
   return user.id;
 }
 
-/** A placeholder asset, which is kernel reference data keyed by its checksum. */
+/** A placeholder image, made with its files the first time a recipe names it (#192). */
 export async function assetIdOf(key: string): Promise<string> {
-  const asset = await prisma.asset.findFirst({
-    where: {
-      checksum: `seed-${key}`,
-      uploadPolicyId: null,
-      ...whereForOrg("own_org", ROOT_ORGANIZATION_ID),
-    },
-    select: { id: true },
-  });
-  if (!asset) throw new RecipeStepError(`no placeholder asset "${key}"`);
-  return asset.id;
+  let id: string | null;
+  try {
+    id = await ensurePlaceholderAsset(key);
+  } catch (error) {
+    throw new RecipeStepError(
+      `the placeholder image "${key}" could not be stored: ${(error as Error).message}. ` +
+        "Check MEDIA_STORAGE_MODE and the storage it names, then apply the recipe again",
+    );
+  }
+  if (!id) throw new RecipeStepError(`no placeholder asset "${key}"`);
+  return id;
 }

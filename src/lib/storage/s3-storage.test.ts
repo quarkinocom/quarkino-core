@@ -159,6 +159,24 @@ describe("headObject maps a missing key to null and nothing else", () => {
     }
   });
 
+  it("🔴 getObject rejects a missing object with the one typed 404, and nothing else (#192)", async () => {
+    const storage = createS3Storage(config);
+    const gone = Object.assign(new Error("no such key"), { name: "NoSuchKey" });
+    nextResponse = { error: gone };
+    await expect(storage.getObject("media/gone.png")).rejects.toMatchObject({
+      name: "StoredObjectMissingError",
+      statusCode: 404,
+      storageKey: "media/gone.png",
+      cause: gone,
+    });
+    const denied = Object.assign(new Error("denied"), {
+      name: "AccessDenied",
+      $metadata: { httpStatusCode: 403 },
+    });
+    nextResponse = { error: denied };
+    await expect(storage.getObject("media/x.png")).rejects.toBe(denied);
+  });
+
   it("🔒 anything that is not a 404 still throws", async () => {
     nextResponse = {
       error: Object.assign(new Error("invalid credentials"), {

@@ -21,6 +21,7 @@ import { findProvider } from "../providers/registry.js";
 import type { ChannelMessage, RenderContract } from "../render/contracts.js";
 import { renderForContract, RenderContractError } from "../render/for-contract.js";
 import { wrapEmailHtml } from "../render/wrap.js";
+import { contextForReader, readerFormat, type ReaderFormat } from "../render/reader.js";
 import { resolveTemplateForSend } from "../render/resolve-template.js";
 
 /**
@@ -99,6 +100,7 @@ export async function closeDigestWindow(
   const defaultLocale = await getDefaultLocale();
   const brand = await getEmailBrand();
   const siteName = brand.name;
+  const format = await readerFormat();
 
   // Resolved once: the channel decides the render CONTRACT, and asking per item
   // would be one query per waiting event for an answer that cannot differ.
@@ -110,7 +112,16 @@ export async function closeDigestWindow(
 
   for (const item of items) {
     const outcome = provider
-      ? await renderOne(item, window.locale, defaultLocale, siteName, kind, destination, provider)
+      ? await renderOne(
+          item,
+          window.locale,
+          defaultLocale,
+          siteName,
+          format,
+          kind,
+          destination,
+          provider,
+        )
       : null;
     if (outcome) {
       rendered.push(outcome);
@@ -175,6 +186,7 @@ async function renderOne(
   locale: string,
   defaultLocale: string,
   siteName: string,
+  format: ReaderFormat,
   kind: ChannelKind,
   destination: string,
   provider: { renderContract: RenderContract },
@@ -188,7 +200,11 @@ async function renderOne(
   try {
     const message = renderForContract(
       template,
-      { siteName, ...(item.payload as Record<string, unknown>) },
+      contextForReader(
+        { siteName, ...(item.payload as Record<string, unknown>) },
+        template.locale ?? locale,
+        format,
+      ),
       // Bare: the items are bodies, and `concatenate` puts ONE shell around
       // them — several stacked documents are not one message (#1275).
       { contract: provider.renderContract, to: destination, data: {}, bare: true },

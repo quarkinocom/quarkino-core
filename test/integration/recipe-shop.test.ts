@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { composeFirstParty } from "../helpers/composition.js";
+import { useLocalMedia } from "../helpers/local-media.js";
 
 /**
  * The `shop` recipe (M71 T71.9): a shop on top of `corporate-site`, applied
@@ -33,6 +34,9 @@ const { FACTS_STATED, expectIdempotent, expectRemovedWithoutTrace } =
 
 // The features are the units' (M76 D76.4): this file reads them with no app.
 await composeFirstParty();
+
+// The recipes here name placeholder images, which are stored when they are (#192).
+useLocalMedia();
 
 const shop = () => loadFirstPartyRecipe("shop")!;
 const corporateSite = () => loadFirstPartyRecipe("corporate-site")!;

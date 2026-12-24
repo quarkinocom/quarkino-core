@@ -1,3 +1,4 @@
+import { firstNameOf } from "../user/addressee.js";
 import { contactAddressOf } from "../notifications/contact-address.js";
 import type { FastifyBaseLogger } from "fastify";
 import { prisma } from "../../database/prisma.js";
@@ -264,12 +265,12 @@ export async function runDataExport(
     // is one of the things that would expose it.
     const subject = await prisma.user.findUniqueOrThrow({
       where: { id: request.userId },
-      select: { email: true, phone: true, firstName: true },
+      select: { email: true, phone: true, firstName: true, lastName: true },
     });
     await notify(
       "account.data_export_ready",
       {
-        firstName: subject.firstName ?? "there",
+        firstName: firstNameOf(subject),
         // 🔒 A page of the SITE, not the API route behind it (F-259). The API
         // answers only to a bearer of a fifteen-minute access token, which a
         // mail client opening the link does not carry: the person met a 401.

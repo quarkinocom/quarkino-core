@@ -10,6 +10,10 @@ import { PrismaClient } from "../../src/generated/prisma/client.js";
 import { cli } from "../helpers/cli.js";
 import { prisma, resetDatabase } from "../helpers/db.js";
 import { fingerprint } from "../helpers/table-fingerprint.js";
+import { useLocalMedia } from "../helpers/local-media.js";
+
+// The recipes here name placeholder images, which are stored when they are (#192).
+useLocalMedia();
 
 vi.mock("../../src/services/notifications/notify.js", () => ({ notify: vi.fn() }));
 

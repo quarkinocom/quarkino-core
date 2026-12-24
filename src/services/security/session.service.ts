@@ -1,3 +1,4 @@
+import { firstNameOf } from "../user/addressee.js";
 import { contactAddressOf } from "../notifications/contact-address.js";
 import {
   findRefreshTokenForUser,
@@ -268,7 +269,7 @@ export async function revokeSessionForAdmin(
   if (!user.deletedAt) {
     await notify(
       "account.session_revoked",
-      { firstName: user.firstName ?? "", at: new Date().toISOString() },
+      { firstName: firstNameOf(user), at: new Date().toISOString() },
       { user: contactAddressOf(user), dedupeKey: `session-revoked-${sessionId}` },
     );
   }
@@ -312,7 +313,7 @@ export async function revokeAllSessionsForAdmin(
   if (count > 0 && !user.deletedAt) {
     await notify(
       "account.session_revoked",
-      { firstName: user.firstName ?? "", at: new Date().toISOString() },
+      { firstName: firstNameOf(user), at: new Date().toISOString() },
       { user: contactAddressOf(user), dedupeKey: `sessions-revoked-all-${userId}-${Date.now()}` },
     );
   }
