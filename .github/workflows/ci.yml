@@ -65,8 +65,20 @@ jobs:
           echo "CI_MERGE_REQUEST_DIFF_BASE_SHA=$base" >> "$GITHUB_ENV"
       - run: npm ci
       - run: DATABASE_URL=postgresql://unused@127.0.0.1:1/unused npx --no prisma generate
+      # The names the core must not carry are a secret, because a list of them is
+      # itself the leak (scripts/neutrality/policy.ts). A pull request from a fork
+      # or from Dependabot gets no secret and is checked for the public terms
+      # alone; the queue has it, and there a missing one is a failure.
       - name: Static checks
-        run: NODE_OPTIONS="--max-old-space-size=8192" npx tsx scripts/gate/run.ts --ci --group static
+        env:
+          NEUTRALITY_PRIVATE_TERMS: ${{ secrets.NEUTRALITY_PRIVATE_TERMS }}
+        run: |
+          if [ -z "$NEUTRALITY_PRIVATE_TERMS" ] && [ "$GITHUB_EVENT_NAME" = merge_group ] \
+            && [ "$GITHUB_REPOSITORY" = quarkinocom/quarkino-core ]; then
+            echo "::error::the secret NEUTRALITY_PRIVATE_TERMS is not set, so no client's name would be looked for"
+            exit 1
+          fi
+          NODE_OPTIONS="--max-old-space-size=8192" npx tsx scripts/gate/run.ts --ci --group static
       # Labels exist only on a pull request; in the queue the change was
       # already judged here.
       - name: API contract
