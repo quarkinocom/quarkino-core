@@ -9261,3 +9261,9 @@ and the note audited as `helpdesk.conversation.intervened`); any other write the
 | --------------------------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `PATCH /admin/organizations/{id}/members/{userId}`  | behaviour | 409 `organization.would_leave_no_administrator` now also when the other administrators all have an end date; the count and the write are one locked step |
 | `DELETE /admin/organizations/{id}/members/{userId}` | behaviour | The same                                                                                                                                                 |
+
+### Behaviour: a phone the customers import changes is no longer verified (#253, F-069)
+
+| Surface                                                  | Change    | Detail                                                                                                      |
+| -------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------- |
+| `POST /admin/imports/` with `people.customers`, at apply | behaviour | A row that moves an account's `phone` clears `phoneVerifiedAt` in the same write; an unchanged one keeps it |

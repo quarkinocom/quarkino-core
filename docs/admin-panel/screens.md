@@ -851,7 +851,8 @@ running by a dead worker ends `FAILED` (`transfer.failed_stalled`). A weekly or 
 
 ### `imports`
 
-**Nav** `data.imports`. Template, upload, preview with a result per row, then apply. Never skip the preview.
+**Nav** `data.imports`. Template, upload, preview with a result per row, then apply. Never skip the preview. A customer row
+that changes a phone leaves that number unverified (#253): say so on the preview of such a row.
 A preview once the job started is 409 `transfer.import.preview.not_previewable`. Offer "download the
 refused rows": `GET /admin/imports/jobs/{id}/failures` answers the operator's own file, only the failed
 rows, with a column saying why (XLSX for a spreadsheet, CSV otherwise), to correct and upload again; 404

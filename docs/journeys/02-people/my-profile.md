@@ -165,7 +165,7 @@ with both addresses, and the activity feed shows "email changed" (`src/services/
    the column `pendingPhoneCodeHash` is no longer unique (`prisma/schema/kernel/identity.prisma`), so two
    open changes with the same six digits both complete.
 2. **Fixed (F-070):** moving or removing the number through `PATCH /me/profile` asks a fresh step-up (`src/services/account/profile.service.ts`).
-3. **Partly fixed (F-069):** `updateUserProfile` (`src/repositories/user/user.repository.ts`) sets `phoneVerifiedAt` to null whenever the number is written. The customer import writes the number by another path and keeps the old verified mark.
+3. **Fixed (F-069, #253):** `updateUserProfile` (`src/repositories/user/user.repository.ts`) sets `phoneVerifiedAt` to null whenever the number is written, and the customer import, which writes the number by another path, clears it in the same write.
 4. **Fixed (F-585):** the route of `PATCH /me/profile` (`src/routes/account/profile.routes.ts`) says that a new phone opens a pending change confirmed by a code, and that a step-up is needed.
 5. **Fixed (F-287):** `updateProfile` maps a unique profile field lost in a race to
    `409 profile_field.value_taken` (`src/services/account/profile.service.ts`).
