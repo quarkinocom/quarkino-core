@@ -1313,6 +1313,16 @@
       "type": "TEXTAREA",
       "value": ""
     },
+    "helpdesk_link_visitor_on_sign_in": {
+      "config": null,
+      "group": "helpdesk",
+      "isPublic": false,
+      "key": "helpdesk_link_visitor_on_sign_in",
+      "label": "Link a chat visitor's conversations to the account they sign in with",
+      "sortOrder": 195,
+      "type": "BOOLEAN",
+      "value": true
+    },
     "helpdesk_retention_days": {
       "config": {
         "integer": true,
