@@ -4,6 +4,7 @@ import { buildApp } from "../../src/app.js";
 import { syncReferenceData } from "../../src/data/reference/sync.js";
 import { runInComposition } from "../../src/modules/composed.js";
 import { composeUnits } from "../../src/modules/composition.js";
+import { defineCatalogue } from "../../src/i18n/catalogue.js";
 import { defineModule } from "../../src/modules/define.js";
 import { MODULES } from "../../src/modules/index.js";
 import { selectModules } from "../../src/modules/selection.js";
@@ -51,7 +52,24 @@ const probe = defineModule({
   label: "Probe access",
   description: "Declares one capability and guards one admin route on it.",
   dependsOn: [],
-  contributes: { capabilities: [PROBE_CAPABILITY] },
+  contributes: {
+    capabilities: [PROBE_CAPABILITY],
+    // Its name, from its own catalogue (#20 D14).
+    messages: [
+      defineCatalogue({
+        unit: "probe_access",
+        locale: "en",
+        messages: { "probe_access_capability.probe_refunds.manage": "Manage probe refunds" },
+      }),
+      defineCatalogue({
+        unit: "probe_access",
+        locale: "fa",
+        messages: {
+          "probe_access_capability.probe_refunds.manage": "مدیریت بازپرداخت‌های آزمایشی",
+        },
+      }),
+    ],
+  },
   routes: [
     {
       scope: "admin",
@@ -151,6 +169,9 @@ describe("a module's capability reaches its roles with no migration (AC2)", () =
       (res.json().capabilities as { key: string }[]).find((c) => c.key === PROBE_CAPABILITY.key),
     ).toEqual({
       key: PROBE_CAPABILITY.key,
+      // Named from the module's own catalogue (#20 D14).
+      label: "Manage probe refunds",
+      labelKey: "probe_access_capability.probe_refunds.manage",
       owner: "probe_access",
       grantedTo: ["developer", "super_admin"],
       developerOnly: false,

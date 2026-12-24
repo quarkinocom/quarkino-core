@@ -61,9 +61,10 @@ flowchart TD
    `createdAt`, default `sortOrder` then `key`) and a search on key and name → `{ roles, total, page,
 pageSize }`. Each row: key, name, description, level, a system mark, its capabilities with their
    scopes, and `userCount`. The screen can draw everything from this one answer; no second call per row.
-2. Beside it, the vocabulary → `GET /admin/roles/capabilities` → `{ capabilities: [{ key, owner,
-grantedTo, developerOnly }] }`: what this instance's modules make grantable, which of the five roles
-   each is delivered with, and which belong to the install tier. Never paged.
+2. Beside it, the vocabulary → `GET /admin/roles/capabilities` → `{ capabilities: [{ key, label,
+labelKey, owner, grantedTo, developerOnly }] }`: what this instance's modules make grantable, by
+   name in the operator's language (#20 D14; the key where a module names none), which of the five
+   roles each is delivered with, and which belong to the install tier. Never paged.
 3. They open one → `GET /admin/roles/{id}` → `{ role }`, the same shape as the row.
 
 **Result.** They know each role's rank and reach.

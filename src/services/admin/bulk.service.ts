@@ -1,10 +1,10 @@
+import { bulkActionLabel } from "../admin-bulk/labels.js";
 import type {} from "../../generated/prisma/enums.js";
 import { AppError, BadRequestError, ForbiddenError } from "../../utils/app-error.js";
 import { type CapabilitySet } from "../authz/capabilities.js";
 import { getFeatureStates, isFeatureEnabled } from "../features/feature-flags.service.js";
 import { recordAudit } from "../audit/audit.service.js";
 import { logger } from "../../lib/logger.js";
-import { resolveMessage } from "../../i18n/message-catalog.js";
 import { FALLBACK_LOCALE } from "../../i18n/locales.js";
 import { notify } from "../notifications/notify.js";
 import { assertResourceAllowed } from "./admin-resources.js";
@@ -247,11 +247,9 @@ export async function listBulkActions(
   return Promise.all(
     defs.map(async (def) => ({
       action: def.action,
-      // The catalogue first, in the request's language (F-588); an action a
-      // module adds without a catalogue entry keeps the label it declared.
-      label: resolveMessage(`admin.bulk_label.${def.resource}.${def.action}`, locale, {
-        fallback: def.label,
-      }),
+      // The catalogue first, in the request's language (F-588, #20 D14); an
+      // action a module adds without a catalogue entry keeps the label it declared.
+      ...bulkActionLabel(def, locale),
       params: await describedParams(def),
     })),
   );

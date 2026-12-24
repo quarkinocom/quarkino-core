@@ -512,7 +512,7 @@ describe("admin bulk actions (T30.63)", () => {
               url: "/admin/bulk/submissions/actions",
               headers: { cookie, "accept-language": lang },
             })
-          ).json() as { actions: { action: string; label: string }[] }
+          ).json() as { actions: { action: string; label: string; labelKey: string | null }[] }
         ).actions;
       const en = await get("en");
       const fa = await get("fa");
@@ -520,6 +520,10 @@ describe("admin bulk actions (T30.63)", () => {
       const faLabel = fa.find((a) => a.action === "mark_read")!.label;
       expect(faLabel).not.toBe("Mark read");
       expect(faLabel).toMatch(/[\u0600-\u06FF]/);
+      // The key the panel may keep a word of its own by (#20 D14).
+      expect(fa.find((a) => a.action === "mark_read")!.labelKey).toBe(
+        "admin.bulk_label.submissions.mark_read",
+      );
     });
 
     it("S2 400 — a resource nobody declares", async () => {

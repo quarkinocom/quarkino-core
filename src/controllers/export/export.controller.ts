@@ -1,3 +1,4 @@
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { orgScopeFor } from "../../services/authz/scope.js";
 import { pageMeta, resolvePage, type PageRequest } from "../../utils/pagination.js";
@@ -83,12 +84,13 @@ function toJobDetailDto(job: TransferJob, savedViewOf: SavedViewOf) {
   };
 }
 
-export function listExporters(request: FastifyRequest, reply: FastifyReply) {
+export async function listExporters(request: FastifyRequest, reply: FastifyReply) {
   const grants = request.adminUser!.grants;
+  const locale = await resolveRequestLocale(request);
   // Exactly the exporters this actor may run, filtered by the SAME check the
   // run path applies — so a key visible in this list is one they can actually
   // use, rather than a menu of refusals.
-  return reply.code(200).send({ exporters: exporterCatalog(grants) });
+  return reply.code(200).send({ exporters: exporterCatalog(grants, locale) });
 }
 
 export interface CreateExportBody {

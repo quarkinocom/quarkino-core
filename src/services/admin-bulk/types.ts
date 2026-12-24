@@ -72,6 +72,12 @@ export interface BulkActionDefinition {
   action: string;
   /** Human label for the bulk menu. */
   label: string;
+  /**
+   * The message it is named by in the reader's language, in the declaring
+   * unit's catalogue. A core action leaves it out: its name is
+   * `admin.bulk_label.<resource>.<action>` (#20 D14).
+   */
+  labelKey?: string;
   /** Required capability (gated per action; never null). */
   capability: Capability;
   /**
@@ -133,6 +139,8 @@ export interface BulkRunResult {
 export interface BulkActionInfo {
   action: string;
   label: string;
+  /** The message `label` came from; null when it is the declared literal (#20 D14). */
+  labelKey: string | null;
   /** Null: the action checks its params and does not describe them (a module's). */
   params: BulkParamInfo[] | null;
 }

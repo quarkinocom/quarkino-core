@@ -5,7 +5,7 @@ import { actorSchema, OPEN_REASON, openValue } from "../common.schemas.js";
 
 const auditLogSchema = {
   type: "object",
-  required: ["id", "action", "targetType", "createdAt"],
+  required: ["id", "action", "actionLabel", "actionLabelKey", "targetType", "createdAt"],
   properties: {
     id: { type: "string" },
     actorId: { type: ["string", "null"] },
@@ -19,6 +19,10 @@ const auditLogSchema = {
     },
     impersonator: actorSchema,
     action: { type: "string" },
+    // The action's name in the language of the request, and the message it came
+    // from: null when it is the declared label or the key itself (#20 D14).
+    actionLabel: { type: "string", examples: ["User deactivate"] },
+    actionLabelKey: { type: ["string", "null"], examples: ["kernel_audit.user.deactivate"] },
     targetType: { type: "string" },
     targetId: { type: ["string", "null"] },
     /**
@@ -142,7 +146,7 @@ export const auditActionsResponseSchema = {
       type: "array",
       items: { type: "string" },
       description:
-        "Every action this instance records, as `action` filters it; its words are the panel's.",
+        "Every action this instance records, as `action` filters it. A row names its own in `actionLabel`.",
     },
     targetTypes: {
       type: "array",
