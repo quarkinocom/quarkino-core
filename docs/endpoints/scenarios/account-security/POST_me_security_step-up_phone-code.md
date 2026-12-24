@@ -58,5 +58,9 @@ and stopped by the kill switch as every text is.
 | S10 | 🔴 the number moved after the code was sent                   | 400 `security.step_up_phone_changed_recently`                                                             | validation   |
 | S11 | 🔴 a sign-in code for the same number                         | not accepted as a step-up                                                                                 | validation   |
 
+A number on `SMS_TEST_NUMBERS` (never in production) is sent no text: its code is the number's
+fixed one, with no gateway needed, and the send is an `auth.otp.test_number` audit entry
+(`stage: step_up_issued`). Pinned in `test/endpoint/auth/otp-test-numbers.test.ts`.
+
 **Not applicable.** `notfound`, `list`, `locale` (no id, no list, no content), `pii` (the body is two
 numbers), `ownership` (the account is the caller's own; nothing in the request names another).

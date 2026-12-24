@@ -2,6 +2,8 @@ import {
   deletePushSubscriptionsForSession,
   deletePushSubscriptionsForUser,
 } from "../../repositories/notifications/notification.repository.js";
+import { AuditAction, recordAudit } from "../audit/audit.service.js";
+import { smsTestCodeFor } from "../../config/sms-test-numbers.js";
 import { acceptancesForRegistration, type AcceptedDocument } from "../documents/terms.service.js";
 import { assertDoorMayCreateBy } from "./required-identifiers.js";
 import { contactAddressOf } from "../notifications/contact-address.js";
@@ -109,7 +111,7 @@ export async function requestOtp(params: RequestOtpParams): Promise<OtpChallenge
 
   // A text message is metered and may have nowhere to go: no gateway, none that
   // reaches this prefix, or the kind stopped. Said before a code is stored.
-  if (identifier.kind === "phone") {
+  if (identifier.kind === "phone" && !smsTestCodeFor(identifier.value)) {
     const reachable = (await kindStoppedBecause("sms"))
       ? []
       : await channelsForKind("sms", identifier.value);
@@ -118,14 +120,27 @@ export async function requestOtp(params: RequestOtpParams): Promise<OtpChallenge
     }
   }
 
-  const { code, expiresAt, challengeId, codeLength } = await issueOtp({
+  const issued = await issueOtp({
     identifier,
     policy,
     ipAddress: params.ipAddress,
     userAgent: params.userAgent,
   });
+  const { code, expiresAt, challengeId, codeLength } = issued;
 
-  const deliverable = (await accountFor(identifier)) !== null || (await mayCreateBy(identifier));
+  if (issued.testNumber) {
+    // No text for a listed test number: its code is the fixed one. Said in
+    // the audit log every time, so a test number used anywhere is seen.
+    await recordAudit({
+      action: AuditAction.AuthOtpTestNumber,
+      targetType: "otp_challenge",
+      targetId: challengeId,
+      metadata: { stage: "issued" },
+    });
+  }
+  const deliverable =
+    !issued.testNumber &&
+    ((await accountFor(identifier)) !== null || (await mayCreateBy(identifier)));
   if (deliverable) {
     const minutes = Math.max(1, Math.round((expiresAt.getTime() - Date.now()) / 60_000));
     // Each request is its own message — deliberately a fresh dedupeKey so it
@@ -275,6 +290,15 @@ export async function verifyOtpAndLogin(
   // narrower audit trail than the defect it repairs.
   if (!(await consumeOtpToken(otpTokenId, user.id))) {
     throw new InvalidOtpError();
+  }
+  if (identifier.kind === "phone" && smsTestCodeFor(identifier.value)) {
+    await recordAudit({
+      actorId: user.id,
+      action: AuditAction.AuthOtpTestNumber,
+      targetType: "user",
+      targetId: user.id,
+      metadata: { stage: "verified" },
+    });
   }
 
   // 🔴 Eligibility is asked HERE, after the code is spent, and the order is the

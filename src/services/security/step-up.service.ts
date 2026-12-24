@@ -1,4 +1,6 @@
 import { proofFor } from "./proof-lockout.js";
+import { AuditAction, recordAudit } from "../audit/audit.service.js";
+import { smsTestCodeFor } from "../../config/sms-test-numbers.js";
 import type { FastifyBaseLogger, FastifyInstance } from "fastify";
 import { findUserById } from "../../repositories/user/user.repository.js";
 import {
@@ -295,9 +297,14 @@ export async function requestStepUpPhoneCode(
       }),
   );
 
-  const reachable = (await kindStoppedBecause("sms")) ? [] : await channelsForKind("sms", phone);
-  if (reachable.length === 0) {
-    throw new ServiceUnavailableError({ messageKey: "security.step_up_phone_unavailable" });
+  // A number on `SMS_TEST_NUMBERS` (never in production) is sent nothing and
+  // its code is its fixed one, as at the sign-in door.
+  const fixed = smsTestCodeFor(phone);
+  if (!fixed) {
+    const reachable = (await kindStoppedBecause("sms")) ? [] : await channelsForKind("sms", phone);
+    if (reachable.length === 0) {
+      throw new ServiceUnavailableError({ messageKey: "security.step_up_phone_unavailable" });
+    }
   }
 
   const budget = await countAndRead(`step-up:phone-send:${user.id}`, {
@@ -313,7 +320,7 @@ export async function requestStepUpPhoneCode(
   }
 
   const policy = await otpPolicy();
-  const code = generateNumericCode(policy.codeLength);
+  const code = fixed ?? generateNumericCode(policy.codeLength);
   const codeHash = hashOtpCode(code, requireEnv("OTP_PEPPER"));
   const stored = await storeStepUpPhoneCode(user.id, {
     codeHash,
@@ -322,6 +329,19 @@ export async function requestStepUpPhoneCode(
   });
   if (!stored) {
     throw new ServiceUnavailableError({ messageKey: "security.step_up_phone_unavailable" });
+  }
+  if (fixed) {
+    await recordAudit(
+      {
+        actorId: user.id,
+        action: AuditAction.AuthOtpTestNumber,
+        targetType: "user",
+        targetId: user.id,
+        metadata: { stage: "step_up_issued" },
+      },
+      logger,
+    );
+    return { codeLength: code.length, expiresInSeconds: policy.codeTtlSeconds };
   }
   const expiresAt = new Date(Date.now() + policy.codeTtlSeconds * 1000);
   await notify(
