@@ -43,8 +43,11 @@ export interface ReferencedSubmission {
   /** The submitter's account, when they were signed in; null for a guest. */
   readonly userId: string | null;
   readonly contactName: string | null;
-  /** For a signed-in submitter, their account's address, never one they typed. */
-  readonly contactEmail: string;
+  /**
+   * For a signed-in submitter, their account's address, never one they typed.
+   * Null when the submitter gave only a phone; then `contactPhone` is set.
+   */
+  readonly contactEmail: string | null;
   readonly contactPhone: string | null;
   /** The language they wrote in. */
   readonly locale: string | null;

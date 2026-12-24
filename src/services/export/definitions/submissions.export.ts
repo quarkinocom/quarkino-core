@@ -273,7 +273,8 @@ export const submissionsExport = defineExporter({
         submittedAt: submission.createdAt.toISOString(),
         status: submission.status,
         contactName: submission.contactName ?? "",
-        contactEmail: submission.contactEmail,
+        // Empty for a sender who gave only a phone, as the other optional columns are.
+        contactEmail: submission.contactEmail ?? "",
         contactPhone: submission.contactPhone ?? "",
       };
       for (const column of context.columns) {

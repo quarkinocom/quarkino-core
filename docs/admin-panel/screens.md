@@ -744,7 +744,11 @@ wallets list is empty until one is made.
 `name`, `mimeType`, `sizeBytes`, `downloadUrl`; null when the file is gone): download it with
 `GET /admin/submissions/{id}/files/{assetId}` (`submissions.view`, an attachment, audited), never by the
 public media address, which answers 404 for a private file. `formSlug` of another organisation's form is
-404 `form.form_not_found`.
+404 `form.form_not_found`. A lead whose sender gave only a phone has `contactEmail: null` and
+`contactPhone` set, in the list (which now carries `contactPhone`) and the detail: show the phone where the
+email would be, and a row with no name falls back to the phone. Its reply box is replaced by the phone:
+`POST /admin/submissions/{id}/replies` answers 409 `form.reply_needs_an_email` and keeps nothing. In the
+export its Email cell is empty.
 
 ### `forms`
 

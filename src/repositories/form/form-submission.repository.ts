@@ -39,7 +39,8 @@ export interface CreateSubmissionData {
   organizationId: string;
   userId: string | null;
   contactName: string | null;
-  contactEmail: string;
+  /** Null when the sender gave only a phone; one of the two is always there. */
+  contactEmail: string | null;
   contactPhone: string | null;
   valuesJson: Prisma.InputJsonValue;
   ipAddress: string | null;

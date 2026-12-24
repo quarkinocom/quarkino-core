@@ -233,9 +233,14 @@ export async function submitForm(params: SubmitFormParams): Promise<SubmitFormRe
   const activeAccount = account && !account.deletedAt ? account : null;
 
   const emailFromValues = firstString(cleaned, (c) => c.type === "EMAIL");
-  const contactEmail = activeAccount?.email ?? emailFromValues;
-  if (!contactEmail) {
-    throw new BadRequestError({ messageKey: "form.an_email_address_is_required_to" });
+  const contactEmail = activeAccount?.email ?? emailFromValues ?? null;
+  const contactPhone =
+    firstString(cleaned, (c) => c.type === "PHONE") ?? activeAccount?.phone ?? null;
+  // A way to answer the sender: an email, or a phone where a shop's visitors
+  // and accounts have only that. Neither is refused before anything is
+  // written; the table holds the same rule (`form_submissions_contact_present`).
+  if (!contactEmail && !contactPhone) {
+    throw new BadRequestError({ messageKey: "form.contact_required" });
   }
 
   const nameFromValues = firstString(cleaned, (c) => NAME_KEYS.has(c.key));
@@ -243,9 +248,6 @@ export async function submitForm(params: SubmitFormParams): Promise<SubmitFormRe
     ? [activeAccount.firstName, activeAccount.lastName].filter(Boolean).join(" ").trim() || null
     : null;
   const contactName = nameFromValues ?? accountName;
-
-  const contactPhone =
-    firstString(cleaned, (c) => c.type === "PHONE") ?? activeAccount?.phone ?? null;
 
   const submission = await createSubmission({
     formId: form.id,
@@ -322,7 +324,7 @@ export async function submitForm(params: SubmitFormParams): Promise<SubmitFormRe
       {
         formTitle: form.title,
         submitterName: contactName ?? "—",
-        submitterEmail: contactEmail,
+        submitterEmail: contactEmail ?? "—",
         submitterPhone: contactPhone ?? "—",
         fieldsText,
       },
