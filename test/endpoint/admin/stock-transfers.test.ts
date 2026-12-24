@@ -317,9 +317,14 @@ describe("GET /admin/inventory/units/{id}/locations — #172", () => {
     const operator = await asOperatorIn(app, acme, ["settings:manage"]);
     expectError(await locations(unit.id, operator.headers), 404, "NOT_FOUND");
 
-    await prisma.stockMovement.updateMany({
-      where: { productUnitId: unit.id },
-      data: { stockLocationId: theirs.id },
+    await prisma.stockMovement.create({
+      data: {
+        productUnitId: unit.id,
+        stockLocationId: theirs.id,
+        quantity: 2,
+        kind: "stock_in",
+        reasonId: (await prisma.stockReason.findUniqueOrThrow({ where: { key: "delivery" } })).id,
+      },
     });
     await prisma.productUnit.update({
       where: { id: unit.id },

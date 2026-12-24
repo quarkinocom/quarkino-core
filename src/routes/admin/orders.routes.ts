@@ -595,7 +595,6 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
         params: orderIdParamsSchema,
         response: {
           200: draftShippingOptionsResponseSchema,
-          400: errorRef,
           401: errorRef,
           403: errorRef,
           404: errorRef,

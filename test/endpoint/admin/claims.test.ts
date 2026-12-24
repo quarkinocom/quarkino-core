@@ -518,9 +518,10 @@ describe("GET /admin/claims/{id} — one return and every reason recorded about 
     const queued = (await get(operator.cookie, "/admin/claims/")).json().claims[0];
     expect(queued.id).toBe(claim.id);
     expect(queued).not.toHaveProperty("refundIfAccepted");
-    const theirs = await get(customer.cookie, `/me/claims/${claim.id}`);
+    const theirs = await get(customer.cookie, `/orders/${order.id}/claims`);
     expect(theirs.statusCode).toBe(200);
-    expect(theirs.json().claim).not.toHaveProperty("refundIfAccepted");
+    expect(theirs.json().claims.map((one: { id: string }) => one.id)).toEqual([claim.id]);
+    expect(theirs.json().claims[0]).not.toHaveProperty("refundIfAccepted");
   });
 
   it("answers 404 for an id that was never issued", async () => {
