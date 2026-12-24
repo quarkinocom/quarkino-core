@@ -32,6 +32,14 @@ afterwards moves the timestamp. Only the full-row comparison can tell those apar
 It is a **404, never a 403.** A 403 would confirm that the id exists, which turns the endpoint into
 a probe for valid address ids.
 
+## The shop's required fields are asked at checkout only
+
+The sale rule `customer_required_fields` (a family name, a phone, a company) is not checked here,
+nor on the create: an edit that clears `lastName` is 200 in a shop that requires one. The address
+book is the account's, and an account may buy from a shop that does not ask; `POST /checkout/`
+refuses an address without a required field with 422 naming it. A storefront that wants to ask
+earlier reads the rule and asks on its own form.
+
 ## The patch is assembled key by key, so absent and null differ
 
 `editAddress` spreads each field only when `body.<field> !== undefined`. So omitting `label` leaves

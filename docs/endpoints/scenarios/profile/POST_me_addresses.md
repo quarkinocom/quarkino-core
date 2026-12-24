@@ -29,7 +29,10 @@ A person may go by one name, and the address book is theirs: `lastName` may be l
 with `null` on an edit. A shop that needs a family name on its orders says so with the sale rule
 `customer_required_fields` (`last_name`), and checkout asks for it, by `last_name` in
 `details.fields`, whichever address the buyer sends. The rule is checkout's and not the book's: the
-book is the account's, and an account may buy from a shop that does not ask.
+book is the account's, and an account may buy from a shop that does not ask. So every field of
+`customer_required_fields` (a family name, a phone, a company) is asked at checkout only, never on
+this create or on the edit, and the route's description says so; a storefront that wants to ask
+earlier reads the rule and asks on its own form.
 
 ## The first address is always the default, whatever the body says
 

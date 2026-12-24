@@ -57,6 +57,15 @@ The rest of AC3 — exactly one event per transition, effects firing once, a fai
 nothing behind, a post-effect failure leaving the state change standing — is proved in
 `test/integration/order-workflow.test.ts` under AC3/AC4/AC5/AC11 and is not repeated.
 
+## The customer's reason is a fixed catalogue
+
+`cancellationReasonKey` is one of `customer_request`, `out_of_stock`, `payment_not_received`,
+`superseded`, `shop_decision`, fixed in code and translated in the message catalogue; a shop does
+not add its own. A cause that fits none of them is `shop_decision`, which is also the reason when an
+operator cancels without choosing one, and the detail goes in `reason`, the operators' note the
+customer never reads. A fixed list lets every storefront know every key it can be sent, and keeps a
+free-typed sentence from reaching a customer untranslated.
+
 | #   | Given / When                                                                                       | Then                                                                                                                             | Class                   |
 | --- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
 | S1  | a legal move on a live order                                                                       | 200; the order's `stateKey` changes and one `OrderEvent` records the move                                                        | happy + round-trip      |
