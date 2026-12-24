@@ -725,6 +725,19 @@ const offerSchema = {
     taxClassKey: { type: ["string", "null"] },
     // The form the method asks its questions with: `GET /forms/{slug}`.
     formSlug: { type: ["string", "null"] },
+    // How far the basket is from the method's "free over X". Only on a basket's
+    // quote (`GET /cart/shipping-quote`), and only for a method with the rule.
+    freeShipping: {
+      type: "object",
+      required: ["thresholdMinor", "remainingMinor"],
+      additionalProperties: false,
+      description:
+        "The method's “free over” threshold and how much more this basket needs to reach it (0 once reached), measured before or after the basket's discount codes as the shop's `shipping_free_threshold_basis` says. Only on a basket's quote, and absent for a method without such a rule.",
+      properties: {
+        thresholdMinor: { type: "integer", minimum: 0 },
+        remainingMinor: { type: "integer", minimum: 0 },
+      },
+    },
     // The bookable delivery calendar, present only for a slot-booking method.
     window: {
       type: ["object", "null"],

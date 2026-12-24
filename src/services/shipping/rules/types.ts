@@ -73,6 +73,12 @@ export interface ShippingQuoteContext {
    * `undefined` means no carrier was resolved for this pass.
    */
   carrierQuote?: { amountMinor: number; currency: string } | null;
+  /**
+   * The sum a "free over X" threshold is measured against, where the shop's
+   * `shipping_free_threshold_basis` makes it differ from `subtotalMinor`
+   * (after the codes' discount). Absent, the threshold reads `subtotalMinor`.
+   */
+  thresholdSubtotalMinor?: number;
 }
 
 /**

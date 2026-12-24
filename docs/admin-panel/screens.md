@@ -494,6 +494,10 @@ options from a list with `config.optionsFrom`: offer the sources of
 The sale rules tab is read-only for an operator whose view has no panels: their save is 403 (#181), so hide the tab or
 its Save button when `panels` is empty.
 
+The shipping panel has a choice, `shipping_free_threshold_basis`: whether a method's "free over X"
+is reached by the basket before its discount codes (`before_discount`, the default and what every
+shop did) or after them (`after_discount`). The storefront's quote and the checkout both read it.
+
 ### `taxonomies`
 
 **Nav** `content.taxonomy`. Trees of terms, drag to reorder, translation per language. A vocabulary in use

@@ -200,6 +200,11 @@ export const faSaleRules: Readonly<Record<string, string>> = {
     "خاموش، همهٔ گزینه‌های ارسال را حذف و تسویه با روش ارسال را رد می‌کند.",
   "sale_rules.shipping.allowed_methods": "روش‌های مجاز",
   "sale_rules.shipping.allowed_methods_hint": "خالی یعنی هر روش فعال مجاز است.",
+  "sale_rules.shipping.free_threshold_basis": "مبنای آستانهٔ ارسال رایگان",
+  "sale_rules.shipping.free_threshold_basis_hint":
+    "اینکه مبلغ «ارسال رایگان از» با جمع سبد پیش از کدهای تخفیف سنجیده شود یا پس از آن.",
+  "sale_rules.shipping.free_threshold_before_discount": "جمع سبد پیش از تخفیف",
+  "sale_rules.shipping.free_threshold_after_discount": "جمع سبد پس از تخفیف",
   // مربوط به مشتری (T29.16)
   "sale_rules.customer.title": "مشتری",
   "sale_rules.customer.description": "اینکه چه کسی می‌تواند تسویه کند و چه چیزی باید بدهد.",

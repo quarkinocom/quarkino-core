@@ -9,6 +9,7 @@ dependsOn:
 settings:
   - checkout_guest_enabled
   - reserve_ttl_hours
+  - shipping_free_threshold_basis
 i18n: n/a
 notes: "🔴 Issue #863 — a repeated checkout on the same cart now supersedes the first, unpaid order (cancelled as superseded) instead of making a SECOND one; with the same Idempotency-Key, the repeat is answered with the first order. Count orders FOR THE CART; a global count is a different question wearing the same shape."
 perf:
@@ -23,6 +24,11 @@ perf:
 
 The single most consequential write in the product: it takes money's word for it, freezes the rules
 that produced the total, and holds the stock.
+
+A method's "free over X" is measured against the shipped lines before the basket's codes take their
+discount, unless the shop's `shipping_free_threshold_basis` is `after_discount`; then after it, with
+the discount `GET /cart/shipping-quote` reads, so the quote and the fee agree
+(`test/endpoint/cart/free-shipping.test.ts` S3, S4).
 
 ## 🔴 A repeated checkout makes a second order — issue #863
 

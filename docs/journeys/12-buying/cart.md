@@ -191,7 +191,9 @@ destination is typed, or taken from a saved address ([address book](../02-people
 2. The server reads the basket as `GET /cart/` would, with today's prices for this buyer, and keeps
    only the lines whose kind ships. Each becomes a parcel line: quantity, unit price, the product's
    collections and brand, and its weight and size from the entry. The subtotal is the sum of those
-   lines, before any code's discount.
+   lines. A "free over X" is measured against it before the basket's codes take their discount, or
+   after, where the shop's `shipping_free_threshold_basis` says `after_discount`; the checkout reads
+   the same rule.
 3. It asks the same question the checkout asks: the methods allowed by the sale rules, the zones the
    destination falls in, each method's rules (weight, size, fragility, basket value, the buyer's
    customer group and benefits), a carrier's live prices where a method is priced by a carrier, all
@@ -200,27 +202,29 @@ destination is typed, or taken from a saved address ([address book](../02-people
 4. The page lists `offers` (need an address) and `pickup`, each with its `methodId`, `methodKey`,
    fee, `approximate` with `rateUsedAt` when converted, what it requires, its `formSlug` and its
    `window` of bookable days; the buyer picks one and the checkout sends it ([checkout](checkout.md)).
+   A method with a "free over X" rule also carries `freeShipping{thresholdMinor, remainingMinor}`:
+   the page says "100.00 more for free delivery", and `remainingMinor` is 0 once the basket is there.
 
 **Result.** Nothing in the basket changes. The buyer has the fee the checkout will charge for that
 method to that destination, unless something below moves in between.
 
 **If, and else.**
 
-| What is different                                      | Answer                                                           | What the person sees                                 | What next                                                    |
-| ------------------------------------------------------ | ---------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------ |
-| No country, not two letters, or a parameter of its own | 400 `REQUEST_VALIDATION`                                         | A fault of the page                                  | Send two letters                                             |
-| Nobody delivers there                                  | 200, both lists empty, or pickup only                            | "We do not deliver there yet"                        | Another address, or pickup                                   |
-| Shipping switched off by the sale rule                 | 200, empty, `unavailableReason: "shipping.inactive"`             | "Delivery is closed for now"                         | Later                                                        |
-| An empty basket, or only files and services            | 200, offers priced for nothing: no weight, a subtotal of 0       | Fees for an empty parcel                             | Do not ask: `requiresShipping` on the basket says whether to |
-| A line sold or unpublished since                       | Left out of the quote; still in the basket until `GET /cart/`    | A fee for fewer pieces than shown                    | Read the basket                                              |
-| A method priced by weight                              | Priced for the real weight of the lines                          | The checkout's figure, unlike `GET /shipping/offers` | —                                                            |
-| Free over a basket value                               | Compared with the subtotal of the shipped lines, before codes    | 0 when they pass it                                  | —                                                            |
-| A code with free delivery is in the basket             | 200 with the full fee                                            | A fee here, **0 at the checkout**                    | See Seen as a product, 12                                    |
-| A member's benefit, signed in                          | Applied, read afresh on this call                                | The member's fee                                     | —                                                            |
-| Signed out meanwhile, or another browser               | 200 for the guest cart of that cookie                            | Another basket's fee, or an empty one's              | Sign in again                                                |
-| A carrier does not answer                              | That method is left out (_unverified_ how long it is waited for) | One option fewer                                     | Ask again                                                    |
-| The `cart` switch is off                               | 404                                                              | Hide the box                                         | —                                                            |
-| Another currency or language                           | The basket's currency; titles in the request's language          | Converted fees marked `approximate`                  | —                                                            |
+| What is different                                      | Answer                                                                                                                     | What the person sees                                 | What next                                                    |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------ |
+| No country, not two letters, or a parameter of its own | 400 `REQUEST_VALIDATION`                                                                                                   | A fault of the page                                  | Send two letters                                             |
+| Nobody delivers there                                  | 200, both lists empty, or pickup only                                                                                      | "We do not deliver there yet"                        | Another address, or pickup                                   |
+| Shipping switched off by the sale rule                 | 200, empty, `unavailableReason: "shipping.inactive"`                                                                       | "Delivery is closed for now"                         | Later                                                        |
+| An empty basket, or only files and services            | 200, offers priced for nothing: no weight, a subtotal of 0                                                                 | Fees for an empty parcel                             | Do not ask: `requiresShipping` on the basket says whether to |
+| A line sold or unpublished since                       | Left out of the quote; still in the basket until `GET /cart/`                                                              | A fee for fewer pieces than shown                    | Read the basket                                              |
+| A method priced by weight                              | Priced for the real weight of the lines                                                                                    | The checkout's figure, unlike `GET /shipping/offers` | —                                                            |
+| Free over a basket value                               | Compared with the subtotal of the shipped lines, before codes (or after, by the shop's basis); `freeShipping` says how far | 0 when they pass it; "n more" until then             | —                                                            |
+| A code with free delivery is in the basket             | 200, every offer at 0, `appliedRules` naming `coupon:free_shipping`                                                        | 0, as at the checkout                                | —                                                            |
+| A member's benefit, signed in                          | Applied, read afresh on this call                                                                                          | The member's fee                                     | —                                                            |
+| Signed out meanwhile, or another browser               | 200 for the guest cart of that cookie                                                                                      | Another basket's fee, or an empty one's              | Sign in again                                                |
+| A carrier does not answer                              | That method is left out (_unverified_ how long it is waited for)                                                           | One option fewer                                     | Ask again                                                    |
+| The `cart` switch is off                               | 404                                                                                                                        | Hide the box                                         | —                                                            |
+| Another currency or language                           | The basket's currency; titles in the request's language                                                                    | Converted fees marked `approximate`                  | —                                                            |
 
 **What else changes.** Like every cart route, a first call with no cookie makes an empty guest cart
 and sets the cookie, and a signed-in call with a guest cookie merges the guest's basket (J5). The
@@ -291,11 +295,9 @@ public routes applies.
 9. No "empty the basket", no "save for later", no sharing a basket between devices as a guest.
 10. Whether holding is offered (`reserve_enabled`) is not in the cart's answer.
 11. **Fixed (F-015):** in `authenticateOptional` (`src/plugins/auth.plugin.ts`) only `jwtVerify` sits in the `try`, and `assertImpersonationStillLive` runs outside it, so an ended visit is refused and not made a guest; a token whose session was ended (`sessionIsLive`) is read as a guest.
-12. **Found:** the quote never applies a code's free delivery, while the checkout sets the fee to 0
-    when any code in the basket gives it, so the basket shows a fee the order will not charge, against
-    the route's own description ("the same answer checkout charges").
-    [src/services/shipping/cart-quote.service.ts:54; src/services/checkout/checkout.service.ts:234;
-    src/services/order/order-composition.ts:455] Read.
+12. **Fixed:** the quote applies a code's free delivery as the checkout does: every offer is 0 and
+    names `coupon:free_shipping` in `appliedRules`, where it showed a fee the order would not charge.
+    [src/services/shipping/shipping.service.ts, `freeShippingByCode`]
 13. The quote of an empty or file-only basket prices an empty parcel instead of saying there is
     nothing to ship.
 

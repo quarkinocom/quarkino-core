@@ -210,7 +210,8 @@ shippingRule({
     readInt(c, "thresholdMinor") == null ? requiredInConfig("thresholdMinor") : null,
   rate: (config, ctx, base) => {
     const threshold = readInt(config, "thresholdMinor") ?? Infinity;
-    return { amountMinor: ctx.subtotalMinor >= threshold ? 0 : base };
+    const basis = ctx.thresholdSubtotalMinor ?? ctx.subtotalMinor;
+    return { amountMinor: basis >= threshold ? 0 : base };
   },
 });
 

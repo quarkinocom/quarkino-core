@@ -428,6 +428,9 @@ export async function composeOrder(input: OrderCompositionInput): Promise<OrderC
       currency,
       lines: shippingLines,
       subtotalMinor: physicalSubtotal,
+      // Read only when the shop measures its free-shipping threshold after the
+      // codes' discount; the same figure the basket's quote passes.
+      discountMinor: input.discountMinor,
       ...(input.priceContext.group ? { customerGroupKey: input.priceContext.group.key } : {}),
       // 🔴 T63.5 AC 4 and AC 6 — the ID, so the benefit is re-evaluated at the
       // moment it is APPLIED rather than carried from the quote the storefront
