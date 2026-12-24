@@ -238,7 +238,7 @@ describe("GET /admin/coupons/ — the code list an operator works from", () => {
 
     // Another shop's promotion: its codes stay its own, by the same narrowing.
     const other = await prisma.organization.create({
-      data: { id: `org_${unique()}`, slug: `o-${unique()}`, name: "Other" },
+      data: { key: `other-${unique()}`, name: "Other" },
     });
     await prisma.couponRulebook.create({
       data: {
@@ -1142,7 +1142,13 @@ describe("POST /admin/coupons/ — a mistyped rule is refused, not obeyed (#828)
       expect(error.message, `${type} ${JSON.stringify(config)}`).toMatch(message);
       // By key as well, at its place in the body, so a form marks the setting and
       // the sentence is in the reader's language (#222).
-      const details = (error as { details?: { fieldKeys?: Record<string, string> } }).details;
+      const details = (
+        error as {
+          details?: { fieldKeys?: Record<string, string>; fields?: Record<string, string> };
+        }
+      ).details;
+      // One wording: the English catalogue says what the message says.
+      expect(error.message.endsWith(Object.values(details?.fields ?? {})[0] ?? "none")).toBe(true);
       const [field, key] = Object.entries(details?.fieldKeys ?? {})[0] ?? [];
       expect(field, `${type} ${JSON.stringify(config)}`).toMatch(/^rules\[0\]\.config/);
       expect(key, `${type} ${JSON.stringify(config)}`).toMatch(/^coupon\.rule_/);

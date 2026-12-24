@@ -115,6 +115,7 @@ couponRule({
       if (percent === undefined && cents === undefined) {
         return {
           key: "coupon.rule_tier_empty",
+          params: { field: at },
           field: at,
           message: `${at} must name a percent or a cents amount.`,
         };
