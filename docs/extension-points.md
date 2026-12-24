@@ -1139,6 +1139,7 @@ No entries yet.
 | `commerce.shipments`                    | commerce |
 | `commerce.stock-movements`              | commerce |
 | `commerce.inventory-items`              | commerce |
+| `commerce.gift-packaging-prices`        | commerce |
 
 ## `domainEvents`
 
@@ -1384,9 +1385,6 @@ No entries yet.
 | `history.searched`                            | kernel |
 | `membership_plan_category.create`             | kernel |
 | `membership_plan_category.delete`             | kernel |
-| `gift_packaging_option.create`                | kernel |
-| `gift_packaging_option.update`                | kernel |
-| `gift_packaging_option.delete`                | kernel |
 | `collection.create`                           | kernel |
 | `collection.update`                           | kernel |
 | `collection.delete`                           | kernel |
@@ -1566,6 +1564,9 @@ No entries yet.
 | `helpdesk.conversation.intervened`            | kernel |
 | `helpdesk.ticket.created`                     | kernel |
 | `helpdesk.ticket.updated`                     | kernel |
+| `gift_packaging_option.create`                | kernel |
+| `gift_packaging_option.update`                | kernel |
+| `gift_packaging_option.delete`                | kernel |
 
 ## `clientScopes`
 
