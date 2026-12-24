@@ -221,6 +221,11 @@ and test send (the preview's `collapseKey` is declared for a push and never fill
   A gateway without patterns sends the written text. An operator who wants free text on a pattern
   gateway sets the event's form to `either` or `text` (`PATCH /admin/notifications/events/{key}`).
 
+  Where an operator switches the text route of one of these events on, the panel says: "This text is
+  sent as an approved pattern. Bind one on each pattern gateway, or set the event's form to `either`
+  to send free text." The form is `pattern` because a free text refused by a pattern gateway is the
+  more expensive mistake, and the route stays off until an operator turns it on.
+
 - **Refusals to expect**: switching off an event of a mandatory group, or its last enabled route, is 409
   (`notification.event_mandatory_cannot_switch_off`, `…event_last_route_cannot_switch_off`); removing
   the last pattern of an event sent by pattern is 409 `notification.pattern_last_of_pattern_event`; a
