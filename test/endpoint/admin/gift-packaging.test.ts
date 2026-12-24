@@ -182,7 +182,7 @@ describe("/admin/gift-packaging — the shop's gift wrapping", () => {
   it("S5 401 / 403 — no session; an operator without the shipping capability", async () => {
     const anonymous = await app.inject({ method: "GET", url: "/admin/gift-packaging" });
     expect(anonymous.statusCode).toBe(401);
-    const without = await asAdminWithout(app, "shipping.create");
+    const without = await asAdminWithout(app, "shipping:manage");
     const refused = await send(without.cookie, "POST", "/", { key: "box", name: "Box" });
     expect(refused.statusCode).toBe(403);
     expect(await prisma.giftPackagingOption.count()).toBe(0);

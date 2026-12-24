@@ -211,7 +211,7 @@ export async function createOrderFromCart(
     ipCountry ?? null,
     { supersede: true },
   );
-  const { money, shipping } = composition;
+  const { money } = composition;
   // The order currency, needed by the wallet below.
   const currency = view.contexts.price.currency;
 
