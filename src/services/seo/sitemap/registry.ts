@@ -6,6 +6,7 @@ import {
   taxonomyContributor,
 } from "./contributors.js";
 import { canonicalPathOf } from "../canonical-url.js";
+import { withComposedPaths } from "../composed-address.js";
 import type { Prisma } from "../../../generated/prisma/client.js";
 import type { SitemapContributor } from "./types.js";
 
@@ -116,19 +117,25 @@ export async function routableTypesWithoutContributor(
       key: true,
       entries: {
         where: { status: "PUBLISHED", deletedAt: null },
-        select: { slug: true, seo: true },
+        select: { id: true, slug: true, seo: true, path: true, contentTypeId: true },
         take: 1,
       },
     },
   });
 
+  // The sample's address as the entries contributor states it: the composed one
+  // where the type has one (its hierarchy or its path pattern), or this guard
+  // would report a covered type as missing.
+  const samples = await withComposedPaths(routable.flatMap((type) => type.entries.slice(0, 1)));
+  const sampleOf = new Map(samples.map((sample) => [sample.contentTypeId, sample]));
+
   const missing: string[] = [];
   for (const type of routable) {
-    const sample = type.entries[0];
+    const sample = type.entries[0] ? sampleOf.get(type.entries[0].contentTypeId) : undefined;
     // A routable type with NOTHING published is not a gap — there is nothing to
     // publish yet, and reporting it would train an operator to ignore this.
     if (!sample) continue;
-    const path = entryPathOf(sample.slug, sample.seo);
+    const path = entryPathOf(sample.slug, sample.seo, sample.composedPath);
     if (path && !publishedPaths.has(path)) missing.push(type.key);
   }
   return missing;
@@ -139,6 +146,6 @@ export async function routableTypesWithoutContributor(
  * question — and since M65 T65.2 that is true because both call one function
  * rather than because both files say so.
  */
-function entryPathOf(slug: string, seo: unknown): string | null {
-  return canonicalPathOf({ slug, seo: seo as Prisma.JsonValue });
+function entryPathOf(slug: string, seo: unknown, composedPath: string | null): string | null {
+  return canonicalPathOf({ slug, seo: seo as Prisma.JsonValue, composedPath });
 }

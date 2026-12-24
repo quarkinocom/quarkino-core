@@ -56,6 +56,14 @@ normalises it. So a test asserting "the rejected write changed nothing" has to r
 API's view of an untouched config and of a config written as an empty object are the same value, and
 only one of those means the write was refused. S4 asserts both.
 
+`config.pathPattern` is where the type's entries live on the storefront (`/collections/{slug}`,
+`/{key}/{slug}`). It must end with `/{slug}`, because a path is resolved back to its entry by its last
+segment, and it is refused beside `hierarchy.composedUrls`, the other producer of an address: one
+entry, one URL. The canonical, the sitemap and the path lookup read it through the entry's composed
+address (`withComposedPaths`), so changing it moves every entry of the type at once, and no redirect
+is written from the old address. That is the operator's to know before they save; S4d asserts the
+refusals, `test/integration/type-path-pattern.test.ts` what the storefront then says.
+
 The write also busts two caches — the sale-rule chain (`bustSaleRulesCache`) and page composition
 (`bustPageDependency`) — because a type's config decides which sections a composed page has. Not
 asserted here: the cache surfaces belong to M29 and M46, and a scenario here would be testing their
@@ -70,18 +78,19 @@ endpoints through this one.
 - **ui** — claimed the panel needs the full type back to re-render. Served.
 - **customer / ux** — dismissed. No user object; single call.
 
-| #   | Given / When                                                                                                      | Then                                                                                                                     | Class                   |
-| --- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ----------------------- |
-| S1  | `{ name: "…", description: "…" }`                                                                                 | 200; both persisted, `key` and `kind` untouched                                                                          | happy + round-trip      |
-| S2  | `{ isRoutable: true, isActive: false }` — a different payload                                                     | 200; both flags persisted, and the type still appears in `GET /`                                                         | happy + round-trip      |
-| S3  | 🔴 `{ searchable: false }` on a type with a published entry                                                       | 200; the same `GET /search/?q=…` goes from one result to none                                                            | round-trip              |
-| S4  | 🔴 `config.inheritsFrom.fieldKey` naming a field that is not a REFERENCE of this type                             | 422 `VALIDATION_FAILED` naming `config.inheritsFrom.fieldKey`; config unchanged                                          | validation              |
-| S4c | `config.card.fields` naming an unknown field and an image; then one field twice; then two fields a card can carry | 422 naming `config.card.fields[1]` and `[2]`, then `[1]`, config unchanged; then 200 and the list persisted in its order | validation + round-trip |
-| S5  | 🔴 `{ key: "renamed" }`; then `{ kind: "SINGLETON" }`                                                             | 400 `REQUEST_VALIDATION` naming each; the row keeps its original key and kind                                            | validation              |
-| S6  | an unknown property; then `{ name: "" }`                                                                          | 400 naming the property, then `name`                                                                                     | validation              |
-| S7  | an id that does not exist; then one that is not a cuid                                                            | 404 `NOT_FOUND` both times                                                                                               | notfound                |
-| S8  | no cookie; then a garbage token                                                                                   | 401 both times, and the row is byte-identical afterwards                                                                 | unauth                  |
-| S9  | an admin holding `media:manage` instead of `content:manage`                                                       | 403, and the row is byte-identical                                                                                       | forbidden               |
+| #   | Given / When                                                                                                              | Then                                                                                                                     | Class                   |
+| --- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ----------------------- |
+| S1  | `{ name: "…", description: "…" }`                                                                                         | 200; both persisted, `key` and `kind` untouched                                                                          | happy + round-trip      |
+| S2  | `{ isRoutable: true, isActive: false }` — a different payload                                                             | 200; both flags persisted, and the type still appears in `GET /`                                                         | happy + round-trip      |
+| S3  | 🔴 `{ searchable: false }` on a type with a published entry                                                               | 200; the same `GET /search/?q=…` goes from one result to none                                                            | round-trip              |
+| S4  | 🔴 `config.inheritsFrom.fieldKey` naming a field that is not a REFERENCE of this type                                     | 422 `VALIDATION_FAILED` naming `config.inheritsFrom.fieldKey`; config unchanged                                          | validation              |
+| S4c | `config.card.fields` naming an unknown field and an image; then one field twice; then two fields a card can carry         | 422 naming `config.card.fields[1]` and `[2]`, then `[1]`, config unchanged; then 200 and the list persisted in its order | validation + round-trip |
+| S4d | `config.pathPattern` with `{slug}` not last; with `{locale}`; beside `hierarchy.composedUrls`; then `/collections/{slug}` | 422 on `config.pathPattern` three times, config unchanged; then 200, the pattern persisted and read back                 | validation + round-trip |
+| S5  | 🔴 `{ key: "renamed" }`; then `{ kind: "SINGLETON" }`                                                                     | 400 `REQUEST_VALIDATION` naming each; the row keeps its original key and kind                                            | validation              |
+| S6  | an unknown property; then `{ name: "" }`                                                                                  | 400 naming the property, then `name`                                                                                     | validation              |
+| S7  | an id that does not exist; then one that is not a cuid                                                                    | 404 `NOT_FOUND` both times                                                                                               | notfound                |
+| S8  | no cookie; then a garbage token                                                                                           | 401 both times, and the row is byte-identical afterwards                                                                 | unauth                  |
+| S9  | an admin holding `media:manage` instead of `content:manage`                                                               | 403, and the row is byte-identical                                                                                       | forbidden               |
 
 **Not applicable:** `conflict` (`key` is the only unique column and it cannot be written here),
 `list`, `ownership` (no owner column), `feature-gate` (unflagged), `locale` (the record echoes the

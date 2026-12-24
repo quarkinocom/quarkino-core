@@ -1957,6 +1957,30 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "config.path_pattern_not_a_pattern",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "config.path_pattern_slug_last",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "config.path_pattern_unknown_placeholder",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "config.path_pattern_with_composed_urls",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "config.reverse_relation_duplicate_key",
       "unit": "content",
       "statuses": [422],

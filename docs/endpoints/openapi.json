@@ -23463,6 +23463,14 @@
                           "null"
                         ]
                       },
+                      "pathPattern": {
+                        "description": "Where this type's entries live on the storefront, e.g. `/collections/{slug}` or `/{key}/{slug}` (`key` is the type's key). Must start with `/` and end with `/{slug}`. The canonical, the sitemap and the path lookup follow it. Absent or null, an entry is `/{slug}`. Refused beside `hierarchy.composedUrls`. Changing it moves every entry's address, and no redirect is written for the old one.",
+                        "maxLength": 200,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
                       "reverseRelations": {
                         "items": {
                           "properties": {
@@ -203590,6 +203598,10 @@
     "config.hierarchy_enabled_not_boolean",
     "config.hierarchy_max_depth_out_of_range",
     "config.hierarchy_urls_need_hierarchy",
+    "config.path_pattern_not_a_pattern",
+    "config.path_pattern_slug_last",
+    "config.path_pattern_unknown_placeholder",
+    "config.path_pattern_with_composed_urls",
     "config.reverse_relation_duplicate_key",
     "config.reverse_relation_invalid_key",
     "config.reverse_relation_label_not_string",

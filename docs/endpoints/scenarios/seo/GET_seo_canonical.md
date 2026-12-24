@@ -48,6 +48,13 @@ split them apart quietly.
 that does not do its job — the entire purpose of the field is that every address for a page agrees on
 which one is the real one.
 
+## A type's path pattern is its entries' address
+
+An entry of a type with `config.pathPattern` (`/collections/{slug}`) is canonical at the patterned
+address, and `?path=/collections/spring` finds it there; with no pattern it stays `/{slug}`. The
+pattern is read through the same composed address the sitemap lists, so the two cannot disagree.
+`test/integration/type-path-pattern.test.ts` owns it.
+
 ## Coverage referenced rather than repeated
 
 `test/integration/seo-canonical.test.ts` owns the deeper canonical rules: a declared `canonicalPath`

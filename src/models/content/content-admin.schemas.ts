@@ -221,6 +221,16 @@ const typeConfigSchema = {
         fields: { type: "array", maxItems: 50, items: { type: "string", maxLength: 128 } },
       },
     },
+    pathPattern: {
+      type: ["string", "null"],
+      maxLength: 200,
+      description:
+        "Where this type's entries live on the storefront, e.g. `/collections/{slug}` or " +
+        "`/{key}/{slug}` (`key` is the type's key). Must start with `/` and end with `/{slug}`. " +
+        "The canonical, the sitemap and the path lookup follow it. Absent or null, an entry is " +
+        "`/{slug}`. Refused beside `hierarchy.composedUrls`. Changing it moves every entry's " +
+        "address, and no redirect is written for the old one.",
+    },
   },
 } as const;
 

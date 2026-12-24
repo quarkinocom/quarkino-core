@@ -2,6 +2,7 @@ import { prisma } from "../../database/prisma.js";
 import {
   defaultHierarchyConfig,
   readContentTypeConfig,
+  typePathOf,
   type HierarchyTypeConfig,
 } from "../../models/content/content-relations.config.js";
 import { normalisePath } from "./url-path.js";
@@ -47,12 +48,28 @@ export async function withComposedPaths<
   const typeIds = [...new Set(rows.map((row) => row.contentTypeId))];
   const types = await prisma.contentType.findMany({
     where: { id: { in: typeIds } },
-    select: { id: true, config: true },
+    select: { id: true, key: true, config: true },
   });
-  const composing = new Set(
-    types.filter((type) => hierarchyConfigFor(type.config).composedUrls).map((type) => type.id),
+  // A type's own path pattern is the other producer of an address: a pattern
+  // and composed URLs are refused together on write, so a type has one.
+  const patterned = new Map(
+    types.flatMap((type) => {
+      const pattern = readContentTypeConfig(type.config).pathPattern;
+      return pattern ? [[type.id, { pattern, key: type.key }] as const] : [];
+    }),
   );
-  if (composing.size === 0) return rows.map((row) => ({ ...row, composedPath: null }));
+  const fromPattern = (row: T): string | null => {
+    const own = patterned.get(row.contentTypeId);
+    return own ? normalisePath(typePathOf(own.pattern, own.key, row.slug)) : null;
+  };
+  const composing = new Set(
+    types
+      .filter((type) => !patterned.has(type.id) && hierarchyConfigFor(type.config).composedUrls)
+      .map((type) => type.id),
+  );
+  if (composing.size === 0) {
+    return rows.map((row) => ({ ...row, composedPath: fromPattern(row) }));
+  }
 
   const wanted = new Set<string>();
   for (const row of rows) {
@@ -69,7 +86,7 @@ export async function withComposedPaths<
   const slugById = new Map(ancestors.map((row) => [row.id, row.slug]));
 
   return rows.map((row) => {
-    if (!composing.has(row.contentTypeId)) return { ...row, composedPath: null };
+    if (!composing.has(row.contentTypeId)) return { ...row, composedPath: fromPattern(row) };
     const slugs = ancestorIdsIn(row.path, row.id).flatMap((id) => {
       const slug = slugById.get(id);
       return slug ? [slug] : [];

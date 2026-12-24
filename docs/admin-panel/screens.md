@@ -495,6 +495,14 @@ options from a list with `config.optionsFrom`: offer the sources of
   permission and no members-only gate. Anything else is 422 on `config.card.fields[n]`
   (`content.card_field_unknown`, `content.card_field_type_not_allowed`,
   `content.card_field_not_public`). The product type's cards carry them as `fields`.
+- Where the type's entries live is `config.pathPattern`, a text box beside "routable": a path that
+  starts with `/` and ends with `/{slug}`, which may also name `{key}` (the type's key), e.g.
+  `/collections/{slug}`. Empty keeps `/{slug}`. The canonical, the sitemap and the path lookup follow
+  it at once. Say beside the box that changing it moves every entry's address and writes no redirect
+  for the old ones. A bad pattern is 422 on `config.pathPattern` (`config.path_pattern_not_a_pattern`,
+  `config.path_pattern_unknown_placeholder`, `config.path_pattern_slug_last`), and so is a pattern on
+  a type whose URLs compose from its hierarchy (`config.path_pattern_with_composed_urls`): disable the
+  box while `hierarchy.composedUrls` is ticked.
 
 The sale rules tab is read-only for an operator whose view has no panels: their save is 403 (#181), so hide the tab or
 its Save button when `panels` is empty.

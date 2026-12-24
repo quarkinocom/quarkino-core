@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1603 keys.
+1607 keys.
 
 ## kernel (739)
 
@@ -1114,7 +1114,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `tax.zone_not_found`                        | 404           | `NOT_FOUND`                                              |
 | `tax.zones_are_the_instances`               | 403           | `FORBIDDEN`                                              |
 
-## content (348)
+## content (352)
 
 | Key                                                    | Status   | Code                               |
 | ------------------------------------------------------ | -------- | ---------------------------------- |
@@ -1203,6 +1203,10 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `config.hierarchy_enabled_not_boolean`                 | 422      | `VALIDATION_FAILED`                |
 | `config.hierarchy_max_depth_out_of_range`              | 422      | `VALIDATION_FAILED`                |
 | `config.hierarchy_urls_need_hierarchy`                 | 422      | `VALIDATION_FAILED`                |
+| `config.path_pattern_not_a_pattern`                    | 422      | `VALIDATION_FAILED`                |
+| `config.path_pattern_slug_last`                        | 422      | `VALIDATION_FAILED`                |
+| `config.path_pattern_unknown_placeholder`              | 422      | `VALIDATION_FAILED`                |
+| `config.path_pattern_with_composed_urls`               | 422      | `VALIDATION_FAILED`                |
 | `config.reverse_relation_duplicate_key`                | 422      | `VALIDATION_FAILED`                |
 | `config.reverse_relation_invalid_key`                  | 422      | `VALIDATION_FAILED`                |
 | `config.reverse_relation_label_not_string`             | 422      | `VALIDATION_FAILED`                |

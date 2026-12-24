@@ -639,6 +639,41 @@ describe("PATCH /admin/content-types/{id} — everything except the two things t
     });
   });
 
+  it("S4d where a type's entries live: a pattern ending in its slug is kept, one that could not lead back is refused by path", async () => {
+    const { cookie } = await asAdmin(app);
+    const [id] = await typeWithFields(cookie, ["unit"]);
+
+    for (const pathPattern of ["/{slug}/page", "/c/{locale}/{slug}"]) {
+      const refused = await patchType({ cookie }, id, { config: { pathPattern } });
+      expect(expectFieldValidationError(refused).details?.fields, pathPattern).toEqual({
+        "config.pathPattern": expect.any(String),
+      });
+    }
+    expectFieldValidationError(
+      await patchType({ cookie }, id, {
+        config: {
+          hierarchy: { enabled: true, maxDepth: 3, composedUrls: true },
+          pathPattern: "/c/{slug}",
+        },
+      }),
+      "config.pathPattern",
+    );
+    await expectPersisted("contentType", { id }, { config: null });
+
+    const kept = await patchType({ cookie }, id, {
+      config: { pathPattern: "/collections/{slug}" },
+    });
+    expect(kept.statusCode, kept.body).toBe(200);
+    await expectPersisted(
+      "contentType",
+      { id },
+      { config: { pathPattern: "/collections/{slug}" } },
+    );
+    expect((await readType({ cookie }, id)).json().contentType.config.pathPattern).toBe(
+      "/collections/{slug}",
+    );
+  });
+
   it("S6 refuses an unknown property and an empty name by name", async () => {
     const { cookie } = await asAdmin(app);
     const id = await makeType(cookie);
