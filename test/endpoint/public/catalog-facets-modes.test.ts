@@ -184,6 +184,21 @@ describe("GET /catalog/facets?facetMode=disjunctive — each group ignores its o
     expect(colours(plain)).toEqual({ black: 3 });
   });
 
+  it("F6 200 — availability ticked: disjunctive counts what is sold too, the colours keep the filter", async () => {
+    await shelf();
+    const plain = await facets("?availability=in_stock");
+    expect(counts(plain.availability)).toEqual({ in_stock: 4 });
+    const either = await facets("?availability=in_stock&facetMode=disjunctive");
+    expect(counts(either.availability)).toEqual({
+      in_stock: await listTotal("availability=in_stock"),
+      sold: await listTotal("availability=sold"),
+    });
+    expect(counts(either.availability).sold).toBe(1);
+    // The other groups keep the availability filter: the sold black one is not counted.
+    expect(colours(either)).toEqual({ black: 2, blue: 2 });
+    expect(either.total).toBe(4);
+  });
+
   it("F5 400 — an unknown mode, and a mode on the product list", async () => {
     expect((await get("/catalog/facets?facetMode=or")).statusCode).toBe(400);
     expect((await get("/catalog/products?facetMode=disjunctive")).statusCode).toBe(400);

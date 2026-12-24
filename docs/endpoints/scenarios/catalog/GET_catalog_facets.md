@@ -92,12 +92,20 @@ would hold with that value chosen instead: a multi-select panel's numbers. Witho
 over all the filters, as before. Only a group whose own filter is applied costs another scan. The
 mode is in the cache key. Held in `test/endpoint/public/catalog-facets-modes.test.ts`.
 
+**What a cold read costs now.** The section below says one scan, and it was true of the counts
+alone. A cold read is now three queries over the same predicate, run together: the one-scan
+counts, the collections (a join through `entry_references`), and the `total`. In the disjunctive
+mode, each group whose own filter is applied adds one more counting scan; none is added for a
+panel with nothing ticked. The cache answers every read after the first. The bench record below
+predates them and has not been re-measured.
+
 | #   | Given / When                                                                                                                       | Then                                                                                                                                                                      | Class        |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
 | C1  | five products, two collections, one product in both; a draft in one; a draft collection; read plain, by colour and by availability | each collection's count equals the list's total with it applied; `total` equals the list's; the draft is not counted, the draft collection not named                      | `happy`      |
 | C2  | a search matching nothing                                                                                                          | `total: 0`, `collections: []`, every family present and empty                                                                                                             | `happy`      |
 | C3  | a colour ticked, in the default mode and in `disjunctive`; then a colour, an availability and a collection                         | default: only the ticked colour counted, as before; disjunctive: every colour, each count the list's total for it under the other filters; the other groups the same rule | `happy`      |
 | C4  | the same filters in `disjunctive`, then in the default mode                                                                        | each its own answer: the cache keeps the two apart                                                                                                                        | `happy`      |
+| C6  | "in stock" ticked, default and disjunctive                                                                                         | default: only `in_stock`; disjunctive: `sold` counted too, each the list's total for it, and the colours still under the availability filter                              | `happy`      |
 | C5  | `facetMode=or`; `facetMode` on the product list                                                                                    | 400 each                                                                                                                                                                  | `validation` |
 
 ## 🔴 One scan, and a cache the sidebar is served from (#1138)
