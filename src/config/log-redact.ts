@@ -11,6 +11,8 @@
 export const LOG_REDACT_PATHS = [
   "req.headers.cookie",
   "req.headers.authorization",
+  // A service client's key, sent for its public reads (P0-6).
+  'req.headers["x-service-key"]',
   'res.headers["set-cookie"]',
   // A VAT id identifies a business and is personal data (M29 T29.8). The code
   // that logs one deliberately logs a mask; this catches a body/params dump.

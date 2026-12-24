@@ -101,6 +101,16 @@ describe("a key and a scope", () => {
     });
   });
 
+  it("🔒 a key in `X-Service-Key` opens no `/service` route: that header is the public reads' counter only (P0-6)", async () => {
+    const client = await aServiceClient({
+      scopes: [probeRead.key, "kernel:public_read"],
+    });
+    const res = await whoami({ "x-service-key": client.secretKey });
+    expectError(res, 401);
+    // The premise: the same key, as a bearer, is served.
+    expect((await whoami(client.headers)).statusCode).toBe(200);
+  });
+
   it("AC2 — a route of a scope the client was not given is 403 `client.scope_required`", async () => {
     const client = await aServiceClient({ scopes: [probeRead.key] });
 

@@ -92,8 +92,13 @@ describe("what the composition refuses", () => {
     ).toBeUndefined();
   });
 
-  it("the kernel and the first-party modules declare none: a client can be given nothing until a module says what", () => {
-    expect(runInComposition(compose(), () => declaredClientScopes())).toEqual([]);
+  it("the kernel declares one, its public reads (P0-6), and the first-party modules none", () => {
+    // `kernel:public_read` grants no route: it only says whose bucket a
+    // storefront server's anonymous reads are counted in. Every scope that
+    // reaches a route is still a module's to declare.
+    expect(
+      runInComposition(compose(), () => declaredClientScopes()).map((scope) => scope.key),
+    ).toEqual(["kernel:public_read"]);
   });
 
   it("refuses a scope keyed for another unit", () => {

@@ -24,7 +24,9 @@ page.
 
 **Nothing is reachable by it after the upgrade.** There is no client and no key until an operator
 makes one, and there is no `/service` route at all on an instance none of whose modules declares
-one: the kernel and the first-party modules declare none.
+one: the kernel and the first-party modules declare none. The kernel declares one scope,
+`kernel:public_read`, which reaches no route: it counts a storefront server's anonymous reads
+against its client (P0-6, [`service-clients.md`](../service-clients.md)).
 
 **Who can make one.** `/admin/service-clients` is behind a new capability,
 `service_clients:manage`. The `developer` and `super_admin` roles hold it from the first request
