@@ -242,8 +242,8 @@ describe("POST /admin/users/{id}/absorb — one account absorbs another", () => 
       accounts: into.id,
       dedupeKey: `account-absorbed-${from.id}`,
     });
-    // No identity moved: the notice says so rather than naming none.
-    expect(told[0]![1]).toMatchObject({ identities: "none" });
+    // No identity moved: a dash, which reads the same in every language.
+    expect(told[0]![1]).toMatchObject({ identities: "—" });
   });
 
   it("S3 200 — the same request again answers `absorbed: false` and no table changed", async () => {
