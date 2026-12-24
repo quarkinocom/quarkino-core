@@ -30,9 +30,10 @@ alone. Neither covers the other.
 
 ## Scenarios
 
-| #   | Class        | Expect                                                 |
-| --- | ------------ | ------------------------------------------------------ |
-| S1  | feature-gate | 200 — the listing drops an action whose feature is off |
-| S2  | validation   | 400 — a resource nobody declares                       |
-| S3  | forbidden    | 403 — without the resource capability                  |
-| S4  | unauth       | 401 — no cookie                                        |
+| #   | Class        | Expect                                                                                                    |
+| --- | ------------ | --------------------------------------------------------------------------------------------------------- |
+| S1  | feature-gate | 200 — the listing drops an action whose feature is off                                                    |
+| S2  | validation   | 400 — a resource nobody declares                                                                          |
+| S3  | forbidden    | 403 — without the resource capability                                                                     |
+| S4  | unauth       | 401 — no cookie                                                                                           |
+| S5  | happy        | 200 — every action describes its `params`, and a run without them is refused exactly when one is required |

@@ -21,6 +21,20 @@ export const customerGroupBulkActions: readonly BulkActionDefinition[] = [
     action: "set_customer_group",
     label: "Set customer group",
     capability: "users:manage",
+    params: [
+      {
+        key: "groupKey",
+        type: "string",
+        required: true,
+        description: "The key of the customer group.",
+      },
+      {
+        key: "member",
+        type: "boolean",
+        required: false,
+        description: "`false` takes the selected people out of the group. Omitted: puts them in.",
+      },
+    ],
     parseParams: (params) => {
       if (typeof params.groupKey !== "string" || params.groupKey.length === 0) {
         throw new ValidationError({ groupKey: "customer_group.not_found" });

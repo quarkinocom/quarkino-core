@@ -1,5 +1,5 @@
 import { checkReviewCaseDocument, reviewCaseDocument } from "../case/case-document.service.js";
-import { defineBulkAction } from "./define.js";
+import { defineBulkAction, NOTE_PARAM } from "./define.js";
 import type { BulkActionContext, BulkActionDefinition } from "./types.js";
 
 /**
@@ -30,6 +30,7 @@ export const caseDocumentsBulkActions: BulkActionDefinition[] = [
     label: "Approve documents",
     capability: "cases:manage",
     feature: "cases",
+    params: [NOTE_PARAM],
     check: async (id, _params, ctx) => {
       await checkReviewCaseDocument(reviewerOf(ctx), id, "approved", null);
     },
@@ -51,6 +52,7 @@ export const caseDocumentsBulkActions: BulkActionDefinition[] = [
     label: "Reject documents",
     capability: "cases:manage",
     feature: "cases",
+    params: [NOTE_PARAM],
     check: async (id, _params, ctx) => {
       await checkReviewCaseDocument(reviewerOf(ctx), id, "rejected", null);
     },

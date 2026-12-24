@@ -58,8 +58,41 @@ export const bulkActionsResponseSchema = {
       type: "array",
       items: {
         type: "object",
-        required: ["action", "label"],
-        properties: { action: { type: "string" }, label: { type: "string" } },
+        required: ["action", "label", "params"],
+        properties: {
+          action: { type: "string" },
+          label: { type: "string" },
+          params: {
+            type: ["array", "null"],
+            description:
+              "What the run's `params` takes for this action; empty when it takes nothing. Null " +
+              "for a module's action that checks its params without describing them.",
+            items: {
+              type: "object",
+              required: ["key", "type", "required", "description", "values"],
+              properties: {
+                key: { type: "string" },
+                type: {
+                  type: "string",
+                  enum: ["string", "integer", "boolean", "date-time", "object"],
+                },
+                required: { type: "boolean" },
+                description: {
+                  type: "string",
+                  description: "In English, for whoever builds the form. Not a label.",
+                },
+                values: {
+                  type: ["array", "null"],
+                  items: { type: "string" },
+                  description:
+                    "The only values accepted, exactly as they are sent (`IN_PROGRESS`, not " +
+                    "`in_progress`). Null: any value the description allows.",
+                },
+              },
+              additionalProperties: false,
+            },
+          },
+        },
         additionalProperties: false,
       },
     },

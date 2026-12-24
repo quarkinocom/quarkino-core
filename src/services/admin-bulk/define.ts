@@ -1,6 +1,14 @@
 import { CAPABILITIES } from "../authz/capabilities.js";
 import { isAdminResource } from "../admin/admin-resources.js";
-import type { BulkActionDefinition } from "./types.js";
+import type { BulkActionDefinition, BulkParam } from "./types.js";
+
+/** The note an action keeps beside each change it makes, where the single-record route takes one. */
+export const NOTE_PARAM: BulkParam = Object.freeze({
+  key: "note",
+  type: "string",
+  required: false,
+  description: "Why, kept with each record's change.",
+});
 
 const ACTION_PATTERN = /^[a-z][a-z0-9_]*$/;
 
