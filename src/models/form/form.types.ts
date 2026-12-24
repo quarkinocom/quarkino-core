@@ -114,6 +114,8 @@ export interface FormDTO {
   ackBody: string | null;
   honeypotKey: string | null;
   notifyEmails: string[];
+  createdAt: string;
+  updatedAt: string;
   fields: FormFieldDTO[];
 }
 

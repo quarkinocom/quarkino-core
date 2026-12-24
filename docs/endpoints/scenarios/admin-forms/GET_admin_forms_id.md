@@ -71,7 +71,7 @@ not a person. `list` — not a collection. `locale` — author strings. `ratelim
 
 | #   | Given / When                                                           | Then                                                                                  | Class        |
 | --- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------ |
-| S1  | A form with two assignments, stored out of order                       | 200; the fields come back in `sortOrder`, with `labelOverride` on the one that has it | happy        |
+| S1  | A form with two assignments, stored out of order                       | 200; the fields come back in `sortOrder`, with `labelOverride` on the one that has it; `createdAt` and `updatedAt` | happy        |
 | S2  | A form with no fields                                                  | 200 with `fields: []` — a form, not an error                                          | happy        |
 | S3  | A well-formed id matching nothing                                      | 404 `NOT_FOUND`, never a 500                                                          | notfound     |
 | S4  | No credentials, then a garbage token                                   | 401 for both                                                                          | unauth       |

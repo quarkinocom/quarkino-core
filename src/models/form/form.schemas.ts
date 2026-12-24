@@ -268,6 +268,8 @@ export const formSchema = {
     ackBody: { type: ["string", "null"] },
     honeypotKey: { type: ["string", "null"] },
     notifyEmails: { type: "array", items: { type: "string" } },
+    createdAt: { type: "string", format: "date-time" },
+    updatedAt: { type: "string", format: "date-time" },
     fields: { type: "array", items: formFieldSchema },
   },
 } as const;

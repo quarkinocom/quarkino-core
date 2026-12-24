@@ -525,6 +525,14 @@ describe("GET /admin/forms/{id} — one form with its fields", () => {
     expect(res.statusCode, res.body.slice(0, 160)).toBe(200);
     expect(res.json().form.fields.map((f: { key: string }) => f.key)).toEqual(["a_one", "a_two"]);
     expect(res.json().form.fields[1]).toMatchObject({ labelOverride: "Second", sortOrder: 1 });
+    // When it was made and last changed (#222), here and on the list's row.
+    const dates = {
+      createdAt: form.createdAt.toISOString(),
+      updatedAt: form.updatedAt.toISOString(),
+    };
+    expect(res.json().form).toMatchObject(dates);
+    const list = await send("GET", BASE, admin.cookie);
+    expect(list.json().forms).toMatchObject([{ id: form.id, ...dates }]);
   });
 
   it("S2 200 — a form with no fields is a form, not an error", async () => {
