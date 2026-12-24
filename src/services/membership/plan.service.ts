@@ -1,5 +1,5 @@
 import { prisma } from "../../database/prisma.js";
-import { resolveRecordNames } from "../records/record-names.js";
+import { resolveRecordNames } from "../../modules/content/public/record-names.js";
 import type { Viewer } from "../authz/visibility.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import type { MembershipVolumeType, MembershipTermUnit } from "../../generated/prisma/enums.js";

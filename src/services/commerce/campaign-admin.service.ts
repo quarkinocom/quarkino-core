@@ -1,3 +1,4 @@
+import { priceListNames } from "../../repositories/commerce/customer-group.repository.js";
 import {
   createCampaign,
   deleteCampaign,
@@ -22,7 +23,7 @@ import {
   type NameReader,
   type NamedRecordType,
   type RecordRef,
-} from "../records/record-names.js";
+} from "../../modules/content/public/record-names.js";
 
 /**
  * Administering campaigns (M29 T29.11).
@@ -82,12 +83,11 @@ export interface NamedCampaignDTO extends CampaignDTO {
   targetNames: { id: string; name: string | null }[];
 }
 
-/** What `targets` holds the ids of, per scope. */
+/** What `targets` holds the ids of, per scope. A price list is commerce's own, and named here. */
 const TARGET_TYPE: Partial<Record<CampaignScope, NamedRecordType>> = {
   CONTENT_TYPE: "content_type",
   TERM: "term",
   ENTRY: "entry",
-  PRICE_LIST: "price_list",
 };
 
 /** Name the targets of a page of campaigns, in one query a type. */
@@ -99,10 +99,18 @@ export async function withTargetNames(
     const type = TARGET_TYPE[campaign.scope];
     return type ? campaign.targets.map((id) => ({ type, id })) : [];
   };
-  const nameOf = await resolveRecordNames(campaigns.flatMap(refsOf), access);
+  const [nameOf, priceLists] = await Promise.all([
+    resolveRecordNames(campaigns.flatMap(refsOf), access),
+    priceListNames(
+      campaigns.flatMap((campaign) => (campaign.scope === "PRICE_LIST" ? campaign.targets : [])),
+    ),
+  ]);
   return campaigns.map((campaign) => ({
     ...campaign,
-    targetNames: refsOf(campaign).map((ref) => ({ id: ref.id, name: nameOf(ref) })),
+    targetNames:
+      campaign.scope === "PRICE_LIST"
+        ? campaign.targets.map((id) => ({ id, name: priceLists.get(id) ?? null }))
+        : refsOf(campaign).map((ref) => ({ id: ref.id, name: nameOf(ref) })),
   }));
 }
 

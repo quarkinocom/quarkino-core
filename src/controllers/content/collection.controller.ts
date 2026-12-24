@@ -18,7 +18,7 @@ import {
   toCollectionItemDTO,
 } from "../../models/content/collection.mappers.js";
 import type { CollectionItem } from "../../generated/prisma/client.js";
-import { resolveRecordNames } from "../../services/records/record-names.js";
+import { resolveRecordNames } from "../../services/content/record-names.js";
 import { permissionGranted } from "../../services/authz/catalog.js";
 import { readPublicCollection } from "../../services/content/collection-read.service.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";

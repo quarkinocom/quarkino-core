@@ -5,7 +5,7 @@ import type { AdminAccess } from "../../services/authz/admin-access.js";
 
 /**
  * The names behind ids, one statement a type (#222). What each type may tell
- * whom is decided here and nowhere else: `services/records/record-names.ts` is
+ * whom is decided here and nowhere else: `services/content/record-names.ts` is
  * the door.
  */
 
@@ -39,12 +39,4 @@ export async function contentTypeNames(keys: readonly string[]) {
     select: { key: true, name: true },
   });
   return rows.map((row) => ({ id: row.key, name: row.name }));
-}
-
-/** Price lists are the instance's own. */
-export function priceListNames(ids: readonly string[]) {
-  return prisma.priceList.findMany({
-    where: { id: { in: [...ids] } },
-    select: { id: true, name: true },
-  });
 }

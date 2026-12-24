@@ -1,9 +1,8 @@
 import {
   contentTypeNames,
   entryTitles,
-  priceListNames,
   termNames,
-} from "../../repositories/records/record-names.repository.js";
+} from "../../repositories/content/record-names.repository.js";
 import { resolveAdminActors } from "../actor/actor.js";
 import { resolveField } from "../../i18n/translatable.js";
 import type { AdminAccess } from "../authz/admin-access.js";
@@ -23,7 +22,9 @@ import { loadEntityTranslations } from "../i18n/translation-store.js";
  * 🔒 A person is named only to a reader who may read accounts: curating a rail
  * grants no address book.
  *
- * A type is added by a line in {@link NAMERS}.
+ * It names content's records and people. Another module reads it through
+ * `modules/content/public/record-names.ts` and names its own records itself, as
+ * a campaign does its price lists. A type is added by a line in {@link NAMERS}.
  */
 
 /** Who asks for the names, and in which language. */
@@ -60,7 +61,6 @@ const NAMERS = {
   term: termNamesFor,
   /** Its id is the content type's key. */
   content_type: (ids) => contentTypeNames(ids),
-  price_list: (ids) => priceListNames(ids),
   /** Named as the back office names a person; an erased account has no name. */
   user: async (ids, { mayReadUsers }) =>
     mayReadUsers === true

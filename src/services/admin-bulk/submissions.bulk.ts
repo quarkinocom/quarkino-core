@@ -55,7 +55,7 @@ export const submissionsBulkActions: BulkActionDefinition[] = [
     ],
     parseParams: (params) => {
       if (typeof params.status !== "string" || !STATUSES.has(params.status)) {
-        throw new BadRequestError({ messageKey: "admin.params_submission_status_invalid" });
+        throw new BadRequestError({ messageKey: "admin.params_status_must_be_a_valid_2" });
       }
     },
     check: async (id, _params, ctx) => {
