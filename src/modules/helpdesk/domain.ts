@@ -57,7 +57,11 @@ export const HELPDESK_DOMAIN = {
   // #182 C10: an agent's answer to the requester, and the operator's notices
   // (assigned to them, the requester answered). #182 C12: the notice
   // before the guest backstop purges.
-  notificationEvents: [...helpdeskRequesterEvents, ...helpdeskThreadEvents, ...helpdeskRetentionEvents],
+  notificationEvents: [
+    ...helpdeskRequesterEvents,
+    ...helpdeskThreadEvents,
+    ...helpdeskRetentionEvents,
+  ],
   uploadPolicies: [helpdeskAttachmentPolicy],
   assetIntents: [helpdeskMessageIntent],
   // #182 C8: a team's open conversations, which its deactivation counts and can move.
