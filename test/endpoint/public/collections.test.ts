@@ -405,12 +405,14 @@ describe("public collection read", () => {
 
   describe("AC8 — 🔒 the filter runs before the page cut", () => {
     /**
-     * A thousand members, every other one hidden, INTERLEAVED.
+     * Many members, every other one hidden, INTERLEAVED.
      *
-     * Built with `createMany` because the shape of the fixture is the point and
-     * a thousand round trips would make this test something nobody runs.
+     * The size is the caller's: what matters is several full pages of visible
+     * members with a hidden one between each pair, which 200 members at 20 a
+     * page show as well as a thousand at 100, well inside the timeout (#282).
+     * Built with `createMany` because the shape of the fixture is the point.
      */
-    async function bigRail(size = 1000) {
+    async function bigRail(size: number) {
       const typeId = await ensureType();
       const rows = Array.from({ length: size }, (_, i) => ({
         contentTypeId: typeId,
@@ -445,18 +447,18 @@ describe("public collection read", () => {
     }
 
     it("pages through the visible set with no repeat and no skip", async () => {
-      const { collection, visibleIds } = await bigRail();
+      const { collection, visibleIds } = await bigRail(200);
 
       const seen: string[] = [];
       for (let page = 1; page <= 5; page += 1) {
-        const body = (await read(collection.key, `?page=${page}&pageSize=100`)).json() as Body;
-        expect(body.total).toBe(500);
+        const body = (await read(collection.key, `?page=${page}&pageSize=20`)).json() as Body;
+        expect(body.total).toBe(100);
         seen.push(...body.items.map((i) => i.entry!.id));
       }
 
       // Order AND identity, against the expected prefix. A set comparison would
       // pass on a page that repeated one row and skipped another.
-      expect(seen).toEqual(visibleIds.slice(0, 500));
+      expect(seen).toEqual(visibleIds);
       expect(new Set(seen).size).toBe(seen.length);
     });
 
