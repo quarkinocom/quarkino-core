@@ -357,7 +357,13 @@ const TYPE_PATH_PLACEHOLDER = /\{([^}]*)\}/g;
  * There is no `{locale}`: a canonical path carries none, the language is
  * negotiated per request.
  */
-export function typePathPatternProblem(value: unknown): string | null {
+export function typePathPatternProblem(
+  value: unknown,
+):
+  | "config.path_pattern_not_a_pattern"
+  | "config.path_pattern_unknown_placeholder"
+  | "config.path_pattern_slug_last"
+  | null {
   if (typeof value !== "string") return "config.path_pattern_not_a_pattern";
   if (!value.startsWith("/") || /[\s?#%]/.test(value) || value.length > 200) {
     return "config.path_pattern_not_a_pattern";
@@ -845,8 +851,17 @@ export function normalizeContentTypeConfig(input: unknown): ContentTypeConfig {
 
   section(() => {
     if (input.pathPattern !== undefined && input.pathPattern !== null) {
+      // Each refusal names its key at the throw, where the message check reads it.
       const problem = typePathPatternProblem(input.pathPattern);
-      if (problem) refuse("config.pathPattern", problem);
+      if (problem === "config.path_pattern_not_a_pattern") {
+        refuse("config.pathPattern", "config.path_pattern_not_a_pattern");
+      }
+      if (problem === "config.path_pattern_unknown_placeholder") {
+        refuse("config.pathPattern", "config.path_pattern_unknown_placeholder");
+      }
+      if (problem === "config.path_pattern_slug_last") {
+        refuse("config.pathPattern", "config.path_pattern_slug_last");
+      }
       // One producer of an entry's address: a type whose URLs compose from
       // its hierarchy already has one, and two would publish two URLs.
       if (out.hierarchy?.composedUrls === true) {
