@@ -20,11 +20,32 @@ const widgetConfigSchema = openResponse(WIDGET_CONFIG);
 /** Catalog / "add widget" picker entry — metadata only, never a resolver. */
 export const widgetCatalogItemSchema = {
   type: "object",
-  required: ["key", "title", "icon", "category", "kind", "sizes", "defaultSize", "configurable"],
+  required: [
+    "key",
+    "title",
+    "titleKey",
+    "icon",
+    "category",
+    "kind",
+    "sizes",
+    "defaultSize",
+    "configurable",
+  ],
   properties: {
     key: { type: "string" },
-    title: { type: "string" },
+    title: {
+      type: "string",
+      description: "In the request's language where `titleKey` has a message.",
+    },
+    titleKey: {
+      type: ["string", "null"],
+      description: "The message `title` came from; null when it is a literal (#20 D14).",
+    },
     description: { type: "string" },
+    descriptionKey: {
+      type: ["string", "null"],
+      description: "The message `description` came from; null when it is a literal.",
+    },
     icon: { type: "string" },
     category: { type: "string" },
     capability: { type: ["string", "null"] },
@@ -40,8 +61,28 @@ export const widgetCatalogItemSchema = {
 
 export const widgetCatalogResponseSchema = {
   type: "object",
-  required: ["widgets"],
-  properties: { widgets: { type: "array", items: widgetCatalogItemSchema } },
+  required: ["widgets", "categories"],
+  properties: {
+    widgets: { type: "array", items: widgetCatalogItemSchema },
+    categories: {
+      type: "array",
+      description:
+        "The headings the widgets above stand under, in the picker's order, each in the " +
+        "request's language (#20 D14).",
+      items: {
+        type: "object",
+        required: ["key", "label", "labelKey"],
+        properties: {
+          key: { type: "string", description: "What a widget's `category` names." },
+          label: { type: "string" },
+          labelKey: {
+            type: ["string", "null"],
+            description: "The message `label` came from; null when it is a literal.",
+          },
+        },
+      },
+    },
+  },
 } as const;
 
 /** A composed, data-bearing widget on the dashboard. */
@@ -50,6 +91,7 @@ export const composedWidgetSchema = {
   required: [
     "key",
     "title",
+    "titleKey",
     "size",
     "category",
     "kind",
@@ -61,7 +103,16 @@ export const composedWidgetSchema = {
   ],
   properties: {
     key: { type: "string" },
-    title: { type: "string" },
+    title: {
+      type: "string",
+      description: "The tile's own title, else the widget's in the request's language.",
+    },
+    titleKey: {
+      type: ["string", "null"],
+      description:
+        "The message `title` came from; null when it is the tile's own title or a literal " +
+        "(#20 D14).",
+    },
     color: { type: ["string", "null"] },
     size: widgetSizeSchema,
     category: { type: "string" },

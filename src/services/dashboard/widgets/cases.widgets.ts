@@ -15,7 +15,9 @@ export const casesWidgets: DashboardWidgetDefinition[] = [
   defineDashboardWidget({
     key: "cases.open",
     title: "Open cases",
+    titleKey: "engagement_widget.cases_open.title",
     description: "Submitted cases not yet in a terminal status — the officer queue.",
+    descriptionKey: "engagement_widget.cases_open.description",
     icon: "folder-open",
     category: "cases",
     capability: "cases:manage",
@@ -33,7 +35,9 @@ export const casesWidgets: DashboardWidgetDefinition[] = [
   defineDashboardWidget({
     key: "cases.pending_docs",
     title: "Documents to review",
+    titleKey: "engagement_widget.cases_pending_docs.title",
     description: "Uploaded case documents awaiting approve / reject.",
+    descriptionKey: "engagement_widget.cases_pending_docs.description",
     icon: "file-check",
     category: "cases",
     capability: "cases:manage",
@@ -51,7 +55,9 @@ export const casesWidgets: DashboardWidgetDefinition[] = [
   defineDashboardWidget({
     key: "cases.recent",
     title: "Recent cases",
+    titleKey: "engagement_widget.cases_recent.title",
     description: "The most recently opened cases, with tracking code and status.",
+    descriptionKey: "engagement_widget.cases_recent.description",
     icon: "list",
     category: "cases",
     capability: "cases:manage",

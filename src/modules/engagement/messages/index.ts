@@ -4,10 +4,12 @@ import { enCase } from "./en/case.js";
 import { enUgc } from "./en/ugc.js";
 import { enForm } from "./en/form.js";
 import { enEngagementNav } from "./en/nav.js";
+import { enEngagementWidgets } from "./en/widgets.js";
 import { faCase } from "./fa/case.js";
 import { faUgc } from "./fa/ugc.js";
 import { faForm } from "./fa/form.js";
 import { faEngagementNav } from "./fa/nav.js";
+import { faEngagementWidgets } from "./fa/widgets.js";
 
 /**
  * The engagement module's message catalogues (M72 T72.6), contributed through its
@@ -18,11 +20,11 @@ export const ENGAGEMENT_CATALOGUES: readonly MessageCatalogue[] = Object.freeze(
   defineCatalogue({
     unit: "engagement",
     locale: "en",
-    messages: mergeCatalog([enEngagementNav, enCase, enUgc, enForm]),
+    messages: mergeCatalog([enEngagementNav, enEngagementWidgets, enCase, enUgc, enForm]),
   }),
   defineCatalogue({
     unit: "engagement",
     locale: "fa",
-    messages: mergeCatalog([faEngagementNav, faCase, faUgc, faForm]),
+    messages: mergeCatalog([faEngagementNav, faEngagementWidgets, faCase, faUgc, faForm]),
   }),
 ]);

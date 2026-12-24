@@ -20,7 +20,9 @@ export const commerceWidgets: DashboardWidgetDefinition[] = [
   defineDashboardWidget({
     key: "commerce.rules",
     title: "Commerce rules",
+    titleKey: "commerce_widget.commerce_rules.title",
     description: "Per shop type: currency, tax behaviour, and misconfiguration warnings.",
+    descriptionKey: "commerce_widget.commerce_rules.description",
     icon: "sliders",
     category: "sales",
     capability: "settings:manage",
@@ -64,8 +66,10 @@ export const commerceWidgets: DashboardWidgetDefinition[] = [
   defineDashboardWidget({
     key: "commerce.tax_summary",
     title: "Tax collected",
+    titleKey: "commerce_widget.commerce_tax_summary.title",
     description:
       "Net, tax and gross collected over the range, per currency (from order snapshots).",
+    descriptionKey: "commerce_widget.commerce_tax_summary.description",
     icon: "receipt",
     category: "sales",
     capability: "orders:manage",
