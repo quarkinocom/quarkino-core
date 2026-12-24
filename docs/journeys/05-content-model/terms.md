@@ -31,6 +31,12 @@ flowchart TD
   off -->|"DELETE"| gone
 ```
 
+**What else it tells.** Making, correcting, moving or deleting a term states `content.term.changed`
+with the term's id, its taxonomy's key, its slug, the slug it had when that changed
+(`previousSlug`) and the kind of change; reordering siblings states `content.taxonomy.changed`
+(`reordered`). In the same transaction; a refused move states nothing
+([webhooks](../../webhooks.md#the-events-a-storefront-rebuilds-on)).
+
 ## Journeys
 
 ### J1. Build the tree
@@ -73,6 +79,18 @@ dropped. Composed pages are not refreshed.
 distinct positions. The thousand is counted before the insert, so two at the limit can both pass.
 
 **Can it be taken back.** Delete it (J4).
+
+### J1b. Find a term without knowing its vocabulary
+
+**Where they are.** A picker: a collection's member, a campaign's target.
+
+1. They type → `GET /admin/terms/?q=shoe&isActive=true` → the terms whose name or slug holds it, in every
+   vocabulary, paged, each with its vocabulary and its name in the reader's language.
+2. The form is opened again → `GET /admin/terms/?ids=…` → the names of the terms it holds.
+
+**Result.** A term is chosen by name. **If, and else.** A name that exists in two vocabularies comes twice: show
+the vocabulary beside it. A translated name is shown and not searched. **What else changes.** Nothing.
+**Order and time.** None. **Can it be taken back.** Reading only.
 
 ### J2. Correct a term, move a branch, hide one
 
@@ -218,6 +236,7 @@ this term or any descendant the delete took along are refreshed (F-371).
 
 | Operation                                                         | Journey | Scenario document                                                                                                  |
 | ----------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------ |
+| `GET /admin/terms/`                                               | J1b     | [scenario](../../endpoints/scenarios/admin-taxonomies/GET_admin_terms.md)                                          |
 | `POST /admin/taxonomies/{id}/terms`                               | J1      | [scenario](../../endpoints/scenarios/admin-taxonomies/POST_admin_taxonomies_id_terms.md)                           |
 | `PATCH /admin/taxonomies/{id}/terms/reorder`                      | J1      | [scenario](../../endpoints/scenarios/admin-taxonomies/PATCH_admin_taxonomies_id_terms_reorder.md)                  |
 | `DELETE /admin/taxonomies/{id}/terms/{termId}`                    | J4      | [scenario](../../endpoints/scenarios/admin-taxonomies/DELETE_admin_taxonomies_id_terms_termId.md)                  |

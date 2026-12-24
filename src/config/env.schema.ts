@@ -98,6 +98,11 @@ export const envSchema = {
     // makes every stored secret unrecoverable.
     ENCRYPTION_KEY: { type: "string", minLength: 43 },
 
+    // Test phone numbers with a fixed sign-in code, for a staging instance
+    // (src/config/sms-test-numbers.ts): "+<number>=<code>" pairs, comma
+    // separated. No text is sent to them. Refused at boot in production.
+    SMS_TEST_NUMBERS: { type: "string" },
+
     // CORS
     CORS_ORIGIN: { type: "string", default: "http://localhost:3000" },
 
@@ -222,6 +227,7 @@ export interface EnvConfig {
   COOKIE_SAMESITE: "lax" | "strict" | "none";
   OTP_PEPPER: string;
   ENCRYPTION_KEY: string;
+  SMS_TEST_NUMBERS?: string;
 
   CORS_ORIGIN: string;
 

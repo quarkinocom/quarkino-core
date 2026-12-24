@@ -16,6 +16,11 @@ import {
   termsForEntries,
   unassignTerms,
 } from "../../src/repositories/taxonomy/taxonomy.repository.js";
+import { composeFirstParty } from "../helpers/composition.js";
+
+// A taxonomy or term write states its event, and the event catalogue is the modules': this
+// file calls the repository with no app, so it composes them (M76 D76.4).
+await composeFirstParty();
 
 // T13.1 — taxonomy repository against real Postgres: tree/materialized-path,
 // cascades, set-null, idempotent assignment, batch resolve, facet counts.

@@ -20,6 +20,7 @@ import {
   listPriceListsPage,
 } from "../../repositories/commerce/customer-group.repository.js";
 import { isUniqueViolation, isUniqueViolationOn } from "../../database/unique-violation.js";
+import { resolveCustomerGroup, type ResolvedCustomerGroup } from "./customer-group.service.js";
 import { findCurrency } from "../currency/currency.service.js";
 import { findUserById } from "../../repositories/user/user.repository.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
@@ -66,11 +67,20 @@ export interface PriceListDTO {
   isActive: boolean;
 }
 
+/** A key somebody else has, marked at its field so a form can (#222). */
+function keyTaken(messageKey: "customer_group.exists" | "price_list.exists", key: string) {
+  return new ConflictError({
+    messageKey,
+    params: { key },
+    details: { fields: { key: messageKey } },
+  });
+}
+
 /** A unique violation on a group write, as the 409 it is; anything else is passed on. */
 function groupWriteConflict(error: unknown, key: string): unknown {
   if (!isUniqueViolation(error)) return error;
   return isUniqueViolationOn(error, "key")
-    ? new ConflictError({ messageKey: "customer_group.exists", params: { key } })
+    ? keyTaken("customer_group.exists", key)
     : new ConflictError({ messageKey: "customer_group.default_conflict" });
 }
 
@@ -150,7 +160,7 @@ export async function createCustomerGroupForAdmin(
   const key = body.key.trim().toLowerCase();
   assertKey(key);
   if (await findCustomerGroupByKey(key)) {
-    throw new ConflictError({ messageKey: "customer_group.exists", params: { key } });
+    throw keyTaken("customer_group.exists", key);
   }
   try {
     return toGroupDTO(await createCustomerGroup({ ...body, key, name: body.name }));
@@ -194,14 +204,30 @@ export async function deleteCustomerGroupForAdmin(id: string): Promise<void> {
   await deleteCustomerGroup(id);
 }
 
-/** A user's memberships, strongest first (the first is the effective one). */
-export async function listGroupsForUserForAdmin(
-  userId: string,
-): Promise<{ groups: CustomerGroupDTO[] }> {
+/** The group a person's prices and taxes are read with, and whether anybody put them there. */
+export interface EffectiveGroupDTO extends ResolvedCustomerGroup {
+  /** The shop's default, held by nobody's choice: the person has no membership. */
+  implicit: boolean;
+}
+
+export interface CustomerGroupsOfUser {
+  groups: CustomerGroupDTO[];
+  effective: EffectiveGroupDTO;
+}
+
+/**
+ * A user's memberships, strongest first, and the group in force: the first of
+ * them, or the shop's default for a person in none (#222). The default is not
+ * put among the memberships: nobody can take a person out of it.
+ */
+export async function listGroupsForUserForAdmin(userId: string): Promise<CustomerGroupsOfUser> {
   const user = await findUserById(userId);
   if (!user || user.deletedAt) throw new NotFoundError({ messageKey: "user.not_found" });
   const rows = await findGroupsForUser(userId);
-  return { groups: rows.map((row) => toGroupDTO(row.group)) };
+  return {
+    groups: rows.map((row) => toGroupDTO(row.group)),
+    effective: { ...(await resolveCustomerGroup(userId)), implicit: rows.length === 0 },
+  };
 }
 
 /** Every refusal of a membership change, without the write (F-296). */
@@ -217,7 +243,7 @@ export async function setUserGroupMembership(
   userId: string,
   groupKey: string,
   member: boolean,
-): Promise<{ groups: CustomerGroupDTO[] }> {
+): Promise<CustomerGroupsOfUser> {
   const group = await checkUserGroupMembership(userId, groupKey);
 
   if (member) await addUserToGroup(userId, group.id);
@@ -290,7 +316,7 @@ export async function createPriceListForAdmin(body: PriceListBody): Promise<Pric
   const key = body.key.trim().toLowerCase();
   assertKey(key);
   if (await findPriceListByKey(key)) {
-    throw new ConflictError({ messageKey: "price_list.exists", params: { key } });
+    throw keyTaken("price_list.exists", key);
   }
   const currency = await findCurrency(body.currencyCode);
   if (!currency) {

@@ -46,6 +46,28 @@ const declared: ShippingProvider = {
       min: 1,
       max: 10,
     },
+    {
+      name: "handlingFeeMinor",
+      labelKey: "shipping.provider.manual",
+      type: "number",
+      required: false,
+      default: 0,
+      currencyKey: "feeCurrency",
+    },
+    {
+      name: "feeCurrency",
+      labelKey: "shipping.provider.manual",
+      type: "string",
+      required: false,
+      default: "EUR",
+    },
+    {
+      name: "senderAddress",
+      labelKey: "shipping.provider.manual",
+      type: "string",
+      required: false,
+      multiline: true,
+    },
   ],
   quote: noop,
   createShipment: () =>
@@ -112,6 +134,14 @@ describe("GET /admin/shipping/descriptors — #145: the settings a carrier provi
         options: ["standard", "express"],
       }),
       expect.objectContaining({ name: "maxParcels", kind: "number", min: 1, max: 10 }),
+      // What to start with, what is money, what has several lines (#222).
+      expect.objectContaining({
+        name: "handlingFeeMinor",
+        default: 0,
+        currencyKey: "feeCurrency",
+      }),
+      expect.objectContaining({ name: "feeCurrency", default: "EUR" }),
+      expect.objectContaining({ name: "senderAddress", kind: "text", multiline: true }),
     ]);
   });
 });

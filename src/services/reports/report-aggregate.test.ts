@@ -42,6 +42,31 @@ describe("buildTaxReport (T29.19)", () => {
     expect(r.totals).toMatchObject({ netMinor: 20000, taxMinor: 4400, grossMinor: 24400 });
   });
 
+  it("🔴 two currencies have a total each and none together", () => {
+    const orders = [base, { ...base, currency: "USD", refundedMinor: 0 }];
+    for (const report of [
+      buildTaxReport(orders, "month", UTC_GREGORIAN),
+      buildSalesReport(orders, "month", UTC_GREGORIAN),
+    ]) {
+      expect(report.totals).toEqual({
+        currency: null,
+        netMinor: null,
+        taxMinor: null,
+        grossMinor: null,
+        refundedMinor: null,
+        undatedRefundedMinor: null,
+      });
+      expect(report.totalsByCurrency.map((t) => [t.currency, t.grossMinor])).toEqual([
+        ["EUR", 12200],
+        ["USD", 12200],
+      ]);
+    }
+    expect(buildTaxReport([], "month", UTC_GREGORIAN)).toMatchObject({
+      totals: { currency: null, grossMinor: 0 },
+      totalsByCurrency: [],
+    });
+  });
+
   it("keeps reverse-charge and export sales in their own tax-0 buckets", () => {
     const reverse: ReportOrder = {
       ...base,
@@ -85,7 +110,9 @@ describe("buildTaxReport (T29.19)", () => {
   it("returns an empty, well-formed report for no orders", () => {
     expect(buildTaxReport([], "month", UTC_GREGORIAN)).toEqual({
       groups: [],
+      totalsByCurrency: [],
       totals: {
+        currency: null,
         netMinor: 0,
         taxMinor: 0,
         grossMinor: 0,

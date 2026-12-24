@@ -28,6 +28,11 @@ flowchart TD
   off --> absent["404 alone, left out of a batch"]
 ```
 
+**What else it tells.** Making, changing or deleting a menu states `content.menu.changed` with its
+id, slug and the kind of change, in the same transaction; a refused write states nothing. A menu is
+the instance's, so the event names no organisation
+([webhooks](../../webhooks.md#the-events-a-storefront-rebuilds-on)).
+
 ## Journeys
 
 ### J1. Make the header menu
@@ -35,7 +40,7 @@ flowchart TD
 **Where they are.** Content, Menus. An empty instance shows no row and one button.
 
 1. Open the list → `GET /admin/menus/` → the menus, page by page, with name, slug, place, layout,
-   locale, active.
+   locale, active. `?isActive=true` or `false` keeps the ones that are on, or off.
 2. "New menu": name "Main", slug `main`, a place such as `header` (free text), a layout of `STANDARD`,
    `MEGA` or `MULTI_COLUMN`, a locale → `POST /admin/menus/` → 201 with the menu.
 3. Open it → `GET /admin/menus/{id}` → the menu and its whole tree, inactive items included.

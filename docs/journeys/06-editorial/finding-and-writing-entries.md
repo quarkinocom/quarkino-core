@@ -33,6 +33,11 @@ flowchart TD
   edit --> eff["See what is inherited"]
 ```
 
+**What else it tells.** Saving an entry that is published, or was until that save, states
+`content.entry.updated` with its page's address and, when the save changed the slug, the slug it
+had (`previousSlug`); a draft's saves state nothing
+([webhooks](../../webhooks.md#the-events-a-storefront-rebuilds-on)).
+
 ## Journeys
 
 ### J1. Find the piece I was working on
@@ -43,8 +48,9 @@ flowchart TD
    parameters, each with its value's shape; the screen builds the filter bar from it. Surface defaults
    to `admin_entries`.
 2. → `GET /admin/entries/?contentTypeId=…&status=DRAFT&page=1` → rows with title, status, locale, author,
-   dates, pin, who copied it from what, marks of machine text. Templates stand among the others unless
-   `isTemplate=false` is asked for.
+   dates, the pin (`pinnedAt`, `pinnedOrder`, `pinnedUntil`), who copied it from what, marks of machine text. Templates stand among the others unless
+   `isTemplate=false` is asked for. `schedule=publish` keeps those with a date to go live, `schedule=unpublish`
+   those with a date to be taken down.
 3. Type in the search box → `q`. Sort by a column → `sort`. Dates with the chosen calendar.
 
 **Result.** The row, and a click to open it.

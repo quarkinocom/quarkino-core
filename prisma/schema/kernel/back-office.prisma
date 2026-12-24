@@ -266,6 +266,8 @@ model AuditLog {
   @@index([actorId])
   @@index([action])
   @@index([targetType])
+  /// What was done to one record, newest first (#222).
+  @@index([targetId, createdAt])
   @@index([organizationId])
   /// Every act a given operator performed while acting as somebody else.
   @@index([impersonatorId])

@@ -38,6 +38,11 @@ stateDiagram-v2
   end note
 ```
 
+**What else it tells.** Making, changing or deleting a vocabulary states `content.taxonomy.changed`
+with its id, key and the kind of change, in the same transaction; a refused delete states nothing. A
+vocabulary is the instance's, so the event names no organisation
+([webhooks](../../webhooks.md#the-events-a-storefront-rebuilds-on)).
+
 ## Journeys
 
 ### J1. Make a vocabulary
@@ -45,7 +50,7 @@ stateDiagram-v2
 **Where they are.** The taxonomies screen.
 
 1. It opens → `GET /admin/taxonomies/` with `page`, `pageSize`, `sort` (`createdAt`, `key`, with `-`
-   for descending), `q` over key and name, date ranges → rows without terms, inactive ones included.
+   for descending), `q` over key and name, `hierarchical` for the trees or the flat ones, date ranges → rows without terms, inactive ones included.
 2. "New": name, key, tree or flat, which types → `POST /admin/taxonomies/` → **201**. `hierarchical`
    defaults to true; no types means every type.
 3. The screen opens it → `GET /admin/taxonomies/{id}` → the record with its whole term tree, unpaged,

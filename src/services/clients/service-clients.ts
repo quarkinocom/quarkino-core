@@ -2,6 +2,7 @@ import { prisma } from "../../database/prisma.js";
 import { isUniqueViolationOn } from "../../database/unique-violation.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import {
+  liveKeyWhere,
   serviceClientListContract,
   type ServiceClientStatus,
 } from "../../models/admin/service-client.schemas.js";
@@ -101,11 +102,6 @@ function clientView(row: ClientRow) {
 }
 
 /** The live keys of a set of clients, counted in one query. */
-const liveKeyWhere = (now: Date): Prisma.ServiceClientKeyWhereInput => ({
-  revokedAt: null,
-  OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-});
-
 /**
  * 🔒 A client is given scopes from the composed list only (AC10). A key no
  * composed unit declares would be a grant nobody can describe, waiting for a

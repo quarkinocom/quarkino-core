@@ -1,0 +1,126 @@
+import type { FastifyBaseLogger } from "fastify";
+import { composedEntries } from "../../modules/composed.js";
+import { permissionGranted } from "../authz/catalog.js";
+
+/**
+ * What a module says about a person beside their account (#222): how many
+ * orders, what is in their wallet.
+ *
+ * The kernel owns the person and knows no order, so a unit that does contributes
+ * a summary (`personSummaries`), and the users list and a user's page answer
+ * each under its key, in `summaries`.
+ *
+ * 🔒 A summary names the permission of the page its figures come from. Whoever
+ * does not hold it is not shown the summary: reading accounts is not reading
+ * orders. It is asked in the acting organisation, and narrows by it wherever
+ * its rows carry one.
+ */
+export interface PersonSummaryContext {
+  /** The organisation the operator is acting in. */
+  readonly organizationId: string;
+}
+
+/** Counts and money, one amount per currency. Nothing that names anybody else. */
+export type PersonFacts = Readonly<Record<string, unknown>>;
+
+export interface PersonSummary {
+  /** `<unit>.<name>`, for the unit that contributes it: the name it is answered under. */
+  readonly key: string;
+  /** The permission of the page these figures come from. */
+  readonly permission: string;
+  /**
+   * The short form for a page of people, in one read for them all. A person
+   * left out has none. Leave the whole of it out where a row needs nothing.
+   */
+  readonly forList?: (
+    userIds: readonly string[],
+    context: PersonSummaryContext,
+  ) => Promise<ReadonlyMap<string, PersonFacts>>;
+  /** The full form, for one person's page. */
+  readonly forPerson: (userId: string, context: PersonSummaryContext) => Promise<PersonFacts>;
+}
+
+const KEY = /^[a-z][a-z0-9_]*(?:-[a-z0-9]+)*\.[a-z][a-z0-9_]*$/;
+
+export function assertPersonSummary(summary: PersonSummary): void {
+  const name = `Person summary "${String(summary?.key)}"`;
+  if (typeof summary?.key !== "string" || !KEY.test(summary.key)) {
+    throw new Error(`${name}: its key is \`<unit>.<name>\`, lower case, as commerce.orders.`);
+  }
+  if (typeof summary.permission !== "string" || summary.permission.trim() === "") {
+    throw new Error(`${name}: \`permission\` is that of the page its figures come from.`);
+  }
+  if (typeof summary.forPerson !== "function") {
+    throw new Error(`${name}: \`forPerson\` answers it for one person.`);
+  }
+}
+
+/** A summary, for a unit's `personSummaries`. */
+export function definePersonSummary(summary: PersonSummary): PersonSummary {
+  assertPersonSummary(summary);
+  return Object.freeze({ ...summary });
+}
+
+export interface SummaryReader extends PersonSummaryContext {
+  readonly grants: Iterable<string>;
+  readonly logger?: FastifyBaseLogger;
+}
+
+export type PersonSummaries = Record<string, PersonFacts>;
+
+function readable(reader: SummaryReader): PersonSummary[] {
+  const grants = [...reader.grants];
+  return composedEntries<PersonSummary>("personSummaries", []).filter((summary) =>
+    permissionGranted(grants, summary.permission),
+  );
+}
+
+/** One that fails is left out and logged: a module's figure never costs the kernel's page. */
+async function orNothing<T>(
+  key: string,
+  read: Promise<T>,
+  logger?: FastifyBaseLogger,
+): Promise<T | undefined> {
+  try {
+    return await read;
+  } catch (err) {
+    logger?.error({ err, summary: key }, "person summary failed; it is left out");
+    return undefined;
+  }
+}
+
+/** The short summaries of a page of people, by person. */
+export async function summariesForList(
+  userIds: readonly string[],
+  reader: SummaryReader,
+): Promise<Map<string, PersonSummaries>> {
+  const out = new Map<string, PersonSummaries>(userIds.map((id) => [id, {}]));
+  if (userIds.length === 0) return out;
+  const { organizationId } = reader;
+  await Promise.all(
+    readable(reader).map(async ({ key, forList }) => {
+      if (!forList) return;
+      const facts = await orNothing(key, forList(userIds, { organizationId }), reader.logger);
+      for (const [id, fact] of facts ?? []) {
+        const summaries = out.get(id);
+        if (summaries) summaries[key] = fact;
+      }
+    }),
+  );
+  return out;
+}
+
+/** Everything the modules say about one person. */
+export async function summariesForPerson(
+  userId: string,
+  reader: SummaryReader,
+): Promise<PersonSummaries> {
+  const { organizationId } = reader;
+  const read = await Promise.all(
+    readable(reader).map(
+      async ({ key, forPerson }) =>
+        [key, await orNothing(key, forPerson(userId, { organizationId }), reader.logger)] as const,
+    ),
+  );
+  return Object.fromEntries(read.filter((entry) => entry[1] !== undefined)) as PersonSummaries;
+}

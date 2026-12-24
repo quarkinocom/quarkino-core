@@ -3,6 +3,7 @@ import { getCachedNavBadge, setCachedNavBadge } from "../../lib/cache/nav-badge-
 import { getNavPref, upsertNavPref } from "../../repositories/admin/admin-nav-pref.repository.js";
 import { BadRequestError } from "../../utils/app-error.js";
 import { type CapabilitySet } from "../authz/capabilities.js";
+import { grantsSpeakForTheInstance } from "../authz/admin-access.js";
 import { getFeatureStates } from "../features/feature-flags.service.js";
 import { applyNavPrefs } from "./apply-prefs.js";
 import { NAV_BADGE_TTL_SECONDS } from "./badges.js";
@@ -45,11 +46,16 @@ export async function buildNavigation(
       : entry.label;
   const states = await getFeatureStates();
   // Capability filter first, then drop items whose white-label feature is off
-  // (a disabled module vanishes from the sidebar as if never installed — M23).
+  // (a disabled module vanishes from the sidebar as if never installed — M23),
+  // and a screen of the instance for an operator acting in one organisation.
   const groups = filterNavFor(admin)
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) => !item.feature || states[item.feature] !== false),
+      items: group.items.filter(
+        (item) =>
+          (!item.feature || states[item.feature] !== false) &&
+          (!item.instanceOnly || grantsSpeakForTheInstance(admin, item.instanceOnly)),
+      ),
     }))
     .filter((group) => group.items.length > 0);
   const withBadges = opts.withBadges !== false;
@@ -61,7 +67,12 @@ export async function buildNavigation(
     for (const item of group.items) if (item.badge) badges.set(item.badge.key, item.badge);
   }
   const badgeValues = withBadges
-    ? await resolveBadges([...badges.values()], admin.organizationId)
+    ? await resolveBadges(
+        [...badges.values()].filter(
+          ({ instanceOnly }) => !instanceOnly || grantsSpeakForTheInstance(admin, instanceOnly),
+        ),
+        admin.organizationId,
+      )
     : new Map<string, number>();
 
   const outGroups: NavGroup[] = groups.map((group) => ({
@@ -105,7 +116,22 @@ export async function buildNavigation(
     groups: applyNavPrefs(outGroups, pref, resolveMessage("nav.group.pinned", opts.locale)),
     quickCreate,
     hidden,
+    order: reachableOrder(pref?.order ?? {}, outGroups),
   };
+}
+
+/** The saved order, without a group or an item this admin no longer reaches. */
+function reachableOrder(
+  order: NavPref["order"],
+  groups: readonly NavGroup[],
+): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  for (const group of groups) {
+    const items = new Set(group.items.map((item) => item.key));
+    const kept = (order[group.key] ?? []).filter((key) => items.has(key));
+    if (kept.length > 0) out[group.key] = kept;
+  }
+  return out;
 }
 
 /**
@@ -123,17 +149,19 @@ export async function saveNavPreferences(
   const allowed = allowedItemKeys(admin);
   const groupKeys = new Set(allNavGroups().map((group) => group.key));
 
-  const pref: NavPref = {
-    pinned: body.pinned ?? [],
-    hidden: body.hidden ?? [],
-    order: body.order ?? {},
+  // Only what was sent: a panel that saves a pin says nothing about the order,
+  // and writing an empty one there would lose the arrangement.
+  const pref: Partial<NavPref> = {
+    ...(body.pinned ? { pinned: body.pinned } : {}),
+    ...(body.hidden ? { hidden: body.hidden } : {}),
+    ...(body.order ? { order: body.order } : {}),
   };
 
-  for (const key of [...pref.pinned, ...pref.hidden]) {
+  for (const key of [...(pref.pinned ?? []), ...(pref.hidden ?? [])]) {
     if (!allowed.has(key))
       throw new BadRequestError({ messageKey: "admin.unknown_nav_item", params: { key } });
   }
-  for (const [group, keys] of Object.entries(pref.order)) {
+  for (const [group, keys] of Object.entries(pref.order ?? {})) {
     if (!groupKeys.has(group))
       throw new BadRequestError({ messageKey: "admin.unknown_nav_group", params: { group } });
     for (const key of keys) {

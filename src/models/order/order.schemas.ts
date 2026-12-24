@@ -67,13 +67,13 @@ export const orderLineComponentSchema = {
     unitPriceCents: { type: "integer" },
     /** How many, in the unit's declared increment (M38 T38.1d). */
     quantity: { type: "integer" },
-    /**
-     * What the line is charged: the agreed price where an operator set one,
-     * else `unitPriceCents`, times `quantity`. Before the order's discount,
-     * shipping and tax; the lines' totals sum to `subtotalCents` on an order
-     * whose prices were not renegotiated after it was placed.
-     */
-    lineTotalCents: { type: "integer" },
+    lineTotalCents: {
+      type: "integer",
+      description:
+        "What the line is charged, in minor units of the order's `currency`: the agreed price " +
+        "(`overriddenUnitPriceCents`) where there is one, else `unitPriceCents`, times `quantity`. " +
+        "Before the order's discount, its shipping and any tax added on top.",
+    },
     /** `catalogue`, or `free` for a line an operator typed in (M39 T39.2a). */
     origin: { type: "string" },
     description: { type: ["string", "null"] },
@@ -354,6 +354,8 @@ export const orderResponseSchema = {
 export const customerOrderLineComponentSchema = {
   ...orderLineComponentSchema,
   $id: "CustomerOrderLine",
+  // `lineTotalCents` is the customer's too: it says nothing `overriddenUnitPriceCents`
+  // and `quantity` do not already, and the storefront's order page shows it.
   required: [...orderLineComponentSchema.required, "variant", "slug", "image"],
   properties: {
     ...pickFields(orderLineComponentSchema.properties, CUSTOMER_ORDER_LINE_FIELDS),
@@ -1352,6 +1354,13 @@ export const orderAdminListQuerySchema = {
     },
     label: labelFilterQueryProperty,
     status: STATE_KEY,
+    needsWork: {
+      type: "boolean",
+      const: true,
+      description:
+        "Only orders that are paid and not finished: every state between payment and the end, " +
+        "the ones an operator added included.",
+    },
     ...paginationQueryProperties,
   },
   additionalProperties: false,

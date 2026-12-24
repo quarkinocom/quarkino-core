@@ -3,6 +3,13 @@ import { prisma } from "../../database/prisma.js";
 import { assertPermutation, nextSortOrder } from "../../utils/ordering.js";
 import type { Prisma, Taxonomy, Term } from "../../generated/prisma/client.js";
 import { PUBLIC_VIEWER, whereFor } from "../../services/authz/visibility.js";
+import { emit } from "../../services/events/emit.js";
+import {
+  TAXONOMY_CHANGED,
+  TERM_CHANGED,
+  type TaxonomyChangedPayload,
+  type TermChangedPayload,
+} from "../../modules/content/public/events.js";
 import {
   ancestorIdsFromPath,
   childPathDepth,
@@ -107,12 +114,51 @@ export function findTaxonomyByKey(key: string) {
   return prisma.taxonomy.findUnique({ where: { key } });
 }
 
+/** `content.taxonomy.changed`, in the transaction of the change. */
+function taxonomyChanged(
+  tx: Prisma.TransactionClient,
+  taxonomy: { id: string; key: string },
+  change: TaxonomyChangedPayload["change"],
+) {
+  return emit(tx, TAXONOMY_CHANGED, { taxonomyId: taxonomy.id, key: taxonomy.key, change });
+}
+
+/** `content.term.changed`, in the transaction of the change; `before` names a slug it moved from. */
+async function termChanged(
+  tx: Prisma.TransactionClient,
+  term: { id: string; taxonomyId: string; slug: string },
+  change: TermChangedPayload["change"],
+  before?: { slug: string },
+) {
+  const taxonomy = await tx.taxonomy.findUniqueOrThrow({
+    where: { id: term.taxonomyId },
+    select: { key: true },
+  });
+  await emit(tx, TERM_CHANGED, {
+    termId: term.id,
+    taxonomyKey: taxonomy.key,
+    slug: term.slug,
+    ...(before && before.slug !== term.slug ? { previousSlug: before.slug } : {}),
+    change,
+  });
+}
+
 export function createTaxonomy(data: TaxonomyScalarData & { key: string; name: string }) {
-  return prisma.taxonomy.create({ data: toTaxonomyWrite(data) as Prisma.TaxonomyCreateInput });
+  return prisma.$transaction(async (tx) => {
+    const made = await tx.taxonomy.create({
+      data: toTaxonomyWrite(data) as Prisma.TaxonomyCreateInput,
+    });
+    await taxonomyChanged(tx, made, "created");
+    return made;
+  });
 }
 
 export function updateTaxonomy(id: string, data: TaxonomyScalarData) {
-  return prisma.taxonomy.update({ where: { id }, data: toTaxonomyWrite(data) });
+  return prisma.$transaction(async (tx) => {
+    const changed = await tx.taxonomy.update({ where: { id }, data: toTaxonomyWrite(data) });
+    await taxonomyChanged(tx, changed, "updated");
+    return changed;
+  });
 }
 
 /**
@@ -142,7 +188,11 @@ export async function countTaxonomyDependents(
 }
 
 export function deleteTaxonomy(id: string) {
-  return prisma.taxonomy.delete({ where: { id } });
+  return prisma.$transaction(async (tx) => {
+    const deleted = await tx.taxonomy.delete({ where: { id } });
+    await taxonomyChanged(tx, deleted, "deleted");
+    return deleted;
+  });
 }
 
 // --- Term -------------------------------------------------------------
@@ -157,6 +207,23 @@ export function listTerms(taxonomyId: string) {
     where: { taxonomyId },
     orderBy: [{ depth: "asc" }, { sortOrder: "asc" }, { createdAt: "asc" }],
   });
+}
+
+/** A page of terms across the vocabularies, each with the vocabulary it is in. */
+export async function listTermsPage(options: {
+  where: Prisma.TermWhereInput;
+  orderBy: Prisma.TermOrderByWithRelationInput[];
+  skip: number;
+  take: number;
+}) {
+  const [rows, total] = await prisma.$transaction([
+    prisma.term.findMany({
+      ...options,
+      include: { taxonomy: { select: { id: true, key: true, name: true, isActive: true } } },
+    }),
+    prisma.term.count({ where: options.where }),
+  ]);
+  return { rows, total };
 }
 
 export function findTermById(id: string) {
@@ -214,7 +281,7 @@ export async function createTerm(
       await lockTaxonomyTree(tx, data.taxonomyId);
       const parent = parentId ? await tx.term.findUnique({ where: { id: parentId } }) : null;
       const { path, depth } = childPathDepth(parent);
-      return tx.term.create({
+      const made = await tx.term.create({
         data: {
           taxonomyId: data.taxonomyId,
           parentId,
@@ -227,17 +294,33 @@ export async function createTerm(
           ...toTermWrite(data),
         } as Prisma.TermUncheckedCreateInput,
       });
+      await termChanged(tx, made, "created");
+      return made;
     }),
   );
 }
 
 /** Update a term's scalar fields (not its tree position — see reorder/reparent). */
 export function updateTerm(id: string, data: TermScalarData) {
-  return thenRebuildSitemap(prisma.term.update({ where: { id }, data: toTermWrite(data) }));
+  return thenRebuildSitemap(
+    prisma.$transaction(async (tx) => {
+      const before = await tx.term.findUnique({ where: { id }, select: { slug: true } });
+      const changed = await tx.term.update({ where: { id }, data: toTermWrite(data) });
+      await termChanged(tx, changed, "updated", before ?? undefined);
+      return changed;
+    }),
+  );
 }
 
 export function deleteTerm(id: string) {
-  return thenRebuildSitemap(prisma.term.delete({ where: { id } })); // cascades the subtree + EntryTerm rows
+  // Cascades the subtree and the EntryTerm rows; the event names the term deleted.
+  return thenRebuildSitemap(
+    prisma.$transaction(async (tx) => {
+      const deleted = await tx.term.delete({ where: { id } });
+      await termChanged(tx, deleted, "deleted");
+      return deleted;
+    }),
+  );
 }
 
 /** All descendants of a term (any depth), via the materialized path. */
@@ -279,6 +362,11 @@ export function reorderTerms(
     for (const [index, id] of orderedTermIds.entries()) {
       await tx.term.updateMany({ where: { id, taxonomyId }, data: { sortOrder: index } });
     }
+    const taxonomy = await tx.taxonomy.findUnique({
+      where: { id: taxonomyId },
+      select: { id: true, key: true },
+    });
+    if (taxonomy) await taxonomyChanged(tx, taxonomy, "reordered");
   });
 }
 
@@ -303,7 +391,7 @@ export async function reparentTerm(
     where: { taxonomyId: term.taxonomyId, path: { startsWith: descendantPrefix(term) } },
   });
   return thenRebuildSitemap(
-    prisma.$transaction((tx) => writeReparent(tx, term, newParent, descendants)),
+    prisma.$transaction((tx) => writeReparentStated(tx, term, newParent, descendants)),
   );
 }
 
@@ -338,6 +426,18 @@ async function writeReparent(
   for (const d of writes.descendants) {
     await tx.term.update({ where: { id: d.id }, data: { path: d.path, depth: d.depth } });
   }
+}
+
+/** A move on its own (`reparentTerm`): the moved term's fact, in the move's transaction. */
+async function writeReparentStated(
+  tx: Prisma.TransactionClient,
+  term: Pick<Term, "id" | "path" | "depth" | "taxonomyId">,
+  newParent: Pick<Term, "id" | "path" | "depth"> | null,
+  descendants: Term[],
+) {
+  await writeReparent(tx, term, newParent, descendants);
+  const moved = await tx.term.findUniqueOrThrow({ where: { id: term.id } });
+  await termChanged(tx, moved, "updated");
 }
 
 /** Take the taxonomy's row for the rest of the transaction: its tree is judged and written under it. */
@@ -399,7 +499,13 @@ export function updateTermInTree(
         plan.check({ taxonomy, term, newParent, descendants });
         await writeReparent(tx, term, newParent, descendants);
       }
-      return tx.term.update({ where: { id: termId }, data: toTermWrite(plan.scalar) });
+      const changed = await tx.term.update({
+        where: { id: termId },
+        data: toTermWrite(plan.scalar),
+      });
+      // One fact for the move and the edit together, as they are one write.
+      await termChanged(tx, changed, "updated", term);
+      return changed;
     }),
   );
 }

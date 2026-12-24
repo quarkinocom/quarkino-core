@@ -1,5 +1,9 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { getAuditLogForAdmin, listAuditLogsForAdmin } from "../../services/audit/audit.service.js";
+import {
+  auditVocabulary,
+  getAuditLogForAdmin,
+  listAuditLogsForAdmin,
+} from "../../services/audit/audit.service.js";
 import { auditReachOf } from "../../services/authz/admin-access.js";
 import type { OrgReach } from "../../services/authz/org-reach.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
@@ -17,6 +21,7 @@ export async function getAuditLogs(
       actorId?: string;
       action?: string;
       targetType?: string;
+      targetId?: string;
       page?: number;
       pageSize?: number;
     };
@@ -29,6 +34,10 @@ export async function getAuditLogs(
   return reply
     .code(200)
     .send({ ...page, logs: page.logs.map((log) => withActionLabel(log, locale)) });
+}
+
+export async function getAuditActions(_request: FastifyRequest, reply: FastifyReply) {
+  return reply.code(200).send(auditVocabulary());
 }
 
 export async function getAuditLogById(

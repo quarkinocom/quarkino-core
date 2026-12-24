@@ -29,13 +29,14 @@ export function memberOf(item: CollectionItem): { type: CollectionMemberType; id
  * is right here and wrong on the public read — see `collection-read.service.ts`
  * for why that surface exposes an ordinal instead.
  */
-export function toCollectionItemDTO(item: CollectionItem, visible: boolean) {
+export function toCollectionItemDTO(item: CollectionItem, visible: boolean, name: string | null) {
   const member = memberOf(item);
   return {
     id: item.id,
     position: item.position,
     memberType: member.type,
     memberId: member.id,
+    name,
     visible,
     createdAt: item.createdAt.toISOString(),
   };

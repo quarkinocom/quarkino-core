@@ -22,6 +22,15 @@ import type { Prisma } from "../../generated/prisma/client.js";
  * #687 records.
  */
 
+/**
+ * What a rulebook is read with: the live version, and the question of the view
+ * the draft's audience comes from, so the two can be compared (#222).
+ */
+const withPublishedAndDraft = {
+  publishedVersion: true,
+  draftAudienceView: { select: { query: true } },
+} as const;
+
 export interface CreateRulebookInput {
   organizationId: string;
   name: string;
@@ -107,18 +116,18 @@ export async function listRulebooksPage({
       orderBy: orderBy ?? { createdAt: "desc" },
       skip,
       take,
-      include: { publishedVersion: true },
+      include: withPublishedAndDraft,
     }),
     prisma.couponRulebook.count({ where }),
   ]);
   return { rows, total };
 }
 
-/** A rulebook with the version its codes currently evaluate against. */
+/** A rulebook with the version its codes evaluate against, and the view its draft audience is written from. */
 export function findRulebookWithPublished(id: string, organizationId: string) {
   return prisma.couponRulebook.findFirst({
     where: { id, ...whereForOrg("own_org", organizationId) },
-    include: { publishedVersion: true },
+    include: withPublishedAndDraft,
   });
 }
 

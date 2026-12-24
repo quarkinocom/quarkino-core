@@ -472,7 +472,9 @@ describe("POST /auth/google — the link is an outside identity (M81 T81.22)", (
         { provider: "google", subject: "sub-export", profile: { email: "export@example.com" } },
       ]);
 
-      await prisma.$transaction((tx) => eraseUserData(tx, { id: user.id, email: user.email }));
+      await prisma.$transaction((tx) =>
+        eraseUserData(tx, { id: user.id, email: user.email, verifiedEmail: user.email }),
+      );
 
       expect(await prisma.externalIdentity.count()).toBe(0);
       // And a copy a release before this one left: erased with the link.

@@ -238,6 +238,39 @@ describe("AC2 — a changed amount previews old versus new and applies exactly t
     const price = await prisma.entryPrice.findFirstOrThrow({ where: { entryId: widget.id } });
     expect(price.amountMinor).toBe(111100);
   });
+
+  it("states one commerce.price.changed per product, naming its currencies and no amount", async () => {
+    const who = await operator(["content:manage"]);
+    await currency("EUR", 2);
+    await currency("USD", 2);
+    const widget = await pricedProduct("m42-widget", 123400);
+    await prisma.entryPrice.create({
+      data: { entryId: widget.id, currencyCode: "USD", amountMinor: 130000 },
+    });
+    await pricedProduct("m42-gadget", 999);
+    await prisma.domainEventOutbox.deleteMany();
+
+    const exported = (await exportPrices(who)).toString("utf8");
+    const edited = Buffer.from(
+      exported.replace(",123400,", ",111100,").replace(",130000,", ",120000,"),
+      "utf8",
+    );
+    // Best-effort commits row by row, which is the harder case for "one per product".
+    const { result } = await importPrices(who, edited, "best_effort");
+    expect(result.counts.updated).toBe(2);
+
+    const stated = await prisma.domainEventOutbox.findMany({
+      where: { eventKey: "commerce.price.changed" },
+    });
+    expect(stated.map((row) => row.payload)).toEqual([
+      {
+        entryId: widget.id,
+        organizationId: ROOT_ORGANIZATION_ID,
+        slug: "m42-widget",
+        currencies: ["EUR", "USD"],
+      },
+    ]);
+  });
 });
 
 describe("🔴 F-194 — a price lands on the entry the reference names in ITS type and language", () => {

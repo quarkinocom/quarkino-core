@@ -15,6 +15,7 @@ import { layoutTemplateListContract } from "../../models/content/layout-template
  */
 
 const templateInclude = {
+  contentType: { select: { name: true } },
   rows: {
     orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
     include: {
@@ -55,9 +56,18 @@ export async function templateKeyTaken(key: string): Promise<boolean> {
   return (await prisma.layoutTemplate.count({ where: { key } })) > 0;
 }
 
+/** Which templates a list keeps, beside its search and dates. */
+export interface TemplateFilters {
+  contentTypeId?: string;
+  /** Only those made for no type in particular, or only those made for one. */
+  forAnyType?: boolean;
+  /** Only those the instance shipped with, or only those operators made. */
+  isSeeded?: boolean;
+}
+
 export async function listTemplates(
   query: ListQueryInput,
-  contentTypeId?: string,
+  { contentTypeId, forAnyType, isSeeded }: TemplateFilters = {},
   /** Built by the service when the request names a calendar — a repository reads no settings. */
   dateContext?: ListDateContext,
 ): Promise<{ items: TemplateWithStructure[]; total: number }> {
@@ -68,7 +78,12 @@ export async function listTemplates(
     // F-354: "which may I use here" includes the templates made for any type,
     // which is what applying accepts.
     ...(contentTypeId ? { OR: [{ contentTypeId }, { contentTypeId: null }] } : {}),
-    ...resolved.where,
+    ...(isSeeded === undefined ? {} : { isSeeded }),
+    // Under the type's own condition and not beside it, so both can be asked.
+    AND: [
+      resolved.where,
+      forAnyType === undefined ? {} : { contentTypeId: forAnyType ? null : { not: null } },
+    ],
   };
   const [items, total] = await Promise.all([
     prisma.layoutTemplate.findMany({

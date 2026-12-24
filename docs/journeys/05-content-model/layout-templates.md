@@ -39,7 +39,9 @@ flowchart LR
 **Where they are.** The layout templates screen, or the picker when starting a page.
 
 1. It opens → `GET /admin/layout-templates/` with `page`, `pageSize`, `sort` (name, key, createdAt),
-   `q` over key and name, perhaps `contentTypeId` → whole templates, rows and blocks included, by name.
+   `q` over key and name, perhaps `contentTypeId` (what may be used for that type), `forAnyType` or
+   `isSeeded` (shipped with the instance, or made here) → whole templates, rows and blocks included, by
+   name, each with its type's name.
 2. They open one → `GET /admin/layout-templates/{id}` → the same, for one; enough to draw a thumbnail.
 
 **Result.** They can see each shape.

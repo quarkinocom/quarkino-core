@@ -3,6 +3,7 @@ import {
   capabilityForEntityType,
   getTranslatableEntity,
   isTranslatedAsRows,
+  listTranslatableTypes,
   readTranslationRows,
   writeTranslatableEntity,
 } from "../../services/i18n/admin-translate.service.js";
@@ -45,6 +46,12 @@ function assertCapability(request: FastifyRequest, entityType: string): AnyCapab
     throw new ForbiddenError({ messageKey: "auth.you_do_not_have_permission_to" });
   }
   return capability;
+}
+
+export async function getTranslatableTypes(request: FastifyRequest, reply: FastifyReply) {
+  return reply
+    .code(200)
+    .send({ types: listTranslatableTypes(request.adminUser?.capabilities ?? NO_CAPABILITIES) });
 }
 
 export async function getTranslatable(

@@ -1,12 +1,15 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../../services/audit/audit.service.js";
 import {
   cancelBroadcast,
   createBroadcast,
+  deleteBroadcast,
   getBroadcast,
   listBroadcastDeliveries,
   listBroadcasts,
   previewBroadcast,
+  readBroadcastMessage,
   sendBroadcast,
   updateBroadcast,
   type BroadcastDeliveriesQuery,
@@ -31,11 +34,24 @@ export async function getBroadcasts(
   request: FastifyRequest<{ Querystring: ListQueryInput & { status?: string } }>,
   reply: FastifyReply,
 ) {
-  return reply.code(200).send(await listBroadcasts(request.query));
+  const locale = await resolveRequestLocale(request);
+  return reply.code(200).send(await listBroadcasts(request.query, locale));
 }
 
 export async function getBroadcastById(request: FastifyRequest<Id>, reply: FastifyReply) {
   return reply.code(200).send(await getBroadcast(request.params.id));
+}
+
+export async function getBroadcastMessage(
+  request: FastifyRequest<Id & { Querystring: { locale?: string } }>,
+  reply: FastifyReply,
+) {
+  const { locale } = request.query;
+  return reply.code(200).send(
+    await readBroadcastMessage(request.params.id, request.adminUser!.id, {
+      ...(locale !== undefined ? { locale } : {}),
+    }),
+  );
 }
 
 export async function getBroadcastDeliveries(
@@ -94,6 +110,21 @@ export async function patchBroadcast(
     request.log,
   );
   return reply.code(200).send(result);
+}
+
+export async function deleteBroadcastById(request: FastifyRequest<Id>, reply: FastifyReply) {
+  const removed = await deleteBroadcast(request.params.id);
+  await recordAudit(
+    {
+      actorId: request.adminUser!.id,
+      action: AuditAction.BroadcastDeleted,
+      targetType: AuditTargetType.Broadcast,
+      targetId: request.params.id,
+      metadata: removed,
+    },
+    request.log,
+  );
+  return reply.code(204).send();
 }
 
 export async function postBroadcastPreview(

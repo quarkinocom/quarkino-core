@@ -8,14 +8,14 @@ What each unit owns, read off its manifest. What a module is, and how to add one
 | Unit         | Depends on                      | Features | Route groups | Workers | Schedules |
 | ------------ | ------------------------------- | -------- | ------------ | ------- | --------- |
 | `kernel`     | —                               | 17       | 84           | 18      | 13        |
-| `content`    | —                               | 6        | 30           | 5       | 3         |
+| `content`    | —                               | 6        | 31           | 5       | 3         |
 | `wallet`     | —                               | 1        | 5            | 0       | 3         |
 | `payments`   | `wallet`                        | 1        | 6            | 0       | 1         |
-| `commerce`   | `content`, `wallet`, `payments` | 5        | 36           | 6       | 10        |
+| `commerce`   | `content`, `wallet`, `payments` | 5        | 37           | 6       | 10        |
 | `engagement` | `content`                       | 6        | 19           | 0       | 0         |
 | `chat_bots`  | `payments`                      | 1        | 2            | 1       | 0         |
 | `helpdesk`   | —                               | 1        | 4            | 1       | 1         |
-| **all**      |                                 | 38       | 186          | 31      | 31        |
+| **all**      |                                 | 38       | 188          | 31      | 31        |
 
 ### `kernel` — The kernel
 
@@ -157,7 +157,7 @@ The content engine: entries, layouts, relations, taxonomy, menus, search, specs,
 - **Depends on:** the kernel only
 - **Features (6):** `search`, `menus`, `specs`, `content_automation`, `image_description`, `albums`
 
-**Route groups (30)**
+**Route groups (31)**
 
 | Scope  | Mounted at                       | Feature gate | Plugin                            |
 | ------ | -------------------------------- | ------------ | --------------------------------- |
@@ -183,6 +183,7 @@ The content engine: entries, layouts, relations, taxonomy, menus, search, specs,
 | admin  | `/admin/automation`              | —            | `adminAutomationProviderRoutes`   |
 | admin  | `/admin/menus`                   | `menus`      | `adminMenuRoutes`                 |
 | admin  | `/admin/taxonomies`              | —            | `adminTaxonomyRoutes`             |
+| admin  | `/admin/terms`                   | —            | `adminTermRoutes`                 |
 | admin  | `/admin/spec-forms`              | `specs`      | `adminSpecRoutes`                 |
 | admin  | `/admin/links`                   | —            | `adminLinkRoutes`                 |
 | admin  | `/admin/i18n/bulk-translate`     | —            | `adminBulkTranslateRoutes`        |
@@ -276,11 +277,12 @@ Catalog, cart, checkout, orders and returns, invoices, shipping, tax, currency, 
 - **Depends on:** `content`, `wallet`, `payments` and the kernel
 - **Features (5):** `catalog`, `cart`, `shipping`, `checkout`, `coupons`
 
-**Route groups (36)**
+**Route groups (37)**
 
 | Scope  | Mounted at                | Feature gate | Plugin                          |
 | ------ | ------------------------- | ------------ | ------------------------------- |
 | me     | `/me`                     | —            | `meMembershipRoutes`            |
+| me     | `/me`                     | `catalog`    | `meWaitlistRoutes`              |
 | me     | `/me`                     | `checkout`   | `meDownloadRoutes`              |
 | me     | `/me/tax-profile`         | —            | `taxProfileRoutes`              |
 | me     | `/me/orders`              | `checkout`   | `myOrderRoutes`                 |

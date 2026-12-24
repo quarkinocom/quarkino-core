@@ -94,6 +94,55 @@ export const claimResponseSchema = {
   properties: { claim: claimSchema },
 } as const;
 
+const refundIfAcceptedProperties = {
+  itemsMinor: { type: "integer", description: "The pieces' part of `totalMinor`." },
+  shippingMinor: {
+    type: "integer",
+    description: "The delivery fee inside `totalMinor`, where the reason gives it back.",
+  },
+  totalMinor: { type: "integer" },
+  cardMinor: { type: "integer", description: "The payment's share of `totalMinor`." },
+  walletMinor: {
+    type: "integer",
+    description: "The store credit's share; 0 where the shop does not give store credit back.",
+  },
+} as const;
+
+/**
+ * One claim on the operator's page (#172): the shared shape, and what it would
+ * give back. Its own schema, so the customer's read and the queue keep theirs.
+ */
+export const adminClaimDetailResponseSchema = {
+  type: "object",
+  required: ["claim"],
+  properties: {
+    claim: {
+      ...claimSchema,
+      required: [...claimSchema.required, "refundIfAccepted"],
+      properties: {
+        ...claimSchema.properties,
+        refundIfAccepted: {
+          description:
+            "What the claim gives back if it is accepted as it stands, in minor units of " +
+            "`currency`: an undecided item counts with its requested quantity, an accepted one " +
+            "with its accepted quantity, a rejected one with nothing. It is the split a " +
+            "finalisation uses, before the limit of what is left to refund on the order. Null " +
+            "once the claim is over: read `refundedMinor`.",
+          anyOf: [
+            {
+              type: "object",
+              required: Object.keys(refundIfAcceptedProperties),
+              properties: refundIfAcceptedProperties,
+              additionalProperties: false,
+            },
+            { type: "null" },
+          ],
+        },
+      },
+    },
+  },
+} as const;
+
 export const claimListResponseSchema = {
   type: "object",
   required: ["claims"],
@@ -291,6 +340,17 @@ export const claimListContract = defineListContract({
   dateRanges: ["raisedAt", "updatedAt"],
   calendarAwareDates: [...REPORT_CALENDARS],
   search: ["claimNumber", "email"],
+  situations: {
+    status: {
+      description:
+        "`open`: raised or being worked on. `closed`: decided, refused or withdrawn. By what " +
+        "its state is for, so a state an operator added counts too.",
+      values: {
+        open: () => ({ state: { category: { in: ["RAISED", "PROCESSING"] } } }),
+        closed: () => ({ state: { category: { notIn: ["RAISED", "PROCESSING"] } } }),
+      },
+    },
+  },
 });
 
 export const claimQueueQuerySchema = {

@@ -113,6 +113,7 @@ export async function getMediaList(
     total: result.total,
     page: result.page,
     pageSize: result.pageSize,
+    ...(result.totalBytes === undefined ? {} : { totalBytes: result.totalBytes }),
   });
 }
 

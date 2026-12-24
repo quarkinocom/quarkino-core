@@ -62,6 +62,7 @@ export default function adminRoleRoutes(fastify: FastifyInstance) {
     "/roles",
     {
       onRequest: list,
+      config: { listCounts: { system: { isSystem: true }, custom: { isSystem: false } } },
       schema: {
         tags: [tag],
         summary: "List roles (paginated)",

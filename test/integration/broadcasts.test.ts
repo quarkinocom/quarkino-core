@@ -1048,7 +1048,8 @@ describe("a broadcast keeps the counts it ended with on its own row (review Q8)"
   const purge = (id: string) =>
     prisma.notificationDelivery.deleteMany({ where: { broadcastId: id } });
   const listed = async (id: string) =>
-    (await composed(() => listBroadcasts({}))).broadcasts.find((row) => row.id === id)!.counts;
+    (await composed(() => listBroadcasts({}, "en"))).broadcasts.find((row) => row.id === id)!
+      .counts;
 
   it("a finished broadcast's counts are kept when it finishes, and read back from its row, by GET and by the list, after its deliveries are purged", async () => {
     const channel = await blastChannel();

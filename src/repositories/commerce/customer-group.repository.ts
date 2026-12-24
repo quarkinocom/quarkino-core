@@ -232,3 +232,13 @@ export function findApplicablePriceLists(groupId: string | null, currencyCode: s
     orderBy: [{ priority: "desc" }, { createdAt: "desc" }, { id: "asc" }],
   });
 }
+
+/** What these price lists are called. They are the instance's own, so no reader is narrowed. */
+export async function priceListNames(ids: readonly string[]): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  const rows = await prisma.priceList.findMany({
+    where: { id: { in: [...ids] } },
+    select: { id: true, name: true },
+  });
+  return new Map(rows.map((row) => [row.id, row.name]));
+}

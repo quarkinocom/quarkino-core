@@ -93,6 +93,18 @@ describe("GET /admin/shipping/descriptors — what a rule form and a carrier for
     ]);
     const divisor = byType.get("volumetric_weight")!.fields!.find((f) => f.key === "divisor")!;
     expect(divisor).toMatchObject({ type: "integer", required: true, minimum: 1, maximum: null });
+    // #222: a value to start from, which the rule still refuses to assume.
+    expect(divisor).toMatchObject({ suggested: 5000, bound: null, source: null });
+    const field = (type: string, key: string) =>
+      byType.get(type)!.fields!.find((f) => f.key === key);
+    expect(field("destination", "countries")).toMatchObject({ list: null, source: "countries" });
+    expect(field("destination", "regions")).toMatchObject({ source: "regions" });
+    expect(field("customer_group", "groups")).toMatchObject({ source: "customerGroups" });
+    expect(field("provider_quote", "carrierKey")).toMatchObject({ source: "carriers" });
+    expect(field("weight_range", "minGrams")).toMatchObject({ bound: "min", suggested: null });
+    expect(tiers.fields).toContainEqual(
+      expect.objectContaining({ key: "upToGrams", bound: "up_to" }),
+    );
 
     expect(body.carrierProviders).toEqual([
       {
@@ -107,6 +119,32 @@ describe("GET /admin/shipping/descriptors — what a rule form and a carrier for
     expect(body.carrierProviders.map((p) => p.key)).toEqual(
       listShippingProviders().map((p) => p.key),
     );
+  });
+
+  it("S5 #172 — an amount names the key that holds its currency, a threshold and a tier's bound included", async () => {
+    const admin = await asAdmin(app);
+    const rules = (await get(admin.cookie)).json().ruleTypes as Rule[];
+    type Amount = { key: string; unit: string | null; currency: string; currencyKey: string };
+    const amounts = (type: string, list?: string) => {
+      const fields = rules.find((r) => r.type === type)!.fields!;
+      const from = list ? fields.find((f) => f.key === list)!.fields : fields;
+      return (from as Amount[])
+        .filter((f) => f.unit === "minor")
+        .map((f) => [f.key, f.currency, f.currencyKey]);
+    };
+    expect(amounts("flat")).toEqual([["amountMinor", "order", "currency"]]);
+    expect(amounts("free_over_threshold")).toEqual([["thresholdMinor", "order", "currency"]]);
+    expect(amounts("order_value_range")).toEqual([
+      ["minMinor", "order", "currency"],
+      ["maxMinor", "order", "currency"],
+    ]);
+    // The tier has two currencies: the bound's and the fee's.
+    expect(amounts("tiered_by_price", "tiers")).toEqual([
+      ["upToMinor", "order", "upToCurrency"],
+      ["amountMinor", "order", "currency"],
+    ]);
+    const weight = rules.find((r) => r.type === "weight_range")!.fields![0]!;
+    expect(weight).toMatchObject({ currency: null, currencyKey: null });
   });
 
   it("S2 — a rule without fields would be listed with null, a provider without credentials with null", async () => {

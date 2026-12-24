@@ -112,7 +112,10 @@ describe("GET /admin/audit-logs/{id} — one entry", () => {
     const listed = (await get({ cookie: admin.cookie }, `${BASE}/`)).json().logs as {
       id: string;
     }[];
-    expect(listed.some((l) => l.id === row.id)).toBe(true);
+    expect(listed.find((l) => l.id === row.id)).toMatchObject({
+      impersonatorId: visitor.id,
+      impersonator: { id: visitor.id },
+    });
   });
 
   it("S2 an entry with no actor and no metadata answers null for both", async () => {
@@ -151,6 +154,42 @@ describe("GET /admin/audit-logs/{id} — one entry", () => {
     expectError(await get(GARBAGE, `${BASE}/${row.id}`), 401);
     const other = await asAdminWithCapability(app, ["media:manage"]);
     expectError(await get({ cookie: other.cookie }, `${BASE}/${row.id}`), 403);
+  });
+});
+
+describe("GET /admin/audit-logs/ — what was done to one record (#222)", () => {
+  it("🔴 targetId answers the entries about it, in the reader's reach", async () => {
+    const { a, b } = await twoOrganizations();
+    await entry({ organizationId: a.id, targetType: "order", targetId: "O-1" });
+    await entry({ organizationId: b.id, targetType: "order", targetId: "O-1" });
+    await entry({ organizationId: a.id, targetType: "setting", targetId: "O-1" });
+    await entry({ organizationId: a.id, targetType: "order", targetId: "O-2" });
+    const root = { cookie: (await asAdmin(app)).cookie };
+    const tenant = (await asOperatorIn(app, a, ["audit:read"])).headers;
+    const total = async (headers: Headers, query: string) =>
+      (await get(headers, `${BASE}/?${query}`)).json().total as number;
+    expect(await total(root, "targetId=O-1")).toBe(3);
+    expect(await total(root, "targetId=O-1&targetType=order")).toBe(2);
+    expect(await total(tenant, "targetId=O-1&targetType=order")).toBe(1);
+  });
+});
+
+describe("GET /admin/audit-logs/actions — what the log is filtered by (#222)", () => {
+  it("names the actions declared here and the kinds of record, sorted", async () => {
+    const reader = await asAdminWithCapability(app, ["audit:read"]);
+    const res = await get({ cookie: reader.cookie }, `${BASE}/actions`);
+    expect(res.statusCode, res.body).toBe(200);
+    const body = res.json() as { actions: string[]; targetTypes: string[] };
+    expect(body.actions).toEqual(expect.arrayContaining(["user.deactivate", "user.absorbed"]));
+    expect(body.actions).toEqual([...new Set(body.actions)].sort());
+    expect(body.targetTypes).toEqual(expect.arrayContaining(["user", "claim"]));
+  });
+
+  it("is closed as the list is", async () => {
+    expectError(await get({}, `${BASE}/actions`), 401);
+    expectError(await get(GARBAGE, `${BASE}/actions`), 401);
+    const other = await asAdminWithCapability(app, ["media:manage"]);
+    expectError(await get({ cookie: other.cookie }, `${BASE}/actions`), 403);
   });
 });
 

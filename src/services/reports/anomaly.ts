@@ -1,6 +1,6 @@
 import { BadRequestError } from "../../utils/app-error.js";
-import { comparisonWindow } from "./series.js";
-import { runReport, type RunReportOutput } from "./report.service.js";
+import { comparableMeta, comparisonWindow } from "./series.js";
+import { runReport } from "./report.service.js";
 import type { PeriodOptions } from "./period.js";
 import type { ReportActor, ReportDefinition, ReportWindow } from "./types.js";
 
@@ -204,15 +204,6 @@ export function validateAnomalyRule(def: ReportDefinition, raw: unknown): Anomal
   };
 }
 
-/** The numeric half of a report's `meta` — what a band can be measured against. */
-export function numericMeta(output: RunReportOutput): Record<string, number> {
-  const out: Record<string, number> = {};
-  for (const [key, value] of Object.entries(output.meta)) {
-    if (typeof value === "number") out[key] = value;
-  }
-  return out;
-}
-
 export interface AnomalyEvaluation {
   outcome: AnomalyOutcome;
   /** Present once both figures were read. */
@@ -272,11 +263,19 @@ export async function evaluateAnomaly(opts: {
     );
 
   const [currentRun, baselineRun] = await Promise.all([run(opts.window), run(previous)]);
-  const currentMeta = numericMeta(currentRun);
-  const baselineMeta = numericMeta(baselineRun);
+  const { current: currentMeta, previous: baselineMeta } = comparableMeta(
+    currentRun.meta,
+    baselineRun.meta,
+  );
 
   const current = currentMeta[opts.rule.metric];
   const baseline = baselineMeta[opts.rule.metric];
+  if (current === undefined && opts.rule.metric in currentRun.meta) {
+    return {
+      outcome: "NO_BASELINE",
+      detail: `"${opts.rule.metric}" settled in more than one currency across the two windows, and two currencies are not compared`,
+    };
+  }
   if (current === undefined) {
     // The rule was legal when it was written and the report has changed since.
     // Recorded rather than thrown: one stale schedule must not fail a sweep.

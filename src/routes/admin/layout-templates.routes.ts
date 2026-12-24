@@ -17,6 +17,7 @@ import {
   updateTemplateBodySchema,
 } from "../../models/content/layout-template.schemas.js";
 import { errorRef } from "../../models/common.schemas.js";
+import type { TemplateFilters } from "../../repositories/content/layout-template.repository.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
 
 /**
@@ -44,7 +45,7 @@ export default function adminLayoutTemplateRoutes(fastify: FastifyInstance) {
     "layout_templates.destroy",
   );
 
-  fastify.get<{ Querystring: ListQueryInput & { contentTypeId?: string } }>(
+  fastify.get<{ Querystring: ListQueryInput & TemplateFilters }>(
     "/",
     {
       onRequest: can_view,

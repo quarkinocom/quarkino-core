@@ -46,48 +46,49 @@ async function revenueStateKeys(): Promise<string[]> {
   return states.map((state) => state.key);
 }
 
-/**
- * Total settled revenue (minor units) paid within the window. `currency` narrows
- * to one currency, so a total never adds euros to dollars; null counts every order.
- */
-export async function revenueBetween(
+/** Settled revenue (minor units) paid within the window, one total per currency. */
+export async function revenueByCurrency(
   since: Date,
   until: Date,
   organizationId: string,
-  currency: string | null,
-): Promise<number> {
-  const res = await prisma.order.aggregate({
+): Promise<Map<string, number>> {
+  const rows = await prisma.order.groupBy({
+    by: ["currency"],
     _sum: { totalCents: true },
     where: {
       paidAt: { gte: since, lte: until },
       stateKey: { in: await revenueStateKeys() },
-      ...(currency ? { currency } : {}),
       ...whereForOrg("own_org", organizationId),
     },
   });
-  return res._sum.totalCents ?? 0;
+  return new Map(rows.map((row) => [row.currency, row._sum.totalCents ?? 0]));
 }
 
-/** Per-day settled revenue (minor units, UTC) by `paid_at`; caller zero-fills gaps. */
-export async function revenuePerDay(
+/** Per-day settled revenue by `paid_at`, per currency; the caller zero-fills gaps. */
+export async function revenuePerDayByCurrency(
   since: Date,
   until: Date,
   organizationId: string,
   timeZone: string,
-  currency: string | null,
-): Promise<Map<string, number>> {
+): Promise<Map<string, Map<string, number>>> {
   const keys = await revenueStateKeys();
   if (keys.length === 0) return new Map();
-  const rows = await prisma.$queryRaw<{ day: string; cents: number }[]>`
-    SELECT to_char(paid_at AT TIME ZONE 'UTC' AT TIME ZONE ${timeZone}, 'YYYY-MM-DD') AS day, coalesce(sum(total_cents), 0)::bigint AS cents
+  const rows = await prisma.$queryRaw<{ day: string; currency: string; cents: number }[]>`
+    SELECT to_char(paid_at AT TIME ZONE 'UTC' AT TIME ZONE ${timeZone}, 'YYYY-MM-DD') AS day,
+           currency, coalesce(sum(total_cents), 0)::bigint AS cents
     FROM orders
     WHERE paid_at IS NOT NULL AND paid_at >= ${since} AND paid_at <= ${until}
       AND state_key = ANY(${keys})
-      AND (${currency}::text IS NULL OR currency = ${currency})
       AND ${sqlForOrg("own_org", organizationId)}
-    GROUP BY 1
+    GROUP BY 1, 2
   `;
-  return new Map(rows.map((r) => [r.day, Number(r.cents)]));
+  const out = new Map<string, Map<string, number>>();
+  for (const row of rows) {
+    const days = out.get(row.currency) ?? new Map<string, number>();
+    days.set(row.day, Number(row.cents));
+    out.set(row.currency, days);
+  }
+  return out;
 }
 
 /** A count per order state, with every configured state present (zeros included). */

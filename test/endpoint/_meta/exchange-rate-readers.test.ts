@@ -77,7 +77,7 @@ const SITES: Record<string, string> = {
     "is worse than showing an old conversion of one, so the bound is an alert, not a gate.",
   "src/services/currency/rates/refresh.service.ts::findStaleRatePairs":
     "the refresher's own read: which pairs are past the cutoff, reported with `newestAt`.",
-  "src/services/shipping/shipping-admin.service.ts::rateToDefaultExists":
+  "src/services/shipping/rate-currency.ts::rateToDefaultExists":
     "🔴 the one site that reads a rate and converts NOTHING. #851 refuses a shipping rate in a " +
     "currency the shop cannot quote, and #914's sibling flag reports the ones already stored; " +
     "both ask only whether an observation EXISTS today, and neither multiplies by it. There is " +

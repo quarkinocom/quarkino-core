@@ -177,6 +177,24 @@ export interface ListContractDefinition {
    */
   readonly search?: readonly string[];
   /**
+   * Yes-or-no filters (#222): parameter → the boolean column it asks about.
+   * Absent is both. What an on/off figure over the list counts by.
+   */
+  readonly flags?: Readonly<Record<string, string>>;
+  /**
+   * Filters by a named situation (#222), such as a sale that is running: the
+   * parameter, and for each word it takes the rows it stands for at `now`.
+   */
+  readonly situations?: Readonly<
+    Record<
+      string,
+      {
+        readonly description: string;
+        readonly values: Readonly<Record<string, (now: Date) => Record<string, unknown>>>;
+      }
+    >
+  >;
+  /**
    * The unique column appended to every sort, and the column the `ids`/`notIds`
    * set filters on. Defaults to `id`.
    *
@@ -480,6 +498,21 @@ export function defineListContract(def: ListContractDefinition): ListContract {
       }
     : {};
 
+  const narrowingProperties: Record<string, unknown> = {};
+  for (const [param, column] of Object.entries(def.flags ?? {})) {
+    narrowingProperties[param] = {
+      type: "boolean",
+      description: `Only rows whose \`${column}\` is this. Left out, both.`,
+    };
+  }
+  for (const [param, situation] of Object.entries(def.situations ?? {})) {
+    narrowingProperties[param] = {
+      type: "string",
+      enum: Object.keys(situation.values),
+      description: situation.description,
+    };
+  }
+
   // A composite default has no single enum value that describes it, so the
   // schema states it in words rather than advertising a `default` that is only
   // part of the truth.
@@ -497,6 +530,7 @@ export function defineListContract(def: ListContractDefinition): ListContract {
     ...idSetProperties,
     ...ownershipProperties,
     ...searchProperties,
+    ...narrowingProperties,
     ...dateProperties,
   };
 
@@ -615,6 +649,15 @@ export function defineListContract(def: ListContractDefinition): ListContract {
       if (Array.isArray(query.labelledIds)) {
         owned.push({ [tiebreaker]: { in: query.labelledIds } });
       }
+      for (const [param, column] of Object.entries(def.flags ?? {})) {
+        if (typeof query[param] === "boolean") owned.push({ [column]: query[param] });
+      }
+      for (const [param, situation] of Object.entries(def.situations ?? {})) {
+        const word = query[param];
+        if (typeof word === "string" && Object.hasOwn(situation.values, word)) {
+          owned.push(situation.values[word]!(new Date()));
+        }
+      }
       if (owned.length > 0) where.AND = owned;
 
       for (const dateColumn of def.dateRanges ?? []) {
@@ -637,6 +680,23 @@ export function defineListContract(def: ListContractDefinition): ListContract {
       return { where, orderBy, page: resolvePage(query) };
     },
   });
+}
+
+/**
+ * Where a row with a window stands (#222): off, not begun, over, or in force.
+ * The end is exclusive, and an open side never ends the window.
+ */
+export function windowSituations(from: string, to: string, active = "isActive") {
+  const notOver = (now: Date) => ({ OR: [{ [to]: null }, { [to]: { gt: now } }] });
+  return {
+    running: (now: Date) => ({
+      [active]: true,
+      AND: [{ OR: [{ [from]: null }, { [from]: { lte: now } }] }, notOver(now)],
+    }),
+    scheduled: (now: Date) => ({ [active]: true, [from]: { gt: now }, ...notOver(now) }),
+    ended: (now: Date) => ({ [active]: true, [to]: { lte: now } }),
+    off: () => ({ [active]: false }),
+  };
 }
 
 /**

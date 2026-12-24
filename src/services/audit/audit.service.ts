@@ -810,6 +810,15 @@ export const AuditAction = {
   HelpdeskTicketCreated: "helpdesk.ticket.created",
   /** #182 C5b — an operator changed a ticket's status, priority or subject: before and after. */
   HelpdeskTicketUpdated: "helpdesk.ticket.updated",
+  /**
+   * A sign-in code was issued for a number on `SMS_TEST_NUMBERS`, or a sign-in
+   * was made by one: no text was sent, the code is the number's fixed one.
+   * Never written in production, which refuses the list at boot. The target
+   * is the challenge; the metadata says which step, never the number or code.
+   */
+  AuthOtpTestNumber: "auth.otp.test_number",
+  /** #222 — a draft broadcast removed. One that was sent is never removed. */
+  BroadcastDeleted: "broadcast.deleted",
   /// The gift wrapping a shop offers, and its prices: a price written here is
   /// what every basket that chooses the option is then charged.
   GiftPackagingOptionCreated: "gift_packaging_option.create",
@@ -1110,6 +1119,17 @@ export interface ListAuditLogsQuery extends ListQueryInput {
   actorId?: string;
   action?: string;
   targetType?: string;
+  targetId?: string;
+}
+
+/** What the log may be filtered by: the actions declared here, and the kernel's kinds of record. */
+export function auditVocabulary(): { actions: string[]; targetTypes: string[] } {
+  return {
+    actions: declaredAuditActions()
+      .map((action) => action.key)
+      .sort(),
+    targetTypes: Object.values(AuditTargetType).sort(),
+  };
 }
 
 /**
@@ -1130,12 +1150,8 @@ export interface ListAuditLogsQuery extends ListQueryInput {
 export async function getAuditLogForAdmin(id: string, reach: OrgReach) {
   const row = await findAuditLogInReach(id, reach);
   if (!row) throw new NotFoundError({ messageKey: "audit.log_not_found" });
-  const actors = await resolveAdminActors([row.actorId]);
-  return {
-    ...toAuditLogDTO(row, actors),
-    organizationId: row.organizationId,
-    impersonatorId: row.impersonatorId,
-  };
+  const actors = await resolveAdminActors([row.actorId, row.impersonatorId]);
+  return { ...toAuditLogDTO(row, actors), organizationId: row.organizationId };
 }
 
 export async function listAuditLogsForAdmin(
@@ -1151,12 +1167,13 @@ export async function listAuditLogsForAdmin(
     actorId: query.actorId,
     action: query.action,
     targetType: query.targetType,
+    targetId: query.targetId,
     filter: where,
     orderBy,
     skip: page.skip,
     take: page.take,
   });
   // One lookup for the page's distinct actors, then a synchronous map.
-  const actors = await resolveAdminActors(rows.map((row) => row.actorId));
+  const actors = await resolveAdminActors(rows.flatMap((row) => [row.actorId, row.impersonatorId]));
   return { logs: rows.map((row) => toAuditLogDTO(row, actors)), ...pageMeta(total, page) };
 }

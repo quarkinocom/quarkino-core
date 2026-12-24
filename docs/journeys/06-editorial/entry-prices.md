@@ -79,7 +79,9 @@ cleared, not kept: a save that sends no `validTo` removes the old one.
 written to the price history that feeds "lowest price lately" (`09-catalogue`). An audit row
 `entry_price.write` with the row `before` and `after` (currency, list, unit, amount, compare-at,
 period). No version of the entry. The entry's composed pages and the catalogue's facets are refreshed
-at once (F-379).
+at once (F-379). Also in the transaction, the event `commerce.price.changed` with the product and the
+currency, never the amount ([webhooks](../../webhooks.md#the-events-a-storefront-rebuilds-on)); a
+second save of the same product before it is sent folds its currency into the same event.
 
 **Order and time.** The period is checked when a price is asked for, by the server's clock; nothing
 runs at its start, so nothing announces it. Carts and orders already made keep their own rules
@@ -101,7 +103,8 @@ here and the screen may treat it as done. Lacking `content.*.destroy` → 403. T
 product with no base → 204, and the product has no price: the screen should say so before.
 
 **What else changes.** Audit `entry_price.write {deleted: id, before, after: null}`, with what the row
-was. The composed pages and the facets are refreshed. Price history is not told that the price ended. **Order and time.** As J2. **Can it be taken back.** No.
+was. The composed pages and the facets are refreshed. `commerce.price.changed` names the product and
+the removed row's currency, in the transaction of the delete. Price history is not told that the price ended. **Order and time.** As J2. **Can it be taken back.** No.
 
 ## Seen as a product
 

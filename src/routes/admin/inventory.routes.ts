@@ -23,6 +23,7 @@ import {
   getProductUnitMovements,
   postProductUnitMovement,
   postStockTransfer,
+  getProductUnitLocations,
   getStockLocations,
   postProductUnitRetire,
   postProductVariant,
@@ -58,6 +59,7 @@ import {
   retireUnitBodySchema,
   stockAdjustBodySchema,
   optionImagesResponseSchema,
+  unitLocationListResponseSchema,
   setOptionImagesBodySchema,
 } from "../../models/inventory/inventory.schemas.js";
 import { errorRef } from "../../models/common.schemas.js";
@@ -505,6 +507,35 @@ export default function adminInventoryRoutes(fastify: FastifyInstance) {
       },
     },
     putProductOptionImages,
+  );
+
+  fastify.get<{ Params: { id: string } }>(
+    "/units/:id/locations",
+    {
+      onRequest: read,
+      schema: {
+        tags: [tag],
+        summary: "What each stock location holds of a unit",
+        operationId: "listProductUnitLocations",
+        "x-stability": "experimental",
+        description:
+          "Every location of the unit's organisation, the default first, each with the quantity " +
+          "the ledger says is there: the figure `POST /admin/inventory/transfers` checks a " +
+          "source against. An empty location is listed with 0. The quantities add up to the " +
+          "sum of the unit's movements. A quantity can be below nought, where stock was " +
+          "written off a location it had been moved out of.",
+        security: sec,
+        params: productUnitIdParamsSchema,
+        response: {
+          200: unitLocationListResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+        },
+      },
+    },
+    getProductUnitLocations,
   );
 
   fastify.get<{ Params: { id: string }; Querystring: UnitMovementQuery }>(

@@ -7,6 +7,8 @@ export const enWallet: Readonly<Record<string, string>> = {
     "This customer already has a wallet with the code “{code}” in {currency}, not in the currency asked for.",
   "wallet.idempotency_key_mismatch":
     "The Idempotency-Key header and the body's idempotencyKey must be the same key.",
+  "wallet.instance_only":
+    "Wallets hold the whole instance's money, so only an operator who speaks for the instance may see them all.",
   "wallet.not_found": "Wallet not found.",
   "wallet.hold_not_found": "That wallet hold was not found.",
   "wallet.hold_not_active": "That wallet hold is no longer active.",

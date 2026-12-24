@@ -1,0 +1,28 @@
+meta {
+  name: Record who physically received the goods, and when
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{baseUrl}}/admin/orders/:id/handover
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/orders/{id}/handover
+  Tier: authenticated-write · Auth: admin
+}

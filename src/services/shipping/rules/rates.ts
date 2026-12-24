@@ -1,6 +1,7 @@
 import { defineShippingRule } from "./define.js";
 import { ruleFields } from "./fields.js";
-import { readInt, readTiers, type Tier } from "./config.js";
+import { readInt, readString, readTiers, type Tier } from "./config.js";
+import { inOrderCurrency, notConvertible } from "./money.js";
 import { requiredInConfig } from "./types.js";
 import type { RateResult, ShippingQuoteContext, ShippingRuleHandler } from "./types.js";
 
@@ -10,6 +11,8 @@ import type { RateResult, ShippingQuoteContext, ShippingRuleHandler } from "./ty
  * so `handling_fee` after `tiered_by_weight` adds on top. Every amount is an
  * integer in the ORDER currency; a rule authored in another currency converts
  * through the injected `ctx.convert` and marks the result approximate (AC7).
+ * A threshold converts the same way and marks nothing: it chooses the fee and
+ * is no part of it (#172).
  */
 
 function convertedAmount(
@@ -17,21 +20,12 @@ function convertedAmount(
   amountMinor: number,
   currency: string | null,
 ): RateResult {
-  if (!currency || currency.toUpperCase() === ctx.currency.code.toUpperCase()) {
-    return { amountMinor };
-  }
-  const conversion = ctx.convert(amountMinor, currency);
+  const conversion = inOrderCurrency(ctx, amountMinor, currency);
   // No rate to convert with: the method cannot be priced, so it is unavailable
   // with the currency named — not quoted as a figure in a currency nobody told
   // the reader about, which is what this was (#1087).
   if ("unconvertible" in conversion) {
-    return {
-      amountMinor: 0,
-      unavailable: {
-        reasonKey: "shipping.rate_not_convertible",
-        reasonParams: { currency: conversion.from },
-      },
-    };
+    return { amountMinor: 0, unavailable: notConvertible(conversion.from) };
   }
   return conversion.approximate
     ? { amountMinor: conversion.amountMinor, approximate: true, rateUsedAt: conversion.rateUsedAt }
@@ -111,8 +105,8 @@ shippingRule({
   type: "flat",
   kind: "rate",
   fields: ruleFields("flat", [
-    { key: "amountMinor", type: "integer", unit: "minor", required: true },
-    { key: "currency", type: "string" },
+    { key: "amountMinor", type: "integer", unit: "minor", required: true, currencyKey: "currency" },
+    { key: "currency", type: "string", source: "currencies" },
   ]),
   validate: (c) => (readInt(c, "amountMinor") == null ? requiredInConfig("amountMinor") : null),
   rate: (config, ctx) => {
@@ -130,15 +124,41 @@ shippingRule({
       type: "list",
       required: true,
       fields: [
-        { key: "upToMinor", type: "integer", unit: "minor" },
-        { key: "amountMinor", type: "integer", unit: "minor", required: true },
-        { key: "currency", type: "string" },
+        {
+          key: "upToMinor",
+          type: "integer",
+          unit: "minor",
+          currencyKey: "upToCurrency",
+          bound: "up_to",
+        },
+        // The bound's currency (#172): `currency` is the fee's. Left out, the bound is in the order's.
+        { key: "upToCurrency", type: "string", source: "currencies" },
+        {
+          key: "amountMinor",
+          type: "integer",
+          unit: "minor",
+          required: true,
+          currencyKey: "currency",
+        },
+        { key: "currency", type: "string", source: "currencies" },
       ],
     },
   ]),
   validate: (c) => (readTiers(c, "upToMinor") ? null : { key: "shipping.rule_tiers_required" }),
   rate: (config, ctx) => {
-    const tier = tierFor(readTiers(config, "upToMinor") ?? [], ctx.subtotalMinor);
+    const tiers: Tier[] = [];
+    for (const tier of readTiers(config, "upToMinor", "upToCurrency") ?? []) {
+      if (tier.upTo === null) {
+        tiers.push(tier);
+        continue;
+      }
+      const bound = inOrderCurrency(ctx, tier.upTo, tier.upToCurrency);
+      if ("unconvertible" in bound) {
+        return { amountMinor: 0, unavailable: notConvertible(bound.from) };
+      }
+      tiers.push({ ...tier, upTo: bound.amountMinor });
+    }
+    const tier = tierFor(tiers, ctx.subtotalMinor);
     return tier ? convertedAmount(ctx, tier.amountMinor, tier.currency) : { amountMinor: 0 };
   },
 });
@@ -152,9 +172,15 @@ shippingRule({
       type: "list",
       required: true,
       fields: [
-        { key: "upToGrams", type: "integer", unit: "grams" },
-        { key: "amountMinor", type: "integer", unit: "minor", required: true },
-        { key: "currency", type: "string" },
+        { key: "upToGrams", type: "integer", unit: "grams", bound: "up_to" },
+        {
+          key: "amountMinor",
+          type: "integer",
+          unit: "minor",
+          required: true,
+          currencyKey: "currency",
+        },
+        { key: "currency", type: "string", source: "currencies" },
       ],
     },
   ]),
@@ -170,8 +196,8 @@ shippingRule({
   type: "per_item",
   kind: "rate",
   fields: ruleFields("per_item", [
-    { key: "amountMinor", type: "integer", unit: "minor", required: true },
-    { key: "currency", type: "string" },
+    { key: "amountMinor", type: "integer", unit: "minor", required: true, currencyKey: "currency" },
+    { key: "currency", type: "string", source: "currencies" },
   ]),
   validate: (c) => (readInt(c, "amountMinor") == null ? requiredInConfig("amountMinor") : null),
   rate: (config, ctx) => {
@@ -186,8 +212,8 @@ shippingRule({
   type: "per_kg",
   kind: "rate",
   fields: ruleFields("per_kg", [
-    { key: "amountMinor", type: "integer", unit: "minor", required: true },
-    { key: "currency", type: "string" },
+    { key: "amountMinor", type: "integer", unit: "minor", required: true, currencyKey: "currency" },
+    { key: "currency", type: "string", source: "currencies" },
   ]),
   validate: (c) => (readInt(c, "amountMinor") == null ? requiredInConfig("amountMinor") : null),
   rate: (config, ctx) => {
@@ -204,14 +230,28 @@ shippingRule({
   kind: "rate",
   buildsOnRunningFee: true,
   fields: ruleFields("free_over_threshold", [
-    { key: "thresholdMinor", type: "integer", unit: "minor", required: true },
+    {
+      key: "thresholdMinor",
+      type: "integer",
+      unit: "minor",
+      required: true,
+      currencyKey: "currency",
+    },
+    // The threshold's currency (#172); left out, it is in the order's.
+    { key: "currency", type: "string", source: "currencies" },
   ]),
   validate: (c) =>
     readInt(c, "thresholdMinor") == null ? requiredInConfig("thresholdMinor") : null,
   rate: (config, ctx, base) => {
-    const threshold = readInt(config, "thresholdMinor") ?? Infinity;
+    const configured = readInt(config, "thresholdMinor");
+    if (configured === null) return { amountMinor: base };
+    const threshold = inOrderCurrency(ctx, configured, readString(config, "currency"));
+    if ("unconvertible" in threshold) {
+      return { amountMinor: 0, unavailable: notConvertible(threshold.from) };
+    }
+    // Before the codes' discount, or after it where the shop says so.
     const basis = ctx.thresholdSubtotalMinor ?? ctx.subtotalMinor;
-    return { amountMinor: basis >= threshold ? 0 : base };
+    return { amountMinor: basis >= threshold.amountMinor ? 0 : base };
   },
 });
 
@@ -221,8 +261,8 @@ shippingRule({
   kind: "rate",
   buildsOnRunningFee: true,
   fields: ruleFields("handling_fee", [
-    { key: "amountMinor", type: "integer", unit: "minor", required: true },
-    { key: "currency", type: "string" },
+    { key: "amountMinor", type: "integer", unit: "minor", required: true, currencyKey: "currency" },
+    { key: "currency", type: "string", source: "currencies" },
   ]),
   validate: (c) => (readInt(c, "amountMinor") == null ? requiredInConfig("amountMinor") : null),
   rate: (config, ctx, base) => {
@@ -253,7 +293,9 @@ shippingRule({
 shippingRule({
   type: "provider_quote",
   kind: "rate",
-  fields: ruleFields("provider_quote", [{ key: "carrierKey", type: "string", required: true }]),
+  fields: ruleFields("provider_quote", [
+    { key: "carrierKey", type: "string", required: true, source: "carriers" },
+  ]),
   validate: (c) =>
     typeof c.carrierKey === "string" && c.carrierKey.length > 0
       ? null
@@ -290,9 +332,16 @@ shippingRule({
   type: "volumetric_weight",
   kind: "rate",
   fields: ruleFields("volumetric_weight", [
-    { key: "amountMinorPerKg", type: "integer", unit: "minor_per_kg", required: true },
-    { key: "divisor", type: "integer", required: true, minimum: 1 },
-    { key: "currency", type: "string" },
+    {
+      key: "amountMinorPerKg",
+      type: "integer",
+      unit: "minor_per_kg",
+      required: true,
+      currencyKey: "currency",
+    },
+    // Suggested, never assumed: which divisor is right is the carrier's to say.
+    { key: "divisor", type: "integer", required: true, minimum: 1, suggested: 5000 },
+    { key: "currency", type: "string", source: "currencies" },
   ]),
   validate: (c) => {
     if (readInt(c, "amountMinorPerKg") == null) return requiredInConfig("amountMinorPerKg");
@@ -345,8 +394,8 @@ shippingRule({
   kind: "rate",
   buildsOnRunningFee: true,
   fields: ruleFields("fragile_surcharge", [
-    { key: "amountMinor", type: "integer", unit: "minor", required: true },
-    { key: "currency", type: "string" },
+    { key: "amountMinor", type: "integer", unit: "minor", required: true, currencyKey: "currency" },
+    { key: "currency", type: "string", source: "currencies" },
   ]),
   validate: (c) => (readInt(c, "amountMinor") == null ? requiredInConfig("amountMinor") : null),
   rate: (config, ctx, base) => {

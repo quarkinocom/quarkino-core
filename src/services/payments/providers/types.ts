@@ -321,6 +321,13 @@ export interface PaymentProviderField {
   type: "text" | "multiline" | "url" | "boolean";
 }
 
+/**
+ * What a shop must have told a gateway before it takes a payment (#172): the
+ * address this server calls it from, or the domain the payer comes back to.
+ */
+export const GATEWAY_REGISTRATIONS = ["server_ip", "callback_domain"] as const;
+export type GatewayRegistration = (typeof GATEWAY_REGISTRATIONS)[number];
+
 export interface PaymentProvider {
   key: string;
   label: string;
@@ -329,6 +336,13 @@ export interface PaymentProvider {
    * one the admin API answers the convention, `payment.provider.<key>`.
    */
   labelKey?: string;
+  /**
+   * What the gateway's own documentation or refusals say must be registered with
+   * it first (`docs/payments-iran-gateways.md` cites them). Leave it out where
+   * nothing says so: the admin API answers `null`, "not known", and an empty
+   * list says there is nothing to register.
+   */
+  registrations?: readonly GatewayRegistration[];
   /**
    * The secrets a method of this provider holds, encrypted by the secret box
    * and never read back (#157). Leaving it out says nothing, and the admin API

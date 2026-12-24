@@ -41,10 +41,12 @@ import { logger } from "../../lib/logger.js";
 import type { DiscretionaryPricing } from "./order-rules-snapshot.js";
 import {
   composeOrder,
+  listOrderShippingOptions,
   type AddressSnapshot,
   type OrderCompositionLine,
   type OrderCompositionShipping,
   type OrderComposition,
+  type OrderShippingOptions,
 } from "./order-composition.js";
 import { readProduct, type ResolvedCartLine } from "../cart/cart-lines.js";
 import { holdOrgWhere, type HoldScope } from "../cart/reservation-admin.service.js";
@@ -1237,6 +1239,37 @@ export async function setDraftShipping(
         },
       });
     },
+  );
+}
+
+/**
+ * The methods this draft may be sent by, each at the fee it would charge
+ * (#222): what `setDraftShipping` accepts, asked before one is pressed. It is
+ * the draft's own composition, with the prices, the customer and the codes the
+ * draft has, and nothing is written, not even the money a read of the draft
+ * refreshes.
+ */
+export async function listDraftShippingOptions(
+  orderId: string,
+  access: OrgReach,
+  locale: string,
+): Promise<OrderShippingOptions> {
+  const order = await loadDraft(orderId, access);
+  const { priceCtx, lines } = await compositionInputFor(order);
+  const discounts = await draftDiscounts(order, lines, priceCtx.currency);
+  return listOrderShippingOptions(
+    {
+      userId: order.userId,
+      currency: priceCtx.currency,
+      priceContext: priceCtx,
+      lines,
+      freeShipping: discounts.freeShipping,
+      // The discount the draft's composition passes, so a "free over X" the
+      // shop measures after the codes' discount lists the fee it then charges.
+      discountMinor: discounts.discountMinor + requestedDiscountOf(order),
+    },
+    order.shipTo as AddressSnapshot | null,
+    locale,
   );
 }
 

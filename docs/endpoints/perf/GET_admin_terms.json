@@ -1,0 +1,34 @@
+{
+  "id": "GET /admin/terms/",
+  "tier": 4,
+  "p50": 36,
+  "p90": 49,
+  "p95": 58,
+  "p99": 62,
+  "mean": 37.21,
+  "rps": 264.7,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": false,
+  "commit": "50655b7d",
+  "date": "2026-12-24T18:33:35.210Z",
+  "seedProfile": "large",
+  "environment": {
+    "nodeEnv": "production",
+    "nodeVersion": "v26.13.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 1000000,
+    "builtArtifact": true,
+    "dataset": {
+      "user": 2007,
+      "entry": 5045,
+      "order": 6000
+    }
+  },
+  "note": "over 306 term rows; 10 connections; as admin"
+}

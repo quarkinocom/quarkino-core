@@ -32,7 +32,7 @@ export interface WalletEntryAppendedPayload {
  */
 export const WALLET_ENTRY_APPENDED = defineDomainEvent<WalletEntryAppendedPayload>({
   key: "wallet.entry.appended",
-  since: "2.0.0",
+  since: "1.0.0",
   contractTest: "test/integration/wallet-events.test.ts",
   description: "An entry was written to a wallet's ledger: a credit or a debit.",
   schema: {
@@ -68,7 +68,7 @@ export interface WalletHoldExpiredPayload {
  */
 export const WALLET_HOLD_EXPIRED = defineDomainEvent<WalletHoldExpiredPayload>({
   key: "wallet.hold.expired",
-  since: "2.0.0",
+  since: "1.0.0",
   contractTest: "test/integration/wallet-events.test.ts",
   description: "A hold nobody captured or released in time was given back by the sweep.",
   schema: {

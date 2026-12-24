@@ -223,6 +223,40 @@ Most operations do not declare a 429 in the document. Handle it everywhere: the 
 
 Offer a filter or a sort only where the operation declares it.
 
+### Figures over a list
+
+`?counts=running,scheduled` answers `counts` beside the page: how many rows the list has under each name,
+for the figures over a table and the numbers on its tabs. A count is the list's own total for a set of its
+own filters, so the tab, opened with the filter, shows as many rows as its number said. The page's other
+filters do not narrow it. An unknown name is 400; one that could not be counted in time is `null`: leave the
+number out. Ask for the names only when the screen draws them, and not again for each page. A page
+and its counts are one request to the rate limit.
+
+| List                                | Names                                             | The filter it added |
+| ----------------------------------- | ------------------------------------------------- | ------------------- |
+| `GET /admin/campaigns`              | `running`, `scheduled`, `ended`, `off`            | `state`             |
+| `GET /admin/commerce/price-lists`   | `running`, `scheduled`, `ended`, `off`            | `state`             |
+| `GET /admin/orders`                 | `needsWork`, `drafts`                             | `needsWork`         |
+| `GET /admin/claims`                 | `open`, `closed`                                  | `status`            |
+| `GET /admin/coupons`                | `on`, `off`                                       | `isActive`          |
+| `GET /admin/currencies`             | `active`, `inactive`                              | `isActive`          |
+| `GET /admin/payments/transactions`  | `flagged`, `claimed`, `pending`                   | `attention`         |
+| `GET /admin/wallet/top-up-products` | `on`, `off`                                       | `enabled`           |
+| `GET /admin/entries`                | `drafts`, `published`, `toPublish`, `toUnpublish` | `schedule`          |
+| `GET /admin/content-types`          | `active`, `inactive`                              | `isActive`          |
+| `GET /admin/cases`                  | `waiting`                                         | `waiting`           |
+| `GET /admin/forms`                  | `drafts`, `published`, `disabled`                 | `status`            |
+| `GET /admin/broadcasts`             | `drafts`, `queued`, `sending`, `sent`, `failed`   | —                   |
+| `GET /admin/users`                  | `customers`, `operators`, `disabled`              | —                   |
+| `GET /admin/roles`                  | `system`, `custom`                                | `isSystem`          |
+| `GET /admin/profile-fields`         | `active`, `inactive`                              | `isActive`          |
+| `GET /admin/service-clients`        | `withLiveKeys`, `withoutLiveKeys`                 | `keys`              |
+| `GET /admin/report-schedules`       | `on`, `off`                                       | `enabled`           |
+| `GET /admin/webhooks`               | `on`, `off`, `failing`                            | `enabled`, `state`  |
+
+`GET /admin/media?withSize=true` answers `totalBytes`, the size of the original files of everything the
+filters match.
+
 ## Writing
 
 - `PATCH` sends what changed, at least one field.

@@ -1,4 +1,6 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
+import { adminAccess } from "../../services/authz/admin-access.js";
+import { assertSpeaksForTheInstance } from "../../services/authz/org-reach.js";
 import { errorRef } from "../../models/common.schemas.js";
 import {
   loginAttemptsQuerySchema,
@@ -28,14 +30,37 @@ import type {
 } from "../../services/security/ip-block.service.js";
 
 /**
- * The org-wide account-security surface (M20) — the login-attempt log and (later)
- * security overview. Guarded by `audit:read` (SUPER_ADMIN); self-service 2FA /
- * sessions / login-history live under `/me/security` instead.
+ * Every route here is the instance's (#222): an attempt to sign in names an
+ * account and an address and belongs to no organisation, and a block stops an
+ * address for everybody. So whoever acts for one organisation may neither read
+ * nor write any of it, whatever their role there grants, as with the delivery
+ * log. The menu leaves the page out for them (`system.security`).
+ */
+function forTheInstance(permission: string) {
+  return (request: FastifyRequest): Promise<void> => {
+    assertSpeaksForTheInstance(
+      adminAccess(request.adminUser!, permission),
+      "security.instance_only",
+    );
+    return Promise.resolve();
+  };
+}
+
+/**
+ * The instance's account-security surface (M20): the sign-in attempts, the
+ * address blocks and the sensitive actions. Self-service 2FA / sessions /
+ * login-history live under `/me/security` instead.
  */
 export default function adminSecurityRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticateAdmin);
-  const can_list = fastify.requirePermission("security.list", "security.list");
-  const can_edit = fastify.requirePermission("security.edit", "security.edit");
+  const can_list = [
+    fastify.requirePermission("security.list", "security.list"),
+    forTheInstance("security.list"),
+  ];
+  const can_edit = [
+    fastify.requirePermission("security.edit", "security.edit"),
+    forTheInstance("security.edit"),
+  ];
 
   fastify.get<{ Querystring: Record<string, unknown> }>(
     "/login-attempts",
@@ -43,7 +68,7 @@ export default function adminSecurityRoutes(fastify: FastifyInstance) {
       onRequest: can_list,
       schema: {
         tags: ["admin-security"],
-        summary: "The org-wide admin sign-in attempt log (success + failure)",
+        summary: "The instance's sign-in attempt log (success + failure)",
         operationId: "listLoginAttempts",
         security: [{ cookieAuth: [] }],
         querystring: loginAttemptsQuerySchema,

@@ -1,5 +1,14 @@
 import { CONTENT_MERGE_STEPS } from "./account-merge.js";
-import { ENTRY_PUBLISHED } from "./public/events.js";
+import {
+  COLLECTION_CHANGED,
+  ENTRY_DELETED,
+  ENTRY_PUBLISHED,
+  ENTRY_UNPUBLISHED,
+  ENTRY_UPDATED,
+  MENU_CHANGED,
+  TAXONOMY_CHANGED,
+  TERM_CHANGED,
+} from "./public/events.js";
 import type { Contributions } from "../contributions.js";
 import { capabilitiesNamed } from "../../services/authz/capability-registry.js";
 import { contentFilters } from "../../services/content/filters/content.filters.js";
@@ -46,7 +55,16 @@ export const CONTENT_DOMAIN = {
     "taxonomy:manage",
   ]),
   filterPoints: [ENTRY_BEFORE_PUBLISH],
-  domainEvents: [ENTRY_PUBLISHED],
+  domainEvents: [
+    ENTRY_PUBLISHED,
+    ENTRY_UNPUBLISHED,
+    ENTRY_DELETED,
+    ENTRY_UPDATED,
+    COLLECTION_CHANGED,
+    TAXONOMY_CHANGED,
+    TERM_CHANGED,
+    MENU_CHANGED,
+  ],
   strategySlots: [SEARCH_PROVIDERS],
   strategies: [postgresSearch],
   decoratables: [SEARCH_RUN, ENTRY_AFTER_SAVE, ENTRY_VARIANTS_READ],

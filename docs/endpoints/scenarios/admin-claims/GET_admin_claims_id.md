@@ -52,6 +52,18 @@ The claim carries `currency` (the order's, in which every `…Minor` amount of i
 an amount with its currency. The queue's rows say the same. The test reads both from a claim whose order
 was changed to another currency.
 
+## What it would give back (#172)
+
+`refundIfAccepted` is what the claim gives back if it is accepted as it stands: the pieces, the delivery
+fee where the reason gives it back, and the shares of the payment and of the store credit. An undecided
+item counts with the quantity asked for, an accepted one with the quantity accepted, a rejected one with
+nothing. It is the split a finalisation uses, asked of a copy of the claim, so the two cannot disagree.
+It is the claim's own figure: when the money moves, the payment's share is still bounded by what is left
+to refund on the order. Null once the claim is over, when `refundedMinor` says what moved.
+
+Only this read has it. The customer's read and the queue share the other fields, and a figure nobody has
+decided is not a promise to show a customer.
+
 ## Not applicable
 
 - `round-trip`, `conflict` — a read.
@@ -61,14 +73,16 @@ was changed to another currency.
 
 ## Scenarios
 
-| #   | Given / When                                                                                   | Then                                                                                | Class      |
-| --- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ---------- |
-| S1  | A claim with two items, read as an operator                                                    | 200 with both items, each carrying its own quantities and the frozen line value     | happy      |
-| S2  | 🔴 A finalised claim whose item carries three different strings — claimed, inspected, rejected | all three readable, by value, at their own keys — none overwritten by another (AC1) | happy      |
-| S3  | An id that was never issued                                                                    | 404 in the standard envelope, never a 500                                           | notfound   |
-| S4  | 🔴 Another organisation's claim, and an id that never existed                                  | 404 to both, and the two bodies are identical (#692)                                | notfound   |
-| S5  | No cookie, then a garbage token                                                                | 401 both times                                                                      | unauth     |
-| S6  | An operator holding `orders:manage` and not `claims:manage`                                    | 403                                                                                 | forbidden  |
-| S7  | The claim's state as served                                                                    | `stateKey`, `stateName` and `stateNameKey` all present, and the key is not the name | locale     |
-| S8  | An id longer than the schema's bound                                                           | 400 naming `id` — refused at the schema, before a lookup                            | validation |
-| S9  | The whole serialised body of a claim carrying a real customer                                  | no credential material at any depth                                                 | pii        |
+| #   | Given / When                                                                                   | Then                                                                                        | Class      |
+| --- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------- |
+| S1  | A claim with two items, read as an operator                                                    | 200 with both items, each carrying its own quantities and the frozen line value             | happy      |
+| S2  | 🔴 A finalised claim whose item carries three different strings — claimed, inspected, rejected | all three readable, by value, at their own keys — none overwritten by another (AC1)         | happy      |
+| S3  | An id that was never issued                                                                    | 404 in the standard envelope, never a 500                                                   | notfound   |
+| S4  | 🔴 Another organisation's claim, and an id that never existed                                  | 404 to both, and the two bodies are identical (#692)                                        | notfound   |
+| S5  | No cookie, then a garbage token                                                                | 401 both times                                                                              | unauth     |
+| S6  | An operator holding `orders:manage` and not `claims:manage`                                    | 403                                                                                         | forbidden  |
+| S7  | The claim's state as served                                                                    | `stateKey`, `stateName` and `stateNameKey` all present, and the key is not the name         | locale     |
+| S8  | An id longer than the schema's bound                                                           | 400 naming `id` — refused at the schema, before a lookup                                    | validation |
+| S10 | 🔴 A claim read undecided, partly decided, wholly rejected, then over                          | `refundIfAccepted` follows each decision, the fee goes with the last piece, then null       | happy      |
+| S11 | 🔴 An order half paid by store credit; then the queue and the customer's read                  | the total split between payment and store credit; the two other reads do not have the field | pii        |
+| S9  | The whole serialised body of a claim carrying a real customer                                  | no credential material at any depth                                                         | pii        |

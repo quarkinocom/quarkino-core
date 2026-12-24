@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { asAdminWithCapability, giveSystemRole } from "../../helpers/actors.js";
+import { expectError } from "../../helpers/contract.js";
 import { expectPersisted, expectRowCount } from "../../helpers/round-trip.js";
+import { ADMIN_RESOURCES } from "../../../src/services/admin/admin-resources.js";
 
 /**
  * T30.63 — the bulk-action engine (#632), the two `/admin/bulk` routes.
@@ -64,7 +66,7 @@ vi.mock("../../../src/services/admin-bulk/registry.js", async (importOriginal) =
 });
 
 const { buildApp } = await import("../../../src/app.js");
-const { prisma, resetDatabase } = await import("../../helpers/db.js");
+const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../../helpers/db.js");
 
 interface BulkResult {
   processed: number;
@@ -438,6 +440,66 @@ describe("admin bulk actions (T30.63)", () => {
       });
       expect(after.statusCode).toBe(200);
       expect((after.json() as { actions: { action: string }[] }).actions).toEqual([]);
+    });
+
+    it("🔴 S5 200 — every action says what its `params` takes, and the run agrees (#222)", async () => {
+      await seedOrderWorkflowForTest();
+      const cookie = await superAdmin();
+      interface Listed {
+        action: string;
+        params: { key: string; required: boolean; values: string[] | null }[] | null;
+      }
+      const listed: [string, Listed][] = [];
+      for (const resource of Object.keys(ADMIN_RESOURCES)) {
+        const res = await app.inject({
+          method: "GET",
+          url: `/admin/bulk/${resource}/actions`,
+          headers: { cookie },
+        });
+        for (const action of (res.json() as { actions: Listed[] }).actions) {
+          listed.push([resource, action]);
+        }
+      }
+      expect(listed.length).toBeGreaterThan(20);
+      const rehearse = (resource: string, action: string, params: Record<string, unknown>) =>
+        app.inject({
+          method: "POST",
+          url: `/admin/bulk/${resource}`,
+          headers: { cookie },
+          payload: { action, ids: ["nobody-has-this"], params, dryRun: true },
+        });
+      for (const [resource, { action, params }] of listed) {
+        const name = `${resource}:${action}`;
+        expect(params, `${name} describes its params`).not.toBeNull();
+        // Refused without its params exactly when it says one is required.
+        const bare = await rehearse(resource, action, {});
+        const required = params!.some((param) => param.required);
+        expect(bare.statusCode >= 400, `${name} without params: ${bare.body}`).toBe(required);
+      }
+
+      // An optional one is refused by nothing when it is not described, so the
+      // verbs that keep a note are named.
+      const noted = listed.filter(([, a]) => a.params!.some((param) => param.key === "note"));
+      expect([...new Set(noted.map(([resource]) => resource))].sort()).toEqual([
+        "case_documents",
+        "cases",
+        "orders",
+        "ugc",
+      ]);
+
+      const status = listed.find(([resource, a]) => resource === "submissions" && a.params?.length);
+      expect(status![1].params).toMatchObject([{ key: "status", type: "string", required: true }]);
+      const values = status![1].params![0]!.values!;
+      expect(values).toContain("NEW");
+      expect((await rehearse("submissions", "set_status", { status: values[0] })).statusCode).toBe(
+        200,
+      );
+      const lower = await rehearse("submissions", "set_status", { status: "new" });
+      expect(expectError(lower, 400).key).toBe("admin.params_status_must_be_a_valid_2");
+      const advance = listed.find(
+        ([resource, a]) => resource === "orders" && a.action === "advance",
+      );
+      expect(advance![1].params![0]!.values).toContain("shipped");
     });
 
     it("🔴 F-588: the menu's labels are in the request's language, not English constants", async () => {

@@ -50,17 +50,18 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                                | Answer                          | What the operator sees                                  | What they can do next                            |
-| ------------------------------------------------ | ------------------------------- | ------------------------------------------------------- | ------------------------------------------------ |
-| A form slug that does not exist, or is another's | 404 `form.form_not_found`       | No such form here                                       | Choose from the list of forms                    |
-| A form of their own with no leads                | 200, empty                      | No leads yet                                            | —                                                |
-| Another organisation's lead                      | 404 `form.submission_not_found` | Not there                                               | Reload                                           |
-| An answer is a file                              | 200                             | The file's name, type, size and a link that opens it    | Open it                                          |
-| The attached file is gone                        | 200, `file: null`               | The answer without a file                               | —                                                |
-| Two operators take it                            | 200, 200                        | Both think it is theirs: nobody is assigned by a status | Agree outside                                    |
-| `ownerId` of one sender                          | 200                             | The leads that account sent                             | —                                                |
-| The sender erased the account                    | 200                             | The lead without personal parts                         | Nothing to answer to                             |
-| Twenty to close                                  | —                               | Select and use the bulk actions                         | [Bulk actions](../03-governance/bulk-actions.md) |
+| What is different                                | Answer                                                                    | What the operator sees                                                      | What they can do next                            |
+| ------------------------------------------------ | ------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------ |
+| A form slug that does not exist, or is another's | 404 `form.form_not_found`                                                 | No such form here                                                           | Choose from the list of forms                    |
+| A form of their own with no leads                | 200, empty                                                                | No leads yet                                                                | —                                                |
+| Another organisation's lead                      | 404 `form.submission_not_found`                                           | Not there                                                                   | Reload                                           |
+| An answer is a file                              | 200                                                                       | The file's name, type, size and a link that opens it                        | Open it                                          |
+| The attached file is gone                        | 200, `file: null`                                                         | The answer without a file                                                   | —                                                |
+| Two operators take it                            | 200, 200                                                                  | Both think it is theirs: nobody is assigned by a status                     | Agree outside                                    |
+| `ownerId` of one sender                          | 200                                                                       | The leads that account sent                                                 | —                                                |
+| The sender erased the account                    | 200                                                                       | The lead without personal parts                                             | Nothing to answer to                             |
+| The sender gave only a phone                     | 200, `contactEmail: null`, `contactPhone` set, in the list and the detail | The phone where the email would be; the global search finds it by the phone | Call or message them (J2 cannot mail)            |
+| Twenty to close                                  | —                                                                         | Select and use the bulk actions                                             | [Bulk actions](../03-governance/bulk-actions.md) |
 
 **What else changes.** A status writes audit `SubmissionStatusChange` with from and to, read under a lock
 on the row. Read and unread write none. The bulk form writes one summary with the ids and the failures
@@ -88,15 +89,16 @@ as `form_submission.file_downloaded` with the asset id.
 
 **If, and else.**
 
-| What is different                  | Answer                  | What the operator sees                                                                                                      | What they can do next                  |
-| ---------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| Pressed twice                      | Success twice           | Two answers, two mails                                                                                                      | Apologise                              |
-| The address bounces                | Success, later `failed` | Only when the lead is opened again; nothing raises it                                                                       | Phone, if a phone was given            |
-| The person was erased              | Success                 | Queued, to an address that is not one                                                                                       | Nothing                                |
-| Several paragraphs                 | Success                 | Fine here; in the mail the lines run together                                                                               | Short text                             |
-| A lead written in another language | Success                 | The mail is sent in the language the lead was written in; a lead from before that was stored has none, and gets the default | —                                      |
-| The text is wrong                  | —                       | No edit and no withdrawal                                                                                                   | Another answer                         |
-| Mail is off                        | Success                 | Delivery says skipped or failed, per channel                                                                                | [Messaging](../14-messaging/README.md) |
+| What is different                  | Answer                          | What the operator sees                                                                                                      | What they can do next                  |
+| ---------------------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| Pressed twice                      | Success twice                   | Two answers, two mails                                                                                                      | Apologise                              |
+| The sender gave only a phone       | 409 `form.reply_needs_an_email` | Nothing kept, nothing mailed: there is no address                                                                           | Call or message the sender             |
+| The address bounces                | Success, later `failed`         | Only when the lead is opened again; nothing raises it                                                                       | Phone, if a phone was given            |
+| The person was erased              | Success                         | Queued, to an address that is not one                                                                                       | Nothing                                |
+| Several paragraphs                 | Success                         | Fine here; in the mail the lines run together                                                                               | Short text                             |
+| A lead written in another language | Success                         | The mail is sent in the language the lead was written in; a lead from before that was stored has none, and gets the default | —                                      |
+| The text is wrong                  | —                               | No edit and no withdrawal                                                                                                   | Another answer                         |
+| Mail is off                        | Success                         | Delivery says skipped or failed, per channel                                                                                | [Messaging](../14-messaging/README.md) |
 
 **What else changes.** The answer's author and their email are shown to colleagues. No audit row; the
 answer itself is the record.
@@ -120,14 +122,15 @@ that old leads answered and the form no longer has.
 
 **If, and else.**
 
-| What is different            | Answer                                 | What the operator sees                         | What they can do next          |
-| ---------------------------- | -------------------------------------- | ---------------------------------------------- | ------------------------------ |
-| No right to personal columns | 200                                    | A smaller file, without a word                 | Ask for `personal_data:export` |
-| The form is another's        | 404 `form.form_not_found`              | Not there                                      | —                              |
-| Writing the file failed      | 500 `transfer.inline_export_failed`    | Try again                                      | Try again                      |
-| Somebody cancelled the job   | 409 `transfer.inline_export_cancelled` | Cancelled                                      | Start again                    |
-| An answer begins with `=`    | 200                                    | Guarded, so that a spreadsheet does not run it | —                              |
-| A question's key was renamed | 200                                    | Two columns for one question                   | Join by hand                   |
+| What is different             | Answer                                 | What the operator sees                         | What they can do next          |
+| ----------------------------- | -------------------------------------- | ---------------------------------------------- | ------------------------------ |
+| No right to personal columns  | 200                                    | A smaller file, without a word                 | Ask for `personal_data:export` |
+| The form is another's         | 404 `form.form_not_found`              | Not there                                      | —                              |
+| Writing the file failed       | 500 `transfer.inline_export_failed`    | Try again                                      | Try again                      |
+| Somebody cancelled the job    | 409 `transfer.inline_export_cancelled` | Cancelled                                      | Start again                    |
+| An answer begins with `=`     | 200                                    | Guarded, so that a spreadsheet does not run it | —                              |
+| A question's key was renamed  | 200                                    | Two columns for one question                   | Join by hand                   |
+| A lead that gave only a phone | 200                                    | Its Email cell empty, its Phone set            | —                              |
 
 **What else changes.** The export job is recorded with a fixed reason, because this older address asks
 for none.

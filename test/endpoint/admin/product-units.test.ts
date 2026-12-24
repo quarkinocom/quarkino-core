@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
+import { ROOT_ORGANIZATION_ID } from "../../../src/services/organization/constants.js";
 
 const mockQueues = vi.hoisted(() => ({
   transactionalEmailQueue: { add: vi.fn() },
@@ -92,6 +93,8 @@ describe("GET /admin/inventory/products/{entryId}/units", () => {
       units: [
         {
           id: unitId,
+          // #222: whose stock it is, so a transfer offers that organisation's locations.
+          organizationId: ROOT_ORGANIZATION_ID,
           code: expect.stringMatching(/^LAMP-/),
           isImplicit: true,
           position: 0,

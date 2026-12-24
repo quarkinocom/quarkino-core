@@ -24,11 +24,17 @@ flowchart TD
   R --> K["Codes work on this price"]
 ```
 
+**What else it tells.** Making, changing or deleting a campaign states `commerce.campaign.changed`
+with its id, key, scope, switch and window (`startsAt`, `endsAt`), in the same transaction. The
+window opening or closing states nothing, as nothing runs at the boundary: a storefront that caches
+prices rebuilds at those times by its own clock
+([webhooks](../../webhooks.md#the-events-a-storefront-rebuilds-on)).
+
 ## Journeys
 
 ### J1. Announce a sale
 
-**Where they are.** Commerce → Campaigns: `GET /admin/campaigns/` → by priority, highest first, then key; also sorted by `key`, `createdAt`; `q` over key and name; ranges of making and changing. Each has `isActive` (the switch) and `active` (in force this moment): a sale that is on and waiting says `true` and `false`. One campaign opens from its own link: `GET /admin/campaigns/{id}`, the list's item, behind `coupons.list`; an unknown id is `404` `campaign.not_found`. There is no filter "in force now".
+**Where they are.** Commerce → Campaigns: `GET /admin/campaigns/` → by priority, highest first, then key; also sorted by `key`, `createdAt`; `q` over key and name; ranges of making and changing. Each has `isActive` (the switch) and `active` (in force this moment): a sale that is on and waiting says `true` and `false`. One campaign opens from its own link: `GET /admin/campaigns/{id}`, the list's item, behind `coupons.list`, with `targetNames`: what each of `targets` is called, null for one that is gone or kept from the reader; an unknown id is `404` `campaign.not_found`. There is no filter "in force now".
 
 1. New. Name, key, badge of up to 60 letters.
 2. How much: `PERCENT` in hundredths of a per cent (2000 is 20 %, so 12.5 % is exact), `FIXED` in minor units, `PRICE_OVERRIDE` in minor units.

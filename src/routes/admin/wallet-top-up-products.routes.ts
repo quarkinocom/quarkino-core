@@ -56,6 +56,7 @@ export default function adminWalletTopUpProductRoutes(fastify: FastifyInstance) 
     "/",
     {
       onRequest: can_list,
+      config: { listCounts: { on: { enabled: true }, off: { enabled: false } } },
       schema: {
         tags: [tag],
         summary: "List the wallet top-up products",

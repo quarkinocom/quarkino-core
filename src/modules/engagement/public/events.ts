@@ -16,6 +16,40 @@ export interface FormSubmittedPayload {
  * answers, and who gave them, are not in it: a handler reads the submission by
  * id, and so reads what it is allowed to at that time.
  */
+export interface ReviewModeratedPayload {
+  readonly postId: string;
+  /** The entry the review is on, whose page shows it and counts its rating. */
+  readonly entryId: string;
+  readonly organizationId: string;
+  /** Where the review stands now. Only an `APPROVED` one is public. */
+  readonly status: "PENDING" | "APPROVED" | "REJECTED" | "SPAM";
+}
+
+/**
+ * A review's moderation state changed: a moderator decided it, or the
+ * community's reports put it back on hold. Written with the status, so a page
+ * that shows reviews and their average is rebuilt exactly when one moved in or
+ * out of it. A decision that leaves the status where it was states nothing.
+ * 🔒 Ids only: neither the author nor the text.
+ */
+export const REVIEW_MODERATED = defineDomainEvent<ReviewModeratedPayload>({
+  key: "engagement.review.moderated",
+  since: "1.0.0",
+  contractTest: "test/integration/review-moderated-event.test.ts",
+  description: "A review was approved, rejected, marked spam, or put back on hold.",
+  schema: {
+    type: "object",
+    required: ["postId", "entryId", "organizationId", "status"],
+    additionalProperties: false,
+    properties: {
+      postId: { type: "string", minLength: 1, maxLength: 64 },
+      entryId: { type: "string", minLength: 1, maxLength: 64 },
+      organizationId: { type: "string", minLength: 1, maxLength: 64 },
+      status: { type: "string", enum: ["PENDING", "APPROVED", "REJECTED", "SPAM"], maxLength: 8 },
+    },
+  },
+});
+
 export const FORM_SUBMITTED = defineDomainEvent<FormSubmittedPayload>({
   key: "engagement.form.submitted",
   since: "1.0.0",

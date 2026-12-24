@@ -19,6 +19,7 @@ export const profileFieldListContract = defineListContract({
   defaultSort: ["sortOrder", "key"],
   dateRanges: ["createdAt"],
   calendarAwareDates: [...REPORT_CALENDARS],
+  flags: { isActive: "isActive" },
 });
 
 /**
@@ -141,6 +142,13 @@ const profileFieldSchema = {
     groupKey: { type: ["string", "null"], maxLength: 100 },
     sortOrder: { type: "integer" },
     isActive: { type: "boolean" },
+    createdAt: { type: "string", format: "date-time" },
+    answerCount: {
+      type: "integer",
+      description:
+        "How many live accounts have answered it; a cleared answer is not one. Above zero, the " +
+        "field cannot be deleted. On the list and the single read; a write's answer leaves it out.",
+    },
   },
 } as const;
 

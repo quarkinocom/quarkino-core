@@ -73,7 +73,8 @@ Asserted in `test/endpoint/auth/otp-by-identifier.test.ts`.
 The body is `{ challengeId, code }`, or `{ email, code }` as 1.0 took it. By email every failure
 but a lock is still one answer (#836): an address is public, and whether a code is waiting for it is
 not for an unauthenticated caller to learn. A challenge id is random and was handed to whoever
-asked, so by challenge each failure says what it is: 400 `auth.otp.wrong_code`, 400
+asked, so by challenge each failure says what it is: 400 `auth.otp.wrong_code` (with
+`details.attemptsLeft`, the tries the code has left, so a screen can warn before the last), 400
 `auth.otp.expired` (too old, spent, or unknown), 429 `auth.otp.too_many_attempts`, and 422
 `auth.otp.code_length` for a code of the wrong length, which is not counted as an attempt. The last
 wrong code allowed by `auth_otp_max_attempts` burns the challenge: the right code no longer works.

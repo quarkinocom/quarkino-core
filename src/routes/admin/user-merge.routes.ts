@@ -21,7 +21,10 @@ export default function adminUserMergeRoutes(fastify: FastifyInstance) {
   // does not reach, and a FRESH step-up whatever the instance's 2FA policy
   // says: it moves a person's orders and balance, ends an account, and is not
   // undone, so an unattended session must not be able to start it.
-  fastify.post<{ Params: { id: string }; Body: { fromUserId: string; reason: string } }>(
+  fastify.post<{
+    Params: { id: string };
+    Body: { fromUserId: string; reason: string; dryRun?: boolean };
+  }>(
     "/users/:id/absorb",
     {
       onRequest: [
@@ -41,8 +44,9 @@ export default function adminUserMergeRoutes(fastify: FastifyInstance) {
           "on either side, a closed account, or accounts of different organisations. 409 " +
           "`account.merge_blocked` while something stands in the way that can be cleared (a hold " +
           "on a balance, a frozen wallet): nothing was changed. Asked again for the same pair, it " +
-          "answers `absorbed: false` and writes nothing.",
-        "x-stability": "experimental",
+          "answers `absorbed: false` and writes nothing. With `dryRun` the merge is run and rolled " +
+          "back: the answer is what it would move, or the refusal it would meet, and nothing is " +
+          "changed and nobody told.",
         security: [{ cookieAuth: [] }],
         params: userIdParamsSchema,
         body: absorbUserBodySchema,

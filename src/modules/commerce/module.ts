@@ -31,6 +31,7 @@ import { startSubscriptionLifecycleWorker } from "../../lib/queue/workers/subscr
 import { startOrderCloseSweepWorker } from "../../lib/queue/workers/order-close-sweep.worker.js";
 import { COMMERCE_REMINDER_JOBS } from "../../lib/queue/workers/commerce-reminder.jobs.js";
 import meMembershipRoutes from "../../routes/account/me-memberships.routes.js";
+import meWaitlistRoutes from "../../routes/account/me-waitlist.routes.js";
 import meDownloadRoutes from "../../routes/account/me-downloads.routes.js";
 import taxProfileRoutes from "../../routes/account/tax-profile.routes.js";
 import { myOrderRoutes, orderLookupRoutes } from "../../routes/order/order.routes.js";
@@ -82,6 +83,7 @@ export const commerceModule = defineModule({
     // The memberships this account holds (M48 T48.1b). On `/me` for the reason
     // organisations are: holding one is a property of the account.
     { scope: "me", prefix: "/me", plugin: meMembershipRoutes },
+    { scope: "me", prefix: "/me", feature: "catalog", plugin: meWaitlistRoutes },
     // The buyer's own library (M62b T62.8). Behind the `checkout` gate for the
     // reason the order routes are: a shop with no checkout has sold nothing.
     { scope: "me", prefix: "/me", feature: "checkout", plugin: meDownloadRoutes },

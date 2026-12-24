@@ -81,6 +81,7 @@ export const paypingPaymentProvider = defineIranGateway({
   key: PAYPING_PROVIDER_KEY,
   label: "PayPing",
   unit: "IRT",
+  registrations: ["server_ip"],
   credentialFields: [credential("token")],
   hasSandbox: false,
 

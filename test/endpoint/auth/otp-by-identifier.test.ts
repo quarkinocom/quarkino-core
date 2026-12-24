@@ -303,6 +303,14 @@ describe("POST /auth/otp/verify — a challenge and its failures (AC4–AC6)", (
     expect(keyOf(replay)).toContain("auth.otp.expired");
   });
 
+  it("tells the email path nothing about tries left: its refusal stays one body", async () => {
+    const email = freshEmail();
+    await request({ email });
+    const bad = await verify({ email, code: wrong(sentCode()) });
+    expect(bad.statusCode).toBe(400);
+    expect(bad.json().error.details).toBeUndefined();
+  });
+
   it("still takes the email and the code, as 1.0 did", async () => {
     const email = freshEmail();
     await request({ email });
@@ -375,6 +383,8 @@ describe("POST /auth/otp/verify — a challenge and its failures (AC4–AC6)", (
     for (const attempt of [1, 2]) {
       const res = await verify({ challengeId, code: wrong(code) });
       expect(keyOf(res), `attempt ${attempt}`).toContain("auth.otp.wrong_code");
+      // The tries this code has left, counted down to the last one.
+      expect(res.json().error.details, `attempt ${attempt}`).toEqual({ attemptsLeft: 3 - attempt });
     }
     const last = await verify({ challengeId, code: wrong(code) });
     expect(last.statusCode).toBe(429);
@@ -445,6 +455,20 @@ describe("POST /auth/otp/verify — an account by phone (AC9, AC10, AC14)", () =
     }
     expect(codeSends().map((call) => (call[2] as { user: string }).user)).toEqual([
       "+989121234567",
+      "+989121234567",
+      "+989121234567",
+    ]);
+  });
+
+  it("reads a number typed in Persian or Arabic digits as that number", async () => {
+    await phoneInstance({ [AUTH_DEFAULT_CALLING_CODE_KEY]: "98" });
+    await prisma.user.create({ data: { phone: "+989121234567", phoneVerifiedAt: new Date() } });
+
+    // Typed on a Persian and on an Arabic keyboard.
+    for (const typed of ["۰۹۱۲ ۱۲۳ ۴۵۶۷", "٠٩١٢١٢٣٤٥٦٧"]) {
+      expect((await request({ identifier: typed })).statusCode, typed).toBe(200);
+    }
+    expect(codeSends().map((call) => (call[2] as { user: string }).user)).toEqual([
       "+989121234567",
       "+989121234567",
     ]);

@@ -44,6 +44,15 @@ export const submissionsBulkActions: BulkActionDefinition[] = [
     label: "Set lead status",
     capability: "submissions:manage",
     feature: "forms",
+    params: [
+      {
+        key: "status",
+        type: "string",
+        required: true,
+        description: "The status every selected submission gets.",
+        values: () => [...STATUSES],
+      },
+    ],
     parseParams: (params) => {
       if (typeof params.status !== "string" || !STATUSES.has(params.status)) {
         throw new BadRequestError({ messageKey: "admin.params_status_must_be_a_valid_2" });

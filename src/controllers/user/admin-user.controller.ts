@@ -1,3 +1,4 @@
+import { summariesForPerson, type SummaryReader } from "../../services/user/person-summary.js";
 import { absorbAccountForOperator } from "../../services/account/merge/operator.js";
 import { labelsVisibleOn, withLabelFilter } from "../../services/labels/label.service.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
@@ -51,6 +52,12 @@ function auditUser(
   );
 }
 
+/** What the modules' summaries of a person are read as (#222): this operator, where they act. */
+function summaryReader(request: FastifyRequest): SummaryReader {
+  const admin = request.adminUser!;
+  return { organizationId: admin.organization.id, grants: admin.grants, logger: request.log };
+}
+
 export async function getUsers(
   request: FastifyRequest<{
     Querystring: {
@@ -66,7 +73,10 @@ export async function getUsers(
   return reply
     .code(200)
     .send(
-      await listUsersForAdmin(await withLabelFilter(request.query, "users", request.adminUser!.id)),
+      await listUsersForAdmin(
+        await withLabelFilter(request.query, "users", request.adminUser!.id),
+        summaryReader(request),
+      ),
     );
 }
 
@@ -166,8 +176,11 @@ export async function getUserById(
   reply: FastifyReply,
 ) {
   const user = await readUserForAdmin(request.params.id);
-  const labels = await labelsVisibleOn(request.adminUser!.id, "users", request.params.id);
-  return reply.code(200).send({ user, labels });
+  const [labels, summaries] = await Promise.all([
+    labelsVisibleOn(request.adminUser!.id, "users", request.params.id),
+    summariesForPerson(user.id, summaryReader(request)),
+  ]);
+  return reply.code(200).send({ user, labels, summaries });
 }
 
 export async function patchUser(
@@ -230,7 +243,10 @@ export async function deleteUser(
  * operator and the reason, so there is none to add here.
  */
 export async function absorbUser(
-  request: FastifyRequest<{ Params: { id: string }; Body: { fromUserId: string; reason: string } }>,
+  request: FastifyRequest<{
+    Params: { id: string };
+    Body: { fromUserId: string; reason: string; dryRun?: boolean };
+  }>,
   reply: FastifyReply,
 ) {
   const result = await absorbAccountForOperator(
@@ -239,5 +255,5 @@ export async function absorbUser(
     request.body,
     request.log,
   );
-  return reply.code(200).send(result);
+  return reply.code(200).send({ ...result, dryRun: request.body.dryRun === true });
 }

@@ -56,7 +56,7 @@ describe("a shared saved view outlives its author (#689)", () => {
     const { owner, privateView, roleView, allView } = await operatorWithViews();
 
     await prisma.$transaction((tx) =>
-      eraseUserData(tx, { id: owner.id, email: owner.email as string }),
+      eraseUserData(tx, { id: owner.id, email: owner.email, verifiedEmail: owner.email }),
     );
 
     expect(
@@ -94,7 +94,7 @@ describe("a shared saved view outlives its author (#689)", () => {
     // not cleanable, which is worse than the cascade it replaced.
     const { owner, roleView } = await operatorWithViews();
     await prisma.$transaction((tx) =>
-      eraseUserData(tx, { id: owner.id, email: owner.email as string }),
+      eraseUserData(tx, { id: owner.id, email: owner.email, verifiedEmail: owner.email }),
     );
 
     const stranger = await prisma.user.create({

@@ -121,6 +121,8 @@ export interface IranGatewaySpec {
   maxAmount?: number;
   /** The gateway's own credentials; the kit adds the callback and, where there is one, the sandbox. */
   credentialFields: readonly PaymentProviderField[];
+  /** What the shop registers with the gateway first; see the port. */
+  registrations?: PaymentProvider["registrations"];
   /** Whether the gateway has a test host the `sandbox` setting selects. */
   hasSandbox: boolean;
   /** Settings of the gateway's own, after the callback and the sandbox (Pasargad's service address). */
@@ -450,6 +452,7 @@ export function defineIranGateway(spec: IranGatewaySpec): PaymentProvider {
     label: spec.label,
     labelKey: `payment.provider.${spec.key}`,
     credentialFields: declared.credentialFields,
+    ...(spec.registrations ? { registrations: spec.registrations } : {}),
     settingFields: declared.settingFields,
     supportsMandates: false,
     supportsReturn: true,

@@ -4,8 +4,16 @@ import {
   findProductEntriesByIds,
   type ProductEntryRow,
 } from "../../repositories/cart/cart.repository.js";
-import { findMethodById } from "../../repositories/shipping/shipping.repository.js";
-import { liveAllowedMethodIds, resolveShippingOffers } from "../shipping/shipping.service.js";
+import {
+  findMethodById,
+  listEnabledMethods,
+} from "../../repositories/shipping/shipping.repository.js";
+import {
+  liveAllowedMethodIds,
+  resolveShippingOffers,
+  type ShippingOffer,
+  type ShippingOffers,
+} from "../shipping/shipping.service.js";
 import { resolveEntitlements } from "../membership/entitlement.service.js";
 import { buildShippingLine } from "../shipping/shipping-line.js";
 import {
@@ -296,6 +304,145 @@ function assertRequiredCustomerFields(
 }
 
 /**
+ * Whether goods sent by this method need an address to go to. The
+ * `deliveryType` half keeps a pickup method created with only the legacy enum
+ * (default flags) from demanding one.
+ */
+const methodNeedsAddress = (
+  method: Pick<ShippingMethod, "requiresAddress" | "deliveryType">,
+): boolean => method.requiresAddress && method.deliveryType !== "PRIVATE_PICKUP";
+
+/**
+ * What the shop offers to carry THIS basket (M29 T29.21): the one question the
+ * order asks of the method it was given, and a desk asks to know which it may
+ * give (#222), so a listed option cannot be one the composition refuses.
+ */
+async function basketShippingOffers(
+  input: Pick<OrderCompositionInput, "lines" | "currency" | "priceContext" | "userId"> &
+    Partial<Pick<OrderCompositionInput, "discountMinor">>,
+  kinds: readonly LineKind[],
+  entries: ReadonlyMap<string, ProductEntryRow>,
+  to: {
+    /** Where the goods go; null for a method that needs no address. */
+    shipTo: AddressSnapshot | null;
+    /** The address the order holds, whichever method is asked about. */
+    address: AddressSnapshot | null;
+    locale?: string;
+  },
+): Promise<ShippingOffers> {
+  const { shipTo, address } = to;
+  // What each product is filed under, as a code's scope reads it (F-141): the
+  // category rules were asked about lines with no category at all.
+  const collections = new Map<string, string[]>();
+  for (const edge of await findOutgoingReferences([...entries.keys()])) {
+    collections.set(edge.fromEntryId, [
+      ...(collections.get(edge.fromEntryId) ?? []),
+      edge.toEntryId,
+    ]);
+  }
+  const lines = input.lines
+    .filter((_line, index) => kinds[index]!.requiresShipping)
+    .map((line) =>
+      buildShippingLine({
+        productId: line.productEntryId ?? line.id,
+        quantity: line.quantity,
+        unitPriceMinor: line.unitPriceMinor,
+        kind: line.kind,
+        collectionIds: collections.get(line.productEntryId ?? "") ?? [],
+        data: (line.productEntryId ? entries.get(line.productEntryId)?.data : null) ?? null,
+      }),
+    );
+  return resolveShippingOffers({
+    countryCode: shipTo?.countryCode ?? address?.countryCode ?? "",
+    regionCode: shipTo?.province ?? null,
+    postcode: shipTo?.zip ?? null,
+    // The fifth match dimension (T54.6). Absent on every address written
+    // before M54, and absent means the destination matches exactly as it did.
+    divisionId: shipTo?.divisionId ?? address?.divisionId ?? null,
+    currency: input.currency,
+    lines,
+    subtotalMinor: lines.reduce((s, l) => s + l.unitPriceMinor * l.quantity, 0),
+    // Read only when the shop measures its free-shipping threshold after the
+    // codes' discount; the same figure the basket's quote passes.
+    ...(input.discountMinor !== undefined ? { discountMinor: input.discountMinor } : {}),
+    ...(input.priceContext.group ? { customerGroupKey: input.priceContext.group.key } : {}),
+    // 🔴 T63.5 AC 4 and AC 6 — the ID, so the benefit is re-evaluated at the
+    // moment it is APPLIED rather than carried from the quote the storefront
+    // showed. And the same call the storefront makes, which is what makes the
+    // operator desk and the storefront one rule rather than two: this
+    // function composes both.
+    ...(input.userId ? { userId: input.userId } : {}),
+    ...(to.locale ? { locale: to.locale } : {}),
+  });
+}
+
+/** What may carry an order that is still being put together (#222). */
+export interface OrderShippingOptions extends ShippingOffers {
+  /** False when nothing in the basket is sent: the order takes no method. */
+  needsShipping: boolean;
+  /** No whole address yet: only the methods that need none are listed. */
+  addressMissing: boolean;
+}
+
+/**
+ * The methods `composeOrder` would accept for this basket and address, each at
+ * the fee it would charge. Reads only.
+ */
+export async function listOrderShippingOptions(
+  input: Pick<
+    OrderCompositionInput,
+    "lines" | "currency" | "priceContext" | "userId" | "freeShipping"
+  > &
+    Partial<Pick<OrderCompositionInput, "discountMinor">>,
+  address: AddressSnapshot | null,
+  locale: string,
+): Promise<OrderShippingOptions> {
+  const kinds = input.lines.map((line) => line.lineKind ?? requireLineKind(line.kind));
+  const usable = isValidAddress(address) ? address : null;
+  const none = { offers: [], pickup: [], unavailableReason: null } satisfies ShippingOffers;
+  if (!basketRequiresShipping(kinds)) {
+    return { needsShipping: false, addressMissing: usable === null, ...none };
+  }
+  // Said by the shop's own rule, as the order is refused by it, so it is said
+  // also where no method exists to be asked about.
+  if ((await resolveSaleRules(PRODUCT_TYPE_KEY)).values.shipping_active === false) {
+    return {
+      needsShipping: true,
+      addressMissing: usable === null,
+      ...none,
+      unavailableReason: "shipping.inactive",
+    };
+  }
+  const rows = await findProductEntriesByIds(
+    input.lines.map((line) => line.productEntryId).filter((id): id is string => id !== null),
+  );
+  const entries = new Map(rows.map((row) => [row.id, row]));
+  const needsAddress = new Map(
+    (await listEnabledMethods()).map((method) => [method.id, methodNeedsAddress(method)]),
+  );
+  const ask = async (shipTo: AddressSnapshot | null, addressed: boolean) => {
+    const found = await basketShippingOffers(input, kinds, entries, { shipTo, address, locale });
+    const mine = (offers: ShippingOffer[]) =>
+      offers
+        .filter((offer) => needsAddress.get(offer.methodId) === addressed)
+        // A free-shipping code takes the fee away, as it does on the order (F-136).
+        .map((offer) => (input.freeShipping ? { ...offer, amountMinor: 0 } : offer));
+    return { ...found, offers: mine(found.offers), pickup: mine(found.pickup) };
+  };
+  // A method that needs no address is quoted without one, as the order quotes it.
+  const methods = [...needsAddress.values()];
+  const sent = usable && methods.includes(true) ? await ask(usable, true) : none;
+  const collected = methods.includes(false) ? await ask(null, false) : none;
+  return {
+    needsShipping: true,
+    addressMissing: usable === null,
+    offers: [...sent.offers, ...collected.offers],
+    pickup: [...sent.pickup, ...collected.pickup],
+    unavailableReason: null,
+  };
+}
+
+/**
  * Prices a prospective order, end to end, without writing anything.
  *
  * The order of the work is the order the rules depend on each other in: the
@@ -385,9 +532,7 @@ export async function composeOrder(input: OrderCompositionInput): Promise<OrderC
     deliveryType = method.deliveryType;
 
     // Behaviour comes from the method's FLAGS now, not a literal (defect 6).
-    // The `deliveryType` fallback keeps a pickup method created with only the
-    // legacy enum (default flags) from demanding an address.
-    const needsAddress = method.requiresAddress && method.deliveryType !== "PRIVATE_PICKUP";
+    const needsAddress = methodNeedsAddress(method);
     if (needsAddress && !isValidAddress(selection.address)) {
       throw new BadRequestError({ messageKey: "checkout.shipping_address_required" });
     }
@@ -395,49 +540,9 @@ export async function composeOrder(input: OrderCompositionInput): Promise<OrderC
 
     // Quote the CHOSEN method against the real destination and basket. The fee
     // is always recomputed here, never taken from the request (AC10).
-    // What each product is filed under, as a code's scope reads it (F-141): the
-    // category rules were asked about lines with no category at all.
-    const collections = new Map<string, string[]>();
-    for (const edge of await findOutgoingReferences([...entries.keys()])) {
-      collections.set(edge.fromEntryId, [
-        ...(collections.get(edge.fromEntryId) ?? []),
-        edge.toEntryId,
-      ]);
-    }
-    const shippingLines = input.lines
-      .filter((_line, index) => kinds[index]!.requiresShipping)
-      .map((line) =>
-        buildShippingLine({
-          productId: line.productEntryId ?? line.id,
-          quantity: line.quantity,
-          unitPriceMinor: line.unitPriceMinor,
-          kind: line.kind,
-          collectionIds: collections.get(line.productEntryId ?? "") ?? [],
-          data: (line.productEntryId ? entries.get(line.productEntryId)?.data : null) ?? null,
-        }),
-      );
-    const physicalSubtotal = shippingLines.reduce((s, l) => s + l.unitPriceMinor * l.quantity, 0);
-
-    const { offers, pickup } = await resolveShippingOffers({
-      countryCode: shipTo?.countryCode ?? selection.address?.countryCode ?? "",
-      regionCode: shipTo?.province ?? null,
-      postcode: shipTo?.zip ?? null,
-      // The fifth match dimension (T54.6). Absent on every address written
-      // before M54, and absent means the destination matches exactly as it did.
-      divisionId: shipTo?.divisionId ?? selection.address?.divisionId ?? null,
-      currency,
-      lines: shippingLines,
-      subtotalMinor: physicalSubtotal,
-      // Read only when the shop measures its free-shipping threshold after the
-      // codes' discount; the same figure the basket's quote passes.
-      discountMinor: input.discountMinor,
-      ...(input.priceContext.group ? { customerGroupKey: input.priceContext.group.key } : {}),
-      // 🔴 T63.5 AC 4 and AC 6 — the ID, so the benefit is re-evaluated at the
-      // moment it is APPLIED rather than carried from the quote the storefront
-      // showed. And the same call the storefront makes, which is what makes the
-      // operator desk and the storefront one rule rather than two: this
-      // function composes both.
-      ...(input.userId ? { userId: input.userId } : {}),
+    const { offers, pickup } = await basketShippingOffers(input, kinds, entries, {
+      shipTo,
+      address: selection.address ?? null,
     });
     // A carrier turns one method into several services that share its id (F-140).
     // The first one used to be taken, at its price, whichever was picked.

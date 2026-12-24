@@ -681,6 +681,7 @@ endpoints:
       - auth_required_identifiers
       - OTP_REQUEST_MAX_PER_WINDOW
       - OTP_REQUEST_WINDOW_MINUTES
+      - SMS_TEST_NUMBERS
   - id: POST /auth/otp/verify
     method: POST
     path: /auth/otp/verify
@@ -709,6 +710,7 @@ endpoints:
       - security_max_failures
       - security_lockout_minutes
       - pow_after_failures
+      - auth_default_calling_code
   - id: POST /auth/refresh
     method: POST
     path: /auth/refresh
@@ -721,6 +723,7 @@ endpoints:
     settings:
       - auth_session_idle_days
       - auth_session_max_days
+      - auth_refresh_reuse_seconds
   - id: GET /auth/verify-email/{token}
     method: GET
     path: /auth/verify-email/{token}
@@ -2302,6 +2305,7 @@ endpoints:
       - GET /auth/me
     settings:
       - two_factor_policy
+      - security_step_up_phone_cooldown_hours
   - id: POST /me/security/step-up/options
     method: POST
     path: /me/security/step-up/options
@@ -2312,6 +2316,20 @@ endpoints:
     dependsOn:
       - POST /me/security/webauthn/register/verify
     settings: []
+  - id: POST /me/security/step-up/phone-code
+    method: POST
+    path: /me/security/step-up/phone-code
+    tier: 2
+    area: account-security
+    auth: user
+    featureFlag: —
+    dependsOn:
+      - POST /auth/otp/verify
+    settings:
+      - security_step_up_phone_cooldown_hours
+      - auth_otp_code_length
+      - auth_otp_code_ttl_seconds
+      - auth_otp_max_attempts
   - id: GET /me/security/trusted-devices
     method: GET
     path: /me/security/trusted-devices
@@ -2436,6 +2454,26 @@ endpoints:
     featureFlag: —
     dependsOn:
       - GET /me/ugc/
+    settings: []
+  - id: GET /me/waitlist
+    method: GET
+    path: /me/waitlist
+    tier: 2
+    area: profile
+    auth: user
+    featureFlag: catalog
+    dependsOn:
+      - POST /inventory/waitlist
+    settings: []
+  - id: DELETE /me/waitlist/{productUnitId}
+    method: DELETE
+    path: /me/waitlist/{productUnitId}
+    tier: 2
+    area: profile
+    auth: user
+    featureFlag: catalog
+    dependsOn:
+      - POST /inventory/waitlist
     settings: []
   - id: GET /me/wallets/
     method: GET
@@ -2993,6 +3031,15 @@ endpoints:
     dependsOn:
       - GET /admin/audit-logs/
     settings: []
+  - id: GET /admin/audit-logs/actions
+    method: GET
+    path: /admin/audit-logs/actions
+    tier: 4
+    area: admin-audit
+    auth: admin
+    featureFlag: —
+    dependsOn: []
+    settings: []
   - id: POST /admin/auth/login
     method: POST
     path: /admin/auth/login
@@ -3138,6 +3185,16 @@ endpoints:
     dependsOn:
       - POST /admin/broadcasts/
     settings: []
+  - id: DELETE /admin/broadcasts/{id}
+    method: DELETE
+    path: /admin/broadcasts/{id}
+    tier: 4
+    area: admin-broadcasts
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/broadcasts/
+    settings: []
   - id: POST /admin/broadcasts/{id}/cancel
     method: POST
     path: /admin/broadcasts/{id}/cancel
@@ -3157,6 +3214,16 @@ endpoints:
     featureFlag: —
     dependsOn:
       - POST /admin/broadcasts/{id}/send
+    settings: []
+  - id: GET /admin/broadcasts/{id}/message
+    method: GET
+    path: /admin/broadcasts/{id}/message
+    tier: 4
+    area: admin-broadcasts
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/broadcasts/
     settings: []
   - id: POST /admin/broadcasts/{id}/preview
     method: POST
@@ -5918,6 +5985,15 @@ endpoints:
     dependsOn:
       - GET /admin/i18n/review/{id}
     settings: []
+  - id: GET /admin/i18n/translatable
+    method: GET
+    path: /admin/i18n/translatable
+    tier: 4
+    area: admin-i18n
+    auth: admin
+    featureFlag: n/a
+    dependsOn: []
+    settings: []
   - id: GET /admin/i18n/translatable/{entityType}/{id}
     method: GET
     path: /admin/i18n/translatable/{entityType}/{id}
@@ -6244,6 +6320,16 @@ endpoints:
     featureFlag: —
     dependsOn:
       - POST /admin/inventory/products/{entryId}/units
+    settings: []
+  - id: GET /admin/inventory/units/{id}/locations
+    method: GET
+    path: /admin/inventory/units/{id}/locations
+    tier: 4
+    area: admin-inventory
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/inventory/locations
     settings: []
   - id: GET /admin/inventory/units/{id}/movements
     method: GET
@@ -7727,6 +7813,18 @@ endpoints:
   - id: PUT /admin/orders/drafts/{id}/shipping
     method: PUT
     path: /admin/orders/drafts/{id}/shipping
+    tier: 4
+    area: admin-orders
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - PUT /admin/orders/drafts/{id}/address
+    settings:
+      - shipping_active
+      - shipping_allowed_methods
+  - id: GET /admin/orders/drafts/{id}/shipping-options
+    method: GET
+    path: /admin/orders/drafts/{id}/shipping-options
     tier: 4
     area: admin-orders
     auth: admin
@@ -9738,6 +9836,16 @@ endpoints:
     dependsOn:
       - POST /admin/taxonomies/{id}/terms
     settings: []
+  - id: GET /admin/terms/
+    method: GET
+    path: /admin/terms/
+    tier: 4
+    area: admin-taxonomies
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/taxonomies/{id}/terms
+    settings: []
   - id: GET /admin/timeline/{targetType}/{targetId}
     method: GET
     path: /admin/timeline/{targetType}/{targetId}
@@ -10163,6 +10271,16 @@ endpoints:
     featureFlag: wallet
     dependsOn:
       - GET /admin/wallet/deposits/
+    settings: []
+  - id: GET /admin/wallet/deposits/count
+    method: GET
+    path: /admin/wallet/deposits/count
+    tier: 4
+    area: admin
+    auth: admin
+    featureFlag: wallet
+    dependsOn:
+      - POST /me/wallets/{id}/deposits
     settings: []
   - id: GET /admin/wallet/top-up-products/
     method: GET

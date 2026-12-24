@@ -40,7 +40,7 @@ flowchart TD
 **Where they are.** A settings-like screen, _Labels_. There is no navigation item named for it in the panel's
 [screens](../../admin-panel/screens.md) `_unverified_`.
 
-1. → `GET /admin/labels/` → every label, paged, each with `canApply` (whether this operator may put it on a record; a label kept for others is listed with `false`), its `displayName` and `translations`.
+1. → `GET /admin/labels/` (`ownerType` keeps the ones a kind of record may carry; `ownerTypes` in the answer lists the kinds) → every label, paged, each with `canApply` (whether this operator may put it on a record; a label kept for others is listed with `false`), its `displayName` and `translations`.
 2. _New_: key (lower snake case), name, colour, description, which kinds, order, parent → `POST /admin/labels/` → 201.
 3. _Rename_, or name it in other languages → `PATCH /admin/labels/{id}` with `name` and/or `translations` (locale → `{ name }`)
    → 200 with the label as J1 lists it. The key never changes.

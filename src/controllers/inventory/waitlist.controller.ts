@@ -1,5 +1,9 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { unsubscribeFromWaitlist } from "../../services/inventory/waitlist.js";
+import {
+  leaveOwnWaitlist,
+  listOwnWaitlist,
+  unsubscribeFromWaitlist,
+} from "../../services/inventory/waitlist.js";
 
 /**
  * Leaving the back-in-stock list, by the mail's link (GET) or by a page or a
@@ -11,4 +15,18 @@ export async function leaveWaitlist(
 ) {
   await unsubscribeFromWaitlist(request.params.token);
   return reply.code(200).send({ ok: true });
+}
+
+/** `GET /me/waitlist`: the caller's own open requests to be told a product returned. */
+export async function getOwnWaitlist(request: FastifyRequest, reply: FastifyReply) {
+  return reply.code(200).send({ items: await listOwnWaitlist(request.user.userId) });
+}
+
+/** `DELETE /me/waitlist/{productUnitId}`: the caller's account leaves that unit's list. */
+export async function deleteOwnWaitlistEntry(
+  request: FastifyRequest<{ Params: { productUnitId: string } }>,
+  reply: FastifyReply,
+) {
+  await leaveOwnWaitlist(request.user.userId, request.params.productUnitId);
+  return reply.code(204).send();
 }

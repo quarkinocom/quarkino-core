@@ -39,6 +39,8 @@ export async function buildRecordSections(user: {
   id: string;
   email: string | null;
   emailVerifiedAt: Date | null;
+  phone?: string | null;
+  phoneVerifiedAt?: Date | null;
 }): Promise<Record<string, unknown>> {
   const sections: Record<string, unknown> = {};
   // A record is reached by an ADDRESS only where the account has one (M80
@@ -51,6 +53,9 @@ export async function buildRecordSections(user: {
   // guest orders, submissions and download grants by that address handed
   // another person's records to whoever holds the account.
   const email = user.emailVerifiedAt ? user.email : null;
+  // The same rule for a phone: a guest's enquiry that gave only a phone is
+  // reached through the account's phone only once the account proved it.
+  const verifiedPhone = user.phoneVerifiedAt ? (user.phone ?? null) : null;
 
   // --- orders -------------------------------------------------------------
 
@@ -573,7 +578,14 @@ export async function buildRecordSections(user: {
   // --- what they sent us --------------------------------------------------
 
   const submissions = await prisma.formSubmission.findMany({
-    where: { OR: [{ userId: user.id }, ...(email ? [{ contactEmail: email }] : [])] },
+    // A guest's lead is theirs by a verified address or a verified phone only.
+    where: {
+      OR: [
+        { userId: user.id },
+        ...(email ? [{ contactEmail: email }] : []),
+        ...(verifiedPhone ? [{ contactPhone: verifiedPhone }] : []),
+      ],
+    },
     orderBy: { createdAt: "asc" },
     include: { form: true, replies: { orderBy: { createdAt: "asc" } } },
   });

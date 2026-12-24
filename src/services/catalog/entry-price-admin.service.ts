@@ -4,6 +4,7 @@ import {
   findEntryPriceById,
   listEntryPricesPage,
   saveEntryPrice,
+  statePriceChanged,
 } from "../../repositories/catalog/entry-price.repository.js";
 import { findEntryInOrganization } from "../../repositories/content/entry.repository.js";
 import { findPriceListById } from "../../repositories/commerce/customer-group.repository.js";
@@ -253,6 +254,8 @@ export async function saveEntryPriceForAdmin(
         timeZone,
       );
     }
+    // Told to a storefront in the same transaction (`commerce.price.changed`).
+    await statePriceChanged(tx, entryId, [currency.code]);
     return row;
   });
   // The composed page and the facets carry the price: refresh them now, not at the TTL (F-379).

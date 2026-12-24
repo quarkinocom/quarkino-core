@@ -72,6 +72,7 @@ export const samanPaymentProvider = defineIranGateway({
   label: "Saman (SEP)",
   unit: "IRR",
   minAmount: 1_000,
+  registrations: ["server_ip"],
   credentialFields: [credential("terminal_id")],
   hasSandbox: false,
 

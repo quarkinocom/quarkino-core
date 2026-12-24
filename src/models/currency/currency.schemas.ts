@@ -16,6 +16,7 @@ export const currencyListContract = defineListContract({
   // would 500.
   tiebreaker: "code",
   search: ["code", "name"],
+  flags: { isActive: "isActive" },
 });
 
 export const currencyListQuerySchema = {

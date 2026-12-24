@@ -17,7 +17,8 @@ import { matchZones, type Destination } from "./zone-match.js";
 import { quoteShipping, type FallbackRate } from "./quote.js";
 import { resolveEntitlements } from "../membership/entitlement.service.js";
 import type { ShippingQuote } from "./rules/types.js";
-import { readInt } from "./rules/config.js";
+import { readInt, readString } from "./rules/config.js";
+import { inOrderCurrency } from "./rules/money.js";
 import { resolveMethodWindow, type DeliveryWindowOffer } from "./delivery-window.service.js";
 import { findInstanceForm } from "../organization/instance-references.js";
 import { quoteFromCarrier } from "./carrier.service.js";
@@ -25,6 +26,7 @@ import { findDivision } from "../../repositories/geo/division.repository.js";
 import { descendantPrefix } from "../tree/materialized-path.js";
 import { resolveSaleRules } from "../commerce/sale-rules/resolve.js";
 import { PRODUCT_TYPE_KEY } from "../catalog/catalog-read.service.js";
+import { isPickupStyle, readMethodRules } from "./method-rules.js";
 import type { Conversion, ShippingLine, ShippingQuoteContext } from "./rules/types.js";
 
 /** One shipping option surfaced for a destination (T29.21). */
@@ -203,23 +205,6 @@ async function localizeMethods(
   );
 }
 
-function readRules(method: ShippingMethod): { type: string; config: Record<string, unknown> }[] {
-  const raw = method.rules;
-  if (!Array.isArray(raw)) return [];
-  const rules: { type: string; config: Record<string, unknown> }[] = [];
-  for (const r of raw) {
-    if (typeof r !== "object" || r === null || Array.isArray(r)) continue;
-    const row = r as Record<string, unknown>;
-    if (typeof row.type !== "string") continue;
-    const config =
-      typeof row.config === "object" && row.config !== null && !Array.isArray(row.config)
-        ? (row.config as Record<string, unknown>)
-        : {};
-    rules.push({ type: row.type, config });
-  }
-  return rules;
-}
-
 /** The carrier key of a method's `provider_quote` rule, if it has one (T29.23). */
 function providerQuoteCarrier(
   rules: { type: string; config: Record<string, unknown> }[],
@@ -382,14 +367,7 @@ export async function resolveShippingOffers(input: ResolveOffersInput): Promise<
   const pickup: ShippingOffer[] = [];
 
   for (const method of methods) {
-    // A pickup-style method charges nothing and is always available; a method
-    // that charges a rate needs a matched zone (or a rate rule) to be priced.
-    // The `deliveryType` fallback keeps a method created with only the legacy
-    // enum (and default flags) behaving as pickup.
-    const isPickup =
-      method.requiresPickupLocation ||
-      !method.chargesRate ||
-      method.deliveryType === "PRIVATE_PICKUP";
+    const isPickup = isPickupStyle(method);
 
     if (!isPickup && !matched) continue; // no zone, no charged offer (AC11)
 
@@ -403,12 +381,20 @@ export async function resolveShippingOffers(input: ResolveOffersInput): Promise<
         ? { amountMinor: rateRow.amountMinor, currency: rateRow.currencyCode }
         : null;
 
-    const rules = readRules(method);
+    const rules = readMethodRules(method);
     // How far the basket is from the method's "free over X", for a storefront's
     // "n more for free shipping". Only where a basket was quoted: the public
-    // offers have no basket to be short of anything.
+    // offers have no basket to be short of anything. The threshold is read in
+    // the order's currency, as the rule itself reads it; one with no rate to
+    // convert it says nothing, since the rule then makes the method unavailable.
     const freeOver = rules.find((rule) => rule.type === "free_over_threshold");
-    const thresholdMinor = freeOver ? readInt(freeOver.config, "thresholdMinor") : null;
+    const configured = freeOver ? readInt(freeOver.config, "thresholdMinor") : null;
+    const converted =
+      freeOver && configured !== null
+        ? inOrderCurrency(ctx, configured, readString(freeOver.config, "currency"))
+        : null;
+    const thresholdMinor =
+      converted && !("unconvertible" in converted) ? converted.amountMinor : null;
     const freeShipping =
       thresholdMinor !== null && input.subtotalMinor !== undefined
         ? {

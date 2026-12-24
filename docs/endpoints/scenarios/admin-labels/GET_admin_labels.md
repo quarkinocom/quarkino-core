@@ -48,6 +48,8 @@ is weaker than asserting it on one nobody has touched, which is what the operato
 | S7  | an operator who is NOT on it                                  | 200; the label is listed with `canApply: false`, the rest with `true` (#133)         | security           |
 | S8  | a label nobody has restricted                                 | 200; visible to everybody, asserted on an untouched instance                         | security           |
 | S9  | a restricted label whose operator list is then emptied        | 200; it comes back for everybody                                                     | security           |
+| S11 | `?ownerType=orders`; a kind nobody has                        | the labels for orders and for every kind, in the rows and `total`; 400 naming it     | list · validation  |
+| S12 | any page                                                      | `ownerTypes` lists every kind that can carry a label                                 | happy              |
 | S10 | a restricted label, read by an operator not on the list       | 200; `total` counts every label, as the rows show them                               | list               |
 
 **Not applicable.** `notfound` — it takes no identifier. `round-trip`, `conflict` — it is a read.

@@ -1,0 +1,20 @@
+meta {
+  name: Get the authenticated user's profile
+  type: http
+  seq: 26
+}
+
+get {
+  url: {{baseUrl}}/me/profile
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /me/profile
+  Tier: authenticated-read · Auth: user
+}

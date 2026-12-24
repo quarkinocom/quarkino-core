@@ -1,6 +1,10 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 const { prisma, resetDatabase } = await import("../helpers/db.js");
+// A member's removal states content.collection.changed, and the event catalogue is the
+// modules': this file calls the repository with no app, so it composes them (M76 D76.4).
+const { composeFirstParty } = await import("../helpers/composition.js");
+await composeFirstParty();
 const { removeCollectionItem } =
   await import("../../src/repositories/content/collection.repository.js");
 

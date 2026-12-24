@@ -14,7 +14,8 @@ notes: "The one storage action that deletes files wholesale: storage.destroy."
 
 - **Auth:** admin holding `storage:migrate` (`storage.destroy`), acting for the instance · **Test:** `test/endpoint/admin/storage-migration.test.ts`
 
-The separate, explicit step after a migration: removes at the source only the keys the migration
+The separate, explicit step after a migration that ended, whatever way (`COMPLETED`, `FAILED` or
+`CANCELLED`): removes at the source only the keys the migration
 copied or found present, where no row at the source still names the key and the target still
 holds it.
 

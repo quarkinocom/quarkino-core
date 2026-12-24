@@ -243,6 +243,11 @@ const BY_EXEMPTION: Record<string, Row> = {
     reason:
       "upload policies are instance-wide (D36.3); the in-use count before a policy changes has to see every asset accepted under it.",
   },
+  "upload-policy.repository.ts → countAssetsByPolicy": {
+    control: "instance-wide",
+    reason:
+      "the same count for a page of policies (#222): a total per instance-wide rule, naming no file and no organisation.",
+  },
   "src/repositories/form/form-field.repository.ts → countAssignmentsForField": {
     control: "instance-wide",
     reason:

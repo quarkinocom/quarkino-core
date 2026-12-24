@@ -5,6 +5,7 @@ import {
   type DepositPayments,
 } from "../../modules/wallet/public/points.js";
 import {
+  countWalletDeposits,
   findWalletDepositIn,
   findWalletDepositWithOwner,
   listWalletDepositsAfter,
@@ -228,7 +229,8 @@ export async function getDepositHistoryForCustomer(
   return withoutOwner(toView(deposit, (await paymentsOf([deposit])).get(deposit.id)));
 }
 
-export interface StaffDepositsQuery extends CursorRequest {
+/** What narrows the staff's deposits, in the list and in its count. */
+export interface StaffDepositFilter {
   status?: WalletDepositStatus | undefined;
   userId?: string | undefined;
   productKey?: string | undefined;
@@ -236,6 +238,8 @@ export interface StaffDepositsQuery extends CursorRequest {
   from?: string | undefined;
   to?: string | undefined;
 }
+
+export type StaffDepositsQuery = CursorRequest & StaffDepositFilter;
 
 /**
  * `GET /admin/wallet/deposits`: every wallet's deposits, newest first. The
@@ -246,14 +250,27 @@ export interface StaffDepositsQuery extends CursorRequest {
 export async function listDepositsForStaff(
   query: StaffDepositsQuery = {},
 ): Promise<CursorPage<StaffDepositView>> {
-  const answered = await page(ALL_DEPOSITS_LIST, query, {
+  const answered = await page(ALL_DEPOSITS_LIST, query, staffFilterOf(query));
+  return { ...answered, items: await withOwners(answered.items) };
+}
+
+function staffFilterOf(query: StaffDepositFilter) {
+  return {
     status: query.status,
     userId: query.userId,
     productKey: query.productKey,
     method: query.method,
     ...rangeOf(query),
-  });
-  return { ...answered, items: await withOwners(answered.items) };
+  };
+}
+
+/**
+ * `GET /admin/wallet/deposits/count`: how many deposits the same filters match
+ * (#222). Asked apart from the list, which pages by cursor and has no total: a
+ * feed that counted on every page would read the whole table each time.
+ */
+export async function countDepositsForStaff(query: StaffDepositFilter = {}): Promise<number> {
+  return countWalletDeposits(staffFilterOf(query));
 }
 
 /** `GET /admin/wallet/deposits/{id}`: one deposit of any wallet. */

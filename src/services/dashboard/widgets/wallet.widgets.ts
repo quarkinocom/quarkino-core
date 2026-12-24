@@ -24,6 +24,10 @@ export const walletWidgets: DashboardWidgetDefinition[] = [
     icon: "wallet",
     category: "sales",
     capability: "users:manage",
+    answersFor: {
+      kind: "shared",
+      because: "a wallet is an account's, and the wallet pages open any account's",
+    },
     feature: "wallet",
     kind: "list",
     sizes: ["S", "M"],

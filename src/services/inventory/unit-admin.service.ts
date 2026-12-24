@@ -31,6 +31,8 @@ import { PRODUCT_TYPE_KEY } from "../catalog/product-type-key.js";
 
 export interface UnitView {
   id: string;
+  /** Whose stock it is (#222): a transfer moves it between this organisation's locations. */
+  organizationId: string;
   code: string | null;
   isImplicit: boolean;
   position: number;
@@ -56,6 +58,7 @@ export interface UnitView {
 
 const VIEW = {
   id: true,
+  organizationId: true,
   code: true,
   isImplicit: true,
   position: true,
@@ -162,7 +165,7 @@ export async function setUnitThresholds(
 ): Promise<{ unit: UnitView }> {
   const current = await prisma.productUnit.findFirst({
     where: { id: unitId, ...whereForOrg(access.orgScope, access.organizationId) },
-    select: { ...VIEW, organizationId: true },
+    select: VIEW,
   });
   if (!current) throw new NotFoundError({ messageKey: "inventory.unit_not_found" });
 

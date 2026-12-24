@@ -47,14 +47,14 @@ export interface Proof {
   /** Record a wrong answer and return the refusal to throw. */
   failed(
     reason: "bad_password" | "twofa_failed",
-    method: "password" | "totp" | "webauthn",
+    method: "password" | "totp" | "webauthn" | "otp",
     refusal: () => Error,
   ): Promise<Error>;
 }
 
 export function proofFor(subject: ProofSubject, request: ProofRequest): Proof {
   const name = signInNameOf(subject);
-  const record = (reason: string, method: "password" | "totp" | "webauthn") =>
+  const record = (reason: string, method: "password" | "totp" | "webauthn" | "otp") =>
     recordAttempt(
       {
         email: name,

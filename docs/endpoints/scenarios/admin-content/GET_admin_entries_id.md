@@ -52,15 +52,16 @@ still taken.
   the reason above. Dismissed, with the reasoning recorded.
 - **super-admin / ux** — dismissed.
 
-| #   | Given / When                                           | Then                                                                   | Class     |
-| --- | ------------------------------------------------------ | ---------------------------------------------------------------------- | --------- |
-| S1  | an existing DRAFT entry                                | 200 with `status`, `slug`, `urlEncode`, `locale` and `data` matching   | happy     |
-| S2  | a PUBLISHED entry carrying field values                | 200; `data` comes back as stored — a different subject                 | happy     |
-| S3  | 🔴 a soft-deleted entry                                | 404 — unlike `GET /admin/content-fields/{id}`, which keeps answering   | notfound  |
-| S4  | an id that does not exist; then one that is not a cuid | 404 `NOT_FOUND` both times, never a 500                                | notfound  |
-| S5  | any successful read                                    | no `passwordHash` or token material anywhere in the body, at any depth | pii       |
-| S6  | no cookie; then a garbage token                        | 401 both times                                                         | unauth    |
-| S7  | an admin holding `media:manage`; then a customer       | 403 both times                                                         | forbidden |
+| #   | Given / When                                           | Then                                                                                              | Class     |
+| --- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------- | --------- |
+| S1  | an existing DRAFT entry                                | 200 with `status`, `slug`, `urlEncode`, `locale` and `data` matching                              | happy     |
+| S2  | a PUBLISHED entry carrying field values                | 200; `data` comes back as stored — a different subject                                            | happy     |
+| S8  | a piece pinned with an end, then unpinned              | `pinnedAt`, `pinnedOrder`, `pinnedUntil` on every language of it, here and in the list; then null | happy     |
+| S3  | 🔴 a soft-deleted entry                                | 404 — unlike `GET /admin/content-fields/{id}`, which keeps answering                              | notfound  |
+| S4  | an id that does not exist; then one that is not a cuid | 404 `NOT_FOUND` both times, never a 500                                                           | notfound  |
+| S5  | any successful read                                    | no `passwordHash` or token material anywhere in the body, at any depth                            | pii       |
+| S6  | no cookie; then a garbage token                        | 401 both times                                                                                    | unauth    |
+| S7  | an admin holding `media:manage`; then a customer       | 403 both times                                                                                    | forbidden |
 
 **Not applicable:** `round-trip` (read-only), `validation` (the only input is a path id, covered by
 S4), `conflict`, `list` (single resource), `ownership` (org-scoped, covered by `entry-scope.test.ts`),

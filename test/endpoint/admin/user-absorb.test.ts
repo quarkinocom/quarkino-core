@@ -115,6 +115,55 @@ const unchangedSince = async (before: Map<string, string>) =>
 
 const REASON = "the customer showed both accounts are theirs";
 
+describe("POST /admin/users/{id}/absorb — dryRun (#222)", () => {
+  const dry = (cookie: string | undefined, intoId: string, fromUserId: string) =>
+    absorb(cookie, intoId, { fromUserId, reason: REASON, dryRun: true });
+
+  it("🔴 answers what the merge then does, writes nothing and tells nobody", async () => {
+    const admin = await operator();
+    const { from, into } = await pair();
+    for (const line1 of ["1 Low Road", "2 Low Road"]) {
+      await prisma.address.create({
+        data: { userId: from.id, address1: line1, city: "Rome", zip: "1", countryCode: "IT" },
+      });
+    }
+    const before = await snapshot();
+    const res = await dry(admin.fresh, into.id, from.id);
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json()).toMatchObject({
+      absorbed: true,
+      dryRun: true,
+      steps: { "kernel.contact_details": { addressesMoved: 2 } },
+    });
+    await unchangedSince(before);
+    expect(await prisma.auditLog.count({ where: { action: AuditAction.UserAbsorbed } })).toBe(0);
+    expect(notifyMock.notify).not.toHaveBeenCalled();
+
+    const real = await absorb(admin.fresh, into.id, { fromUserId: from.id, reason: REASON });
+    expect(real.json()).toEqual({ ...res.json(), dryRun: false });
+    // Done already: the dry run says so, as the merge would.
+    expect((await dry(admin.fresh, into.id, from.id)).json()).toMatchObject({
+      absorbed: false,
+      moved: {},
+      steps: {},
+      dryRun: true,
+    });
+  });
+
+  it("is refused where the merge is, and asks for the same step-up", async () => {
+    const admin = await operator();
+    const { from, into, fromWalletId } = await pair();
+    const { hold } = await placeHold({ walletId: fromWalletId, amountMinor: 100 });
+    const before = await snapshot();
+    const blocked = expectError(await dry(admin.fresh, into.id, from.id), 409, "CONFLICT");
+    expect(blocked.key).toBe("account.merge_blocked");
+    expectError(await dry(admin.stale, into.id, from.id), 403);
+    await unchangedSince(before);
+    await releaseHold(hold.id);
+    expect((await dry(admin.fresh, into.id, from.id)).statusCode).toBe(200);
+  });
+});
+
 describe("POST /admin/users/{id}/absorb — one account absorbs another", () => {
   it("S1 200 — a customer absorbs a customer: the balance through two ledger entries, a tombstone that names its survivor, no live session, one audit entry", async () => {
     const admin = await operator();
@@ -129,8 +178,15 @@ describe("POST /admin/users/{id}/absorb — one account absorbs another", () => 
     const res = await absorb(admin.fresh, into.id, { fromUserId: from.id, reason: REASON });
 
     expect(res.statusCode).toBe(200);
-    // S12 — the body is three fields: nothing of either person.
-    expect(res.json()).toEqual({ fromUserId: from.id, intoUserId: into.id, absorbed: true });
+    // S12 — two ids, two flags and counts: nothing of either person.
+    expect(res.json()).toEqual({
+      fromUserId: from.id,
+      intoUserId: into.id,
+      absorbed: true,
+      moved: expect.any(Object),
+      steps: expect.any(Object),
+      dryRun: false,
+    });
 
     const wallets = await prisma.wallet.findMany({
       where: { id: { in: [fromWalletId, intoWalletId] } },
@@ -256,7 +312,14 @@ describe("POST /admin/users/{id}/absorb — one account absorbs another", () => 
     const again = await absorb(admin.fresh, into.id, body);
 
     expect(again.statusCode).toBe(200);
-    expect(again.json()).toEqual({ fromUserId: from.id, intoUserId: into.id, absorbed: false });
+    expect(again.json()).toEqual({
+      fromUserId: from.id,
+      intoUserId: into.id,
+      absorbed: false,
+      moved: {},
+      steps: {},
+      dryRun: false,
+    });
     await unchangedSince(before);
     expect(
       (await prisma.wallet.findUniqueOrThrow({ where: { id: intoWalletId } })).balanceMinor,

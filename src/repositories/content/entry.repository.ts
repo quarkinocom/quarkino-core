@@ -1,6 +1,12 @@
 import { claimed } from "../../database/record-version.js";
 import { emit } from "../../services/events/emit.js";
-import { ENTRY_PUBLISHED } from "../../modules/content/public/events.js";
+import {
+  ENTRY_DELETED,
+  ENTRY_PUBLISHED,
+  ENTRY_UNPUBLISHED,
+  ENTRY_UPDATED,
+  type EntryAddress,
+} from "../../modules/content/public/events.js";
 import { whereForOrg, type OrgScope, type ScopedQuery } from "../../services/authz/scope.js";
 import { captureChange } from "../../services/history/capture.js";
 import { PUBLIC_VIEWER, sqlFor, whereFor, type Viewer } from "../../services/authz/visibility.js";
@@ -374,6 +380,15 @@ export async function updateEntry(
     // take an availability edited by hand (M38 T38.1b), so a manual edit is
     // not the one change the stock never hears about.
     await decorated(ENTRY_AFTER_SAVE, nothingFollows)({ tx, entryId: id, before, after });
+    // The fact a receiver rebuilds a page on: a save of an entry that is live,
+    // or was until this save. A draft's saves have no page, and are not told.
+    if (before?.status === "PUBLISHED" || after.status === "PUBLISHED") {
+      const address = await entryAddress(tx, after);
+      await emit(tx, ENTRY_UPDATED, {
+        ...address,
+        ...(before && before.slug !== after.slug ? { previousSlug: before.slug } : {}),
+      });
+    }
     // M47 T47.1c — a slug change keeps its old URL working. Here, inside the
     // write's own transaction, because this is the single place an entry's
     // `slug` is written: an assertion that every path creates a redirect rots
@@ -670,6 +685,9 @@ const SEARCHABLE_COLUMNS: Readonly<Record<string, string>> = {
   createdAt: "created_at",
   updatedAt: "updated_at",
   publishedAt: "published_at",
+  // #222: `schedule`, a date still to come (`{ not: null }`).
+  scheduledPublishAt: "scheduled_publish_at",
+  scheduledUnpublishAt: "scheduled_unpublish_at",
   // #560's authorship filter. It arrived here because the contract grew a
   // dimension and this branch refused to guess — which is the whole point of
   // the map: the predecessor would have applied it to `created_at`.
@@ -678,11 +696,17 @@ const SEARCHABLE_COLUMNS: Readonly<Record<string, string>> = {
   isTemplate: "is_template",
 };
 
+const isPresence = (predicate: unknown): boolean =>
+  typeof predicate === "object" &&
+  predicate !== null &&
+  "not" in predicate &&
+  predicate.not === null;
+
 /**
  * A contract's `where` as SQL clauses, for the raw branch.
  *
- * Handles the two shapes {@link defineListContract} produces — a `{ gte, lt }`
- * date range and an `{ in, notIn }` id set — and refuses anything else rather
+ * Handles the shapes {@link defineListContract} produces — a `{ gte, lt }`
+ * date range, an `{ in, notIn }` id set and a `{ not: null }` — and refuses anything else rather
  * than ignoring it. Every id and bound is a bound parameter; only the column
  * name is interpolated, and it comes from the table above rather than from the
  * caller.
@@ -714,6 +738,11 @@ function contractClauses(filter: Record<string, unknown>): Prisma.Sql[] {
     // filter would be dropped in silence, which is the failure this function
     // exists to make impossible. Caught by the branch-parity test rather than
     // by review.
+    // Presence, on its own for the same reason: `not` is none of the keys below.
+    if (isPresence(predicate)) {
+      out.push(Prisma.sql`${sqlColumn} IS NOT NULL`);
+      continue;
+    }
     if (typeof predicate === "string" || typeof predicate === "boolean") {
       out.push(Prisma.sql`${sqlColumn} = ${predicate}`);
       continue;
@@ -845,6 +874,10 @@ export async function softDeleteEntry(id: string) {
       // as a tombstone, so this is the UPDATE it really is — the entry still
       // exists and can be restored.
       await captureChange(tx, "entry", { before, after });
+      // Its page is gone, when it had one (`content.entry.deleted`).
+      if (before.status === "PUBLISHED") {
+        await emit(tx, ENTRY_DELETED, await entryAddress(tx, before));
+      }
     }
     return result;
   });
@@ -934,13 +967,39 @@ export async function publishEntry(id: string): Promise<EntryWithComposition> {
     // The fact, with the status (M76 T76.3): both doors that publish state it.
     // Whether it was live already is the transaction's own read, not the one
     // above, which a concurrent unpublish may have made stale.
-    (tx, entry, before) =>
+    async (tx, entry, before) =>
       emit(tx, ENTRY_PUBLISHED, {
-        entryId: entry.id,
-        organizationId: entry.organizationId,
+        ...(await entryAddress(tx, entry)),
         republished: before?.publishedAt != null,
       }),
   );
+}
+
+/**
+ * Where an entry's page is, as the entry events carry it: read in the
+ * transaction that states the fact, so it is the address the fact is about.
+ */
+async function entryAddress(
+  tx: Prisma.TransactionClient,
+  entry: {
+    id: string;
+    organizationId: string;
+    contentTypeId: string;
+    slug: string;
+    locale: string;
+  },
+): Promise<EntryAddress> {
+  const type = await tx.contentType.findUniqueOrThrow({
+    where: { id: entry.contentTypeId },
+    select: { key: true },
+  });
+  return {
+    entryId: entry.id,
+    organizationId: entry.organizationId,
+    typeKey: type.key,
+    slug: entry.slug,
+    entryLocale: entry.locale,
+  };
 }
 
 /** Raised when a module's handler refuses a publication: a draft stays a draft. */
@@ -983,11 +1042,22 @@ function refuseIfAModuleRefuses(
 export function unpublishEntry(id: string): Promise<EntryWithComposition> {
   // "Who unpublished this, and when" is the question this milestone exists to
   // answer for content, and it is the one an editor asks first.
-  return writeEntryTracked(id, {
-    status: "DRAFT",
-    publishedAt: null,
-    scheduledUnpublishAt: null,
-  });
+  return writeEntryTracked(
+    id,
+    {
+      status: "DRAFT",
+      publishedAt: null,
+      scheduledUnpublishAt: null,
+    },
+    // The fact, with the status: both doors that unpublish (the editor and the
+    // schedule) come here. Only a move off a live page is one: unpublishing a
+    // draft changes nothing a reader saw.
+    async (tx, entry, before) => {
+      if (before?.status === "PUBLISHED") {
+        await emit(tx, ENTRY_UNPUBLISHED, await entryAddress(tx, entry));
+      }
+    },
+  );
 }
 
 /** A publish-state write that records what it changed (M37 T37.1b). */
@@ -997,7 +1067,7 @@ function writeEntryTracked(
   alsoInTransaction?: (
     tx: Prisma.TransactionClient,
     after: EntryWithComposition,
-    before: { publishedAt: Date | null } | null,
+    before: { publishedAt: Date | null; status: EntryStatus } | null,
   ) => Promise<void>,
 ): Promise<EntryWithComposition> {
   return prisma

@@ -113,7 +113,11 @@ export function assertChannelProvider(provider: NotificationChannelProvider): vo
   // criterion warns about — the config blob already holds secrets, so adding a
   // non-secret beside them invites boxing it "for consistency".
   for (const field of provider.configFields ?? []) {
-    assertConfigFieldShape(`Notification provider "${provider.type}"`, field);
+    assertConfigFieldShape(
+      `Notification provider "${provider.type}"`,
+      field,
+      provider.configFields ?? [],
+    );
     if (field.identity && field.secret) {
       throw new Error(
         `Notification provider "${provider.type}" declares "${field.name}" as both a secret and ` +
@@ -152,7 +156,12 @@ export function assertChannelProvider(provider: NotificationChannelProvider): vo
  * with the words for its shape. Shared by the notification providers and the
  * carrier providers, whose settings are described to a form the same way.
  */
-export function assertConfigFieldShape(owner: string, field: ChannelConfigField): void {
+export function assertConfigFieldShape(
+  owner: string,
+  field: ChannelConfigField,
+  /** Every field of the same config, for the one that names another. */
+  siblings: readonly ChannelConfigField[],
+): void {
   // #135: a range belongs to a number, a choice to a string, and a range that
   // admits nothing is a field no operator could ever fill in.
   if (
@@ -185,6 +194,37 @@ export function assertConfigFieldShape(owner: string, field: ChannelConfigField)
       `${owner} declares a patternMessageKey on ` + `"${field.name}" with no pattern (#146).`,
     );
   }
+  if (field.default !== undefined && !defaultFits(field, field.default)) {
+    throw new Error(
+      `${owner} declares a default on "${field.name}" that a save would refuse, or that would ` +
+        "publish a secret or a field the system writes (#222).",
+    );
+  }
+  if (field.multiline && (field.type !== "string" || field.options)) {
+    throw new Error(
+      `${owner} declares "${field.name}" as multiline, which only free text is (#222).`,
+    );
+  }
+  if (
+    field.currencyKey !== undefined &&
+    (field.type !== "number" ||
+      !siblings.some((other) => other.name === field.currencyKey && other.type === "string"))
+  ) {
+    throw new Error(
+      `${owner} declares a currency field on "${field.name}" that is not a number field's, or ` +
+        "names no string field of the same config (#222).",
+    );
+  }
+}
+
+/** Whether a form that starts with this default could be saved as it stands. */
+function defaultFits(field: ChannelConfigField, value: string | number | boolean): boolean {
+  if (field.secret || field.systemOwned || typeof value !== field.type) return false;
+  if (typeof value === "number") {
+    return value >= (field.min ?? -Infinity) && value <= (field.max ?? Infinity);
+  }
+  if (typeof value !== "string") return true;
+  return (field.options?.includes(value) ?? true) && (field.pattern?.test(value) ?? true);
 }
 
 /**

@@ -27,6 +27,12 @@ export interface BroadcastAudiencePage {
   readonly cursor: string | null;
 }
 
+/** One value an audience's parameter can take. */
+export interface BroadcastAudienceParamOption {
+  readonly value: string;
+  readonly label: string;
+}
+
 export interface BroadcastAudience<P = Record<string, unknown>> {
   /** The kernel's are bare words (`all_users`); a module's is `<unit>.<name>`. */
   readonly key: string;
@@ -40,6 +46,16 @@ export interface BroadcastAudience<P = Record<string, unknown>> {
    * audience takes none, and any that is given is refused.
    */
   readonly params?: (given: unknown) => P;
+  /**
+   * The values a parameter can take, for one that takes one of a list: keyed
+   * by the parameter's name, each value with the name an operator picks it by,
+   * in the language asked for. The list of broadcasts answers them beside the
+   * audience, so a form offers a choice and not a free text. A parameter left
+   * out here is described by `description` alone.
+   */
+  readonly paramOptions?: (
+    locale: string,
+  ) => Readonly<Record<string, readonly BroadcastAudienceParamOption[]>>;
   /** How many accounts it holds now. An estimate of the send, never its count. */
   readonly count: (params: P) => Promise<number>;
   /**
@@ -103,6 +119,9 @@ export function assertBroadcastAudience(audience: DeclaredBroadcastAudience): vo
   }
   if (audience.params !== undefined && typeof audience.params !== "function") {
     throw new Error(`${name}: \`params\` is a function that checks what an operator gave.`);
+  }
+  if (audience.paramOptions !== undefined && typeof audience.paramOptions !== "function") {
+    throw new Error(`${name}: \`paramOptions\` is a function that answers a parameter's values.`);
   }
   if (typeof audience.count !== "function" || typeof audience.page !== "function") {
     throw new Error(

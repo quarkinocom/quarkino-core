@@ -1,5 +1,10 @@
 import { COMMERCE_MERGE_STEPS } from "./account-merge.js";
-import { ORDER_PLACED, ORDER_STATE_CHANGED } from "./public/events.js";
+import {
+  CAMPAIGN_CHANGED,
+  ORDER_PLACED,
+  ORDER_STATE_CHANGED,
+  PRICE_CHANGED,
+} from "./public/events.js";
 import type { Contributions } from "../contributions.js";
 import { capabilitiesNamed } from "../../services/authz/capability-registry.js";
 import { ALL_SALE_PANELS } from "../../services/commerce/sale-rules/panels.js";
@@ -28,6 +33,7 @@ import { COMMERCE_WALLET_ENTRY_KINDS } from "../../services/commerce/wallet-entr
 import { conversionFeeFromSaleRules } from "../../services/commerce/wallet-conversion-fee.decorator.js";
 import { documentRendersRemoved } from "../../services/invoice/render.service.js";
 import { orderPayableKind } from "../../services/order/order-payable-kind.js";
+import { ordersOfPerson } from "../../services/order/person-summary.js";
 import { commerceOrderStore } from "../../services/order/order-store.js";
 import { guestOrdersFollowTheAddress } from "../../services/order/guest-orders.decorator.js";
 import { ordersTakeUnrecordedGatewayEvents } from "../../services/checkout/stripe-webhook.service.js";
@@ -81,7 +87,7 @@ export const COMMERCE_DOMAIN = {
     "subscriptions:report",
   ]),
   filterPoints: [PRICE_ADJUST, CART_LINE_VALIDATE],
-  domainEvents: [ORDER_PLACED, ORDER_STATE_CHANGED],
+  domainEvents: [ORDER_PLACED, ORDER_STATE_CHANGED, CAMPAIGN_CHANGED, PRICE_CHANGED],
   strategySlots: [LINE_KINDS],
   // M80 T80.3: and the ledger entries an order writes, in the wallet's registry.
   // M81 T81.8: and an order as something that can be paid for, in the payments
@@ -102,6 +108,8 @@ export const COMMERCE_DOMAIN = {
   // M81 T81.12: what a merge of two accounts does to the rows of this module
   // that exist once per person.
   accountMergeSteps: COMMERCE_MERGE_STEPS,
+  // #222: how many orders a person has, and what they spent.
+  personSummaries: [ordersOfPerson],
   // B8: a document's rendered pages go before it when a postponed erasure of it
   // is carried out.
   erasureDischargeSteps: [documentRendersRemoved],

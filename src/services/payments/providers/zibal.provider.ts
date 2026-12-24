@@ -54,6 +54,7 @@ export const zibalPaymentProvider = defineIranGateway({
   unit: "IRR",
   minAmount: 1_000,
   maxAmount: 4_000_000_000,
+  registrations: ["server_ip", "callback_domain"],
   credentialFields: [credential("merchant")],
   hasSandbox: true,
 

@@ -291,7 +291,7 @@
       "phase": 5,
       "title": "Taxonomies and terms",
       "navigation": "content.taxonomy",
-      "match": ["/admin/taxonomies"]
+      "match": ["/admin/taxonomies", "/admin/terms"]
     },
     {
       "id": "spec-forms",

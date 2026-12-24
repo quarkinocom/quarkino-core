@@ -30,6 +30,8 @@ import { listDateContext } from "../settings/report-settings.js";
 export interface AdminOrderListQuery extends ListQueryInput {
   /** Filter by state key (`paid`, `shipped`, …) — no longer an enum. */
   status?: string;
+  /** Paid and not finished. */
+  needsWork?: boolean;
 }
 
 export interface AdminOrderListResult {
@@ -52,6 +54,7 @@ export async function listOrdersForAdmin(
   const { rows, total } = await listOrders({
     filter: where,
     orderBy,
+    ...(query.needsWork ? { category: "PROCESSING" as const } : {}),
     ...(query.status ? { stateKey: query.status } : {}),
     skip: page.skip,
     take: page.take,
