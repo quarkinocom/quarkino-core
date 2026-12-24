@@ -100,12 +100,13 @@ on the new team. The note is on the thread for the next team, not in the audit l
 
 **If, and else.**
 
-| What is different                              | Answer                                | What the person sees | Next         |
-| ---------------------------------------------- | ------------------------------------- | -------------------- | ------------ |
-| The person is not on that team, or cannot work | 422 `helpdesk.assignee_not_eligible`  | "Cannot take it"     | Pick another |
-| The team is inactive or another organisation's | 422 `helpdesk.department_inactive`    | "No such team"       | —            |
-| A team change without a note                   | 422 `helpdesk.transfer_note_required` | "Say why"            | Add a note   |
-| `work` alone, not their own live chat          | 403 `helpdesk.transfer_not_allowed`   | No assign            | Ask a lead   |
+| What is different                              | Answer                                         | What the person sees | Next              |
+| ---------------------------------------------- | ---------------------------------------------- | -------------------- | ----------------- |
+| The person is not on that team, or cannot work | 422 `helpdesk.assignee_not_eligible`           | "Cannot take it"     | Pick another      |
+| The team is inactive or another organisation's | 422 `helpdesk.department_inactive`             | "No such team"       | —                 |
+| The team is being deactivated at that moment   | Waits, then 422 `helpdesk.department_inactive` | "No such team"       | Pick another team |
+| A team change without a note                   | 422 `helpdesk.transfer_note_required`          | "Say why"            | Add a note        |
+| `work` alone, not their own live chat          | 403 `helpdesk.transfer_not_allowed`            | No assign            | Ask a lead        |
 
 **What else changes.** `helpdesk.conversation.assigned` in the audit log. Routing (C8) moves
 conversations through the same service, as `system`.
