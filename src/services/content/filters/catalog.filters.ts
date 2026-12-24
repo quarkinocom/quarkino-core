@@ -305,7 +305,7 @@ export const catalogFilters: FilterDefinition[] = [
     schema: STRING_SCHEMA,
     parse: (raw) => ({ value: requireString(raw, "search").trim() }),
     toSql: (params) =>
-      Prisma.sql`(text_search_normalise(${params.value as string}) <> '' AND entries_search_text(title, data) LIKE '%' || text_search_normalise(${params.value as string}) || '%')`,
+      Prisma.sql`(text_search_normalise(${params.value}) <> '' AND entries_search_text(title, data) LIKE '%' || text_search_normalise(${params.value}) || '%')`,
   }),
   defineFilter({
     key: "collection_id",
