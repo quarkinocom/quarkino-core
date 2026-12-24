@@ -223,4 +223,8 @@ export const enNotificationVariable: Readonly<Record<string, string>> = {
   "notification.variable.wallets": "Wallets",
   "notification.variable.windowMinutes": "Window in minutes",
   "notification.variable.zone": "Zone",
+  // #182 C6: the variables of the guest's link email.
+  "notification.variable.ticketNumber": "Ticket number",
+  "notification.variable.ticketUrl": "Link to the ticket",
+  "notification.variable.linkDays": "Days the link stays valid",
 };

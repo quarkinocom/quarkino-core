@@ -189,7 +189,11 @@ for the maintainer's decision in #22; the wrong ones are listed there and droppe
     the maintainer's decisions are taken; this becomes rc.3. P0 is #185. P1a is two pull requests
     on #181: departments in the kernel (#188), then back-office reach by invitation, with the O2
     check that no `/admin` route answers a roleless ADMIN with more than their own data (a guard,
-    `roleless-admin-reach.test.ts`). Next: ticketing (P2), with K3/K4 beside it, then live chat.
+    `roleless-admin-reach.test.ts`, #195). P2 has begun: C1, the conversation core (four tables,
+    the module, its capabilities, roles and retention), is stacked on #195. Next: C2 onwards, with
+    K3/K4 beside it, then live chat.
+    **Open privacy gap, to close before rc.3:** a guest's conversation (an address, no account) is
+    reached by neither the data export nor the erasure (#182, C12).
 - **The panel** has its issue for the gateways, storage and private links: quarkinocom/quarkino-panel#41.
 - **Next:**
   - deploy rc.2 to the staging server for the panel;

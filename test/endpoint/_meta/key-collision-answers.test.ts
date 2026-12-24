@@ -100,6 +100,12 @@ const S = "src/services/";
  * resolves in the caller's favour, or a table nothing writes at runtime.
  */
 const CORE_ANSWERS: Record<string, Row> = {
+  "HelpdeskWidget[key]": {
+    answers: "no-writer",
+    why:
+      "#183 D1 adds the table and no service writes it yet. The key is public, random and made " +
+      "by the server, never supplied by a caller; the widget lane that writes it owns this row",
+  },
   "StorageWrite[location+key]": {
     answers: "upsert",
     why:

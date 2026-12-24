@@ -34,8 +34,15 @@ export const SUPER_ADMIN_CAPABILITIES: readonly Capability[] = GRANTED_BY_DEFAUL
   (c) => !DEVELOPER_ONLY.has(c),
 );
 
-/** The five system roles, by key: what a capability's `grantedTo` may name (M72 T72.5). */
-export type SystemRoleKey = "developer" | "super_admin" | "editor" | "fulfillment" | "support";
+/** The seven system roles, by key: what a capability's `grantedTo` may name (M72 T72.5). */
+export type SystemRoleKey =
+  | "developer"
+  | "super_admin"
+  | "editor"
+  | "fulfillment"
+  | "support"
+  | "support_agent"
+  | "support_lead";
 
 export interface SystemRoleSpec {
   key: SystemRoleKey;
@@ -133,6 +140,34 @@ export const SYSTEM_ROLES: readonly SystemRoleSpec[] = [
     description: "Leads, newsletter, user cases and community moderation.",
     level: 40,
     sortOrder: 50,
+  },
+  // The helpdesk's two (D-011 §8.1, #182). Present on every instance, as every
+  // system role is, and holding their grants inert where the module does not
+  // run, as `support` holds `cases:manage` where engagement does not.
+  {
+    id: "role_sys_support_agent",
+    key: "support_agent",
+    capabilities: ["helpdesk:work"],
+    name: "Support agent",
+    description: "Works the helpdesk queues of their departments, and what is assigned to them.",
+    level: 40,
+    sortOrder: 60,
+  },
+  {
+    id: "role_sys_support_lead",
+    key: "support_lead",
+    capabilities: [
+      "helpdesk:assign",
+      "helpdesk:moderate",
+      "helpdesk:oversee",
+      "helpdesk:reports",
+      "helpdesk:work",
+    ],
+    name: "Support lead",
+    description:
+      "Everything an agent does, over the whole organisation's helpdesk, with assignment, moderation and reports.",
+    level: 40,
+    sortOrder: 70,
   },
 ];
 

@@ -40,6 +40,7 @@ export const QueueName = {
   StorageMigration: "storage-migration", // #158 C: move every stored object between two locations; remove the source's copies on request
   Webhooks: "webhooks", // #1246: send one event to one subscribed URL, signed, and record what it answered
   DivisionPack: "division-pack", // division packs: install, update or uninstall one pack of places
+  Helpdesk: "helpdesk", // #182 C3: the helpdesk's jobs; first, republishing messages the append could not publish
 } as const;
 
 export type QueueNameValue = (typeof QueueName)[keyof typeof QueueName];

@@ -94,6 +94,47 @@ left every bit of it in place. Owner-confirmed 2026-08-26: keep the enquiry, scr
 typed. What survives is the SHAPE — which form, when, and what became of it — so counts and reports
 stay meaningful.
 
+The helpdesk's conversations (#182) are kept as the organisation's record of what it was asked
+and what it answered, and stop naming the person: the conversation loses its link to the account,
+its name, phone and locale, and its address becomes the account's tombstone. What the person wrote
+as the requester is blanked. **A reply an agent wrote is kept, words and all**, as the
+organisation's answer: it may quote or name the requester in its text, and that text is the
+organisation's record, not a link. No column of a kept reply, or of its conversation, still points
+at the erased account (`test/integration/helpdesk-core.test.ts`). An internal note is kept the same
+way and was never in the person's copy. A ticket's subject line is usually the requester's own words, so it is in
+their copy with the conversation and is blanked on erasure; its number, status and times stay as
+the organisation's record of the case. A guest's conversation, held by an address with no account,
+is not reached yet by either right: a known gap, to close before `1.0.0-rc.3` (#182, C12).
+
+A ticket a signed-in person opens through `/me/helpdesk` (#182 C6) always names their account, so
+it is in their copy and reached by their erasure: the requester routes do not widen the guest gap.
+A guest's ticket opened through `POST /helpdesk/tickets` does: it names the address the guest typed
+and no account, even when an account has that address, because a typed address proves nothing. It
+writes a conversation with that name and address, its first message, its ticket, and a **guest
+link** (`helpdesk_guest_links`): the sha256 of the token, the conversation, the address the link was
+sent to, when it expires, was revoked and was last used. A guest link is personal (linked by the
+address), not in any copy (a revocable credential, not the person's data), deleted by an erasure,
+and purged 30 days after it expires and with its conversation. **C12's guest erasure must revoke the
+address's links** (`revokeGuestLinksForAddress`) as well as blank the conversation. The token is
+never stored or logged: it is in the email, in the link's fragment, and comes back in the redacted
+`X-Helpdesk-Guest` header. The rendered email holding it rides in the notification delivery job
+until the job is removed, as an email-verification link does.
+
+A file sent on a helpdesk message is a private asset filed under the message (`helpdesk_message`),
+read only through the helpdesk's door. **Not wired yet:** when a conversation is purged or its requester erased, its messages' `Attachment` rows (polymorphic, with no foreign key) and their assets stay, and the orphan report counts such an asset as referenced. C12 owns deleting them with the conversation.
+
+The live chat's tables (#183) follow the conversation. A **chat session** is kept with it and loses
+the page the chat started on; who served it is an operator who acted, and stays. A **widget
+visitor** linked to an account is that account's: in its copy (`supportVisitors`, never its token
+hash or its address digest), and detached and blanked by its erasure rather than deleted, because a
+conversation may name the visitor and nobody else, and a conversation with no requester is refused
+by the database. A visitor is deleted 30 days after no conversation names it. An unlinked visitor
+names no account and widens the guest gap above by nothing new: a conversation held only through a
+visitor is reached by neither right until the visitor's conversations are linked to the account. An
+operator's **agent profile** (what visitors see them as, their declared status) is in their copy
+as a summary (`supportAgentProfiles`) and deleted by their erasure; it stays with the absorbed
+account in a merge, as the membership it stands on does.
+
 No entry ships carrying an unmade decision. A test refuses the words `PROVISIONAL`, `OPEN` and `TODO`
 anywhere in a reason: a map that becomes behaviour must not contain a judgement nobody has made.
 

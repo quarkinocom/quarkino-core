@@ -14,6 +14,7 @@ import { usagesOf } from "./attachments/attachment.service.js";
 import type { ImageVariant } from "./image-pipeline.js";
 import { POLICY_KEY } from "./policy-defaults.js";
 import { isServableToAuthorised } from "./scan/resolution.js";
+import { moduleDoorOf } from "./private-file-doors.js";
 
 /**
  * A signed, short-lived link to one private file (#158 E, ADR D-010).
@@ -84,7 +85,11 @@ const LIBRARY_PERMISSION = "media.view";
 const OWN_DOOR: ReadonlySet<string> = new Set([POLICY_KEY.FormFile, POLICY_KEY.PaymentReceipt]);
 
 function hasItsOwnDoor(asset: Linkable): boolean {
-  return asset._count.caseDocuments > 0 || OWN_DOOR.has(asset.uploadPolicy?.key ?? "");
+  return (
+    asset._count.caseDocuments > 0 ||
+    OWN_DOOR.has(asset.uploadPolicy?.key ?? "") ||
+    moduleDoorOf(asset) !== undefined
+  );
 }
 
 const SPEC = PROVISIONED_SECRETS.find((spec) => spec.key === PRIVATE_LINK_KEY)!;
@@ -134,6 +139,8 @@ interface Claims {
   m: string;
   /** Present, and 1, when a person minted it for their own file (#178). */
   s?: 1;
+  /** Present when a module's door minted it (#182 C6): the policy key of the door. */
+  d?: string;
 }
 
 function sign(key: string, payload: string): Buffer {
@@ -161,7 +168,8 @@ async function verify(token: string): Promise<Claims | null> {
       typeof claims.r !== "string" ||
       typeof claims.e !== "number" ||
       typeof claims.m !== "string" ||
-      (claims.s !== undefined && claims.s !== 1)
+      (claims.s !== undefined && claims.s !== 1) ||
+      (claims.d !== undefined && (typeof claims.d !== "string" || claims.s !== undefined))
     ) {
       return null;
     }
@@ -323,6 +331,49 @@ export async function mintOwnPrivateLink(
   };
 }
 
+/**
+ * Mint a link to one private file through a module's door (#182 C6): the file
+ * is accepted under `policyKey`, the module declared a door for that policy,
+ * and the door says this reader may read it.
+ *
+ * Every refusal is the 404 of a file that does not exist: the door is asked
+ * before anything else is said about the file. Its downloads are not audited:
+ * a requester reading a reply to them is not an operator reading somebody's
+ * data, and the module's own record says who wrote it.
+ */
+export async function mintDoorLink(
+  policyKey: string,
+  reader: string,
+  assetId: string,
+  variant = "original",
+): Promise<MintedLink> {
+  const asset = await findLinkable(assetId);
+  if (!asset || asset.uploadPolicy?.key !== policyKey) throw NOT_FOUND();
+  const door = moduleDoorOf(asset);
+  if (!door || !(await door.mayRead(reader, asset.id))) throw NOT_FOUND();
+  if (!asset.isPrivate || !isServableToAuthorised(asset)) throw NOT_FOUND();
+  if (!keyOf(asset, variant)) {
+    throw new NotFoundError({ messageKey: "media.media_variant_not_found" });
+  }
+
+  const ttl = await privateLinkTtlSeconds();
+  const expiresAt = Math.floor(Date.now() / 1000) + ttl;
+  const token = await issue({
+    v: VERSION,
+    a: asset.id,
+    r: variant,
+    e: expiresAt,
+    m: reader,
+    d: policyKey,
+  });
+  return {
+    url: `${PRIVATE_LINK_PATH}${token}`,
+    expiresAt: new Date(expiresAt * 1000).toISOString(),
+    expiresInSeconds: ttl,
+    variant,
+  };
+}
+
 export interface RedeemedLink {
   asset: Linkable;
   key: string;
@@ -330,6 +381,8 @@ export interface RedeemedLink {
   mintedBy: string;
   /** A person's link to their own file: its downloads are not audited (#178). */
   ownFile: boolean;
+  /** A module's door minted it (#182 C6): not audited either, and asked again here. */
+  throughDoor: boolean;
 }
 
 /**
@@ -348,12 +401,20 @@ export async function redeemPrivateLink(token: string, now = Date.now()): Promis
   if (!claims || claims.e * 1000 <= now) throw refused();
 
   const asset = await findLinkable(claims.a);
-  if (!asset || !asset.isPrivate || hasItsOwnDoor(asset)) throw refused();
+  if (!asset || !asset.isPrivate) throw refused();
   if (!isServableToAuthorised(asset)) throw refused();
   const key = keyOf(asset, claims.r);
   if (!key) throw refused();
+  if (claims.d !== undefined) {
+    // A door's link opens only its own policy's files, and only while the door
+    // still says yes: access withdrawn since the mint closes it.
+    const door = asset.uploadPolicy?.key === claims.d ? moduleDoorOf(asset) : undefined;
+    if (!door || !(await door.mayRead(claims.m, asset.id))) throw refused();
+    return { asset, key, variant: claims.r, mintedBy: claims.m, ownFile: false, throughDoor: true };
+  }
+  if (hasItsOwnDoor(asset)) throw refused();
   // Read again, like the file: attached to somebody else's record since, it is theirs.
   const ownFile = claims.s === 1;
   if (ownFile && !(await ownsPrivateFile(asset, claims.m))) throw refused();
-  return { asset, key, variant: claims.r, mintedBy: claims.m, ownFile };
+  return { asset, key, variant: claims.r, mintedBy: claims.m, ownFile, throughDoor: false };
 }

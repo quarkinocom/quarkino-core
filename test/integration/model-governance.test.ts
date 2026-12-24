@@ -116,7 +116,7 @@ describe("with commerce off", () => {
     expect(new Set(rows.map((row) => row.owner))).toEqual(
       // M81 T81.16: the opt-in chat_bots module's inbox of updates is in the
       // registry the dry-run reads, as commerce's tables are with commerce off.
-      new Set(["kernel", "content", "commerce", "payments", "engagement", "chat_bots"]),
+      new Set(["kernel", "content", "commerce", "payments", "engagement", "chat_bots", "helpdesk"]),
     );
 
     const report = await app.inject({

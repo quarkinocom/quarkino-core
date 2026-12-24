@@ -206,6 +206,7 @@ const SEPARABLE: readonly string[] = [
   "collections", // collections.create without collections.destroy — content:author (#1017)
   "content.*", // content.*.create without content.*.destroy — content:author (#981, #1017)
   "content_types", // content_types.create without .destroy — content:author (#981)
+  "helpdesk_conversations", // .list without .create — helpdesk:oversee (#182 C5b; C5a declared only reads)
   "inventory", // inventory.config without inventory.view — inventory_config:manage (#1033)
   "layout_templates", // …create without …destroy — content:author (#981)
   "links", // links.create without links.destroy — content:author (#981)

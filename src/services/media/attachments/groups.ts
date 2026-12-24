@@ -93,6 +93,14 @@ export const CLAIM_EVIDENCE_GROUP = "evidence";
 export const OPTION_MEDIA_OWNER_TYPE = "product_option_media";
 export const OPTION_MEDIA_IMAGE_GROUP = "image";
 
+/**
+ * The owner type and group a helpdesk message's files are filed under (#182
+ * C6). Named here for the claim's reason: the helpdesk writes and reads them,
+ * and the kernel declares them.
+ */
+export const HELPDESK_MESSAGE_OWNER_TYPE = "helpdesk_message";
+export const HELPDESK_FILES_GROUP = "files";
+
 export const OWNER_TYPES: readonly OwnerTypeDef[] = [
   {
     key: "entry",
@@ -150,6 +158,12 @@ export const OWNER_TYPES: readonly OwnerTypeDef[] = [
     groups: [OPTION_MEDIA_IMAGE_GROUP],
     reason:
       'the photographs one value of a product\'s option carries (#1347): "colour = red" of one product, shown for every red variant of it. On the option VALUE rather than on each variant, as the owner approved it, so a colour sold in five sizes is photographed once. Declared here, rather than kept as asset ids on the commerce row, so an image a storefront shows is one the media library refuses to delete.',
+  },
+  {
+    key: HELPDESK_MESSAGE_OWNER_TYPE,
+    groups: [HELPDESK_FILES_GROUP],
+    reason:
+      "the files a helpdesk message carries (#182 C6): a requester's screenshot, an operator's instructions. Attached when the message is written and never moved; who may read one is the helpdesk's door, keyed by the `helpdesk_attachment` policy, so a public message's file is the requester's to read and a note's is never theirs.",
   },
   {
     key: "inventory_item",

@@ -23,6 +23,7 @@ describe("resolveModuleSelection", () => {
     );
     expect(MODULES.modules.filter((module) => module.optIn).map((module) => module.id)).toEqual([
       "chat_bots",
+      "helpdesk",
     ]);
     expect(ids("wallet,payments,chat_bots")).toEqual(["wallet", "payments", "chat_bots"]);
   });
@@ -67,7 +68,11 @@ describe("resolveModuleSelection", () => {
     expect(selection.ids).toEqual(["content", "wallet", "payments", "commerce"]);
     expect(selection.implied).toEqual(["wallet", "payments"]);
     expect(selection.modules.map((module) => module.id)).toEqual(selection.ids);
-    expect(selection.disabled.map((module) => module.id)).toEqual(["engagement", "chat_bots"]);
+    expect(selection.disabled.map((module) => module.id)).toEqual([
+      "engagement",
+      "chat_bots",
+      "helpdesk",
+    ]);
     // Named, it is not implied; and bringing one dependency excuses no other.
     expect(resolveModuleSelection("content,wallet,payments,commerce").implied).toEqual([]);
     // What a 1.1 instance wrote: the wallet named, payments not yet a module.
@@ -106,7 +111,7 @@ describe("resolveModuleSelection", () => {
   it("refuses an unknown id and lists the known ones (AC4)", () => {
     expect(() => ids("content,shop")).toThrow(
       "QUARKINO_MODULES names an unknown module: shop. " +
-        "The modules this core has are: chat_bots, commerce, content, engagement, payments, wallet.",
+        "The modules this core has are: chat_bots, commerce, content, engagement, helpdesk, payments, wallet.",
     );
     expect(() => ids("shop,blog")).toThrow("unknown modules: shop, blog.");
   });
@@ -174,6 +179,7 @@ describe("resolveModuleSelection", () => {
       "commerce",
       "engagement",
       "chat_bots",
+      "helpdesk",
     ]);
     // The same units the selection runs, not copies of them.
     expect(selection.known).toEqual(expect.arrayContaining([...selection.units]));
@@ -184,16 +190,23 @@ describe("resolveModuleSelection", () => {
   it("names every module it leaves out, which the worker cleans up after (T70.5)", () => {
     const disabled = (raw: string | undefined) =>
       resolveModuleSelection(raw).disabled.map((module) => module.id);
-    // The opt-in module is left out by an instance that names nothing (M81 T81.16).
-    expect(disabled(undefined)).toEqual(["chat_bots"]);
+    // The opt-in modules are left out by an instance that names nothing (M81 T81.16).
+    expect(disabled(undefined)).toEqual(["chat_bots", "helpdesk"]);
     expect(disabled("content")).toEqual([
       "wallet",
       "payments",
       "commerce",
       "engagement",
       "chat_bots",
+      "helpdesk",
     ]);
-    expect(disabled("content,engagement")).toEqual(["wallet", "payments", "commerce", "chat_bots"]);
+    expect(disabled("content,engagement")).toEqual([
+      "wallet",
+      "payments",
+      "commerce",
+      "chat_bots",
+      "helpdesk",
+    ]);
     // Enabled and disabled are the core's modules, split: none twice, none lost.
     const selection = resolveModuleSelection("content,commerce");
     expect([...selection.modules, ...selection.disabled].map((module) => module.id).sort()).toEqual(
@@ -204,7 +217,7 @@ describe("resolveModuleSelection", () => {
 
 describe("selectModules — the same rules, in code's words", () => {
   it('takes "all" and a list', () => {
-    // Every module the core knows, the opt-in one among them (M81 T81.16).
+    // Every module the core knows, the opt-in ones among them (M81 T81.16).
     expect(selectModules("all").ids).toEqual([
       "content",
       "wallet",
@@ -212,6 +225,7 @@ describe("selectModules — the same rules, in code's words", () => {
       "commerce",
       "engagement",
       "chat_bots",
+      "helpdesk",
     ]);
     expect(selectModules(["commerce", "content"]).ids).toEqual([
       "content",
@@ -237,6 +251,7 @@ describe("selectModules — the same rules, in code's words", () => {
       "commerce",
       "engagement",
       "chat_bots",
+      "helpdesk",
       "sample",
     ]);
     expect(selection.known).toContain(sample);

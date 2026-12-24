@@ -1,0 +1,179 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { FastifyInstance } from "fastify";
+import {
+  expectError,
+  expectFieldValidationError,
+  expectValidationError,
+} from "../../../helpers/contract.js";
+import { makeQueueMocks } from "../../../helpers/queue-mocks.js";
+
+const queues = vi.hoisted(() => ({}) as Record<string, unknown>);
+vi.mock("../../../../src/lib/queue/queues.js", () => queues);
+Object.assign(queues, makeQueueMocks());
+
+const { buildApp } = await import("../../../../src/app.js");
+const { prisma, resetDatabase } = await import("../../../helpers/db.js");
+const { DESK, DESK_MODULES, TICKETS, auditOf, clientId, operator, organization, stored, team } =
+  await import("../../../helpers/helpdesk-desk.js");
+
+let app: FastifyInstance;
+
+beforeAll(async () => {
+  app = await buildApp({ modules: [...DESK_MODULES] });
+  await app.ready();
+});
+afterAll(async () => {
+  await app?.close();
+});
+beforeEach(async () => {
+  await resetDatabase();
+});
+
+/**
+ * A ticket opened on a requester's behalf (#182 C5b, D-011 §9.1): an account
+ * or a guest address, the first message as the operator took it down.
+ */
+
+const create = (headers: Record<string, string>, payload: object) =>
+  app.inject({ method: "POST", url: TICKETS, headers, payload });
+
+const ticket = (requester: object, over: object = {}) => ({
+  requester,
+  subject: "Cannot log in",
+  body: "Caller says the code never arrives.",
+  clientMessageId: clientId(),
+  ...over,
+});
+
+async function world() {
+  const a = await organization();
+  const t = await team(a.id);
+  const agent = await operator(app, a, ["helpdesk:work"], [t]);
+  const user = await prisma.user.create({ data: { email: `u-${clientId()}@x.test` } });
+  return { a, t, agent, user };
+}
+
+describe("POST /admin/helpdesk/tickets — open a ticket for somebody", () => {
+  it("S1 201 · round-trip — for an account: a conversation, an OPEN ticket, the first message the requester's", async () => {
+    const { a, t, agent, user } = await world();
+    const res = await create(agent.headers, ticket({ userId: user.id }, { departmentId: t.id }));
+    expect(res.statusCode).toBe(201);
+    const { conversationId, ticket: made } = res.json();
+    expect(made).toMatchObject({ status: "OPEN", subject: "Cannot log in", number: 1 });
+    const c = await stored(conversationId);
+    expect(c).toMatchObject({
+      organizationId: a.id,
+      requesterUserId: user.id,
+      departmentId: t.id,
+      createdById: agent.id,
+      channel: "agent",
+      isOpen: true,
+    });
+    const [first] = await prisma.helpdeskMessage.findMany({
+      where: { conversationId, kind: "TEXT" },
+    });
+    expect(first).toMatchObject({
+      visibility: "PUBLIC",
+      body: "Caller says the code never arrives.",
+    });
+    const read = await app.inject({
+      method: "GET",
+      url: `${DESK}/${conversationId}`,
+      headers: agent.headers,
+    });
+    expect(read.statusCode).toBe(200);
+    const [entry] = await auditOf("helpdesk.ticket.created");
+    expect(entry).toMatchObject({
+      actorId: agent.id,
+      metadata: { number: 1, requester: "account" },
+    });
+  });
+
+  it("S2 201 · round-trip — for a guest address: stored as given, never matched to the account of that address", async () => {
+    const { agent, user } = await world();
+    const res = await create(agent.headers, ticket({ email: user.email, name: "Guest" }));
+    expect(res.statusCode).toBe(201);
+    const c = await stored(res.json().conversationId);
+    expect(c).toMatchObject({
+      requesterUserId: null,
+      requesterEmail: user.email,
+      requesterName: "Guest",
+    });
+    const [entry] = await auditOf("helpdesk.ticket.created");
+    expect(entry!.metadata).toMatchObject({ requester: "guest" });
+    expect(JSON.stringify(entry!.metadata)).not.toContain(user.email);
+  });
+
+  it("S3 200 · idempotent — the same clientMessageId again, in parallel too: one conversation, one ticket", async () => {
+    const { agent, user } = await world();
+    const body = ticket({ userId: user.id });
+    const [x, y] = await Promise.all([create(agent.headers, body), create(agent.headers, body)]);
+    expect([x.statusCode, y.statusCode].sort()).toEqual([200, 201]);
+    expect(x.json().conversationId).toBe(y.json().conversationId);
+    expect(await prisma.helpdeskTicket.count()).toBe(1);
+    expect(await auditOf("helpdesk.ticket.created")).toHaveLength(1);
+  });
+
+  it("S4 409 · conflict — another operator's clientMessageId", async () => {
+    const { a, t, agent, user } = await world();
+    const body = ticket({ userId: user.id });
+    await create(agent.headers, body);
+    const other = await operator(app, a, ["helpdesk:work"], [t]);
+    expect(expectError(await create(other.headers, body), 409, "CONFLICT").key).toBe(
+      "helpdesk.message_id_taken",
+    );
+  });
+
+  it("S5 201 · round-trip — numbers run per organisation", async () => {
+    const { agent, user } = await world();
+    await create(agent.headers, ticket({ userId: user.id }));
+    const second = await create(agent.headers, ticket({ userId: user.id }));
+    expect(second.json().ticket.number).toBe(2);
+    const b = await organization();
+    const there = await operator(app, b, ["helpdesk:work"]);
+    expect((await create(there.headers, ticket({ userId: user.id }))).json().ticket.number).toBe(1);
+  });
+
+  it("S6 422 · validation — an unknown account, an inactive team, another organisation's team", async () => {
+    const { a, agent } = await world();
+    const res = await create(agent.headers, ticket({ userId: "cm_nobody" }));
+    expect(expectFieldValidationError(res, "requester.userId").key).toBe(
+      "helpdesk.requester_not_found",
+    );
+    const off = await team(a.id);
+    await prisma.department.update({ where: { id: off.id }, data: { isActive: false } });
+    const theirs = await team((await organization()).id);
+    for (const departmentId of [off.id, theirs.id]) {
+      expectFieldValidationError(
+        await create(agent.headers, ticket({ email: "g@x.test" }, { departmentId })),
+        "departmentId",
+      );
+    }
+    expect(await prisma.helpdeskConversation.count()).toBe(0);
+  });
+
+  it("S7 400 · validation — no subject; a requester with both; a bad address", async () => {
+    const { agent, user } = await world();
+    expectValidationError(
+      await create(agent.headers, ticket({ userId: user.id }, { subject: "" })),
+    );
+    expectValidationError(
+      await create(agent.headers, ticket({ userId: user.id, email: "a@x.test" })),
+    );
+    expectValidationError(await create(agent.headers, ticket({ email: "not an address" })));
+  });
+
+  it("S8 403 · forbidden — oversee alone may not open one", async () => {
+    const { a, user } = await world();
+    const overseer = await operator(app, a, ["helpdesk:oversee"]);
+    expectError(await create(overseer.headers, ticket({ userId: user.id })), 403, "FORBIDDEN");
+  });
+
+  it("S9 401 · unauth — no session", async () => {
+    expectError(
+      await app.inject({ method: "POST", url: TICKETS, payload: {} }),
+      401,
+      "UNAUTHORIZED",
+    );
+  });
+});

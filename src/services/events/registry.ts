@@ -1,6 +1,6 @@
 import { Ajv2020, type ValidateFunction } from "ajv/dist/2020.js";
 import { composedDerived } from "../../modules/composed.js";
-import type { DomainEvent, EventHandler } from "./define.js";
+import { isPublishedEvent, type DomainEvent, type EventHandler } from "./define.js";
 
 /**
  * The events and the handlers composed where this runs (M76 T76.3). The core
@@ -46,6 +46,20 @@ export function declaredEvent(key: string): Declared | undefined {
 /** Every event composed here, in composition order: what a webhook can be subscribed to. */
 export function declaredEvents(): readonly DomainEvent[] {
   return [...EVENTS().values()].map((declared) => declared.event);
+}
+
+/**
+ * The events composed here that a webhook may be sent, in composition order:
+ * every one but an internal one (`DomainEvent.internal`).
+ */
+export function publishedEvents(): readonly DomainEvent[] {
+  return declaredEvents().filter(isPublishedEvent);
+}
+
+/** The event composed here under `key`, when a webhook may be sent it; else undefined. */
+export function publishedEvent(key: string): Declared | undefined {
+  const declared = declaredEvent(key);
+  return declared && isPublishedEvent(declared.event) ? declared : undefined;
 }
 
 /** Whether a unit the process knows, enabled or not, declares `key`. */

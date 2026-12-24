@@ -47,6 +47,8 @@ export function settingOwner(spec: Pick<SettingSpec, "key" | "group">): string {
     case "cases":
     case "ugc":
       return "engagement";
+    case "helpdesk":
+      return "helpdesk";
     case "seo":
     case "visits":
     case "automation":
@@ -166,6 +168,15 @@ function moduleSettings(
         .map((spec) => ({ spec, value: value(spec, context) })),
   });
 }
+
+/**
+ * The helpdesk's (#182): how long a closed conversation is kept, who sees an
+ * unrouted one, and which forms open a ticket.
+ */
+export const helpdeskSettings = moduleSettings(
+  "helpdesk",
+  "The helpdesk's settings: how long a closed conversation is kept, who sees a conversation routed to no department, which forms' submissions open a ticket, and whether and for how long a guest's link opens their ticket.",
+);
 
 /** Commerce's: checkout, holds, warranty. */
 export const commerceSettings = moduleSettings(

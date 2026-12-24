@@ -66,7 +66,7 @@ describe("the first five events are stated with their facts", () => {
     expect(await stated()).toHaveLength(1);
   });
 
-  it("engagement.form.submitted: ids only, none of the answers", async () => {
+  it("engagement.form.submitted and kernel.form.submitted: one fact, ids only, none of the answers", async () => {
     const form = await prisma.form.create({ data: { slug: "contact", title: "Contact" } });
     const submission = await createSubmission({
       formId: form.id,
@@ -80,15 +80,16 @@ describe("the first five events are stated with their facts", () => {
       userAgent: null,
     });
     const rows = await stated();
+    const payload = {
+      submissionId: submission.id,
+      formId: form.id,
+      organizationId: form.organizationId,
+    };
+    // The published webhook, and the kernel's (#182 C7), which a module reacts
+    // to without depending on engagement.
     expect(rows).toEqual([
-      {
-        key: "engagement.form.submitted",
-        payload: {
-          submissionId: submission.id,
-          formId: form.id,
-          organizationId: form.organizationId,
-        },
-      },
+      { key: "engagement.form.submitted", payload },
+      { key: "kernel.form.submitted", payload },
     ]);
     expect(JSON.stringify(rows)).not.toMatch(/someone|private/);
   });
