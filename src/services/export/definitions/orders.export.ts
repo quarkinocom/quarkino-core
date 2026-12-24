@@ -59,18 +59,21 @@ const SHARED: ExportColumn[] = [
   {
     key: "orderNumber",
     label: "Order number",
+    labelKey: "commerce_transfer.field.order_number",
     type: "text",
     source: { model: "Order", column: "orderNumber" },
   },
   {
     key: "paidAt",
     label: "Paid at",
+    labelKey: "commerce_transfer.field.paid_at",
     type: "text",
     source: { model: "Order", column: "paidAt" },
   },
   {
     key: "currency",
     label: "Currency",
+    labelKey: "commerce_transfer.field.currency",
     type: "text",
     source: { model: "Order", column: "currency" },
   },
@@ -81,18 +84,21 @@ const HEADER_COLUMNS: ExportColumn[] = [
   {
     key: "state",
     label: "State",
+    labelKey: "commerce_transfer.field.state",
     type: "text",
     source: { model: "Order", column: "stateKey" },
   },
   {
     key: "paymentStatus",
     label: "Payment status",
+    labelKey: "commerce_transfer.field.payment_status",
     type: "text",
     source: { model: "Order", column: "paymentStatus" },
   },
   {
     key: "netMinor",
     label: "Net (minor units)",
+    labelKey: "commerce_transfer.field.net_minor_units",
     type: "money",
     currencyKey: "currency",
     source: { model: "Order", column: "netCents" },
@@ -100,6 +106,7 @@ const HEADER_COLUMNS: ExportColumn[] = [
   {
     key: "taxMinor",
     label: "Tax (minor units)",
+    labelKey: "commerce_transfer.field.tax_minor_units",
     type: "money",
     currencyKey: "currency",
     source: { model: "Order", column: "vatCents" },
@@ -107,6 +114,7 @@ const HEADER_COLUMNS: ExportColumn[] = [
   {
     key: "grossMinor",
     label: "Gross (minor units)",
+    labelKey: "commerce_transfer.field.gross_minor_units",
     type: "money",
     currencyKey: "currency",
     source: { model: "Order", column: "totalCents" },
@@ -114,6 +122,7 @@ const HEADER_COLUMNS: ExportColumn[] = [
   {
     key: "shippingMinor",
     label: "Shipping (minor units)",
+    labelKey: "commerce_transfer.field.shipping_minor_units",
     type: "money",
     currencyKey: "currency",
     source: { model: "Order", column: "shippingCents" },
@@ -121,6 +130,7 @@ const HEADER_COLUMNS: ExportColumn[] = [
   {
     key: "discountMinor",
     label: "Discount (minor units)",
+    labelKey: "commerce_transfer.field.discount_minor_units",
     type: "money",
     currencyKey: "currency",
     source: { model: "Order", column: "discountCents" },
@@ -128,6 +138,7 @@ const HEADER_COLUMNS: ExportColumn[] = [
   {
     key: "refundedMinor",
     label: "Refunded (minor units)",
+    labelKey: "commerce_transfer.field.refunded_minor_units",
     type: "money",
     currencyKey: "currency",
     source: { model: "Order", column: "refundedCents" },
@@ -135,6 +146,7 @@ const HEADER_COLUMNS: ExportColumn[] = [
   {
     key: "paymentReference",
     label: "Payment reference",
+    labelKey: "commerce_transfer.field.payment_reference",
     type: "text",
     source: { model: "Order", column: "paymentIntentId" },
   },
@@ -145,24 +157,28 @@ const LINE_COLUMNS: ExportColumn[] = [
   {
     key: "lineTitle",
     label: "Line",
+    labelKey: "commerce_transfer.field.line",
     type: "text",
     source: { model: "OrderLine", column: "title" },
   },
   {
     key: "lineReference",
     label: "Reference",
+    labelKey: "commerce_transfer.field.reference",
     type: "text",
     source: { model: "OrderLine", column: "reference" },
   },
   {
     key: "quantity",
     label: "Quantity",
+    labelKey: "commerce_transfer.field.quantity",
     type: "integer",
     source: { model: "OrderLine", column: "quantity" },
   },
   {
     key: "netMinor",
     label: "Net (minor units)",
+    labelKey: "commerce_transfer.field.net_minor_units",
     type: "money",
     currencyKey: "currency",
     source: { model: "OrderLine", column: "netCents" },
@@ -170,6 +186,7 @@ const LINE_COLUMNS: ExportColumn[] = [
   {
     key: "taxMinor",
     label: "Tax (minor units)",
+    labelKey: "commerce_transfer.field.tax_minor_units",
     type: "money",
     currencyKey: "currency",
     source: { model: "OrderLine", column: "taxCents" },
@@ -177,12 +194,14 @@ const LINE_COLUMNS: ExportColumn[] = [
   {
     key: "taxClass",
     label: "Tax class",
+    labelKey: "commerce_transfer.field.tax_class",
     type: "text",
     source: { model: "OrderLine", column: "taxClassKey" },
   },
   {
     key: "kind",
     label: "Kind",
+    labelKey: "commerce_transfer.field.kind",
     type: "text",
     source: { model: "OrderLine", column: "kind" },
   },
@@ -287,9 +306,11 @@ function componentAmounts(breakdown: unknown): Map<string, number> {
 export const ordersExport = defineExporter({
   key: "commerce.orders",
   label: "Orders",
+  labelKey: "commerce_transfer.export.commerce_orders.label",
   description:
     "One row per PAID order, with the frozen totals and the tax split by component. The period " +
     "is `paid_at`, which is what the tax report reads, so the two reconcile.",
+  descriptionKey: "commerce_transfer.export.commerce_orders.description",
   permission: "orders.export",
   fileStem: "orders",
   // The grid this exporter is the file version of (T57.8): a saved view may
@@ -354,9 +375,11 @@ export const ordersExport = defineExporter({
 export const orderLinesExport = defineExporter({
   key: "commerce.order_lines",
   label: "Order lines",
+  labelKey: "commerce_transfer.export.commerce_order_lines.label",
   description:
     "One row per line of a PAID order, sharing the order export's column vocabulary so the two " +
     "reconcile against each other.",
+  descriptionKey: "commerce_transfer.export.commerce_order_lines.description",
   permission: "orders.export",
   fileStem: "order-lines",
   // The grid this exporter is the file version of (T57.8): a saved view may

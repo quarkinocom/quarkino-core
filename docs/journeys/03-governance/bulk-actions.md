@@ -43,7 +43,8 @@ flowchart TD
 
 **Where they are.** A list, three rows ticked.
 
-1. → `GET /admin/bulk/{resource}/actions` → the verbs this operator may use here, each with a label and its
+1. → `GET /admin/bulk/{resource}/actions` → the verbs this operator may use here, each with a label in
+   their language, its `labelKey` (#20 D14) and its
    `params`: for each one its key, type, whether it is required, what it means, and the only `values` it takes, as they are sent
    (a submission's status in capitals; a label by its key).
 
@@ -51,13 +52,13 @@ flowchart TD
 
 **If, and else.**
 
-| What is different             | Answer                                  | What they see                    | What next                                                                  |
-| ----------------------------- | --------------------------------------- | -------------------------------- | -------------------------------------------------------------------------- |
-| A list with no verbs          | 200, empty                              | No ticks at all                  | Ask before drawing the tick column                                         |
-| Not a resource                | 400 `admin.unknown_resource`            | A client fault                   | —                                                                          |
-| Without the list's capability | 403 `admin.missing_capability_resource` | They could not be on the list    | —                                                                          |
-| A verb's feature is off       | 200 without it                          | —                                | —                                                                          |
-| Another language              | 200                                     | Labels in the request's language | An action a module adds without a catalogue entry keeps its declared label |
+| What is different             | Answer                                  | What they see                                              | What next                                                                                                           |
+| ----------------------------- | --------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| A list with no verbs          | 200, empty                              | No ticks at all                                            | Ask before drawing the tick column                                                                                  |
+| Not a resource                | 400 `admin.unknown_resource`            | A client fault                                             | —                                                                                                                   |
+| Without the list's capability | 403 `admin.missing_capability_resource` | They could not be on the list                              | —                                                                                                                   |
+| A verb's feature is off       | 200 without it                          | —                                                          | —                                                                                                                   |
+| Another language              | 200                                     | Labels in the request's language, each with its `labelKey` | A module names its own with `labelKey`, from its catalogue; one with none keeps its declared label, `labelKey` null |
 
 **What else changes.** Nothing. **Order and time.** Read it once per list. **Can it be taken back.** Nothing to.
 

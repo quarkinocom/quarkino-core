@@ -90,7 +90,8 @@ const importerForJob = (request: FastifyRequest, job: TransferJob) =>
 
 /** What may I import? The mirror of the export catalogue. */
 export async function listImporters(request: FastifyRequest, reply: FastifyReply) {
-  return reply.code(200).send({ importers: importerCatalog(actorFrom(request)) });
+  const locale = await resolveRequestLocale(request);
+  return reply.code(200).send({ importers: importerCatalog(actorFrom(request), locale) });
 }
 
 /**

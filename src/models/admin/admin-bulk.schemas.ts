@@ -58,10 +58,15 @@ export const bulkActionsResponseSchema = {
       type: "array",
       items: {
         type: "object",
-        required: ["action", "label", "params"],
+        required: ["action", "label", "labelKey", "params"],
         properties: {
           action: { type: "string" },
           label: { type: "string" },
+          labelKey: {
+            type: ["string", "null"],
+            description:
+              "The message `label` came from; null when it is the declared literal (#20 D14).",
+          },
           params: {
             type: ["array", "null"],
             description:

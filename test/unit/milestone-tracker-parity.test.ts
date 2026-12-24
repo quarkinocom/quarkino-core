@@ -100,6 +100,18 @@ const CARRIED_ELSEWHERE: Readonly<Record<string, { by: string; reason: string }>
       "the helpdesk's guest routes (#182 C6, ADR D-011) are a guest's own support case, as the " +
       "cases routes T30.39 are; the work is tracked on the new tracker's epic #182, which carries its checklist.",
   },
+  "T30.244": {
+    by: "T30.34",
+    reason:
+      "the terms of every vocabulary (#222) are the taxonomies' terms T30.34 covers, read across " +
+      "vocabularies for a picker; the work is tracked on the new tracker's #222.",
+  },
+  "T30.245": {
+    by: "T30.64",
+    reason:
+      "the actions the audit log can hold (#222) are the filter values of the audit log T30.64 " +
+      "covers; the work is tracked on the new tracker's #222.",
+  },
   "T30.231": {
     by: "T60.9",
     reason:

@@ -61,7 +61,16 @@ const walletSummarySchema = {
 } as const;
 
 /** A wallet as an operator reads it: the `Wallet` component (#20). */
-export const walletComponentSchema = { $id: "Wallet", ...walletSummarySchema } as const;
+export const walletComponentSchema = {
+  $id: "Wallet",
+  ...walletSummarySchema,
+  properties: {
+    ...walletSummarySchema.properties,
+    // #222: whose it is, on the list of wallets.
+    userId: { type: ["string", "null"], description: "Whose it is. On the list of wallets only." },
+    user: actorSchema,
+  },
+} as const;
 
 /** A wallet, by reference to the `Wallet` component. */
 const walletRef = { $ref: "Wallet#" } as const;
@@ -103,15 +112,7 @@ export const staffWalletListResponseSchema = {
   properties: {
     wallets: {
       type: "array",
-      items: {
-        type: "object",
-        required: [...walletSummarySchema.required, "userId", "user"],
-        properties: {
-          ...walletSummarySchema.properties,
-          userId: { type: ["string", "null"] },
-          user: actorSchema,
-        },
-      },
+      items: walletRef,
     },
     ...paginationMetaProperties,
   },

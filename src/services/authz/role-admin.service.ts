@@ -1,3 +1,4 @@
+import { capabilityLabel } from "./capability-labels.js";
 import { claimed } from "../../database/record-version.js";
 import { refusingStale, versionRead } from "../../utils/stale-write.js";
 import type { Prisma } from "../../generated/prisma/client.js";
@@ -204,6 +205,9 @@ export async function listRolesForAdmin(query: ListQueryInput) {
 
 export interface CapabilityCatalogueEntry {
   key: string;
+  /** Its name in the reader's language, or the key where its unit names none (#20 D14). */
+  label: string;
+  labelKey: string | null;
   owner: string;
   grantedTo: string[];
   developerOnly: boolean;
@@ -214,12 +218,15 @@ export interface CapabilityCatalogueEntry {
  * by key, with the unit that declares it. A disabled module's are not listed,
  * and a grant of one a role already holds is kept (`setRoleCapabilities`).
  */
-export function listGrantableCapabilities(): { capabilities: CapabilityCatalogueEntry[] } {
+export function listGrantableCapabilities(locale = "en"): {
+  capabilities: CapabilityCatalogueEntry[];
+} {
   const owners = capabilityOwners();
   return {
     capabilities: composedCapabilities()
       .map((declaration) => ({
         key: declaration.key,
+        ...capabilityLabel(declaration.key, owners.get(declaration.key) ?? "kernel", locale),
         owner: owners.get(declaration.key) ?? "kernel",
         grantedTo: [...declaration.grantedTo],
         developerOnly: isDeveloperCapability(declaration.key),

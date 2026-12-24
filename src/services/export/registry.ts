@@ -2,6 +2,7 @@ import { grantsSpeakForTheInstance } from "../authz/admin-access.js";
 import { composedMap } from "../../modules/composed.js";
 import { permissionGranted } from "../authz/catalog.js";
 import { columnIsPersonal } from "./personal-columns.js";
+import { columnLabel, transferText } from "./labels.js";
 import { EXPORT_FORMATS, type ExporterCatalogItem, type ExporterDefinition } from "./types.js";
 
 /**
@@ -103,14 +104,13 @@ export function mayExportPersonal(grants: Iterable<string>, def: ExporterDefinit
 }
 
 /** The exporters this grant set may run, as the panel needs them. */
-export function exporterCatalog(caller: TransferCaller): ExporterCatalogItem[] {
+export function exporterCatalog(caller: TransferCaller, locale: string): ExporterCatalogItem[] {
   const held = [...caller.grants];
   return allExporters()
     .filter((def) => mayExport(caller, def))
     .map((def) => ({
       key: def.key,
-      label: def.label,
-      ...(def.description ? { description: def.description } : {}),
+      ...transferText(def, locale),
       // A column this caller may not take is not offered to them (#758), on
       // the omission rule the list of exporters itself follows (#1004).
       columns: def.columns
@@ -119,7 +119,7 @@ export function exporterCatalog(caller: TransferCaller): ExporterCatalogItem[] {
         )
         .map((column) => ({
           key: column.key,
-          label: column.label,
+          ...columnLabel(column, locale),
           type: column.type,
           personal: columnIsPersonal(column),
         })),

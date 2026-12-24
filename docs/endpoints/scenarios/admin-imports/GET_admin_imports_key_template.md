@@ -60,12 +60,13 @@ silently substituted CSV.
 
 ## Scenarios
 
-| #   | Given / When                                                          | Then                                                                                                                                    | Class      |
-| --- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| S1  | 🔴 The template is downloaded, uploaded back, and previewed           | 200 at every step, served as an attachment with `private, no-store`; and the preview reports **no** extra column and **no** missing one | round-trip |
-| S2  | `?format=json`; `?format=pdf`                                         | 400 for both — JSONL is the only importable JSON form, and the enum says so                                                             | validation |
-| S3  | 🔴 An importer this operator may not run, and one that does not exist | 404 for both, byte-identical                                                                                                            | notfound   |
-| S4  | No session; a signed-in customer                                      | 401; 403                                                                                                                                | unauth     |
+| #   | Given / When                                                                                            | Then                                                                                                                                    | Class      |
+| --- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| S1  | 🔴 The template is downloaded, uploaded back, and previewed                                             | 200 at every step, served as an attachment with `private, no-store`; and the preview reports **no** extra column and **no** missing one | round-trip |
+| S2  | `?format=json`; `?format=pdf`                                                                           | 400 for both — JSONL is the only importable JSON form, and the enum says so                                                             | validation |
+| S3  | 🔴 An importer this operator may not run, and one that does not exist                                   | 404 for both, byte-identical                                                                                                            | notfound   |
+| S4  | No session; a signed-in customer                                                                        | 401; 403                                                                                                                                | unauth     |
+| L1  | 🔴 The template asked for with `Accept-Language: fa` (in `test/endpoint/admin/transfer-labels.test.ts`) | The header row is the English labels: it is what the upload matches on, so it never follows the reader's language                       | locale     |
 
 **Not applicable.** `happy` is S1's first half, which is the only success this route has.
 `forbidden` — deliberately none: a withheld importer is S3's 404, and that is the whole point.

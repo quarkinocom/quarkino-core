@@ -34,6 +34,8 @@ import type { ExportColumn, ExportColumnType, ExportScope } from "../export/type
 export interface ImportColumn {
   key: string;
   label: string;
+  /** Inherited from the exporter's column: the catalogue's word, never the file's (#20 D14). */
+  labelKey?: string;
   type: ExportColumnType;
   /** For a `money` column: which column on the same row names its currency. */
   currencyKey?: string;
@@ -277,7 +279,11 @@ export interface ImporterDefinition {
   /** Stable machine key, dotted snake_case. Conventionally the exporter's. */
   key: string;
   label: string;
+  /** The message `label` comes from in the catalogue, in the contributing unit's namespace (#20 D14). A file keeps `label`. */
+  labelKey?: string;
   description?: string;
+  /** The message `description` comes from in the catalogue (#20 D14). */
+  descriptionKey?: string;
   /**
    * The exporter this importer pairs with. Its columns become this one's.
    *
@@ -386,8 +392,17 @@ export interface ImporterDefinition {
 export interface ImporterCatalogItem {
   key: string;
   label: string;
+  /** Null when the label is a literal. */
+  labelKey: string | null;
   description?: string;
-  columns: { key: string; label: string; type: ExportColumnType; readOnly: boolean }[];
+  descriptionKey?: string | null;
+  columns: {
+    key: string;
+    label: string;
+    labelKey: string | null;
+    type: ExportColumnType;
+    readOnly: boolean;
+  }[];
   matchColumns: string[];
   /**
    * The parameters a caller may send, and must send for a required one.
@@ -404,6 +419,7 @@ export function toImportColumn(column: ExportColumn, readOnly: boolean): ImportC
   return {
     key: column.key,
     label: column.label,
+    ...(column.labelKey ? { labelKey: column.labelKey } : {}),
     type: column.type,
     ...(column.currencyKey ? { currencyKey: column.currencyKey } : {}),
     readOnly,

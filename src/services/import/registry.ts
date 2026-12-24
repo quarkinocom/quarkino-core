@@ -2,6 +2,7 @@ import { mayTransfer, type TransferCaller } from "../export/registry.js";
 import { composedMap } from "../../modules/composed.js";
 import type { ResolvedImporter } from "./define.js";
 import { importParamsSchema, withholdColumns } from "./dynamic-columns.js";
+import { columnLabel, transferText } from "../export/labels.js";
 import type { ImporterCatalogItem } from "./types.js";
 
 /**
@@ -51,7 +52,7 @@ export function mayImport(caller: TransferCaller, def: ResolvedImporter): boolea
 }
 
 /** The importers this grant set may run, as the panel needs them. */
-export function importerCatalog(caller: TransferCaller): ImporterCatalogItem[] {
+export function importerCatalog(caller: TransferCaller, locale: string): ImporterCatalogItem[] {
   const held = [...caller.grants];
   return allImporters()
     .filter((def) => mayImport(caller, def))
@@ -62,11 +63,10 @@ export function importerCatalog(caller: TransferCaller): ImporterCatalogItem[] {
       const params = importParamsSchema(def);
       return {
         key: def.key,
-        label: def.label,
-        ...(def.description ? { description: def.description } : {}),
+        ...transferText(def, locale),
         columns: def.columns.map((column) => ({
           key: column.key,
-          label: column.label,
+          ...columnLabel(column, locale),
           type: column.type,
           readOnly: column.readOnly,
         })),

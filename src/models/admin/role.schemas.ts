@@ -292,9 +292,16 @@ export const capabilityCatalogueResponseSchema = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["key", "owner", "grantedTo", "developerOnly"],
+        required: ["key", "label", "labelKey", "owner", "grantedTo", "developerOnly"],
         properties: {
           key: { type: "string", examples: ["orders:manage"] },
+          label: {
+            type: "string",
+            description:
+              "Its name in the request's language, or the key where its unit names none (#20 D14).",
+            examples: ["Manage orders"],
+          },
+          labelKey: { type: ["string", "null"], examples: ["commerce_capability.orders.manage"] },
           owner: {
             type: "string",
             description: "The unit that declares it: `kernel`, or the module's id.",

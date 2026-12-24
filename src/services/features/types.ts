@@ -16,7 +16,11 @@ export interface FeatureDefinition {
   /** Stable machine key, snake_case, e.g. "cases", "two_factor". */
   key: string;
   label: string;
+  /** The message `label` comes from, in the contributing unit's namespace (#20 D14). */
+  labelKey?: string;
   description: string;
+  /** The message `description` comes from (#20 D14). */
+  descriptionKey?: string;
   /** Panel grouping, e.g. "commerce", "content", "engagement", "security", "platform", "core". */
   group: string;
   /** True = structural, always on, cannot be disabled (T23.2 refuses to turn it off). */
@@ -36,7 +40,10 @@ export interface FeatureDefinition {
 export interface FeatureView {
   key: string;
   label: string;
+  /** Null when the label is a literal. */
+  labelKey: string | null;
   description: string;
+  descriptionKey: string | null;
   group: string;
   core: boolean;
   enabled: boolean;

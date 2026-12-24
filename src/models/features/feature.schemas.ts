@@ -20,7 +20,12 @@ export const featureSchema = {
   properties: {
     key: { type: "string" },
     label: { type: "string" },
+    labelKey: {
+      type: ["string", "null"],
+      description: "The message `label` came from; null when it is a literal (#20 D14).",
+    },
     description: { type: "string" },
+    descriptionKey: { type: ["string", "null"] },
     group: { type: "string" },
     core: { type: "boolean" },
     enabled: { type: "boolean" },
@@ -33,8 +38,24 @@ export const featureSchema = {
 
 export const featureListResponseSchema = {
   type: "object",
-  required: ["features"],
-  properties: { features: { type: "array", items: featureSchema } },
+  required: ["features", "groups"],
+  properties: {
+    features: { type: "array", items: featureSchema },
+    /** The headings of the features' groups, in the reader's language (#20 D14). */
+    groups: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["key", "label", "labelKey"],
+        properties: {
+          key: { type: "string" },
+          label: { type: "string" },
+          labelKey: { type: ["string", "null"] },
+        },
+      },
+    },
+  },
 } as const;
 
 /** What one toggle answers: the key and the state it now has. */

@@ -51,6 +51,10 @@ const EXEMPT: Readonly<Record<string, string>> = {
   messageListResponseSchema:
     "a helpdesk conversation's thread: paged by `afterSeq`/`beforeSeq` and `limit` (at most 100), " +
     "answering `lastSeq` and `hasMore`, the one list D-011 §9 takes out of the page contract",
+  // #222: a vocabulary, held in code.
+  auditActionsResponseSchema:
+    "the words the audit log's filters take: every action and kind of record, declared in code and " +
+    "read whole into a picker",
   // #222: three answers with a short list inside.
   broadcastDetailResponseSchema:
     "ONE broadcast, with `skippedByReason`: one row per reason a recipient was passed over, a " +
