@@ -2,9 +2,9 @@
 export const faContentWidgets: Readonly<Record<string, string>> = {
   "content_widget.content_by_status.title": "محتوا بر اساس وضعیت",
   "content_widget.content_by_status.description":
-    "شمار مطالب پیش‌نویس، منتشرشده، زمان‌بندی‌شده و بایگانی‌شده.",
+    "شمار نوشته‌های پیش‌نویس، منتشرشده، زمان‌بندی‌شده و بایگانی‌شده.",
   "content_widget.content_recent_published.title": "تازه منتشرشده‌ها",
-  "content_widget.content_recent_published.description": "تازه‌ترین مطالب منتشرشده.",
+  "content_widget.content_recent_published.description": "تازه‌ترین نوشته‌های منتشرشده.",
   "content_widget.content_by_status.item.draft": "پیش‌نویس",
   "content_widget.content_by_status.item.published": "منتشرشده",
   "content_widget.content_by_status.item.scheduled": "زمان‌بندی‌شده",
