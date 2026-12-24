@@ -30,10 +30,11 @@ export interface WalletEntryKind {
   readonly labelKey: string;
   /**
    * How a person names the records entries of this kind are about, by the
-   * reference's type and the ids: an order's number for an order's payment. Optional; a kind without it
-   * shows a reference by its type and id alone, and an id it does not answer
-   * for has no label. The wallet asks once per kind for a page of entries, so
-   * one statement read costs one lookup per kind on it, not one per entry.
+   * reference's type and the ids: an order's number for an order's payment.
+   * Optional; a kind without it shows a reference by its type and id alone,
+   * and an id it does not answer for has no label. The wallet asks once per
+   * kind for a page of entries, so one statement read costs one lookup per
+   * kind on it, not one per entry.
    */
   readonly referenceLabels?: (
     type: string,

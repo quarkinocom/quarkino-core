@@ -71,7 +71,9 @@ export async function latestPaymentRecordsFor(
   relatedIds: readonly string[],
 ): Promise<Map<string, PaymentRecord>> {
   const latest = await findLatestPaymentTransactionsFor(relatedType, relatedIds);
-  const keys = [...new Set([...latest.values()].flatMap((tx) => (tx.methodKey ? [tx.methodKey] : [])))];
+  const keys = [
+    ...new Set([...latest.values()].flatMap((tx) => (tx.methodKey ? [tx.methodKey] : []))),
+  ];
   const methods = new Map(
     (keys.length > 0 ? await findPaymentMethodsByKeys(keys) : []).map((m) => [m.key, m]),
   );

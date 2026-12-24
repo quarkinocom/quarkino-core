@@ -360,6 +360,7 @@ export function findOrderInOrganization(
     include: orderInclude,
   });
 }
+
 /**
  * The delivery seat each of `orderIds` holds, by order: its date and its band.
  * A released seat (a cancelled order's) is not a delivery and is absent.

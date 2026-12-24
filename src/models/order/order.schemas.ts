@@ -19,15 +19,6 @@ import {
 } from "./customer-order.fields.js";
 
 /**
- * One line of an order: the `OrderLine` component (#1133).
- *
- * The order shapes below are named components rather than inlined copies. The
- * order alone was written into 28 operations, so a generated client had 28
- * identical order types and no `Order`. Each `…ComponentSchema` is the
- * definition, registered once as commerce's shared schema; the constant without
- * `Component` is the reference a route uses.
- */
-/**
  * What the customer's order reads add to a line (the storefront's order page):
  * the variant it was, the product's page and picture as they are now. Declared
  * on `OrderLine` as optional, because the operator's reads do not fill them,
@@ -55,6 +46,15 @@ export const orderLineViewProperties = {
   },
 } as const;
 
+/**
+ * One line of an order: the `OrderLine` component (#1133).
+ *
+ * The order shapes below are named components rather than inlined copies. The
+ * order alone was written into 28 operations, so a generated client had 28
+ * identical order types and no `Order`. Each `…ComponentSchema` is the
+ * definition, registered once as commerce's shared schema; the constant without
+ * `Component` is the reference a route uses.
+ */
 export const orderLineComponentSchema = {
   $id: "OrderLine",
   type: "object",
