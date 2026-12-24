@@ -1,5 +1,6 @@
 import { helpdeskQueue } from "../../../lib/queue/queues.js";
 import { logger } from "../../../lib/logger.js";
+import { rememberReleaser } from "./presence.service.js";
 
 /**
  * What asks routing to look again (#182 C8, D-011 §10): the jobs on the
@@ -53,8 +54,16 @@ export function routeJobId(target: RouteTarget): string | undefined {
 
 const ONE_SHOT = { removeOnComplete: true, removeOnFail: true, attempts: 1 } as const;
 
-/** Ask routing to look at `target`. Never throws. */
+/**
+ * Ask routing to look at `target`. Never throws. A `notTo` (the operator who
+ * gave the conversation back) is also remembered for
+ * ten minutes (`RELEASE_HOLD_SECONDS`), so the sweep leaves them out too, not only
+ * this pass.
+ */
 export async function requestRouting(target: RouteTarget): Promise<void> {
+  if (target.conversationId !== undefined && target.notTo) {
+    await rememberReleaser(target.conversationId, target.notTo);
+  }
   try {
     const jobId = routeJobId(target);
     await helpdeskQueue.add(HELPDESK_ROUTE_JOB, target, {

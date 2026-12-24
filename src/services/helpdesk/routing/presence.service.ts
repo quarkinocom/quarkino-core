@@ -124,3 +124,50 @@ export async function presentAmong(
 export async function lastHeartbeat(organizationId: string, userId: string): Promise<Date | null> {
   return (await presentAmong(organizationId, [userId])).get(userId) ?? null;
 }
+
+// --- who gave a conversation back --------------------------------------------
+
+/**
+ * How long a conversation given back stays out of its releaser's reach for
+ * routing: ten minutes. Long enough that neither the release's own pass nor
+ * the 30 s sweep hands it straight back, even when the releaser is the only
+ * one available; short enough that a queue nobody else works is not starved.
+ */
+export const RELEASE_HOLD_SECONDS = 600;
+
+export const routeNotKey = (conversationId: string) => `hd:route-not:${conversationId}`;
+
+/**
+ * Remember that `userId` gave `conversationId` back (#182 C8). Best-effort:
+ * with Redis away nothing is remembered, and only the release's own pass
+ * (which carries `notTo`) leaves them out.
+ */
+export async function rememberReleaser(conversationId: string, userId: string): Promise<void> {
+  const redis = presenceStore();
+  if (!redis) return;
+  try {
+    await redis.set(routeNotKey(conversationId), userId, "EX", RELEASE_HOLD_SECONDS);
+  } catch (error) {
+    logger.warn({ err: error, conversationId }, "helpdesk releaser not remembered");
+  }
+}
+
+/** Who gave each of these conversations back within the hold, by conversation id. One `MGET`. */
+export async function releasersOf(
+  conversationIds: readonly string[],
+): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const redis = presenceStore();
+  if (!redis || conversationIds.length === 0) return out;
+  let values: (string | null)[];
+  try {
+    values = await redis.mget(...conversationIds.map(routeNotKey));
+  } catch {
+    return out;
+  }
+  conversationIds.forEach((id, index) => {
+    const userId = values[index];
+    if (userId) out.set(id, userId);
+  });
+  return out;
+}

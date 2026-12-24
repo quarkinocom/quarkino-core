@@ -18,7 +18,7 @@ import {
 } from "../../../repositories/helpdesk/routing.repository.js";
 import { AppError } from "../../../utils/app-error.js";
 import { assign, canWorkIn, settleMove } from "./assignment.service.js";
-import { presentAmong } from "./presence.service.js";
+import { presentAmong, releasersOf } from "./presence.service.js";
 import {
   MANUAL_ROUTING,
   routingStrategyFor,
@@ -161,11 +161,17 @@ async function runPass(
   const pool = new Map(
     (await candidatesFor(pass.organizationId, pass.departmentId)).map((c) => [c.userId, c]),
   );
+  // Who gave each one back within the hold: never handed it straight back, by
+  // this pass or by the sweep, even when they are the only one available.
+  const releasers = await releasersOf(queue.map((c) => c.id));
   let assigned = 0;
   let waiting = 0;
   let first = true;
   for (const conversation of queue) {
-    const offered = [...pool.values()].filter((c) => c.userId !== pass.notTo);
+    const releaser = releasers.get(conversation.id);
+    const offered = [...pool.values()].filter(
+      (c) => c.userId !== pass.notTo && c.userId !== releaser,
+    );
     const picked = offered.length > 0 ? strategy.pick(offered, conversation) : null;
     if (picked === null || !pool.has(picked)) {
       waiting += 1;

@@ -13,7 +13,8 @@ const { claim, release } =
   await import("../../src/services/helpdesk/routing/assignment.service.js");
 const { routeDepartment, runRouteJob } =
   await import("../../src/services/helpdesk/routing/routing.service.js");
-const { beat } = await import("../../src/services/helpdesk/routing/presence.service.js");
+const { beat, presenceStore, routeNotKey } =
+  await import("../../src/services/helpdesk/routing/presence.service.js");
 const { invalidateUser } = await import("../../src/services/authz/capability-resolver.js");
 const { DESK_MODULES, auditOf, conversation, eventsOf, operator, organization, stored, team } =
   await import("../helpers/helpdesk-desk.js");
@@ -224,6 +225,27 @@ describe("helpdesk.route — who is a candidate", () => {
     await available(a, y.id);
     await runRouteJob(target);
     expect(await ownerOf(c.id)).toBe(y.id);
+  });
+});
+
+describe("helpdesk.route — a release stays released from its releaser", () => {
+  it("the 30 s sweep does not hand a released conversation back, even to the only one available", async () => {
+    const { a, t, x } = await world();
+    await available(a, x.id);
+    const c = await conversation(a.id, { departmentId: t.id });
+    const other = await conversation(a.id, { departmentId: t.id });
+    await claim(undefined, c.id, { by: { userId: x.id } });
+    await release(undefined, c.id, { by: { userId: x.id } });
+    // Remembered in Redis for ten minutes, by conversation.
+    expect(await presenceStore()!.get(routeNotKey(c.id))).toBe(x.id);
+    const ttl = await presenceStore()!.ttl(routeNotKey(c.id));
+    expect(ttl).toBeGreaterThan(590);
+    expect(ttl).toBeLessThanOrEqual(600);
+    // The sweep, not the release's own job: no notTo travels with it.
+    await runRouteJob({});
+    expect(await ownerOf(c.id)).toBeNull();
+    // Only that conversation is held from x: the other one in the queue is theirs.
+    expect(await ownerOf(other.id)).toBe(x.id);
   });
 });
 
