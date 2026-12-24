@@ -31,7 +31,9 @@ flowchart TD
 **Where they are.** The first page after signing in.
 
 1. → `GET /me/dashboard` → the latest case or null, how many cases, unread notifications and the newest
-   five, how many saved articles, the profile percentage, up to five announcements and six questions.
+   five, how many saved articles they may still read, the profile percentage, up to five announcements
+   and six questions: the instance's own published entries, in the request's language, that the reader
+   may see, each with its public fields.
    `Cache-Control: private, no-store`.
 2. The page draws each block; an empty one is left out. Each leads on: the case, the inbox, saved
    articles (other folders), the profile ([my-profile.md](my-profile.md)).
@@ -40,14 +42,14 @@ flowchart TD
 
 **If, and else.**
 
-| What is different           | The answer                                                                  | What the person sees                            | What next                             |
-| --------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------- |
-| A new person                | 200, nulls and zeros                                                        | A welcome in place of blocks                    | The tour                              |
-| `cases` is off              | 404                                                                         | The client must build the page from other calls | See below                             |
-| Reading in another language | 200; announcements and questions in **whatever** language they were written | Two languages side by side                      | The client cannot tell which is which |
-| One part fails              | The whole answer is 500                                                     | No home page                                    | Retry                                 |
-| Many cases                  | All are loaded to show one and a count                                      | Slow                                            | —                                     |
-| A support visit             | 200 as the person                                                           | —                                               | —                                     |
+| What is different           | The answer                                                              | What the person sees                            | What next |
+| --------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------- | --------- |
+| A new person                | 200, nulls and zeros                                                    | A welcome in place of blocks                    | The tour  |
+| `cases` is off              | 404                                                                     | The client must build the page from other calls | See below |
+| Reading in another language | 200; only announcements and questions written in the request's language | Fewer, or none, where nothing is translated     | —         |
+| One part fails              | The whole answer is 500                                                 | No home page                                    | Retry     |
+| Many cases                  | All are loaded to show one and a count                                  | Slow                                            | —         |
+| A support visit             | 200 as the person                                                       | —                                               | —         |
 
 **What else changes.** Nothing; reading the home page marks nothing as read.
 
@@ -127,9 +129,9 @@ chose.
 3. One failing part takes the whole page; the admin dashboard marks a widget as failed instead.
 4. Every case is loaded to show the newest. Checked.
 5. An editor gets no warning for a tour step without a key or with a doubled one.
-6. **Found:** the scenario document of the tour (S11, `docs/endpoints/scenarios/profile/GET_me_onboarding.md:87`)
-   says that only twenty steps arrive; the code asks for a hundred since the repair
-   (`src/services/content/onboarding/onboarding.service.ts:129`).
+6. **Fixed (F-584):** the scenario document of the tour (S11,
+   `docs/endpoints/scenarios/profile/GET_me_onboarding.md`) now says that a tour of twenty-one steps
+   arrives whole; the code asks for up to a hundred (`src/services/content/onboarding/onboarding.service.ts`).
 7. Preferences and notification preferences overlap, under two paths, with no word in either.
 
 ## Operations told here

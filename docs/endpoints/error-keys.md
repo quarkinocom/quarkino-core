@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1549 keys.
+1557 keys.
 
-## kernel (722)
+## kernel (730)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -176,7 +176,14 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `dashboard.widget_no_config`                         | 400      | `BAD_REQUEST`                             |
 | `dashboard.widget_title_too_long`                    | 400      | `BAD_REQUEST`                             |
 | `dashboard.widget_unknown_config_option`             | 400      | `BAD_REQUEST`                             |
+| `department.already_a_member`                        | 409      | `CONFLICT`                                |
+| `department.in_use`                                  | 409      | `CONFLICT`                                |
+| `department.key_taken`                               | 409      | `CONFLICT`                                |
+| `department.member_not_found`                        | 404      | `NOT_FOUND`                               |
+| `department.member_not_in_organization`              | 422      | `VALIDATION_FAILED`                       |
+| `department.not_found`                               | 404      | `NOT_FOUND`                               |
 | `division_packs.busy`                                | 409      | `CONFLICT`                                |
+| `division_packs.conflicts`                           | 409      | `CONFLICT`                                |
 | `division_packs.not_found`                           | 404      | `NOT_FOUND`                               |
 | `division_packs.not_installed`                       | 409      | `CONFLICT`                                |
 | `division_packs.required_by`                         | 409      | `CONFLICT`                                |
@@ -610,6 +617,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `transfer.export_forbidden`                          | 403      | `FORBIDDEN`                               |
 | `transfer.export_scope_unsupported`                  | 403      | `FORBIDDEN`                               |
 | `transfer.filters_and_saved_view`                    | 400      | `BAD_REQUEST`                             |
+| `transfer.import.division.blocking_apply`            | 409      | `CONFLICT`                                |
 | `transfer.import.expected_multipart`                 | 400      | `BAD_REQUEST`                             |
 | `transfer.import.file.purged`                        | 400      | `BAD_REQUEST`                             |
 | `transfer.import.params_malformed`                   | 400      | `BAD_REQUEST`                             |

@@ -8958,6 +8958,29 @@ Additive unless a row says fix. A fix changes an answer that was a defect; nothi
 | Nav item `system.languages`                 | additive  | `locales:manage`, in the `system` group                                                                                                                                                                                                 |
 | Translatable surface `countWithout`         | additive  | An optional method of a type translated as rows, so its owner counts what a new default leaves without a sister; content's `entry` contributes it                                                                                       |
 
+## The helpdesk (D-011)
+
+The helpdesk module and the kernel foundations it rests on, step by step. Every row is additive
+before 1.0.
+
+### Additive: departments in the kernel (#181, D-011)
+
+| Surface                                             | Change    | Detail                                                                                                                                   |
+| --------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/departments/`                           | additive  | New, `departments.list`. The acting organisation's teams, by `sortOrder` then key, each with `memberCount`; `isActive` narrows           |
+| `POST /admin/departments/`                          | additive  | New, `departments.create`. 201; a key unique in the organisation, else 409 `department.key_taken`                                        |
+| `GET /admin/departments/{id}`                       | additive  | New, `departments.view`. Another organisation's team is the same 404 as a missing one                                                    |
+| `PATCH /admin/departments/{id}`                     | additive  | New, `departments.edit`. Audited with the fields that changed                                                                            |
+| `DELETE /admin/departments/{id}`                    | additive  | New, `departments.destroy`. 204 with its members; 409 `department.in_use` with the count while a row still refers to it                  |
+| `GET /admin/departments/{id}/members`               | additive  | New, `departments.view`. Leads first; each member with `membershipStatus` and `inForce`                                                  |
+| `POST /admin/departments/{id}/members`              | additive  | New, `departments.edit`. 422 on `userId` unless the person's membership of the organisation is active; 409 `department.already_a_member` |
+| `PATCH /admin/departments/{id}/members/{userId}`    | additive  | New, `departments.edit`. `isLead`                                                                                                        |
+| `DELETE /admin/departments/{id}/members/{userId}`   | additive  | New, `departments.edit`. 204; the organisation membership stays                                                                          |
+| `DELETE /admin/organizations/{id}/members/{userId}` | behaviour | Also removes the person's places on that organisation's teams, in the same transaction                                                   |
+| `GET /me/data-export` bundle                        | additive  | `organizations.departments`: each team the person is on, by key and name, with `isLead` and `joinedAt`; never the other members          |
+| Capability `departments:manage`                     | additive  | Held by `super_admin` and `developer`; resource `departments` (CRUD), group `people`                                                     |
+| Audit actions `department.*`                        | additive  | `create`, `update`, `delete`, `member_add`, `member_update`, `member_remove`; target type `department`                                   |
+
 ### Behaviour: realtime principals (#181 B3, D-011 K3)
 
 | Surface                                                                                             | Change    | Detail                                                                                                                                                                                                                                                                                                                                                              |
@@ -8983,6 +9006,24 @@ Additive unless a row says fix. A fix changes an answer that was a defect; nothi
 | `GET /realtime/sse`, `GET /realtime/ws`                 | behaviour | A live topic's event carries `offset: 0` and leaves the connection's cursor (`id`, `cursor`) as it was; `rt.subscribed` lists the topic with cursor `:0`; a reconnection replays none of it; one that finds the queue waiting is dropped.        |
 | `GET /realtime/topics/{topic}/events`                   | behaviour | 400 `realtime.live_kind_not_readable` for a live kind's topic, to whoever may read it. No live kind is declared by the core, so no existing topic changes answer.                                                                                |
 | `realtimeApi.read`, `writer`, `requestStop`             | behaviour | Refuse a live kind's topic with `realtime.live_kind_not_readable`. `publish` resolves with offset 0 for every live event; only `{ strict: true }` tells one that went out from one that did not.                                                 |
+
+### Additive: big imports in the worker, a skipped row's reason, a pack's conflicts and adopt
+
+| Surface                                                                                                       | Change   | Detail                                                                                                                                                                                                                                             |
+| ------------------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/imports/jobs/{id}/preview`, `…/apply`                                                            | additive | Optional `?background=true`: 202 at once, the run in the worker with `progress` on the job. The preview's 202 is `{ status, previewToken }`; the apply's is `{ status }`. Without it, both answer as before.                                       |
+| `POST /admin/imports/jobs/{id}/apply` (200)                                                                   | additive | `skips`: each skipped row whose importer says why, `{ rowNumber, key, column }`, up to 200 per reason; `skipCounts`: the whole count per reason key.                                                                                               |
+| `POST /admin/imports/jobs/{id}/preview` (200)                                                                 | additive | A sampled row may carry `reason` (`{ key, column }`) when it is a skip its importer explained.                                                                                                                                                     |
+| `GET /admin/exports/jobs/{id}`                                                                                | additive | The job carries `importPreview` (the last preview's summary) and `importResult` (what the apply did); both null for an export.                                                                                                                     |
+| `POST /admin/division-packs/{key}/install`                                                                    | additive | Optional `?adopt=true`: a place a spreadsheet import made where the pack would put its own is taken over (the pack's key, the operator's names, never overwritten by a later version).                                                             |
+| `install.conflicts` on every pack (`GET /admin/division-packs`, `…/{key}`, the install and uninstall answers) | additive | Every place that stopped the last install: `{ key, name, level, heldBy }`; empty when none. A recipe step or `quarkino division-pack install` refused for them throws 409 `division_packs.conflicts`; `--adopt` is the option on the command line. |
+| `ImporterDefinition.apply` result, `ImportRunContext.previewing`, `ReferenceStore.createMany` result          | additive | A module's importer may return `reason` with a skip, and may skip a write-ordering lock while `previewing`. A reference store's `createMany` may return `{ kept }`: rows it took over rather than made, recorded as not the sync's to overwrite.   |
+
+### Behaviour: a big all-or-nothing apply of places is refused unless acknowledged
+
+| Surface                               | Change    | Detail                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/imports/jobs/{id}/apply` | behaviour | A places file (`geo.divisions`) of more than 2,000 rows applied all-or-nothing (the default) is 409 `transfer.import.division.blocking_apply`, in the request and with `background=true`: its one transaction would make edits to places, and address saves in places it renames or keys, wait for its whole run. The preview is kept. Optional `?acknowledgeBlocking=true` applies it as before; `best_effort` is never refused. Other importers are unchanged. |
 
 ### Additive: a product card's variants (#248)
 

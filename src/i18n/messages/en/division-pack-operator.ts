@@ -7,7 +7,7 @@
 export const enDivisionPackOperator: Readonly<Record<string, string>> = {
   "division_packs.recipe.unknown": 'No division pack "{key}". This image carries {packs}.',
   "division_packs.cli.usage":
-    "`division-pack` takes `list`, `install <key>` or `uninstall <key> [--dry-run]`, and `--locale <l>` for the language it answers in.",
+    "`division-pack` takes `list`, `install <key> [--adopt]` or `uninstall <key> [--dry-run]`, and `--locale <l>` for the language it answers in.",
   "division_packs.cli.state.not_installed": "not installed",
   "division_packs.cli.state.installed": "installed",
   "division_packs.cli.state.update_available": "installed {installed}; {version} available",

@@ -6,7 +6,7 @@ Where officers work: find the cases that wait, take one, read it, move it on, an
 
 - **Officer**: `cases.list`, `cases.view`, `cases.process` (move and assign). `cases:manage` and the shipped role **support** hold all; `cases:author` reads but does not process.
 - **Supervisor**: `supervision.list`, to filter the list by somebody else's `ownerId`.
-- **Organisation**: the list shows the cases of the organisation acted in. The detail and the writes follow the reach of the permission, so an officer holding `cases.view:all_orgs` can open by address what the list does not show [src/repositories/case/case.repository.ts, src/controllers/case/admin-case.controller.ts]. In practice every case is in the root organisation ([own cases](own-cases.md), Found 3).
+- **Organisation**: the list shows the cases of the organisation acted in. The detail and the writes follow the reach of the permission, so an officer holding `cases.view:all_orgs` can open by address what the list does not show [src/repositories/case/case.repository.ts, src/controllers/case/admin-case.controller.ts]. A case is in the organisation of the entry it is about; cases opened before that change stay in the root organisation ([own cases](own-cases.md), Seen as a product 3).
 - **Switch** `cases`. Screens: `/engagement/cases`, `/engagement/cases/{id}`; widgets "Open cases", "Documents to review", "Recent cases".
 
 ## The map
@@ -34,8 +34,8 @@ flowchart TD
 
 **Where they are.** The panel, badge "Cases 4".
 
-1. `GET /admin/cases/?status=submitted&assignedToId=…&sort=createdAt` → rows with code, status, `ownerEmail`, `entryTitle`, `typeKey`, `assignee`. Newest first when nothing is asked. Other filters: `contentTypeId`, `q` (part of the code), `ids`, dates of creation, change and submission in the calendar the operator reads (`dateCalendar`). Drafts the applicant never submitted are in the list too; the badge does not count them.
-2. They open one: `GET /admin/cases/{id}` → the answers (`data`, as keys of the form; the labels are in the form, another call), the papers, the timeline with who did what, `statuses` (all of the type, in order), `editableByCustomer`.
+1. `GET /admin/cases/?status=submitted&assignedToId=…&sort=createdAt` → rows with code, status, `ownerEmail`, `entryTitle`, `typeKey`, `assignee`. Newest first when nothing is asked. Other filters: `contentTypeId`, `q` (part of the code), `ids`, `label` (only the cases carrying that label), dates of creation, change and submission in the calendar the operator reads (`dateCalendar`). Drafts the applicant never submitted are in the list too; the badge does not count them.
+2. They open one: `GET /admin/cases/{id}` → the applicant (`ownerEmail`, and `ownerUserId` to open their account), the answers (`data`, as keys of the form; the labels are in the form, another call), the papers, the timeline with who did what, `statuses` (all of the type, in order), `editableByCustomer`, and `labels` beside the case (key, name, colour, when) for the labels the officer may use.
 3. "Take it": `POST /admin/cases/{id}/assign` `{assigneeId: <me>}` → 200.
 4. They read the papers ([case documents](case-documents.md) J2).
 5. Something is missing: `PATCH /admin/cases/{id}/status` `{status: "needs_info", note: "Your address abroad, please"}` → 200. `editableByCustomer` becomes true when the type lists that status; the panel should say so before the click.
@@ -63,7 +63,7 @@ flowchart TD
 
 **What else changes.**
 
-- Move: timeline `status_changed` (both statuses, note, officer); audit `case.status_changed` (from, to; without the note); `case.status_changed` to the owner by email and inbox: label, code and the bare status word. **Not the note**: the applicant must open the case to read it.
+- Move: timeline `status_changed` (both statuses, note, officer); audit `case.status_changed` (from, to; without the note); `case.status_changed` to the owner by email and inbox: label, code, the bare status word and the officer's `note` (empty when none was written). One message per move: a second request for information is told again.
 - Assign: timeline `assigned`, audit `case.assigned`. The new assignee is told nothing, and the timeline row does not show to whom (the id is in metadata the answer does not carry).
 - The badge and the widgets follow within a minute.
 
@@ -92,7 +92,7 @@ flowchart TD
 ## Seen as a product
 
 1. **Fixed (F-254):** the owner's notice is deduplicated by the timeline event of the move (`case-status-<event.id>`, src/services/case/case-admin.service.ts), so a second request for information, or a second decision, is told again.
-2. **Found (checked):** src/services/notifications/events/case.events.ts (`case.status_changed`) — `note` is not a variable, so the message says that something changed and not what is wanted.
+2. **Fixed (F-561):** `note` is a variable of `case.status_changed`, its email and inbox copy print it, and the move passes what the officer wrote (`src/services/notifications/events/case.events.ts`, `src/services/case/case-admin.service.ts`).
 3. The detail answers the list of statuses without the permitted moves and without which are terminal or with the customer (checked: src/models/case/case.schemas.ts). A screen offers moves that are refused, or must read the content type, which needs another permission.
 4. The assignee is not told, and cannot be seen in the timeline (checked).
 5. No filter for unassigned, for "answered by the customer", or for the oldest waiting (`submittedAt` can be bounded, not sorted by). After an answer the row only has a new `updatedAt`.

@@ -86,8 +86,8 @@ transaction.
 
 **What else changes.** Audit row, cache dropped.
 
-**Order and time.** When a patch holds both `parentId` and other fields, the move is written first and the
-rest afterwards, in two steps; a failure in between leaves it moved and unchanged.
+**Order and time.** When a patch holds both `parentId` and other fields, the move and the fields are one
+write in one transaction: it lands whole or not at all [src/services/menu/menu-item-admin.service.ts].
 
 **Can it be taken back.** The opposite patch.
 
@@ -113,7 +113,8 @@ rest afterwards, in two steps; a failure in between leaves it moved and unchange
 | Right to left                                   | 200                                          | "Before" and "after" are reversed on screen, not in data | Map the drop by the writing direction |
 | Keyboard only                                   | the same two calls                           | "Move up, move down, move in, move out"                  | Build them beside the drag            |
 
-**What else changes.** Audit: the move under the item, the order under the menu's id (see below).
+**What else changes.** Audit: the move under the item; the ordering under the menu (target type menu),
+with the parent and the ids in their new order.
 
 **Order and time.** Two editors ordering the same level: the same set of items, the later order stands
 silently; a set that differs, the loser is refused.
@@ -143,11 +144,10 @@ silently; a set that differs, the loser is refused.
 ## Seen as a product
 
 1. Works well: a partial or stale order cannot scramble a menu. Checked.
-2. **Found:** the audit of an ordering is filed as a menu **item** whose id is the menu's
-   (src/controllers/menu/admin-menu.controller.ts:146). A link from the audit log to the target leads
-   nowhere. Checked.
-3. **Found:** a move and the other fields of one patch are two writes, not one
-   (src/services/menu/menu-item-admin.service.ts:144). Checked.
+2. **Fixed (F-620):** the ordering is audited against the menu itself, with `parentId` and
+   `orderedItemIds` (`src/controllers/menu/admin-menu.controller.ts` `patchReorder`).
+3. **Fixed (F-409):** `moveMenuItem` writes the new parent, its position and the patch's other fields in
+   one transaction (`src/services/menu/menu-item-admin.service.ts` `updateItemForAdmin`).
 4. Trip: an item is a path in text. When the page's slug changes, the menu keeps the old path and lives
    by the automatic [redirect](redirects.md), one extra step for every visitor for ever. When the page is
    unpublished the menu shows a dead line, and nobody is told. The [link check](link-checks.md) does not

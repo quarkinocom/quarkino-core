@@ -45,7 +45,9 @@ direction of the text.
    [src/services/config/config.service.ts]: `features` (the public ones that are on), `branding`
    (title, logo, favicon, colours, font, default locale, text direction), `commerce` (default
    currency and every active currency with its name in that language, symbol, decimals and which side
-   the symbol goes), `settings` (the public ones by group), `client`, `maintenance`.
+   the symbol goes), `settings` (the public ones by group), `push` (`vapidPublicKey`: the public key
+   of the active web push channel, null while there is none or the feature is off), `client`,
+   `maintenance`.
 2. The site sets the language and the direction, loads the logo, and hides what is not in `features`:
    no heart icon without reviews, no basket without the cart.
 3. It keeps the `ETag`. A minute later, → `GET /config/` with `If-None-Match` → 304 and nothing to do.
@@ -210,11 +212,9 @@ cache per query. **Can it be taken back.** Not applicable.
 
 ## Seen as a product
 
-1. **Found:** the scenario document of `GET /config/` still says its answer has no serialisation net;
-   the route declares a closed schema now (checked:
-   `src/models/settings/setting.schemas.ts:179` against `docs/endpoints/scenarios/config/GET_config.md:29`). The document is stale.
+1. **Fixed (F-599):** the scenario document of `GET /config/` now tells the closed response schema (`publicConfigResponseSchema`, #922), and that only `settings` has free keys (`docs/endpoints/scenarios/config/GET_config.md`).
 2. **Fixed (F-227):** the provinces are served in the request's locale: a place's translated name, else the
-   default language's, else the base name (see [places](places.md), Found 3).
+   default language's, else the base name (see [places](places.md), Seen as a product 3).
 3. Settings an organisation overrides never reach its site: both public answers read the instance's
    values (checked [src/services/config/config.service.ts, src/services/settings/settings.service.ts]).
    For a multi-brand instance the brand is therefore one.

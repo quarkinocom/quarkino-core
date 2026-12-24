@@ -41,7 +41,10 @@ flowchart TD
    session is a chain of refreshed tokens; the whole chain ends.
 5. Or everything → `POST /admin/users/{id}/sessions/revoke-all` → 200 `{ user, revoked }`.
 6. The list is read again. The password, the second factor and the passkeys are the person's own to
-   change (`01-access`); the email and the phone are in
+   change (`01-access`), but a second factor the person lost may be removed for them by an operator with
+   `second_factor_reset:manage`
+   ([`DELETE /admin/users/{id}/second-factor`](../../endpoints/scenarios/admin-users/DELETE_admin_users_id_second_factor.md),
+   `01-access`); the email and the phone are in
    [create-and-correct-an-account.md](create-and-correct-an-account.md).
 
 **Result.** The ended sessions fail at their next request, not when their token runs out: every request
@@ -76,10 +79,9 @@ walk may miss (_unverified_ under load).
 
 ## Seen as a product
 
-1. **Found:** the feed asks for "done by this account **or** done to it"
-   (`src/services/security/activity-feed.service.ts:136`), over acts that operators do to others. An
-   operator's own feed shows "account deactivated", "email changed", "support access started" as if it
-   had happened to themselves.
+1. **Fixed (F-267):** `listSecurityActivity` takes the actor branch only for the person's own
+   `account.*` acts; an operator's act on somebody (`user.*`, `impersonation.*`) is in the feed of the
+   person it was done to, not in the operator's own (`src/services/security/activity-feed.service.ts`).
 2. The feed leaves out a role given or taken, a changed phone, an unlinked identity, a merge and a
    copy of the data collected. The phone is a way in and belongs there. Checked in the allow-list.
 3. A support visit is listed among the sessions and cannot be ended by anybody but its operator. Give

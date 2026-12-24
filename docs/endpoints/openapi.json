@@ -4675,6 +4675,7 @@
                               "users:manage",
                               "organizations:manage",
                               "memberships:manage",
+                              "departments:manage",
                               "settings:manage",
                               "notifications:manage",
                               "cases:manage",
@@ -5056,6 +5057,7 @@
                               "users:manage",
                               "organizations:manage",
                               "memberships:manage",
+                              "departments:manage",
                               "settings:manage",
                               "notifications:manage",
                               "cases:manage",
@@ -5402,6 +5404,7 @@
                               "users:manage",
                               "organizations:manage",
                               "memberships:manage",
+                              "departments:manage",
                               "settings:manage",
                               "notifications:manage",
                               "cases:manage",
@@ -30743,6 +30746,1649 @@
         "x-rate-limit-tier": "authenticated-read"
       }
     },
+    "/admin/departments/": {
+      "get": {
+        "description": "The acting organisation's teams, by `sortOrder` then `key`. `isActive` narrows to active or deactivated ones; `q` searches the key. Acts in the organisation `X-Organization` names; a department of another organisation is a 404.",
+        "operationId": "listDepartments",
+        "parameters": [
+          {
+            "description": "Sort order. Prefix with `-` for descending. Only the values listed here are accepted; anything else is a 400. Defaults to sortOrder, then key.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "enum": [
+                "key",
+                "-key",
+                "sortOrder",
+                "-sortOrder",
+                "createdAt",
+                "-createdAt"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows whose `id` is one of these. Comma-separated, at most 100 — more is a 400 naming the limit, never a silent truncation, and an empty set is a 400 too. Narrows what the caller may already see and never widens it: an id outside their scope yields no row, not a 403.",
+            "in": "query",
+            "name": "ids",
+            "required": false,
+            "schema": {
+              "maxLength": 6400,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows whose `id` is NOT one of these. Same limits as `ids`, and subtractive when both are given — an id named in both yields no row.",
+            "in": "query",
+            "name": "notIds",
+            "required": false,
+            "schema": {
+              "maxLength": 6400,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows where one of `key` contains this text, in any case. Blank is no filter. Narrows what the caller may already see.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "description": "1-based page number.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows per page (1–100). Asking for more is refused, not clamped.",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Only active, or only deactivated, departments.",
+            "in": "query",
+            "name": "isActive",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "departments": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "createdAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "description": {
+                            "additionalProperties": {
+                              "type": "string"
+                            },
+                            "type": [
+                              "object",
+                              "null"
+                            ]
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "isActive": {
+                            "description": "A deactivated department keeps its members and what refers to it, and is no longer offered as a place to route or transfer to.",
+                            "type": "boolean"
+                          },
+                          "key": {
+                            "description": "Stable within the organisation: what a client, a seed or a recipe names it by.",
+                            "type": "string"
+                          },
+                          "memberCount": {
+                            "description": "Every member row, including ones whose organisation membership is suspended.",
+                            "type": "integer"
+                          },
+                          "name": {
+                            "additionalProperties": {
+                              "type": "string"
+                            },
+                            "description": "The label in each language: locale code → text.",
+                            "type": "object"
+                          },
+                          "sortOrder": {
+                            "type": "integer"
+                          },
+                          "updatedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "key",
+                          "name",
+                          "description",
+                          "isActive",
+                          "sortOrder",
+                          "memberCount",
+                          "createdAt",
+                          "updatedAt"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "page": {
+                      "description": "The page actually returned.",
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "description": "The page size actually applied.",
+                      "type": "integer"
+                    },
+                    "total": {
+                      "description": "Total rows matching the query, across all pages — not the length of this page.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "departments",
+                    "total",
+                    "page",
+                    "pageSize"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List the organisation's departments (paginated)",
+        "tags": [
+          "admin-departments"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "departments.list",
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      },
+      "post": {
+        "description": "A key unique within the organisation (409 `department.key_taken`), lower snake case, and a name in at least one language. Acts in the organisation `X-Organization` names; a department of another organisation is a 404.",
+        "operationId": "createDepartment",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "description": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": {
+                          "maxLength": 2000,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "maxProperties": 30,
+                        "minProperties": 1,
+                        "propertyNames": {
+                          "maxLength": 16,
+                          "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+                          "type": "string"
+                        },
+                        "type": "object"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  },
+                  "key": {
+                    "maxLength": 64,
+                    "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                    "type": "string"
+                  },
+                  "name": {
+                    "additionalProperties": {
+                      "maxLength": 120,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "maxProperties": 30,
+                    "minProperties": 1,
+                    "propertyNames": {
+                      "maxLength": 16,
+                      "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+                      "type": "string"
+                    },
+                    "type": "object"
+                  },
+                  "sortOrder": {
+                    "maximum": 100000,
+                    "minimum": -100000,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "key",
+                  "name"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "department": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "description": {
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "isActive": {
+                          "description": "A deactivated department keeps its members and what refers to it, and is no longer offered as a place to route or transfer to.",
+                          "type": "boolean"
+                        },
+                        "key": {
+                          "description": "Stable within the organisation: what a client, a seed or a recipe names it by.",
+                          "type": "string"
+                        },
+                        "memberCount": {
+                          "description": "Every member row, including ones whose organisation membership is suspended.",
+                          "type": "integer"
+                        },
+                        "name": {
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "description": "The label in each language: locale code → text.",
+                          "type": "object"
+                        },
+                        "sortOrder": {
+                          "type": "integer"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "key",
+                        "name",
+                        "description",
+                        "isActive",
+                        "sortOrder",
+                        "memberCount",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "department"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Create a department",
+        "tags": [
+          "admin-departments"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "departments.create",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
+    "/admin/departments/{id}": {
+      "delete": {
+        "description": "Refused while any record still refers to it (409 `department.in_use`, naming how many): move those records first, or deactivate the department instead. Its member rows go with it. Acts in the organisation `X-Organization` names; a department of another organisation is a 404.",
+        "operationId": "deleteDepartment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Delete a department",
+        "tags": [
+          "admin-departments"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "departments.destroy",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      },
+      "get": {
+        "description": "One of the acting organisation's teams. Acts in the organisation `X-Organization` names; a department of another organisation is a 404.",
+        "operationId": "getDepartment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "department": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "description": {
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "isActive": {
+                          "description": "A deactivated department keeps its members and what refers to it, and is no longer offered as a place to route or transfer to.",
+                          "type": "boolean"
+                        },
+                        "key": {
+                          "description": "Stable within the organisation: what a client, a seed or a recipe names it by.",
+                          "type": "string"
+                        },
+                        "memberCount": {
+                          "description": "Every member row, including ones whose organisation membership is suspended.",
+                          "type": "integer"
+                        },
+                        "name": {
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "description": "The label in each language: locale code → text.",
+                          "type": "object"
+                        },
+                        "sortOrder": {
+                          "type": "integer"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "key",
+                        "name",
+                        "description",
+                        "isActive",
+                        "sortOrder",
+                        "memberCount",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "department"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Read a department",
+        "tags": [
+          "admin-departments"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "departments.view",
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      },
+      "patch": {
+        "description": "Rename, re-key (409 `department.key_taken`), reorder, or deactivate it. A deactivated department keeps its members and everything that refers to it. Acts in the organisation `X-Organization` names; a department of another organisation is a 404.",
+        "operationId": "updateDepartment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "minProperties": 1,
+                "properties": {
+                  "description": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": {
+                          "maxLength": 2000,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "maxProperties": 30,
+                        "minProperties": 1,
+                        "propertyNames": {
+                          "maxLength": 16,
+                          "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+                          "type": "string"
+                        },
+                        "type": "object"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  },
+                  "key": {
+                    "maxLength": 64,
+                    "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                    "type": "string"
+                  },
+                  "name": {
+                    "additionalProperties": {
+                      "maxLength": 120,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "maxProperties": 30,
+                    "minProperties": 1,
+                    "propertyNames": {
+                      "maxLength": 16,
+                      "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+                      "type": "string"
+                    },
+                    "type": "object"
+                  },
+                  "sortOrder": {
+                    "maximum": 100000,
+                    "minimum": -100000,
+                    "type": "integer"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "department": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "description": {
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "isActive": {
+                          "description": "A deactivated department keeps its members and what refers to it, and is no longer offered as a place to route or transfer to.",
+                          "type": "boolean"
+                        },
+                        "key": {
+                          "description": "Stable within the organisation: what a client, a seed or a recipe names it by.",
+                          "type": "string"
+                        },
+                        "memberCount": {
+                          "description": "Every member row, including ones whose organisation membership is suspended.",
+                          "type": "integer"
+                        },
+                        "name": {
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "description": "The label in each language: locale code → text.",
+                          "type": "object"
+                        },
+                        "sortOrder": {
+                          "type": "integer"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "key",
+                        "name",
+                        "description",
+                        "isActive",
+                        "sortOrder",
+                        "memberCount",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "department"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Change a department",
+        "tags": [
+          "admin-departments"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "departments.edit",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
+    "/admin/departments/{id}/members": {
+      "get": {
+        "description": "Leads first, then by when they joined. `inForce` is false for a member whose membership of the organisation is suspended or expired: the row is kept and counts again when the membership does. Acts in the organisation `X-Organization` names; a department of another organisation is a 404.",
+        "operationId": "listDepartmentMembers",
+        "parameters": [
+          {
+            "description": "1-based page number.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows per page (1–100). Asking for more is refused, not clamped.",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "members": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "createdAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "email": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "firstName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "inForce": {
+                            "description": "Whether this place on the team counts. False while the membership is not `ACTIVE`: the row is kept, and counts again when the membership does.",
+                            "type": "boolean"
+                          },
+                          "isLead": {
+                            "description": "The team's lead. A fact about the team that a module may read (the helpdesk's leads-only settings); the person's powers still come from their role.",
+                            "type": "boolean"
+                          },
+                          "lastName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "membershipStatus": {
+                            "description": "The person's membership of the organisation as it stands now: an expired one and one in a suspended organisation read `SUSPENDED`. `NONE` once the membership is gone.",
+                            "enum": [
+                              "ACTIVE",
+                              "INVITED",
+                              "SUSPENDED",
+                              "NONE"
+                            ],
+                            "type": "string"
+                          },
+                          "updatedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "userId": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "userId",
+                          "email",
+                          "firstName",
+                          "lastName",
+                          "isLead",
+                          "membershipStatus",
+                          "inForce",
+                          "createdAt",
+                          "updatedAt"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "page": {
+                      "description": "The page actually returned.",
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "description": "The page size actually applied.",
+                      "type": "integer"
+                    },
+                    "total": {
+                      "description": "Total rows matching the query, across all pages — not the length of this page.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "members",
+                    "total",
+                    "page",
+                    "pageSize"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List a department's members (paginated)",
+        "tags": [
+          "admin-departments"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "departments.view",
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      },
+      "post": {
+        "description": "The person must hold an ACTIVE membership of the organisation (422 `department.member_not_in_organization`, on `userId`). Twice is 409 `department.already_a_member`. Acts in the organisation `X-Organization` names; a department of another organisation is a 404.",
+        "operationId": "addDepartmentMember",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "isLead": {
+                    "type": "boolean"
+                  },
+                  "userId": {
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "userId"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "member": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "firstName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "inForce": {
+                          "description": "Whether this place on the team counts. False while the membership is not `ACTIVE`: the row is kept, and counts again when the membership does.",
+                          "type": "boolean"
+                        },
+                        "isLead": {
+                          "description": "The team's lead. A fact about the team that a module may read (the helpdesk's leads-only settings); the person's powers still come from their role.",
+                          "type": "boolean"
+                        },
+                        "lastName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "membershipStatus": {
+                          "description": "The person's membership of the organisation as it stands now: an expired one and one in a suspended organisation read `SUSPENDED`. `NONE` once the membership is gone.",
+                          "enum": [
+                            "ACTIVE",
+                            "INVITED",
+                            "SUSPENDED",
+                            "NONE"
+                          ],
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "userId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "userId",
+                        "email",
+                        "firstName",
+                        "lastName",
+                        "isLead",
+                        "membershipStatus",
+                        "inForce",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "member"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Add a person to a department",
+        "tags": [
+          "admin-departments"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "departments.edit",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
+    "/admin/departments/{id}/members/{userId}": {
+      "delete": {
+        "description": "Removes their place on the team; their membership of the organisation is untouched. Acts in the organisation `X-Organization` names; a department of another organisation is a 404.",
+        "operationId": "removeDepartmentMember",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Take a person off a department",
+        "tags": [
+          "admin-departments"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "departments.edit",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      },
+      "patch": {
+        "description": "Sets `isLead`. Acts in the organisation `X-Organization` names; a department of another organisation is a 404.",
+        "operationId": "updateDepartmentMember",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "isLead": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "isLead"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "member": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "firstName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "inForce": {
+                          "description": "Whether this place on the team counts. False while the membership is not `ACTIVE`: the row is kept, and counts again when the membership does.",
+                          "type": "boolean"
+                        },
+                        "isLead": {
+                          "description": "The team's lead. A fact about the team that a module may read (the helpdesk's leads-only settings); the person's powers still come from their role.",
+                          "type": "boolean"
+                        },
+                        "lastName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "membershipStatus": {
+                          "description": "The person's membership of the organisation as it stands now: an expired one and one in a suspended organisation read `SUSPENDED`. `NONE` once the membership is gone.",
+                          "enum": [
+                            "ACTIVE",
+                            "INVITED",
+                            "SUSPENDED",
+                            "NONE"
+                          ],
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "userId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "userId",
+                        "email",
+                        "firstName",
+                        "lastName",
+                        "isLead",
+                        "membershipStatus",
+                        "inForce",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "member"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Make a member the department's lead, or not",
+        "tags": [
+          "admin-departments"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "departments.edit",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
     "/admin/division-packs/": {
       "get": {
         "operationId": "listDivisionPacks",
@@ -30782,6 +32428,36 @@
                           "install": {
                             "additionalProperties": false,
                             "properties": {
+                              "conflicts": {
+                                "description": "Every place that stopped the last install: the pack's row, and the name, level and key of the place another source holds where the row would go. Empty when none did.",
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "heldBy": {
+                                      "description": "The key of the import or pack that holds it.",
+                                      "type": "string"
+                                    },
+                                    "key": {
+                                      "description": "The pack's row.",
+                                      "type": "string"
+                                    },
+                                    "level": {
+                                      "type": "string"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "name",
+                                    "level",
+                                    "heldBy"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
                               "error": {
                                 "description": "Why the last job failed.",
                                 "type": [
@@ -30830,6 +32506,7 @@
                               "status",
                               "rowCount",
                               "error",
+                              "conflicts",
                               "installedAt",
                               "updatedAt",
                               "updateAvailable"
@@ -31037,6 +32714,36 @@
                     "install": {
                       "additionalProperties": false,
                       "properties": {
+                        "conflicts": {
+                          "description": "Every place that stopped the last install: the pack's row, and the name, level and key of the place another source holds where the row would go. Empty when none did.",
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "heldBy": {
+                                "description": "The key of the import or pack that holds it.",
+                                "type": "string"
+                              },
+                              "key": {
+                                "description": "The pack's row.",
+                                "type": "string"
+                              },
+                              "level": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "name",
+                              "level",
+                              "heldBy"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "error": {
                           "description": "Why the last job failed.",
                           "type": [
@@ -31085,6 +32792,7 @@
                         "status",
                         "rowCount",
                         "error",
+                        "conflicts",
                         "installedAt",
                         "updatedAt",
                         "updateAvailable"
@@ -31245,9 +32953,19 @@
     },
     "/admin/division-packs/{key}/install": {
       "post": {
-        "description": "An operator's renamed, translated, moved or deleted place is kept; an untouched one follows the new version. The provinces with an ISO code are the kernel's, and gain only the pack's names in other languages.",
+        "description": "An operator's renamed, translated, moved or deleted place is kept; an untouched one follows the new version. The provinces with an ISO code are the kernel's, and gain only the pack's names in other languages. A place another source holds where the pack would put its own stops the install, which writes nothing and lists every such place in `install.conflicts`; `adopt=true` takes over the ones a spreadsheet import made.",
         "operationId": "installDivisionPack",
         "parameters": [
+          {
+            "description": "Take over a place a spreadsheet import made where the pack would put its own: it gains the pack's key, keeps its names, gets only the names and coordinates it lacks, and a later version never overwrites it. Without it, such places refuse the install.",
+            "in": "query",
+            "name": "adopt",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
           {
             "in": "path",
             "name": "key",
@@ -31290,6 +33008,36 @@
                     "install": {
                       "additionalProperties": false,
                       "properties": {
+                        "conflicts": {
+                          "description": "Every place that stopped the last install: the pack's row, and the name, level and key of the place another source holds where the row would go. Empty when none did.",
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "heldBy": {
+                                "description": "The key of the import or pack that holds it.",
+                                "type": "string"
+                              },
+                              "key": {
+                                "description": "The pack's row.",
+                                "type": "string"
+                              },
+                              "level": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "name",
+                              "level",
+                              "heldBy"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "error": {
                           "description": "Why the last job failed.",
                           "type": [
@@ -31338,6 +33086,7 @@
                         "status",
                         "rowCount",
                         "error",
+                        "conflicts",
                         "installedAt",
                         "updatedAt",
                         "updateAvailable"
@@ -31621,6 +33370,36 @@
                     "install": {
                       "additionalProperties": false,
                       "properties": {
+                        "conflicts": {
+                          "description": "Every place that stopped the last install: the pack's row, and the name, level and key of the place another source holds where the row would go. Empty when none did.",
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "heldBy": {
+                                "description": "The key of the import or pack that holds it.",
+                                "type": "string"
+                              },
+                              "key": {
+                                "description": "The pack's row.",
+                                "type": "string"
+                              },
+                              "level": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "name",
+                              "level",
+                              "heldBy"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "error": {
                           "description": "Why the last job failed.",
                           "type": [
@@ -31669,6 +33448,7 @@
                         "status",
                         "rowCount",
                         "error",
+                        "conflicts",
                         "installedAt",
                         "updatedAt",
                         "updateAvailable"
@@ -46534,6 +48314,502 @@
                         "id": {
                           "type": "string"
                         },
+                        "importPreview": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "counts": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "create": {
+                                  "type": "integer"
+                                },
+                                "error": {
+                                  "type": "integer"
+                                },
+                                "skip": {
+                                  "type": "integer"
+                                },
+                                "update": {
+                                  "type": "integer"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "effect": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "contexts": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "key": {
+                                        "type": "string"
+                                      },
+                                      "label": {
+                                        "type": "string"
+                                      },
+                                      "labelKey": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "labelKey",
+                                      "label"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "kind": {
+                                  "enum": [
+                                    "price"
+                                  ],
+                                  "type": "string"
+                                },
+                                "omittedContexts": {
+                                  "type": "integer"
+                                },
+                                "omittedRows": {
+                                  "type": "integer"
+                                },
+                                "rows": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "charged": {
+                                        "items": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "after": {
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "amountMinor": {
+                                                  "maximum": 2147483647,
+                                                  "type": "integer"
+                                                },
+                                                "approximate": {
+                                                  "type": "boolean"
+                                                },
+                                                "campaignKey": {
+                                                  "type": "string"
+                                                },
+                                                "currency": {
+                                                  "type": "string"
+                                                },
+                                                "forSale": {
+                                                  "type": "boolean"
+                                                },
+                                                "source": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "required": [
+                                                "forSale"
+                                              ],
+                                              "type": "object"
+                                            },
+                                            "before": {
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "amountMinor": {
+                                                  "maximum": 2147483647,
+                                                  "type": "integer"
+                                                },
+                                                "approximate": {
+                                                  "type": "boolean"
+                                                },
+                                                "campaignKey": {
+                                                  "type": "string"
+                                                },
+                                                "currency": {
+                                                  "type": "string"
+                                                },
+                                                "forSale": {
+                                                  "type": "boolean"
+                                                },
+                                                "source": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "required": [
+                                                "forSale"
+                                              ],
+                                              "type": "object"
+                                            },
+                                            "contextKey": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "required": [
+                                            "contextKey",
+                                            "before",
+                                            "after"
+                                          ],
+                                          "type": "object"
+                                        },
+                                        "type": "array"
+                                      },
+                                      "rowNumber": {
+                                        "type": "integer"
+                                      },
+                                      "storedAfterMinor": {
+                                        "maximum": 2147483647,
+                                        "type": "integer"
+                                      },
+                                      "storedBeforeMinor": {
+                                        "maximum": 2147483647,
+                                        "type": [
+                                          "integer",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "rowNumber",
+                                      "storedBeforeMinor",
+                                      "storedAfterMinor",
+                                      "charged"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "contexts",
+                                "rows",
+                                "omittedContexts",
+                                "omittedRows"
+                              ],
+                              "type": "object"
+                            },
+                            "extraColumns": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "missingOptional": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "samples": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "create": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "action": {
+                                        "enum": [
+                                          "create",
+                                          "update",
+                                          "skip",
+                                          "error"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      "errors": {
+                                        "items": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "column": {
+                                              "type": "string"
+                                            },
+                                            "key": {
+                                              "type": "string"
+                                            },
+                                            "value": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "type": "object"
+                                        },
+                                        "type": "array"
+                                      },
+                                      "reason": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "column": {
+                                            "type": "string"
+                                          },
+                                          "key": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "key",
+                                          "column"
+                                        ],
+                                        "type": "object"
+                                      },
+                                      "recordId": {
+                                        "type": "string"
+                                      },
+                                      "rowNumber": {
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "error": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "action": {
+                                        "enum": [
+                                          "create",
+                                          "update",
+                                          "skip",
+                                          "error"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      "errors": {
+                                        "items": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "column": {
+                                              "type": "string"
+                                            },
+                                            "key": {
+                                              "type": "string"
+                                            },
+                                            "value": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "type": "object"
+                                        },
+                                        "type": "array"
+                                      },
+                                      "reason": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "column": {
+                                            "type": "string"
+                                          },
+                                          "key": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "key",
+                                          "column"
+                                        ],
+                                        "type": "object"
+                                      },
+                                      "recordId": {
+                                        "type": "string"
+                                      },
+                                      "rowNumber": {
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "skip": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "action": {
+                                        "enum": [
+                                          "create",
+                                          "update",
+                                          "skip",
+                                          "error"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      "errors": {
+                                        "items": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "column": {
+                                              "type": "string"
+                                            },
+                                            "key": {
+                                              "type": "string"
+                                            },
+                                            "value": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "type": "object"
+                                        },
+                                        "type": "array"
+                                      },
+                                      "reason": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "column": {
+                                            "type": "string"
+                                          },
+                                          "key": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "key",
+                                          "column"
+                                        ],
+                                        "type": "object"
+                                      },
+                                      "recordId": {
+                                        "type": "string"
+                                      },
+                                      "rowNumber": {
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "update": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "action": {
+                                        "enum": [
+                                          "create",
+                                          "update",
+                                          "skip",
+                                          "error"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      "errors": {
+                                        "items": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "column": {
+                                              "type": "string"
+                                            },
+                                            "key": {
+                                              "type": "string"
+                                            },
+                                            "value": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "type": "object"
+                                        },
+                                        "type": "array"
+                                      },
+                                      "reason": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "column": {
+                                            "type": "string"
+                                          },
+                                          "key": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "key",
+                                          "column"
+                                        ],
+                                        "type": "object"
+                                      },
+                                      "recordId": {
+                                        "type": "string"
+                                      },
+                                      "rowNumber": {
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "totalRows": {
+                              "type": "integer"
+                            }
+                          },
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
+                        "importResult": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "abortedWithoutWriting": {
+                              "type": "boolean"
+                            },
+                            "counts": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "created": {
+                                  "type": "integer"
+                                },
+                                "failed": {
+                                  "type": "integer"
+                                },
+                                "skipped": {
+                                  "type": "integer"
+                                },
+                                "updated": {
+                                  "type": "integer"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "failedRows": {
+                              "type": "integer"
+                            },
+                            "mode": {
+                              "type": "string"
+                            },
+                            "skipCounts": {
+                              "additionalProperties": {
+                                "type": "integer"
+                              },
+                              "description": "How many rows were skipped for each reason key, whole.",
+                              "type": "object"
+                            },
+                            "skips": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "column": {
+                                    "type": "string"
+                                  },
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "rowNumber": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "rowNumber",
+                                  "key",
+                                  "column"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          },
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
                         "includesPersonal": {
                           "type": "boolean"
                         },
@@ -58922,9 +61198,29 @@
     },
     "/admin/imports/jobs/{id}/apply": {
       "post": {
-        "description": "The token names the job and the job names its own upload, so the file applied is the file previewed by construction. Omitting `mode` gives all-or-nothing: one bad row undoes the whole run, which is what an operator who did not think about it should get. `best_effort` applies each row in its own transaction and reports the rest.",
+        "description": "The token names the job and the job names its own upload, so the file applied is the file previewed by construction. Omitting `mode` gives all-or-nothing: one bad row undoes the whole run, which is what an operator who did not think about it should get. `best_effort` applies each row in its own transaction and reports the rest. With `background=true` the apply runs in the worker: 202, the job RUNNING with its progress, and what it did on `GET /admin/exports/jobs/{id}` as `importResult`. All-or-nothing takes up to 50,000 rows there, 20,000 in the request. An importer whose all-or-nothing apply makes other people's writes wait (places, past 2,000 rows: edits to places, and address saves in a place it renames or keys) answers 409 unless `acknowledgeBlocking=true`; the preview is kept, to apply again in best-effort mode.",
         "operationId": "applyImportJob",
         "parameters": [
+          {
+            "description": "Run it in the worker and answer 202 at once. Poll `GET /admin/exports/jobs/{id}` for `status` and `progress`; the outcome is on it when the job leaves RUNNING.",
+            "in": "query",
+            "name": "background",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Apply all-or-nothing even past the importer's blocking threshold (places: 2,000 rows), knowing that its one transaction makes other writes to the same records wait until it ends. Without it such an apply is 409; best-effort never needs it.",
+            "in": "query",
+            "name": "acknowledgeBlocking",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
           {
             "in": "path",
             "name": "id",
@@ -59001,8 +61297,60 @@
                     },
                     "mode": {
                       "type": "string"
+                    },
+                    "skipCounts": {
+                      "additionalProperties": {
+                        "type": "integer"
+                      },
+                      "description": "How many rows were skipped for each reason key, whole.",
+                      "type": "object"
+                    },
+                    "skips": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "column": {
+                            "type": "string"
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "rowNumber": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "rowNumber",
+                          "key",
+                          "column"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     }
                   },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "status": {
+                      "enum": [
+                        "RUNNING"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ],
                   "type": "object"
                 }
               }
@@ -59040,6 +61388,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -59158,9 +61516,19 @@
     },
     "/admin/imports/jobs/{id}/preview": {
       "post": {
-        "description": "Runs the whole decision — match, scope, per-row validation — inside a transaction that is ALWAYS rolled back, so a preview cannot write even if a definition's own code would. Returns counts, a bounded sample of each category, and a one-time token that confirms the apply. The token is returned once and only its hash is kept.",
+        "description": "Runs the whole decision — match, scope, per-row validation — inside a transaction that is ALWAYS rolled back, so a preview cannot write even if a definition's own code would. Returns counts, a bounded sample of each category, and a one-time token that confirms the apply. The token is returned once and only its hash is kept. With `background=true` the preview runs in the worker: 202 with the token, the job RUNNING with its progress until it is PREVIEWED, and the summary on `GET /admin/exports/jobs/{id}` as `importPreview`. For a file of many thousand rows.",
         "operationId": "previewImportJob",
         "parameters": [
+          {
+            "description": "Run it in the worker and answer 202 at once. Poll `GET /admin/exports/jobs/{id}` for `status` and `progress`; the outcome is on it when the job leaves RUNNING.",
+            "in": "query",
+            "name": "background",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
           {
             "in": "path",
             "name": "id",
@@ -59406,6 +61774,22 @@
                                     },
                                     "type": "array"
                                   },
+                                  "reason": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "column": {
+                                        "type": "string"
+                                      },
+                                      "key": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "column"
+                                    ],
+                                    "type": "object"
+                                  },
                                   "recordId": {
                                     "type": "string"
                                   },
@@ -59447,6 +61831,22 @@
                                       "type": "object"
                                     },
                                     "type": "array"
+                                  },
+                                  "reason": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "column": {
+                                        "type": "string"
+                                      },
+                                      "key": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "column"
+                                    ],
+                                    "type": "object"
                                   },
                                   "recordId": {
                                     "type": "string"
@@ -59490,6 +61890,22 @@
                                     },
                                     "type": "array"
                                   },
+                                  "reason": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "column": {
+                                        "type": "string"
+                                      },
+                                      "key": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "column"
+                                    ],
+                                    "type": "object"
+                                  },
                                   "recordId": {
                                     "type": "string"
                                   },
@@ -59532,6 +61948,22 @@
                                     },
                                     "type": "array"
                                   },
+                                  "reason": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "column": {
+                                        "type": "string"
+                                      },
+                                      "key": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "column"
+                                    ],
+                                    "type": "object"
+                                  },
                                   "recordId": {
                                     "type": "string"
                                   },
@@ -59553,6 +61985,32 @@
                       "type": "object"
                     }
                   },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "previewToken": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "RUNNING"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "previewToken"
+                  ],
                   "type": "object"
                 }
               }
@@ -110639,6 +113097,7 @@
                         "users:manage",
                         "organizations:manage",
                         "memberships:manage",
+                        "departments:manage",
                         "settings:manage",
                         "notifications:manage",
                         "cases:manage",
@@ -110709,6 +113168,7 @@
                         "users:manage@own",
                         "organizations:manage@own",
                         "memberships:manage@own",
+                        "departments:manage@own",
                         "settings:manage@own",
                         "notifications:manage@own",
                         "cases:manage@own",
@@ -110779,6 +113239,7 @@
                         "users:manage@all_orgs",
                         "organizations:manage@all_orgs",
                         "memberships:manage@all_orgs",
+                        "departments:manage@all_orgs",
                         "settings:manage@all_orgs",
                         "notifications:manage@all_orgs",
                         "cases:manage@all_orgs",
@@ -110819,7 +113280,7 @@
                       ],
                       "type": "string"
                     },
-                    "maxItems": 70,
+                    "maxItems": 71,
                     "type": "array"
                   },
                   "description": {
@@ -111558,6 +114019,7 @@
                         "users:manage",
                         "organizations:manage",
                         "memberships:manage",
+                        "departments:manage",
                         "settings:manage",
                         "notifications:manage",
                         "cases:manage",
@@ -111628,6 +114090,7 @@
                         "users:manage@own",
                         "organizations:manage@own",
                         "memberships:manage@own",
+                        "departments:manage@own",
                         "settings:manage@own",
                         "notifications:manage@own",
                         "cases:manage@own",
@@ -111698,6 +114161,7 @@
                         "users:manage@all_orgs",
                         "organizations:manage@all_orgs",
                         "memberships:manage@all_orgs",
+                        "departments:manage@all_orgs",
                         "settings:manage@all_orgs",
                         "notifications:manage@all_orgs",
                         "cases:manage@all_orgs",
@@ -111738,7 +114202,7 @@
                       ],
                       "type": "string"
                     },
-                    "maxItems": 70,
+                    "maxItems": 71,
                     "type": "array"
                   },
                   "version": {
@@ -189766,7 +192230,14 @@
     "dashboard.widget_no_config",
     "dashboard.widget_title_too_long",
     "dashboard.widget_unknown_config_option",
+    "department.already_a_member",
+    "department.in_use",
+    "department.key_taken",
+    "department.member_not_found",
+    "department.member_not_in_organization",
+    "department.not_found",
     "division_packs.busy",
+    "division_packs.conflicts",
     "division_packs.not_found",
     "division_packs.not_installed",
     "division_packs.required_by",
@@ -190623,6 +193094,7 @@
     "transfer.export_forbidden",
     "transfer.export_scope_unsupported",
     "transfer.filters_and_saved_view",
+    "transfer.import.division.blocking_apply",
     "transfer.import.expected_multipart",
     "transfer.import.file.purged",
     "transfer.import.params_malformed",

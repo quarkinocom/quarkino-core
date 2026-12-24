@@ -24,6 +24,21 @@ export const divisionPackUninstallQuerySchema = {
   },
 } as const;
 
+export const divisionPackInstallQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    adopt: {
+      type: "boolean",
+      default: false,
+      description:
+        "Take over a place a spreadsheet import made where the pack would put its own: it " +
+        "gains the pack's key, keeps its names, gets only the names and coordinates it lacks, " +
+        "and a later version never overwrites it. Without it, such places refuse the install.",
+    },
+  },
+} as const;
+
 const installSchema = {
   type: ["object", "null"],
   additionalProperties: false,
@@ -32,6 +47,7 @@ const installSchema = {
     "status",
     "rowCount",
     "error",
+    "conflicts",
     "installedAt",
     "updatedAt",
     "updateAvailable",
@@ -41,6 +57,23 @@ const installSchema = {
     status: { type: "string", enum: ["INSTALLING", "INSTALLED", "FAILED", "UNINSTALLING"] },
     rowCount: { type: "integer", description: "The pack's places in the tree after the last job." },
     error: { type: ["string", "null"], description: "Why the last job failed." },
+    conflicts: {
+      type: "array",
+      description:
+        "Every place that stopped the last install: the pack's row, and the name, level and key " +
+        "of the place another source holds where the row would go. Empty when none did.",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["key", "name", "level", "heldBy"],
+        properties: {
+          key: { type: "string", description: "The pack's row." },
+          name: { type: "string" },
+          level: { type: "string" },
+          heldBy: { type: "string", description: "The key of the import or pack that holds it." },
+        },
+      },
+    },
     installedAt: { type: ["string", "null"], format: "date-time" },
     updatedAt: { type: "string", format: "date-time" },
     updateAvailable: {

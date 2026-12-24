@@ -51,11 +51,11 @@ stateDiagram-v2
 | A plan with `trialOffered` bought a second time, ever     | An ordinary purchase: the trial was recorded the first time only (F-152)                                                                                                                          | A new period                             | None                                                                                                              |
 | The gateway kept no card                                  | Membership without a card                                                                                                                                                                         | `autoRenew` cannot be put on             | J2                                                                                                                |
 | Payment confirmed twice                                   | One membership per order and plan                                                                                                                                                                 | —                                        | —                                                                                                                 |
-| Two units of the plan                                     | One membership                                                                                                                                                                                    | Paid twice for one period                | Refund                                                                                                            |
+| Two units of the plan                                     | 409 `membership.quantity_must_be_one` at the cart and at checkout, before money                                                                                                                   | A refusal before paying                  | One unit                                                                                                          |
 | Another's membership                                      | 404 `membership.subscription_not_found`                                                                                                                                                           | —                                        | —                                                                                                                 |
 | None                                                      | 200, empty                                                                                                                                                                                        | —                                        | —                                                                                                                 |
 
-**What else changes.** History of the membership; group; cached rights dropped; the order's own effects. No "welcome" message is sent on a purchase.
+**What else changes.** History of the membership; group; cached rights dropped; the order's own effects. No "welcome" message goes to the member; operators are told `membership.new_member.ops` after the settlement commits (F-234).
 
 **Order and time.** Membership with the payment, card after.
 
@@ -68,24 +68,24 @@ stateDiagram-v2
 1. `GET /me/payment-cards` → brand and last four of each kept card. The token is never shown.
 2. `GET /me/memberships/{id}/next-charge` → all empty: it does not renew.
 3. "Renew automatically" → `POST /me/memberships/{id}/auto-renew` `true` → 200. After a card was replaced, `POST /me/memberships/{id}/card` first chooses the new one.
-4. `next-charge` again: when (its end), how much (the product's price **now**), which card.
+4. `next-charge` again: when (its end, never a date in the past), how much (priced as the checkout would price it now, F-158), which card.
 
 **Result.** At the end, the card is charged.
 
 **If, and else.**
 
-| What is different                                                 | Answer                                                               | What the person sees                                     | What next                                            |
-| ----------------------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------- |
-| No card **on this membership**, though one is kept on the account | 409 `membership.auto_renew_needs_card`                               | "Add a card"                                             | They add one (J3) and get the same 409: **dead end** |
-| The card was removed or refused for good                          | Same                                                                 | Same                                                     | Same **dead end**                                    |
-| Membership expired or cancelled                                   | 200 when a live card hangs on it                                     | "Renews", and never will                                 | Buy again                                            |
-| In grace                                                          | 200; charged within the hour, if no attempt for this period was made | Charged sooner than the page suggests                    | —                                                    |
-| A plan with no term                                               | 200; `chargeAt` empty                                                | Never charged                                            | —                                                    |
-| The product has no usable price                                   | 200; amount empty                                                    | Nothing will be charged; the job logs an error each hour | It falls into grace with no word                     |
-| Off                                                               | 200; email `membership.auto_renew_off`, once                         | —                                                        | Access to the end                                    |
-| Second click                                                      | 200                                                                  | —                                                        | —                                                    |
-| Another's                                                         | 404 `membership.subscription_not_found`                              | —                                                        | —                                                    |
-| Another currency                                                  | The product's own, else "EUR"                                        | May differ from what they paid the first time            | —                                                    |
+| What is different                                                 | Answer                                                                            | What the person sees                       | What next                                                                                |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| No card **on this membership**, though one is kept on the account | 409 `membership.auto_renew_needs_card`                                            | "Add a card"                               | `POST /me/memberships/{id}/card` hangs the kept card on it, then turn renewal on (F-154) |
+| The card was removed or refused for good                          | Same                                                                              | Same                                       | Add a card (J3), hang it on the membership, turn renewal on                              |
+| Membership expired or cancelled                                   | 409 `membership.not_active`; turning it off is still 200 (F-526)                  | Refused                                    | Buy again                                                                                |
+| In grace                                                          | 200; charged within the hour, if no attempt for this period was made              | Charged sooner than the page suggests      | —                                                                                        |
+| A plan with no term                                               | 200; `chargeAt` empty                                                             | Never charged                              | —                                                                                        |
+| No price can be resolved for the member                           | 200; amount empty                                                                 | Nothing will be charged; the sweep logs it | It falls into grace with no word                                                         |
+| Off                                                               | 200; email `membership.auto_renew_off`, once                                      | —                                          | Access to the end                                                                        |
+| Second click                                                      | 200                                                                               | —                                          | —                                                                                        |
+| Another's                                                         | 404 `membership.subscription_not_found`                                           | —                                          | —                                                                                        |
+| Another currency                                                  | The currency of the membership's first order, else the instance's default (F-158) | The currency they paid in the first time   | —                                                                                        |
 
 **What else changes.** Nothing but the flag. **Order and time.** A charge already begun is not stopped by "off". **Can it be taken back.** Yes, any time.
 
@@ -96,9 +96,9 @@ stateDiagram-v2
 1. `POST /me/payment-cards/setup` → provider, reference and `clientSecret`; the browser shows the gateway's own form. The number never passes here.
 2. `POST /me/payment-cards` with `providerRef` and `replaces` → the instance asks the gateway what was set up, stores the new card, then revokes the old one.
 3. `GET /me/payment-cards` → the new one.
-4. They open the membership: renewal is **off**, with no card on it. Turning it on: 409.
+4. They open the membership: renewal is **off**, with no card on it, because the old card was revoked. `POST /me/memberships/{id}/card` with the new card, then `POST /me/memberships/{id}/auto-renew` `true`, puts it back (F-154). To keep renewal on all along: store the new card without `replaces`, move the membership with `/card`, then remove the old card (J4).
 
-**Result.** A new card on the account that renews nothing. The memberships of the old card stopped renewing the moment it was revoked.
+**Result.** A new card on the account that renews nothing until it is hung on a membership. The memberships still on the old card stopped renewing the moment it was revoked.
 
 **If, and else.**
 
@@ -114,7 +114,7 @@ stateDiagram-v2
 | The same reference sent twice             | _unverified_; the first is not doubled by the gateway's token | —                    | —                      |
 | They leave the gateway's form open        | Nothing stored                                                | —                    | —                      |
 
-**What else changes.** `autoRenew` off and card cleared on every membership of the old card, with no email. The message `membership.mandate_changed` exists and is never sent. **Order and time.** New first, then old, so there is never none. **Can it be taken back.** No.
+**What else changes.** `autoRenew` off and card cleared on every membership still on the old card. The member is sent `membership.mandate_changed` for the new card (F-234); hanging it on a membership sends it again, once per membership. **Order and time.** New first, then old, so there is never none. **Can it be taken back.** No.
 
 ### J4. A customer removes their card
 
@@ -126,13 +126,13 @@ stateDiagram-v2
 
 **If, and else.** Another's or unknown: 404 `membership.mandate_not_found`. Again: 200. The gateway fails: the mark is taken back and it is an error, 5xx; try again. A provider that cannot revoke: 200, and the log says the gateway's permission may live on. A charge running this very moment: it may succeed, after which nothing more.
 
-**What else changes.** Renewals off without an email. **Order and time.** The charge and the removal both write the card's row, so one goes before the other. **Can it be taken back.** Add it again; memberships are not hung back on it.
+**What else changes.** Renewals off on the memberships still on that card, without an email: `membership.mandate_changed` is sent for a replaced, attached or unusable card, not for a removed one. **Order and time.** The charge and the removal both write the card's row, so one goes before the other. **Can it be taken back.** Add it again; memberships are not hung back on it.
 
 ### J5. The card is charged, and then it is not
 
 **Where they are.** Nobody is looking. A membership's end has passed; the hourly job runs.
 
-1. One attempt per period and number is written, then the kept card is charged by the price in force now.
+1. From `membership_charge_notice_days` (default 3) before the end, the member is sent `membership.charge_upcoming` with the amount, once per period. At the end, one attempt per period and number is written, then the kept card is charged by the price the checkout would give the member now (group, price list, the first order's currency, tax), F-158.
 2. Paid: the end moves one term from the **old** end (from now, if more than 30 days late), grace is cleared, email `membership.renewed`.
 3. Refused for now: email `membership.charge_failed` with the day of the next try; in the same run the membership enters grace, email `membership.grace_started`. Tries follow after 2, 4 and 7 days.
 4. Refused for good: the card becomes unusable, every membership on it stops renewing, `membership.charge_failed_final`, operators told `membership.renewal_failed.ops`.
@@ -143,25 +143,26 @@ stateDiagram-v2
 
 **If, and else.**
 
-| What is different                                           | What happens                                                               | What the person sees                                     | What next                  |
-| ----------------------------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------- | -------------------------- |
-| Between the end and the next hourly run                     | No access: grace is not set yet and the charge is not made yet             | Up to an hour locked out, every period, also when paying | Wait                       |
-| Default settings, four failures                             | Tries on days 0, 3, 8 and 15; grace ends on day 14: the last is never made | Told of a try that never comes; no final message         | —                          |
-| They want to pay now by hand, in grace                      | Buying again is refused after payment (J1)                                 | —                                                        | **Dead end** until expired |
-| They get a new card in grace                                | It cannot be hung on the membership (J3)                                   | —                                                        | **Dead end**               |
-| The process dies between writing the attempt and the answer | The attempt has no outcome for ever; no second try                         | Perhaps charged; grace, then expired                     | Support                    |
-| It dies after the answer and before the end moves           | Attempt `SUCCEEDED`, end as before                                         | Charged, and falls into grace                            | Support                    |
-| The gateway cannot be reached                               | As "refused for now", with a new idempotency key for the next try          | Told it failed, though it may have been taken            | Support                    |
-| The plan has no term any more                               | Charged; the end does not move                                             | Paid for nothing                                         | Support                    |
-| A plan of both time and allowance                           | The time renews, the allowance does not                                    | —                                                        | —                          |
-| The plan was deactivated                                    | Charged as before                                                          | —                                                        | —                          |
-| The price changed                                           | The new one is taken; no word before                                       | A surprise                                               | —                          |
-| They hold a group price, a tax rate, a coupon               | Not considered: the product's plain price                                  | Another amount than the first time                       | —                          |
-| They look at `next-charge` while tries go on                | `chargeAt` in the past                                                     | A date that is gone                                      | —                          |
-| Amount in `membership.charge_failed`                        | Minor units with no currency: "2999"                                       | "We could not take 2999"                                 | —                          |
-| Phone-only account                                          | Messages go by email only                                                  | Silence                                                  | —                          |
+| What is different                                           | What happens                                                                                                                                                                    | What the person sees                              | What next                   |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | --------------------------- |
+| Between the end and the next hourly run                     | Access goes on: the grace is derived from the end until the sweep writes it (F-524)                                                                                             | No gap                                            | —                           |
+| Default settings, four failures                             | Tries on days 0, 2, 6 and 13; grace ends on day 14, so the last try and its final message fall inside it (F-157)                                                                | Told of each try                                  | —                           |
+| They want to pay now by hand, in grace                      | Buying the same plan again extends the term from its end (J1, F-153)                                                                                                            | A new period                                      | —                           |
+| They get a new card in grace                                | `POST /me/memberships/{id}/card` hangs it on the membership, stored `ACTIVE` in grace (F-154)                                                                                   | —                                                 | Turn renewal on             |
+| The process dies between writing the attempt and the answer | The sweep asks the gateway again on the same row with the same key once the attempt is 30 minutes old (F-155)                                                                   | Charged once                                      | —                           |
+| It dies after the answer and before the end moves           | The answer and the new end are written in one transaction; an attempt answered `SUCCEEDED` whose end did not move is finished by the sweep without charging again (F-155)       | Charged once, renewed                             | —                           |
+| The gateway cannot be reached                               | `ERROR`: the same row is asked again an hour later with the same key, silently, while under 20 hours old; past that a new attempt with its own key, and an error logged (F-155) | Perhaps nothing, perhaps "failed" later           | Support, if the log says so |
+| The plan has no term any more                               | Nothing is claimed or charged; the row is logged (F-156)                                                                                                                        | No charge, no renewal                             | Support                     |
+| A plan of both time and allowance                           | The time renews and the allowance is set back to the plan's amount, written as one adjustment row (F-160)                                                                       | —                                                 | —                           |
+| The plan was deactivated                                    | Charged as before                                                                                                                                                               | —                                                 | —                           |
+| The price changed                                           | The new one is taken; `membership.charge_upcoming` names the amount days before (F-234)                                                                                         | Told before                                       | Turn renewal off            |
+| They hold a group price, a tax rate                         | Considered: priced as the checkout prices (F-158); a coupon is not                                                                                                              | The amount of a checkout today                    | —                           |
+| No price can be resolved                                    | Nothing is charged; it is logged (F-158)                                                                                                                                        | The membership falls into grace                   | Support                     |
+| They look at `next-charge` while tries go on                | `chargeAt` is never in the past (F-158)                                                                                                                                         | —                                                 | —                           |
+| Amount in `membership.charge_failed`                        | Formatted money in the member's language (F-525)                                                                                                                                | The amount with its currency, as they write money | —                           |
+| Phone-only account                                          | Messages go by email only                                                                                                                                                       | Silence                                           | —                           |
 
-**What else changes.** A charge attempt row. **No payment, no order, no invoice**: it is not in "My payments" and not in the order list. History of the membership. Cached rights dropped.
+**What else changes.** A charge attempt row and a renewal cycle (`SubscriptionCycle`); a paid cycle gets an invoice with no order behind it (F-159), shown in the membership's `renewals` and opened at `GET /me/memberships/{id}/renewals/{cycleNumber}/invoice`. **No payment and no order**: it is not in "My payments" and not in the order list. A refilled allowance writes one adjustment row (F-160). History of the membership. Cached rights dropped.
 
 **Order and time.** Oldest first, 100 a run, one after another. Charges before grace, so one who renews is never put in grace.
 
@@ -199,7 +200,7 @@ stateDiagram-v2
 15. No page to confirm a charge the bank wants confirmed.
 16. The operator's list shows no names and no renewal trouble, and has no menu item.
 17. **Fixed (F-161):** the product of an inactive plan is refused at the cart add and at checkout with 409 `membership.plan_not_on_sale`, before money.
-18. Several units of one plan in an order make one membership: limit the quantity to one.
+18. **Fixed:** a membership line must have quantity 1: more is refused 409 `membership.quantity_must_be_one` at the cart add and at checkout (`src/services/membership/purchasable.service.ts`).
 
 ## Operations told here
 

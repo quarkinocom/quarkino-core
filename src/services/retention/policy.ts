@@ -466,6 +466,15 @@ export const KERNEL_RETENTION_POLICY: Readonly<Record<string, RetentionEntry>> =
       "whom is how an unexpected membership is explained afterwards.",
   ),
   OrganizationSetting: retained(),
+  Department: retained(
+    "an organisation's configuration (#181): kept until an operator deletes it, which is refused " +
+      "while anything still refers to it. A deactivated one is kept so what was routed to it " +
+      "still names it.",
+  ),
+  DepartmentMember: retained(
+    "who is on a team (#181), kept while they are: removing the person from the team or from " +
+      "the organisation removes the row, and so does erasing them.",
+  ),
   StorefrontKey: retained(
     "a revoked key is kept so it is refused as an unknown one is and never re-issued, and so " +
       "the list explains which storefronts an organisation has had (#1106). The row is a label " +

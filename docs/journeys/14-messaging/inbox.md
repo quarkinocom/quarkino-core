@@ -71,14 +71,14 @@ sequenceDiagram
 
 **Result.** The same rows as J1.
 
-**If, and else.** `ids` left out **or empty** marks **all** read: a screen that sends `[]` because nothing was visible clears the inbox. Foreign or unknown ids are ignored, 200. `pageSize` over 100: 400; 51 to 100: cut to 50, and the answer says 50. Network lost: repeat, it is idempotent.
+**If, and else.** `ids` left out marks **all** read; `ids: []` marks nothing and answers the same `unreadCount` (F-553). Foreign or unknown ids are ignored, 200. `pageSize` over 100: 400; 51 to 100: cut to 50, and the answer says 50. Network lost: repeat, it is idempotent.
 
 **What else changes.** The live `read`. **Order and time.** — **Can it be taken back.** No.
 
 ## Seen as a product
 
 1. Choose one list. Two with other names for the same fields (`readAt`, `read`) make each client pick by chance; the old live route beside them is deprecated already.
-2. **Found:** `POST /me/notifications/read` with `ids: []` marks every row read (src/repositories/notifications/user-notification.repository.ts, `markNotificationsRead`): an empty choice should be nothing.
+2. **Fixed (F-553):** `POST /me/notifications/read` with `ids: []` marks nothing; only an omitted `ids` means all (`markNotificationsRead`, `src/repositories/notifications/user-notification.repository.ts`).
 3. Rows need a target. `data` is whatever ids the event had, and each client guesses the page; a `link` per event would end it.
 4. "Read all" should take a time, so that what nobody saw stays unread.
 5. `group` here is a key prefix and `group` in [preferences](preferences-and-opt-out.md) is a group key: `order` against `order_lifecycle`. A person who muted one sees the other word.

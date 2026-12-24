@@ -7,7 +7,7 @@ dependsOn:
   - "GET /me/security/sessions"
 settings: []
 i18n: n/a
-notes: "🔴 under #864 a REVOKED device can call this and lock the owner out"
+notes: "A revoked session is refused on its next request (#864, F-578), so it cannot call this."
 perf:
   notBenchable: "each run needs its own multi-session fixture and destroys it"
 ---
@@ -42,12 +42,12 @@ S1 therefore asserts the caller's survival **first**, behaviourally, and confirm
 their rows. S1b isolates the behavioural half so it cannot contaminate S1. Recorded because the
 failure looks exactly like a product defect and is not one.
 
-## 🔴 And a real one
+## A revoked session cannot call it (#864, F-578)
 
-Under **#864**, a session that has just been revoked can call this endpoint for the remaining life of
-its access token and end every legitimate session on the account. Containment becomes denial of
-service against the owner. Whatever shape #864's fix takes, this endpoint deserves a rule of its own:
-**a session that is already revoked must not be able to revoke anything.**
+Before #864, a session that had just been revoked could call this endpoint for the remaining life of
+its access token and end every legitimate session on the account. The authentication guard now asks
+whether the token's session is still live on every request (`sessionIsLive` in
+`src/plugins/auth.plugin.ts`), so a revoked session is refused with 401 before it reaches this handler.
 
 ## The lenses
 

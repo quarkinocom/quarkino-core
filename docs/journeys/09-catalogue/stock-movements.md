@@ -13,8 +13,8 @@ decides what the reasons are called.
   the install gives every organisation [src/services/inventory/reference-data.ts]. A transfer needs a second location of
   the same organisation, and no operation makes one: J5.
 - **Settings.** `commerce_stock_low_alert` (off until set to exactly `true`) sends the low-stock warning;
-  `commerce_stock_drift_alert` the warning that a figure and its ledger disagree. Neither is seeded among the
-  declared settings [src/services/settings/setting-specs.ts]; an operator of 04-instance creates the row by hand.
+  `commerce_stock_drift_alert` (off unless set) the warning that a figure and its ledger disagree. Both are declared in
+  the commerce group [src/services/settings/read-setting-specs.ts], so the settings screen offers them (04-instance).
 - **Switch.** None on these routes.
 - **Screen.** `inventory` ([screens](../../admin-panel/screens.md)).
 
@@ -27,8 +27,8 @@ flowchart TD
   M -->|"out: balance reaches nought"| OFF["Sold out"]
   M -->|"unit is held"| H["Figure changes, the hold stays"]
   M -->|"would fall below nought: 422"| X["Nothing is written"]
-  SALE["Sale: one out"] --> LED["The ledger"]
-  BACK["Cancelled sale: one in"] --> LED
+  SALE["Sale: the line's quantity out"] --> LED["The ledger"]
+  BACK["Cancelled sale: the same back in"] --> LED
   ST["Stocktake close"] --> LED
   IMP["Import"] --> LED
   M --> LED
@@ -95,34 +95,37 @@ Six kinds, fixed in the code, and reasons under each. `GET /admin/inventory/kind
    reason, who wrote it (`null` for the system), what caused it, and `balance`, what all of them add up to. `reasonKey`
    and a range of dates narrow it. What the shop paid is not there.
 
-**Result.** One line more, with who, when, how many and why. A unit that was `sold` and now has some is `in_stock`; one
-that was `in_stock` and now has none is `sold`; a `reserved` one stays. The product is the best of its units.
+**Result.** One line more, with who, when, how many and why. A unit whose quantity is counted (`tracksQuantity`) takes
+its availability from the count and its holds: `sold` at nothing, `reserved` when all that is left is held, else
+`in_stock`. Any other unit that was `sold` and now has some is `in_stock`; one that was `in_stock` and now has none is
+`sold`; a `reserved` one stays (`settleAvailability`, src/services/inventory/stock-adjust.service.ts). The product is
+the best of its units.
 
 **If, and else.**
 
-| What is different                                                               | The answer                                                           | What the person sees                                                      | What they can do next                                                           |
-| ------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| nought, a fraction, beyond a million either way, a note over 500                | `400`                                                                | the field                                                                 |                                                                                 |
-| a delivery with a minus, a breakage without                                     | `422` `quantity`, `inventory.movement_sign_mismatch`                 | "this goes the other way"                                                 |                                                                                 |
-| more out than there is                                                          | `422` `quantity`, `inventory.stock_below_zero`; nothing written      | "there are only 3"                                                        | count, then use an adjustment                                                   |
-| an unknown reason, or one switched off since the form opened                    | `422` `reasonKey`, `inventory.reason_not_declared`                   |                                                                           | load the reasons again                                                          |
-| `sale`, `customer_return` and the like                                          | `422` `reasonKey`, `inventory.reason_not_an_operators`               | should not be in the picker: leave out kinds `sold_out` and `returned_in` | use an adjustment                                                               |
-| `stocktake`, `opening_balance`, `reconciliation`, `cost_correction`, `transfer` | `422` `reasonKey`, `inventory.reason_written_by_documents`           | written by a document only (F-473)                                        | the picker should hide them; a correction is `correction`                       |
-| no default stock location                                                       | `409` `inventory.no_default_location`                                |                                                                           | **dead end** here                                                               |
-| unknown unit, another organisation's                                            | `404` `inventory.unit_not_found`                                     |                                                                           |                                                                                 |
-| a retired unit                                                                  | `201`; the figure moves and it stays off sale                        |                                                                           | right for writing off what is left                                              |
-| a second click, or a retry after a lost answer, with an `Idempotency-Key`       | the first answer again, `Idempotent-Replayed: true`; nothing written | 12                                                                        | the screen sends one key per press of "Record" (#95)                            |
-| the same, without the header                                                    | `201` again: **twice the stock**                                     | 24 instead of 12                                                          | reload and compare before pressing again; then a line of −12 under `correction` |
-| a unit that is not counted                                                      | `201`; the figure moves and still decides availability               |                                                                           | turn counting on                                                                |
-| what it cost                                                                    | not asked here                                                       |                                                                           | the import carries cost (15-data-support)                                       |
+| What is different                                                               | The answer                                                                                                                    | What the person sees                                                      | What they can do next                                                           |
+| ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| nought, a fraction, beyond a million either way, a note over 500                | `400`                                                                                                                         | the field                                                                 |                                                                                 |
+| a delivery with a minus, a breakage without                                     | `422` `quantity`, `inventory.movement_sign_mismatch`                                                                          | "this goes the other way"                                                 |                                                                                 |
+| more out than there is                                                          | `422` `quantity`, `inventory.stock_below_zero`, `details.units` names the unit and the figure it would reach; nothing written | "there are only 3"                                                        | count, then use an adjustment                                                   |
+| an unknown reason, or one switched off since the form opened                    | `422` `reasonKey`, `inventory.reason_not_declared`                                                                            |                                                                           | load the reasons again                                                          |
+| `sale`, `customer_return` and the like                                          | `422` `reasonKey`, `inventory.reason_not_an_operators`                                                                        | should not be in the picker: leave out kinds `sold_out` and `returned_in` | use an adjustment                                                               |
+| `stocktake`, `opening_balance`, `reconciliation`, `cost_correction`, `transfer` | `422` `reasonKey`, `inventory.reason_written_by_documents`                                                                    | written by a document only (F-473)                                        | the picker should hide them; a correction is `correction`                       |
+| no default stock location                                                       | `409` `inventory.no_default_location`                                                                                         |                                                                           | **dead end** here                                                               |
+| unknown unit, another organisation's                                            | `404` `inventory.unit_not_found`                                                                                              |                                                                           |                                                                                 |
+| a retired unit                                                                  | `201`; the figure moves and it stays off sale                                                                                 |                                                                           | right for writing off what is left                                              |
+| a second click, or a retry after a lost answer, with an `Idempotency-Key`       | the first answer again, `Idempotent-Replayed: true`; nothing written                                                          | 12                                                                        | the screen sends one key per press of "Record" (#95)                            |
+| the same, without the header                                                    | `201` again: **twice the stock**                                                                                              | 24 instead of 12                                                          | reload and compare before pressing again; then a line of −12 under `correction` |
+| a unit that is not counted                                                      | `201`; the figure moves and still decides availability                                                                        |                                                                           | turn counting on                                                                |
+| what it cost                                                                    | not asked here                                                                                                                |                                                                           | the import carries cost (15-data-support)                                       |
 
 **What else changes.** No audit row: the line is its own record. The stock reports' cached answers are dropped. The
 waitlist sweep finds the stock within a minute ([waitlist](back-in-stock-waitlist.md)). The public page follows within
 its own minute.
 
 **Order and time.** The balance is moved in the database, not read and written back, so two deliveries at once both
-count. A sale in the same instant either sees the stock or does not. A correction made while a stocktake is open may
-be counted twice ([stocktakes](stocktakes.md)).
+count. A sale in the same instant either sees the stock or does not. A correction made after a stocktake line was
+counted and before the close is kept on top of the close's own correction ([stocktakes](stocktakes.md), J3).
 
 **Can it be taken back.** No line is ever edited. A line the other way puts the figure right, and both stay.
 
@@ -134,7 +137,7 @@ be counted twice ([stocktakes](stocktakes.md)).
    `PATCH /admin/inventory/units/{id}/thresholds`; `null` clears one → `200`.
 
 **Result.** At or under the first, the unit is in the low list and, where the alert is on, in an alert. At or under the
-second, nobody can hold or buy it, though the page may still say in stock: the shop keeps the last ones.
+second, nobody can hold or buy it, and the shop's pages read it `sold` (F-458): the shop keeps the last ones.
 
 **If, and else.**
 
@@ -147,8 +150,8 @@ second, nobody can hold or buy it, though the page may still say in stock: the s
 | two people set one each, at once           | both `200`                                                       | the pair may break the rule, as each was checked against the old one |                                  |
 
 **What else changes.** Audit with both sides. The alert `commerce.stock.low` goes out from a sweep every six hours,
-once per unit per day (UTC), and again each day it stays low. It looks at every organisation, and at units that are
-not counted.
+once per unit per day (UTC), and again each day it stays low. It looks at every organisation, and skips units that do
+not count a quantity (F-472).
 
 **Order and time.** The stop is part of the very write that holds or sells, so two buyers never both take the last
 allowed one. Stock coming back is never refused by it. Raising the stop does not undo a hold already given.
@@ -180,13 +183,14 @@ allowed one. Stock coming back is never refused by it. Raising the stop does not
 | delete one any line names            | `409` `inventory.reason_in_use`                 | "used"               | switch it off                        |
 | unknown id; a second click on delete | `404` `inventory.reason_not_found`              | gone already         | reload                               |
 | an unknown `?kind` on the list       | `200`, empty                                    |                      |                                      |
-| two people make one key at once      | the second `500`                                |                      | reload: it is there                  |
+| two people make one key at once      | the second `409` `inventory.reason_key_taken`   |                      | reload: it is there                  |
 
 **What else changes.** Audit `StockReasonWrite`. Reasons belong to the whole instance: every organisation's picker
 changes. Names are one text, not one per language.
 
 **Order and time.** Switching one off while somebody has the form open refuses their line. A line written between the
-delete's question and its write keeps the reason: the database refuses, as `500`.
+delete's question and its write keeps the reason: the database refuses, and the delete answers `409`
+`inventory.reason_in_use`; a delete that another got to first answers `404` `inventory.reason_not_found`.
 
 **Can it be taken back.** Switch on again. A deleted one is made again with the same key.
 
@@ -244,13 +248,16 @@ again.
 
 ## Seen as a product
 
-1. **Fixed (F-092):** a unit with `tracksQuantity` is held and sold by quantity: `moveUnitAvailability` and the counted-unit paths in `src/repositories/cart/reservation.repository.ts` (`settleCountedUnit`) move the count, not the whole unit.
-2. **Found:** [src/services/commerce/ops-alerts.service.ts:175-181] the low-stock warning ignores `tracksQuantity`, so a
-   unit nobody counts can be reported low every day.
+1. **Fixed (F-092):** a unit with `tracksQuantity` is held and sold by quantity: the counted-unit paths in
+   `src/repositories/cart/reservation.repository.ts` (`sellCounted`, `returnCounted`, `settleCountedUnit`) lock the
+   unit's row, move the line's quantity, and set availability from what is left and held.
+2. **Fixed (F-472):** the low-stock sweep skips units with `tracks_quantity` false (`sweepLowStock`,
+   `src/services/commerce/ops-alerts.service.ts`).
 3. **Fixed (F-473):** the reasons a document writes (`stocktake`, `opening_balance`, `reconciliation`,
    `cost_correction`, `transfer`) are refused on a hand-written line [src/services/inventory/stock-adjust.service.ts:45-51].
-4. **Found:** [src/services/inventory/reason-admin.service.ts:76-79] ask, then write: the loser of a race is `500`;
-   the same at delete (:132-138).
+4. **Fixed (F-474):** the loser of two creates of one key is `409` `inventory.reason_key_taken`; a delete that loses to
+   a new line is `409` `inventory.reason_in_use`, and one that loses to another delete `404`
+   `inventory.reason_not_found` (`src/services/inventory/reason-admin.service.ts`).
 5. A unit's own lines are listed (`GET /admin/inventory/units/{id}/movements`, J2), but not by location: what each
    location holds is said only in a transfer's answer, and in reports and exports (15-data-support).
 6. A movement and a transfer are the writes here where a second press does lasting harm. Both take an optional

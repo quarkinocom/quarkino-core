@@ -50,19 +50,19 @@ stateDiagram-v2
 
 **If, and else.**
 
-| What is different                              | The answer                                                                                  | What the operator sees                           | What next                                                                                                      |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| Themselves, a peer, a senior, the install tier | 403 `impersonation.not_permitted_against_this_account`                                      | One message for all                              | —                                                                                                              |
-| Erased, absorbed, unknown                      | 404 `user.not_found`                                                                        | —                                                | —                                                                                                              |
-| The account is disabled                        | 200 at the start; then every request is 401, since the visit resolves as a disabled account | A visit that opens on an error                   | Stop is refused too, since it authenticates as the person: wait, or sign in again. The panel must not offer it |
-| A change while only reading                    | 403 `auth.a_support_session_may_not_do_this`, written as `impersonation.denied`             | "You are only looking"                           | End, and act as                                                                                                |
-| The panel in another tab of the same browser   | 403 `auth.support_session_cannot_use_the_admin_area`                                        | Every panel call fails                           | End the visit. Open visits in another window profile                                                           |
-| A second visit started elsewhere               | The first is dead at its next request: 401 `auth.support_session_has_ended`                 | —                                                | One visit at a time                                                                                            |
-| The operator's right is taken away             | 401 `auth.support_session_has_ended` at the next request                                    | —                                                | —                                                                                                              |
-| The cache store is down                        | 401, the visit is treated as ended                                                          | —                                                | Later                                                                                                          |
-| Ten minutes are over                           | The cookie is gone. A storefront that refreshes gets a session **of the operator**          | The site changes from the person to the operator | The bar must watch `expiresAt` and leave before                                                                |
-| The stop cannot be written                     | 409 `auth.the_support_session_could_not_be_ended`                                           | Still inside                                     | Again                                                                                                          |
-| A client that keeps its own tokens             | The token travels in a cookie only                                                          | A native panel cannot start a visit              | —                                                                                                              |
+| What is different                              | The answer                                                                         | What the operator sees                           | What next                                            |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------ | ---------------------------------------------------- |
+| Themselves, a peer, a senior, the install tier | 403 `impersonation.not_permitted_against_this_account`                             | One message for all                              | —                                                    |
+| Erased, absorbed, unknown                      | 404 `user.not_found`                                                               | —                                                | —                                                    |
+| The account is disabled                        | 409 `impersonation.subject_disabled`, before anything is issued, sent or audited   | "This account is closed"                         | Reopen it first, or do not visit                     |
+| A change while only reading                    | 403 `auth.a_support_session_may_not_do_this`, written as `impersonation.denied`    | "You are only looking"                           | End, and act as                                      |
+| The panel in another tab of the same browser   | 403 `auth.support_session_cannot_use_the_admin_area`                               | Every panel call fails                           | End the visit. Open visits in another window profile |
+| A second visit started elsewhere               | The first is dead at its next request: 401 `auth.support_session_has_ended`        | —                                                | One visit at a time                                  |
+| The operator's right is taken away             | 401 `auth.support_session_has_ended` at the next request                           | —                                                | —                                                    |
+| The cache store is down                        | 401, the visit is treated as ended                                                 | —                                                | Later                                                |
+| Ten minutes are over                           | The cookie is gone. A storefront that refreshes gets a session **of the operator** | The site changes from the person to the operator | The bar must watch `expiresAt` and leave before      |
+| The stop cannot be written                     | 409 `auth.the_support_session_could_not_be_ended`                                  | Still inside                                     | Again                                                |
+| A client that keeps its own tokens             | The token travels in a cookie only                                                 | A native panel cannot start a visit              | —                                                    |
 
 **What else changes.** `account.support_access` to the person if the setting says so; audit
 `impersonation.start` with the visit, its kind, its end and whether the person was told; from then on
@@ -71,7 +71,8 @@ every record read inside the visit is counted, and for tables about persons list
 list while it runs and in their activity.
 
 **Order and time.** The token is signed, the cookie set, the person told, and then the start is written.
-The end is written by the stop and only by the stop: a visit that ran out leaves no end.
+The end is written by the stop and only by the stop: a visit that ran out leaves no stop row, and the
+record reads its end from the expiry on the start row (J3).
 
 **Can it be taken back.** The visit can be ended. That somebody looked cannot.
 
@@ -87,15 +88,14 @@ The end is written by the stop and only by the stop: a visit that ran out leaves
 
 **If, and else.** As J1, and:
 
-| What is different: they try                                                             | The answer                                           | What the operator sees                | What next                                                                                    |
-| --------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Anything that changes under `/me/security`: password, second factor, passkeys, sessions | 403 `auth.a_support_session_may_not_do_this`, logged | A refusal that names the visit        | The person does it themselves                                                                |
-| `PATCH /me/profile`, `POST` and `DELETE /me/profile/email`, `PUT /me/profile/public`    | The same                                             | The same                              | [Correct the account](create-and-correct-an-account.md) from the panel, under their own name |
-| `POST /me/data-export`                                                                  | The same. Its status may be read                     | The state of the last copy, no button | The person asks for it                                                                       |
-| Signing out, signing out everywhere, starting a visit inside the visit                  | The same                                             | The same                              | End the visit with its own button                                                            |
-| `POST /me/profile/phone/confirm`, `DELETE /me/profile/phone`                            | **Open.** See Found                                  | The change goes through               | They should not; only the person holds the code                                              |
-| Addresses, preferences, tax data, the tour, orders, wallet, reviews                     | Open: that is what acting is for                     | The change goes through               | Write to the person                                                                          |
-| Anything behind the person's own fresh step-up                                          | 403 `STEP_UP_REQUIRED`, which a visit cannot give    | A proof dialog that nobody can fill   | **Dead end** inside a visit                                                                  |
+| What is different: they try                                                                                                                 | The answer                                           | What the operator sees                | What next                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Anything that changes under `/me/security`: password, second factor, passkeys, sessions                                                     | 403 `auth.a_support_session_may_not_do_this`, logged | A refusal that names the visit        | The person does it themselves                                                                |
+| Any change under `/me/profile` (`PATCH /me/profile`, the email, the phone confirm and cancel, `PUT /me/profile/public`) or `/me/identities` | The same                                             | The same                              | [Correct the account](create-and-correct-an-account.md) from the panel, under their own name |
+| `POST /me/data-export`                                                                                                                      | The same. Its status may be read                     | The state of the last copy, no button | The person asks for it                                                                       |
+| Signing out, signing out everywhere, starting a visit inside the visit                                                                      | The same                                             | The same                              | End the visit with its own button                                                            |
+| Addresses, preferences, tax data, the tour, orders, wallet, reviews                                                                         | Open: that is what acting is for                     | The change goes through               | Write to the person                                                                          |
+| Anything behind the person's own fresh step-up                                                                                              | 403 `STEP_UP_REQUIRED`, which a visit cannot give    | A proof dialog that nobody can fill   | **Dead end** inside a visit                                                                  |
 
 **What else changes.** Whatever the act changes, in the person's name; the person's notifications go to
 the person as if they had done it.
@@ -118,15 +118,15 @@ the person as if they had done it.
 
 **If, and else.**
 
-| What is different            | The answer                                          | What the supervisor sees                                 | What next                          |
-| ---------------------------- | --------------------------------------------------- | -------------------------------------------------------- | ---------------------------------- |
-| Nobody started such a visit  | 404 `security.support_visit_not_found`              | —                                                        | —                                  |
-| A visit ended by the clock   | `endedAt: null`, `live: true`, for ever             | Visits of last month "running"                           | Work it out: start and ten minutes |
-| An erased person or operator | `subject` or `operator` without a name              | —                                                        | —                                  |
-| No acts                      | An empty list and the note that reads are not in it | "Nothing was done", beside a count of forty records read | Show `volume` as "looked at"       |
-| A sort that does not exist   | 400 naming those that do                            | —                                                        | —                                  |
-| `supervision:read` only      | 403                                                 | —                                                        | Grant `audit:read`                 |
-| A denied attempt             | It is an act of the visit, `impersonation.denied`   | Worth a mark                                             | —                                  |
+| What is different            | The answer                                                                                            | What the supervisor sees                           | What next                    |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------- | ---------------------------- |
+| Nobody started such a visit  | 404 `security.support_visit_not_found`                                                                | —                                                  | —                            |
+| A visit ended by the clock   | `live: false`, `endedAt` is its expiry                                                                | Ended                                              | —                            |
+| An erased person or operator | `subject` or `operator` without a name                                                                | —                                                  | —                            |
+| No acts                      | An empty list; `recording.reads` true where reads were counted, with a note in the request's language | "Nothing was done", beside a count of records read | Show `volume` as "looked at" |
+| A sort that does not exist   | 400 naming those that do                                                                              | —                                                  | —                            |
+| `supervision:read` only      | 403                                                                                                   | —                                                  | Grant `audit:read`           |
+| A denied attempt             | It is an act of the visit, `impersonation.denied`                                                     | Worth a mark                                       | —                            |
 
 **What else changes.** Nothing; reading the record is not itself recorded.
 
@@ -136,14 +136,14 @@ the person as if they had done it.
 
 ## Seen as a product
 
-1. **Fixed (F-010):** `DENIED_PREFIXES` in `src/plugins/impersonation-denylist.ts` names `/me/profile`, so an acting visit cannot confirm or cancel a phone change.
-2. **Found:** a visit ended by expiry is `live: true` for ever
-   (`src/services/security/support-visit.service.ts:224`), although the start row holds its end.
-3. **Found:** `recording.reads` is `false` with a note that reads are not recorded
-   (`src/services/security/support-visit.service.ts:126`), in an answer that counts the records read.
-   The note is also English in every language.
-4. **Found:** a visit can be started on a disabled account and is then useless
-   (`src/services/auth/impersonation.service.ts:154` looks at the erasure only).
+1. **Fixed (F-010):** `DENIED_PREFIXES` in `src/plugins/impersonation-denylist.ts` names `/me/profile` and `/me/identities`, so an acting visit cannot confirm or cancel a phone change or remove a sign-in identity.
+2. **Fixed (F-294):** a visit with no stop row whose `expiresAt` has passed is `live: false`, and its
+   `endedAt` is that expiry (`src/services/security/support-visit.service.ts`).
+3. **Fixed (F-587):** `recording.reads` is true where the visit's reads were counted, and the note comes
+   from the message catalogue in the request's language (`recordingOf` in
+   `src/services/security/support-visit.service.ts`).
+4. **Fixed (F-295):** starting a visit on an account that is not active is
+   `409 impersonation.subject_disabled`, before anything is issued (`src/services/auth/impersonation.service.ts`).
 5. The start is written after the cookie is out, by a writer that swallows its failure
    (`src/controllers/admin/admin-impersonation.controller.ts:77`): a visit may exist that no list shows.
 6. After ten minutes a refreshing storefront silently becomes the operator's own session on the

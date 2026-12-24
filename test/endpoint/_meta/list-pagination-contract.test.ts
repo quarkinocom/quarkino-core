@@ -47,6 +47,8 @@ const REQUEST_SCHEMA = /(?:Body|Query|Querystring|Params)\w*Schema$/;
  * an exemption from a MISCLASSIFICATION belongs in `NOT_A_LIST` instead.
  */
 const EXEMPT: Readonly<Record<string, string>> = {
+  applyImportResponseSchema:
+    "one apply's outcome; `skips` is a bounded report inside it (a number of rows per reason, the counts whole), not a list to page",
   // #248: a card's `variants` is not a list view; the CARDS are, and they are paginated.
   productCardSchema:
     "one product's variants on sale, the same closed set its own page lists whole, at most MAX_LIVE_VARIANTS (100, `maxItems`), a cap enforced one creation at a time per product (`test/integration/variant-limit.test.ts`); the page of cards that carries them is paginated",

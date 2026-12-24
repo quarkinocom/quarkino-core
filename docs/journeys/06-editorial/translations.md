@@ -37,8 +37,9 @@ stateDiagram-v2
   QUEUED --> RUNNING: "a worker claims it"
   RUNNING --> COMPLETED: "every language written"
   RUNNING --> PARTIAL: "some"
-  RUNNING --> FAILED: "none"
-  RUNNING --> RUNNING: "an unexpected error leaves it here for ever"
+  RUNNING --> FAILED: "none, or an unexpected error (job_error)"
+  RUNNING --> FAILED: "still running after an hour (job_stalled)"
+  QUEUED --> FAILED: "still queued after a day (job_stalled)"
 ```
 
 ## Journeys
@@ -56,8 +57,8 @@ stateDiagram-v2
 
 **If, and else.** Only one language enabled → no rows: hide the tab. A sister in a locale since
 disabled → listed in the first call, absent from the second. A sister the writer may not open (restricted
-to other roles, or written in another organisation after a link) → it is listed with title and status,
-and opening it is 404. Out of reach → 404 `entry.not_found`.
+to other roles, or written in another organisation after a link) → not listed, left out of the coverage,
+and its locale is not offered as missing (F-046). Out of reach → 404 `entry.not_found`.
 
 **What else changes.** Nothing. **Order and time.** Stale is compared by what the source said when the
 translation was made, field by field, so a change made and undone is not stale (_unverified_ by a run).
@@ -73,15 +74,15 @@ blocks, rows, terms, specs and prices; a blank has the title and the shared fiel
 
 **If, and else.**
 
-| What is different                         | The answer                                                                               | What the person sees                                     | What they can do |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------- | ---------------- |
-| Locale not enabled                        | 422 `locale.not_enabled`                                                                 | Not offered                                              |                  |
-| Already there                             | 409 `entry.translation_locale_exists`                                                    | Open that one                                            | Open             |
-| Slug taken in that language               | 409: `entry.slug_exists` for blank, `entry.duplicate_name_taken_concurrently` for a copy | The second sentence speaks of a race that did not happen | Give a slug      |
-| Slug without letters, or reserved         | 422                                                                                      | Error at the slug                                        | Correct          |
-| Two editors, same moment, same slug       | One 201, one 409                                                                         | Open the other's                                         |                  |
-| Two editors, same moment, different slugs | Two 201: two Persian entries in one group                                                | Two rows for one language                                | Unlink one       |
-| A required field in a blank sister        | Created anyway; the first save asks for it                                               | Surprise at saving                                       | Fill in          |
+| What is different                         | The answer                                                                               | What the person sees                                     | What they can do                                                                                      |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Locale not enabled                        | 422 `locale.not_enabled`                                                                 | Not offered                                              |                                                                                                       |
+| Already there                             | 409 `entry.translation_locale_exists`                                                    | Open that one                                            | Open                                                                                                  |
+| Slug taken in that language               | 409: `entry.slug_exists` for blank, `entry.duplicate_name_taken_concurrently` for a copy | The second sentence speaks of a race that did not happen | Give a slug                                                                                           |
+| Slug without letters, or reserved         | 422                                                                                      | Error at the slug                                        | Correct                                                                                               |
+| Two editors, same moment, same slug       | One 201, one 409                                                                         | Open the other's                                         |                                                                                                       |
+| Two editors, same moment, different slugs | One 201, one 409 `entry.translation_locale_exists`                                       | Open the other's                                         | The index `entries_translation_group_locale_live` keeps one live entry per group and language (F-402) |
+| A required field in a blank sister        | Created anyway; the first save asks for it                                               | Surprise at saving                                       | Fill in                                                                                               |
 
 **What else changes.** Audit `ContentTranslationCreated`; version `SAVE`; pages of the new entry
 refreshed. The source's public page now lists nothing new until the sister is published. A blank sister's
@@ -106,11 +107,13 @@ common → 409 `entry.translation_locale_exists` with which. Already together �
 or out of reach → 404. Unlinking one that is alone → 200, nothing to see. Second click → harmless.
 
 **What else changes.** Audits `ContentTranslationLinked` and `…Unlinked`. Pages of all sisters refreshed,
-so the language switcher on the site changes. Shared values are **not** made equal by linking, and the
-claims on unique values stay with the old group.
+so the language switcher on the site changes. Shared values are **not** made equal by linking. The claims on
+unique values move with the entries: a link hands the joining group's claims to the merged group; an
+unlink takes them with the entry only when no live sister is left in the old group (F-401).
 
-**Order and time.** Linking compares and writes without a lock; two links at once may bring two entries
-of one language together (_unverified_ by a run). Variants, stock and reviews that hang from the group
+**Order and time.** Linking compares and then writes; two links at once that would bring two entries of
+one language together meet the index `entries_translation_group_locale_live`, and the later is 409
+`entry.translation_locale_exists` (F-402). Variants, stock and reviews that hang from the group
 (`09-catalogue`) follow the group they were made for.
 
 **Can it be taken back.** Link again; of a merge of two large groups, one by one only.
@@ -128,47 +131,61 @@ staleOnly?}` → 202 with the job's id. Without languages, all enabled ones.
 
 **If, and else.**
 
-| What is different                                  | The answer                                                                 | What the person sees                                    | What they can do                                              |
-| -------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------- |
-| All languages exist                                | 400 `translation_job.no_targets`                                           | "Nothing to translate"                                  | `force`, after a warning                                      |
-| `staleOnly`, nothing translated yet                | 400 `translation_job.nothing_translated_yet`                               |                                                         | Translate first                                               |
-| `staleOnly`, nothing stale                         | 400 `translation_job.nothing_stale`                                        | "Everything is up to date"                              |                                                               |
-| `staleOnly` without `force`                        | 202, then FAILED, every language `sister_exists`                           | A job that could never work                             | Send `force` too                                              |
-| Locale not enabled                                 | 422 `locale.not_enabled`                                                   |                                                         |                                                               |
-| Feature off, no provider                           | 202, then FAILED with the class of error per field                         | A failed job a moment later                             | Switch on; hide the button while off                          |
-| Provider slow or limiting                          | Tried 3 times, then the language fails                                     | PARTIAL                                                 | Ask again for that language                                   |
-| A glossary term not kept                           | That language fails, `glossary_violation`                                  | Which field                                             | Translate by hand                                             |
-| The sister's slug is taken, or a value is too long | The job stays RUNNING for ever; a copy in the source's language may remain | A spinner without end                                   | **Dead end**: no cancel, no retry. Delete the copy, ask again |
-| Worker not running                                 | QUEUED for ever                                                            | The same                                                | Tell the operator of the instance                             |
-| Job of another entry                               | 404 `translation_job.not_found`                                            |                                                         |                                                               |
-| Second click                                       | Two jobs: the second finds sisters or races                                | Two rows                                                | Disable the button                                            |
-| `force` on a **published** sister                  | 202; the machine's text is online when the job ends                        | No question was asked, whatever the review setting says | Unpublish first; see "Seen as a product"                      |
+| What is different                                                                                       | The answer                                                                                       | What the person sees                              | What they can do                                                                        |
+| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| All languages exist                                                                                     | 400 `translation_job.no_targets`                                                                 | "Nothing to translate"                            | `force`, after a warning                                                                |
+| `staleOnly`, nothing translated yet                                                                     | 400 `translation_job.nothing_translated_yet`                                                     |                                                   | Translate first                                                                         |
+| `staleOnly`, nothing stale                                                                              | 400 `translation_job.nothing_stale`                                                              | "Everything is up to date"                        |                                                                                         |
+| `staleOnly` without `force`                                                                             | 202; `staleOnly` implies `force`                                                                 | The stale fields rewritten                        | (F-225)                                                                                 |
+| Locale not enabled                                                                                      | 422 `locale.not_enabled`                                                                         |                                                   |                                                                                         |
+| Feature `content_automation` off                                                                        | 400 `automation.disabled`, no job made                                                           | "Machine translation is off"                      | Switch on; hide the button while off                                                    |
+| No provider, or the provider fails                                                                      | 202, then FAILED with the class of error per field                                               | A failed job a moment later                       | Set a provider up                                                                       |
+| More provider calls (one per entry and language) than the operator or the instance has left in the hour | 422 `automation.run_exceeds_hourly_limit`, `details.needed` and `details.remaining`, no job made | "Too much this hour"                              | Fewer languages, or later                                                               |
+| A job of this entry for one of these languages is QUEUED or RUNNING                                     | 409 `translation_job.already_active` with the languages                                          | "Already being translated"                        | Wait for it                                                                             |
+| Provider slow or limiting                                                                               | Tried 3 times, then the language fails                                                           | PARTIAL                                           | Ask again for that language                                                             |
+| A glossary term not kept                                                                                | That language fails, `glossary_violation`                                                        | Which field                                       | Translate by hand                                                                       |
+| The sister's slug is taken, or a value is too long                                                      | FAILED, `job_error`                                                                              | A failed job                                      | Correct the cause, ask again. A copy in the source's language may remain (_unverified_) |
+| Worker not running                                                                                      | QUEUED; after a day the sweep fails it, `job_stalled`                                            | The same spinner, then a failure                  | Tell the operator of the instance                                                       |
+| Job of another entry                                                                                    | 404 `translation_job.not_found`                                                                  |                                                   |                                                                                         |
+| Second click                                                                                            | 409 `translation_job.already_active`                                                             | One row                                           | Disable the button                                                                      |
+| `force` on a **published** sister                                                                       | 202; when the job writes, the sister is taken back to a draft                                    | The page goes offline until a person publishes it | Review, then publish (F-187)                                                            |
 
 **What else changes.** Use is written in the ledger, with the actor. A version `SAVE` on each sister;
-audit of its creation. `automation.translation_completed` or `automation.translation_failed` to the
+audit of its creation; a published sister rewritten with `force` is unpublished. `automation.translation_completed` or `automation.translation_failed` to the
 operators. A daily digest `automation.sisters_stale` at most once a day.
 
 **Order and time.** The source is read when the job runs, not when it was asked. The memory is asked
-before the provider. One job is one worker's. `staleOnly` gathers the stale fields of all languages into
+before the provider. One job is one worker's, and one entry has at most one active job per language: the check and the
+insert share a lock per entry (F-189). The schedule sweep fails a job RUNNING for more than an hour, or
+QUEUED for more than a day. `staleOnly` gathers the stale fields of all languages into
 one list, so a field stale only in French is rewritten in German too.
 
 **Can it be taken back.** A new sister: delete it. A forced rewrite: roll the sister back
-([versions](versions-trash-and-restore.md)), which takes it offline.
+([versions](versions-trash-and-restore.md)); a published one was already taken offline by the run.
 
 ## Seen as a product
 
 1. **Fixed (F-187):** a forced run that writes machine text into a published sister takes it back to a
-   draft, so it is in the review queue.
+   draft (`unpublishEntryForAdmin`), so it is in the review queue
+   (src/services/content/translate-job.service.ts).
 2. **Fixed (F-225):** `staleOnly` implies `force` for the sisters it names (those with a stale,
    machine-written, untouched field), so it rewrites the stale fields instead of failing with
    `sister_exists`. The job's record shows `force: true` and the field list.
-3. **Fixed (F-188):** a run that throws ends FAILED and a sweep fails the ones that never end.
-4. **Found:** src/services/content/entry-translation.service.ts:211 and :268 move entries between groups
-   without moving the claims on shared unique values, and without making shared values equal: a later
-   save is refused as 409 `entry.shared_field_value_taken`, by the entry's own code. Checked.
+3. **Fixed (F-188):** a run that throws ends FAILED with a `job_error` result, and the schedule sweep
+   (`sweepStaleTranslationJobs`) fails a job RUNNING for an hour or QUEUED for a day as `job_stalled`
+   (src/services/content/translate-job.service.ts).
+4. **Fixed (F-401):** linking moves the joining group's claims on shared unique values to the merged
+   group, and unlinking moves them with the entry when no live sister is left (`moveClaims` in
+   src/services/content/entry-translation.service.ts), so a later save is no longer refused by the
+   entry's own code.
+   **Found:** linking still does not make the shared values of the two groups equal
+   (`linkAsSisters`, src/services/content/entry-translation.service.ts:256-268 moves the group id and
+   the claims only); the sisters keep different values of a field declared shared until one is saved.
+   Checked by reading.
 5. **Fixed (F-050):** `resolveTranslationGroup` in src/services/content/entry-admin.service.ts finds the `translationOf` source through the caller's reach (`findEntryInOrganization`), so an entry of another organisation or restricted to other roles is a 404 and cannot be joined.
-6. **Found:** no rule in the database keeps one entry per group and locale; J2's race makes two. Checked
-   in src/services/content/entry-translation.service.ts:103 (read, then write).
+6. **Fixed (F-402):** the partial unique index `entries_translation_group_locale_live` keeps one live entry
+   per group and language; a race is 409 `entry.translation_locale_exists` (create, add a translation,
+   link) (src/services/content/entry-translation.service.ts, src/services/content/entry-admin.service.ts).
 7. **Fixed (F-046):** `getTranslationGroup` (src/services/content/entry-translation.service.ts) and the coverage (src/services/content/entry-coverage.service.ts) leave out sisters the caller may not see, through `maySeeSister`.
 8. Titles and addresses are never translated by the machine. A Persian page with an English title looks
    finished in the list.

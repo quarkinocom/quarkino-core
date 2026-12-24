@@ -1,6 +1,6 @@
 import { prisma } from "./db.js";
 import { applyReferenceData } from "../../src/data/reference/apply.js";
-import { packDefinition } from "../../src/services/geo/packs/apply.js";
+import { packDefinition, type PackApplyOptions } from "../../src/services/geo/packs/apply.js";
 import { checkPacks, type DivisionPack } from "../../src/services/geo/packs/format.js";
 export { fixturePack } from "./division-pack-fixture.js";
 import { findDivisionPack } from "../../src/services/geo/packs/registry.js";
@@ -59,11 +59,16 @@ export async function plantIran(isoCodes?: readonly string[]) {
 
 /** Apply packs through the engine, as the job does, the required ones first. */
 export async function applyPacks(...packs: DivisionPack[]) {
+  return applyPacksWith({}, ...packs);
+}
+
+/** As {@link applyPacks}, with the install's options (`adopt`). */
+export async function applyPacksWith(options: PackApplyOptions, ...packs: DivisionPack[]) {
   const checked = checkPacks(packs);
   const all = new Map(checked.map((pack) => [pack.key, pack]));
   return applyReferenceData(
     prisma,
-    checked.map((pack) => packDefinition(pack, all)),
+    checked.map((pack) => packDefinition(pack, all, options)),
   );
 }
 

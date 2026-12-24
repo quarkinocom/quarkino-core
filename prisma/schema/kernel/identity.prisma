@@ -194,6 +194,7 @@ model User {
   labelGrants         LabelOperator[]
   /// M33 T33.4a — the organisations this person belongs to, one membership each.
   memberships         Membership[]
+  departmentMemberships DepartmentMember[] // #181
   /// M33 T33.4c — invitations this person sent, and the ones they redeemed. Two
   /// named relations because both point at `User` and Prisma cannot tell an
   /// inviter from an invitee otherwise.
