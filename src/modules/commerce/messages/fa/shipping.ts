@@ -4,6 +4,7 @@ export const faShipping: Readonly<Record<string, string>> = {
   "shipping.method_not_found": "روش ارسال یافت نشد.",
   "shipping.rate_not_found": "نرخ ارسال یافت نشد.",
   "shipping.rate_exists": "نرخی برای آن روش و منطقه از قبل وجود دارد.",
+  "shipping.zone_key_exists": "منطقهٔ ارسالی با این نامک از قبل وجود دارد.",
   "shipping.method_key_exists": "روش ارسالی با این نامک از قبل وجود دارد.",
   "shipping.tax_class_not_found":
     "این کلاس مالیاتی وجود ندارد. برای استفاده از کلاس پیش‌فرض سفارش، خالی بگذارید.",

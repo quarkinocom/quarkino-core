@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import {
   createMethod,
   createRate,
@@ -67,6 +68,9 @@ import {
 import { previewRules } from "./rate-preview.js";
 import type { ShippingRule } from "./rules/types.js";
 import { listDateContext } from "../settings/report-settings.js";
+
+/** Enough to tell one key from another of the same name. */
+const shortId = (): string => randomBytes(8).toString("hex");
 
 const HH_MM = /^([01]\d|2[0-3]):[0-5]\d$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -144,12 +148,47 @@ export async function getShippingZone(id: string) {
     uses: { rates: await countRates({ zoneId: id }) },
   };
 }
-export async function createShippingZone(data: ZoneData & { name: string }) {
+
+/**
+ * A zone's key from its name, for a create that gives none (#222): latin letters
+ * and digits, the rest `_`. The migration that added the key wrote the stored
+ * zones' the same way. Empty for a name with neither, such as a Persian one.
+ */
+export const zoneKeyFrom = (name: string): string =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 38)
+    .replace(/_+$/, "");
+
+export async function createShippingZone({
+  key: given,
+  ...data
+}: ZoneData & { key?: string; name: string }) {
   assertZoneCanMatch(data);
   // After a validated write it is true, and all three zone surfaces answer with
   // the same shape — a client should not have to know which door it came
   // through.
-  return { ...(await createZone(data)), matchable: true };
+  const create = async (key: string) => ({
+    ...(await createZone({ ...data, key })),
+    matchable: true,
+  });
+  const fromName = zoneKeyFrom(data.name);
+  try {
+    return await create(given ?? (fromName || `zone_${shortId()}`));
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error;
+    // The key somebody chose is theirs to change; one written from a name is not
+    // the caller's mistake, and two zones may have one name.
+    if (given !== undefined) {
+      throw new ConflictError({
+        messageKey: "shipping.zone_key_exists",
+        details: { fields: { key: "shipping.zone_key_exists" } },
+      });
+    }
+    return create(`${fromName}_${shortId()}`);
+  }
 }
 export async function updateShippingZone(id: string, data: ZoneData) {
   try {

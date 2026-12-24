@@ -161,9 +161,10 @@ export interface ZoneData {
 
 const upperTrim = (xs: string[]) => xs.map((x) => x.trim().toUpperCase());
 
-export function createZone(data: ZoneData & { name: string }) {
+export function createZone(data: ZoneData & { key: string; name: string }) {
   return prisma.shippingZone.create({
     data: {
+      key: data.key,
       name: data.name,
       countryCodes: upperTrim(data.countryCodes ?? []),
       regionCodes: upperTrim(data.regionCodes ?? []),

@@ -120,7 +120,7 @@ stateDiagram-v2
 | another organisation's promotion              | `404`                                                              |                            |                                                       |
 | codes made by the system                      | none: they are made by the screen                                  |                            | a generator there                                     |
 
-**What else changes.** One audit `coupon.create` per code. **Order and time.** One transaction. **Can it be taken back.** Switch off or delete one by one, or by [bulk actions](../03-governance/bulk-actions.md); there is no list "the codes of this promotion".
+**What else changes.** One audit `coupon.create` per code. **Order and time.** One transaction. **Can it be taken back.** Switch off or delete one by one, or by [bulk actions](../03-governance/bulk-actions.md); `GET /admin/coupons/?rulebookId=` lists the codes of this promotion.
 
 ## Seen as a product
 
@@ -133,7 +133,7 @@ stateDiagram-v2
 7. Promotions made by themselves with single codes fill the list; nothing tells them apart, none can be deleted.
 8. The repository can move a code to another promotion; the route does not offer it.
 9. Open: should publishing one's own draft be refused, as a second pair of eyes?
-10. The rule types describe each setting alone. What holds between settings (a `SCOPE` list that is not empty, a `USAGE_LIMIT` that limits something, a `WINDOW` whose end is after its start [src/services/coupon/rules/gates.ts:117-119]) is not in the answer, so a form drawn from it can still be refused, with one English sentence.
+10. **Fixed (#172):** the rule types say what holds between settings (`atLeastOneOf`, `increasing`), and a refusal names the setting by key [src/services/coupon/rule-descriptors.ts, src/services/coupon/registry.ts].
 
 ## Operations told here
 

@@ -35,7 +35,7 @@ export const shippingZoneListContract = defineListContract({
   defaultSort: ["sortOrder", "name"],
   dateRanges: ["createdAt", "updatedAt"],
   calendarAwareDates: [...REPORT_CALENDARS],
-  search: ["name"],
+  search: ["key", "name"],
 });
 
 export const shippingZoneListQuerySchema = {
@@ -102,9 +102,15 @@ const DELIVERY_TYPES = ["HOME_DELIVERY", "PRIVATE_PICKUP", "DIGITAL"] as const;
 
 const zoneSchema = {
   type: "object",
-  required: ["id", "name", "countryCodes", "matchesUnion", "sortOrder"],
+  required: ["id", "key", "name", "countryCodes", "matchesUnion", "sortOrder"],
   properties: {
     id: { type: "string" },
+    key: {
+      type: "string",
+      description:
+        "Unique and fixed. The zones the shop recipe installs are `european_union` and " +
+        "`home_country`, so a panel can name them in the reader's language.",
+    },
     name: { type: "string" },
     countryCodes: { type: "array", items: { type: "string" } },
     regionCodes: { type: "array", items: { type: "string" } },
@@ -317,7 +323,17 @@ const zoneMatchProps = {
 export const createZoneBodySchema = {
   type: "object",
   required: ["name"],
-  properties: { name: { type: "string", minLength: 1, maxLength: 120 }, ...zoneMatchProps },
+  properties: {
+    key: {
+      type: "string",
+      minLength: 1,
+      maxLength: 64,
+      pattern: "^[a-z0-9][a-z0-9_-]*$",
+      description: "Written from the name when left out. It cannot be changed afterwards.",
+    },
+    name: { type: "string", minLength: 1, maxLength: 120 },
+    ...zoneMatchProps,
+  },
   additionalProperties: false,
 } as const;
 
