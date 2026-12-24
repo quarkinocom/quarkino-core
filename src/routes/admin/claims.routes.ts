@@ -15,6 +15,7 @@ import type { ClaimQueueQuery } from "../../controllers/claim/admin-claims.contr
 import type { ClaimReasonBody } from "../../services/order/claim/claim-reason-admin.service.js";
 import type { RaiseClaimInput } from "../../services/order/claim/claim.service.js";
 import {
+  adminClaimDetailResponseSchema,
   adminClaimReasonListResponseSchema,
   adminClaimReasonResponseSchema,
   claimIdParamsSchema,
@@ -90,7 +91,7 @@ export default function adminClaimRoutes(fastify: FastifyInstance) {
         operationId: "getClaim",
         security: sec,
         params: claimIdParamsSchema,
-        response: { 200: claimResponseSchema, 400: errorRef, ...reads },
+        response: { 200: adminClaimDetailResponseSchema, 400: errorRef, ...reads },
       },
     },
     getClaimForAdmin,

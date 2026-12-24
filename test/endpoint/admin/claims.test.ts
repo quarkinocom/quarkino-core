@@ -455,6 +455,74 @@ describe("GET /admin/claims/{id} — one return and every reason recorded about 
     expect(item.rejectedReason).toBe("damage caused after delivery");
   });
 
+  it("🔴 #172: says what the claim would give back if accepted, and follows each decision", async () => {
+    const operator = await operatorActor();
+    // Three lines of 122.00, the first of two pieces; the reason gives the fee back.
+    const { claim, order, items } = await aClaim({ lineCount: 3, reasonKey: "damaged" });
+    await prisma.order.update({ where: { id: order.id }, data: { shippingCents: 5_00 } });
+    await prisma.orderLine.update({
+      where: { id: items[0]!.orderLineId },
+      data: { quantity: 2 },
+    });
+    await prisma.claimItem.update({ where: { id: items[0]!.id }, data: { requestedQty: 2 } });
+    const refund = async () =>
+      (await get(operator.cookie, `/admin/claims/${claim.id}`)).json().claim.refundIfAccepted;
+
+    // Nobody has decided anything: the whole of what was asked for, with the fee.
+    expect(await refund()).toEqual({
+      itemsMinor: 366_00,
+      shippingMinor: 5_00,
+      totalMinor: 371_00,
+      cardMinor: 371_00,
+      walletMinor: 0,
+    });
+
+    // One of the two pieces accepted, one line rejected, one still open.
+    await post(operator.cookie, claim.id, "transition", { toStateKey: "received" });
+    await post(operator.cookie, claim.id, "decide", {
+      claimItemId: items[0]!.id,
+      outcome: "ACCEPTED",
+      acceptedQty: 1,
+    });
+    await post(operator.cookie, claim.id, "decide", {
+      claimItemId: items[1]!.id,
+      outcome: "REJECTED",
+      rejectedReason: "worn",
+    });
+    expect(await refund()).toMatchObject({ itemsMinor: 183_00, totalMinor: 188_00 });
+
+    // Nothing accepted gives no fee back either.
+    await prisma.claimItem.updateMany({
+      where: { claimId: claim.id },
+      data: { outcome: "REJECTED", acceptedQty: 0 },
+    });
+    expect(await refund()).toMatchObject({ itemsMinor: 0, shippingMinor: 0, totalMinor: 0 });
+
+    // Over: `refundedMinor` says what moved.
+    await prisma.claim.update({ where: { id: claim.id }, data: { stateKey: "finalised" } });
+    expect(await refund()).toBeNull();
+  });
+
+  it("🔴 #172: the refundable amount is split between the payment and the store credit, and only the operator's page has it", async () => {
+    const operator = await operatorActor();
+    const { claim, order, customer } = await aClaim({ lineCount: 2 });
+    // Half the order was paid by store credit.
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { walletAppliedCents: 122_00 },
+    });
+
+    const detail = (await get(operator.cookie, `/admin/claims/${claim.id}`)).json().claim;
+    expect(detail.refundIfAccepted).toMatchObject({ totalMinor: 244_00, cardMinor: 122_00 });
+
+    const queued = (await get(operator.cookie, "/admin/claims/")).json().claims[0];
+    expect(queued.id).toBe(claim.id);
+    expect(queued).not.toHaveProperty("refundIfAccepted");
+    const theirs = await get(customer.cookie, `/me/claims/${claim.id}`);
+    expect(theirs.statusCode).toBe(200);
+    expect(theirs.json().claim).not.toHaveProperty("refundIfAccepted");
+  });
+
   it("answers 404 for an id that was never issued", async () => {
     const operator = await operatorActor();
 

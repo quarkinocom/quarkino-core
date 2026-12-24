@@ -34,7 +34,7 @@ flowchart TD
 ### J1. An operator opens the queue in the morning
 
 1. `GET /admin/claims/` (`stateKey`, `reasonKey`, `minAgeDays`, `raisedAt` and `updatedAt` ranges, search in the claim's number and email, sort by raised, resolved or deadline; paged; oldest first).
-2. They open one → `GET /admin/claims/{id}` → the claim with its items, the order's `currency` and `customerUserId` (null for a guest); evidence as asset ids, opened through the media routes.
+2. They open one → `GET /admin/claims/{id}` → the claim with its items, the order's `currency` and `customerUserId` (null for a guest), and `refundIfAccepted`: what it would give back if accepted as it stands, split into pieces, delivery, payment and store credit (null once the claim is over); evidence as asset ids, opened through the media routes.
 
 **If, and else.** No claims: empty. No `claims.list`: 403. An unknown state key: an empty list, not an error. Another organisation's id: 404 `claim.not_found`. `GET` does not say which moves are open: the panel knows the five by heart, or learns them from the 409's `allowed`. "Only mine" does not exist: nobody owns a claim.
 

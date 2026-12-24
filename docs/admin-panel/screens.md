@@ -687,7 +687,9 @@ finalised order's hold 409 `order_desk.hold_ends_with_order`; a draft's own expi
 **Nav** `commerce.claims`. Returns: list, inspect, decide, transition. An operator opens one for a customer, and
 the reasons are edited. Gap D6, what is left: the flow's states and moves are the code's, with no
 route to read or edit them; a claim says only its `stateKey` and `stateName`, so the panel cannot list the
-moves a claim may make. A claim carries `currency` and `customerUserId` (null for a guest). A move to `rejected` needs a reason, the move's `note` or a rejected item's (422
+moves a claim may make. A claim carries `currency` and `customerUserId` (null for a guest). `GET /admin/claims/{id}`
+also has `refundIfAccepted`: show it beside the decision (pieces, delivery, payment, store credit); it is null once the
+claim is over, when `refundedMinor` says what moved. A move to `rejected` needs a reason, the move's `note` or a rejected item's (422
 `claim.move_rejection_reason_required`): ask for it in the dialog. Decide and transition take an
 optional `Idempotency-Key`; every move is audited (`claim.moved`). Opening a claim counts quantities:
 more than is left on a line is 409 `claim.quantity_exceeds_unclaimed` (`item`, `remaining`), an unpaid
