@@ -23,12 +23,16 @@ import { REPLY_WAITING_EVENT } from "./events.js";
  *    `publicSeq` above both the requester's delivered receipt and
  *    `lastEmailedPublicSeq`. None (the requester read them meanwhile, or an
  *    earlier run sent them) sends nothing;
- * 2. it claims them by raising `lastEmailedPublicSeq` to the newest, only if
- *    nobody raised it as far already: two runs over the same answers send one
- *    email;
- * 3. it sends one `helpdesk.reply_waiting` email quoting the newest
+ * 2. it sends one `helpdesk.reply_waiting` email quoting the newest
  *    {@link ANSWERS_QUOTED} answers, oldest first, with
- *    `dedupeKey = reply:<conversationId>:<newest publicSeq>`;
+ *    `dedupeKey = reply:<conversationId>:<newest publicSeq>`. That key is what
+ *    makes the job safe to run twice: a second send over the same answers,
+ *    concurrent or replayed, writes no second delivery;
+ * 3. only then does it record them as told, raising `lastEmailedPublicSeq` to
+ *    the newest when nobody raised it as far already. A send the queue refused
+ *    records nothing and fails the run, so BullMQ's retry sends it; a record
+ *    that fails after a send is retried too, and the retry's send is a
+ *    duplicate of the first;
  * 4. an answer written while it ran, after its read, is past what it claimed
  *    (or past the receipt, when nothing was new): a follow-up job takes it
  *    after another wait. A run that lost the claim leaves that to the winner.
@@ -69,17 +73,13 @@ export async function runRequesterEmail(
   }
 
   const upTo = answers[0]!.publicSeq!;
-  if (!(await claimEmailedUpTo(conversation.id, upTo))) {
-    return { sent: false, reason: "claimed_elsewhere" };
-  }
-
   // Plain text, a blank line between answers; the email's HTML part shows the
   // line breaks, and nothing but the agents' own words is in it.
   const replyBody = [...answers]
     .reverse()
     .map((answer) => answer.body ?? "")
     .join("\n\n");
-  await notify(
+  const outcome = await notify(
     REPLY_WAITING_EVENT,
     {
       ticketNumber: String(conversation.ticket.number),
@@ -106,8 +106,20 @@ export async function runRequesterEmail(
     },
   );
 
+  if (outcome.notEnqueued > 0) {
+    // Nothing is recorded as told: the run fails, and its retry sends again.
+    throw new Error(`helpdesk.notify-requester: the email of ${conversation.id} was not enqueued`);
+  }
+  // Told, or told already by a run over the same answers (a duplicate), or
+  // deliberately not (a preference, the feature off): recorded either way.
+  if (!(await claimEmailedUpTo(conversation.id, upTo))) {
+    // Another run over these answers recorded them first; any later answer
+    // is its follow-up's.
+    return { sent: outcome.accepted > 0, reason: "claimed_elsewhere", upToPublicSeq: upTo };
+  }
+
   await followUpIfAnswered(conversation.id, conversation.organizationId, upTo, now);
-  return { sent: true, upToPublicSeq: upTo, quoted: answers.length };
+  return { sent: outcome.accepted > 0, upToPublicSeq: upTo, quoted: answers.length };
 }
 
 /**

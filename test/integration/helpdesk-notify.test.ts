@@ -27,7 +27,7 @@ vi.mock("../../src/services/notifications/notify.js", async (importOriginal) => 
     async (event: string, context: Record<string, string>, options: Record<string, unknown>) => {
       notifyCalls.push({ event, context, options });
       if (onNotify.hook) await onNotify.hook(event);
-      return { queued: 0, skipped: 0, failed: 0 };
+      return { accepted: 1, duplicates: 0, skipped: [], notEnqueued: 0 };
     },
   ),
 }));
