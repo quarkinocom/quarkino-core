@@ -55,6 +55,7 @@ const { runRequesterEmail, ANSWERS_QUOTED } =
   await import("../../src/services/helpdesk/notify/requester-email.js");
 const { noticeAppended, requesterEmailJobId } =
   await import("../../src/services/helpdesk/notify/dispatcher.js");
+const { claimEmailedUpTo } = await import("../../src/repositories/helpdesk/notify.repository.js");
 const { processHelpdeskJob } = await import("../../src/lib/queue/workers/helpdesk.worker.js");
 const { DESK_MODULES, clientId, conversation, operator, organization, team, ticketOn } =
   await import("../helpers/helpdesk-desk.js");
@@ -191,6 +192,14 @@ describe("an agent's public answer (D-011 §7.3)", () => {
 
     expect(await runRequesterEmail(c.id)).toEqual({ sent: false, reason: "nothing_new" });
     expect(sent("helpdesk.reply_waiting")).toHaveLength(1);
+  });
+
+  it("lets one of two runs over the same answers claim them, and only rises", async () => {
+    const { c } = await world();
+    expect(await claimEmailedUpTo(c.id, 3)).toBe(true);
+    expect(await claimEmailedUpTo(c.id, 3), "the second run over the same answers").toBe(false);
+    expect(await claimEmailedUpTo(c.id, 2), "never back down").toBe(false);
+    expect(await claimEmailedUpTo(c.id, 4)).toBe(true);
   });
 
   it("quotes the newest three of more, and marks every one of them told", async () => {
