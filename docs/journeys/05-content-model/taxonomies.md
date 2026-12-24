@@ -79,7 +79,9 @@ stateDiagram-v2
 2. Where its term pages live, when not where the instance's `term_path_pattern` puts them →
    `pathPattern: "/brand/{slug}"` (or `/c/{key}/{slug}`) → 200. Search's term results and the
    sitemap place its terms there; `null` hands them back to the instance's pattern. The same field
-   is taken on the create (J1).
+   is taken on the create (J1). Changing it writes no redirect: every old address of the
+   vocabulary's terms stops working (#304 offers one redirect rule for the whole pattern, before
+   1.0.0).
 
 **Result.** The new name is on the public tree on the next request.
 
@@ -90,7 +92,7 @@ stateDiagram-v2
 | `key` in the body                                                                             | 400, unknown field; nothing else was written either                                                                | beside it                   | keys are for ever: a new vocabulary, and move the terms by hand: a **dead end** for a rename             |
 | A type is taken off the list whose entries are classified                                     | 200                                                                                                                | nothing                     | those entries keep their terms; their next assignment is refused with 400 `term.taxonomy_not_applicable` |
 | Tree → flat while terms are nested                                                            | 200; they stay nested, and no new child is accepted (400 `term.taxonomy_flat`)                                     | a "flat" tree with branches | move the children to the root first                                                                      |
-| A `pathPattern` without `/` first, without `{slug}`, or with another placeholder than `{key}` | 422 on `pathPattern`: `settings.term_path_not_a_pattern`, `…_needs_slug`, `…_unknown_placeholder`; nothing written | beside it                   | the instance setting's rule; no redirect is written from the old address                                 |
+| A `pathPattern` without `/` first, without `{slug}`, or with another placeholder than `{key}` | 422 on `pathPattern`: `settings.term_path_not_a_pattern`, `…_needs_slug`, `…_unknown_placeholder`; nothing written | beside it                   | the instance setting's rule                                                                              |
 | Unknown id                                                                                    | 404 `taxonomy.not_found`                                                                                           | not found                   | reload                                                                                                   |
 | Two operators                                                                                 | the later wins field by field                                                                                      | —                           | reload before editing                                                                                    |
 

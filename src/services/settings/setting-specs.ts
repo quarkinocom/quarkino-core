@@ -659,7 +659,8 @@ export function settingSpecs(): SettingSpec[] {
       // and for search; `{slug}` is required, `{key}` is the vocabulary's key.
       key: "term_path_pattern",
       group: "seo",
-      label: "Public path of a term page ({key} and {slug}, e.g. /{key}/{slug})",
+      label:
+        "Public path of a term page ({key} and {slug}, e.g. /{key}/{slug}); changing it writes no redirect, so every old term address stops working",
       type: "TEXT",
       value: "/{key}/{slug}",
       isPublic: false,

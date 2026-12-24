@@ -17,7 +17,8 @@ was typed in the search box. A saved article keeps one entry. The shop's product
 - **A signed-in person** keeps searches (no switch, at most 25) and articles (no switch: the routes
   belong to the engagement module itself [src/modules/engagement/module.ts:33]).
 - **Term links** follow their vocabulary's `pathPattern` where it has one, else the setting
-  `term_path_pattern` (default `/{key}/{slug}`).
+  `term_path_pattern` (default `/{key}/{slug}`). Changing either writes no redirect: a term link
+  someone saved from before stops working (#304 offers one redirect rule per pattern, before 1.0.0).
 - **The engine** is the built-in full text unless the setting `search_provider` names another that is
   composed here; an unknown name falls back to the built-in one and logs it.
 

@@ -72,8 +72,11 @@ the terms back to the instance's pattern. Absent from the body, it is left alone
 The rule is the setting's, refused the same way, with the same keys: a 422 naming `pathPattern`,
 keyed `settings.term_path_not_a_pattern` (no leading `/`, a space, `?` or `#`),
 `settings.term_path_needs_slug`, or `settings.term_path_unknown_placeholder` (anything but `{key}`
-and `{slug}`). A pattern over 200 characters is the schema's 400. No redirect is written from the old
-address: the storefront routes term pages, and a moved pattern is its change to make with it.
+and `{slug}`). A pattern over 200 characters is the schema's 400.
+
+**Changing a pattern writes no redirect: every old address of that vocabulary's terms stops
+working**, and the same holds for the instance's `term_path_pattern`, for every vocabulary that
+keeps it. Issue #304 offers one redirect rule for the whole pattern, to be done before 1.0.0.
 
 ## Not applicable
 

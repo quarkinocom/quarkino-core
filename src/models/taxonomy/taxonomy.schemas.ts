@@ -142,7 +142,7 @@ const taxonomyPathPatternBody = {
   type: ["string", "null"],
   maxLength: 200,
   description:
-    "Where this vocabulary's term pages live, e.g. `/brand/{slug}`: starts with `/`, holds `{slug}`, and may hold `{key}`. Null keeps the instance's `term_path_pattern`.",
+    "Where this vocabulary's term pages live, e.g. `/brand/{slug}`: starts with `/`, holds `{slug}`, and may hold `{key}`. Null keeps the instance's `term_path_pattern`. Changing it writes no redirect: every old address of the vocabulary's terms stops working (#304 offers one redirect rule for the whole pattern, before 1.0.0).",
 } as const;
 
 export const createTaxonomyBodySchema = {

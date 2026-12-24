@@ -228,8 +228,9 @@ const typeConfigSchema = {
         "Where this type's entries live on the storefront, e.g. `/collections/{slug}` or " +
         "`/{key}/{slug}` (`key` is the type's key). Must start with `/` and end with `/{slug}`. " +
         "The canonical, the sitemap and the path lookup follow it. Absent or null, an entry is " +
-        "`/{slug}`. Refused beside `hierarchy.composedUrls`. Changing it moves every entry's " +
-        "address, and no redirect is written for the old one.",
+        "`/{slug}`. Refused beside `hierarchy.composedUrls`. Changing it writes no redirect: " +
+        "every old address of the type stops working (#304 offers one redirect rule for the " +
+        "whole pattern, before 1.0.0).",
     },
   },
 } as const;
