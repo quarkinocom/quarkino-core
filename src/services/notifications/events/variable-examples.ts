@@ -50,6 +50,7 @@ export const VARIABLE_EXAMPLES: Readonly<Record<string, string>> = {
   formattedTotal: "150,000 IRR",
   fromVersion: "1.0.0",
   graceEndsAt: "2026-03-12",
+  greeting: "Dear Sara,",
   handle: "sara",
   hoursLeft: "12",
   httpStatus: "502",

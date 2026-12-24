@@ -25,7 +25,12 @@ true for an account whose only second factor is a passkey, and `twoFactor.hasPas
 is enrolled. Such an account steps up with its passkey: `POST /me/security/step-up/options`, then
 `POST /me/security/step-up` with `webauthn: { authToken, response }`. The operator's own email changes in
 two steps: `PATCH /admin/auth/me` `{ email }` leaves `email` as it was and answers `pendingEmail` and
-`pendingEmailExpiresAt` until the link is followed: show the pending address.
+`pendingEmailExpiresAt` until the link is followed: show the pending address. The link in the email lands
+the operator on **this page, `/account?emailStatus=…`** (#214); without a session, sign in first and keep the
+query. Show a message from it: `changed` (the new address signs in now), `verified`, `unavailable` (somebody
+took the address meanwhile: ask again with another) or `expired` (ask again). Take the address from
+`GET /admin/auth/me`, never from the query. A spent or cancelled link lands on the storefront with
+`status=invalid`: nothing says whose it was. It needs `ADMIN_APP_URL` set on the instance.
 
 ## Phase 2: Shell and shared kits
 
@@ -116,13 +121,13 @@ be added, `PUT /admin/dashboard/layout` saves order, size (`S M L XL`), title, c
   `labelKey` of null marks a literal: a tile's own title, or a module's widget with no message.
 - Today there are sales, orders, wallet, tax, users, content, translation, leads, cases, UGC,
   security, audit and system widgets.
+- `activity.audit_feed` shows what the audit list shows the same operator: the acting organisation's
+  entries, and every entry at the root.
 - The sales widgets say `unit: "minor_units"` and `currency` (the instance's default, null when none is
   set) and count only orders in that currency: format with it, and label the figure with it.
   `orders.recent` items carry their own `currency`. A layout saved with no tiles stays empty.
 
 ## Phase 4: Settings and everything configurable
-- `activity.audit_feed` shows what the audit list shows the same operator: the acting organisation's
-  entries, and every entry at the root.
 
 ### `settings`
 

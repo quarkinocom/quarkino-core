@@ -1,3 +1,4 @@
+import { firstNameOf } from "../user/addressee.js";
 import { contactAddressOf } from "../notifications/contact-address.js";
 import {
   ADMIN_PASSWORD_RESET_COOLDOWN_MINUTES,
@@ -122,7 +123,7 @@ async function openResetIfEligible(
   await notify(
     "auth.admin_password_reset",
     {
-      firstName: user.firstName ?? "there",
+      firstName: firstNameOf(user),
       resetUrl: `${params.resetUrlBase}/${rawToken}`,
       expiresAt: expiresAt.toISOString(),
     },
@@ -202,7 +203,7 @@ export async function completeAdminPasswordReset(
 
   await notify(
     "account.password_changed",
-    { firstName: user.firstName ?? "", at: new Date().toISOString(), sessionsEnded: "all" },
+    { firstName: firstNameOf(user), at: new Date().toISOString(), sessionsEnded: "all" },
     {
       user: contactAddressOf(user),
       dedupeKey: `password-reset-complete-${tokenHash.slice(0, 12)}`,

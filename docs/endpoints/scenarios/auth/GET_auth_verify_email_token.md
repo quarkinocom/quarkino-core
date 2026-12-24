@@ -5,7 +5,7 @@ feature: "—"
 test: test/endpoint/account/email-change.test.ts
 dependsOn:
   - POST /me/profile/email
-settings: []
+settings: [storefront_url]
 i18n: n/a
 notes: "🔴 Every outcome is a 302 to a branded page — the result is a query parameter, not a status code."
 perf:
@@ -22,8 +22,16 @@ perf:
 
 Nothing about this endpoint answers in the error envelope. Five outcomes —
 `verified`, `changed`, `unavailable`, `invalid`, `expired` — all leave as
-`302 → {storefront}/email-verified?status=…`, because the caller is a mail client's browser and a
-JSON error page in front of a customer is not an answer.
+`302` to a page that says so, because the caller is a mail client's browser and a JSON error page in
+front of a person is not an answer.
+
+## The account decides where it lands (#214)
+
+An operator's link lands on the panel, `{ADMIN_APP_URL}/account?emailStatus=…`; anybody
+else's on `{storefront}/email-verified?status=…`, the storefront of the one organisation they belong
+to, or the instance's for a person in none or in several. A token nobody holds names no account and
+lands on the instance's storefront. Without `ADMIN_APP_URL` nothing says where the panel is, and an
+operator lands where a customer does. The request names no destination and none is read from it.
 
 That moves where the failures live. A wrong outcome is not a 500 anybody will notice; it is a
 working redirect to the wrong page. So the scenarios assert the **status parameter and the row**
@@ -49,14 +57,19 @@ redirect exists to avoid. It is now at least the CONTRACT envelope rather than F
 envelope. S6 pins both numbers so that shortening that margin is a decision somebody makes rather
 than one they discover.
 
-| #   | Given / When                                              | Then                                                                              | Class      |
-| --- | --------------------------------------------------------- | --------------------------------------------------------------------------------- | ---------- |
-| S1  | a live verification link, followed once, then again       | `status=verified`, `emailVerifiedAt` set, token columns cleared; replay `invalid` | round-trip |
-| S2  | 🔴 a link whose expiry has passed                         | `status=expired` **and** the address is still unverified                          | happy      |
-| S3  | a **different** input: a token nobody issued              | `status=invalid`                                                                  | notfound   |
-| S4  | 🔴 tokens of the wrong shape entirely                     | 302 every time — no 4xx, no envelope                                              | validation |
-| S5  | any outcome                                               | no `Set-Cookie` — following a link signs nobody in                                | unauth     |
-| S6  | a 320-character token, then one past the router's ceiling | 302 to the branded page; past the ceiling, 414 in the contract envelope           | validation |
+| #   | Given / When                                                             | Then                                                                              | Class      |
+| --- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------- | ---------- |
+| S1  | a live verification link, followed once, then again                      | `status=verified`, `emailVerifiedAt` set, token columns cleared; replay `invalid` | round-trip |
+| S2  | 🔴 a link whose expiry has passed                                        | `status=expired` **and** the address is still unverified                          | happy      |
+| S3  | a **different** input: a token nobody issued                             | `status=invalid`                                                                  | notfound   |
+| S4  | 🔴 tokens of the wrong shape entirely                                    | 302 every time — no 4xx, no envelope                                              | validation |
+| S5  | any outcome                                                              | no `Set-Cookie` — following a link signs nobody in                                | unauth     |
+| S6  | a 320-character token, then one past the router's ceiling                | 302 to the branded page; past the ceiling, 414 in the contract envelope           | validation |
+| S7  | 🔴 an operator's link: changed, verified, expired                        | the panel's page, with that status                                                | happy      |
+| S8  | 🔴 a customer of one organisation; of several; of none                   | that organisation's storefront; the instance's; the instance's                    | happy      |
+| S9  | 🔴 `returnTo`, `Host`, `X-Forwarded-Host`, `Referer` naming another site | ignored: the same page as without them                                            | ownership  |
+
+S7 to S9 are in `test/endpoint/auth/email-link-landing.test.ts`.
 
 **Not applicable:** `forbidden` and `ownership` (the token IS the authorisation; there is no caller
 identity to compare), `conflict` (a taken address is an outcome, `unavailable`, not a status),

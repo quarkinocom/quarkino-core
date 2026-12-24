@@ -141228,7 +141228,7 @@
     },
     "/admin/support-visits/": {
       "get": {
-        "description": "One row per support session that was started, with who went in, whose account it was, which KIND of visit it was, and how many audited actions it produced. Every row carries `recording`, which states what is and is not recorded: an action count of zero means no action was recorded, never that nothing happened.",
+        "description": "One row per support session that was started, with who went in, whose account it was, which KIND of visit it was, and how many audited actions it produced. Every row carries `recording`, which states what is and is not recorded: an action count of zero means no action was recorded, never that nothing happened. The visits are those started in the acting organisation, as the audit log's rows are; the root organisation, and the permission held across organisations, read every one.",
         "operationId": "listSupportVisits",
         "parameters": [
           {
@@ -141533,7 +141533,7 @@
     },
     "/admin/support-visits/{visitId}": {
       "get": {
-        "description": "The visit's own audit rows, oldest first, bounded by the visit rather than by time — two sessions five minutes apart do not merge. An act taken by the same operator OUTSIDE any visit carries no visit id and cannot appear here.",
+        "description": "The visit's own audit rows, oldest first, bounded by the visit rather than by time — two sessions five minutes apart do not merge. An act taken by the same operator OUTSIDE any visit carries no visit id and cannot appear here. A visit outside the reach the list has is the 404 of an unknown one.",
         "operationId": "getSupportVisit",
         "parameters": [
           {
@@ -163392,7 +163392,7 @@
     },
     "/auth/verify-email/{token}": {
       "get": {
-        "description": "Opened from the emailed link. Processes the single-use token and 302-redirects to `{PUBLIC_WEB_URL}/email-verified?status=verified|changed|unavailable|invalid|expired`: `verified` an address confirmed, `changed` the account now signs in with its new address, `unavailable` the address asked for was taken in the meantime, `invalid` the link is not one (or was already used), `expired` the link ran out.",
+        "description": "Opened from the emailed link. Processes the single-use token and 302-redirects to a page that says what happened. The account the link belongs to decides which: an operator's is `{ADMIN_APP_URL}/account?emailStatus=…`, the panel's account page, when that is configured, and anybody else's `{storefront}/email-verified?status=verified|changed|unavailable|invalid|expired`, on the storefront of the one organisation they belong to or of the instance. A token nobody holds goes to the instance's storefront. The request cannot choose. Both carry the same values: `verified` an address confirmed, `changed` the account now signs in with its new address, `unavailable` the address asked for was taken in the meantime, `invalid` the link is not one (or was already used), `expired` the link ran out.",
         "operationId": "verifyEmail",
         "parameters": [
           {
@@ -163415,7 +163415,7 @@
             "$ref": "#/components/responses/RateLimited"
           }
         },
-        "summary": "Verify an email address from an admin-issued link (redirects to the storefront)",
+        "summary": "Follow an emailed address link (redirects to a page of the panel or the storefront)",
         "tags": [
           "auth"
         ],

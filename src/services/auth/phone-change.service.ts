@@ -1,3 +1,4 @@
+import { addresseeOf } from "../user/addressee.js";
 import { contactAddressOf } from "../notifications/contact-address.js";
 import { OTP_CODE_LENGTH, PENDING_PHONE_CHANGE_MINUTES } from "../../config/constants.js";
 import { notify } from "../notifications/notify.js";
@@ -148,7 +149,7 @@ export async function requestPhoneChange(params: {
   // both codes work.
   await setPendingPhoneChange(user.id, { phone, codeHash, expiresAt });
 
-  const firstName = user.firstName ?? "there";
+  const { firstName, locale } = addresseeOf(user);
   // The handle carries THIS request's hash, so a replayed producer collapses
   // onto one send while a genuine second request is a different message.
   const handle = `phone-change-${user.id}-${codeHash.slice(0, 12)}`;
@@ -166,7 +167,8 @@ export async function requestPhoneChange(params: {
     await notify(
       "account.phone_change_confirm",
       { firstName, code, expiresAt: expiresAt.toISOString() },
-      { user: phone, dedupeKey: `${handle}-code` },
+      // The new number is no account's yet, so the language is said (#214).
+      { user: phone, dedupeKey: `${handle}-code`, locale },
     );
   }
 
