@@ -7,7 +7,7 @@ dependsOn:
   - GET /catalog/products
 settings: []
 i18n: n/a
-notes: "A suggestion is the grid's own answer, cut short: the same search, the same cards, the same bound."
+notes: "Titles only, folded as the grid's search folds: the grid's cards and bound, without its count."
 ---
 
 # GET /catalog/suggest — scenarios
@@ -18,40 +18,58 @@ notes: "A suggestion is the grid's own answer, cut short: the same search, the s
 
 ## What it is for
 
-The shop's search box, while a person types. It answers `{collections, products}`: the published
-collections whose title holds the query, by title, and the first products
-`GET /catalog/products?search=<q>` lists, newest first. Each list holds `limit` at most (1 to 10,
-five when omitted).
+The shop's search box, while a person types. It answers `{collections, brands, products}`: the
+published collections and brands whose title holds the query, each by title, and the newest
+products whose title holds it. Each list holds `limit` at most (1 to 10, five when omitted).
 
-## Why it is the grid's search and not a second one
+## Titles, and why not the grid's whole search
 
-The products are read through `listProductCards`, the grid's own path, so a suggestion is gated,
-priced and narrowed to the shop exactly as the card the person lands on, and its order is the
-grid's. A suggestion box with its own matching or ranking would disagree with the page it sends
-people to. The collections are matched by the filter registry's `search`, the same predicate:
-folded on both sides (Arabic and Persian letters typed for one another, digits, marks, spaces,
-ZWNJ, punctuation), off the trigram index from three letters.
+A suggestion matches a TITLE: a product's, a collection's, a brand's. The grid's `search` also
+reads a product's reference and tagline, and that is the answer the box leads to on Enter; a word
+deep in a product's text makes a poor suggestion. Matching the title is also what makes a keystroke
+affordable: each candidate folds one short title, read off `entries_title_search_trgm_idx` (a
+trigram index on `text_search_normalise(title)`), where the grid's search folds the title, the
+reference and the tagline of each candidate it reads.
+
+The comparison folds as the grid's does, on both sides: Arabic and Persian letters typed for one
+another, Persian and Arabic-Indic digits, marks, spaces, ZWNJ and punctuation. "كيفچرمي" finds
+"کیف چرمی".
+
+The products are the grid's cards, through the grid's own query, so a suggestion is gated, priced
+and narrowed to the shop as the card the person lands on, newest first as the grid's default. It
+skips the grid's `COUNT(*)`, which a box of five never shows. The collections and brands are read
+as their own small sets first (materialised), and the title folded for them alone.
 
 A query of one or two letters is answered, as on the grid, by a scan without the index, and carries
 the grid's bound: on a catalogue past its 50 000 rows it is the same 400
 `content.filter_surface_too_large`. A box that types one letter at a time should start asking at
 three letters on a large shop; on a small one the first letter already answers.
 
-## 🔒 Who may see a suggested collection
+## What it costs
 
-Only a collection every visitor may read: published, not a template, not limited to a role, not
-behind an entitlement. A members-only collection is absent for everybody, a member included,
-rather than a suggestion that sends a guest to a refusal. Its page is still there for the member.
+Measured on the production build over 2 000 products whose titles all hold `bag`, ten connections:
+p95 838 ms as first built (the grid's search, its count, and a collections query that folded every
+product), 411 ms without the count and with the collections read first, 181 ms on titles. A single
+request is about 55 ms, of which the product query is 13 ms; the rest is building the cards. Over
+the tier's 50 ms, owned by #297 with the grid's search.
 
-| #   | Given / When                                                                                                                    | Then                                                                                                                                       | Class        |
-| --- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------ |
-| S1  | a Persian collection and product, an English lamp, a draft; `q` typed with Arabic letters, then `L`, then nothing like anything | the collection and the published product, the cards equal to the grid's for the same search; `L` finds the lamp; nothing: both lists empty | `happy`      |
-| S2  | seven lamps and seven lamp collections; no limit, then `limit=2`                                                                | five of each; two of each, the collections by title                                                                                        | `happy`      |
-| S3  | 🔒 collections behind an entitlement, limited to a role, a draft, and an open one                                               | only the open one                                                                                                                          | `ownership`  |
-| S4  | no `q`, an empty `q`, `limit=0`, `limit=11`, an unknown parameter                                                               | 400 each                                                                                                                                   | `validation` |
-| S5  | a one-letter query on a catalogue estimated past the cap; then three letters                                                    | 400 `BAD_REQUEST` naming the bound; three letters answer                                                                                   | `validation` |
-| S6  | a guest                                                                                                                         | `public, max-age=60`, varying on the credential, as the grid                                                                               | `happy`      |
+## 🔒 Who may see a suggested collection or brand
+
+Only one every visitor may read: published, not a template, not limited to a role, not behind an
+entitlement. A members-only collection is absent for everybody, a member included, rather than a
+suggestion that sends a guest to a refusal. Its page is still there for the member.
+
+| #   | Given / When                                                                                                                       | Then                                                                                                                                      | Class        |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| S1  | a Persian collection and product, an English lamp, a draft; `q` typed with Arabic letters, then `L`, then nothing like anything    | the collection and the published product, the cards equal to the grid's for the same search; `L` finds the lamp; nothing: all three empty | `happy`      |
+| S2  | seven lamps and seven lamp collections; no limit, then `limit=2`                                                                   | five of each; two of each, the collections by title                                                                                       | `happy`      |
+| S3  | 🔒 collections behind an entitlement, limited to a role, a draft, and an open one                                                  | only the open one                                                                                                                         | `ownership`  |
+| S4  | no `q`, an empty `q`, `limit=0`, `limit=11`, an unknown parameter                                                                  | 400 each                                                                                                                                  | `validation` |
+| S5  | a one-letter query on a catalogue estimated past the cap; then three letters                                                       | 400 `BAD_REQUEST` naming the bound; three letters answer                                                                                  | `validation` |
+| S6  | a guest                                                                                                                            | `public, max-age=60`, varying on the credential, as the grid                                                                              | `happy`      |
+| S7  | a lamp and a lamp collection; the queries one keystroke runs                                                                       | no `COUNT`; the collections read first, materialised; every match on the folded title, none on the whole search text                      | `happy`      |
+| S8  | a lamp whose tagline holds `walnut`; a Persian title queried in Arabic letters with the space dropped; the fixture's brand by name | the grid's search finds `walnut`, the box does not; the bag is suggested; the brand is in `brands`                                        | `happy`      |
 
 **Not applicable:** `round-trip` (read-only), `unauth` and `forbidden` (public), `notfound` (takes no
-id), `conflict`, `feature-gate` (the catalogue's switch, as the grid), `pii` (collections and product
-cards carry no person), `ratelimit` (app default).
+id), `conflict`, `feature-gate` (the catalogue's switch, as the grid), `pii` (collections, brands and
+product cards carry no person), `ratelimit` (app default).

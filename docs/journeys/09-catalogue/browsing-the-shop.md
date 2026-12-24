@@ -69,10 +69,10 @@ count}` with `id` what `collectionId` takes, and `total`, the products every fil
    the trigram index, which holds nothing for it, and so carries the unindexed bound: on a catalogue of more than
    50 000 entries it is a `400 content.filter_surface_too_large` naming `search`, and the page asks for one more
    letter. While they type, the box asks → `GET /catalog/suggest?q=<typed>&limit=5` and opens a dropdown: the
-   collections whose name holds it (`id`, `slug`, `title`, by title) and the first products the grid's own search
-   lists, as the same cards. It is the grid's search cut short, so the products under the dropdown are the first
-   ones the grid shows when they press enter, and one or two letters carry the same bound. A collection only some
-   people may read is never offered.
+   collections and the brands whose name holds it (`id`, `slug`, `title`, by title) and the newest products whose
+   title holds it, as the grid's cards. Titles only, folded as the grid's search folds: a word in a product's
+   tagline is found when they press enter, not suggested. One or two letters carry the grid's bound. A collection
+   or brand only some people may read is never offered.
 5. They sort → `sort=newest|price_asc|price_desc|featured`, and page → `page=2`. "What I can buy first" →
    `inStockFirst=true` beside any sort: the products whose `availability` is `in_stock` come first, then the rest,
    each part in the sort's order. A product with no availability is with the rest. Without it the order is the

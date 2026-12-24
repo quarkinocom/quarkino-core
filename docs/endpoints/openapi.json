@@ -166438,7 +166438,7 @@
         "operationId": "suggestCatalog",
         "parameters": [
           {
-            "description": "What has been typed so far. Compared as the product list's `search` is: folded (Arabic and Persian letters typed for one another, Persian and Arabic-Indic digits, marks, spaces, ZWNJ and punctuation). One or two letters are answered.",
+            "description": "What has been typed so far, matched against TITLES only (a product's, a collection's, a brand's), folded as the product list's `search` folds: Arabic and Persian letters typed for one another, Persian and Arabic-Indic digits, marks, spaces, ZWNJ and punctuation. One or two letters are answered.",
             "in": "query",
             "name": "q",
             "required": true,
@@ -166449,7 +166449,7 @@
             }
           },
           {
-            "description": "How many collections, and how many products, at most. 5 when omitted.",
+            "description": "How many collections, brands and products, each, at most. 5 when omitted.",
             "in": "query",
             "name": "limit",
             "required": false,
@@ -166481,6 +166481,31 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
+                    "brands": {
+                      "description": "Published brands every visitor may read whose title holds the query, by title. `id` is what the product list's `brand` takes; `slug` opens its page.",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "slug",
+                          "title"
+                        ],
+                        "type": "object"
+                      },
+                      "maxItems": 10,
+                      "type": "array"
+                    },
                     "collections": {
                       "description": "Published collections every visitor may read whose title holds the query, by title. `id` is what the product list's `collectionId` takes; `slug` opens its page.",
                       "items": {
@@ -166507,7 +166532,7 @@
                       "type": "array"
                     },
                     "products": {
-                      "description": "The first products `GET /catalog/products?search=<q>` lists, newest first, as the same cards: gated, priced and narrowed to the shop as the grid is.",
+                      "description": "The newest products whose title holds the query, as the product list's cards: gated, priced and narrowed to the shop as the grid is. The title alone, not the list's `search`, which also reads the reference and the tagline.",
                       "items": {
                         "properties": {
                           "availability": {
@@ -166663,6 +166688,7 @@
                   },
                   "required": [
                     "collections",
+                    "brands",
                     "products"
                   ],
                   "type": "object"
