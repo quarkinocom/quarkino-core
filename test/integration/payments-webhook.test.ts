@@ -111,6 +111,7 @@ describe("generic payment webhook (T29.25c)", () => {
     });
     const order = checkout.json().order as { id: string; totalCents: number };
     const txn = await createPaymentTransaction({
+      organizationId: "org_root",
       providerKey: "mockpay",
       amountMinor: order.totalCents,
       currencyCode: "EUR",
@@ -199,6 +200,7 @@ describe("generic payment webhook (T29.25c)", () => {
   /** Another PENDING mockpay attempt for an order that already has one. */
   async function anotherAttempt(order: { id: string; totalCents: number }, providerRef: string) {
     const txn = await createPaymentTransaction({
+      organizationId: "org_root",
       providerKey: "mockpay",
       amountMinor: order.totalCents,
       currencyCode: "EUR",
@@ -289,6 +291,7 @@ describe("generic payment webhook (T29.25c)", () => {
       const theirs = await attachProviderRef(
         (
           await createPaymentTransaction({
+            organizationId: null,
             providerKey: "otherpay",
             amountMinor: 7_000,
             currencyCode: "EUR",

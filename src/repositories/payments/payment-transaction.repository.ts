@@ -1,3 +1,4 @@
+import { whereForOrg } from "../../services/authz/scope.js";
 import { prisma } from "../../database/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import type { PaymentDirection, PaymentTransaction } from "../../generated/prisma/client.js";
@@ -19,6 +20,8 @@ export interface CreatePaymentTransactionInput {
   currencyCode: string;
   relatedType?: string | null;
   relatedId?: string | null;
+  /** The organisation of the record it pays for; null is the instance's. Never left unsaid. */
+  organizationId: string | null;
   userId?: string | null;
   reason?: string | null;
   /** The payment method the payer chose, where one was named (M81 T81.8). */
@@ -107,6 +110,7 @@ export async function createPaymentTransaction(
           currencyCode: input.currencyCode,
           relatedType: input.relatedType ?? null,
           relatedId: input.relatedId ?? null,
+          organizationId: input.organizationId,
           userId: input.userId ?? null,
           reason: input.reason ?? null,
           methodKey: input.methodKey ?? null,
@@ -259,6 +263,20 @@ export async function findLatestPaymentTransactionsFor(
   return latest;
 }
 
+/**
+ * Whose payments an operator reads (#222): the acting organisation's, and every
+ * one of a kind whose queue they hold across organisations. A payment of no
+ * organisation is the instance's, and for whoever speaks for it.
+ */
+export interface PaymentRowsReach {
+  organizationId: string;
+  /** The kinds with a desk of their own that the operator reads everywhere. */
+  kindsEverywhere: readonly string[];
+  kindsWithADesk: readonly string[];
+  /** Whether they read everywhere the payments of the kinds without one. */
+  restEverywhere: boolean;
+}
+
 export interface AdminTransactionFilters {
   trackingCode?: string;
   providerKey?: string;
@@ -266,6 +284,8 @@ export interface AdminTransactionFilters {
   relatedType?: string;
   relatedId?: string;
   opsFlag?: string;
+  /** Whose payments the caller reads (#222): `rowsInReach` in the settlement service. */
+  inReach: PaymentRowsReach;
   /** Kinds the caller may not review, left out of what they are shown (M81 T81.8). */
   excludeRelatedTypes?: readonly string[];
   amountMin?: number;
@@ -281,6 +301,7 @@ export interface AdminTransactionFilters {
 export async function listPaymentTransactionsForAdmin(
   filters: AdminTransactionFilters,
 ): Promise<{ rows: PaymentTransaction[]; total: number }> {
+  const { inReach } = filters;
   const amount =
     filters.amountMin !== undefined || filters.amountMax !== undefined
       ? {
@@ -296,6 +317,16 @@ export async function listPaymentTransactionsForAdmin(
   const where: Prisma.PaymentTransactionWhereInput = {
     AND: [
       filters.listFilter ?? {},
+      {
+        OR: [
+          whereForOrg("own_org", inReach.organizationId),
+          { relatedType: { in: [...inReach.kindsEverywhere] } },
+          // `notIn` alone drops a row with no kind at all.
+          ...(inReach.restEverywhere
+            ? [{ relatedType: null }, { relatedType: { notIn: [...inReach.kindsWithADesk] } }]
+            : []),
+        ],
+      },
       {
         ...(filters.trackingCode
           ? { trackingCode: { contains: filters.trackingCode, mode: "insensitive" } }

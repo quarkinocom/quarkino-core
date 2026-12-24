@@ -107,6 +107,11 @@ const adminTransactionSchema = {
     bankRef: { type: ["string", "null"] },
     relatedType: { type: ["string", "null"] },
     relatedId: { type: ["string", "null"] },
+    organizationId: {
+      type: ["string", "null"],
+      description:
+        "Whose money it is: the organisation of what was paid for. Null: the instance's.",
+    },
     userId: { type: ["string", "null"] },
     // Beside the id, never instead of it (#545).
     user: actorSchema,

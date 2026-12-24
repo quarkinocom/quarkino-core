@@ -10,6 +10,7 @@ import {
   flagPaymentTransaction,
   isChargeAlreadyUsed,
   settlePaymentTransactionInTx,
+  type PaymentRowsReach,
 } from "../../repositories/payments/payment-transaction.repository.js";
 import type {
   ClosedPayment,
@@ -733,25 +734,17 @@ export async function settlePaymentByProviderRef(
 
 // --- admin: confirm / reject an offline receipt -----------------------------
 
-/** Whether a record of a kind with no desk of its own is this reach's. */
-async function isTheirs(
-  kind: PayableKind | undefined,
-  recordId: string | null,
-  reach: OrgReach,
-): Promise<boolean> {
-  if (speaksForTheInstance(reach)) return true;
-  const owner = recordId === null ? null : await kind?.organizationOf?.(recordId);
-  return owner === reach.organizationId;
-}
+/** Whether a payment is this reach's: the row says whose it is (#222). */
+const isTheirs = (payment: PaymentTransaction, reach: OrgReach): boolean =>
+  speaksForTheInstance(reach) || payment.organizationId === reach.organizationId;
 
 /**
  * The transaction, if the operator's organisation reaches what it settles
  * (#1110) — the same 404 an unknown id gives otherwise.
  *
- * `PaymentTransaction` is `global_`: the instance's money ledger, with no
- * organisation of its own. It reaches one only through what it paid for, so
- * its tenancy is the record's, and the record's kind says whether a reach
- * covers it (`PayableKind.review.inReach`): an order's does, and nothing asked
+ * The row carries the organisation of the record it pays for, null for the
+ * instance's. A kind with a desk of its own is asked of the record as well
+ * (`PayableKind.review.inReach`): an order's is, and nothing asked
  * until #1110, so an operator in one organisation confirmed a receipt against
  * another's order. A record of a kind with no desk of its own is reached by its
  * own organisation's operators, and one with no organisation, a wallet's top-up,
@@ -761,13 +754,12 @@ async function isTheirs(
 async function transactionInReach(id: string, reachFor: (permission: string) => OrgReach) {
   const current = await findPaymentTransactionById(id);
   if (!current) throw new NotFoundError({ messageKey: "payment.transaction_not_found" });
-  const kind = payableKind(current.relatedType);
-  const review = kind?.review;
+  const review = payableKind(current.relatedType)?.review;
+  const reach = reachFor(review?.permission ?? PAYMENTS_PROCESS);
   // A receipt naming no record is refused rather than waved through: there is
   // nothing to check its organisation against.
-  const inReach = review
-    ? await review.inReach(current.relatedId, reachFor(review.permission))
-    : await isTheirs(kind, current.relatedId, reachFor(PAYMENTS_PROCESS));
+  const inReach =
+    isTheirs(current, reach) && (!review || (await review.inReach(current.relatedId, reach)));
   if (!inReach) throw new NotFoundError({ messageKey: "payment.transaction_not_found" });
   return current;
 }
@@ -1001,4 +993,18 @@ export function kindsHiddenFrom(reviewer: Pick<DeskReviewer, "grants">): string[
         !permissionGranted(reviewer.grants, kind.review.listPermission ?? kind.review.permission),
     )
     .map((kind) => kind.key);
+}
+
+/** Whose payments an operator is shown (#222): {@link PaymentRowsReach}. */
+export function rowsInReach(reviewer: Pick<DeskReviewer, "reachFor">): PaymentRowsReach {
+  const desks = payableKinds().flatMap(({ key, review }) =>
+    review ? [{ key, reach: reviewer.reachFor(review.listPermission ?? review.permission) }] : [],
+  );
+  const rest = reviewer.reachFor(PAYMENTS_LIST);
+  return {
+    organizationId: rest.organizationId,
+    kindsEverywhere: desks.flatMap(({ key, reach }) => (speaksForTheInstance(reach) ? [key] : [])),
+    kindsWithADesk: desks.map(({ key }) => key),
+    restEverywhere: speaksForTheInstance(rest),
+  };
 }

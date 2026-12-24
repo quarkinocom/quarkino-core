@@ -135,6 +135,7 @@ model Organization {
   scopedOrder                 Order[]
   personIntroductions         PersonIntroduction[]
   remarks                     Remark[]
+  paymentTransactions         PaymentTransaction[]
   scopedUgcPost               UgcPost[]
   productUnits                ProductUnit[]
   productOptionMedia          ProductOptionMedia[]

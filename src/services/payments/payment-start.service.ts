@@ -190,6 +190,7 @@ export async function startPayment(input: StartPaymentInput): Promise<PaymentSes
     currencyCode: payable.currencyCode,
     relatedType: kind.key,
     relatedId: input.payable.id,
+    organizationId: await kind.organizationOf(input.payable.id),
     // Whose record it is; a guest's has no account, and the actor's is then
     // nobody's either.
     userId: payable.userId ?? input.actor.userId,

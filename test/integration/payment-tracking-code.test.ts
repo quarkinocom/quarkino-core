@@ -23,6 +23,7 @@ describe("payment tracking codes — F-167", () => {
     const made = await Promise.all(
       Array.from({ length: 20 }, () =>
         createPaymentTransaction({
+          organizationId: null,
           providerKey: "offline",
           amountMinor: 1000,
           currencyCode: "EUR",
@@ -40,6 +41,7 @@ describe("payment tracking codes — F-167", () => {
 
   it("keeps the code a customer quotes: PAY-<year>-<six digits>", async () => {
     const row = await createPaymentTransaction({
+      organizationId: null,
       providerKey: "offline",
       amountMinor: 1000,
       currencyCode: "EUR",
@@ -71,6 +73,7 @@ describe("payment tracking codes — F-167", () => {
     await prisma.$executeRawUnsafe(seed.replace(/;\s*$/, ""));
 
     const next = await createPaymentTransaction({
+      organizationId: null,
       providerKey: "offline",
       amountMinor: 1000,
       currencyCode: "EUR",

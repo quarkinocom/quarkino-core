@@ -1,4 +1,5 @@
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { FastifyInstance } from "fastify";
+import { getOnePerson, getPeople } from "../../controllers/user/people.controller.js";
 import { errorRef } from "../../models/common.schemas.js";
 import {
   peopleListQuerySchema,
@@ -7,13 +8,7 @@ import {
   personResponseSchema,
 } from "../../models/user/people.schemas.js";
 import type { PeopleSort } from "../../repositories/user/person-reach.repository.js";
-import { getPerson, listPeople, type PeopleReader } from "../../services/user/people.service.js";
 import type { PageRequest } from "../../utils/pagination.js";
-
-function readerOf(request: FastifyRequest): PeopleReader {
-  const admin = request.adminUser!;
-  return { organizationId: admin.organization.id, grants: admin.grants, logger: request.log };
-}
 
 /**
  * The people of the acting organisation (#222). The accounts are at
@@ -43,10 +38,7 @@ export default function adminPeopleRoutes(fastify: FastifyInstance) {
         response: { 200: peopleListResponseSchema, 400: errorRef, 401: errorRef, 403: errorRef },
       },
     },
-    async (request, reply) =>
-      reply
-        .header("cache-control", "private, no-store")
-        .send(await listPeople(request.query, readerOf(request))),
+    getPeople,
   );
 
   fastify.get<{ Params: { id: string } }>(
@@ -72,9 +64,6 @@ export default function adminPeopleRoutes(fastify: FastifyInstance) {
         },
       },
     },
-    async (request, reply) =>
-      reply
-        .header("cache-control", "private, no-store")
-        .send({ person: await getPerson(request.params.id, readerOf(request)) }),
+    getOnePerson,
   );
 }

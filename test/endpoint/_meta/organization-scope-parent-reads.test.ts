@@ -536,9 +536,9 @@ const KNOWN_UNNARROWED: Record<string, string> = {
   // through a parent and could not be shown not to, because the declared
   // parent did not exist: the model is polymorphic (`relatedType` /
   // `relatedId`), `"order"` is one value it takes and a wallet deposit is
-  // another. Fixing them meant fixing the CLASSIFICATION, and the
-  // classification is now `global_` with its reason — the instance's money
-  // ledger, whose two subjects have no common scope to inherit from.
+  // another. Fixing them meant fixing the CLASSIFICATION: `global_` with its
+  // reason until #222, and a column of its own since, which
+  // `organization-scope-reads.test.ts` holds every read to.
   //
   // Thirteen entries and no code change is what an unenforceable declaration
   // costs: none of these reads was ever wrong, and all thirteen were logged as

@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { FALLBACK_LOCALE } from "../../i18n/locales.js";
 import { resolveMessage } from "../../i18n/message-catalog.js";
 import { currentReader, type NameReader } from "../../lib/request-context.js";
+import { whereForOrg } from "../authz/scope.js";
 import { SYSTEM_ACTOR_ID } from "../history/constants.js";
 import { ROOT_ORGANIZATION_ID } from "../organization/constants.js";
 
@@ -146,7 +147,11 @@ function accountName(user: {
 /** Which of these people the organisation gave a role: its staff, now or before. */
 async function colleaguesAmong(ids: string[], organizationId: string): Promise<Set<string>> {
   const rows = await prisma.membership.findMany({
-    where: { organizationId, userId: { in: ids }, roleId: { not: null } },
+    where: {
+      ...whereForOrg("own_org", organizationId),
+      userId: { in: ids },
+      roleId: { not: null },
+    },
     select: { userId: true },
   });
   return new Set(rows.map((row) => row.userId));

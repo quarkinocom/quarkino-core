@@ -48,6 +48,51 @@ const FIXTURES = join(import.meta.dirname, "__fixtures__");
  * than silently carrying the exemption along.
  */
 const DELIBERATELY_UNSCOPED: Record<string, string> = {
+  // --- #222: a payment carries the organisation of what it pays for ----------
+  "src/repositories/payments/payment-method.repository.ts → countTransactionsForMethod":
+    "how many attempts a way to pay has behind it, in the whole instance (#222): the method is the instance's, its page is open only to whoever speaks for the instance, and the count is what stops it from being deleted.",
+  "src/repositories/payments/payment-transaction.repository.ts → countPaymentAttemptsForOrder":
+    "one order's attempts, counted to name the next one's idempotency key; the checkout has already decided that the caller may pay this order.",
+  "src/repositories/payments/payment-transaction.repository.ts → countClosedOrderAttemptsByMethod":
+    "one order's ended attempts by one method, for the key of the next; the checkout has already decided that the caller may pay this order.",
+  "src/repositories/payments/payment-transaction.repository.ts → createPaymentTransaction":
+    "the attempt already written under this idempotency key, which its caller made unique to the payer and the record. It answers the same start a second time.",
+  "src/repositories/payments/payment-transaction.repository.ts → findPaymentTransactionById":
+    "one payment by its id, before anybody's reach is known: the settlement reads whose it is from the row and compares it with the operator's (`transactionInReach`); the gateways and the re-check act as the system, and the payer's own routes compare the account.",
+  "src/repositories/payments/payment-transaction.repository.ts → findPaymentTransactionByProviderRef":
+    "one payment by the gateway's own reference, for a gateway's word about it. A gateway names no organisation and its account is the instance's.",
+  "src/repositories/payments/payment-transaction.repository.ts → findPaymentTransactionByCharge":
+    "whether a gateway's charge has already paid an attempt, anywhere: one charge pays once in the whole instance.",
+  "src/repositories/payments/payment-transaction.repository.ts → claimPaymentTransaction":
+    "the payer's own attempt, by its id, as their receipt is written on it. The caller has resolved it as theirs.",
+  "src/repositories/payments/payment-transaction.repository.ts → findLatestPaymentTransactionFor":
+    "the latest attempt for one record the caller has already resolved as the payer's own.",
+  "src/repositories/payments/payment-transaction.repository.ts → listPaymentTransactionsFor":
+    "the attempts for one order that `order-admin.service.ts` has read in the operator's organisation. A payment carries its order's organisation, so narrowing again would add nothing.",
+  "src/repositories/payments/payment-transaction.repository.ts → findLatestPaymentTransactionsFor":
+    "the latest attempts for a page of wallet deposits, which are the instance's and open only to whoever speaks for it.",
+  "src/repositories/payments/payment-transaction.repository.ts → settlePaymentTransaction":
+    "one payment by its id, inside the settlement that has already decided who may settle it.",
+  "src/repositories/payments/payment-transaction.repository.ts → hasOpenPaymentTransactionFor":
+    "whether one wallet deposit is still being paid by another attempt; it is asked inside the settlement.",
+  "src/repositories/payments/payment-transaction.repository.ts → hasClaimedPaymentFor":
+    "whether a receipt waits on one order, asked by the order's own workflow.",
+  "src/repositories/payments/payment-transaction.repository.ts → hasOpenPaymentFor":
+    "whether money may still arrive for one order, asked before a new checkout supersedes it.",
+  "src/repositories/payments/payment-transaction.repository.ts → findPaymentTransactionOf":
+    "one of a person's own payments, by their own id: theirs in whichever organisation took the money.",
+  "src/repositories/payments/payment-transaction.repository.ts → listPaymentTransactionsOf":
+    "a person's own payments, by their own id: theirs in whichever organisation took the money.",
+  "src/repositories/payments/payment-transaction.repository.ts → listPaymentsToRecheck":
+    "the sweep that asks the gateways about attempts with no answer. It acts as the system, over every organisation.",
+  "src/services/order/money-by-hand.ts → moneyByHand":
+    "what was taken and given back by hand on one order the caller has already read in the operator's organisation.",
+  "src/services/order/order-payment-record.service.ts → recomputePaidCents":
+    "one order's confirmed payments, summed. The caller has read the order in the operator's organisation, or is the reconciliation, which acts as the system.",
+  "src/services/order/order-payment-record.service.ts → recordOrderPayment":
+    "the payment already recorded under this idempotency key. The order was read in the operator's organisation first, and a key that names another record is refused.",
+  "src/services/payments/currency-uses.ts → paymentTransactionCurrencyUse.find":
+    "whether any payment uses a currency the instance is about to change: a guard on a shared record counts every organisation's.",
   // --- #182 C6: a requester's own tickets, and a guest's link ----------------
   "src/repositories/helpdesk/requester.repository.ts → findTicketOfUser":
     "one of a person's own tickets, by their own id (#182 C6, D-011 §8.4): a requester's ticket " +
@@ -2453,6 +2498,10 @@ describe("scoped reads take the organisation into account (M33 T33.5b AC5 · T33
 
   /** Models with an `organizationId` in the schema that no read could narrow by, and why. */
   const COLUMN_NARROWS_NOTHING: Record<string, string> = {
+    Remark:
+      "a note on an account records where it was written, and only those are narrowed by it, in " +
+      "`remark.service.ts` (`ownNotes`), with null for the instance's. A note on any other record " +
+      "is reached through that record.",
     MessageOverride: "a CHECK holds the column null: the table is the instance's wording only.",
     OrganizationKeyClaim:
       "the registry of keys across organisations; the column says who claimed the key, and the " +

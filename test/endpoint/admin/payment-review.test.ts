@@ -80,6 +80,7 @@ async function orderPayment(number: string) {
     lines: [{ productEntryId: null, title: "Bag", reference: number, unitPriceCents: 10000 }],
   });
   const tx = await createPaymentTransaction({
+    organizationId: "org_root",
     providerKey: "offline",
     amountMinor: 10000,
     currencyCode: "EUR",
@@ -107,6 +108,7 @@ async function topUpPayment(email: string) {
     currencyCode: "EUR",
   });
   const tx = await createPaymentTransaction({
+    organizationId: null,
     providerKey: "offline",
     amountMinor: 4000,
     currencyCode: "EUR",

@@ -38,6 +38,7 @@ const probe = (overrides: Partial<Record<keyof PayableKind, unknown>> = {}) =>
     label: "A probe's record",
     describe: () => Promise.resolve(null),
     mayPay: () => Promise.resolve(false),
+    organizationOf: () => Promise.resolve(null),
     onConfirmed: () => Promise.resolve(),
     onClosed: () => Promise.resolve(),
     ...overrides,
@@ -71,7 +72,7 @@ describe("payments.payable.kind — a kind is held to its shape where it is defi
     },
   );
 
-  it.each(["describe", "mayPay", "onConfirmed", "onClosed"] as const)(
+  it.each(["describe", "mayPay", "organizationOf", "onConfirmed", "onClosed"] as const)(
     "refuses a kind without %s: a payment of it could not be started or settled",
     (member) => {
       expect(() => definePayableKind(probe({ [member]: undefined }))).toThrow(
