@@ -1,0 +1,29 @@
+meta {
+  name: Upsert a record's translations for a locale (atomic, multi-field)
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/admin/i18n/translatable/:entityType/:id
+  body: json
+  auth: none
+}
+
+params:path {
+  entityType: replace-me-entityType
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PUT /admin/i18n/translatable/{entityType}/{id}
+  Tier: authenticated-write · Auth: admin
+}

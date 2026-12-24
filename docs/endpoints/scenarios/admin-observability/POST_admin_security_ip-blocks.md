@@ -57,14 +57,15 @@ text that matches nobody (F-266). Both IPv4 and IPv6 are accepted.
 
 ## Scenarios
 
-| #   | Class                    | Expect                                                       |
-| --- | ------------------------ | ------------------------------------------------------------ |
-| S1  | happy · round-trip · pii | 201 — the address is stored hashed, and absent from the body |
-| S2  | happy                    | 201 — a CIDR is stored in the clear, deliberately            |
-| S3  | happy                    | 201 — a host address in a range is normalised to its network |
-| S4  | validation               | 422 — both targets, or neither                               |
-| S5  | validation               | 4xx — a malformed range, refused rather than stored          |
-| S6  | validation 🔴            | 201 — an explicit `/0` is accepted                           |
-| S7  | validation               | 422/400 — an expiry in the past, and none at all             |
-| S8  | forbidden                | 403 — nothing written                                        |
-| S9  | unauth                   | 401 — nothing written                                        |
+| #   | Class                    | Expect                                                                                                                |
+| --- | ------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| S1  | happy · round-trip · pii | 201 — the address is stored hashed, and absent from the body                                                          |
+| S2  | happy                    | 201 — a CIDR is stored in the clear, deliberately                                                                     |
+| S3  | happy                    | 201 — a host address in a range is normalised to its network                                                          |
+| S4  | validation               | 422 — both targets, or neither                                                                                        |
+| S5  | validation               | 4xx — a malformed range, refused rather than stored                                                                   |
+| S6  | validation 🔴            | 201 — an explicit `/0` is accepted                                                                                    |
+| S7  | validation               | 422/400 — an expiry in the past, and none at all                                                                      |
+| S8  | forbidden                | 403 — nothing written                                                                                                 |
+| S9  | unauth                   | 401 — nothing written                                                                                                 |
+| S10 | ownership 🔴             | 403 `security.instance_only` — an operator acting for one organisation (`test/endpoint/admin/security-reach.test.ts`) |

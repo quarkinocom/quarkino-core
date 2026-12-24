@@ -15,8 +15,8 @@ notes: "M81 T81.10. Every wallet's deposits by cursor, behind `wallet_deposits.l
 - **Auth:** admin (`wallet_deposits.list`) · **Feature:** `wallet`
 - **Test:** `test/endpoint/admin/wallet-deposits.test.ts`
 
-`GET /admin/wallets` requires `userId`: it lists one person's wallets, so a deposit could be found
-only by somebody who already knew whose it was. A desk is asked the other way round: "a top-up of
+`GET /admin/wallets` lists wallets, and a deposit could be found there only by somebody who already
+knew whose it was. How many the filters match is `GET /admin/wallet/deposits/count`. A desk is asked the other way round: "a top-up of
 fifty thousand, yesterday evening, by card to card, where is it". This is every deposit of the
 instance, newest first, by cursor, narrowed by `status`, `userId`, `productKey`, `method` and the
 instants `from` (inclusive) and `to` (exclusive) it was opened between. Each row is what its owner

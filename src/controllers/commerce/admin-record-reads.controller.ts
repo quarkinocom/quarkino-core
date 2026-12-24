@@ -1,4 +1,6 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { adminAccess } from "../../services/authz/admin-access.js";
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import { getCampaignForAdmin } from "../../services/commerce/campaign-admin.service.js";
 import {
   getCustomerGroupForAdmin,
@@ -12,7 +14,12 @@ import {
 type ById = FastifyRequest<{ Params: { id: string } }>;
 
 export async function getAdminCampaign(request: ById, reply: FastifyReply) {
-  return reply.code(200).send({ campaign: await getCampaignForAdmin(request.params.id) });
+  return reply.code(200).send({
+    campaign: await getCampaignForAdmin(request.params.id, {
+      ...adminAccess(request.adminUser!, "coupons.list"),
+      locale: await resolveRequestLocale(request),
+    }),
+  });
 }
 
 export async function getAdminCustomerGroup(request: ById, reply: FastifyReply) {

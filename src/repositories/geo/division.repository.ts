@@ -50,6 +50,17 @@ export function countChildren(id: string) {
   return prisma.division.count({ where: { parentId: id } });
 }
 
+/** The same count for several places at once; one with no child is absent. */
+export async function countChildrenOf(ids: string[]): Promise<Map<string, number>> {
+  if (ids.length === 0) return new Map();
+  const rows = await prisma.division.groupBy({
+    by: ["parentId"],
+    where: { parentId: { in: ids } },
+    _count: { _all: true },
+  });
+  return new Map(rows.map((row) => [row.parentId!, row._count._all]));
+}
+
 export interface DivisionCreateData {
   name: string;
   level: Division["level"];

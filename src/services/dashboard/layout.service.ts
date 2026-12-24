@@ -12,7 +12,7 @@ import { resolveConfig, validateConfig } from "./widgets/config-schema.js";
 import { getFeatureStates } from "../features/feature-flags.service.js";
 import {
   getWidget,
-  widgetFeatureOn,
+  widgetExistsFor,
   widgetsForAdmin,
   type FeatureStates,
 } from "./widgets/registry.js";
@@ -106,9 +106,10 @@ function validateItem(
   features: FeatureStates,
 ): DashboardWidgetInput {
   const def = getWidget(item.widgetKey);
-  // A widget whose feature is off is refused as UNKNOWN (#807), not forbidden:
-  // it does not exist on this instance, and a 403 would say that it does.
-  if (!def || !widgetFeatureOn(def, features))
+  // A widget whose feature is off, or that is about the instance and asked for
+  // by one organisation, is refused as UNKNOWN (#807), not forbidden: it does
+  // not exist for them, and a 403 would say that it does.
+  if (!def || !widgetExistsFor(def, features, admin))
     throw new ValidationError(
       { widgets: "dashboard.unknown_widget" },
       { messageKey: "dashboard.unknown_widget", params: { key: item.widgetKey } },
@@ -172,11 +173,13 @@ export async function saveLayout(
 
   // A tile whose feature is off is not in the request (it was hidden from the
   // operator) and its row stays, so switching the feature back on restores it.
+  // So does a tile about the instance, saved while acting for it: the board is
+  // the operator's in every organisation, and is hidden in the others.
   // The features are read before the lock: a switch that lands in between can
   // only keep or drop a tile the operator never saw.
   await replaceLayoutForAdmin(admin.id, validated, (widgetKey) => {
     const def = getWidget(widgetKey);
-    return def !== undefined && !widgetFeatureOn(def, features);
+    return def !== undefined && !widgetExistsFor(def, features, admin);
   });
   return getLayout(admin);
 }
@@ -219,7 +222,7 @@ export async function readLayout(admin: ActingAdmin): Promise<ReadLayout> {
   // Nothing saved at all reads as the role default; an empty save (F-315) is a
   // marker row and reads as empty.
   if (stored.length === 0) {
-    return { placements: defaultLayoutFor(admin.capabilities, features), unavailable: [] };
+    return { placements: defaultLayoutFor(admin, features), unavailable: [] };
   }
 
   const placements: ResolvedPlacement[] = [];
@@ -231,7 +234,8 @@ export async function readLayout(admin: ActingAdmin): Promise<ReadLayout> {
       unavailable.push({ key: row.widgetKey, title: row.title });
       continue;
     }
-    if (!widgetFeatureOn(def, features)) continue; // its feature is off → it does not exist
+    // Its feature is off, or it is about the instance: it does not exist here.
+    if (!widgetExistsFor(def, features, admin)) continue;
     if (def.capability !== null && !hasCapability(admin.capabilities, def.capability)) {
       continue; // capability revoked since the save → hide it
     }
@@ -255,11 +259,10 @@ export async function readLayout(admin: ActingAdmin): Promise<ReadLayout> {
  * derived from `widgetsForAdmin`, it can never include a forbidden widget.
  */
 export function defaultLayoutFor(
-  capabilities: CapabilitySet,
+  admin: Omit<ActingAdmin, "id">,
   features: FeatureStates,
 ): ResolvedPlacement[] {
-  const caps = [...capabilities];
-  return widgetsForAdmin(caps, features).map((def) => ({
+  return widgetsForAdmin(admin, features).map((def) => ({
     definition: def,
     size: def.sizes[0]!,
     title: null,

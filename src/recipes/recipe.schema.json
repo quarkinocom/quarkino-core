@@ -1407,11 +1407,17 @@
       }
     },
     "kind-shippingZone": {
-      "description": "Where a customer is, and what each method costs there. A zone has no key of its own; the step's key is how the recipe finds it again.",
+      "description": "Where a customer is, and what each method costs there. With a `key`, a zone that already holds it is left as it is.",
       "type": "object",
       "required": ["name"],
       "additionalProperties": false,
       "properties": {
+        "key": {
+          "description": "The zone's own key. Left out, it is written from the name.",
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "maxLength": 64
+        },
         "name": {
           "type": "string",
           "minLength": 1,

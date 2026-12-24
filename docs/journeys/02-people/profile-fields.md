@@ -35,7 +35,8 @@ stateDiagram-v2
 **Where they are.** `people.profile_fields`: a list of fields, "New field".
 
 1. → `GET /admin/profile-fields/` (with `includeInactive` for the switched-off) → paged, by `sortOrder`
-   then `key`; `?sort=` takes `sortOrder`, `key` or `createdAt`.
+   then `key`; `?sort=` takes `sortOrder`, `key` or `createdAt`. Each row says when it was made
+   (`createdAt`) and how many people answered it (`answerCount`, cleared answers left out).
 2. The form: key, type, label, help, placeholder, the type's own configuration, **for whom** (roles;
    none means everybody), **who must answer** (`isRequired`, or required for certain roles), **where**
    (`profile`, `operator`; none means both), unique, searchable, group, order.

@@ -51,6 +51,7 @@ export default function adminServiceClientRoutes(fastify: FastifyInstance) {
     "/",
     {
       onRequest: fastify.requirePermission("service_clients.list", "GET /admin/service-clients"),
+      config: { listCounts: { withLiveKeys: { keys: "live" }, withoutLiveKeys: { keys: "none" } } },
       schema: {
         tags: [tag],
         summary: "List service clients (paginated)",

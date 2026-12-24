@@ -1,0 +1,20 @@
+meta {
+  name: How many top-ups (deposits) the list's filters match
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{baseUrl}}/admin/wallet/deposits/count
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/wallet/deposits/count
+  Tier: authenticated-read · Auth: admin
+}

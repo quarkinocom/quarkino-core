@@ -177,6 +177,10 @@ export const layoutTemplateSchema = {
     name: { type: "string" },
     description: { type: ["string", "null"] },
     contentTypeId: { type: ["string", "null"] },
+    contentTypeName: {
+      type: ["string", "null"],
+      description: "The name of the type it was made for; null for a template of any type.",
+    },
     isSeeded: { type: "boolean" },
     rows: { type: "array", items: templateRowSchema },
     createdAt: { type: "string", format: "date-time" },
@@ -210,7 +214,22 @@ export const layoutTemplateListQuerySchema = {
   additionalProperties: false,
   properties: {
     ...layoutTemplateListContract.queryProperties,
-    contentTypeId: { type: "string", minLength: 1, maxLength: 64 },
+    contentTypeId: {
+      type: "string",
+      minLength: 1,
+      maxLength: 64,
+      description:
+        "Only the templates that can be used for this type: its own and those of any type.",
+    },
+    forAnyType: {
+      type: "boolean",
+      description:
+        "`true`: only the templates made for no type in particular. `false`: only those made for one.",
+    },
+    isSeeded: {
+      type: "boolean",
+      description: "`true`: only the ones the instance shipped with. `false`: only operators' own.",
+    },
     page: { type: "integer", minimum: 1, default: 1 },
     pageSize: { type: "integer", minimum: 1, maximum: 100, default: 20 },
   },

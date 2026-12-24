@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1604 keys.
+1598 keys.
 
-## kernel (747)
+## kernel (740)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -446,7 +446,6 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `organization.would_leave_no_administrator`          | 409      | `CONFLICT`                                |
 | `pagination.invalid_cursor`                          | 400      | `BAD_REQUEST`                             |
 | `privacy.requests_instance_only`                     | 403      | `FORBIDDEN`                               |
-| `profile_field.checksum_invalid`                     | 422      | `VALIDATION_FAILED`                       |
 | `profile_field.config_invalid`                       | 422      | `VALIDATION_FAILED`                       |
 | `profile_field.config_invalid_at`                    | 422      | `VALIDATION_FAILED`                       |
 | `profile_field.config_not_supported`                 | 422      | `VALIDATION_FAILED`                       |
@@ -531,6 +530,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `security.2fa_not_enabled`                           | 400      | `BAD_REQUEST`                             |
 | `security.2fa_setup_first`                           | 400      | `BAD_REQUEST`                             |
 | `security.code_invalid`                              | 400      | `BAD_REQUEST`                             |
+| `security.instance_only`                             | 403      | `FORBIDDEN`                               |
 | `security.invalid_two_factor_challenge`              | 401      | `UNAUTHORIZED`                            |
 | `security.password_incorrect`                        | 400      | `BAD_REQUEST`                             |
 | `security.second_factor_is_the_instances`            | 403      | `FORBIDDEN`                               |
@@ -538,13 +538,6 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `security.session_not_found`                         | 404      | `NOT_FOUND`                               |
 | `security.step_up_nothing_to_prove`                  | 400      | `BAD_REQUEST`                             |
 | `security.step_up_passkey_only`                      | 400      | `BAD_REQUEST`                             |
-| `security.step_up_phone_changed_recently`            | 400      | `BAD_REQUEST`                             |
-| `security.step_up_phone_code_expired`                | 400      | `BAD_REQUEST`                             |
-| `security.step_up_phone_code_invalid`                | 400      | `BAD_REQUEST`                             |
-| `security.step_up_phone_code_required`               | 400      | `BAD_REQUEST`                             |
-| `security.step_up_phone_code_too_often`              | 429      | `RATE_LIMITED`                            |
-| `security.step_up_phone_not_offered`                 | 400      | `BAD_REQUEST`                             |
-| `security.step_up_phone_unavailable`                 | 503      | `SERVICE_UNAVAILABLE`                     |
 | `security.support_visit_not_found`                   | 404      | `NOT_FOUND`                               |
 | `security.trusted_device_not_found`                  | 404      | `NOT_FOUND`                               |
 | `security.webauthn_challenge_expired`                | 400      | `BAD_REQUEST`                             |
@@ -938,7 +931,6 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `inventory.variant_limit`                   | 422           | `VALIDATION_FAILED`                                      |
 | `inventory.variant_required`                | 409           | `CONFLICT`                                               |
 | `inventory.variant_too_many_axes`           | 422           | `VALIDATION_FAILED`                                      |
-| `inventory.waitlist_email_required`         | 422           | `VALIDATION_FAILED`                                      |
 | `inventory.warranty_not_found`              | 404           | `NOT_FOUND`                                              |
 | `invoice.credit_exceeds_invoice`            | 409           | `CONFLICT`                                               |
 | `invoice.document_not_found`                | 404           | `NOT_FOUND`                                              |
@@ -1102,6 +1094,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `shipping.slot_invalid`                     | 422           | `VALIDATION_FAILED`                                      |
 | `shipping.slot_not_found`                   | 404           | `NOT_FOUND`                                              |
 | `shipping.window_invalid`                   | 422           | `VALIDATION_FAILED`                                      |
+| `shipping.zone_key_exists`                  | 409           | `CONFLICT`                                               |
 | `shipping.zone_not_found`                   | 404           | `NOT_FOUND`                                              |
 | `tax.class_exists`                          | 409           | `CONFLICT`                                               |
 | `tax.class_filter_unknown`                  | 422           | `VALIDATION_FAILED`                                      |
@@ -1603,7 +1596,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `payments.reject_reason_required`        | 422           | `VALIDATION_FAILED`                                     |
 | `payments.return_url_not_allowed`        | 422           | `VALIDATION_FAILED`                                     |
 
-## wallet (45)
+## wallet (46)
 
 | Key                                   | Status   | Code                            |
 | ------------------------------------- | -------- | ------------------------------- |
@@ -1628,6 +1621,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `wallet.idempotency_key_mismatch`     | 422      | `VALIDATION_FAILED`             |
 | `wallet.idempotency_key_required`     | 400      | `BAD_REQUEST`                   |
 | `wallet.idempotency_mismatch`         | 409      | `CONFLICT`                      |
+| `wallet.instance_only`                | 403      | `FORBIDDEN`                     |
 | `wallet.insufficient_funds`           | 409      | `CONFLICT`                      |
 | `wallet.invalid_amount`               | 400, 409 | `BAD_REQUEST`, `CONFLICT`       |
 | `wallet.invalid_range`                | 400      | `BAD_REQUEST`                   |

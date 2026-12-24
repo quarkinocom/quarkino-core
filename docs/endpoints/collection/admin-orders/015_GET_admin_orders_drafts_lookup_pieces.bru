@@ -1,0 +1,20 @@
+meta {
+  name: Find a piece to sell, by reference or title
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{baseUrl}}/admin/orders/drafts/lookup/pieces
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/orders/drafts/lookup/pieces
+  Tier: authenticated-read · Auth: admin
+}

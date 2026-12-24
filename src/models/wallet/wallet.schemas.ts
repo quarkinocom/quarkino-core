@@ -1,5 +1,9 @@
 /** JSON schemas for the customer + admin wallet API (M29 T29.17). */
-import { paginationMetaProperties, paginationQueryProperties } from "../common.schemas.js";
+import {
+  actorSchema,
+  paginationMetaProperties,
+  paginationQueryProperties,
+} from "../common.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { cursorPageSchema, cursorQueryProperties } from "../../utils/cursor.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
@@ -57,7 +61,16 @@ const walletSummarySchema = {
 } as const;
 
 /** A wallet as an operator reads it: the `Wallet` component (#20). */
-export const walletComponentSchema = { $id: "Wallet", ...walletSummarySchema } as const;
+export const walletComponentSchema = {
+  $id: "Wallet",
+  ...walletSummarySchema,
+  properties: {
+    ...walletSummarySchema.properties,
+    // #222: whose it is, on the list of wallets.
+    userId: { type: ["string", "null"], description: "Whose it is. On the list of wallets only." },
+    user: actorSchema,
+  },
+} as const;
 
 /** A wallet, by reference to the `Wallet` component. */
 const walletRef = { $ref: "Wallet#" } as const;
@@ -92,6 +105,19 @@ export const walletListResponseSchema = {
   },
 } as const;
 
+/** A wallet in the staff's list, with whose it is (#222). */
+export const staffWalletListResponseSchema = {
+  type: "object",
+  required: ["wallets", "total", "page", "pageSize"],
+  properties: {
+    wallets: {
+      type: "array",
+      items: walletRef,
+    },
+    ...paginationMetaProperties,
+  },
+} as const;
+
 export const walletDetailResponseSchema = {
   type: "object",
   required: ["wallet", "entries", "total", "page", "pageSize"],
@@ -122,10 +148,14 @@ export const walletHistoryQuerySchema = {
 
 export const adminUserWalletsQuerySchema = {
   type: "object",
-  required: ["userId"],
   properties: {
     ...walletListContract.queryProperties,
-    userId: { type: "string", minLength: 1 },
+    userId: {
+      type: "string",
+      minLength: 1,
+      description:
+        "Only this person's wallets. Left out, every wallet of the instance, for an operator who speaks for it.",
+    },
     ...paginationQueryProperties,
   },
   additionalProperties: false,

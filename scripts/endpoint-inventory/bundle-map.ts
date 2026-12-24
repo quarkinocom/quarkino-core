@@ -245,7 +245,7 @@ export const BUNDLES: BundleDef[] = [
     phase: 2,
     effort: "M",
     areas: ["account-security"],
-    // The step-up's phone code is T30.244's: this bundle is at the ten-endpoint cap.
+    // The step-up's phone code is T30.246's: this bundle is at the ten-endpoint cap.
     exclude: ["/me/security/2fa", "/me/security/webauthn", "/me/security/step-up/phone-code"],
     routes: ["src/routes/auth/me-security.routes.ts"],
     focus:
@@ -1310,6 +1310,8 @@ export const BUNDLES: BundleDef[] = [
       "src/modules/engagement/newsletter/routes/admin-newsletter.routes.ts",
       "src/routes/admin/search.routes.ts",
     ],
+    // The actions the log can hold (#222) are T30.245's: here they would be the eleventh.
+    exclude: ["/admin/audit-logs/actions"],
     focus:
       "The back office's read-only observability surfaces: the audit trail, the login-attempt log, the newsletter subscriber list with its export, and cross-resource global search.",
     extraAcs: [
@@ -3429,7 +3431,8 @@ export const BUNDLES: BundleDef[] = [
     ],
     // Moving stock, and the list of what moved it (#93), are T30.220's: with the
     // count, they are what explains a figure, and here they would make eleven.
-    exclude: ["/admin/inventory/units/{id}/movements"],
+    // What each location holds of a unit (#172) is T30.233's, with the locations.
+    exclude: ["/admin/inventory/units/{id}/movements", "/admin/inventory/units/{id}/locations"],
     // The confirmation of the waitlist's leave link (F-454) is claimed here by id:
     // T30.82 sits at the ten-endpoint cap, and a leave is a write to a
     // person's own place on a list, which is what a unit's policy arms for others.
@@ -3683,6 +3686,7 @@ export const BUNDLES: BundleDef[] = [
       "GET /me/wallets/{id}/deposits",
       "GET /me/wallets/{id}/deposits/{depositId}",
       "GET /admin/wallet/deposits/",
+      "GET /admin/wallet/deposits/count",
       "GET /admin/wallet/deposits/{id}",
     ],
     // `wallet.routes.ts` holds the person's two reads and is T30.19's file, in
@@ -4178,7 +4182,7 @@ export const BUNDLES: BundleDef[] = [
     phase: 3,
     effort: "S",
     areas: [],
-    ids: ["GET /admin/inventory/locations"],
+    ids: ["GET /admin/inventory/locations", "GET /admin/inventory/units/{id}/locations"],
     routes: ["src/routes/admin/inventory.routes.ts"],
     focus:
       "The list a stock transfer picks its two locations from (#172). The scenario class is A " +
@@ -4187,6 +4191,7 @@ export const BUNDLES: BundleDef[] = [
     extraAcs: [
       "The default location is first, and every location of the operator's organisations is listed.",
       "A company's operator is shown that company's locations only.",
+      "What a location holds of a unit is the figure a transfer checks its source against.",
     ],
   },
   {
@@ -4437,6 +4442,38 @@ export const BUNDLES: BundleDef[] = [
   },
   {
     id: "T30.244",
+    title: "The terms of every vocabulary",
+    lane: "L5",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: ["GET /admin/terms/"],
+    routes: ["src/routes/admin/terms.routes.ts"],
+    focus:
+      "A picker's list (#222): a term found by a part of its name without knowing its vocabulary.",
+    extraAcs: [
+      "`isActive=true` keeps a term only while its vocabulary is in use too.",
+      "`displayName` is in the reader's language and `name` as it was written; only the second is searched.",
+    ],
+  },
+  {
+    id: "T30.245",
+    title: "The actions the audit log can hold",
+    lane: "L7",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: ["GET /admin/audit-logs/actions"],
+    routes: ["src/routes/admin/audit-logs.routes.ts"],
+    focus:
+      "What a filter of the log offers (#222): every action a composed module declares, named in the reader's language.",
+    extraAcs: [
+      "An action of a module that is not composed is not offered.",
+      "It answers what the log itself is readable by, and nothing about what was done.",
+    ],
+  },
+  {
+    id: "T30.246",
     title:
       "A customer with no password: the step-up's phone code, and their own back-in-stock requests",
     // L3, with T30.16: the phone code is served from the same route file, and

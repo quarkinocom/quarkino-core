@@ -411,6 +411,13 @@ export const runReportResponseSchema = {
     rows: { type: "array", items: reportOutputSchema },
     series: { type: "array", items: seriesSchema },
     meta: reportOutputSchema,
+    totalsByCurrency: {
+      type: "array",
+      items: reportOutputSchema,
+      description:
+        "Of a report of money: what the whole of it came to, a row per currency, never to be " +
+        "added. A single total in `meta` is null once two currencies are in the window.",
+    },
     cache: cacheMetaSchema,
     rowCount: { type: "integer" },
     comparison: comparisonSchema,

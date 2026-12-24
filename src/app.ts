@@ -1,3 +1,4 @@
+import listCountsPlugin from "./plugins/list-counts.plugin.js";
 import { collectViewListSchemas } from "./services/admin/saved-view-lists.js";
 import {
   beginRequestContext,
@@ -31,6 +32,7 @@ import corsPlugin from "./plugins/cors.plugin.js";
 import authPlugin from "./plugins/auth.plugin.js";
 import clientAuthPlugin from "./plugins/client-auth.plugin.js";
 import realtimePlugin from "./plugins/realtime.plugin.js";
+import { HEADERS_TIMEOUT_MS, KEEP_ALIVE_TIMEOUT_MS } from "./lib/server-timeouts.js";
 import { sweepIdleConnectionsWhileClosing } from "./lib/shutdown.js";
 import localePlugin from "./plugins/locale.plugin.js";
 import clientVersionPlugin from "./plugins/client-version.plugin.js";
@@ -124,6 +126,9 @@ export async function buildApp(options: BuildAppOptions = {}) {
     // Errors raised BEFORE routing never reach `setErrorHandler`; without this
     // they answer with Fastify's own body instead of the contract envelope.
     frameworkErrors: frameworkErrorResponse,
+    // Longer than a proxy keeps an idle connection to us; Fastify's own is 72
+    // seconds, and Traefik's is 90 (`server-timeouts.ts`, #192).
+    keepAliveTimeout: KEEP_ALIVE_TIMEOUT_MS,
     // Behind the staging/prod reverse proxy, trust X-Forwarded-* so
     // `request.ip` is the real client. Read from process.env (not app.config)
     // because it must be set at construction, before the env plugin registers;
@@ -145,6 +150,8 @@ export async function buildApp(options: BuildAppOptions = {}) {
           : undefined,
     },
   });
+  // Node's, with no option of Fastify's.
+  app.server.headersTimeout = HEADERS_TIMEOUT_MS;
   // M81 T81.4: before every plugin, so that its `onClose` runs after theirs.
   sweepIdleConnectionsWhileClosing(app);
   logModuleSelection(app.log, selection);
@@ -270,6 +277,7 @@ export async function buildApp(options: BuildAppOptions = {}) {
   app.addHook("onRoute", (route) => assertAbuseActionsDeclared(route.url, route.config));
   // The lists a saved view filters (#147), read as their routes register.
   collectViewListSchemas(app);
+  await app.register(listCountsPlugin); // #222 — `?counts=` on a list that names some
   await app.register(multipartPlugin);
   await app.register(authPlugin, { composition });
   await app.register(clientAuthPlugin, { composition }); // M81 T81.13: a service client's key

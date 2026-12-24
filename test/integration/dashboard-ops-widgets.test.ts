@@ -144,7 +144,10 @@ describe("Content + System/Ops widgets (M19 T19.6)", () => {
     const names = data.checks.map((c) => c.name);
     expect(names).toEqual(["Database", "Redis"]);
     // The test DB is up, so its check is ok (Redis may or may not be present).
-    expect(data.checks.find((c) => c.name === "Database")?.state).toBe("ok");
+    expect(data.checks.find((c) => c.name === "Database")).toMatchObject({
+      state: "ok",
+      latencyMs: expect.any(Number),
+    });
   });
 
   it("system.notification_failures counts FAILED deliveries in range only", async () => {

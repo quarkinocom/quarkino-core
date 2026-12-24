@@ -41,6 +41,7 @@ export default function adminProfileFieldRoutes(fastify: FastifyInstance) {
     "/",
     {
       onRequest: can_list,
+      config: { listCounts: { active: { isActive: true }, inactive: { isActive: false } } },
       schema: {
         tags: ["admin-profile-fields"],
         summary: "List profile field definitions (paginated)",

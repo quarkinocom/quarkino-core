@@ -13,6 +13,11 @@ const auditLogSchema = {
     // without a name keeps working, and one that wants it stops needing a
     // request per row.
     actor: actorSchema,
+    impersonatorId: {
+      type: ["string", "null"],
+      description: "The operator acting as the actor, in a support visit; null otherwise.",
+    },
+    impersonator: actorSchema,
     action: { type: "string" },
     // The action's name in the language of the request, and the message it came
     // from: null when it is the declared label or the key itself (#20 D14).
@@ -81,6 +86,14 @@ export const listAuditLogsQuerySchema = {
     actorId: { type: "string" },
     action: { type: "string", examples: ["user.deactivate"] },
     targetType: { type: "string", examples: ["user", "setting"] },
+    targetId: {
+      type: "string",
+      minLength: 1,
+      maxLength: 200,
+      description:
+        "Only entries about this record: its id, or its key for a record addressed by one. With " +
+        "`targetType`, since two types may use the same key.",
+    },
     page: { type: "integer", minimum: 1, default: 1 },
     pageSize: { type: "integer", minimum: 1, maximum: 100, default: 20 },
   },
@@ -101,10 +114,6 @@ export const auditLogResponseSchema = {
       properties: {
         ...auditLogSchema.properties,
         organizationId: { type: "string" },
-        impersonatorId: {
-          type: ["string", "null"],
-          description: "The operator acting as the actor, in a support visit; null otherwise.",
-        },
       },
     },
   },
@@ -125,5 +134,26 @@ export const auditLogListResponseSchema = {
     total: { type: "integer" },
     page: { type: "integer" },
     pageSize: { type: "integer" },
+  },
+} as const;
+
+export const auditActionsResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["actions", "targetTypes"],
+  properties: {
+    actions: {
+      type: "array",
+      items: { type: "string" },
+      description:
+        "Every action this instance records, as `action` filters it. A row names its own in `actionLabel`.",
+    },
+    targetTypes: {
+      type: "array",
+      items: { type: "string" },
+      description:
+        "The kinds of record the kernel files an entry against, as `targetType` filters them. A " +
+        "module may use one more of its own.",
+    },
   },
 } as const;

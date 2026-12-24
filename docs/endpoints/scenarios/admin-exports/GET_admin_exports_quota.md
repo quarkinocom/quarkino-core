@@ -77,6 +77,7 @@ line, takes it to `READY`, and collects the file. The previous version of this s
 | S9  | 🔴 One READY export of 1,000 rows beside CANCELLED, FAILED, QUEUED and RUNNING jobs each carrying 50,000 | 1,000 rows, one job, not exceeded                                                                            | happy      |
 | S10 | 🔴 Exports finished 29 and 31 days ago                                                                   | Only the 29-day-old one counts; `since` is within half a day of 30 days back                                 | happy      |
 | S11 | 🔴 An operator already over the threshold requests an export                                             | 202; the job reaches READY and the file downloads with a 200                                                 | happy      |
+| S13 | Any read, then as many `POST /admin/exports/` as `requestLimit.max`, and one more                        | `requestLimit` is `{max, timeWindow}`; the one past it is 429                                                | happy      |
 | S12 | No session; a signed-in customer                                                                         | 401; 403                                                                                                     | unauth     |
 
 **Not applicable.** `notfound` — an unknown `ownerId` is a zero figure, not a 404: answering 404

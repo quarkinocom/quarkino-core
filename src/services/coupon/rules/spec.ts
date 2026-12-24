@@ -68,26 +68,86 @@ export interface KeySpec {
     | "customer_group";
   /** For an `objectArray`: the keys of one row. Described to a form; checked by the rule's `validate`. */
   items?: ConfigSpec;
+  /** For `items`: keys of which each row holds at least one (#172). Checked by the rule's `validate`. */
+  itemsAtLeastOneOf?: readonly string[];
+}
+
+/**
+ * What is wrong with one rule's config (#222): a key of the catalogue with what
+ * it interpolates, so a refusal is read in the operator's language and points at
+ * the setting, and the English sentence the refusal has always been.
+ */
+export interface CouponRuleProblem {
+  readonly key: string;
+  readonly params?: Readonly<Record<string, string | number>>;
+  /** The setting it is about, as a path inside `config`; absent when it is about the whole rule. */
+  readonly field?: string;
+  readonly message: string;
 }
 
 export type ConfigSpec = Record<string, KeySpec>;
 
-function describe(key: string, spec: KeySpec): string {
-  if (spec.values) return `${key} must be one of: ${spec.values.join(", ")}.`;
+function describe(field: string, spec: KeySpec): CouponRuleProblem {
+  if (spec.values) {
+    const options = spec.values.join(", ");
+    return {
+      key: "coupon.rule_setting_one_of",
+      params: { field, options },
+      field,
+      message: `${field} must be one of: ${options}.`,
+    };
+  }
   switch (spec.kind) {
     case "int":
-      if (spec.min !== undefined && spec.max !== undefined) {
-        return `${key} must be a whole number between ${spec.min} and ${spec.max}.`;
-      }
-      if (spec.min !== undefined) return `${key} must be a whole number of at least ${spec.min}.`;
-      return `${key} must be a whole number.`;
+      return notWhole(field, spec.min, spec.max);
     case "string":
-      return `${key} must be a non-empty string.`;
+      return {
+        key: "coupon.rule_setting_text",
+        params: { field },
+        field,
+        message: `${field} must be a non-empty string.`,
+      };
     case "stringArray":
-      return `${key} must be a non-empty array of strings.`;
+      return {
+        key: "coupon.rule_setting_text_list",
+        params: { field },
+        field,
+        message: `${field} must be a non-empty array of strings.`,
+      };
     case "objectArray":
-      return `${key} must be a non-empty array of objects.`;
+      return {
+        key: "coupon.rule_setting_rows",
+        params: { field },
+        field,
+        message: `${field} must be a non-empty array of objects.`,
+      };
   }
+}
+
+/** A number outside what the setting takes. Also a tier's, whose rows `validate` checks. */
+export function notWhole(field: string, min?: number, max?: number): CouponRuleProblem {
+  if (min !== undefined && max !== undefined) {
+    return {
+      key: "coupon.rule_setting_whole_between",
+      params: { field, min, max },
+      field,
+      message: `${field} must be a whole number between ${min} and ${max}.`,
+    };
+  }
+  if (min !== undefined) {
+    return {
+      key: "coupon.rule_setting_whole_at_least",
+      params: { field, min },
+      field,
+      message: `${field} must be a whole number of at least ${min}.`,
+    };
+  }
+  return {
+    key: "coupon.rule_setting_whole",
+    params: { field },
+    field,
+    message: `${field} must be a whole number.`,
+  };
 }
 
 function valueOk(value: unknown, spec: KeySpec): boolean {
@@ -116,8 +176,8 @@ function valueOk(value: unknown, spec: KeySpec): boolean {
 }
 
 /**
- * Check one rule's config against its declaration. Returns the first problem in
- * a sentence naming the key, or null.
+ * Check one rule's config against its declaration. Returns the first problem,
+ * naming the setting, or null.
  *
  * Key order is the declaration's, not the payload's, so the same broken config
  * gets the same message every time — a message that moved with the JSON key
@@ -126,19 +186,36 @@ function valueOk(value: unknown, spec: KeySpec): boolean {
 export function validateAgainstSpec(
   spec: ConfigSpec,
   config: Record<string, unknown>,
-): string | null {
+): CouponRuleProblem | null {
   for (const key of Object.keys(config)) {
     if (!(key in spec)) {
       const known = Object.keys(spec);
       return known.length === 0
-        ? `unknown key "${key}": this rule takes no configuration.`
-        : `unknown key "${key}". This rule takes: ${known.join(", ")}.`;
+        ? {
+            key: "coupon.rule_takes_no_settings",
+            params: { field: key },
+            field: key,
+            message: `unknown key "${key}": this rule takes no configuration.`,
+          }
+        : {
+            key: "coupon.rule_setting_unknown",
+            params: { field: key, known: known.join(", ") },
+            field: key,
+            message: `unknown key "${key}". This rule takes: ${known.join(", ")}.`,
+          };
     }
   }
   for (const [key, keySpec] of Object.entries(spec)) {
     const value = config[key];
     if (value === undefined) {
-      if (keySpec.required) return `${key} is required.`;
+      if (keySpec.required) {
+        return {
+          key: "coupon.rule_setting_required",
+          params: { field: key },
+          field: key,
+          message: `${key} is required.`,
+        };
+      }
       continue;
     }
     // An explicit `null` is a value, and it is the wrong one. Treating it as

@@ -66,7 +66,11 @@ import {
 // ── The pins ────────────────────────────────────────────────────────────────
 
 /**
- * The pair count, re-pinned 2026-12-23 after the Iranian gateways, media storage and
+ * The pair count, re-pinned 2026-12-24 after what the panel still lacked (#222): its new
+ * operations, the refusals several older ones now document, and who a row is about named as
+ * an `Actor` on more lists. 239 pairs, 203 of them `ErrorResponse` and 34 `Actor`; the pin
+ * of 2026-12-23 had 11 pairs of headroom left, under the heaviest route's 18.
+ * Before that, re-pinned 2026-12-23 after the Iranian gateways, media storage and
  * #167's eight named components reached main, with #172's stock locations: 6 158 pairs,
  * 5 468 of them `ErrorResponse`, the new members #167's components. The pin of
  * 2026-12-22 had 28 pairs of headroom left, under the heaviest route's 30.
@@ -94,14 +98,14 @@ import {
  * the failure message, and say in the merge request which routes grew.
  */
 const SERIALIZER_PAIRS: PairPin = {
-  pinnedOn: "2026-12-23",
-  pairs: 6_158,
-  ceiling: 6_408,
+  pinnedOn: "2026-12-24",
+  pairs: 6_397,
+  ceiling: 6_647,
   members: {
-    Actor: 162,
+    Actor: 196,
     AdminOrder: 3,
     Asset: 37,
-    Cart: 11,
+    Cart: 12,
     Currency: 9,
     CustomerOrder: 9,
     CustomerOrderLine: 9,
@@ -109,10 +113,10 @@ const SERIALIZER_PAIRS: PairPin = {
     EntryBlock: 21,
     EntryReference: 21,
     EntrySeo: 23,
-    ErrorResponse: 5468,
+    ErrorResponse: 5671,
     MachineWrittenField: 21,
     MenuItemNode: 5,
-    MoneyCurrency: 35,
+    MoneyCurrency: 36,
     Order: 33,
     OrderAddress: 47,
     OrderEvent: 36,
@@ -144,14 +148,15 @@ const SERIALIZER_PAIRS: PairPin = {
 const ROUTES_BY_PREFIX: Record<string, number> = {
   // M81 T81.17: a broadcast's eight: its list, draft, read and change, and
   // preview, send, cancel and the read of what did not go.
-  "/admin/broadcasts": 8,
+  // #222: + deleting a draft, and the message read without sending it.
+  "/admin/broadcasts": 10,
   // B7 of #1467: + `/metrics`.
   "": 5,
   // M81 T81.12: + one account absorbing another (`/admin/users/:id/absorb`).
   // F-277: + removing a lost second step (`/admin/users/:id/second-factor`).
   "/admin": 36,
   "/admin/assist": 4,
-  "/admin/audit-logs": 2,
+  "/admin/audit-logs": 3,
   "/admin/auth": 6,
   // #14: the model vendors (4) and what their answers cost (1).
   "/admin/automation": 5,
@@ -191,7 +196,8 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/form-fields": 6,
   "/admin/forms": 6,
   "/admin/history": 3,
-  "/admin/i18n": 10,
+  // #222: + the kinds of record a caller may translate.
+  "/admin/i18n": 11,
   "/admin/i18n/bulk-translate": 3,
   "/admin/i18n/glossary": 5,
   "/admin/i18n/review": 4,
@@ -199,7 +205,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/imports": 7,
   // D5 of #1470: + stock across products, and the seven of a stocktake.
   // #133: + the labels on one record, and a rename.
-  "/admin/inventory": 26,
+  "/admin/inventory": 27,
   "/admin/labels": 9,
   "/admin/layout-templates": 6,
   "/admin/links": 20,
@@ -216,7 +222,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/notifications/events": 13,
   "/admin/notifications/reminders": 4,
   "/admin/order-workflow": 5,
-  "/admin/orders": 39,
+  "/admin/orders": 40,
   // M81 T81.8: + the read of a receipt, for the operator who may review the payment.
   "/admin/payments": 10,
   "/admin/profile-fields": 6,
@@ -243,6 +249,8 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/system": 5,
   "/admin/tax": 20,
   "/admin/taxonomies": 10,
+  // #222: the terms of every vocabulary.
+  "/admin/terms": 1,
   // F-231: + recording a step by hand.
   "/admin/timeline": 3,
   "/admin/ugc": 7,
@@ -251,7 +259,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   // M80 T80.4: + the statement's three reads (entries, one entry, summary).
   // M80 T80.5: what a top-up is sold as (list, create, read, change).
   // M81 T81.10: every wallet's deposits, for staff (the list and one deposit).
-  "/admin/wallet/deposits": 2,
+  "/admin/wallet/deposits": 3,
   "/admin/wallet/top-up-products": 4,
   "/admin/wallets": 9,
   // #1246: the outbound webhooks desk: a subscription's list, create, read, change, delete.
@@ -350,7 +358,8 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   commerce: 254,
   // M76 T76.2: `/me/onboarding`'s two routes, the kernel's until the tour moved
   // into content; and content's and engagement's surfaces, which left the kernel (#1288).
-  content: 194,
+  // #222: + the terms of every vocabulary.
+  content: 195,
   // F-246: + the case documents waiting for review.
   engagement: 75,
   // M81 T81.12: + the operator's merge of two accounts.
@@ -371,14 +380,16 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // Division packs: + the public place tree's three reads, and the four of the packs.
   // #181: + the nine of an organisation's departments.
   // #20 D14: + the system's messages (four).
-  kernel: 406,
+  // #222: + the two of a broadcast, and the kinds a caller may translate.
+  // + the step-up's phone code.
+  kernel: 410,
   // M81 T81.8: + the four from commerce, the receipt's read at the desk, and
   // the eight a payer calls (`/payments`, `/me/payments`).
   payments: 22,
   // M80 T80.5: + the start of a top-up (from commerce), its confirm, the
   // public product list and the four of the panel.
   // M81 T81.10: + the four reads of a wallet's deposits.
-  wallet: 26,
+  wallet: 27,
 };
 
 // ── The instrument ──────────────────────────────────────────────────────────

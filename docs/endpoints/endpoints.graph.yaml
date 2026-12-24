@@ -2992,6 +2992,15 @@ endpoints:
     dependsOn:
       - GET /admin/audit-logs/
     settings: []
+  - id: GET /admin/audit-logs/actions
+    method: GET
+    path: /admin/audit-logs/actions
+    tier: 4
+    area: admin-audit
+    auth: admin
+    featureFlag: —
+    dependsOn: []
+    settings: []
   - id: POST /admin/auth/login
     method: POST
     path: /admin/auth/login
@@ -3137,6 +3146,16 @@ endpoints:
     dependsOn:
       - POST /admin/broadcasts/
     settings: []
+  - id: DELETE /admin/broadcasts/{id}
+    method: DELETE
+    path: /admin/broadcasts/{id}
+    tier: 4
+    area: admin-broadcasts
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/broadcasts/
+    settings: []
   - id: POST /admin/broadcasts/{id}/cancel
     method: POST
     path: /admin/broadcasts/{id}/cancel
@@ -3156,6 +3175,16 @@ endpoints:
     featureFlag: —
     dependsOn:
       - POST /admin/broadcasts/{id}/send
+    settings: []
+  - id: GET /admin/broadcasts/{id}/message
+    method: GET
+    path: /admin/broadcasts/{id}/message
+    tier: 4
+    area: admin-broadcasts
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/broadcasts/
     settings: []
   - id: POST /admin/broadcasts/{id}/preview
     method: POST
@@ -5868,6 +5897,15 @@ endpoints:
     dependsOn:
       - GET /admin/i18n/review/{id}
     settings: []
+  - id: GET /admin/i18n/translatable
+    method: GET
+    path: /admin/i18n/translatable
+    tier: 4
+    area: admin-i18n
+    auth: admin
+    featureFlag: n/a
+    dependsOn: []
+    settings: []
   - id: GET /admin/i18n/translatable/{entityType}/{id}
     method: GET
     path: /admin/i18n/translatable/{entityType}/{id}
@@ -6194,6 +6232,16 @@ endpoints:
     featureFlag: —
     dependsOn:
       - POST /admin/inventory/products/{entryId}/units
+    settings: []
+  - id: GET /admin/inventory/units/{id}/locations
+    method: GET
+    path: /admin/inventory/units/{id}/locations
+    tier: 4
+    area: admin-inventory
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/inventory/locations
     settings: []
   - id: GET /admin/inventory/units/{id}/movements
     method: GET
@@ -7677,6 +7725,18 @@ endpoints:
   - id: PUT /admin/orders/drafts/{id}/shipping
     method: PUT
     path: /admin/orders/drafts/{id}/shipping
+    tier: 4
+    area: admin-orders
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - PUT /admin/orders/drafts/{id}/address
+    settings:
+      - shipping_active
+      - shipping_allowed_methods
+  - id: GET /admin/orders/drafts/{id}/shipping-options
+    method: GET
+    path: /admin/orders/drafts/{id}/shipping-options
     tier: 4
     area: admin-orders
     auth: admin
@@ -9688,6 +9748,16 @@ endpoints:
     dependsOn:
       - POST /admin/taxonomies/{id}/terms
     settings: []
+  - id: GET /admin/terms/
+    method: GET
+    path: /admin/terms/
+    tier: 4
+    area: admin-taxonomies
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/taxonomies/{id}/terms
+    settings: []
   - id: GET /admin/timeline/{targetType}/{targetId}
     method: GET
     path: /admin/timeline/{targetType}/{targetId}
@@ -10113,6 +10183,16 @@ endpoints:
     featureFlag: wallet
     dependsOn:
       - GET /admin/wallet/deposits/
+    settings: []
+  - id: GET /admin/wallet/deposits/count
+    method: GET
+    path: /admin/wallet/deposits/count
+    tier: 4
+    area: admin
+    auth: admin
+    featureFlag: wallet
+    dependsOn:
+      - POST /me/wallets/{id}/deposits
     settings: []
   - id: GET /admin/wallet/top-up-products/
     method: GET

@@ -6,7 +6,9 @@ import {
   cancelBroadcastRow,
   countBroadcastDeliveries,
   countDeliveriesOfBroadcasts,
+  countSkippedByReason,
   createBroadcast as insertBroadcast,
+  deleteDraftBroadcast,
   finalCountsOf,
   findBroadcast,
   listBroadcastDeliveries as readBroadcastDeliveries,
@@ -55,7 +57,12 @@ import { deliveryJobIdFor, type NotificationDeliveryJobData } from "../notify.js
 import { findProvider } from "../providers/registry.js";
 import type { NotificationChannelProvider } from "../providers/types.js";
 import { smsPartsFor } from "../sms-parts.js";
-import { assertChatButtons, ChatMessageError, type ChatButton } from "../render/contracts.js";
+import {
+  assertChatButtons,
+  ChatMessageError,
+  type ChannelMessage,
+  type ChatButton,
+} from "../render/contracts.js";
 import { RenderContractError } from "../render/for-contract.js";
 import { resolveTemplateForSend } from "../render/resolve-template.js";
 import { ownDestinationFor } from "../test-send.service.js";
@@ -378,11 +385,40 @@ export async function updateBroadcast(id: string, patch: BroadcastPatch) {
   return { ...(await viewOf(await loaded(id))), changed };
 }
 
-export async function getBroadcast(id: string) {
-  return viewOf(await loaded(id));
+/**
+ * Remove a draft. It reached nobody and no delivery carries its id (a preview's
+ * does not), so nothing refers to it; a broadcast that was sent is the record
+ * of who was written to, and stays. The write is conditional on the status, so
+ * of a delete and a send at once one wins and the other is told.
+ */
+export async function deleteBroadcast(id: string) {
+  const row = await loaded(id);
+  if (!(await deleteDraftBroadcast(id))) {
+    // Gone meanwhile is a 404, sent meanwhile a 409.
+    await loaded(id);
+    throw new ConflictError({ messageKey: "broadcast.not_a_draft" });
+  }
+  return { title: row.title, class: row.messageClass, channelId: row.channelId };
 }
 
-export async function listBroadcasts(query: ListQueryInput & { status?: string }) {
+/**
+ * One broadcast, with why people were passed over, counted by reason.
+ *
+ * The reasons are the deliveries' and are purged with them, while the count of
+ * the skipped is kept on the row. So once the deliveries no longer add up to
+ * the kept count, the reasons are null and not a smaller number.
+ */
+export async function getBroadcast(id: string) {
+  const [result, reasons] = await Promise.all([loaded(id).then(viewOf), countSkippedByReason(id)]);
+  const { counts } = result.broadcast;
+  const told = reasons.reduce((sum, { count }) => sum + count, 0);
+  return {
+    ...result,
+    skippedByReason: counts.final && told < counts.skipped ? null : reasons,
+  };
+}
+
+export async function listBroadcasts(query: ListQueryInput & { status?: string }, locale: string) {
   const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
   const { where, orderBy, page } = broadcastListContract.resolve(query, dateContext);
   const { rows, total } = await listBroadcastsPage({
@@ -403,6 +439,7 @@ export async function listBroadcasts(query: ListQueryInput & { status?: string }
       label: audience.label,
       description: audience.description,
       takesParams: audience.params !== undefined,
+      paramOptions: audience.paramOptions?.(locale) ?? {},
     })),
     ...pageMeta(total, page),
   };
@@ -523,6 +560,134 @@ async function textPartsOf(
 
 // --- preview --------------------------------------------------------------------
 
+type ChosenContent = NonNullable<ReturnType<typeof contentForLocale>>;
+
+/** The content an operator looks at: the locale they name, or the default's. */
+async function contentToShow(row: BroadcastRow, locale?: string): Promise<ChosenContent> {
+  const defaultLocale = await getDefaultLocale();
+  const wanted = locale ?? defaultLocale;
+  if (!(await isEnabledLocale(wanted))) {
+    throw refuse("locale", "broadcast.locale_not_enabled", { locale: wanted });
+  }
+  const chosen = contentForLocale(
+    row.content as unknown as BroadcastContent,
+    wanted,
+    defaultLocale,
+  );
+  if (!chosen) throw refuse("locale", "broadcast.default_locale_missing", { locale: wanted });
+  return chosen;
+}
+
+/**
+ * The message a recipient would be handed, through the class's copy, with the
+ * operator's own way out in it; or why no recipient would be sent one. The
+ * preview sends this and the message read shows it, so they cannot differ.
+ */
+async function renderForOperator(
+  row: BroadcastRow,
+  provider: NotificationChannelProvider,
+  chosen: ChosenContent,
+  operatorId: string,
+  to: string,
+): Promise<{ message: ChannelMessage } | { refusal: string }> {
+  const messageClass = row.messageClass as BroadcastClass;
+  const copy = await resolveTemplateForSend(
+    BROADCAST_EVENT[messageClass],
+    provider.kind,
+    "USER",
+    chosen.locale,
+    await getDefaultLocale(),
+  );
+  if (!copy) return { refusal: "no template" };
+  const refusal = copyRefusal(copy, messageClass);
+  if (refusal) return { refusal };
+  const brand = await getEmailBrand();
+  try {
+    return {
+      message: renderBroadcastMessage(copy, chosen.content, {
+        contract: provider.renderContract,
+        to,
+        siteName: brand.name,
+        brand,
+        ...(messageClass === "marketing"
+          ? { unsubscribeUrl: previewUnsubscribeUrl(operatorId) }
+          : {}),
+        data: { broadcastId: row.id },
+      }),
+    };
+  } catch (err) {
+    return { refusal: err instanceof RenderContractError ? err.message : "render failed" };
+  }
+}
+
+/** A broadcast's message as text to look at: nothing is sent. */
+export interface BroadcastMessageView {
+  channelKind: ChannelKind;
+  /** The locale whose content it is: the default's where the one asked for has none. */
+  locale: string;
+  /** An email's subject, a push's or an inbox row's title; null for a kind without one. */
+  subject: string | null;
+  /** The words, as plain text. Null where `refusal` says why there is no message. */
+  text: string | null;
+  /** An email's HTML; null for any other kind. */
+  html: string | null;
+  buttons: ChatButton[];
+  assetId: string | null;
+  refusal: string | null;
+}
+
+/**
+ * What a broadcast says, rendered as a recipient's message is, without
+ * sending it: no address of the operator's is needed, nothing is billed and
+ * nothing is written. For any status: of one that was sent, it is the kept
+ * content through the copy as it stands now.
+ */
+export async function readBroadcastMessage(
+  id: string,
+  operatorId: string,
+  options: { locale?: string } = {},
+): Promise<{ message: BroadcastMessageView }> {
+  const row = await loaded(id);
+  const { provider, kind } = await usableChannel(row.channelId);
+  const chosen = await contentToShow(row, options.locale);
+  const rendered = await renderForOperator(row, provider, chosen, operatorId, "");
+  const view: BroadcastMessageView = {
+    channelKind: kind,
+    locale: chosen.locale,
+    subject: null,
+    text: null,
+    html: null,
+    buttons: [],
+    assetId: null,
+    refusal: null,
+  };
+  if ("refusal" in rendered) return { message: { ...view, refusal: rendered.refusal } };
+  const { message } = rendered;
+  switch (message.shape) {
+    case "email":
+      return {
+        message: { ...view, subject: message.subject, text: message.text, html: message.html },
+      };
+    case "push":
+    case "inbox":
+      return { message: { ...view, subject: message.title, text: message.body } };
+    case "text":
+      return { message: { ...view, text: message.text } };
+    case "chat":
+      return {
+        message: {
+          ...view,
+          text: message.text,
+          buttons: [...(message.buttons ?? [])],
+          assetId: message.media?.assetId ?? null,
+        },
+      };
+    case "pattern":
+      // The gateway holds the words; what is sent is their arguments, in order.
+      return { message: { ...view, text: message.args.join("\n") } };
+  }
+}
+
 export interface BroadcastPreviewResult {
   status: "QUEUED" | "SKIPPED";
   channelKind: ChannelKind;
@@ -554,20 +719,9 @@ export async function previewBroadcast(
   if (row.status !== "DRAFT") throw new ConflictError({ messageKey: "broadcast.not_a_draft" });
   const { channel, provider, kind } = await usableChannel(row.channelId);
   const estimate = await estimateFor(row, operatorId);
-  const messageClass = row.messageClass as BroadcastClass;
-  const eventKey = BROADCAST_EVENT[messageClass];
+  const eventKey = BROADCAST_EVENT[row.messageClass as BroadcastClass];
 
-  const defaultLocale = await getDefaultLocale();
-  const wanted = options.locale ?? defaultLocale;
-  if (!(await isEnabledLocale(wanted))) {
-    throw refuse("locale", "broadcast.locale_not_enabled", { locale: wanted });
-  }
-  const chosen = contentForLocale(
-    row.content as unknown as BroadcastContent,
-    wanted,
-    defaultLocale,
-  );
-  if (!chosen) throw refuse("locale", "broadcast.default_locale_missing", { locale: wanted });
+  const chosen = await contentToShow(row, options.locale);
 
   const own = await ownDestinationFor(operatorId, kind);
   // The test send's own refusals, with its status: the operator has no
@@ -607,27 +761,9 @@ export async function previewBroadcast(
   }
   const reach = await reachOf(provider, channel.config, to);
   if (!reach.reached) return skip(reach.reason);
-  const copy = await resolveTemplateForSend(eventKey, kind, "USER", chosen.locale, defaultLocale);
-  if (!copy) return skip("no template");
-  const refusal = copyRefusal(copy, messageClass);
-  if (refusal) return skip(refusal);
-
-  const brand = await getEmailBrand();
-  let message;
-  try {
-    message = renderBroadcastMessage(copy, chosen.content, {
-      contract: provider.renderContract,
-      to,
-      siteName: brand.name,
-      brand,
-      ...(messageClass === "marketing"
-        ? { unsubscribeUrl: previewUnsubscribeUrl(operatorId) }
-        : {}),
-      data: { broadcastId: row.id },
-    });
-  } catch (err) {
-    return skip(err instanceof RenderContractError ? err.message : "render failed");
-  }
+  const rendered = await renderForOperator(row, provider, chosen, operatorId, to);
+  if ("refusal" in rendered) return skip(rendered.refusal);
+  const { message } = rendered;
 
   // A fresh key every time: two previews in a row are two messages.
   const dedupeKey = `broadcast-preview:${row.id}:${operatorId}:${randomUUID()}`;

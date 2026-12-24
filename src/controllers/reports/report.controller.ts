@@ -45,6 +45,7 @@ import {
   type RunReportOutput,
 } from "../../services/reports/report.service.js";
 import {
+  comparableMeta,
   comparisonDeltas,
   comparisonWindow,
   type ComparisonMode,
@@ -454,21 +455,13 @@ async function buildComparison(
   const previous =
     (await servePrepared(previousPrepared, now)) ?? (await executePrepared(previousPrepared, now));
 
+  const compared = comparableMeta(current.meta, previous.meta);
   return {
     mode,
     window: { from: window.fromDay, to: window.toDay },
     series: previous.series,
-    deltas: comparisonDeltas(numericMeta(current), numericMeta(previous)),
+    deltas: comparisonDeltas(compared.current, compared.previous),
   };
-}
-
-/** The numeric half of a report's `meta` — the totals a delta is taken over. */
-function numericMeta(output: RunReportOutput): Record<string, number> {
-  const out: Record<string, number> = {};
-  for (const [key, value] of Object.entries(output.meta)) {
-    if (typeof value === "number") out[key] = value;
-  }
-  return out;
 }
 
 /** Coerce querystring filters using the report's own declared types. */

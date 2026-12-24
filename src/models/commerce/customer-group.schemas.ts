@@ -1,7 +1,7 @@
 /** Request/response schemas for customer groups & price lists (M29 T29.10). */
 
 import { paginationMetaProperties, paginationQueryProperties } from "../common.schemas.js";
-import { defineListContract } from "../../utils/list-query.js";
+import { defineListContract, windowSituations } from "../../utils/list-query.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
 
 /** What the customer groups list can be sorted and bounded by (#544 T544.4). */
@@ -22,6 +22,13 @@ export const priceListListContract = defineListContract({
   dateRanges: ["createdAt", "updatedAt"],
   calendarAwareDates: [...REPORT_CALENDARS],
   search: ["key", "name"],
+  situations: {
+    state: {
+      description:
+        "`running` now, `scheduled` for later, `ended`, or `off` (switched off, whatever its dates).",
+      values: windowSituations("validFrom", "validTo"),
+    },
+  },
 });
 
 export const customerGroupListQuerySchema = {
@@ -62,8 +69,36 @@ export const customerGroupListResponseSchema = {
 /** One customer's resolved groups (strongest first) — never paginated. */
 export const customerGroupMembershipResponseSchema = {
   type: "object",
-  properties: { groups: { type: "array", items: groupSchema } },
-  required: ["groups"],
+  properties: {
+    groups: {
+      type: "array",
+      items: groupSchema,
+      description: "The groups somebody or a membership put the person in, strongest first.",
+    },
+    effective: {
+      type: "object",
+      description:
+        "The group their prices and taxes are read with: the first of `groups`, or the shop's " +
+        "default for a person in none.",
+      required: ["id", "key", "name", "isDefault", "taxExempt", "priceDisplayMode", "implicit"],
+      properties: {
+        id: {
+          type: ["string", "null"],
+          description: "Null while the shop has no group at all.",
+        },
+        key: { type: "string" },
+        name: { type: "string" },
+        isDefault: { type: "boolean" },
+        taxExempt: { type: "boolean" },
+        priceDisplayMode: { type: "string", enum: ["INCLUSIVE", "EXCLUSIVE"] },
+        implicit: {
+          type: "boolean",
+          description: "The person is in no group, and the default applies to them.",
+        },
+      },
+    },
+  },
+  required: ["groups", "effective"],
 } as const;
 
 export const customerGroupResponseSchema = {

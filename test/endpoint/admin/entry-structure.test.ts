@@ -332,6 +332,29 @@ describe("POST /admin/entries/{id}/pin — one call, every locale of the piece",
   });
 });
 
+describe("GET /admin/entries/{id} — whether it is pinned (#222)", () => {
+  it("🔴 the read and the list say when, where and until, in every language, and null once unpinned", async () => {
+    const type = await structuredType();
+    const piece = await pieceInThreeLocales(type.id);
+    const until = new Date(Date.now() + 86_400_000).toISOString();
+    const read = async () => {
+      const one = await call("GET", `/admin/entries/${piece.id}`, undefined);
+      const rows = (await list(`?contentTypeId=${type.id}`)).json().entries as object[];
+      expect(rows).toHaveLength(3);
+      return [one.json().entry, ...rows];
+    };
+    const none = { pinnedAt: null, pinnedOrder: null, pinnedUntil: null };
+    for (const row of await read()) expect(row).toMatchObject(none);
+
+    const { pinnedAt } = (await pin(piece.id, { order: 2, until })).json();
+    for (const row of await read()) {
+      expect(row).toMatchObject({ pinnedAt, pinnedOrder: 2, pinnedUntil: until });
+    }
+    await unpin(piece.id);
+    for (const row of await read()) expect(row).toMatchObject(none);
+  });
+});
+
 describe("DELETE /admin/entries/{id}/pin — the same reach, in reverse", () => {
   it("🔴 clears every locale row and reports the count", async () => {
     const type = await structuredType();

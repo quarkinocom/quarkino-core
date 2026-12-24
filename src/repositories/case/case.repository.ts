@@ -150,6 +150,8 @@ export function listCaseEvents(caseId: string) {
 
 /** Admin list with optional filters (M22 T22.6). */
 export interface AdminCaseFilter {
+  /** Only cases sent in, and in none of these (the finishing) states. */
+  waitingUnless?: string[];
   status?: string;
   contentTypeId?: string;
   assignedToId?: string;
@@ -167,6 +169,9 @@ export interface AdminCaseFilter {
 export async function listCasesForAdmin(filter: AdminCaseFilter) {
   const where: Prisma.CaseWhereInput = {
     ...(filter.list?.where ?? {}),
+    ...(filter.waitingUnless
+      ? { NOT: { OR: [{ submittedAt: null }, { status: { in: filter.waitingUnless } }] } }
+      : {}),
     ...(filter.status ? { status: filter.status } : {}),
     ...(filter.contentTypeId ? { contentTypeId: filter.contentTypeId } : {}),
     ...(filter.assignedToId ? { assignedToId: filter.assignedToId } : {}),

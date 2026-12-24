@@ -121,6 +121,9 @@ export type ShippingSettingField = Pick<
   | "min"
   | "max"
   | "options"
+  | "default"
+  | "multiline"
+  | "currencyKey"
 >;
 
 export interface ShippingProvider {

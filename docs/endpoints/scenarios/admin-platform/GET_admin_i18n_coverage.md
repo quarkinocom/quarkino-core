@@ -37,12 +37,12 @@ would read as "there is nothing to do", which is the opposite of the truth.
 
 ## Scenarios
 
-| #   | Class      | Expect                                                  |
-| --- | ---------- | ------------------------------------------------------- |
-| S1  | happy      | 200 — counts match rows written outside the API         |
-| S2  | list       | 200 — an untranslated locale reports everything missing |
-| S3  | validation | 400 — the query parameters are required                 |
-| S4  | unauth     | 401 — no cookie                                         |
+| #   | Class      | Expect                                                                   |
+| --- | ---------- | ------------------------------------------------------------------------ |
+| S1  | happy      | 200 — counts match rows written outside the API; each gap has its `name` |
+| S2  | list       | 200 — an untranslated locale reports everything missing                  |
+| S3  | validation | 400 — the query parameters are required                                  |
+| S4  | unauth     | 401 — no cookie                                                          |
 
 ## Only the rows the caller may see (F-045)
 

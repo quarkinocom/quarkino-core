@@ -65,7 +65,7 @@ Generated from the manifests by `npm run gen:modules`; the gate fails when it is
 | Unit         | Depends on                      | Features | Route groups | Workers | Schedules |
 | ------------ | ------------------------------- | -------- | ------------ | ------- | --------- |
 | `kernel`     | —                               | 17       | 84           | 18      | 13        |
-| `content`    | —                               | 6        | 30           | 5       | 3         |
+| `content`    | —                               | 6        | 31           | 5       | 3         |
 | `wallet`     | —                               | 1        | 5            | 0       | 3         |
 | `payments`   | `wallet`                        | 1        | 6            | 0       | 1         |
 | `commerce`   | `content`, `wallet`, `payments` | 5        | 36           | 6       | 10        |

@@ -1,4 +1,9 @@
-import { defaultAscendingListContract, defaultListContract } from "../utils/list-query.js";
+import { REPORT_CALENDARS } from "../utils/calendars.js";
+import {
+  defaultAscendingListContract,
+  defaultListContract,
+  defineListContract,
+} from "../utils/list-query.js";
 import { labelFilterQueryProperty } from "./labels/label.schemas.js";
 import { paginationQueryProperties } from "./common.schemas.js";
 
@@ -47,12 +52,31 @@ export const ascendingListQuerySchema = {
   },
 } as const;
 
-/** The forms list: the ascending contract, and the label filter beside it (F-230). */
+/** The forms list: oldest first, and by the state a form is in (#222). */
+export const formListContract = defineListContract({
+  model: "Form",
+  sortable: { createdAt: "createdAt" },
+  defaultSort: "createdAt",
+  dateRanges: ["createdAt"],
+  calendarAwareDates: [...REPORT_CALENDARS],
+  situations: {
+    status: {
+      description: "Only forms in this state.",
+      values: {
+        DRAFT: () => ({ status: "DRAFT" }),
+        PUBLISHED: () => ({ status: "PUBLISHED" }),
+        DISABLED: () => ({ status: "DISABLED" }),
+      },
+    },
+  },
+});
+
+/** The forms list's querystring, with the label filter beside it (F-230). */
 export const formListQuerySchema = {
   type: "object",
   additionalProperties: false,
   properties: {
-    ...defaultAscendingListContract.queryProperties,
+    ...formListContract.queryProperties,
     label: labelFilterQueryProperty,
     ...paginationQueryProperties,
   },

@@ -30,11 +30,16 @@ export async function getNavPref(adminId: string): Promise<NavPref | null> {
   };
 }
 
-export async function upsertNavPref(adminId: string, pref: NavPref): Promise<void> {
-  const data = { pinned: pref.pinned, hidden: pref.hidden, order: pref.order };
+/** Writes the fields given and leaves the others as they are, in one statement. */
+export async function upsertNavPref(adminId: string, pref: Partial<NavPref>): Promise<void> {
   await prisma.adminNavPref.upsert({
     where: { adminId },
-    create: { adminId, ...data },
-    update: data,
+    create: {
+      adminId,
+      pinned: pref.pinned ?? [],
+      hidden: pref.hidden ?? [],
+      order: pref.order ?? {},
+    },
+    update: pref,
   });
 }

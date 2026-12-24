@@ -28,6 +28,8 @@ export interface AdminCaseListQuery extends ListQueryInput {
   status?: string;
   contentTypeId?: string;
   assignedToId?: string;
+  /** Sent in and not finished, as the menu's badge counts. */
+  waiting?: boolean;
 }
 
 /** List cases for the CRM (cases:manage), with optional filters + pagination. */
@@ -50,6 +52,7 @@ export async function getAdminCases(
     ...(q.status ? { status: q.status } : {}),
     ...(q.contentTypeId ? { contentTypeId: q.contentTypeId } : {}),
     ...(q.assignedToId ? { assignedToId: q.assignedToId } : {}),
+    ...(q.waiting ? { waiting: true } : {}),
     list: { where, orderBy },
     skip: page.skip,
     take: page.take,

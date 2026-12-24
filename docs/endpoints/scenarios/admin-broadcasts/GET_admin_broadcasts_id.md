@@ -43,6 +43,12 @@ it became; nothing else changes them.
 group switched off by the person, no address or identity the channel reaches, and every delivery a
 cancel stopped.
 
+## Why people were passed over
+
+`skippedByReason` counts the skipped by the reason their delivery records, most first. The reasons
+live on the deliveries and are purged with them, while the count of the skipped is kept. Once the
+rows no longer add up to the kept count it is `null`: a smaller number would be a wrong one.
+
 ## The lenses
 
 - **Operator.** `failure` says why a `FAILED` broadcast stopped. `audience.available: false` says
@@ -60,5 +66,6 @@ cancel stopped.
 | S5  | no session; a customer; an operator without the capability                      | 401; 403; 403                                                                                | unauth     |
 | S6  | the capability and no step-up                                                   | 200                                                                                          | happy      |
 | S7  | a broadcast finished by the last delivery to settle, its deliveries then purged | 200; counts `4/2/1/1/0` and `final: true`, kept on the row; a draft beside it `final: false` | round-trip |
+| S8  | three skipped for two reasons, one failed; finished; one skipped row purged     | `skippedByReason` `2` and `1`, the same after it finished, then `null`                       | round-trip |
 
 **Not applicable.** `round-trip`, `conflict`: a read. `list`: one record. `ownership`, `feature-gate`, `locale`, `pii`: as the list's document says. `ratelimit`: the back office's tier.

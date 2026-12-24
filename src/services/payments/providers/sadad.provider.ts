@@ -86,6 +86,7 @@ export const sadadPaymentProvider = defineIranGateway({
   label: "Sadad (Bank Melli)",
   unit: "IRR",
   minAmount: 1_000,
+  registrations: ["server_ip", "callback_domain"],
   credentialFields: [
     credential("merchant_id"),
     credential("terminal_id"),

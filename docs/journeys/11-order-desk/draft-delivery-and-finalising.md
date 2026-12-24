@@ -36,8 +36,9 @@ flowchart TD
 **Where they are.** The draft, with an address picked from the customer's book or typed.
 
 1. `PUT /admin/orders/drafts/{id}/address` `{address}` → 200. Tax is worked out again for that country. Street, city, postal code and country are needed; an optional `divisionId` is stored with it, so a shipping zone made of divisions matches.
-2. `PUT /admin/orders/drafts/{id}/shipping` `{shippingMethodId, shippingMethodKey?, deliverySlotId?, deliveryDate?, deliveryFormAnswers?}` → 200; `shippingMethodKey` names which of the method's offers. The choice is **composed before it is stored**: a method that cannot be offered leaves the draft as it was.
-3. The page shows the fee and, if there is one, the chosen hour. The hour is **not** booked yet.
+2. The picker → `GET /admin/orders/drafts/{id}/shipping-options` → `{needsShipping, addressMissing, offers, pickup, unavailableReason}`: the methods the next step accepts for this draft, each at the fee it would charge (0 with a free-shipping code). It asks the order's own composition with the draft's lines, customer, codes and address, and writes nothing. Without a whole address only the methods that need none are listed; `needsShipping: false` is a draft with nothing to send; `unavailableReason: "shipping.inactive"` is a shop that has shipping switched off.
+3. `PUT /admin/orders/drafts/{id}/shipping` `{shippingMethodId, shippingMethodKey?, deliverySlotId?, deliveryDate?, deliveryFormAnswers?}` → 200; `shippingMethodKey` names which of the method's offers. The choice is **composed before it is stored**: a method that cannot be offered leaves the draft as it was.
+4. The page shows the fee and, if there is one, the chosen hour. The hour is **not** booked yet.
 
 **Result.** Fee, tax, totals. The slot's seat is still everybody's.
 
@@ -166,12 +167,13 @@ flowchart TD
 
 ## Operations told here
 
-| Operation                                         | Journey | Scenario document                                                                                |
-| ------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------ |
-| `PUT /admin/orders/drafts/{id}/address`           | J1      | [scenario](../../endpoints/scenarios/admin-orders/PUT_admin_orders_drafts_id_address.md)         |
-| `PUT /admin/orders/drafts/{id}/shipping`          | J1      | [scenario](../../endpoints/scenarios/admin-orders/PUT_admin_orders_drafts_id_shipping.md)        |
-| `POST /admin/orders/drafts/{id}/coupons`          | J2      | [scenario](../../endpoints/scenarios/admin-orders/POST_admin_orders_drafts_id_coupons.md)        |
-| `DELETE /admin/orders/drafts/{id}/coupons/{code}` | J2      | [scenario](../../endpoints/scenarios/admin-orders/DELETE_admin_orders_drafts_id_coupons_code.md) |
-| `PUT /admin/orders/drafts/{id}/provenance`        | J3      | [scenario](../../endpoints/scenarios/admin-orders/PUT_admin_orders_drafts_id_provenance.md)      |
-| `PUT /admin/orders/drafts/{id}/suppression`       | J3      | [scenario](../../endpoints/scenarios/admin-orders/PUT_admin_orders_drafts_id_suppression.md)     |
-| `POST /admin/orders/drafts/{id}/finalise`         | J4      | [scenario](../../endpoints/scenarios/admin-orders/POST_admin_orders_drafts_id_finalise.md)       |
+| Operation                                         | Journey | Scenario document                                                                                 |
+| ------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------- |
+| `PUT /admin/orders/drafts/{id}/address`           | J1      | [scenario](../../endpoints/scenarios/admin-orders/PUT_admin_orders_drafts_id_address.md)          |
+| `GET /admin/orders/drafts/{id}/shipping-options`  | J1      | [scenario](../../endpoints/scenarios/admin-orders/GET_admin_orders_drafts_id_shipping_options.md) |
+| `PUT /admin/orders/drafts/{id}/shipping`          | J1      | [scenario](../../endpoints/scenarios/admin-orders/PUT_admin_orders_drafts_id_shipping.md)         |
+| `POST /admin/orders/drafts/{id}/coupons`          | J2      | [scenario](../../endpoints/scenarios/admin-orders/POST_admin_orders_drafts_id_coupons.md)         |
+| `DELETE /admin/orders/drafts/{id}/coupons/{code}` | J2      | [scenario](../../endpoints/scenarios/admin-orders/DELETE_admin_orders_drafts_id_coupons_code.md)  |
+| `PUT /admin/orders/drafts/{id}/provenance`        | J3      | [scenario](../../endpoints/scenarios/admin-orders/PUT_admin_orders_drafts_id_provenance.md)       |
+| `PUT /admin/orders/drafts/{id}/suppression`       | J3      | [scenario](../../endpoints/scenarios/admin-orders/PUT_admin_orders_drafts_id_suppression.md)      |
+| `POST /admin/orders/drafts/{id}/finalise`         | J4      | [scenario](../../endpoints/scenarios/admin-orders/POST_admin_orders_drafts_id_finalise.md)        |

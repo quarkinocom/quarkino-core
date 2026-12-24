@@ -56,12 +56,19 @@ export type CollectionMemberType = (typeof COLLECTION_MEMBER_TYPES)[number];
 
 export const collectionItemSchema = {
   type: "object",
-  required: ["id", "position", "memberType", "memberId", "visible"],
+  required: ["id", "position", "memberType", "memberId", "name", "visible"],
   properties: {
     id: { type: "string" },
     position: { type: "integer" },
     memberType: { type: "string", enum: [...COLLECTION_MEMBER_TYPES] },
     memberId: { type: "string" },
+    name: {
+      type: ["string", "null"],
+      description:
+        "An entry's title, a term's name in the request's language, a person's name. Null when " +
+        "the member is gone or is not the caller's to read: an entry kept for other roles or of " +
+        "another organisation, and a person without `users.view`.",
+    },
     /**
      * Would a visitor see this member? (T52.6 AC 9.)
      *

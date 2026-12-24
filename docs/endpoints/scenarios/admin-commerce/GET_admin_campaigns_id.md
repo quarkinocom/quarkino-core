@@ -28,8 +28,9 @@ instance (no organisation), exactly as its list does.
 
 ## Scenarios
 
-| #   | Given / When                                 | Then                          | Class                  |
-| --- | -------------------------------------------- | ----------------------------- | ---------------------- |
-| S1  | A record and its list                        | 200, equal to the list's item | `happy` · `round-trip` |
-| S2  | An unknown id                                | 404                           | `notfound`             |
-| S3  | No cookie; an admin without the list's right | 401, 403                      | `unauth` · `forbidden` |
+| #   | Given / When                                                                                                                         | Then                                                                          | Class                  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- | ---------------------- |
+| S1  | A record and its list                                                                                                                | 200, equal to the list's item                                                 | `happy` · `round-trip` |
+| S4  | A sale on entries, on terms, on a content type; an entry kept from the reader's roles, one of another organisation, one that is gone | `targetNames` in the order of `targets`; null for the last three alike (#222) | `happy` · `ownership`  |
+| S2  | An unknown id                                                                                                                        | 404                                                                           | `notfound`             |
+| S3  | No cookie; an admin without the list's right                                                                                         | 401, 403                                                                      | `unauth` · `forbidden` |

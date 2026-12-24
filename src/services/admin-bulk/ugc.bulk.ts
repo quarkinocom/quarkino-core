@@ -1,6 +1,6 @@
 import {} from "../audit/audit.service.js";
 import { checkModerateUgc, moderateUgc } from "../ugc/ugc-admin.service.js";
-import { defineBulkAction } from "./define.js";
+import { defineBulkAction, NOTE_PARAM } from "./define.js";
 import type { BulkActionDefinition } from "./types.js";
 import type { UgcStatus } from "../../generated/prisma/enums.js";
 
@@ -16,6 +16,7 @@ function moderationAction(action: string, status: UgcStatus): BulkActionDefiniti
     action,
     label: `${action[0]!.toUpperCase()}${action.slice(1)} UGC`,
     capability: "ugc:manage",
+    params: [NOTE_PARAM],
     check: async (id, _params, ctx) => {
       await checkModerateUgc(
         { id: ctx.actorId, reach: { organizationId: ctx.organizationId, orgScope: "own_org" } },

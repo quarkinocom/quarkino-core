@@ -65,6 +65,13 @@ async function withinBound(probe: () => Promise<boolean>): Promise<boolean> {
   }
 }
 
+/** A probe with how long it took; one that never answers took the bound. */
+async function timed(probe: () => Promise<boolean>): Promise<{ ok: boolean; ms: number }> {
+  const start = performance.now();
+  const ok = await withinBound(probe);
+  return { ok, ms: Math.round(performance.now() - start) };
+}
+
 // A single long-lived connection for the probe, created lazily so importing
 // this module never opens a socket (keeps tests + the liveness path cheap).
 let redis: ReturnType<typeof createRedisConnection> | null = null;
@@ -100,15 +107,33 @@ export interface Readiness {
   ok: boolean;
 }
 
-export async function getReadiness(): Promise<Readiness> {
+/**
+ * The same probes with how long the two hard dependencies took (#222), for the
+ * panel's own tile. Not part of `getReadiness`, whose answer is public: a timing
+ * there would tell anybody when the database is under strain.
+ */
+export async function measureReadiness(): Promise<
+  Readiness & { latencyMs: { db: number; redis: number } }
+> {
   // Bounded here rather than inside each check, so the two probes keep their
   // own meaning ("can I talk to this?") and the deadline stays one decision in
   // one place. Both still run concurrently, so the worst case is the bound, not
   // twice it.
   const [db, redisOk, storage] = await Promise.all([
-    withinBound(checkDatabase),
-    withinBound(checkRedis),
+    timed(checkDatabase),
+    timed(checkRedis),
     withinBound(() => checkStorage()),
   ]);
-  return { db, redis: redisOk, storage, ok: db && redisOk };
+  return {
+    db: db.ok,
+    redis: redisOk.ok,
+    storage,
+    ok: db.ok && redisOk.ok,
+    latencyMs: { db: db.ms, redis: redisOk.ms },
+  };
+}
+
+export async function getReadiness(): Promise<Readiness> {
+  const { db, redis: redisOk, storage, ok } = await measureReadiness();
+  return { db, redis: redisOk, storage, ok };
 }

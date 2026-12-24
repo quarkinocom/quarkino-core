@@ -171,10 +171,10 @@ target's copies remain.
 
 1. Works well: a copy is believed only once it has been read back, a changed row is taken again instead of
    being overwritten, and the source is never deleted by the move itself. Checked.
-2. **Found:** the route says the source can be cleared only for a migration that "completed"
-   (src/routes/admin/storage.routes.ts:407–408). The service accepts `FAILED` and `CANCELLED` too
-   (src/services/storage/storage-migration.service.ts:239, 252), as the ADR and `docs/api-versioning.md` say.
-   The refusal's key, `migration_not_completed`, misleads in the same way. Checked.
+2. **Fixed (#222):** the contract says the source can be cleared after a migration that ended whatever way
+   (`COMPLETED`, `FAILED`, `CANCELLED`), as the service, the ADR and `docs/api-versioning.md` do: each key is
+   checked on its own. The refusal's key is still `migration_not_completed`, for one that is queued, running
+   or a dry run.
 3. **Found:** a cancel returns from the pass (src/services/storage/storage-migration.service.ts:430) before
    the batch's counters are written (:497). Rows moved in the last batch are missing from `rowsMoved`,
    `objectsCopied`, `bytesCopied` and the end's audit row. _Unverified_ by a run.

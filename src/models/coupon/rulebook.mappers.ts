@@ -2,6 +2,8 @@ import type { CouponRulebook, CouponRulebookVersion } from "../../generated/pris
 import type { CouponRuleDTO } from "./coupon.types.js";
 import type { CouponRulebookDTO, CouponRulebookVersionDTO } from "./rulebook.types.js";
 import { readFrozenAudience } from "../../services/coupon/audience.js";
+import { hasUnpublishedChanges } from "../../services/coupon/rulebook-draft.js";
+import type { ActorRef } from "../../services/actor/actor.js";
 
 /**
  * A stored rule list, as a DTO.
@@ -16,7 +18,13 @@ function asRules(value: unknown): CouponRuleDTO[] {
   return Array.isArray(value) ? (value as CouponRuleDTO[]) : [];
 }
 
-export function toRulebookVersionDTO(row: CouponRulebookVersion): CouponRulebookVersionDTO {
+/** Who published what, resolved for the whole answer in one query. */
+type Actors = ReadonlyMap<string, ActorRef>;
+
+export function toRulebookVersionDTO(
+  row: CouponRulebookVersion,
+  actors: Actors,
+): CouponRulebookVersionDTO {
   return {
     id: row.id,
     version: row.version,
@@ -24,18 +32,26 @@ export function toRulebookVersionDTO(row: CouponRulebookVersion): CouponRulebook
     audience: readFrozenAudience(row.audienceQuery),
     publishedAt: row.publishedAt.toISOString(),
     publishedByUserId: row.publishedByUserId,
+    publishedBy: row.publishedByUserId ? (actors.get(row.publishedByUserId) ?? null) : null,
   };
 }
 
 export function toRulebookDTO(
-  row: CouponRulebook & { publishedVersion?: CouponRulebookVersion | null },
+  row: CouponRulebook & {
+    publishedVersion?: CouponRulebookVersion | null;
+    draftAudienceView?: { query: unknown } | null;
+  },
+  actors: Actors,
 ): CouponRulebookDTO {
   return {
     id: row.id,
     name: row.name,
     draftRules: asRules(row.draftRules),
     audienceViewId: row.draftAudienceViewId,
-    publishedVersion: row.publishedVersion ? toRulebookVersionDTO(row.publishedVersion) : null,
+    publishedVersion: row.publishedVersion
+      ? toRulebookVersionDTO(row.publishedVersion, actors)
+      : null,
+    hasUnpublishedChanges: hasUnpublishedChanges(row),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };

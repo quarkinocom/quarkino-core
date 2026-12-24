@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { windowBounds, type PeriodOptions } from "./period.js";
 import {
   buildPeriodSeries,
+  comparableMeta,
   comparisonDeltas,
   comparisonWindow,
   enumeratePeriodKeys,
@@ -132,6 +133,25 @@ describe("comparisonWindow", () => {
     expect(comparisonWindow(windowOf("2026-03-01", "2026-03-31", GREGORY), "none", GREGORY)).toBe(
       null,
     );
+  });
+});
+
+describe("comparableMeta", () => {
+  it("🔴 leaves amounts out between two currencies, and keeps the counts", () => {
+    const euro = { currency: "EUR", grossMinor: 100, orders: 2 };
+    expect(comparableMeta(euro, { currency: "USD", grossMinor: 50, orders: 1 })).toEqual({
+      current: { orders: 2 },
+      previous: { orders: 1 },
+    });
+    // Several settled in the window before: it has no one figure.
+    expect(comparableMeta(euro, { currency: null, grossMinor: null, orders: 1 }).current).toEqual({
+      orders: 2,
+    });
+    // Nothing settled in it: that is a zero, and it is compared.
+    expect(comparableMeta(euro, { currency: null, grossMinor: 0, orders: 0 })).toEqual({
+      current: { grossMinor: 100, orders: 2 },
+      previous: { grossMinor: 0, orders: 0 },
+    });
   });
 });
 

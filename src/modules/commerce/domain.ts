@@ -28,6 +28,7 @@ import { COMMERCE_WALLET_ENTRY_KINDS } from "../../services/commerce/wallet-entr
 import { conversionFeeFromSaleRules } from "../../services/commerce/wallet-conversion-fee.decorator.js";
 import { documentRendersRemoved } from "../../services/invoice/render.service.js";
 import { orderPayableKind } from "../../services/order/order-payable-kind.js";
+import { ordersOfPerson } from "../../services/order/person-summary.js";
 import { commerceOrderStore } from "../../services/order/order-store.js";
 import { guestOrdersFollowTheAddress } from "../../services/order/guest-orders.decorator.js";
 import { ordersTakeUnrecordedGatewayEvents } from "../../services/checkout/stripe-webhook.service.js";
@@ -102,6 +103,8 @@ export const COMMERCE_DOMAIN = {
   // M81 T81.12: what a merge of two accounts does to the rows of this module
   // that exist once per person.
   accountMergeSteps: COMMERCE_MERGE_STEPS,
+  // #222: how many orders a person has, and what they spent.
+  personSummaries: [ordersOfPerson],
   // B8: a document's rendered pages go before it when a postponed erasure of it
   // is carried out.
   erasureDischargeSteps: [documentRendersRemoved],

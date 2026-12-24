@@ -24,6 +24,7 @@ import { findDivision } from "../../repositories/geo/division.repository.js";
 import { descendantPrefix } from "../tree/materialized-path.js";
 import { resolveSaleRules } from "../commerce/sale-rules/resolve.js";
 import { PRODUCT_TYPE_KEY } from "../catalog/catalog-read.service.js";
+import { isPickupStyle, readMethodRules } from "./method-rules.js";
 import type { Conversion, ShippingLine, ShippingQuoteContext } from "./rules/types.js";
 
 /** One shipping option surfaced for a destination (T29.21). */
@@ -183,23 +184,6 @@ async function localizeMethods(
   );
 }
 
-function readRules(method: ShippingMethod): { type: string; config: Record<string, unknown> }[] {
-  const raw = method.rules;
-  if (!Array.isArray(raw)) return [];
-  const rules: { type: string; config: Record<string, unknown> }[] = [];
-  for (const r of raw) {
-    if (typeof r !== "object" || r === null || Array.isArray(r)) continue;
-    const row = r as Record<string, unknown>;
-    if (typeof row.type !== "string") continue;
-    const config =
-      typeof row.config === "object" && row.config !== null && !Array.isArray(row.config)
-        ? (row.config as Record<string, unknown>)
-        : {};
-    rules.push({ type: row.type, config });
-  }
-  return rules;
-}
-
 /** The carrier key of a method's `provider_quote` rule, if it has one (T29.23). */
 function providerQuoteCarrier(
   rules: { type: string; config: Record<string, unknown> }[],
@@ -353,14 +337,7 @@ export async function resolveShippingOffers(input: ResolveOffersInput): Promise<
   const pickup: ShippingOffer[] = [];
 
   for (const method of methods) {
-    // A pickup-style method charges nothing and is always available; a method
-    // that charges a rate needs a matched zone (or a rate rule) to be priced.
-    // The `deliveryType` fallback keeps a method created with only the legacy
-    // enum (and default flags) behaving as pickup.
-    const isPickup =
-      method.requiresPickupLocation ||
-      !method.chargesRate ||
-      method.deliveryType === "PRIVATE_PICKUP";
+    const isPickup = isPickupStyle(method);
 
     if (!isPickup && !matched) continue; // no zone, no charged offer (AC11)
 
@@ -374,7 +351,7 @@ export async function resolveShippingOffers(input: ResolveOffersInput): Promise<
         ? { amountMinor: rateRow.amountMinor, currency: rateRow.currencyCode }
         : null;
 
-    const rules = readRules(method);
+    const rules = readMethodRules(method);
     const window = method.requiresSlot ? await resolveMethodWindow(method) : null;
     // Read softly: a form that is gone is refused at the checkout, by name.
     const formSlug = method.formId ? ((await findInstanceForm(method.formId))?.slug ?? null) : null;

@@ -15,7 +15,7 @@ import {
 import { getPaymentProvider } from "./providers/index.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
 import { pageMeta } from "../../utils/pagination.js";
-import { isMethodConfigured } from "./method-credentials.js";
+import { isMethodConfigured, missingMethodFields } from "./method-credentials.js";
 import { paymentMethodListContract } from "../../models/payments/payment-method.schemas.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
@@ -104,6 +104,10 @@ export interface PaymentMethodDTO {
   settings: Record<string, unknown>;
   /** Which credential FIELDS are set — never the values. */
   credentialFields: string[];
+  /** It holds all its provider requires, so a payer may be offered it (#172). */
+  configured: boolean;
+  /** The required fields it does not hold, as places in the body. */
+  missingFields: string[];
   sortOrder: number;
   transactionCount: number;
   createdAt: Date;
@@ -113,6 +117,7 @@ export interface PaymentMethodDTO {
 
 async function toDTO(method: PaymentMethod): Promise<PaymentMethodDTO> {
   const creds = (method.credentials ?? {}) as Record<string, unknown>;
+  const provider = getPaymentProvider(method.providerKey);
   return {
     id: method.id,
     key: method.key,
@@ -126,6 +131,8 @@ async function toDTO(method: PaymentMethod): Promise<PaymentMethodDTO> {
     logoAssetId: method.logoAssetId,
     settings: (method.settings ?? {}) as Record<string, unknown>,
     credentialFields: Object.keys(creds),
+    configured: isMethodConfigured(method, provider),
+    missingFields: provider ? missingMethodFields(method, provider) : [],
     sortOrder: method.sortOrder,
     transactionCount: await countTransactionsForMethod(method.key),
     createdAt: method.createdAt,

@@ -31,32 +31,33 @@ flowchart LR
 
 **Where they are.** _System → Audit_, newest first.
 
-1. → `GET /admin/audit-logs/` with any of `actorId`, `action`, `targetType`, `createdFrom`, `createdTo`
+1. → `GET /admin/audit-logs/` with any of `actorId`, `action`, `targetType`, `targetId`, `createdFrom`, `createdTo`
    (half-open; Jalali days with `dateCalendar=persian`), `page`, `pageSize` (100 at most) → rows with actor, action (the code, and `actionLabel`
    its name in their language, #20 D14), target type and id, metadata, time.
-2. They narrow: the actor is picked from the operators' list (02-people); the action from a list the panel holds, for the API
-   has no catalogue of actions.
-3. They open a row → `GET /admin/audit-logs/{id}` → the same, plus `organizationId` and `impersonatorId`. Experimental.
+2. They narrow: the actor is picked from the operators' list (02-people); the action and the kind of record
+   from `GET /admin/audit-logs/actions`, which lists what this instance records.
+3. They open a row → `GET /admin/audit-logs/{id}` → the same, plus `organizationId`. Experimental. An act done in a support visit
+   names the operator behind it (`impersonator`), here and in the list.
 4. A row says _that_ a setting or a role changed. For _from what to what_ they go to [change history](change-history.md).
 
 **Result.** A name, a time and what the code chose to say about it.
 
 **If, and else.**
 
-| What is different                                    | Answer                        | What they see                                                                                                         | What next                                                      |
-| ---------------------------------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Nothing matches                                      | 200, empty                    | "Nothing recorded", not "nothing happened"                                                                            | Widen the dates                                                |
-| `pageSize=500`                                       | 400                           | A client fault                                                                                                        | 100                                                            |
-| They have the **record** and ask what was done to it | —                             | No filter by target id: **dead end**                                                                                  | Filter by type and dates and read; or the record's own history |
-| They search a word                                   | —                             | No free text                                                                                                          | Export and search the file                                     |
-| A row of another organisation                        | 404 `audit.log_not_found`     | "That audit entry does not exist"                                                                                     | Act at root                                                    |
-| The organisation was deleted                         | 200 at root                   | Its rows have moved to root                                                                                           | —                                                              |
-| The actor was erased                                 | 200                           | An actor with no name                                                                                                 | Draw "a deleted account"                                       |
-| The actor is nobody                                  | 200, null                     | The system (a sweep, a job)                                                                                           | Draw "system"                                                  |
-| The actor is a service client                        | 200, an id that is no account | A bare id                                                                                                             | Compare with [service clients](service-clients.md)             |
-| Metadata of an unknown shape                         | 200                           | JSON                                                                                                                  | Show it as text, left to right                                 |
-| Many rows arrive while paging                        | 200                           | Rows shift to the next page                                                                                           | Fix `createdTo` when the search begins                         |
-| Another language                                     | 200                           | Each row's `actionLabel` names its action in their language, with `actionLabelKey` (#20 D14); `action` stays the code | —                                                              |
+| What is different                                    | Answer                                                                   | What they see                                                                                                         | What next                                          |
+| ---------------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| Nothing matches                                      | 200, empty                                                               | "Nothing recorded", not "nothing happened"                                                                            | Widen the dates                                    |
+| `pageSize=500`                                       | 400                                                                      | A client fault                                                                                                        | 100                                                |
+| They have the **record** and ask what was done to it | 200, with `targetId` (and `targetType`, since two types may use one key) | Everything done to it, newest first                                                                                   | The record's own history says from what to what    |
+| They search a word                                   | —                                                                        | No free text                                                                                                          | Export and search the file                         |
+| A row of another organisation                        | 404 `audit.log_not_found`                                                | "That audit entry does not exist"                                                                                     | Act at root                                        |
+| The organisation was deleted                         | 200 at root                                                              | Its rows have moved to root                                                                                           | —                                                  |
+| The actor was erased                                 | 200                                                                      | An actor with no name                                                                                                 | Draw "a deleted account"                           |
+| The actor is nobody                                  | 200, null                                                                | The system (a sweep, a job)                                                                                           | Draw "system"                                      |
+| The actor is a service client                        | 200, an id that is no account                                            | A bare id                                                                                                             | Compare with [service clients](service-clients.md) |
+| Metadata of an unknown shape                         | 200                                                                      | JSON                                                                                                                  | Show it as text, left to right                     |
+| Many rows arrive while paging                        | 200                                                                      | Rows shift to the next page                                                                                           | Fix `createdTo` when the search begins             |
+| Another language                                     | 200                                                                      | Each row's `actionLabel` names its action in their language, with `actionLabelKey` (#20 D14); `action` stays the code | —                                                  |
 
 **What else changes.** Nothing; reading the log is not itself logged.
 
@@ -78,18 +79,19 @@ and those that failed ([bulk actions](bulk-actions.md)).
 
 ## Seen as a product
 
-1. The target-id filter is missing, and "what was done to this record" is the commonest question (checked).
+1. **Fixed (#222):** `targetId` answers "what was done to this record", in the reader's reach.
 2. **Fixed (F-039):** the acts of [organisations](organizations.md) and [members](organization-members-and-invitations.md) are here,
    under `organization.*`; a member's and an invitation's are in the log of the company they concern.
-3. No catalogue of actions to filter by (checked: no operation). A panel must copy a list out of the source.
+3. **Fixed (#222):** `GET /admin/audit-logs/actions` is the catalogue. It gives codes; a row of the log names its own in the reader's language (`actionLabel`).
 4. Retention of this log is not told on this surface: `_unverified_` how long rows live.
 5. The row's organisation is where the operator stood. A root operator's change to a company's data is invisible to that company's
    administrator (checked).
-6. The by-id answer says more than the list (organisation, acting operator of a visit): a list of visit-time acts needs a call per row (checked).
+6. **Partly fixed (#222):** the list names the acting operator of a visit. The organisation is still only in the by-id answer.
 
 ## Operations told here
 
-| Operation                    | Journey | Scenario document                                                                    |
-| ---------------------------- | ------- | ------------------------------------------------------------------------------------ |
-| `GET /admin/audit-logs/`     | J1      | [scenario](../../endpoints/scenarios/admin-observability/GET_admin_audit-logs.md)    |
-| `GET /admin/audit-logs/{id}` | J1      | [scenario](../../endpoints/scenarios/admin-observability/GET_admin_audit-logs_id.md) |
+| Operation                       | Journey | Scenario document                                                                         |
+| ------------------------------- | ------- | ----------------------------------------------------------------------------------------- |
+| `GET /admin/audit-logs/`        | J1      | [scenario](../../endpoints/scenarios/admin-observability/GET_admin_audit-logs.md)         |
+| `GET /admin/audit-logs/actions` | J1      | [scenario](../../endpoints/scenarios/admin-observability/GET_admin_audit-logs_actions.md) |
+| `GET /admin/audit-logs/{id}`    | J1      | [scenario](../../endpoints/scenarios/admin-observability/GET_admin_audit-logs_id.md)      |

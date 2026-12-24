@@ -2,6 +2,7 @@ import type { Prisma } from "../../../generated/prisma/client.js";
 import { existingRoleIds } from "../../../repositories/authz/role.repository.js";
 import {
   countUsersHoldingProfileValue,
+  countUsersHoldingProfileValues,
   createProfileField,
   deleteProfileField,
   findProfileFieldById,
@@ -69,19 +70,30 @@ async function assertRolesExist(...lists: (string[] | undefined)[]): Promise<voi
 export async function listProfileFieldDefs(includeInactive = false, query: ListQueryInput = {}) {
   const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
   const { where, orderBy, page } = profileFieldListContract.resolve(query, dateContext);
-  const { rows, total } = await listProfileFieldsPage(includeInactive, {
+  // Asking for the ones switched off is asking to see them.
+  const { rows, total } = await listProfileFieldsPage(includeInactive || query.isActive === false, {
     filter: where,
     orderBy,
     skip: page.skip,
     take: page.take,
   });
-  return { fields: rows.map(toProfileFieldDTO), ...pageMeta(total, page) };
+  const answers = await countUsersHoldingProfileValues(rows.map((row) => row.key));
+  return {
+    fields: rows.map((row) => ({
+      ...toProfileFieldDTO(row),
+      answerCount: answers.get(row.key) ?? 0,
+    })),
+    ...pageMeta(total, page),
+  };
 }
 
 export async function getProfileFieldDef(id: string): Promise<ProfileFieldDTO> {
   const row = await findProfileFieldById(id);
   if (!row) throw new NotFoundError({ messageKey: "profile_field.not_found" });
-  return toProfileFieldDTO(row);
+  return {
+    ...toProfileFieldDTO(row),
+    answerCount: await countUsersHoldingProfileValue(row.key),
+  };
 }
 
 /**

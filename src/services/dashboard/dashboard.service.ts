@@ -5,7 +5,7 @@ import { getCachedWidget, setCachedWidget, widgetCacheKey } from "../../lib/cach
 import { effectiveCacheTtl } from "./widgets/define.js";
 import { resolveConfig } from "./widgets/config-schema.js";
 import { getFeatureStates } from "../features/feature-flags.service.js";
-import { getWidget, widgetFeatureOn } from "./widgets/registry.js";
+import { getWidget, widgetExistsFor } from "./widgets/registry.js";
 import { auditReachOf } from "../authz/admin-access.js";
 import type { OrgReach } from "../authz/org-reach.js";
 import type { ActingAdmin, ResolvedPlacement, UnavailablePlacement } from "./layout.service.js";
@@ -80,6 +80,15 @@ function cacheKeyFor(
   return widgetCacheKey(def.selfScoped ? `${base}:${adminId}` : base);
 }
 
+/** What the widget may read, from whose rows it says it shows. */
+function reachOf(def: DashboardWidgetDefinition, admin: ActingAdmin): OrgReach {
+  const { organizationId } = admin;
+  if (def.answersFor?.kind === "audit") return auditReachOf(admin, def.answersFor.permission);
+  // Only whoever speaks for the instance gets as far as resolving one.
+  if (def.answersFor?.kind === "instance") return { organizationId, orgScope: "all_orgs" };
+  return { organizationId, orgScope: "own_org" };
+}
+
 async function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   let timer: NodeJS.Timeout;
   const timeout = new Promise<never>((_, reject) => {
@@ -114,9 +123,7 @@ async function resolveWidgetData(
   refresh: RefreshMode,
   now: Date,
 ): Promise<ResolvedData> {
-  const reach: OrgReach = def.auditPermission
-    ? auditReachOf(admin, def.auditPermission)
-    : { organizationId: admin.organizationId, orgScope: "own_org" };
+  const reach = reachOf(def, admin);
   const key = cacheKeyFor(def, config, range, admin.id, reach);
 
   if (refresh === "soft") {
@@ -215,8 +222,8 @@ export async function composeDashboard(
  * the compose-side of the three permission points), merges the ad-hoc config
  * leniently, and honours the refresh mode.
  *
- * The feature is asked BEFORE the capability (#807): a widget whose feature is
- * off answers exactly as a key that never existed, whoever asks, because a 403
+ * Whether it exists for them is asked BEFORE the capability (#807): a widget whose
+ * feature is off, or that is about the instance and asked for by one organisation, answers exactly as a key that never existed, whoever asks, because a 403
  * would confirm the widget is there.
  */
 export async function resolveSingleWidget(
@@ -229,7 +236,7 @@ export async function resolveSingleWidget(
   locale: string,
 ): Promise<ComposedWidget> {
   const def = getWidget(key);
-  if (!def || !widgetFeatureOn(def, await getFeatureStates())) {
+  if (!def || !widgetExistsFor(def, await getFeatureStates(), admin)) {
     throw new NotFoundError({ messageKey: "dashboard.unknown_widget", params: { key } });
   }
   if (def.capability !== null && !hasCapability(admin.capabilities, def.capability)) {

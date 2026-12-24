@@ -60,6 +60,7 @@ export const vandarPaymentProvider = defineIranGateway({
   label: "Vandar",
   unit: "IRR",
   minAmount: 1_000,
+  registrations: ["server_ip", "callback_domain"],
   credentialFields: [credential("api_key")],
   hasSandbox: false,
 

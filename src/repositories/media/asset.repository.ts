@@ -287,6 +287,23 @@ export async function listAssetFolders(organizationId: string) {
   return groups.map((group) => ({ name: group.folder as string, count: group._count._all }));
 }
 
+/** The size of every asset the list matches, in bytes: the originals, not their sizes made for the web. */
+export async function sumAssetBytes({
+  kind,
+  filter,
+  organizationId,
+}: Pick<ListAssetsParams, "kind" | "filter" | "organizationId">): Promise<number> {
+  const { _sum } = await prisma.asset.aggregate({
+    where: {
+      ...(filter ?? {}),
+      ...(kind ? { kind } : {}),
+      ...whereForOrg("own_org", organizationId),
+    },
+    _sum: { sizeBytes: true },
+  });
+  return Number(_sum.sizeBytes ?? 0);
+}
+
 /** Newest-first page of assets (optionally filtered by kind) plus a total. */
 export function listAssets({
   kind,

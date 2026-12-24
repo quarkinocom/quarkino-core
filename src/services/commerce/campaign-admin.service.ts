@@ -1,3 +1,4 @@
+import { priceListNames } from "../../repositories/commerce/customer-group.repository.js";
 import {
   createCampaign,
   deleteCampaign,
@@ -17,6 +18,12 @@ import { patchedValue } from "../../utils/patch.js";
 import { campaignListContract } from "../../models/commerce/campaign.schemas.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
 import { listDateContext } from "../settings/report-settings.js";
+import {
+  resolveRecordNames,
+  type NameReader,
+  type NamedRecordType,
+  type RecordRef,
+} from "../../modules/content/public/record-names.js";
 
 /**
  * Administering campaigns (M29 T29.11).
@@ -69,6 +76,43 @@ export interface CampaignDTO {
 }
 
 type Row = Parameters<typeof toDTO>[0];
+
+/** A campaign as staff read it: the same, with its targets named (#222). */
+export interface NamedCampaignDTO extends CampaignDTO {
+  /** One for each of `targets`, in their order; null for one the reader is not shown. */
+  targetNames: { id: string; name: string | null }[];
+}
+
+/** What `targets` holds the ids of, per scope. A price list is commerce's own, and named here. */
+const TARGET_TYPE: Partial<Record<CampaignScope, NamedRecordType>> = {
+  CONTENT_TYPE: "content_type",
+  TERM: "term",
+  ENTRY: "entry",
+};
+
+/** Name the targets of a page of campaigns, in one query a type. */
+export async function withTargetNames(
+  campaigns: readonly CampaignDTO[],
+  access: NameReader,
+): Promise<NamedCampaignDTO[]> {
+  const refsOf = (campaign: CampaignDTO): RecordRef[] => {
+    const type = TARGET_TYPE[campaign.scope];
+    return type ? campaign.targets.map((id) => ({ type, id })) : [];
+  };
+  const [nameOf, priceLists] = await Promise.all([
+    resolveRecordNames(campaigns.flatMap(refsOf), access),
+    priceListNames(
+      campaigns.flatMap((campaign) => (campaign.scope === "PRICE_LIST" ? campaign.targets : [])),
+    ),
+  ]);
+  return campaigns.map((campaign) => ({
+    ...campaign,
+    targetNames:
+      campaign.scope === "PRICE_LIST"
+        ? campaign.targets.map((id) => ({ id, name: priceLists.get(id) ?? null }))
+        : refsOf(campaign).map((ref) => ({ id: ref.id, name: nameOf(ref) })),
+  }));
+}
 
 function toDTO(row: {
   id: string;
@@ -217,7 +261,7 @@ async function validate(body: Partial<CampaignBody>, existing?: Row): Promise<vo
   }
 }
 
-export async function listCampaignsForAdmin(query: ListQueryInput = {}) {
+export async function listCampaignsForAdmin(query: ListQueryInput, access: NameReader) {
   const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
   const { where, orderBy, page } = campaignListContract.resolve(query, dateContext);
   const { rows, total } = await listCampaignsPage({
@@ -226,14 +270,21 @@ export async function listCampaignsForAdmin(query: ListQueryInput = {}) {
     skip: page.skip,
     take: page.take,
   });
-  return { campaigns: rows.map(toDTO), ...pageMeta(total, page) };
+  return {
+    campaigns: await withTargetNames(rows.map(toDTO), access),
+    ...pageMeta(total, page),
+  };
 }
 
 /** One campaign, as the list shows it (#129): a link to a sale always opens. */
-export async function getCampaignForAdmin(id: string): Promise<CampaignDTO> {
+export async function getCampaignForAdmin(
+  id: string,
+  access: NameReader,
+): Promise<NamedCampaignDTO> {
   const row = await findCampaignById(id);
   if (!row) throw new NotFoundError({ messageKey: "campaign.not_found" });
-  return toDTO(row);
+  const [campaign] = await withTargetNames([toDTO(row)], access);
+  return campaign!;
 }
 
 export async function createCampaignForAdmin(body: CampaignBody): Promise<CampaignDTO> {

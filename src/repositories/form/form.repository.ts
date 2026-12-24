@@ -96,6 +96,15 @@ export async function listFormsPage({
   return { rows, total };
 }
 
+/** The content types whose enquiry a form is (`config.case.formSlug`). */
+export function findContentTypesUsingForm(slug: string) {
+  return prisma.contentType.findMany({
+    where: { config: { path: ["case", "formSlug"], equals: slug } },
+    select: { id: true, key: true, name: true },
+    orderBy: { key: "asc" },
+  });
+}
+
 export function findFormById(id: string): Promise<FormWithFields | null> {
   return prisma.form.findUnique({ where: { id }, include: formInclude });
 }

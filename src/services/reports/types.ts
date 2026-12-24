@@ -317,6 +317,11 @@ export interface ReportResult {
    * part of the cached value.
    */
   meta?: Record<string, ReportCell>;
+  /**
+   * What the whole report came to, a row per currency (#222), for a report of
+   * money: beside `meta`, which is flat, and never one sum of several.
+   */
+  totalsByCurrency?: ReportRow[];
 }
 
 /**

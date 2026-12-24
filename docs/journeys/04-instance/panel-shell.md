@@ -75,7 +75,7 @@ flowchart TD
 **Where they are.** "Customise menu": the groups as lists, with an eye and a star on each item.
 
 1. They hide "Newsletter", drag "Orders" first, pin "Cases".
-2. Save → `PUT /admin/navigation/preferences` with the whole arrangement: hidden items, the order inside each group, the pinned list. What is left out is emptied, not kept.
+2. Save → `PUT /admin/navigation/preferences` with what changed: `hidden`, `order` (item keys by group), `pinned`. Each one sent replaces what is stored for it, an empty one clears it, and one left out is kept. The menu's answer carries `hidden` and the saved `order`, so the screen opens on what is there.
 3. → 200 with the menu as it now is. The order of work on the server: take out hidden ones, reorder,
    then move pinned ones into the first group (and out of their own).
 

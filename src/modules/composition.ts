@@ -139,6 +139,7 @@ import {
   mergeStepUnit,
   type AccountMergeStep,
 } from "../services/account/merge/define.js";
+import { assertPersonSummary, type PersonSummary } from "../services/user/person-summary.js";
 import { buildMergePlan } from "../services/account/merge/plan.js";
 import { assertChannelProvider } from "../services/notifications/providers/define.js";
 import type { NotificationChannelProvider } from "../services/notifications/providers/types.js";
@@ -955,6 +956,21 @@ export const SLOT_SPECS: { readonly [S in KernelSlotName]: SlotSpec<unknown> } =
         );
       }
     },
+  }),
+  // What a unit says about a person beside their account (#222), answered under
+  // its key, which is the unit's own.
+  personSummaries: spec<PersonSummary>({
+    slot: "personSummaries",
+    keyOf: (entry) => entry.key,
+    validate: (entry) => assertPersonSummary(entry),
+    check: (_entries, units) =>
+      assertKeyedForItsUnit(
+        units,
+        "person summary",
+        (contributes) => contributes.personSummaries,
+        (unit, key) => key.startsWith(`${unit}.`),
+        "A summary is `<unit>.<name>`, for the unit that contributes it.",
+      ),
   }),
   // What a unit takes away before a document goes when a postponed erasure is
   // carried out (B8). Read from the known units, not only the composed ones

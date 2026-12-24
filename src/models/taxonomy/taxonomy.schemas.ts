@@ -21,7 +21,93 @@ export const taxonomyListQuerySchema = {
   properties: {
     ...taxonomyListContract.queryProperties,
     label: labelFilterQueryProperty,
+    hierarchical: {
+      type: "boolean",
+      description: "`true`: only trees. `false`: only flat vocabularies, as tags are.",
+    },
     ...paginationQueryProperties,
+  },
+} as const;
+
+/** What the list of terms across the vocabularies can be sorted, searched and bounded by (#222). */
+export const termListContract = defineListContract({
+  model: "Term",
+  sortable: { name: "name", createdAt: "createdAt" },
+  defaultSort: "name",
+  dateRanges: ["createdAt", "updatedAt"],
+  calendarAwareDates: [...REPORT_CALENDARS],
+  search: ["name", "slug"],
+});
+
+export const termListQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    ...termListContract.queryProperties,
+    taxonomyId: {
+      type: "string",
+      minLength: 1,
+      maxLength: 64,
+      description: "Only the terms of this vocabulary.",
+    },
+    isActive: {
+      type: "boolean",
+      description:
+        "`true`: only terms in use, in a vocabulary in use: the ones a collection accepts. " +
+        "`false`: the rest.",
+    },
+    ...paginationQueryProperties,
+  },
+} as const;
+
+export const termListResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["terms", "total", "page", "pageSize"],
+  properties: {
+    terms: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: [
+          "id",
+          "name",
+          "displayName",
+          "slug",
+          "parentId",
+          "depth",
+          "isActive",
+          "taxonomy",
+        ],
+        properties: {
+          id: { type: "string" },
+          name: {
+            type: "string",
+            description: "As it was written. `q` searches this and the slug.",
+          },
+          displayName: { type: "string", description: "The name in the request's language." },
+          slug: { type: "string" },
+          parentId: { type: ["string", "null"] },
+          depth: { type: "integer" },
+          isActive: { type: "boolean" },
+          taxonomy: {
+            type: "object",
+            additionalProperties: false,
+            description:
+              "The vocabulary it belongs to: two terms of one name are told apart by it.",
+            required: ["id", "key", "name", "isActive"],
+            properties: {
+              id: { type: "string" },
+              key: { type: "string" },
+              name: { type: "string" },
+              isActive: { type: "boolean" },
+            },
+          },
+        },
+      },
+    },
+    ...paginationMetaProperties,
   },
 } as const;
 

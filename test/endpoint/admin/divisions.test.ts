@@ -79,6 +79,52 @@ async function seeded(cookie: string) {
   return { continent, country, province };
 }
 
+describe("GET /admin/divisions/ — a place in the reader's language, and how many it holds (#222)", () => {
+  it("🔴 the list, the search and the single read name it, its ancestors and its children", async () => {
+    const { cookie } = await asAdmin(app);
+    const { continent, country, province } = await seeded(cookie);
+    const retired = (
+      await post(cookie, { name: "Old province", level: "PROVINCE", parentId: country.id })
+    ).json().division;
+    await patch(cookie, `/${retired.id}`, { isActive: false });
+    await prisma.translation.createMany({
+      data: [
+        [continent.id, "آسیا"],
+        [country.id, "ایران"],
+      ].map(([entityId, value]) => ({
+        entityType: "division",
+        entityId: entityId!,
+        field: "name",
+        locale: "fa",
+        value: value!,
+      })),
+    });
+    const get = async (path: string, locale = "fa") =>
+      (
+        await app.inject({
+          method: "GET",
+          url: `${URL}${path}`,
+          headers: { cookie, "accept-language": locale },
+        })
+      ).json();
+
+    const roots = await get("?parentId=");
+    expect(roots.divisions).toMatchObject([{ name: "Asia", displayName: "آسیا", childCount: 1 }]);
+    // Retired places are under it too, as the list by parent shows them.
+    const iran = { id: country.id, name: "Iran", displayName: "ایران", childCount: 2 };
+    expect((await get(`?parentId=${continent.id}`)).divisions).toMatchObject([iran]);
+    expect((await get("/search?q=iran")).divisions).toMatchObject([iran]);
+    // No name in this language: the one it was written with, under translated ancestors.
+    const one = (await get(`/${province.id}`)).division;
+    expect(one).toMatchObject({ name: "Tehran", displayName: "Tehran", childCount: 0 });
+    expect(one.ancestors).toMatchObject([
+      { name: "Asia", displayName: "آسیا" },
+      { name: "Iran", displayName: "ایران" },
+    ]);
+    expect((await get(`/${country.id}`, "en")).division).toMatchObject({ displayName: "Iran" });
+  });
+});
+
 describe("administering the place tree (M54 T54.4)", () => {
   // --- AC 1 + AC 2: the gate, in BOTH directions ---------------------------
 
@@ -1144,9 +1190,11 @@ describe("GET /admin/divisions/{id} — one place and its breadcrumb", () => {
     expect(Object.keys(res.json().division).sort()).toEqual(
       [
         "ancestors",
+        "childCount",
         "countryCode",
         "createdAt",
         "depth",
+        "displayName",
         "id",
         "isActive",
         "isoCode",
