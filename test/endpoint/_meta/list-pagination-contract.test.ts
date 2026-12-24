@@ -49,7 +49,7 @@ const REQUEST_SCHEMA = /(?:Body|Query|Querystring|Params)\w*Schema$/;
 const EXEMPT: Readonly<Record<string, string>> = {
   // #248: a card's `variants` is not a list view; the CARDS are, and they are paginated.
   productCardSchema:
-    "one product's variants on sale, the same closed set its own page lists whole; the page of cards that carries them is paginated",
+    "one product's variants on sale, the same closed set its own page lists whole, at most MAX_LIVE_VARIANTS (100, `maxItems`), a cap enforced one creation at a time per product (`test/integration/variant-limit.test.ts`); the page of cards that carries them is paginated",
   // D-012 D: the languages this build knows, and the translated types a new default touches.
   localesResponseSchema:
     "the languages this build knows (the kernel's, each module's, the directory's): a closed set the language screen reads whole",

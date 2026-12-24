@@ -108,6 +108,8 @@ empty list for a product sold by its own id. `id` is the `productUnitId` the car
 without a read of the product. They are the variants and prices the card's range was already computed from, so the
 page costs no read more (V7 holds). The page's `options`, with their labels and pictures, are not on the card: they
 cost the type's fields and translations, and a card that shows chips reads them from the type once, not per card.
+A card has at most 100 variants (`maxItems`): a product has no more on sale at once, and creations of one product run
+one at a time so two at the boundary cannot pass it (`test/integration/variant-limit.test.ts`).
 V12 and V13 are held by `test/endpoint/public/product-variants.test.ts`; `GET /catalog/brands/{slug}` and
 `GET /catalog/collections/{slug}` serve the
 same cards.

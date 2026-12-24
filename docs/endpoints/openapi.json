@@ -154151,7 +154151,7 @@
                             "type": "string"
                           },
                           "variants": {
-                            "description": "The product's variants on sale, as its own page lists them: `id` is the `productUnitId` `POST /cart/lines` takes. Empty for a product without variants, which is added by its id.",
+                            "description": "The product's variants on sale, as its own page lists them: `id` is the `productUnitId` `POST /cart/lines` takes. Empty for a product without variants, which is added by its id. At most 100: a product has no more on sale at once.",
                             "items": {
                               "properties": {
                                 "availability": {
@@ -154184,6 +154184,7 @@
                               ],
                               "type": "object"
                             },
+                            "maxItems": 100,
                             "type": "array"
                           }
                         },
@@ -154508,7 +154509,7 @@
                             "type": "string"
                           },
                           "variants": {
-                            "description": "The product's variants on sale, as its own page lists them: `id` is the `productUnitId` `POST /cart/lines` takes. Empty for a product without variants, which is added by its id.",
+                            "description": "The product's variants on sale, as its own page lists them: `id` is the `productUnitId` `POST /cart/lines` takes. Empty for a product without variants, which is added by its id. At most 100: a product has no more on sale at once.",
                             "items": {
                               "properties": {
                                 "availability": {
@@ -154541,6 +154542,7 @@
                               ],
                               "type": "object"
                             },
+                            "maxItems": 100,
                             "type": "array"
                           }
                         },
@@ -155072,7 +155074,7 @@
                             "type": "string"
                           },
                           "variants": {
-                            "description": "The product's variants on sale, as its own page lists them: `id` is the `productUnitId` `POST /cart/lines` takes. Empty for a product without variants, which is added by its id.",
+                            "description": "The product's variants on sale, as its own page lists them: `id` is the `productUnitId` `POST /cart/lines` takes. Empty for a product without variants, which is added by its id. At most 100: a product has no more on sale at once.",
                             "items": {
                               "properties": {
                                 "availability": {
@@ -155105,6 +155107,7 @@
                               ],
                               "type": "object"
                             },
+                            "maxItems": 100,
                             "type": "array"
                           }
                         },

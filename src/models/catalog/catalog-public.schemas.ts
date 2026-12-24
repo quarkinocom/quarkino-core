@@ -1,5 +1,6 @@
 import { openResponse } from "../common.schemas.js";
 import { priceSchema } from "../commerce/price.schemas.js";
+import { MAX_LIVE_VARIANTS } from "../../services/inventory/variant-limits.js";
 import { ATTRIBUTE_SCHEMA } from "../../services/content/filters/catalog.filters.js";
 
 const SORTS = ["newest", "price_asc", "price_desc", "featured"] as const;
@@ -113,9 +114,11 @@ export const productCardSchema = {
     variants: {
       type: "array",
       items: publicVariantSchema,
+      maxItems: MAX_LIVE_VARIANTS,
       description:
         "The product's variants on sale, as its own page lists them: `id` is the `productUnitId` " +
-        "`POST /cart/lines` takes. Empty for a product without variants, which is added by its id.",
+        "`POST /cart/lines` takes. Empty for a product without variants, which is added by its id. " +
+        `At most ${MAX_LIVE_VARIANTS}: a product has no more on sale at once.`,
     },
     onSale: { type: "boolean" },
     availability: { type: ["string", "null"] },
