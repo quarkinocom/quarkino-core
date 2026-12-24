@@ -5233,6 +5233,41 @@
     }
   },
   "settings": {
+    "address_division_depth": {
+      "config": {
+        "options": [
+          {
+            "label": "Province",
+            "value": "PROVINCE"
+          },
+          {
+            "label": "City",
+            "value": "CITY"
+          },
+          {
+            "label": "Neighbourhood",
+            "value": "NEIGHBOURHOOD"
+          }
+        ]
+      },
+      "group": "general",
+      "isPublic": true,
+      "key": "address_division_depth",
+      "label": "How precise a place an address asks for",
+      "sortOrder": 186,
+      "type": "SELECT",
+      "value": "CITY"
+    },
+    "address_division_required": {
+      "config": null,
+      "group": "general",
+      "isPublic": true,
+      "key": "address_division_required",
+      "label": "An address must name its place",
+      "sortOrder": 187,
+      "type": "BOOLEAN",
+      "value": false
+    },
     "auth_account_merge": {
       "config": {
         "options": [
@@ -6349,7 +6384,7 @@
       "isPublic": false,
       "key": "organization_members_reach_admin",
       "label": "Members invited with a role can sign in to the back office",
-      "sortOrder": 186,
+      "sortOrder": 188,
       "type": "BOOLEAN",
       "value": true
     },

@@ -9,18 +9,18 @@ here changes what somebody else sees.
 
 ## Who takes part
 
-| Actor                     | What they do here                                                                                            | Held by                                                                                          |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| The site or app           | Reads its configuration, settings, countries; opens live connections                                         | Nobody signed in, or a customer                                                                  |
-| Any operator              | Sees the menu, arranges it, searches, arranges the home page                                                 | Every account that may enter the panel                                                           |
-| Settings operator         | Settings, feature switches, places                                                                           | `settings:manage`, `features:manage` (or the finer `settings.*`, `features.*`, `divisions.*`)    |
-| Content operator          | Translates records and entries, keeps the glossary, runs assist actions                                      | `content:manage` / `content.*.view`, `.create`, `.edit`                                          |
-| Media operator            | Runs the two alt-text assist actions                                                                         | `media:manage`                                                                                   |
-| Reviewer                  | Approves or rejects machine translations                                                                     | `translation_review.process`                                                                     |
-| Developer (install level) | Languages, the gated settings groups, build and queues                                                       | `instance:manage`, `locales:manage`; `realtime.view` is also the super-admin's                   |
-| The platform              | Probes, metrics scraper, proxy check                                                                         | Nothing, or the metrics token                                                                    |
-| The system                | The translation worker, the queues, the caches, the live-connection hub                                      | —                                                                                                |
-| Outside parties           | A translation or model provider: receives text, and for one action an image; the mail channel for ops alerts | Configured outside the panel: no operation here writes a provider ([assist](assist.md), Found 1) |
+| Actor                     | What they do here                                                                                            | Held by                                                                                         |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| The site or app           | Reads its configuration, settings, countries; opens live connections                                         | Nobody signed in, or a customer                                                                 |
+| Any operator              | Sees the menu, arranges it, searches, arranges the home page                                                 | Every account that may enter the panel                                                          |
+| Settings operator         | Settings, feature switches, places                                                                           | `settings:manage`, `features:manage` (or the finer `settings.*`, `features.*`, `divisions.*`)   |
+| Content operator          | Translates records and entries, keeps the glossary, runs assist actions                                      | `content:manage` / `content.*.view`, `.create`, `.edit`                                         |
+| Media operator            | Runs the two alt-text assist actions                                                                         | `media:manage`                                                                                  |
+| Reviewer                  | Approves or rejects machine translations                                                                     | `translation_review.process`                                                                    |
+| Developer (install level) | Languages, the gated settings groups, build and queues                                                       | `instance:manage`, `locales:manage`; `realtime.view` is also the super-admin's                  |
+| The platform              | Probes, metrics scraper, proxy check                                                                         | Nothing, or the metrics token                                                                   |
+| The system                | The translation worker, the queues, the caches, the live-connection hub                                      | —                                                                                               |
+| Outside parties           | A translation or model provider: receives text, and for one action an image; the mail channel for ops alerts | Configured by the provider operations under `/admin/automation/providers` ([assist](assist.md)) |
 
 ## The map
 
@@ -36,6 +36,7 @@ flowchart TD
   FEAT --> DASH["Dashboard"]
   SHELL --- DASH
   PLACES["Places"] -->|"provinces, addresses, shipping zones, promotions"| SITE
+  PACKS["Division packs"] -->|"a country's cities"| PLACES
   LANG --> TR["Translating records and entries"]
   GL["Glossary and memory"] --> TR
   TR --> REV["Review of machine translations"]
@@ -58,7 +59,8 @@ stateDiagram-v2
   RUNNING --> COMPLETED: every language written
   RUNNING --> PARTIAL: some written
   RUNNING --> FAILED: none written
-  RUNNING --> RUNNING: the worker died or a save was refused, stuck for good
+  RUNNING --> FAILED: a throw after the claim (job_error), or a sweep after an hour (job_stalled)
+  QUEUED --> FAILED: a sweep after a day that never reached the queue (job_stalled)
 ```
 
 A **machine-written field** exists or does not: the row beside the field is the mark. A person's edit
@@ -80,6 +82,7 @@ the shipped default; a **ticket** for a live connection is unused, spent or laps
 | [features.md](features.md)                         | Switching parts of the product on and off                               |
 | [languages.md](languages.md)                       | Which languages are offered, the default, and what a new default leaves |
 | [places.md](places.md)                             | Countries, provinces, cities: building, moving, deleting, naming        |
+| [division-packs.md](division-packs.md)             | A country's cities, installed, updated and uninstalled a pack at a time |
 | [translating-records.md](translating-records.md)   | Copy in a second language, coverage, and translating fifty entries      |
 | [glossary-and-memory.md](glossary-and-memory.md)   | Words that must not be translated, and translations already paid for    |
 | [translation-review.md](translation-review.md)     | A person between the machine's text and the public                      |

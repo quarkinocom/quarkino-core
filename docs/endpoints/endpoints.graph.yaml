@@ -2539,6 +2539,37 @@ endpoints:
     dependsOn:
       - GET /reference/countries
     settings: []
+  - id: GET /reference/divisions
+    method: GET
+    path: /reference/divisions
+    tier: 2
+    area: reference
+    auth: public
+    featureFlag: —
+    dependsOn:
+      - GET /reference/countries/{code}/provinces
+    settings:
+      - address_division_depth
+  - id: GET /reference/divisions/{id}
+    method: GET
+    path: /reference/divisions/{id}
+    tier: 2
+    area: reference
+    auth: public
+    featureFlag: —
+    dependsOn:
+      - GET /reference/divisions
+    settings: []
+  - id: GET /reference/divisions/search
+    method: GET
+    path: /reference/divisions/search
+    tier: 2
+    area: reference
+    auth: public
+    featureFlag: —
+    dependsOn:
+      - GET /reference/countries
+    settings: []
   - id: GET /s/{key}
     method: GET
     path: /s/{key}
@@ -3963,6 +3994,45 @@ endpoints:
     featureFlag: —
     dependsOn:
       - GET /admin/departments/{id}/members
+    settings: []
+  - id: GET /admin/division-packs/
+    method: GET
+    path: /admin/division-packs/
+    tier: 4
+    area: admin-division-packs
+    auth: admin
+    featureFlag: —
+    dependsOn: []
+    settings: []
+  - id: GET /admin/division-packs/{key}
+    method: GET
+    path: /admin/division-packs/{key}
+    tier: 4
+    area: admin-division-packs
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/division-packs/
+    settings: []
+  - id: POST /admin/division-packs/{key}/install
+    method: POST
+    path: /admin/division-packs/{key}/install
+    tier: 4
+    area: admin-division-packs
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/division-packs/
+    settings: []
+  - id: POST /admin/division-packs/{key}/uninstall
+    method: POST
+    path: /admin/division-packs/{key}/uninstall
+    tier: 4
+    area: admin-division-packs
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/division-packs/{key}/install
     settings: []
   - id: GET /admin/divisions/
     method: GET

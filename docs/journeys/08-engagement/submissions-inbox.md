@@ -10,8 +10,8 @@ in somebody's mailbox and never here.
   `submissions.process` (status, answer), `submissions.export`. `submissions:manage` gives these.
 - **Personal columns in a file** need `submissions.personal.export`, which only `personal_data:export`
   gives. Without it the file comes without them, and without saying no.
-- **`ownerId`** is the account that **sent** the lead; naming any account but one's own needs the right to
-  supervise.
+- **`ownerId`** is the account that **sent** the lead; whoever may list leads may name any account. Leads
+  have no assignee.
 - **The switch `forms`.** Off, the inbox answers 404 and old leads are out of reach until it is on.
 - **Scope:** always the acting organisation; `:all_orgs` widens nothing here.
 
@@ -52,11 +52,13 @@ flowchart TD
 
 | What is different                                | Answer                          | What the operator sees                                  | What they can do next                            |
 | ------------------------------------------------ | ------------------------------- | ------------------------------------------------------- | ------------------------------------------------ |
-| A form slug that does not exist, or is another's | 200, empty                      | No leads; a typing error looks like silence             | Choose from the list of forms                    |
+| A form slug that does not exist, or is another's | 404 `form.form_not_found`       | No such form here                                       | Choose from the list of forms                    |
+| A form of their own with no leads                | 200, empty                      | No leads yet                                            | —                                                |
 | Another organisation's lead                      | 404 `form.submission_not_found` | Not there                                               | Reload                                           |
 | An answer is a file                              | 200                             | The file's name, type, size and a link that opens it    | Open it                                          |
+| The attached file is gone                        | 200, `file: null`               | The answer without a file                               | —                                                |
 | Two operators take it                            | 200, 200                        | Both think it is theirs: nobody is assigned by a status | Agree outside                                    |
-| `ownerId` of the sender, without supervising     | 403                             | Refused for asking which leads one customer sent        | Search the email with `q`                        |
+| `ownerId` of one sender                          | 200                             | The leads that account sent                             | —                                                |
 | The sender erased the account                    | 200                             | The lead without personal parts                         | Nothing to answer to                             |
 | Twenty to close                                  | —                               | Select and use the bulk actions                         | [Bulk actions](../03-governance/bulk-actions.md) |
 
@@ -70,8 +72,9 @@ and without the earlier states [src/services/admin/bulk.service.ts:154].
 
 **A file the person attached.** `GET /admin/submissions/{id}/files/{assetId}` downloads it as an
 attachment, private upload policy or not. Each request checks the session, `submissions.view`, the
-submission's organisation and that the file is one of this submission's answers; anything else is 404.
-Each download is in the audit log.
+submission's organisation, that the file is one of this submission's answers and that the scan has
+cleared it; anything else is 404 `form.submission_file_not_found`. Each download is in the audit log
+as `form_submission.file_downloaded` with the asset id.
 
 ### J2. Answer the person
 
@@ -85,15 +88,15 @@ Each download is in the audit log.
 
 **If, and else.**
 
-| What is different                  | Answer                  | What the operator sees                                | What they can do next                  |
-| ---------------------------------- | ----------------------- | ----------------------------------------------------- | -------------------------------------- |
-| Pressed twice                      | Success twice           | Two answers, two mails                                | Apologise                              |
-| The address bounces                | Success, later `failed` | Only when the lead is opened again; nothing raises it | Phone, if a phone was given            |
-| The person was erased              | Success                 | Queued, to an address that is not one                 | Nothing                                |
-| Several paragraphs                 | Success                 | Fine here; in the mail the lines run together         | Short text                             |
-| A lead written in another language | Success                 | The frame of the mail is in the default language      | —                                      |
-| The text is wrong                  | —                       | No edit and no withdrawal                             | Another answer                         |
-| Mail is off                        | Success                 | Delivery says skipped or failed, per channel          | [Messaging](../14-messaging/README.md) |
+| What is different                  | Answer                  | What the operator sees                                                                                                      | What they can do next                  |
+| ---------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| Pressed twice                      | Success twice           | Two answers, two mails                                                                                                      | Apologise                              |
+| The address bounces                | Success, later `failed` | Only when the lead is opened again; nothing raises it                                                                       | Phone, if a phone was given            |
+| The person was erased              | Success                 | Queued, to an address that is not one                                                                                       | Nothing                                |
+| Several paragraphs                 | Success                 | Fine here; in the mail the lines run together                                                                               | Short text                             |
+| A lead written in another language | Success                 | The mail is sent in the language the lead was written in; a lead from before that was stored has none, and gets the default | —                                      |
+| The text is wrong                  | —                       | No edit and no withdrawal                                                                                                   | Another answer                         |
+| Mail is off                        | Success                 | Delivery says skipped or failed, per channel                                                                                | [Messaging](../14-messaging/README.md) |
 
 **What else changes.** The answer's author and their email are shown to colleagues. No audit row; the
 answer itself is the record.
@@ -142,18 +145,17 @@ for none.
    `form_file` is private by default, so the public proxy does not serve these files. Policies and files
    that already exist keep their setting (see the options in `docs/api-versioning.md`).
    [src/services/form/form-submission-admin.service.ts `openSubmissionFile`]
-2. **Found:** the answer is sent without a locale, so a person who wrote in one language gets the frame
-   of the mail in the default one, while the thank-you respected it.
-   [src/services/form/form-submission-admin.service.ts:217 against form-submission.service.ts:284] Checked.
-3. **Found:** the list resolves the form's slug for the whole instance before narrowing the leads; the
-   answer stays empty for a foreign form, so nothing leaks, and an unknown slug and a form without leads
-   are the same empty page. [src/services/form/form-submission-admin.service.ts:135] Checked.
-4. **Found:** line breaks of an answer collapse: the body goes into the template as escaped text.
-   [src/services/form/form-submission-admin.service.ts:221] Read; the rendered mail is _unverified_.
-5. **Found:** `ownerId` is the sender's account, yet it carries the rule of a colleague's workload: an
-   operator who may read every lead is refused when filtering by one customer.
-   [src/models/form/form-submission.schemas.ts:53 and src/routes/admin/submissions.routes.ts:42] Checked.
-   There is no assignee at all.
+2. **Fixed (F-448):** a submission stores the language it was written in (`form_submissions.locale`, null
+   on older rows), and `replyToSubmission` sends the answer in it (src/services/form/form-submission-admin.service.ts).
+3. **Fixed (F-449):** `formSlug` is resolved inside the acting organisation first
+   (`findFormBySlugForOrg`): an unknown slug and another organisation's form are 404 `form.form_not_found`,
+   and only a form of one's own with no leads is an empty page (src/services/form/form-submission-admin.service.ts).
+4. **Found (F-626):** line breaks of an answer collapse: the body goes into the template's
+   `<p>{{replyBody}}</p>` as escaped text. [src/services/form/form-submission-admin.service.ts:298,
+   src/services/notifications/events/form.events.ts:39] Read; the rendered mail is _unverified_.
+5. **Fixed (F-450):** `ownerId` is the sender and is free to name any account for whoever may list leads
+   (`freeToNameOthers: ["ownerId"]`); there is no assignee
+   (src/routes/admin/submissions.routes.ts, src/models/form/form-submission.schemas.ts).
 6. Marking read is one flag for the whole team: one person's read clears everybody's badge.
 7. No deletion, not even of obvious junk: forms have neither a spam screen nor a trash. `submissions.trash`
    exists as a permission without an operation.

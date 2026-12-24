@@ -61,7 +61,7 @@ export interface DefinitionReport {
 export interface SyncReport {
   /** The definitions that ran, in the order they ran. */
   definitions: DefinitionReport[];
-  failed: Array<{ definition: string; error: string }>;
+  failed: Array<{ definition: string; error: string; cause?: unknown }>;
   /** Not run, because a definition they depend on failed or was skipped. */
   skipped: Array<{ definition: string; because: string }>;
   ok: boolean;
@@ -172,8 +172,10 @@ async function applyDefinition(
     }
     // Created last, in declaration order, so a store that resolves a parent
     // by its key (the division tree) finds it, and in one call when it can.
+    let kept = new Set<string>();
     if (definition.store.createMany && toCreate.length > 0) {
-      await definition.store.createMany(tx, toCreate);
+      const created = await definition.store.createMany(tx, toCreate);
+      if (created) kept = new Set(created.kept);
     } else {
       for (const row of toCreate) await definition.store.create(tx, row);
     }
@@ -183,11 +185,13 @@ async function applyDefinition(
         definition: definition.key,
         owner: definition.owner,
         rowKey: row.key,
-        hash: fieldsHash(row.fields, definition.default),
+        // A row the store took over rather than made is the operator's: never ours to move.
+        hash: kept.has(row.key) ? null : fieldsHash(row.fields, definition.default),
         version,
       })),
     );
-    report.created.push(...toCreate.map((row) => row.key));
+    report.created.push(...toCreate.filter((row) => !kept.has(row.key)).map((row) => row.key));
+    report.customised.push(...toCreate.filter((row) => kept.has(row.key)).map((row) => row.key));
     return report;
   }, TRANSACTION);
 }
@@ -261,6 +265,10 @@ export async function applyReferenceData(
         definition: definition.key,
         error: error instanceof Error ? error.message : String(error),
       });
+      // The error itself, for a caller that answers one kind of failure in its
+      // own way (a pack's conflicts). Not enumerable, so a report compares and
+      // serialises as it always has.
+      Object.defineProperty(report.failed.at(-1)!, "cause", { value: error, enumerable: false });
       continue;
     }
     const updated = [...new Set([...applied.converged, ...applied.defaultUpdated])];

@@ -7,7 +7,7 @@ dependsOn:
   - POST /admin/spec-forms/{id}/groups/{groupId}/keys
 settings: []
 i18n: n/a
-notes: "Total since #975, like the group reorder one level up, and with a second parent to get wrong (#903). Unlike PATCH on a group, this one re-reads and answers with the group's real keys."
+notes: "Total since #975, like the group reorder one level up, and with a second parent to get wrong (#903). Like PATCH on a group (#912), it answers with the group's real keys (F-607)."
 ---
 
 # PATCH /admin/spec-forms/{id}/groups/{groupId}/keys/reorder — scenarios

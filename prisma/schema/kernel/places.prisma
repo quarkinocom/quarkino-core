@@ -181,3 +181,42 @@ model Division {
   @@index([searchText(ops: raw("gin_trgm_ops"))], type: Gin, map: "divisions_search_text_trgm_idx")
   @@map("divisions")
 }
+
+/// Where a division pack's job stands (division packs).
+enum DivisionPackStatus {
+  /// An install or an update is queued or running.
+  INSTALLING
+  INSTALLED
+  /// The last install or update failed; `error` says why, and nothing of it was written.
+  FAILED
+  /// An uninstall is queued or running.
+  UNINSTALLING
+
+  @@map("division_pack_status")
+}
+
+/// A division pack this instance installed (division packs): one row per pack,
+/// from the first install to the uninstall that deletes it. The places are on
+/// `Division`, marked with the pack's key; this row says which version they
+/// are and how the last job went, and is what an upgrade compares with the
+/// version the image carries.
+model DivisionPackInstall {
+  /// The pack's key, as `src/services/geo/packs/registry.ts` names it.
+  key           String             @id
+  /// The version last applied in full. Null until the first install succeeds.
+  version       String?
+  status        DivisionPackStatus
+  /// The pack's places in the tree after the last job.
+  rowCount      Int                @default(0) @map("row_count")
+  /// Why the last job failed, in one line.
+  error         String?
+  /// Every place that stopped the last install: `[{ key, name, level, heldBy }]`.
+  conflicts     Json?
+  /// The operator who asked for the last job; null for an upgrade or a recipe.
+  requestedById String?            @map("requested_by_id")
+  installedAt   DateTime?          @map("installed_at")
+  createdAt     DateTime           @default(now()) @map("created_at")
+  updatedAt     DateTime           @updatedAt @map("updated_at")
+
+  @@map("division_pack_installs")
+}

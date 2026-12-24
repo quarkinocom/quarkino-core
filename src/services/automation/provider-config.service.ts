@@ -19,7 +19,7 @@ import {
   purposesRegisteredFor,
 } from "./providers/by-purpose.js";
 import type { ProviderContext } from "./providers/types.js";
-import type { UsagePurpose } from "./usage.service.js";
+import type { ProviderPurpose } from "./usage.service.js";
 
 /**
  * Configuring an external model vendor (M45 T45.2a).
@@ -73,7 +73,7 @@ function priceOf(settings: Record<string, unknown>): number {
   return typeof raw === "number" && Number.isFinite(raw) && raw >= 0 ? Math.floor(raw) : 0;
 }
 
-function toResolved(row: AutomationProviderRow, purpose: UsagePurpose): ResolvedProvider | null {
+function toResolved(row: AutomationProviderRow, purpose: ProviderPurpose): ResolvedProvider | null {
   // Asked of the purpose's OWN registry (#1002). This used to ask the
   // translation registry whatever the route was for, so an `assist` route was
   // filtered by whether a TRANSLATION adapter of that key happened to exist.
@@ -99,7 +99,7 @@ function toResolved(row: AutomationProviderRow, purpose: UsagePurpose): Resolved
  * treated it. A missing configuration is a reason to be unavailable, not a
  * crash; the caller turns it into a keyed refusal the operator can act on.
  */
-export async function resolveProvidersFor(purpose: UsagePurpose): Promise<ResolvedProvider[]> {
+export async function resolveProvidersFor(purpose: ProviderPurpose): Promise<ResolvedProvider[]> {
   const rows = await listEnabledProvidersForPurpose(purpose);
   return rows
     .map((row) => toResolved(row, purpose))
@@ -107,7 +107,9 @@ export async function resolveProvidersFor(purpose: UsagePurpose): Promise<Resolv
 }
 
 /** The route's primary, or null — the pre-fallback read, kept for its callers. */
-export async function resolveProviderFor(purpose: UsagePurpose): Promise<ResolvedProvider | null> {
+export async function resolveProviderFor(
+  purpose: ProviderPurpose,
+): Promise<ResolvedProvider | null> {
   const providers = await resolveProvidersFor(purpose);
   return providers[0] ?? null;
 }
@@ -148,7 +150,8 @@ export function toProviderDTO(row: AutomationProviderRow): AutomationProviderDTO
     // registry (#1002). A vision row used to be told a translation adapter's
     // required fields, or none at all.
     requiredCredentialFields: [
-      ...(adapterForPurpose(row.purpose as UsagePurpose, row.providerKey)?.credentialFields ?? []),
+      ...(adapterForPurpose(row.purpose as ProviderPurpose, row.providerKey)?.credentialFields ??
+        []),
     ],
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -159,7 +162,7 @@ export interface AutomationProviderInput {
   key?: string;
   name?: string;
   providerKey?: string;
-  purpose?: UsagePurpose;
+  purpose?: ProviderPurpose;
   enabled?: boolean;
   /** Place in the purpose's route: 0 is the primary (M61 T61.3). */
   position?: number;
@@ -186,7 +189,7 @@ export interface AutomationProviderInput {
  */
 function assertAdapterRegistered(
   providerKey: string | undefined,
-  purpose: UsagePurpose | undefined,
+  purpose: ProviderPurpose | undefined,
 ): void {
   if (providerKey === undefined || purpose === undefined) return;
   if (adapterForPurpose(purpose, providerKey)) return;
@@ -233,7 +236,7 @@ function mergeCredentials(
  */
 function assertCredentialsComplete(
   providerKey: string,
-  purpose: UsagePurpose,
+  purpose: ProviderPurpose,
   credentials: Record<string, unknown>,
 ): void {
   // The purpose's own registry (#1002): a vision adapter's required fields are
@@ -333,13 +336,13 @@ export async function updateProviderForAdmin(
   if (input.providerKey !== undefined || input.purpose !== undefined) {
     assertAdapterRegistered(
       input.providerKey ?? existing.providerKey,
-      input.purpose ?? (existing.purpose as UsagePurpose),
+      input.purpose ?? (existing.purpose as ProviderPurpose),
     );
   }
   assertNoCredentialShapedKeys(input.settings);
 
   const providerKey = input.providerKey ?? existing.providerKey;
-  const purpose = input.purpose ?? (existing.purpose as UsagePurpose);
+  const purpose = input.purpose ?? (existing.purpose as ProviderPurpose);
   const credentials = mergeCredentials(
     input.credentials,
     (existing.credentials ?? {}) as Record<string, unknown>,

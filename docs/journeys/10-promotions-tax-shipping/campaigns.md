@@ -5,7 +5,7 @@ A campaign cuts the price itself, for a while, for some things or for all: "20 %
 ## Who, and what must be true first
 
 - **Merchandiser** with `coupons.list`, `.create`, `.edit`, `.destroy`. Campaigns belong to the whole instance.
-- The `coupons` feature, for the desk. **It does not govern the prices**: see Seen as a product, 1.
+- The `coupons` feature, for the desk and for the prices: off, no campaign applies to any price (F-139).
 - Sale rules of a type: `campaigns_enabled` (on) decides whether its things take campaigns at all; `campaigns_max_discount_percent` is the most a campaign that can reach the type may take off, and `campaigns_stackable_default` answers for a campaign that does not say. One that reaches several types has the lowest ceiling of them, and stacks by default only when all of them say so.
 - Currencies for a fixed sum ([currencies](../09-catalogue/currencies-and-rates.md)); price lists, terms, types to aim at.
 - **Screen.** `campaigns` ([screens](../../admin-panel/screens.md)).
@@ -19,7 +19,7 @@ flowchart TD
   C -->|"some"| W{"The highest priority; ties by key"}
   W -->|"not stackable"| A["It alone"]
   W -->|"stackable"| S["It and every other stackable one, strongest first, each on what the last left"]
-  A --> R["Never below 0; the old price struck out; badge, end"]
+  A --> R["Only a step that lowers the price and stays at or above 0 counts; the old price struck out; badge, end"]
   S --> R
   R --> K["Codes work on this price"]
 ```
@@ -28,7 +28,7 @@ flowchart TD
 
 ### J1. Announce a sale
 
-**Where they are.** Commerce → Campaigns: `GET /admin/campaigns/` → by priority, highest first, then key; also sorted by `key`, `createdAt`; `q` over key and name; ranges of making and changing. Each has `isActive` (the switch) and `active` (in force this moment): a sale that is on and waiting says `true` and `false`. One campaign opens from its own link: `GET /admin/campaigns/{id}`, the list's item. There is no filter "in force now".
+**Where they are.** Commerce → Campaigns: `GET /admin/campaigns/` → by priority, highest first, then key; also sorted by `key`, `createdAt`; `q` over key and name; ranges of making and changing. Each has `isActive` (the switch) and `active` (in force this moment): a sale that is on and waiting says `true` and `false`. One campaign opens from its own link: `GET /admin/campaigns/{id}`, the list's item, behind `coupons.list`; an unknown id is `404` `campaign.not_found`. There is no filter "in force now".
 
 1. New. Name, key, badge of up to 60 letters.
 2. How much: `PERCENT` in hundredths of a per cent (2000 is 20 %, so 12.5 % is exact), `FIXED` in minor units, `PRICE_OVERRIDE` in minor units.
@@ -41,26 +41,26 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                                 | The answer                                                                    | What the person sees        | What they can do next                            |
-| ------------------------------------------------- | ----------------------------------------------------------------------------- | --------------------------- | ------------------------------------------------ |
-| a key with spaces (after trimming and lower case) | `422` `key`: `campaign.invalid_key`                                           |                             | correct                                          |
-| the key exists; a second click; two at once       | `409` `campaign.exists` with `key`: the index decides                         |                             | reload                                           |
-| more than 90 %                                    | `422` `value`: `campaign.percent_too_high` with `max`                         |                             | at most 90                                       |
-| a fixed sum without a currency                    | `422` `currencyCode`: `campaign.currency_required`                            |                             | pick                                             |
-| a currency nobody keeps, for a fixed sum          | `422` `campaign.currency_unknown`                                             |                             |                                                  |
-| **the same, for a per cent**                      | not looked at; the database refuses: a bare `500`                             | "something went wrong"      | leave it out                                     |
-| a target list that is needed and empty            | `422` `targets`: `campaign.targets_required`                                  |                             |                                                  |
-| targets that are nothing                          | `201`: never checked                                                          | a sale on nothing           | pick, do not type                                |
-| the end not after the start                       | `422` `endsAt`: `campaign.window_inverted`                                    |                             |                                                  |
-| a date that is none                               | `422` `campaign.invalid_date`                                                 |                             |                                                  |
-| **`FIXED` 50 on a thing of 40**                   | 0: free. There is no ceiling on sums                                          |                             |                                                  |
-| **`PRICE_OVERRIDE` 90 on a thing of 60**          | 90, with the badge and "on sale"                                              | a dearer sale               | aim narrowly                                     |
-| `FIXED` in another currency than the price        | it does not match: no sale for those buyers                                   |                             | one campaign per currency                        |
-| two campaigns of 60 % that stack                  | 84 % off; three make 93.6 %: the limit of 90 is for each one, not for the sum |                             |                                                  |
-| the badge in another language                     | [translating records](../04-instance/translating-records.md)                  | the source words until then |                                                  |
-| "until Sunday" meant with Sunday                  | `endsAt` is the first moment after                                            | a day short                 | the screen sends Monday 00:00 of the shop's zone |
-| lost answer                                       | the key decides                                                               |                             |                                                  |
-| `coupons` off                                     | `404`                                                                         |                             |                                                  |
+| What is different                                                                                                 | The answer                                                                                                                                             | What the person sees        | What they can do next                            |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------- | ------------------------------------------------ |
+| a key with spaces (after trimming and lower case)                                                                 | `422` `key`: `campaign.invalid_key`                                                                                                                    |                             | correct                                          |
+| the key exists; a second click; two at once                                                                       | `409` `campaign.exists` with `key`: the index decides                                                                                                  |                             | reload                                           |
+| more than the ceiling: the lowest `campaigns_max_discount_percent` of the types it reaches, 90 by default (F-210) | `422` `value`: `campaign.percent_too_high` with `max`                                                                                                  |                             | at most `max`                                    |
+| a fixed sum without a currency                                                                                    | `422` `currencyCode`: `campaign.currency_required`                                                                                                     |                             | pick                                             |
+| a currency nobody keeps, for a fixed sum                                                                          | `422` `campaign.currency_unknown`                                                                                                                      |                             |                                                  |
+| the same, for a per cent                                                                                          | looked up as well: `422` `currencyCode`: `campaign.currency_unknown` (F-483)                                                                           |                             | leave it out, or pick                            |
+| a target list that is needed and empty                                                                            | `422` `targets`: `campaign.targets_required`                                                                                                           |                             |                                                  |
+| targets that are nothing                                                                                          | `201`: never checked                                                                                                                                   | a sale on nothing           | pick, do not type                                |
+| the end not after the start                                                                                       | `422` `endsAt`: `campaign.window_inverted`                                                                                                             |                             |                                                  |
+| a date that is none                                                                                               | `422` `campaign.invalid_date`                                                                                                                          |                             |                                                  |
+| `FIXED` 50 on a thing of 40                                                                                       | the price stands, no badge: a sum larger than the price is skipped (F-481). A sum equal to the price makes it free                                     |                             |                                                  |
+| `PRICE_OVERRIDE` 90 on a thing of 60                                                                              | 60 stands, no badge: an override at or above the price is skipped (F-481)                                                                              |                             |                                                  |
+| `FIXED` in another currency than the price                                                                        | it does not match: no sale for those buyers                                                                                                            |                             | one campaign per currency                        |
+| two campaigns of 60 % that stack                                                                                  | 84 % off; three make 93.6 %: each takes its share of what the last left, so never past 100 %, but the ceiling is for each one, not for the sum (F-482) |                             |                                                  |
+| the badge in another language                                                                                     | [translating records](../04-instance/translating-records.md)                                                                                           | the source words until then |                                                  |
+| "until Sunday" meant with Sunday                                                                                  | `endsAt` is the first moment after                                                                                                                     | a day short                 | the screen sends Monday 00:00 of the shop's zone |
+| lost answer                                                                                                       | the key decides                                                                                                                                        |                             |                                                  |
+| `coupons` off                                                                                                     | `404`                                                                                                                                                  |                             |                                                  |
 
 **What else changes.** Audit `campaign.write` with the record after. Carts are priced anew at their next read and say what moved ([cart](../12-buying/cart.md)). Pages kept by a cache may be a minute late. The daily price history takes the price of its moment.
 
@@ -100,10 +100,10 @@ flowchart TD
 ## Seen as a product
 
 1. **Fixed (F-139):** with the `coupons` feature off no campaign discounts anything, as no code does.
-2. **Found (checked):** src/services/catalog/campaign.ts:138-139: an override may raise; a fixed sum may make a thing free; both wear the badge.
+2. **Fixed (F-481):** an override at or above the price, and a fixed sum larger than the price, leave the price alone and wear no badge; only a sale that lands exactly on 0 is free (`src/services/catalog/campaign.ts`, `reduce`, `applyCampaigns`).
 3. **Fixed (F-210):** a type's own ceiling and stacking default count, by the types the campaign can reach. A campaign over a ceiling that was lowered later can still be renamed, ended or switched off.
-4. **Found (checked):** src/services/catalog/campaign.ts:123-124, 158-159: stacked per cents multiply without any ceiling.
-5. **Found (checked):** src/services/commerce/campaign-admin.service.ts:150-160: a per cent's currency is not looked up; a wrong one is a `500`.
+4. **Partly fixed (F-482):** stacked per cents combine multiplicatively and each step is clamped, so they never pass 100 % off; but no ceiling holds for the sum: `campaigns_max_discount_percent` is asked of each campaign alone, at its write, so two of 60 % take 84 % off (`src/services/catalog/campaign.ts`, `reduce`; `src/services/commerce/campaign-admin.service.ts`).
+5. **Fixed (F-483):** a per-cent campaign that names a currency has it looked up; an unknown one is `422` `currencyCode`: `campaign.currency_unknown` (`src/services/commerce/campaign-admin.service.ts`).
 6. A preview "what will this do to which products, and from what to what" does not exist; the only way is to switch it on.
 7. Targets are free strings of up to 500, unchecked.
 8. Stale: the scenarios still skip the races as `500`; they are `409` and `404`.

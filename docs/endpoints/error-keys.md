@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1542 keys.
+1557 keys.
 
-## kernel (715)
+## kernel (730)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -182,6 +182,12 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `department.member_not_found`                        | 404      | `NOT_FOUND`                               |
 | `department.member_not_in_organization`              | 422      | `VALIDATION_FAILED`                       |
 | `department.not_found`                               | 404      | `NOT_FOUND`                               |
+| `division_packs.busy`                                | 409      | `CONFLICT`                                |
+| `division_packs.conflicts`                           | 409      | `CONFLICT`                                |
+| `division_packs.not_found`                           | 404      | `NOT_FOUND`                               |
+| `division_packs.not_installed`                       | 409      | `CONFLICT`                                |
+| `division_packs.required_by`                         | 409      | `CONFLICT`                                |
+| `division_packs.requires`                            | 409      | `CONFLICT`                                |
 | `documents.acceptance_is_personal`                   | 403      | `FORBIDDEN`                               |
 | `documents.acceptance_required`                      | 403      | `FORBIDDEN`                               |
 | `documents.acceptance_required_at_registration`      | 422      | `VALIDATION_FAILED`                       |
@@ -240,15 +246,21 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `geo.country_code_required`                          | 400      | `BAD_REQUEST`                             |
 | `geo.country_unknown`                                | 400      | `BAD_REQUEST`                             |
 | `geo.cycle`                                          | 400      | `BAD_REQUEST`                             |
+| `geo.division_required`                              | 422      | `VALIDATION_FAILED`                       |
 | `geo.has_children`                                   | 400      | `BAD_REQUEST`                             |
 | `geo.level_not_deeper`                               | 400      | `BAD_REQUEST`                             |
 | `geo.named_by_promotion`                             | 400      | `BAD_REQUEST`                             |
 | `geo.named_by_shipping_zone`                         | 409      | `CONFLICT`                                |
 | `geo.not_found`                                      | 404, 422 | `NOT_FOUND`, `VALIDATION_FAILED`          |
+| `geo.outside_country`                                | 422      | `VALIDATION_FAILED`                       |
 | `geo.parent_not_found`                               | 400      | `BAD_REQUEST`                             |
 | `geo.reorder_siblings`                               | 400      | `BAD_REQUEST`                             |
+| `geo.retired`                                        | 422      | `VALIDATION_FAILED`                       |
+| `geo.search_scope_required`                          | 400      | `BAD_REQUEST`                             |
 | `geo.sibling_name_taken`                             | 409      | `CONFLICT`                                |
 | `geo.too_deep`                                       | 400      | `BAD_REQUEST`                             |
+| `geo.too_shallow`                                    | 422      | `VALIDATION_FAILED`                       |
+| `geo.within_outside_country`                         | 400      | `BAD_REQUEST`                             |
 | `glossary.import_too_large`                          | 400      | `BAD_REQUEST`                             |
 | `glossary.not_found`                                 | 404      | `NOT_FOUND`                               |
 | `glossary.target_locale_not_enabled`                 | 422      | `VALIDATION_FAILED`                       |
@@ -440,6 +452,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `realtime.invalid_cursor`                            | 400      | `BAD_REQUEST`                             |
 | `realtime.invalid_event`                             | 400      | `BAD_REQUEST`                             |
 | `realtime.invalid_topic`                             | 400      | `BAD_REQUEST`                             |
+| `realtime.live_kind_not_readable`                    | 400      | `BAD_REQUEST`                             |
 | `realtime.no_topic_allowed`                          | 403      | `FORBIDDEN`                               |
 | `realtime.ticket_invalid`                            | 401      | `UNAUTHORIZED`                            |
 | `realtime.too_many_connections`                      | 429      | `RATE_LIMITED`                            |
@@ -604,6 +617,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `transfer.export_forbidden`                          | 403      | `FORBIDDEN`                               |
 | `transfer.export_scope_unsupported`                  | 403      | `FORBIDDEN`                               |
 | `transfer.filters_and_saved_view`                    | 400      | `BAD_REQUEST`                             |
+| `transfer.import.division.blocking_apply`            | 409      | `CONFLICT`                                |
 | `transfer.import.expected_multipart`                 | 400      | `BAD_REQUEST`                             |
 | `transfer.import.file.purged`                        | 400      | `BAD_REQUEST`                             |
 | `transfer.import.params_malformed`                   | 400      | `BAD_REQUEST`                             |
@@ -718,6 +732,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `user.password_required_promote`                     | 400      | `BAD_REQUEST`                             |
 | `validation.credential_in_plaintext_settings`        | 422      | `VALIDATION_FAILED`                       |
 | `validation.failed`                                  | 400, 422 | `REQUEST_VALIDATION`, `VALIDATION_FAILED` |
+| `validation.required`                                | 422      | `VALIDATION_FAILED`                       |
 | `webhook.delivery_not_found`                         | 404      | `NOT_FOUND`                               |
 | `webhook.delivery_pending`                           | 409      | `CONFLICT`                                |
 | `webhook.event_unknown`                              | 422      | `VALIDATION_FAILED`                       |

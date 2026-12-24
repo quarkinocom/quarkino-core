@@ -20,7 +20,7 @@ how they differ, what each looks like, and which is no longer made.
 
 ```mermaid
 flowchart TD
-  P["Product, never used"] -->|"first read of its units, or first cart"| O["Its own unit: in stock 1, or sold 0"]
+  P["Product, never used"] -->|"first read of its units, first cart, or first waitlist join"| O["Its own unit: in stock 1, or sold 0"]
   O -->|"first variant is created"| V1["The same unit, now the first variant: id, stock, holds and orders kept"]
   V1 -->|"second variant"| V2["New unit: sold, stock 0"]
   V2 -->|"stock is recorded"| V3["On sale"]
@@ -49,14 +49,14 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                                       | The answer                                               | What the person sees                                | What they can do next                                 |
-| ------------------------------------------------------- | -------------------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------- |
-| not a product, deleted, another organisation's, unknown | `404` `inventory.unit_not_found`                         | not found                                           | back                                                  |
-| no default stock location on the instance               | `409` `inventory.no_default_location`                    | the tab will not open for a product nobody has used | set one; there is no screen for it here: **dead end** |
-| the reason `opening_balance` was lost                   | `422` `inventory.reason_not_declared`                    | the same                                            | restore the seed: **dead end** in the panel           |
-| two people open an unused product at once               | one answers; the other is meant to read the first's unit | possibly `500`, see _Seen as a product_             | reload                                                |
-| all variants retired                                    | `200` with only retired rows                             | "no longer sold"                                    | J2: make one                                          |
-| may change but not look (`inventory_config:manage`)     | `403`                                                    | no tab                                              | ask for `inventory.view`                              |
+| What is different                                       | The answer                             | What the person sees                                | What they can do next                                 |
+| ------------------------------------------------------- | -------------------------------------- | --------------------------------------------------- | ----------------------------------------------------- |
+| not a product, deleted, another organisation's, unknown | `404` `inventory.unit_not_found`       | not found                                           | back                                                  |
+| no default stock location on the instance               | `409` `inventory.no_default_location`  | the tab will not open for a product nobody has used | set one; there is no screen for it here: **dead end** |
+| the reason `opening_balance` was lost                   | `422` `inventory.reason_not_declared`  | the same                                            | restore the seed: **dead end** in the panel           |
+| two people open an unused product at once               | `200` both, with the same unit (F-478) | the same tab                                        |                                                       |
+| all variants retired                                    | `200` with only retired rows           | "no longer sold"                                    | J2: make one                                          |
+| may change but not look (`inventory_config:manage`)     | `403`                                  | no tab                                              | ask for `inventory.view`                              |
 
 **What else changes.** On the first read: a stock movement, so the stock reports are refreshed.
 
@@ -99,8 +99,9 @@ variant of it.
 availability is the best of its units from now on, and editing its `availability` field no longer sticks.
 
 **Order and time.** Two operators who make the first variant at the same moment: one promotes the own unit, the other
-makes a second variant. If they chose different options (one Size, one Colour), both stand, because the second is not
-checked again. The limit of one hundred is counted before the write, and two may pass it together. A cart that held
+makes a second variant, checked again against the options the first fixed: if they chose different options (one Size,
+one Colour), the second is refused `422` as in the table, `inventory.variant_axis_fixed` on the option the first did
+not use (F-479). The limit of one hundred is counted before the write, and two may pass it together. A cart that held
 the plain product keeps its line: the unit is the same.
 
 **Can it be taken back.** A product sold by variant never becomes a plain one again. A variant made by mistake is
@@ -137,8 +138,10 @@ retired (J4), and before it is sold, its combination can be changed (J3).
 minute.
 
 **Order and time.** Two people editing one unit: the last one to save wins field by field, and neither is told. The
-question "is it in a cart?" is asked before the write and not inside it: a person who adds it in that instant has a
-line that says another size than they chose. `tracksQuantity` is off on a new unit; until it is on, the unit is not
+question "is it in a cart or an order?" is asked inside the write's transaction, which locks the unit's row first: a
+cart line, an order line (_unverified_ by a run: by the foreign key's lock on the row) or a retire in that instant
+waits for the edit, and an edit after a retire is `409`
+`inventory.unit_retired` (F-480). `tracksQuantity` is off on a new unit; until it is on, the unit is not
 in a stocktake and is never "out" in the stock list.
 
 **Can it be taken back.** Write the old values again; the audit has them.
@@ -157,15 +160,15 @@ held can still come back to it.
 
 **If, and else.**
 
-| What is different                  | The answer                           | What the person sees                                                  | What they can do next                                             |
-| ---------------------------------- | ------------------------------------ | --------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| no reason, or over 500 characters  | `400`                                |                                                                       |                                                                   |
-| already retired, or a second click | `409` `inventory.unit_retired`       | "already retired"                                                     | reload                                                            |
-| the product's own unit             | `409` `inventory.unit_not_a_variant` |                                                                       | unpublish the product instead                                     |
-| the last live one                  | `200`; the product reads `sold`      | the shop shows it sold out                                            | make a variant, with any options this time                        |
-| it still has stock                 | `200`, nothing is said               | stock on a shelf nobody sells from                                    | write it off by hand first or after: movements are still accepted |
-| it is in carts                     | `200`                                | the buyer's cart refuses at checkout                                  |                                                                   |
-| people are waiting for it          | `200`                                | they may still be e-mailed, see [waitlist](back-in-stock-waitlist.md) |                                                                   |
+| What is different                  | The answer                           | What the person sees                                                               | What they can do next                                             |
+| ---------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| no reason, or over 500 characters  | `400`                                |                                                                                    |                                                                   |
+| already retired, or a second click | `409` `inventory.unit_retired`       | "already retired"                                                                  | reload                                                            |
+| the product's own unit             | `409` `inventory.unit_not_a_variant` |                                                                                    | unpublish the product instead                                     |
+| the last live one                  | `200`; the product reads `sold`      | the shop shows it sold out                                                         | make a variant, with any options this time                        |
+| it still has stock                 | `200`, nothing is said               | stock on a shelf nobody sells from                                                 | write it off by hand first or after: movements are still accepted |
+| it is in carts                     | `200`                                | the buyer's cart refuses at checkout                                               |                                                                   |
+| people are waiting for it          | `200`                                | nothing: the sweep skips a retired unit, see [waitlist](back-in-stock-waitlist.md) | they wait without an end; nobody is told                          |
 
 **What else changes.** Audit `ProductUnitRetire` with the reason, code and option values. Its code and its combination
 are free. Its own prices stay on the row, unseen.
@@ -208,19 +211,18 @@ assets as in use.
 
 ## Seen as a product
 
-1. **Found:** [src/repositories/catalog/product-unit.repository.ts:149-151] when two callers mint a product's first
-   unit at once, the loser catches the unique refusal and reads the winner's row inside the same transaction, which the
-   database has already aborted; the read likely fails as `500`. _Unverified_ by a run; the import has a savepoint for
-   this very case [src/services/import/row-savepoint.ts].
-2. **Found:** [src/services/inventory/variant-admin.service.ts:228-247] the loser of two first variants is created
-   without its options being checked against the winner's: the product may end up with one Size variant and one Colour
-   variant, and no later variant can satisfy both.
-3. **Found:** [src/services/inventory/variant-admin.service.ts:359-407] a combination is changed after asking, outside
-   any transaction, whether a cart or order names it; a retire may also slip in between and the edit lands on a retired
-   unit.
-4. **Found:** [src/services/authz/legacy-aliases.ts:423] the scenario documents of the variant routes ([create](../../endpoints/scenarios/admin-inventory/POST_admin_inventory_products_entryId_units.md), [edit](../../endpoints/scenarios/admin-inventory/PATCH_admin_inventory_units_id.md)) say `inventory.config` is reachable only from
-   `settings:manage`; `inventory_config:manage` gives it too
-   [src/services/authz/legacy-aliases.ts:423].
+1. **Fixed (F-478):** the mint of a product's own unit runs its create under a savepoint, and the loser of two rolls
+   back to it before reading the winner's row (`ensureImplicitUnit`,
+   `src/repositories/catalog/product-unit.repository.ts`).
+2. **Fixed (F-479):** the loser of two first variants reads the winner's options again and is held to them before it
+   is created (`createVariantWithin`, `src/services/inventory/variant-admin.service.ts`).
+3. **Fixed (F-480):** `updateUnit` locks the unit's row, then checks carts, orders and the retire, then writes, in one
+   transaction (`src/services/inventory/variant-admin.service.ts`).
+4. **Fixed (F-634):** the scenario documents of the variant routes
+   ([create](../../endpoints/scenarios/admin-inventory/POST_admin_inventory_products_entryId_units.md),
+   [edit](../../endpoints/scenarios/admin-inventory/PATCH_admin_inventory_units_id.md)) now say `inventory.config` is
+   reachable from `settings:manage` and from `inventory_config:manage`, as
+   src/services/authz/legacy-aliases.ts:436 grants.
 5. A `GET` that writes (J1) is worth a line on the screen: opening the tab puts one piece in stock for a product whose
    field says in stock.
 6. Retiring says nothing of the stock, carts, waiters and prices it leaves. The dialog should count them; no call gives

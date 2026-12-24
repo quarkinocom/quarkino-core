@@ -1,0 +1,13 @@
+key,parent,level,name,name_fa,iso,latitude,longitude
+teh,IR,PROVINCE,Tehran,تهران,IR-23,,
+isf,IR,PROVINCE,Isfahan,اصفهان,IR-10,,
+teh-tehran,teh,CITY,Tehran,تهران,,35.6892,51.389
+teh-rey,teh,CITY,Rey,ری,,35.5967,51.4343
+teh-shahriar,teh,CITY,Shahriar,شهریار,,35.6597,51.0592
+teh-varamin,teh,CITY,Varamin,ورامین,,35.3242,51.6457
+teh-damavand,teh,CITY,Damavand,دماوند,,35.7178,52.065
+isf-isfahan,isf,CITY,Isfahan,اصفهان,,32.6539,51.666
+isf-kashan,isf,CITY,Kashan,کاشان,,33.985,51.4096
+isf-najafabad,isf,CITY,Najafabad,نجف‌آباد,,32.6342,51.365
+teh-tehran-tajrish,teh-tehran,NEIGHBOURHOOD,Tajrish,تجریش,,35.8045,51.4267
+isf-isfahan-jolfa,isf-isfahan,NEIGHBOURHOOD,Jolfa,جلفا,,32.6333,51.6567

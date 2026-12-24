@@ -17,8 +17,8 @@ stateDiagram-v2
   [*] --> ACTIVE: grant, with a reason
   ACTIVE --> EXPIRED: its end comes (13-money)
   ACTIVE --> CANCELLED: revoke, with a reason
-  EXPIRED --> CANCELLED: revoke, nothing refuses it
-  CANCELLED --> CANCELLED: revoke again, and written to again
+  EXPIRED --> EXPIRED: revoke, answered as it stands
+  CANCELLED --> CANCELLED: revoke again, answered as it stands
 ```
 
 ## Journeys
@@ -28,7 +28,8 @@ stateDiagram-v2
 **Where they are.** The customer's page.
 
 1. `GET /admin/commerce/customers/{userId}/memberships` → newest first, up to 200: plan, status, dates, whether bought
-   or given.
+   or given, and `renewals`: one entry per renewal cycle with its number, period, amount, status, invoice number and
+   each attempt's state and date.
 
 **Result.** What they have and had. The reason a given one was given is stored and is not in the answer.
 
@@ -52,23 +53,25 @@ does not use up their one trial.
 
 **If, and else.**
 
-| What is different                                              | The answer                                         | What the person sees     | What they can do next                      |
-| -------------------------------------------------------------- | -------------------------------------------------- | ------------------------ | ------------------------------------------ |
-| no reason; over 500 characters                                 | `400`                                              |                          |                                            |
-| a reason of spaces                                             | `422` `reason`, `membership.grant_reason_required` |                          |                                            |
-| a plan of another organisation, or unknown                     | `404` `membership.plan_not_found`                  |                          |                                            |
-| no such customer                                               | `404` `user.not_found`                             |                          |                                            |
-| the plan was withdrawn                                         | `409` `membership.plan_inactive`                   |                          | another plan                               |
-| they have an active one in the plan's category; a second click | `409` `membership.already_active_in_category`      | "they have one"          | reload: it may be yours; else revoke first |
-| the end is in the past                                         | `201`, `ACTIVE` until the sweep ends it            | given, and nothing given | check the date in the form                 |
-| the customer was deleted                                       | `201`                                              |                          |                                            |
-| lost answer                                                    | may have been given                                |                          | reload; the second try is `409`            |
-| the mail fails                                                 | `201`                                              | they are not told        |                                            |
+| What is different                                              | The answer                                         | What the person sees | What they can do next                      |
+| -------------------------------------------------------------- | -------------------------------------------------- | -------------------- | ------------------------------------------ |
+| no reason; over 500 characters                                 | `400`                                              |                      |                                            |
+| a reason of spaces                                             | `422` `reason`, `membership.grant_reason_required` |                      |                                            |
+| a plan of another organisation, or unknown                     | `404` `membership.plan_not_found`                  |                      |                                            |
+| no such customer                                               | `404` `user.not_found`                             |                      |                                            |
+| the customer was deleted                                       | `422` `userId`, `membership.grant_user_deleted`    |                      |                                            |
+| an `endsAt` now or in the past                                 | `422` `endsAt`, `membership.grant_ends_in_past`    |                      | check the date in the form                 |
+| the plan was withdrawn                                         | `409` `membership.plan_inactive`                   |                      | another plan                               |
+| they have an active one in the plan's category; a second click | `409` `membership.already_active_in_category`      | "they have one"      | reload: it may be yours; else revoke first |
+| lost answer                                                    | may have been given                                |                      | reload; the second try is `409`            |
+| the mail fails                                                 | `201`                                              | they are not told    |                                            |
 
-**What else changes.** Audit `MembershipGranted` with plan, person and reason; the row's history; the cached
-entitlements dropped; the group; event `membership.granted`.
+**What else changes.** Audit `subscription.grant` with plan, person and reason; the row's history; the cached
+entitlements dropped; the plan's group, applied in the membership's own transaction and left as it is when the person
+is already in it; event `membership.granted`.
 
-**Order and time.** A purchase of the same category at the same moment: one wins, by an index in the database.
+**Order and time.** A purchase of the same category at the same moment: one wins, by an index in the database. Two
+writes of the same group row at once no longer fail the grant.
 
 **Can it be taken back.** J3.
 
@@ -84,16 +87,18 @@ The row stays.
 
 **If, and else.**
 
-| What is different                                                       | The answer                                                        | What the person sees            | What they can do next                                     |
-| ----------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------- | --------------------------------------------------------- |
-| no reason; spaces                                                       | `400`; `422` `reason`, `membership.revoke_reason_required`        |                                 |                                                           |
-| another customer's id in the path; another organisation's plan; unknown | `404` `membership.subscription_not_found`                         |                                 |                                                           |
-| one they **paid** for                                                   | `200`, nothing is refunded                                        | paid and shut out               | the refund is another job (13-money): the screen must ask |
-| expired or revoked already; a second click                              | `200`; the date of cancelling moves, audited and **mailed again** | a second letter to the customer | disable the button                                        |
-| it changed under them (expired that second)                             | `409` `membership.subscription_moved`                             |                                 | reload                                                    |
-| they hold another membership that gives the same group                  | `200`, and the group goes                                         | the other one's prices are lost | put it back by hand                                       |
+| What is different                                                       | The answer                                                           | What the person sees        | What they can do next                                     |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------- | --------------------------- | --------------------------------------------------------- |
+| no reason; spaces                                                       | `400`; `422` `reason`, `membership.revoke_reason_required`           |                             |                                                           |
+| another customer's id in the path; another organisation's plan; unknown | `404` `membership.subscription_not_found`                            |                             |                                                           |
+| one they **paid** for                                                   | `200`, nothing is refunded                                           | paid and shut out           | the refund is another job (13-money): the screen must ask |
+| expired or revoked already; a second click                              | `200`, the membership as it stands: no new date, audit row or letter | the same row                |                                                           |
+| it changed under them (expired that second)                             | `409` `membership.subscription_moved`                                |                             | reload                                                    |
+| they hold another active membership that gives the same group           | `200`, and they stay in the group                                    | the other one's prices stay |                                                           |
 
-**What else changes.** Audit `MembershipRevoked`; history; entitlements dropped; event `membership.revoked`.
+**What else changes.** Audit `subscription.revoke` with plan, person and reason; history; entitlements dropped; the
+plan's group taken, only where the membership put them in it and no other active membership gives it; event
+`membership.revoked`. None of these for a membership already ended or revoked.
 
 **Order and time.** A renewal charge in flight is 13-money's to settle, _unverified_ here.
 
@@ -108,20 +113,23 @@ nothing twice, and crossing `membership_allowance_low_percent` mails the member 
 
 ## Seen as a product
 
-1. **Found:** [src/services/membership/grant.service.ts:138-153] revoke reads no status: an ended or revoked membership
-   is cancelled again, its date rewritten, the customer written to again. The [scenario document](../../endpoints/scenarios/admin-memberships/POST_admin_commerce_customers_userId_memberships_subscriptionId_revoke.md) says revoking a cancelled one changes nothing.
-2. **Found:** [src/services/membership/grant.service.ts:225-234] the group is taken though another active membership of
-   the same person gives it; expiry goes the same way [src/services/membership/subscription.service.ts:616-623].
-3. **Found:** the [scenario document of the grant](../../endpoints/scenarios/admin-memberships/POST_admin_commerce_customers_userId_memberships.md) says a second grant is a second membership; the code answers `409`
-   [src/services/membership/subscription.service.ts:293-294].
-4. **Found:** [src/services/membership/grant.service.ts:75] a deleted user passes, and an end in the past
-   [src/services/membership/subscription.service.ts:225-230].
-5. **Found:** [src/services/membership/grant.service.ts:87, :210-215] the group is applied a second time outside the
-   transaction, by a read and then a create: two at once may answer `500` after the membership was given. _Unverified_.
+1. **Fixed (F-465):** revoking an expired or already revoked membership answers `200` with it as it stands: no
+   second cancelling date, audit row or letter (`revokeMembership` in `src/services/membership/grant.service.ts`).
+2. **Fixed (F-466):** the group is taken only when no other active membership of the person gives it, at a revoke and
+   at expiry alike (`removeCustomerGroup` in `src/services/membership/grant.service.ts`, called from
+   `src/services/membership/subscription.service.ts`).
+3. **Fixed (F-630):** the [scenario document of the grant](../../endpoints/scenarios/admin-memberships/POST_admin_commerce_customers_userId_memberships.md)
+   now says a second grant in the plan's category is `409` `membership.already_active_in_category` and writes nothing.
+4. **Fixed (F-467):** a deleted customer is `422` `membership.grant_user_deleted`, and an `endsAt` not in the future
+   `422` `membership.grant_ends_in_past` (`grantMembership` in `src/services/membership/grant.service.ts`).
+5. **Fixed (F-468):** the plan's group is applied once, inside the membership's transaction, by one statement that
+   does nothing when the row is there, so a concurrent write of it no longer fails the grant (`applyCustomerGroup` in
+   `src/services/membership/grant.service.ts`, called from `activate` in
+   `src/services/membership/subscription.service.ts`).
 6. Nothing tells a bought membership from a given one at the revoke: one permission takes both. Decide whether the paid
    ones are refunded from here, refused, or asked about.
 7. The reason cannot be read again except in the audit. Extending or changing the end is not possible.
-8. Works well: both ends have a reason, an audit row and a letter; a mistyped customer cannot lose somebody else's.
+8. Works well: both ends have a reason, an audit row and a letter, once; a mistyped customer cannot lose somebody else's.
 
 ## Operations told here
 

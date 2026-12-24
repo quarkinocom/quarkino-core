@@ -60,7 +60,7 @@ flowchart LR
 
 **Result.** That language falls back to the default's; without one, to the template's own pattern reference, then to free text where `smsForm` allows it.
 
-**If, and else.** Another channel's id, or gone: 404 `notification.channel_pattern_not_found`. An event on `pattern` losing its last binding: **nothing refuses**, and its messages fail from that moment. Empty list: the tab says what a pattern is and where it is registered.
+**If, and else.** Another channel's id, or gone: 404 `notification.channel_pattern_not_found`. An event on `pattern` losing its last binding for that audience, on any channel and in any language: 409 `notification.pattern_last_of_pattern_event` (F-537); switch the event's `smsForm` first, or bind another. Removing the last binding of one language while another language keeps one is not refused, and that language falls back as told above. Empty list: the tab says what a pattern is and where it is registered.
 
 **What else changes.** Audit. **Order and time.** Messages already enqueued carry what they were rendered with. **Can it be taken back.** By binding again.
 
@@ -68,8 +68,8 @@ flowchart LR
 
 1. Checking at the gateway while the operator still looks at the form is the best moment there is. Offer "check again" for `check: null`; today it is a second save.
 2. A matrix event × language × channel with a mark where a needed pattern is missing would prevent the only serious mistake here: a sign-in code that cannot be sent in one language.
-3. **Found:** unbinding the last pattern of an event whose form is `pattern` is not refused and not warned of; the first sign is a failed sign-in.
-4. **Found:** a test send of a pattern-only event carries no pattern and ignores `smsForm`, src/services/notifications/test-send.service.ts:215; the operator tests another message than the customer gets.
+3. **Fixed (F-537):** unbinding the last pattern of an event whose form is `pattern` is refused, 409 `notification.pattern_last_of_pattern_event` (`src/services/notifications/patterns/pattern-admin.service.ts` `unbindChannelPattern`).
+4. **Fixed (F-538):** a test send by SMS carries the patterns the real send would, for the event's form (`src/services/notifications/test-send.service.ts`, `patternsForRoute`).
 5. A pattern approved a year ago may be withdrawn at the gateway. Nothing asks again.
 
 ## Operations told here

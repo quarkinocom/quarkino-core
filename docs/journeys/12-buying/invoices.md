@@ -15,7 +15,7 @@ The legal paper of a sale: issued once when the order is paid, never changed, co
 flowchart TD
   A["Order paid"] --> B{"Frozen data enough?"}
   B -->|"yes"| C["Invoice stored, number taken"]
-  B -->|"no"| D["Only a log line"]
+  B -->|"no"| D["Order event invoice_not_issued,<br/>operations told"]
   D --> E["Computed for the buyer when asked"]
   C --> F["Return finalised, or desk refund"]
   F --> G["Credit note stored"]
@@ -90,7 +90,7 @@ flowchart TD
 
 ## Seen as a product
 
-1. **A paid order may have no document.** By decision: money is never refused for a record that cannot support an invoice. **Fixed (F-135):** the order says so (event `invoice_not_issued`, with what is missing) and operations are written to. checked: the buyer's read still takes a number on a GET (`src/services/order/order-invoice.service.ts:211`).
+1. **A paid order may have no document.** By decision: money is never refused for a record that cannot support an invoice. **Fixed (F-135):** the order says so (event `invoice_not_issued`, with what is missing) and operations are sent `order.invoice_not_issued.ops` (`src/services/order/workflow/effects.ts`). checked: the buyer's read still takes a number on a GET (`src/services/order/order-invoice.service.ts:211`).
 2. **A buyer's own cancellation leaves the invoice uncorrected on this path.** checked: `cancel_paid` in `src/services/order/workflow/default-workflow.ts:338` has no credit-note effect. Whether law asks for one is the owner's question.
 3. A guest, who is owed an invoice as much as anybody, cannot read one; it is not attached to a message either.
 4. A page that failed for good looks like one being prepared.

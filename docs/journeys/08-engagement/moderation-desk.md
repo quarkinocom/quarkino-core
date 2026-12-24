@@ -53,7 +53,8 @@ this organisation.
 2. Narrow when there are many: `kind=REVIEW`, `entryId=…` from an entry's page, `userId=…` from a
    person's page ([find and open a person](../02-people/find-and-open-a-person.md)).
 3. Unsure about one → `GET /admin/ugc/{id}` → the post, the whole thread it hangs in **whatever each
-   post's state**, and every report with reason and time.
+   post's state**, read in the post's own organisation, and every report with reason, time and
+   `resolvedAt` (null while open).
 4. Decide → `PATCH /admin/ugc/{id}/moderate` with `{status: "APPROVED"}`, or `REJECTED` or `SPAM`, and
    a `note` (up to 500 characters) → 200, the post in its new state.
 5. The next row. For a page of obvious spam, select and use the bulk action instead
@@ -61,7 +62,8 @@ this organisation.
    author.
 
 **Result.** The post is shown, or not; the page's count and average follow at once; the author is
-mailed if there is an address.
+mailed if there is an address and the decision changed the status. An approval settles the post's open
+reports: they stay as history with `resolvedAt`, and `reportCount` goes back to zero.
 
 **If, and else.**
 
@@ -71,6 +73,7 @@ mailed if there is an address.
 | Another organisation's id, or withdrawn meanwhile | 404 `ugc.post_not_found` | The row is stale                                                       | Reload                                       |
 | A colleague decided first                         | 200                      | Their decision is overwritten; the last one wins                       | The audit log holds both                     |
 | The same decision twice                           | 200                      | Nothing visible; a second audit row, no second mail                    | —                                            |
+| An `:all_orgs` operator opens another's post      | 200                      | The thread of the post's organisation                                  | —                                            |
 | The author edited while it was open               | 200                      | A text nobody read is approved                                         | Read `editedAt` after deciding               |
 | A REJECTED comment has answers                    | 200                      | The answers stop showing with it                                       | —                                            |
 | The post has a file                               | 200                      | An asset id. No panel route opens a private file (**dead end**)        | Decide without seeing it                     |
@@ -78,12 +81,13 @@ mailed if there is an address.
 
 **What else changes.** Audit `UgcModerated` with from and to. `note` replaces the earlier note, and
 leaving it out erases it. The mails: `ugc.approved`, or `ugc.rejected` with the note for both a
-rejection and a spam verdict. Their keys are the post and the decision, so approve, reject, approve
-sends the second approval to nobody. The preference "replies to me" of the person silences all of
+rejection and a spam verdict. Each decision that changes the status is told once: the key carries the
+moment it was recorded, so approve, reject, approve is three mails; a repeat of the status already held
+sends none. The preference "replies to me" of the person silences all of
 them ([my home](../02-people/my-home.md)). An author without an email is told nothing.
 
-**Order and time.** Decision, cache, audit, mail, one after another and not in one transaction: a
-failure after the first leaves the decision standing.
+**Order and time.** Decision, settling of reports (on an approval), cache, audit, mail, one after
+another and not in one transaction: a failure after the first leaves the decision standing.
 
 **Can it be taken back.** Yes, by another decision, as often as wanted; mails already sent are not.
 
@@ -91,28 +95,30 @@ failure after the first leaves the decision standing.
 
 **Where they are.** The menu's second number counts posts that have reports **and are still shown**.
 
-1. Press it → `GET /admin/ugc/?reportedOnly=true` → every post with a report, whatever its state.
-2. Open the worst → `GET /admin/ugc/{id}` → the reasons, each with the reporter's account id.
+1. Press it → `GET /admin/ugc/?reportedOnly=true` → every post with an open report, whatever its state.
+2. Open the worst → `GET /admin/ugc/{id}` → the reasons, each with the reporter's account id and
+   whether an approval settled it.
 3. Judge: take it down with J1's decision, hide it with J4, or approve it again when the reports are
    a quarrel.
 
-**Result.** A taken-down post leaves the badge. An approved one **stays in the badge for ever**, because
-reports have no "handled" state.
+**Result.** A taken-down post leaves the badge. An approved one leaves it too: the approval settles its
+open reports, and the count and the threshold start again from the next report.
 
 **If, and else.**
 
-| What is different                          | Answer | What the operator sees                         | What they can do next                                                               |
-| ------------------------------------------ | ------ | ---------------------------------------------- | ----------------------------------------------------------------------------------- |
-| The post was already held by the threshold | 200    | It is in the PENDING badge and not in this one | Filter PENDING; the note says "Auto-held" in the database and nowhere on the screen |
-| Who reported it                            | 200    | A bare id                                      | Open the person by id                                                               |
-| Approve a post at or above the threshold   | 200    | It is shown until one more report              | Raise the setting, or hide the quarrel                                              |
+| What is different                          | Answer | What the operator sees                                                                      | What they can do next                                                               |
+| ------------------------------------------ | ------ | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| The post was already held by the threshold | 200    | It is in the PENDING badge and not in this one                                              | Filter PENDING; the note says "Auto-held" in the database and nowhere on the screen |
+| Who reported it                            | 200    | A bare id                                                                                   | Open the person by id                                                               |
+| Approve a post at or above the threshold   | 200    | It is shown, with no open report; it is held again only when the threshold is reached again | Raise the setting, or hide the quarrel                                              |
 
 **What else changes.** Nothing beyond J1.
 
 **Order and time.** The operators' mail about a held post is sent once per post while its delivery row
 lives (90 days [src/services/retention/policy.ts:208]).
 
-**Can it be taken back.** Reports cannot be dismissed, by anybody.
+**Can it be taken back.** Reports cannot be dismissed one by one; an approval settles all the open ones,
+and they stay as history.
 
 ### J3. Answer as the house
 
@@ -189,7 +195,8 @@ author's name links to it ([public profile](../02-people/public-profile.md)).
 | The feature is off         | 200                                              | A queue nobody's site shows                          | —                       |
 
 **What else changes.** Audit `UgcProfileModerated` with the new state only. The owner is told by email
-or phone, `profile.approved` or `profile.rejected` with the note, once per decision kind.
+or phone, `profile.approved` or `profile.rejected` with the note, once per decision that changes the
+status: a second approval after an edit is told again; a repeat of the status already held is not.
 
 **Order and time.** The decision is written over whatever is there, so an edit arriving between the look
 and the press is approved unread.
@@ -200,21 +207,20 @@ and the press is approved unread.
 
 1. **Fixed (F-220):** the public reviews list returns the approved, public answers under each review in
    `replies`, nested to the type's depth like a comment's thread, so an official answer to a review is
-   shown. Private, waiting and spam answers stay out. An answer is still stored as a comment and so still
-   counts in the page's comment total (F-442 is about that count). A visitor cannot thread under a
+   shown. Private, waiting and spam answers stay out. An answer is still stored as a comment, and is not in
+   the page's comment total, which counts from comments that have no parent (F-442,
+   `countApprovedComments` in src/repositories/ugc/ugc-post.repository.ts). A visitor cannot thread under a
    review (`ugc.only_comments_can_be_threaded`), so the only answers are the operator's.
    [src/services/ugc/ugc-read.service.ts `getPublicReviews`]
-2. **Found:** approve, reject, approve tells the author of the rejection and never of the last word; the
-   profile's second approval, the normal case because every edit returns it to the queue, is silent in
-   the same way. [src/services/ugc/ugc-admin.service.ts:192, :197, :404, :410] Checked: the keys carry
-   nothing of the occasion, and an equal key is skipped [src/services/notifications/notify.ts:1024].
-3. **Found:** after an approval the reports stay, so the "reported" badge can never reach zero except by
-   taking posts down, and one more report holds the post again.
-   [src/repositories/ugc/ugc-post.repository.ts:411 and src/services/ugc/ugc-engagement.service.ts:81] Checked.
+2. **Fixed (F-436):** a post's and a profile's notice keys carry the moment the decision was recorded
+   (`moderatedAt`), and a decision that repeats the status held sends none, so each change of status is
+   told once (`moderateUgc`, `moderateProfile` in src/services/ugc/ugc-admin.service.ts).
+3. **Fixed (F-437):** an approval calls `resolveReportsForPost`, which stamps the open reports
+   `resolvedAt` and sets `reportCount` to 0; the count and the badge count open reports only
+   (src/repositories/ugc/ugc-report.repository.ts, src/services/ugc/ugc-admin.service.ts).
 4. **Fixed (F-074):** `setUgcPrivate` in src/services/ugc/ugc-admin.service.ts refuses to publish a post its author kept private (409 `ugc.author_kept_private`, from the separate `authorPrivate` flag).
-5. **Found:** an operator with `:all_orgs` who opens another organisation's post gets an empty thread,
-   because the thread is narrowed to the acting organisation while the post is not.
-   [src/services/ugc/ugc-admin.service.ts:133] Checked.
+5. **Fixed (F-438):** `getUgcForAdmin` reads the thread in the post's own organisation, so an `:all_orgs`
+   operator sees it (src/services/ugc/ugc-admin.service.ts).
 6. **Fixed (F-221):** the report threshold and the spam screen (banned words, link limit) are read with the
    organisation of the post or entry, so an organisation's own override applies to its own posts and to
    nobody else's. [src/services/ugc/ugc-engagement.service.ts; src/services/ugc/ugc-post.service.ts] The

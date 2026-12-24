@@ -166,6 +166,26 @@ A `2xx` is not proof. Assert the effect actually happened, end-to-end:
 
 Fill the endpoint's row in `docs/endpoints/INVENTORY.md`: scenarios count, test file, status checkboxes (scenarios / tests / green / round-trip), measured p95, target, and perf status. See the `performance-budget` skill for the numbers.
 
+## The journey and the screen
+
+The tests say what the endpoint does; the journey in `docs/journeys/` says what happens around the
+call, and the screen in `docs/admin-panel/` says where an operator meets it. A new endpoint, or one
+whose shape or meaning changes (a refusal, a side effect, an order, a time, a setting it reads),
+updates in the same pull request:
+
+- `docs/journeys/manifest.json` (the folder it belongs to) and the journey that tells it: the step,
+  the **If, and else** row, what else changes, and the row of "Operations told here", linking the
+  scenario document;
+- for an `/admin` operation, its screen in `docs/admin-panel/screens.json` and the prose in
+  `screens.md`;
+- a note in `docs/api-versioning.md`: a `###` section with a row per operation saying what it now
+  does or refuses, also for a change of meaning that `spec:diff` cannot see;
+- a finding the change fixes: the journey that names it says it is fixed, or drops it.
+
+`npm run journeys:check` and `npm run gen:admin-panel:check` fail an operation told nowhere or on no
+screen. Neither sees a change of meaning: a journey that tells yesterday's refusal passes both. Read
+the journey of every operation you changed.
+
 ## Green gate
 
-Endpoint tests run in the same suite. A change isn't done until its endpoint file is green, the round-trips are asserted, the matrix row is updated, and the `definition-of-done` gate passes.
+Endpoint tests run in the same suite. A change isn't done until its endpoint file is green, the round-trips are asserted, the matrix row is updated, its journey and screen tell what it now does, and the `definition-of-done` gate passes.

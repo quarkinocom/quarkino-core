@@ -167,7 +167,7 @@ export const LEFT_OUT_TESTS: readonly LeftOutTest[] = [
   {
     file: "test/unit/first-party-recipes.test.ts",
     kind: "pin",
-    holds: "are the four",
+    holds: "are the six",
     why: "the recipes the core ships, by name: a project's recipe is one more",
   },
   {
@@ -343,6 +343,11 @@ export const CORE_STEPS: readonly CoreStepDecision[] = [
     core: "gen:admin-panel:check",
     as: "left-out",
     why: "the admin panel's index of the core's own operations in `docs/admin-panel/endpoints.md`, read from the core's committed document",
+  },
+  {
+    core: "journeys:check",
+    as: "left-out",
+    why: "the user journeys in `docs/journeys/` tell the core's own operations, read from the core's committed document. A project's operations are not in it",
   },
   { core: "format:check", as: "same" },
   {

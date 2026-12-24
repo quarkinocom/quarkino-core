@@ -24,14 +24,13 @@ flowchart TD
   known -->|"yes"| page["The answer, no redirect looked at"]
   known -->|"no"| exact{"An exact rule?"}
   exact -->|"enabled"| walk["Follow, at most 3 hops"]
-  exact -->|"disabled"| nothing["404, patterns are not tried"]
-  exact -->|"none"| pat{"A pattern, in sort order?"}
+  exact -->|"none, or disabled"| pat{"A pattern, in sort order?"}
   pat -->|"yes"| walk
-  pat -->|"no"| nothing
+  pat -->|"no"| nothing["404"]
   walk -->|"target is safe"| go["301 or 302 to the last target"]
   walk -->|"ring, or too long, or unsafe"| nothing
   nothing --> list["Counted among the broken addresses"]
-  go --> count["Hit counted, written every 30 s"]
+  go --> count["Hit counted, also on a cached answer; written in batches"]
 ```
 
 ## Journeys
@@ -49,15 +48,16 @@ flowchart TD
 
 **If, and else.**
 
-| What is different           | The answer               | What the person sees                                | What they can do             |
-| --------------------------- | ------------------------ | --------------------------------------------------- | ---------------------------- |
-| None yet                    | 200, empty               | "Rules appear here by themselves when a page moves" | Make one                     |
-| Search holds `%` or `_`     | 200                      | More than expected: they act as wildcards           | Filter further               |
-| Search in capitals          | 200                      | Found: stored paths are lower case                  |                              |
-| Gone meanwhile              | 404 `redirect.not_found` | Back to the list                                    |                              |
-| "Hits: 4" on a busy address | 200                      | Too small a number (see below)                      | Do not delete by this number |
+| What is different       | The answer               | What the person sees                                             | What they can do       |
+| ----------------------- | ------------------------ | ---------------------------------------------------------------- | ---------------------- |
+| None yet                | 200, empty               | "Rules appear here by themselves when a page moves"              | Make one               |
+| Search holds `%` or `_` | 200                      | More than expected: they act as wildcards                        | Filter further         |
+| Search in capitals      | 200                      | Found: stored paths are lower case                               |                        |
+| Gone meanwhile          | 404 `redirect.not_found` | Back to the list                                                 |                        |
+| A busy address          | 200                      | Every answer counted, cached ones too, each rule of a chain once | Hits arrive in batches |
 
-**What else changes.** Nothing. **Order and time.** Hits arrive half a minute late at best.
+**What else changes.** Nothing. **Order and time.** Hits are buffered in the process and written in
+batches, so the number is a little late [src/services/seo/redirect-resolver.ts `countHit`].
 **Can it be taken back.** Reading only.
 
 ### J2. Send one old address to a new one
@@ -71,20 +71,20 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                     | The answer                                                                                               | What the person sees                                                         | What they can do                                                     |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| A full address as the source          | 422 `redirect.source_not_a_path`                                                                         | The source field                                                             | Only the path                                                        |
-| A `*` in an exact rule                | 422 `redirect.exact_source_has_wildcard`                                                                 | The source field                                                             | Choose "pattern" (J3)                                                |
-| The target is empty, too long, broken | 422 `redirect.target_empty`, `_too_long`, `_malformed`, `_not_a_path`                                    | The target field                                                             |                                                                      |
-| `javascript:` or a name in the host   | 422 `redirect.target_scheme_not_allowed`, `redirect.target_has_userinfo`                                 | The target field                                                             |                                                                      |
-| An outside host not on the list       | 422 `redirect.target_host_not_allowed`                                                                   | "This site is not allowed"                                                   | Ask the operator of the instance; no setting on screen: **dead end** |
-| 307, 308                              | 400 `REQUEST_VALIDATION` (the import, which has no such schema, says `redirect.status_code_not_allowed`) | The choice has two values                                                    |                                                                      |
-| There is a rule for it                | 409 `redirect.source_exists`                                                                             | "Already leads to …"                                                         | Open that rule; it may be disabled or automatic                      |
-| It would lead back                    | 409 `redirect.would_loop`                                                                                | The target field                                                             | Delete or change the rule in the way                                 |
-| The target is itself redirected       | 201                                                                                                      | Two steps become one for the visitor, up to three                            | Point it at the end                                                  |
-| A page lives at the source            | 201                                                                                                      | On an API route: never used. On a storefront page: depends on the storefront | Say so on screen                                                     |
-| Second click, retry                   | 409 for the second                                                                                       | Already there                                                                | Reload                                                               |
-| A Persian path                        | 201                                                                                                      | Stored as letters, matched when asked in encoded form                        | The outgoing header is encoded                                       |
+| What is different                     | The answer                                                                                               | What the person sees                                                         | What they can do                                                                                                |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| A full address as the source          | 422 `redirect.source_not_a_path`                                                                         | The source field                                                             | Only the path                                                                                                   |
+| A `*` in an exact rule                | 422 `redirect.exact_source_has_wildcard`                                                                 | The source field                                                             | Choose "pattern" (J3)                                                                                           |
+| The target is empty, too long, broken | 422 `redirect.target_empty`, `_too_long`, `_malformed`, `_not_a_path`                                    | The target field                                                             |                                                                                                                 |
+| `javascript:` or a name in the host   | 422 `redirect.target_scheme_not_allowed`, `redirect.target_has_userinfo`                                 | The target field                                                             |                                                                                                                 |
+| An outside host not on the list       | 422 `redirect.target_host_not_allowed`                                                                   | "This site is not allowed"                                                   | Ask the operator of the instance to add it to `redirect_allowed_hosts` ([settings](../04-instance/settings.md)) |
+| 307, 308                              | 400 `REQUEST_VALIDATION` (the import, which has no such schema, says `redirect.status_code_not_allowed`) | The choice has two values                                                    |                                                                                                                 |
+| There is a rule for it                | 409 `redirect.source_exists`                                                                             | "Already leads to …"                                                         | Open that rule; it may be disabled or automatic                                                                 |
+| It would lead back                    | 409 `redirect.would_loop`                                                                                | The target field                                                             | Delete or change the rule in the way                                                                            |
+| The target is itself redirected       | 201                                                                                                      | Two steps become one for the visitor, up to three                            | Point it at the end                                                                                             |
+| A page lives at the source            | 201                                                                                                      | On an API route: never used. On a storefront page: depends on the storefront | Say so on screen                                                                                                |
+| Second click, retry                   | 409 for the second                                                                                       | Already there                                                                | Reload                                                                                                          |
+| A Persian path                        | 201                                                                                                      | Stored as letters, matched when asked in encoded form                        | The outgoing header is encoded                                                                                  |
 
 **What else changes.** Audit `create`; the whole redirect cache is dropped. If the cache store does not
 answer, that failure is swallowed and an old "nothing here" may live a minute, an old target an hour.
@@ -104,15 +104,15 @@ rules made at once, A to B and B to A, could both pass; the walk then answers 40
 
 **If, and else.**
 
-| What is different                       | The answer                                                                 | What the person sees       | What they can do                                 |
-| --------------------------------------- | -------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------ |
-| No `*`, or two                          | 422 `redirect.pattern_no_wildcard`, `redirect.pattern_many_wildcards`      | The source field           | Exactly one                                      |
-| Regular-expression signs, `$1`          | 422 `redirect.pattern_metacharacter`, `redirect.pattern_capture_reference` | Not a regular expression   | Use `*`                                          |
-| `*` in the target without one in source | 422 `redirect.pattern_target_wildcard_unmatched`                           | The target field           |                                                  |
-| `*` in the host of the target           | 422 `redirect.pattern_wildcard_in_host`                                    | The target field           | A fixed host                                     |
-| A hundred patterns exist                | 422 `redirect.pattern_limit_reached`                                       | "Full"                     | Delete one, also a disabled one (they count too) |
-| The target falls under the pattern      | 409 `redirect.pattern_self_match`                                          | It would catch itself      | Another target                                   |
-| A disabled exact rule for one address   | 201                                                                        | That one address stays 404 | Delete the disabled rule                         |
+| What is different                       | The answer                                                                 | What the person sees                                         | What they can do                                 |
+| --------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------ |
+| No `*`, or two                          | 422 `redirect.pattern_no_wildcard`, `redirect.pattern_many_wildcards`      | The source field                                             | Exactly one                                      |
+| Regular-expression signs, `$1`          | 422 `redirect.pattern_metacharacter`, `redirect.pattern_capture_reference` | Not a regular expression                                     | Use `*`                                          |
+| `*` in the target without one in source | 422 `redirect.pattern_target_wildcard_unmatched`                           | The target field                                             |                                                  |
+| `*` in the host of the target           | 422 `redirect.pattern_wildcard_in_host`                                    | The target field                                             | A fixed host                                     |
+| A hundred patterns exist                | 422 `redirect.pattern_limit_reached`                                       | "Full"                                                       | Delete one, also a disabled one (they count too) |
+| The target falls under the pattern      | 409 `redirect.pattern_self_match`                                          | It would catch itself                                        | Another target                                   |
+| A disabled exact rule for one address   | 201                                                                        | The pattern answers it: a disabled rule is treated as absent |                                                  |
 
 **Result, side effects, time and undo** as in J2.
 
@@ -141,22 +141,26 @@ are lost.
 **Where they are.** The editor saves a published page with a new slug or canonical path, or moves it in
 the [page tree](../06-editorial/page-tree.md).
 
-1. In the same transaction the system deletes any rule whose source is the **new** address, points rules
-   that led to the old address at the new one, and writes a 301 from old to new, marked automatic
-   [src/services/seo/entry-redirect.service.ts].
+1. In the same transaction the system refuses the move when an enabled rule typed by hand has the **new**
+   address as its source; else it deletes the automatic rules whose source is the new address, points
+   rules that led to the old address at the new one, and writes a 301 from old to new, marked automatic
+   [src/services/seo/entry-redirect.service.ts `recordPathMoves`].
 2. Nothing is shown. The list of rules has a new row.
 
 **Result.** Old links work, with one step.
 
 **If, and else.**
 
-| What is different                      | The answer                   | What is true afterwards                                            |
-| -------------------------------------- | ---------------------------- | ------------------------------------------------------------------ |
-| The page was a draft                   | no rule                      | Nobody knew the address                                            |
-| A rule for the old address exists      | it stays, even when disabled | The old address may lead elsewhere, or nowhere                     |
-| A rule by hand sits on the new address | it is deleted                | Only a log line says so                                            |
-| Renamed and renamed back               | the first rule is deleted    | No ring                                                            |
-| The page is trashed or unpublished     | no rule                      | The address is broken; see [broken addresses](broken-addresses.md) |
+| What is different                                     | The answer                                                              | What is true afterwards                                                       |
+| ----------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| The page was a draft                                  | no rule                                                                 | Nobody knew the address                                                       |
+| An enabled rule for the old address exists            | it stays: the person's target wins                                      | The old address leads where that rule says                                    |
+| A disabled automatic rule for the old address         | re-pointed at the new address and switched on                           | Old links work                                                                |
+| A disabled rule typed by hand for the old address     | it stays disabled, and is treated as absent                             | The old address is redirected only if a pattern catches it                    |
+| An enabled rule typed by hand sits on the new address | 409 `redirect.path_taken_by_rule`, with the path; the page is not saved | The editor decides: change or delete the rule (J4), or choose another address |
+| An automatic rule sits on the new address             | it is deleted                                                           | Only a log line says so                                                       |
+| Renamed and renamed back                              | the first rule is deleted                                               | No ring                                                                       |
+| The page is trashed or unpublished                    | no rule                                                                 | The address is broken; see [broken addresses](broken-addresses.md)            |
 
 **Order and time.** Saved together with the page or not at all. **Can it be taken back.** Rename back.
 
@@ -191,19 +195,20 @@ the [page tree](../06-editorial/page-tree.md).
 1. Works well: unsafe targets are refused when typed and again when used; a ring is refused when typed.
    Checked.
 2. **Fixed (F-217):** the list of outside hosts, `redirect_allowed_hosts`, is declared among the settings (group `seo`, empty by default, src/services/settings/read-setting-specs.ts) and the settings screen offers it; no key has to be created by hand. The instance alone answers it, never a company.
-3. **Found:** an answer from the cache returns before a hit is counted
-   (src/services/seo/redirect-resolver.ts:91), so `hitCount` grows about once per path and cache hour. A
-   rule used ten thousand times a day shows a couple of dozen. Checked.
-4. **Found:** a page moving onto an address deletes a rule somebody wrote by hand, with a log line and no
-   audit (src/services/seo/entry-redirect.service.ts:117). Checked.
-5. **Found:** an existing rule at the old address is kept even when it is disabled
-   (src/services/seo/entry-redirect.service.ts:156), and a disabled exact rule also stops the patterns: the
-   moved page's old address is dead. Checked.
+3. **Fixed (F-414):** a cached answer carries the ids of the rules it passed through and counts each, into
+   the same buffered counter as a fresh walk (`src/services/seo/redirect-resolver.ts` `resolveRedirect`).
+4. **Fixed (F-415):** a move onto an address held by an enabled rule typed by hand is refused with 409
+   `redirect.path_taken_by_rule`; only automatic rules at the new address are removed
+   (`src/services/seo/entry-redirect.service.ts` `recordPathMoves`).
+5. **Fixed (F-416):** a disabled rule is treated as absent when a path is resolved, so the patterns are
+   tried; a disabled automatic rule at the old address is re-pointed and switched on by the move. A
+   disabled rule typed by hand there is left as the person set it (`src/services/seo/redirect-resolver.ts`
+   `walk`, `src/services/seo/entry-redirect.service.ts`).
 6. Missing: "what happens to this address?", a try-it field that walks the rules and shows the steps.
 7. Missing: a public lookup that answers "where to" without a redirect, for a storefront that renders on
    the server.
 8. Missing: the offer of a redirect when a published page is trashed or unpublished.
-9. Missing: bulk delete, and an age ("not used for a year"), which needs item 3 first.
+9. Missing: bulk delete, and an age ("not used for a year").
 10. To decide: 308 and 307; carrying the query string; rules per organisation.
 
 ## Operations told here
