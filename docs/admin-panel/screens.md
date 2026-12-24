@@ -609,7 +609,8 @@ its `format`.
 
 ### `collections`
 
-**Nav** `content.collections`. Hand-ordered sets of entries.
+**Nav** `content.collections`. Hand-ordered sets of entries, terms and people. An item's `name` is null when
+the member is gone or is not this operator's to read: show its type and id then.
 
 ### `translation`
 

@@ -159,6 +159,11 @@ export function listTerms(taxonomyId: string) {
   });
 }
 
+/** The names of several terms, as they were written. */
+export function findTermNames(ids: string[]) {
+  return prisma.term.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } });
+}
+
 export function findTermById(id: string) {
   return prisma.term.findUnique({ where: { id } });
 }
