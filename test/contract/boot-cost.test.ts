@@ -191,7 +191,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/form-fields": 6,
   "/admin/forms": 6,
   "/admin/history": 3,
-  "/admin/i18n": 6,
+  "/admin/i18n": 10,
   "/admin/i18n/bulk-translate": 3,
   "/admin/i18n/glossary": 5,
   "/admin/i18n/review": 4,
@@ -370,7 +370,8 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #134, #135: + the purge run now, and the notification providers.
   // Division packs: + the public place tree's three reads, and the four of the packs.
   // #181: + the nine of an organisation's departments.
-  kernel: 401,
+  // #20 D14: + the system's messages (four).
+  kernel: 405,
   // M81 T81.8: + the four from commerce, the receipt's read at the desk, and
   // the eight a payer calls (`/payments`, `/me/payments`).
   payments: 22,

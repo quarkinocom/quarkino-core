@@ -135,7 +135,8 @@ describe("the assist action registry", () => {
 
     // A body property by any of these names would be a caller putting words in
     // front of a model. None of them may appear in a route's request schema.
-    const forbidden = /\b(prompt|systemPrompt|instructions|messages|completion)\s*:/;
+    // `messages:manage` is a capability (#20 D14), not a property.
+    const forbidden = /\b(prompt|systemPrompt|instructions|messages|completion)\s*:(?!manage\b)/;
     const offenders = files.filter((file) => {
       const source = readFileSync(file, "utf8");
       return forbidden.test(source);

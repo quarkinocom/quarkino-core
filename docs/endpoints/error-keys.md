@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1557 keys.
+1568 keys.
 
-## kernel (728)
+## kernel (739)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -183,6 +183,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `department.member_not_in_organization`              | 422      | `VALIDATION_FAILED`                       |
 | `department.not_found`                               | 404      | `NOT_FOUND`                               |
 | `division_packs.busy`                                | 409      | `CONFLICT`                                |
+| `division_packs.conflicts`                           | 409      | `CONFLICT`                                |
 | `division_packs.not_found`                           | 404      | `NOT_FOUND`                               |
 | `division_packs.not_installed`                       | 409      | `CONFLICT`                                |
 | `division_packs.required_by`                         | 409      | `CONFLICT`                                |
@@ -344,6 +345,15 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `media.unsupported_image_type`                       | 422      | `MEDIA_UNSUPPORTED`                       |
 | `media.unsupported_video_type`                       | 422      | `MEDIA_UNSUPPORTED`                       |
 | `media.video_too_large`                              | 422      | `MEDIA_TOO_LARGE`                         |
+| `message_override.blank`                             | 422      | `VALIDATION_FAILED`                       |
+| `message_override.instance_only`                     | 403      | `FORBIDDEN`                               |
+| `message_override.limit`                             | 422      | `VALIDATION_FAILED`                       |
+| `message_override.markup`                            | 422      | `VALIDATION_FAILED`                       |
+| `message_override.not_found`                         | 404      | `NOT_FOUND`                               |
+| `message_override.placeholders`                      | 422      | `VALIDATION_FAILED`                       |
+| `message_override.too_long`                          | 422      | `VALIDATION_FAILED`                       |
+| `message_override.unknown_key`                       | 404, 422 | `NOT_FOUND`, `VALIDATION_FAILED`          |
+| `message_override.unknown_locale`                    | 422      | `VALIDATION_FAILED`                       |
 | `money.amount_too_large`                             | 422      | `VALIDATION_FAILED`                       |
 | `money.currency_mismatch`                            | 400      | `BAD_REQUEST`                             |
 | `money.invalid_allocation`                           | 400      | `BAD_REQUEST`                             |
@@ -616,6 +626,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `transfer.export_forbidden`                          | 403      | `FORBIDDEN`                               |
 | `transfer.export_scope_unsupported`                  | 403      | `FORBIDDEN`                               |
 | `transfer.filters_and_saved_view`                    | 400      | `BAD_REQUEST`                             |
+| `transfer.import.division.blocking_apply`            | 409      | `CONFLICT`                                |
 | `transfer.import.expected_multipart`                 | 400      | `BAD_REQUEST`                             |
 | `transfer.import.file.purged`                        | 400      | `BAD_REQUEST`                             |
 | `transfer.import.params_malformed`                   | 400      | `BAD_REQUEST`                             |

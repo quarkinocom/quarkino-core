@@ -147,8 +147,9 @@ the read and the save is not in it. **Can it be taken back.** Not applicable.
    instance's default ([site bootstrap](site-bootstrap.md), item 6).
 4. Coverage counts the system's messages, not content. Content coverage is per type, under
    [translating records](translating-records.md).
-5. Overriding a system message (the wording of an error, a label) is D-012 decisions C and E, a later
-   change; this screen will then show how many overrides each language has.
+5. Overriding a system message (the wording of an error, a label) is the [messages](messages.md)
+   screen (D-012 C and E). A regional language with no message of its own answers in its parent
+   before English (`pt-br` → `pt` → `en`).
 
 ## Operations told here
 

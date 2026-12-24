@@ -39,6 +39,12 @@ export interface DeclaredSite {
 
 export const DECLARED_SITES: readonly DeclaredSite[] = [
   {
+    file: "src/services/import/run-job.ts",
+    expression: "blocking.messageKey",
+    from: [{ property: "messageKey", under: ["src/services/import/definitions"] }],
+    why: "an importer whose all-or-nothing apply would make other people's writes wait names its own refusal in `blockingApply` (places: `transfer.import.division.blocking_apply`)",
+  },
+  {
     file: "src/services/i18n/locale-admin.service.ts",
     expression: "problem.messageKey",
     from: [{ property: "messageKey", under: ["src/services/i18n/locale-rules.ts"] }],
@@ -49,6 +55,12 @@ export const DECLARED_SITES: readonly DeclaredSite[] = [
     expression: "problem.messageKey",
     from: [{ property: "messageKey", under: ["src/services/i18n/locale-rules.ts"] }],
     why: "the settings PATCH of the default language asks the language surface's rule (`localePairProblem`, D-012 D) and refuses with the key it returns",
+  },
+  {
+    file: "src/services/i18n/message-admin.service.ts",
+    expression: "problem.messageKey",
+    from: [{ property: "messageKey", under: ["src/services/i18n/message-override-rules.ts"] }],
+    why: "an override is held to decision C's rules (`overrideProblem`, D-012 C), which the write, the restore and the snapshot's load all ask, and which returns the key of the problem it found",
   },
   {
     file: "src/repositories/content/entry.repository.ts",

@@ -1,4 +1,8 @@
 import {
+  applyImportResponseSchema,
+  previewImportResponseSchema,
+} from "../import/import.schemas.js";
+import {
   OPEN_REASON,
   openResponse,
   paginationMetaProperties,
@@ -145,6 +149,24 @@ export const transferJobSchema = {
   },
 } as const;
 
+/**
+ * One job read on its own: the list's fields, and for an import the last
+ * preview's summary (what a preview run in the worker leaves) and what the
+ * apply did; null on an export. Kept off the list and the create answer: each
+ * is up to a few hundred rows of samples and reasons.
+ */
+export const transferJobDetailSchema = {
+  ...transferJobSchema,
+  properties: {
+    ...transferJobSchema.properties,
+    importPreview: {
+      ...previewImportResponseSchema.properties.summary,
+      type: ["object", "null"],
+    },
+    importResult: { ...applyImportResponseSchema, type: ["object", "null"] },
+  },
+} as const;
+
 export const createExportBodySchema = {
   type: "object",
   additionalProperties: false,
@@ -235,7 +257,7 @@ export const createExportResponseSchema = {
 export const exportJobResponseSchema = {
   type: "object",
   additionalProperties: false,
-  properties: { job: transferJobSchema },
+  properties: { job: transferJobDetailSchema },
 } as const;
 
 export const listExportJobsQuerySchema = {

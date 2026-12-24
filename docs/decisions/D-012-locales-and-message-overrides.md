@@ -404,6 +404,27 @@ The two additions:
 - An outdated, orphaned or invalid override is shown in the panel's list and by `quarkino doctor`
   (decision C, "After an upgrade").
 
+## As built
+
+Recorded on 2026-12-23 with the overrides (decisions C and E). The decisions stand; four details
+were settled in the building:
+
+- **The 30 s row comparison runs whatever the stamp says**, not only when Redis does not answer. A
+  write whose `INCR` was lost while Redis stayed up would otherwise never reach the other processes.
+  This tightens decision E; its bounds are unchanged.
+- **The list pages by `page` and `pageSize`**, as every list of the API does (#531), rather than by
+  the cursor sketched under "Override endpoints".
+- **The history addresses an override as `<locale>:<key>`**, not by its id, so a text removed and
+  written again later continues the same history.
+- **The row's id is a `cuid`**, as the schema's other ids are.
+- **Placeholder parity also accepts the set of the base the override replaces in its language.**
+  The Persian of `reference.has_incoming` drops `{noun}`, an English plural Persian does not need;
+  under the exact `en` set, a Persian override would have had to put the English word back. A
+  sentence still loses nothing its reader was shown. The 5,000-row reload bench found it.
+- **A reload reads five columns with one raw query and takes the row fingerprint from the rows it
+  read**, so the fingerprint describes exactly the snapshot. Measured: 5,000 rows, a median of 30 ms
+  (61 ms through the client's full rows).
+
 ## Sources
 
 1. Django, Translation, "How Django discovers translations":

@@ -218,6 +218,9 @@ model TransferJob {
   previewExpiresAt DateTime? @map("preview_expires_at")
   /// The counts and samples the preview produced, as shown to the operator.
   previewSummary   Json?     @map("preview_summary")
+  /// Import only: what the apply did — mode, counts, the skipped rows' reasons. Kept so a run in
+  /// the worker can be read back, and so the report outlives the response.
+  importResult     Json?     @map("import_result")
 
   /// Why it failed, as a message-catalog key the requester can read, and a
   /// redacted detail for ops.

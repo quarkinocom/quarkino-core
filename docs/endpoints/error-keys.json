@@ -3013,6 +3013,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "division_packs.conflicts",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "division_packs.not_found",
       "unit": "kernel",
       "statuses": [404],
@@ -5003,6 +5009,60 @@
       "unit": "content",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "message_override.blank",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "message_override.instance_only",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
+      "key": "message_override.limit",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "message_override.markup",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "message_override.not_found",
+      "unit": "kernel",
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "message_override.placeholders",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "message_override.too_long",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "message_override.unknown_key",
+      "unit": "kernel",
+      "statuses": [404, 422],
+      "codes": ["NOT_FOUND", "VALIDATION_FAILED"]
+    },
+    {
+      "key": "message_override.unknown_locale",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
     },
     {
       "key": "money.amount_too_large",
@@ -8147,6 +8207,12 @@
       "unit": "kernel",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "transfer.import.division.blocking_apply",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "transfer.import.expected_multipart",

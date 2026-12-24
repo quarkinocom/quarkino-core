@@ -210,6 +210,8 @@ model DivisionPackInstall {
   rowCount      Int                @default(0) @map("row_count")
   /// Why the last job failed, in one line.
   error         String?
+  /// Every place that stopped the last install: `[{ key, name, level, heldBy }]`.
+  conflicts     Json?
   /// The operator who asked for the last job; null for an upgrade or a recipe.
   requestedById String?            @map("requested_by_id")
   installedAt   DateTime?          @map("installed_at")

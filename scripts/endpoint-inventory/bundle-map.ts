@@ -4292,4 +4292,29 @@ export const BUNDLES: BundleDef[] = [
       "Removing a person from an organisation removes their places on its teams, and only its.",
     ],
   },
+  {
+    id: "T30.239",
+    title: "The system's messages, overridden",
+    lane: "L7",
+    phase: 3,
+    effort: "M",
+    areas: [],
+    ids: [
+      "GET /admin/i18n/messages",
+      "GET /admin/i18n/messages/{locale}/{key}",
+      "PUT /admin/i18n/messages/{locale}/{key}",
+      "DELETE /admin/i18n/messages/{locale}/{key}",
+    ],
+    routes: ["src/routes/admin/i18n.routes.ts"],
+    focus:
+      "An operator's replacement for one sentence of the catalogues (#20 D14, ADR D-012 C and E). " +
+      "The scenario class is A SENTENCE THAT LOSES ITS DATA: an override missing a placeholder, " +
+      "carrying markup, or kept after an upgrade changed or removed what it replaced.",
+    extraAcs: [
+      "An override answers in every process: at once in the one that wrote it, within two seconds elsewhere, and within thirty when the stamp is lost.",
+      "A placeholder missing or added, markup the base does not have, a key not in en, or a 5,001st override is refused, and nothing is stored.",
+      "An outdated override still answers; an orphaned or invalid one answers nowhere, and each is counted at the list's head and by quarkino doctor.",
+      "A removal is put back from the history, held to the rules as they stand now, and a company's operator is refused.",
+    ],
+  },
 ];

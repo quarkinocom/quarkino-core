@@ -6,7 +6,7 @@ import { EXIT } from "./reporter.js";
 import { parse, UsageError, type Command } from "./command.js";
 
 /**
- * `quarkino division-pack list | install <key> | uninstall <key> [--dry-run]`
+ * `quarkino division-pack list | install <key> [--adopt] | uninstall <key> [--dry-run]`
  * (the division packs proposal, §5.4): the panel's Packs tab at the command
  * line, for an operator with a shell and no browser, or a script.
  *
@@ -25,6 +25,7 @@ type Params = Record<string, string | number>;
 export const divisionPackCommand: Command = async (args, context) => {
   const { positionals, values } = parse(args, {
     "dry-run": { type: "boolean", default: false },
+    adopt: { type: "boolean", default: false },
     locale: { type: "string", default: "en" },
   });
   const [action, key, ...extra] = positionals;
@@ -35,7 +36,8 @@ export const divisionPackCommand: Command = async (args, context) => {
   const readable =
     extra.length === 0 &&
     (action === "list" ? key === undefined : takesKey && key !== undefined) &&
-    (!values["dry-run"] || action === "uninstall");
+    (!values["dry-run"] || action === "uninstall") &&
+    (!values.adopt || action === "install");
 
   // The catalogue is the instance's composition's, so even a refusal of the
   // command line is said inside it. The database is opened only after.
@@ -70,7 +72,9 @@ export const divisionPackCommand: Command = async (args, context) => {
     const packKey = key!;
     try {
       if (action === "install") {
-        const outcome = await service.installDivisionPackNow(packKey, null);
+        const outcome = await service.installDivisionPackNow(packKey, null, {
+          adopt: values.adopt,
+        });
         context.reporter.say(
           say("division_packs.cli.installed", { key: packKey, ...counts(outcome) }),
         );

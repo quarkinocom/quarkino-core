@@ -1,0 +1,21 @@
+{
+  "id": "GET /admin/i18n/messages",
+  "tier": 4,
+  "p50": 35,
+  "p90": 46,
+  "p95": 56,
+  "p99": 65,
+  "mean": 36.67,
+  "rps": 268.8,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": false,
+  "commit": "147b579e",
+  "date": "2026-12-23T17:48:55.763Z",
+  "seedProfile": "perf",
+  "note": "a search over every catalogue key with 1,000 overrides stored: ?locale=fa&q=سبد&pageSize=50; 10 connections; as super-admin"
+}
