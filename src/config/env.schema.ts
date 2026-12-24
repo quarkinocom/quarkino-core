@@ -31,8 +31,10 @@ export const envSchema = {
     },
     // Behind a reverse proxy (staging/prod), `request.ip` must be the real
     // client via X-Forwarded-For — required for correct per-IP rate limiting.
-    // `true` trusts every hop, `false` none, and a comma-separated list of
-    // addresses or CIDRs trusts only those (see `config/trust-proxy.ts`).
+    // `false` trusts none; a comma-separated list of addresses, CIDRs or the
+    // names `loopback`/`uniquelocal` only those (#241); `true` every hop, which
+    // lets a caller choose its address unless the edge overwrites
+    // X-Forwarded-For. A count of hops is refused (see `config/trust-proxy.ts`).
     TRUST_PROXY: {
       type: "string",
       default: "false",
