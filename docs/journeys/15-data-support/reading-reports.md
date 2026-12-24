@@ -74,7 +74,7 @@ flowchart TD
 | Nothing happened in the window                                                 | `200`, no rows                                                                                           | Empty table                                                                      |                                    |
 | Page past the end                                                              | `200`, no rows                                                                                           |                                                                                  |                                    |
 | Between midnight and the zone's offset                                         | `200`                                                                                                    | "Today" is the day in `reports_timezone`, not the UTC day (Seen as a product, 2) |                                    |
-| Labels and descriptions in another language                                    | English                                                                                                  | The catalogue has no translations                                                |                                    |
+| Labels and descriptions in another language                                    | `200` in the request's language                                                                          | Label, description, columns, series and headings translated (#20 D14)            | `labelKey` null marks a literal    |
 | Session expired                                                                | `401`                                                                                                    | The filters are in the address                                                   | Sign in                            |
 | Second click, a double load                                                    | `200`                                                                                                    | The second reads the held answer, or both compute                                |                                    |
 | Lost network                                                                   | nothing                                                                                                  | A read; asking again is safe                                                     |                                    |
@@ -157,7 +157,10 @@ flowchart TD
 6. A failed run shows the raw error text to the operator (src/lib/queue/workers/report-run.worker.ts). Checked.
 7. `from` after `to` is refused: `resolveWindow` throws `422` `report.window_reversed` on `from` (src/services/reports/report.service.ts). Checked.
 8. An unsupported grouping is replaced here and refused in a schedule. Checked.
-9. Labels, descriptions and column names are English only. Checked.
+9. ~~Labels, descriptions and column names are English only.~~ Closed by #20 D14 (backlog 1474):
+   the catalogue, a run, a queued run's result and the drill-through's records answer them in the
+   request's language, after the report cache. The CSV's column headers stay English (the
+   exporters' turn), and so does a schedule's notification, which carries the report's label.
 
 ## Operations told here
 

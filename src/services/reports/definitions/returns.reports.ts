@@ -58,6 +58,7 @@ const RETURNS_TTL = 300;
 const byReasonSeries: ReportSeriesSpec = {
   key: "claims",
   label: "Claims by reason",
+  labelKey: "commerce_report.field.claims_by_reason",
   axis: "category",
   unit: "integer",
 };
@@ -65,11 +66,13 @@ const byReasonSeries: ReportSeriesSpec = {
 const returnsByReason: ReportDefinition = defineReport({
   key: "commerce.returns_by_reason",
   label: "Returns by reason",
+  labelKey: "commerce_report.commerce_returns_by_reason.label",
   description:
     "Claims raised in the window by reason and by transaction currency, split by outcome, with " +
     "the value CREDITED in the window taken from the credit notes rather than from what was " +
     "asked for. Volume counts claims raised; credited value counts notes issued — a claim raised " +
     "in one period is often credited in the next.",
+  descriptionKey: "commerce_report.commerce_returns_by_reason.description",
   category: "commerce",
   permission: "orders.report",
   filterSchema: {
@@ -92,24 +95,70 @@ const returnsByReason: ReportDefinition = defineReport({
   // different things.
   alertMetrics: ["claimsRaised"],
   columns: [
-    { key: "reasonKey", label: "Reason", type: "text" },
-    { key: "reasonName", label: "Reason name", type: "text" },
-    { key: "currency", label: "Currency", type: "text" },
-    { key: "claimsRaised", label: "Claims raised", type: "integer" },
-    { key: "claimsResolved", label: "Resolved", type: "integer" },
-    { key: "claimsRejected", label: "Rejected", type: "integer" },
-    { key: "claimsOpen", label: "Still open", type: "integer" },
-    { key: "itemsRequested", label: "Units claimed", type: "integer" },
-    { key: "itemsAccepted", label: "Units accepted", type: "integer" },
+    { key: "reasonKey", label: "Reason", labelKey: "commerce_report.field.reason", type: "text" },
+    {
+      key: "reasonName",
+      label: "Reason name",
+      labelKey: "commerce_report.field.reason_name",
+      type: "text",
+    },
+    {
+      key: "currency",
+      label: "Currency",
+      labelKey: "commerce_report.field.currency",
+      type: "text",
+    },
+    {
+      key: "claimsRaised",
+      label: "Claims raised",
+      labelKey: "commerce_report.field.claims_raised",
+      type: "integer",
+    },
+    {
+      key: "claimsResolved",
+      label: "Resolved",
+      labelKey: "commerce_report.field.resolved",
+      type: "integer",
+    },
+    {
+      key: "claimsRejected",
+      label: "Rejected",
+      labelKey: "commerce_report.field.rejected",
+      type: "integer",
+    },
+    {
+      key: "claimsOpen",
+      label: "Still open",
+      labelKey: "commerce_report.field.still_open",
+      type: "integer",
+    },
+    {
+      key: "itemsRequested",
+      label: "Units claimed",
+      labelKey: "commerce_report.field.units_claimed",
+      type: "integer",
+    },
+    {
+      key: "itemsAccepted",
+      label: "Units accepted",
+      labelKey: "commerce_report.field.units_accepted",
+      type: "integer",
+    },
     {
       key: "creditedMinor",
       // The label carries the date basis, because this column and the volume
       // ones beside it answer slightly different questions about one window.
       label: "Credited (notes issued in window)",
+      labelKey: "commerce_report.field.credited_notes_issued_in_window",
       type: "money",
       currencyKey: "currency",
     },
-    { key: "creditNotes", label: "Credit notes", type: "integer" },
+    {
+      key: "creditNotes",
+      label: "Credit notes",
+      labelKey: "commerce_report.field.credit_notes",
+      type: "integer",
+    },
   ],
   series: [byReasonSeries],
   /**
@@ -136,11 +185,16 @@ const returnsByReason: ReportDefinition = defineReport({
     measures: ["claimsRaised"],
     recordPermission: "claims.view",
     columns: [
-      { key: "orderNumber", label: "Order", type: "text" },
-      { key: "raisedAt", label: "Raised", type: "date" },
-      { key: "stateKey", label: "State", type: "text" },
-      { key: "outcome", label: "Outcome", type: "text" },
-      { key: "currency", label: "Currency", type: "text" },
+      { key: "orderNumber", label: "Order", labelKey: "commerce_report.field.order", type: "text" },
+      { key: "raisedAt", label: "Raised", labelKey: "commerce_report.field.raised", type: "date" },
+      { key: "stateKey", label: "State", labelKey: "commerce_report.field.state", type: "text" },
+      { key: "outcome", label: "Outcome", labelKey: "commerce_report.field.outcome", type: "text" },
+      {
+        key: "currency",
+        label: "Currency",
+        labelKey: "commerce_report.field.currency",
+        type: "text",
+      },
     ],
     async run(ctx) {
       const page = await loadClaimsForReason({
@@ -213,6 +267,7 @@ const returnsByReason: ReportDefinition = defineReport({
 const byProductSeries: ReportSeriesSpec = {
   key: "units_claimed",
   label: "Units returned by product",
+  labelKey: "commerce_report.field.units_returned_by_product",
   axis: "category",
   unit: "integer",
 };
@@ -220,11 +275,13 @@ const byProductSeries: ReportSeriesSpec = {
 const returnsByProduct: ReportDefinition = defineReport({
   key: "commerce.returns_by_product",
   label: "Returns by product",
+  labelKey: "commerce_report.commerce_returns_by_product.label",
   description:
     "Units claimed, accepted and rejected per product, against units sold in the SAME window, " +
     "with the return rate that identifies a listing problem. A product with no sales in the " +
     "window reports no rate rather than a division by zero. Carries NO money column — see the " +
     "report's own note for why a per-product credited value would be wrong.",
+  descriptionKey: "commerce_report.commerce_returns_by_product.description",
   category: "commerce",
   permission: "orders.report",
   filterSchema: {
@@ -241,14 +298,39 @@ const returnsByProduct: ReportDefinition = defineReport({
   scope: CLAIM_SCOPE,
   queuePriority: QUEUE_PRIORITY.Returns,
   columns: [
-    { key: "entryId", label: "Product", type: "text" },
-    { key: "title", label: "Title", type: "text" },
-    { key: "claims", label: "Claims", type: "integer" },
-    { key: "unitsClaimed", label: "Units claimed", type: "integer" },
-    { key: "unitsAccepted", label: "Units accepted", type: "integer" },
-    { key: "unitsRejected", label: "Units rejected", type: "integer" },
-    { key: "unitsSold", label: "Units sold in window", type: "integer" },
-    { key: "returnRatePercent", label: "Return rate %", type: "percent" },
+    { key: "entryId", label: "Product", labelKey: "commerce_report.field.product", type: "text" },
+    { key: "title", label: "Title", labelKey: "commerce_report.field.title", type: "text" },
+    { key: "claims", label: "Claims", labelKey: "commerce_report.field.claims", type: "integer" },
+    {
+      key: "unitsClaimed",
+      label: "Units claimed",
+      labelKey: "commerce_report.field.units_claimed",
+      type: "integer",
+    },
+    {
+      key: "unitsAccepted",
+      label: "Units accepted",
+      labelKey: "commerce_report.field.units_accepted",
+      type: "integer",
+    },
+    {
+      key: "unitsRejected",
+      label: "Units rejected",
+      labelKey: "commerce_report.field.units_rejected",
+      type: "integer",
+    },
+    {
+      key: "unitsSold",
+      label: "Units sold in window",
+      labelKey: "commerce_report.field.units_sold_in_window",
+      type: "integer",
+    },
+    {
+      key: "returnRatePercent",
+      label: "Return rate %",
+      labelKey: "commerce_report.field.return_rate_pct",
+      type: "percent",
+    },
   ],
   series: [byProductSeries],
   async run(ctx) {

@@ -312,6 +312,16 @@ export const kernelNavGroups: NavGroupDefinition[] = [
         capability: "locales:manage",
         order: 52,
       },
+      // The system's messages, overridden (D-012 C): an operator's job.
+      {
+        key: "system.messages",
+        label: "Messages",
+        labelKey: "nav.item.system_messages",
+        icon: "message-square",
+        path: "/system/messages",
+        capability: "messages:manage",
+        order: 53,
+      },
     ],
   }),
 ];

@@ -59,8 +59,10 @@ export interface ReportDatasetDefinition {
 export interface ReportCategoryDefinition {
   /** The kernel's are bare words; a module's is `<unit>.<name>`. */
   readonly key: string;
-  /** The heading in the report picker, in English; a panel may localise it. */
+  /** The heading in the report picker, in English: what is shown where `labelKey` has no message. */
   readonly label: string;
+  /** The heading's message, in the declaring unit's namespace (#20 D14, D-012 G). */
+  readonly labelKey?: string;
 }
 
 const keyed = (what: string, key: unknown): string => {
@@ -181,7 +183,9 @@ const LABELS: Readonly<Record<(typeof REPORT_CATEGORIES)[number], string>> = {
 
 /** The kernel's five categories, in the order the picker always listed them. */
 export const KERNEL_REPORT_CATEGORIES: readonly ReportCategoryDefinition[] = Object.freeze(
-  REPORT_CATEGORIES.map((key) => defineReportCategory({ key, label: LABELS[key] })),
+  REPORT_CATEGORIES.map((key) =>
+    defineReportCategory({ key, label: LABELS[key], labelKey: `kernel_report.category.${key}` }),
+  ),
 );
 
 function byKey<T extends { readonly key: string }>(

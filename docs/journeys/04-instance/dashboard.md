@@ -60,7 +60,7 @@ flowchart TD
 | A feature was switched off, a right withdrawn | The tile is left out, silently                                                                                                                                                                          | One tile fewer                                               | A feature's tile comes back when it is on again, saves meanwhile included (F-316)                   |
 | They switch organisation                      | Same tiles, other figures                                                                                                                                                                               | —                                                            | Drop the kept answer                                                                                |
 | Orders in more than one currency              | 200; `sales.revenue` and `sales.timeseries` say `unit: "minor_units"` and `currency`, the instance default, and count only orders in it; with no default set, `currency` is null and every order counts | The tile names its currency; orders in another are not in it | Never add two tiles' amounts. `orders.recent` gives each order's own `currency` beside `totalCents` |
-| Persian panel                                 | Titles are English                                                                                                                                                                                      | English tiles on a right-to-left page                        | An operator may type a title of their own (J3)                                                      |
+| Persian panel                                 | 200, titles and fixed row labels Persian                                                                                                                                                                | Tiles in the reader's language                               | `titleKey` says which title is translated; a tile's own title stays as typed                        |
 | Session ended                                 | 401                                                                                                                                                                                                     | Sign-in                                                      | —                                                                                                   |
 | Feature off                                   | 404 `feature.not_found`                                                                                                                                                                                 | No home page                                                 | Open the first menu item instead                                                                    |
 
@@ -76,7 +76,8 @@ own lifetime old, 60 s by default. Days are counted in the shop's time zone.
 **Where they are.** Edit mode: the page with handles, a side list of tiles to add.
 
 1. → `GET /admin/dashboard/widgets` → every tile they may place: key, title, description, kind,
-   allowed sizes, options with their defaults, how long its figures are kept.
+   allowed sizes, options with their defaults, how long its figures are kept; and `categories`, the
+   headings to group them under, in order. Every word is in the request's language (#20 D14).
 2. They drop "Revenue" on the page → `GET /admin/dashboard/widgets/{key}?config={"…"}` → that tile
    alone, with data, for a preview.
 3. They set its size and options, give it a name ("Online only") and a colour, take two others away.
@@ -143,7 +144,10 @@ applicable.
 3. **Fixed (F-594):** the `range` description says 7, 30 or 90 days in the shop's time zone, any other value refused with 400 (`src/models/dashboard/dashboard.schemas.ts`).
 4. One of each tile only (checked). An owner with two brands wants two revenue tiles.
 5. A slow tile's query is abandoned, not cancelled (checked); ten impatient refreshes are ten queries.
-6. Titles and descriptions are English only (checked).
+6. ~~Titles and descriptions are English only.~~ Closed by #20 D14 (backlog 1474): titles,
+   descriptions, the picker's headings and a tile's fixed row labels answer in the request's
+   language, resolved after the cache. What a resolver reads from the data (a name, an action) is
+   the data and is not translated.
 7. Nothing lets an owner prepare a page for a role ("every shop assistant sees these four").
 
 ## Operations told here

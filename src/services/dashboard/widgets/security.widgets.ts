@@ -16,7 +16,9 @@ export const securityWidgets: DashboardWidgetDefinition[] = [
   defineDashboardWidget({
     key: "security.failed_logins",
     title: "Failed logins",
+    titleKey: "dashboard_widget.security_failed_logins.title",
     description: "Failed sign-in attempts over the range, with a per-day trend and delta.",
+    descriptionKey: "dashboard_widget.security_failed_logins.description",
     icon: "shield-alert",
     category: "security",
     capability: "audit:read",
@@ -45,7 +47,9 @@ export const securityWidgets: DashboardWidgetDefinition[] = [
   defineDashboardWidget({
     key: "security.lockouts",
     title: "Account lockouts",
+    titleKey: "dashboard_widget.security_lockouts.title",
     description: "Soft account lockouts triggered over the selected range.",
+    descriptionKey: "dashboard_widget.security_lockouts.description",
     icon: "lock",
     category: "security",
     capability: "audit:read",

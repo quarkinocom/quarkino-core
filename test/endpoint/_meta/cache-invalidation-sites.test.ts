@@ -133,6 +133,11 @@ const CACHES: Readonly<Record<string, Cache>> = {
     bust: "bustLocaleConfigCache",
     why: "the enabled locales and the default, both of which live in the `locales` settings group — so an ORGANISATION override of one is as invalidating as an instance edit, which is the half both override paths were missing",
   },
+  "message-override-stamp.ts": {
+    embeds: ["MessageOverride"],
+    bust: "bumpMessageOverrideStamp",
+    why: "not a cache of values but the version stamp of the instance's message overrides (#20 D14, D-012 E): each process holds its own snapshot and reloads it when the stamp moves, and every override write moves it after its commit, through `messageOverridesChanged`. The rows are compared every 30 s as well, so a lost increment heals",
+  },
   "feature-flags-cache.ts": {
     embeds: ["FeatureFlag"],
     bust: "bustFeatureStatesCache",

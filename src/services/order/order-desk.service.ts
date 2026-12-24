@@ -940,7 +940,7 @@ async function changeDraft(
 /**
  * A draft line in the shape the coupon evaluator speaks.
  *
- * The evaluator reads `productId` and `unitPriceMinor` and nothing else, but
+ * The evaluator reads `productId`, `lineTotalMinor` and `quantity`, but
  * the type is the cart's, so the rest is filled from the order line rather than
  * invented — a free line (T39.2a) has no product and is deliberately left out
  * of a coupon's basket, which is where a code would otherwise discount a
@@ -952,7 +952,8 @@ function couponLineFor(order: DraftState, line: OrderCompositionLine): ResolvedC
     productId: line.productEntryId ?? line.id,
     title: row?.title ?? "",
     slug: "",
-    unitPriceMinor: line.unitPriceMinor * line.quantity,
+    unitPriceMinor: line.unitPriceMinor,
+    lineTotalMinor: line.unitPriceMinor * line.quantity,
     compareAtMinor: null,
     onSale: false,
     availability: "in_stock",

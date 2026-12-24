@@ -523,6 +523,9 @@ export function promoteUserToAdmin(id: string, passwordHash: string) {
     passwordHash,
     passwordChangedAt: new Date(),
     passwordChangeRequired: true,
+    // An operator's promotion is theirs, not reach's (#181 B2): no membership
+    // ending may undo it.
+    adminReachSince: null,
   });
 }
 
@@ -543,7 +546,9 @@ export function demoteAdminIfAllowed(id: string): Promise<AdminGuardOutcome> {
     if (refusal) return refusal;
     const after = await tx.user.update({
       where: { id },
-      data: { role: "CUSTOMER", passwordHash: null },
+      // The marker goes too (#181 B2): a later promotion by hand must not
+      // inherit a door that reach opened and an operator closed.
+      data: { role: "CUSTOMER", passwordHash: null, adminReachSince: null },
     });
     // A privilege change, which is the sharpest thing an account history has to
     // answer for (#756). `passwordHash` is excluded by the registry and never

@@ -18,12 +18,28 @@ const KEY_PATTERN = /^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/;
  * developer mistake surfaces at module load (fail fast), never at resolve time
  * on an admin's dashboard.
  */
+/** A message key: a namespace, a dot, and the rest (`dashboard_widget.users_signups.title`). */
+const MESSAGE_KEY = /^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/;
+
 export function defineDashboardWidget(def: DashboardWidgetDefinition): DashboardWidgetDefinition {
   if (!KEY_PATTERN.test(def.key)) {
     throw new Error(`Dashboard widget key must be dotted snake_case: "${def.key}"`);
   }
   if (!def.title.trim()) {
     throw new Error(`Dashboard widget "${def.key}" needs a title.`);
+  }
+  for (const [field, key] of [
+    ["titleKey", def.titleKey],
+    ["descriptionKey", def.descriptionKey],
+  ] as const) {
+    if (key !== undefined && !MESSAGE_KEY.test(key)) {
+      throw new Error(
+        `Dashboard widget "${def.key}" ${field} must be a dotted message key: "${key}"`,
+      );
+    }
+  }
+  if (def.descriptionKey !== undefined && def.description === undefined) {
+    throw new Error(`Dashboard widget "${def.key}" has a descriptionKey and no description.`);
   }
   if (!def.icon.trim()) {
     throw new Error(`Dashboard widget "${def.key}" needs an icon.`);

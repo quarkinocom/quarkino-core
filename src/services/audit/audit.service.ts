@@ -778,6 +778,13 @@ export const AuditAction = {
   DepartmentMemberAdd: "department.member_add",
   DepartmentMemberUpdate: "department.member_update",
   DepartmentMemberRemove: "department.member_remove",
+  /// #20 D14 (D-012 C) — an operator set or replaced one catalogue message, or removed theirs.
+  MessageOverrideSet: "message_override.set",
+  MessageOverrideRemoved: "message_override.removed",
+  /** #181 B2 — accepting an invitation with a role, or a member's change, opened `/admin` to the account. */
+  AccountAdminReachGranted: "account.admin_reach_granted",
+  /** #181 B2 — the account's last reason to reach `/admin` ended: why. */
+  AccountAdminReachRevoked: "account.admin_reach_revoked",
 } as const;
 
 /**
@@ -867,6 +874,8 @@ export const AuditTargetType = {
   Department: "department",
   User: "user",
   Setting: "setting",
+  /// #20 D14 (D-012 C) — one catalogue message in one locale, addressed `<locale>:<key>`.
+  MessageOverride: "message_override",
   Coupon: "coupon",
   /// M55 T55.4c — the promotion behind a code, as opposed to the code itself.
   CouponRulebook: "coupon_rulebook",

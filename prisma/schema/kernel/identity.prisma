@@ -184,6 +184,13 @@ model User {
   role         UserRole @default(CUSTOMER)
   passwordHash String?  @map("password_hash") // argon2id; null for customers
 
+  /// When an accepted invitation opened the back office to this account (#181
+  /// B2, D-011 O2). Null when reach did not make it an `ADMIN`: an operator did,
+  /// or it is a customer. Only an account with this set is closed again when its
+  /// last membership that reaches ends, so the door is reach's to close and an
+  /// administrator made by hand is never demoted by a membership.
+  adminReachSince DateTime? @map("admin_reach_since")
+
   // Capability tier for an ADMIN (M9 RBAC). Null = legacy full access. Ignored
   // for CUSTOMER. Assignable only by a SUPER_ADMIN.
 

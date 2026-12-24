@@ -11,6 +11,8 @@ import { enLinks } from "./en/links.js";
 import { enCollections } from "./en/collections.js";
 import { enOnboarding } from "./en/onboarding.js";
 import { enContentNav } from "./en/nav.js";
+import { enContentWidgets } from "./en/widgets.js";
+import { enContentReports } from "./en/reports.js";
 import { faContent } from "./fa/content.js";
 import { faTaxonomy } from "./fa/taxonomy.js";
 import { faSpec } from "./fa/spec.js";
@@ -22,6 +24,8 @@ import { faLinks } from "./fa/links.js";
 import { faCollections } from "./fa/collections.js";
 import { faOnboarding } from "./fa/onboarding.js";
 import { faContentNav } from "./fa/nav.js";
+import { faContentWidgets } from "./fa/widgets.js";
+import { faContentReports } from "./fa/reports.js";
 
 /**
  * The content module's message catalogues (M72 T72.6), contributed through its
@@ -34,6 +38,8 @@ export const CONTENT_CATALOGUES: readonly MessageCatalogue[] = Object.freeze([
     locale: "en",
     messages: mergeCatalog([
       enContentNav,
+      enContentWidgets,
+      enContentReports,
       enContent,
       enTaxonomy,
       enSpec,
@@ -51,6 +57,8 @@ export const CONTENT_CATALOGUES: readonly MessageCatalogue[] = Object.freeze([
     locale: "fa",
     messages: mergeCatalog([
       faContentNav,
+      faContentWidgets,
+      faContentReports,
       faContent,
       faTaxonomy,
       faSpec,

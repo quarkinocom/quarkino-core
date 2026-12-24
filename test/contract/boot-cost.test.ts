@@ -191,7 +191,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/form-fields": 6,
   "/admin/forms": 6,
   "/admin/history": 3,
-  "/admin/i18n": 6,
+  "/admin/i18n": 10,
   "/admin/i18n/bulk-translate": 3,
   "/admin/i18n/glossary": 5,
   "/admin/i18n/review": 4,
@@ -259,7 +259,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   // #1246 T7: + the catalogue of the events a receiver can be sent.
   "/admin/webhooks": 10,
   "/auth": 14,
-  "/cart": 9,
+  "/cart": 10,
   "/cases": 1,
   "/catalog": 8,
   "/checkout": 8,
@@ -346,7 +346,8 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #93: + one zone, method or rate by its id, and a unit's movements.
   // #94: + what a shipping form is built from.
   // #129: + one campaign, one customer group, one price list by id.
-  commerce: 251,
+  // #246: + `PATCH /cart/lines/{lineKey}`, a line's quantity.
+  commerce: 252,
   // M76 T76.2: `/me/onboarding`'s two routes, the kernel's until the tour moved
   // into content; and content's and engagement's surfaces, which left the kernel (#1288).
   content: 194,
@@ -369,7 +370,8 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #134, #135: + the purge run now, and the notification providers.
   // Division packs: + the public place tree's three reads, and the four of the packs.
   // #181: + the nine of an organisation's departments.
-  kernel: 401,
+  // #20 D14: + the system's messages (four).
+  kernel: 405,
   // M81 T81.8: + the four from commerce, the receipt's read at the desk, and
   // the eight a payer calls (`/payments`, `/me/payments`).
   payments: 22,

@@ -18,6 +18,8 @@ import { enMembership } from "./en/membership.js";
 import { enDownloads } from "./en/downloads.js";
 import { enPricing } from "./en/pricing.js";
 import { enCommerceNav } from "./en/nav.js";
+import { enCommerceWidgets } from "./en/widgets.js";
+import { enCommerceReports } from "./en/reports.js";
 import { faCart } from "./fa/cart.js";
 import { faCoupon } from "./fa/coupon.js";
 import { faCheckout } from "./fa/checkout.js";
@@ -36,6 +38,8 @@ import { faMembership } from "./fa/membership.js";
 import { faDownloads } from "./fa/downloads.js";
 import { faPricing } from "./fa/pricing.js";
 import { faCommerceNav } from "./fa/nav.js";
+import { faCommerceWidgets } from "./fa/widgets.js";
+import { faCommerceReports } from "./fa/reports.js";
 
 /**
  * The commerce module's message catalogues (M72 T72.6), contributed through its
@@ -48,6 +52,8 @@ export const COMMERCE_CATALOGUES: readonly MessageCatalogue[] = Object.freeze([
     locale: "en",
     messages: mergeCatalog([
       enCommerceNav,
+      enCommerceWidgets,
+      enCommerceReports,
       enCart,
       enCoupon,
       enCheckout,
@@ -72,6 +78,8 @@ export const COMMERCE_CATALOGUES: readonly MessageCatalogue[] = Object.freeze([
     locale: "fa",
     messages: mergeCatalog([
       faCommerceNav,
+      faCommerceWidgets,
+      faCommerceReports,
       faCart,
       faCoupon,
       faCheckout,

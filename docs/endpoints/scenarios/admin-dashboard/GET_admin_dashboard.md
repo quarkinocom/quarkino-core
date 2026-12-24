@@ -39,7 +39,16 @@ save that echoed correctly and stored nothing would pass a status check and fail
 
 `validation` (no body), `notfound`, `conflict`, `list` in the pagination sense, `ratelimit`.
 
-| #   | Given / When                                    | Then                                                            | Class              |
-| --- | ----------------------------------------------- | --------------------------------------------------------------- | ------------------ |
-| S9  | an arrangement saved with a per-placement title | it comes back composed, with the title — the write's round-trip | happy + round-trip |
-| S10 | a save was refused just before                  | the previous arrangement is still the one returned              | round-trip         |
+## 🔴 One cached tile, every language (#20 D14, D-012 G)
+
+A tile's title and its fixed row labels (a list's "Total", "Draft") are put in the reader's language
+after the widget cache, never inside it, so the cache holds keys and literals and one cached answer
+serves every language. A tile's own title is the admin's words in every language, with a null
+`titleKey`. The rows below are in `test/endpoint/admin/dashboard-labels.test.ts`.
+
+| #   | Given / When                                             | Then                                                                                                | Class              |
+| --- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------ |
+| S9  | an arrangement saved with a per-placement title          | it comes back composed, with the title — the write's round-trip                                     | happy + round-trip |
+| S10 | a save was refused just before                           | the previous arrangement is still the one returned                                                  | round-trip         |
+| L1  | 🔴 a hard read in `fa`, then soft reads in `en` and `fa` | both soft reads are cache hits (`stale: true`), each in its reader's language: title and row labels | locale + cache     |
+| L2  | a tile saved with its own title, read in `fa`            | the admin's title, `titleKey: null`                                                                 | locale             |

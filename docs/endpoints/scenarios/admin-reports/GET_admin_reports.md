@@ -39,14 +39,15 @@ tell a working filter from a list that happens to be short.
 
 ## Scenarios
 
-| #   | Class  | Scenario                                                | Expect                                                                               |
-| --- | ------ | ------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| 1   | 200    | a super-admin lists the reports                         | every registered report, each with `key`, `label`, `category` and its `filterSchema` |
-| 2   | 200 🔴 | an actor holding only `inventory:manage` lists          | the stock reports are present **and** `tax.vat_by_period` is absent                  |
-| 3   | 200 🔴 | the same actor runs a key the list withheld             | 403 — not an empty 200, and not a 404 that hides the report's existence              |
-| 4   | 200 🔴 | every key in one actor's list is runnable by that actor | no key in the list answers 403 — the list and the run agree                          |
-| 5   | 401    | no cookie                                               | 401                                                                                  |
-| 6   | 200    | the response carries no customer PII                    | no email, name or address anywhere in the catalogue body                             |
+| #   | Class  | Scenario                                                                                                  | Expect                                                                                                                                      |
+| --- | ------ | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | 200    | a super-admin lists the reports                                                                           | every registered report, each with `key`, `label`, `category` and its `filterSchema`                                                        |
+| 2   | 200 🔴 | an actor holding only `inventory:manage` lists                                                            | the stock reports are present **and** `tax.vat_by_period` is absent                                                                         |
+| 3   | 200 🔴 | the same actor runs a key the list withheld                                                               | 403 — not an empty 200, and not a 404 that hides the report's existence                                                                     |
+| 4   | 200 🔴 | every key in one actor's list is runnable by that actor                                                   | no key in the list answers 403 — the list and the run agree                                                                                 |
+| 5   | 401    | no cookie                                                                                                 | 401                                                                                                                                         |
+| 6   | 200    | the response carries no customer PII                                                                      | no email, name or address anywhere in the catalogue body                                                                                    |
+| L1  | 200 🔴 | the catalogue read with `Accept-Language: fa`, then `en` (in `test/endpoint/admin/report-labels.test.ts`) | labels, descriptions, columns, series and the new `categories` headings Persian, then English, each with its `labelKey` or `descriptionKey` |
 
 ## 🔴 Why 4 is the one that matters
 

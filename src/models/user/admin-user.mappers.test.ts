@@ -60,6 +60,7 @@ const baseUser: User = {
   twoFactorEnabledAt: new Date("2026-01-20T00:00:00Z"),
   twoFactorLastStep: 57123456,
   mergedIntoId: null,
+  adminReachSince: null,
 };
 
 /**

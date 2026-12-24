@@ -40,6 +40,9 @@ const CORE_CAPTURING: Readonly<Record<string, string>> = {
   "src/services/account/merge/kernel-steps.ts":
     "the same merge: an email or a phone passing from the absorbed account to its survivor, " +
     "captured on both. The survivor's `preferences` is the one write beside it.",
+  "src/repositories/authz/admin-reach.repository.ts":
+    "the back-office door an invitation opens (#181 B2): `User.role` to ADMIN, captured on the " +
+    "acceptance's transaction with its values, as the demotion that closes it is.",
   "src/repositories/user/user.repository.ts":
     "the account: profile edits, status, email and admin-created customers.",
   "src/repositories/account/address.repository.ts":
@@ -48,6 +51,9 @@ const CORE_CAPTURING: Readonly<Record<string, string>> = {
   "src/repositories/settings/setting.repository.ts":
     "instance configuration: create, update, delete, and a restore from the history (T37.1d, F-035).",
   "src/repositories/content/entry.repository.ts": "editorial saves and publish-state changes.",
+  "src/repositories/i18n/message-override.repository.ts":
+    "an operator's override of one catalogue message (#20 D14): set, replaced, removed, and a " +
+    "restore from the history, each captured in its own transaction.",
   "src/repositories/content/entry-purge.repository.ts":
     "an entry leaving the trash for good (M71 T71.8): the delete is captured on the purge's " +
     "transaction client with the row as it was, so a recipe's removal leaves a record of each " +

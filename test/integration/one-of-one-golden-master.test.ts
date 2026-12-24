@@ -75,6 +75,13 @@ const { bustSaleRules } = await import("../../src/services/commerce/sale-rules/r
  * size in the cart. A one-of-one piece has no variants, so every card gains
  * `variants: []` and the re-capture adds exactly that line to each; every other
  * byte is the same.
+ *
+ * **2026-12-23, #246 — `cart.after_add` re-captured: three keys, nothing else.**
+ * A cart line now answers `lineKey`, `quantity` and `lineTotalMinor`, because a
+ * line's quantity counts in the cart's money. For a one-of-one piece they say
+ * what the payload already meant: the key is the product's own id, the quantity
+ * is 1 and the line total is the unit price. The re-capture adds exactly those
+ * three lines to the fixture; every other byte is the same.
  */
 
 const FIXTURE = fileURLToPath(

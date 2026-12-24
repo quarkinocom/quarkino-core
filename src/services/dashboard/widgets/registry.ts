@@ -2,6 +2,7 @@ import { composedMap } from "../../../modules/composed.js";
 import { CAPABILITIES, type AnyCapability } from "../../authz/capabilities.js";
 import { effectiveCacheTtl } from "./define.js";
 import { widgetCategoryRank } from "./categories.js";
+import { widgetDescription, widgetTitle } from "./labels.js";
 import type { DashboardWidgetDefinition, WidgetCatalogItem } from "./types.js";
 
 /**
@@ -102,12 +103,15 @@ export function widgetsForAdmin(
   );
 }
 
-/** Strips a definition down to the metadata the catalog / picker exposes. */
-export function toCatalogItem(def: DashboardWidgetDefinition): WidgetCatalogItem {
+/**
+ * Strips a definition down to the metadata the catalog / picker exposes, its
+ * words in the request's language (#20 D14).
+ */
+export function toCatalogItem(def: DashboardWidgetDefinition, locale: string): WidgetCatalogItem {
   return {
     key: def.key,
-    title: def.title,
-    description: def.description,
+    ...widgetTitle(def, locale),
+    ...widgetDescription(def, locale),
     icon: def.icon,
     category: def.category,
     capability: def.capability,

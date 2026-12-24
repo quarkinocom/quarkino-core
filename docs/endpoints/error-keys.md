@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1557 keys.
+1568 keys.
 
-## kernel (730)
+## kernel (739)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -345,6 +345,15 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `media.unsupported_image_type`                       | 422      | `MEDIA_UNSUPPORTED`                       |
 | `media.unsupported_video_type`                       | 422      | `MEDIA_UNSUPPORTED`                       |
 | `media.video_too_large`                              | 422      | `MEDIA_TOO_LARGE`                         |
+| `message_override.blank`                             | 422      | `VALIDATION_FAILED`                       |
+| `message_override.instance_only`                     | 403      | `FORBIDDEN`                               |
+| `message_override.limit`                             | 422      | `VALIDATION_FAILED`                       |
+| `message_override.markup`                            | 422      | `VALIDATION_FAILED`                       |
+| `message_override.not_found`                         | 404      | `NOT_FOUND`                               |
+| `message_override.placeholders`                      | 422      | `VALIDATION_FAILED`                       |
+| `message_override.too_long`                          | 422      | `VALIDATION_FAILED`                       |
+| `message_override.unknown_key`                       | 404, 422 | `NOT_FOUND`, `VALIDATION_FAILED`          |
+| `message_override.unknown_locale`                    | 422      | `VALIDATION_FAILED`                       |
 | `money.amount_too_large`                             | 422      | `VALIDATION_FAILED`                       |
 | `money.currency_mismatch`                            | 400      | `BAD_REQUEST`                             |
 | `money.invalid_allocation`                           | 400      | `BAD_REQUEST`                             |
@@ -757,7 +766,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `chat_bots.webhook.not_configured`     | 409    | `CONFLICT`    |
 | `chat_bots.webhook.refused`            | 502    | `BAD_GATEWAY` |
 
-## commerce (338)
+## commerce (340)
 
 | Key                                         | Status        | Code                                                     |
 | ------------------------------------------- | ------------- | -------------------------------------------------------- |
@@ -766,6 +775,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `campaign.percent_too_high`                 | 422           | `VALIDATION_FAILED`                                      |
 | `cart.currency_mismatch`                    | 422           | `VALIDATION_FAILED`                                      |
 | `cart.empty`                                | 400, 409      | `BAD_REQUEST`, `CONFLICT`                                |
+| `cart.line_not_found`                       | 404           | `NOT_FOUND`                                              |
 | `cart.not_found`                            | 404           | `NOT_FOUND`                                              |
 | `cart.piece_already_in_cart`                | 409           | `CONFLICT`                                               |
 | `cart.piece_no_longer_available`            | 409           | `CONFLICT`                                               |
@@ -774,6 +784,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `cart.pieces_unavailable_to_reserve`        | 409           | `CONFLICT`                                               |
 | `cart.pricing_disabled`                     | 422           | `VALIDATION_FAILED`                                      |
 | `cart.product_not_found`                    | 404           | `NOT_FOUND`                                              |
+| `cart.quantity_unavailable`                 | 409           | `CONFLICT`                                               |
 | `cart.reservations_disabled`                | 403           | `FORBIDDEN`                                              |
 | `cart.sale_ended`                           | 409           | `CONFLICT`                                               |
 | `cart.sale_not_started`                     | 409           | `CONFLICT`                                               |

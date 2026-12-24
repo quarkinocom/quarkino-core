@@ -2,6 +2,9 @@ import { createHash } from "node:crypto";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { BadRequestError } from "../../utils/app-error.js";
 import {} from "../../services/authz/capabilities.js";
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
+import { widgetCategories } from "../../services/dashboard/widgets/categories.js";
+import { categoryHeading } from "../../services/dashboard/widgets/labels.js";
 import { getFeatureStates } from "../../services/features/feature-flags.service.js";
 import { toCatalogItem, widgetsForAdmin } from "../../services/dashboard/widgets/registry.js";
 import { resolveRange } from "../../services/dashboard/range.js";
@@ -35,14 +38,23 @@ interface DashboardQuery {
   refresh?: RefreshMode;
 }
 
-/** GET /admin/dashboard/widgets — the capability- and feature-filtered catalog (picker). */
+/**
+ * GET /admin/dashboard/widgets — the capability- and feature-filtered catalog
+ * (picker), with the headings its widgets stand under, in the picker's order.
+ * Titles, descriptions and headings are in the request's language (#20 D14).
+ */
 export async function getWidgetCatalog(request: FastifyRequest, reply: FastifyReply) {
   const admin = actingAdmin(request);
-  const widgets = widgetsForAdmin([...admin.capabilities], await getFeatureStates()).map(
-    toCatalogItem,
+  const locale = await resolveRequestLocale(request);
+  const widgets = widgetsForAdmin([...admin.capabilities], await getFeatureStates()).map((def) =>
+    toCatalogItem(def, locale),
   );
+  const used = new Set<string>(widgets.map((widget) => widget.category));
+  const categories = widgetCategories()
+    .filter((category) => used.has(category.key))
+    .map((category) => categoryHeading(category, locale));
   reply.header("cache-control", "private, no-store");
-  return reply.code(200).send({ widgets });
+  return reply.code(200).send({ widgets, categories });
 }
 
 /** GET /admin/dashboard — the admin's layout with each widget's resolved data. */
@@ -55,7 +67,13 @@ export async function getDashboard(
   const range = resolveRange(request.query.range, now, await getReportTimeZone());
   const refresh: RefreshMode = request.query.refresh === "hard" ? "hard" : "soft";
 
-  const { widgets, unavailable } = await composeDashboard(admin, range, refresh, now);
+  const { widgets, unavailable } = await composeDashboard(
+    admin,
+    range,
+    refresh,
+    now,
+    await resolveRequestLocale(request),
+  );
   const body = { range: range.days, refresh, widgets, unavailable };
 
   reply.header("cache-control", "private, max-age=0, must-revalidate");
@@ -94,7 +112,15 @@ export async function getSingleWidget(
     }
   }
 
-  const widget = await resolveSingleWidget(admin, request.params.key, config, range, refresh, now);
+  const widget = await resolveSingleWidget(
+    admin,
+    request.params.key,
+    config,
+    range,
+    refresh,
+    now,
+    await resolveRequestLocale(request),
+  );
   reply.header("cache-control", "private, no-store");
   return reply.code(200).send(widget);
 }

@@ -43,6 +43,12 @@ const FIXTURES = join(import.meta.dirname, "__fixtures__");
  * than silently carrying the exemption along.
  */
 const DELIBERATELY_UNSCOPED: Record<string, string> = {
+  // --- #181 B2: whether an account should reach the back office at all ------
+  "src/repositories/authz/admin-reach.repository.ts → findReachingMemberships":
+    "one person's memberships across every organisation, read to decide whether their account " +
+    "keeps the `/admin` door (D-011 O2). The question is about the account, not about an " +
+    "organisation, so no acting organisation narrows it; it grants nothing, and what the " +
+    "person may do in each organisation is still read per request from that membership.",
   // --- #20: a tax class is the instance's, and so is what names it -----------
   "src/repositories/commerce/tax.repository.ts → countTaxClassUses":
     "it looks for the products of ALL organisations that pin a tax class, to refuse deleting a class " +
@@ -939,6 +945,8 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "reads the oldest pieces on the shelf of one unit, addressed by id, inside the transaction selling that unit to an order (#8: F-092). See the note above.",
   "reservation.repository.ts → lockIfCounted":
     "locks the counted units among the ones a release is about to free, addressed by the ids of holds the caller already has in its hand (#8: F-092). See the note above.",
+  "reservation.repository.ts → countedRoomForCart":
+    "reads how much of one counted unit is free, addressed by the id of a unit the caller already resolved for a product found published in the request's storefront, or for a line of the cart the request resolved (#246). The holds it subtracts are every organisation's on purpose: stock is the unit's, and a hold anywhere takes it off the shelf. See the note above.",
   "reservation.repository.ts → unitOf":
     "resolves the unit of a product the caller already authorised: the one the caller names, checked against that product's own group, or the product's own. See the note above.",
   "product-unit.repository.ts → findUnitsForLines":
@@ -1781,8 +1789,10 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     "src/services/inventory/variant-admin.service.ts",
   ],
   "product-unit.repository.ts → findUnitsForLines": [
-    // Both read the units of the lines of the cart the request resolved.
+    // All three read the units of the lines of the cart the request resolved;
+    // the cart service names the line a quantity change is for (#246).
     "src/services/cart/cart-lines.ts",
+    "src/services/cart/cart.service.ts",
     "src/services/checkout/checkout.service.ts",
     // #1350: the units of the lines of a draft resolved in the operator's organisation.
     "src/services/order/order-desk.service.ts",

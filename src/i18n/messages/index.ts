@@ -18,7 +18,10 @@ import { enNotification } from "./en/notification.js";
 import { enNotificationVariable } from "./en/notification-variable.js";
 import { enFeature } from "./en/feature.js";
 import { enDashboard } from "./en/dashboard.js";
+import { enDashboardWidget } from "./en/dashboard-widget.js";
+import { enKernelReportLabels } from "./en/report-labels.js";
 import { enLocale } from "./en/locale.js";
+import { enMessageOverride } from "./en/message-override.js";
 import { enTranslation } from "./en/translation.js";
 import { enMoney } from "./en/money.js";
 import { enOrganization } from "./en/organization.js";
@@ -58,7 +61,10 @@ import { faNotification } from "./fa/notification.js";
 import { faNotificationVariable } from "./fa/notification-variable.js";
 import { faFeature } from "./fa/feature.js";
 import { faDashboard } from "./fa/dashboard.js";
+import { faDashboardWidget } from "./fa/dashboard-widget.js";
+import { faKernelReportLabels } from "./fa/report-labels.js";
 import { faLocale } from "./fa/locale.js";
+import { faMessageOverride } from "./fa/message-override.js";
 import { faTranslation } from "./fa/translation.js";
 import { faMoney } from "./fa/money.js";
 import { faOrganization } from "./fa/organization.js";
@@ -112,7 +118,10 @@ export const KERNEL_CATALOGUES: readonly MessageCatalogue[] = Object.freeze([
       enNotification,
       enFeature,
       enDashboard,
+      enDashboardWidget,
+      enKernelReportLabels,
       enLocale,
+      enMessageOverride,
       enTranslation,
       enMoney,
       enOrganization,
@@ -158,7 +167,10 @@ export const KERNEL_CATALOGUES: readonly MessageCatalogue[] = Object.freeze([
       faNotification,
       faFeature,
       faDashboard,
+      faDashboardWidget,
+      faKernelReportLabels,
       faLocale,
+      faMessageOverride,
       faTranslation,
       faMoney,
       faOrganization,

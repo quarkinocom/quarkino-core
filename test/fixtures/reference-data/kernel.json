@@ -5082,6 +5082,7 @@
         "media:private_link",
         "memberships:manage",
         "menus:manage",
+        "messages:manage",
         "newsletter:manage",
         "notifications:manage",
         "order_desk:manage",
@@ -5176,6 +5177,7 @@
         "media:private_link",
         "memberships:manage",
         "menus:manage",
+        "messages:manage",
         "newsletter:manage",
         "notifications:manage",
         "order_desk:manage",
@@ -6377,6 +6379,16 @@
       "sortOrder": 0,
       "type": "TEXTAREA",
       "value": ""
+    },
+    "organization_members_reach_admin": {
+      "config": null,
+      "group": "security",
+      "isPublic": false,
+      "key": "organization_members_reach_admin",
+      "label": "Members invited with a role can sign in to the back office",
+      "sortOrder": 188,
+      "type": "BOOLEAN",
+      "value": true
     },
     "orphan_asset_grace_days": {
       "config": {

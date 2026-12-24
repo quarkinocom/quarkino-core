@@ -18,7 +18,9 @@ export const walletWidgets: DashboardWidgetDefinition[] = [
   defineDashboardWidget({
     key: "commerce.wallet",
     title: "Wallet liability",
+    titleKey: "wallet_widget.commerce_wallet.title",
     description: "Outstanding store-credit balance owed to customers, per currency.",
+    descriptionKey: "wallet_widget.commerce_wallet.description",
     icon: "wallet",
     category: "sales",
     capability: "users:manage",

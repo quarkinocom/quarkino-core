@@ -14,7 +14,9 @@ export const i18nWidgets: DashboardWidgetDefinition[] = [
   defineDashboardWidget({
     key: "i18n.coverage",
     title: "Translation coverage",
+    titleKey: "dashboard_widget.i18n_coverage.title",
     description: "Per-locale completeness across translatable content and reference data.",
+    descriptionKey: "dashboard_widget.i18n_coverage.description",
     icon: "languages",
     category: "content",
     capability: "content:manage",

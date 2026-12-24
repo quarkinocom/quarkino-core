@@ -35,12 +35,21 @@ surface — the nav badge cache, this one, and the widget data cache behind `ref
 
 ## Not applicable
 
-`validation`, `conflict`, `round-trip` (a read), `list` in the pagination sense, `ratelimit`,
-`locale` beyond the labels the registry already localises.
+`validation`, `conflict`, `round-trip` (a read), `list` in the pagination sense, `ratelimit`.
 
-| #   | Given / When                                       | Then                                                                       | Class        |
-| --- | -------------------------------------------------- | -------------------------------------------------------------------------- | ------------ |
-| S2  | a role's catalogue against its own capability list | nothing offered that the list does not grant                               | happy        |
-| S6  | 🔴 a widget's feature turned off                   | it leaves the catalogue — and the direct read still answers 200 (**#807**) | feature-gate |
-| S7  | a widget key that does not exist                   | 404 in the standard envelope                                               | notfound     |
-| S8  | no cookie, then a garbage token                    | 401 both times                                                             | unauth       |
+## The picker in the reader's language (#20 D14, D-012 G)
+
+Each widget names its title and description as messages of the unit that contributes it
+(`titleKey`, `descriptionKey`), and the answer now carries `categories`, the picker's headings for
+the widgets it offers, each with its `labelKey`. A widget that names no message (a module from
+outside the core may) answers its literal with a null key. The rows below are in
+`test/endpoint/admin/dashboard-labels.test.ts`.
+
+| #   | Given / When                                             | Then                                                                                                                                           | Class        |
+| --- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| S2  | a role's catalogue against its own capability list       | nothing offered that the list does not grant                                                                                                   | happy        |
+| S6  | 🔴 a widget's feature turned off                         | it leaves the catalogue — and the direct read still answers 200 (**#807**)                                                                     | feature-gate |
+| S7  | a widget key that does not exist                         | 404 in the standard envelope                                                                                                                   | notfound     |
+| S8  | no cookie, then a garbage token                          | 401 both times                                                                                                                                 | unauth       |
+| L1  | 🔴 the picker read with `Accept-Language: fa`, then `en` | titles, descriptions and every heading Persian, then English; `titleKey`, `descriptionKey`, `labelKey` named; one heading per category offered | locale       |
+| L2  | a widget that names no message                           | its literal title and description, `titleKey` and `descriptionKey` null                                                                        | locale       |

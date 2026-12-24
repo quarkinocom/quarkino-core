@@ -991,6 +991,12 @@
       "codes": ["BAD_REQUEST", "CONFLICT"]
     },
     {
+      "key": "cart.line_not_found",
+      "unit": "commerce",
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
+    },
+    {
       "key": "cart.not_found",
       "unit": "commerce",
       "statuses": [404],
@@ -1037,6 +1043,12 @@
       "unit": "commerce",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "cart.quantity_unavailable",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "cart.reservations_disabled",
@@ -4997,6 +5009,60 @@
       "unit": "content",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "message_override.blank",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "message_override.instance_only",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
+      "key": "message_override.limit",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "message_override.markup",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "message_override.not_found",
+      "unit": "kernel",
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "message_override.placeholders",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "message_override.too_long",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "message_override.unknown_key",
+      "unit": "kernel",
+      "statuses": [404, 422],
+      "codes": ["NOT_FOUND", "VALIDATION_FAILED"]
+    },
+    {
+      "key": "message_override.unknown_locale",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
     },
     {
       "key": "money.amount_too_large",

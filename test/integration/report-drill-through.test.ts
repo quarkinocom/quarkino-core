@@ -244,14 +244,14 @@ describe("a cell is identified by declared keys (AC 1)", () => {
 
   it("publishes the declaration on the catalog, so a panel needs no second call", async () => {
     const { toCatalogItem } = await import("../../src/services/reports/registry.js");
-    const item = toCatalogItem(getReport(BEST_SELLERS)!);
+    const item = toCatalogItem(getReport(BEST_SELLERS)!, "en");
     expect(item.drillThrough).toMatchObject({
       keys: ["entryId", "currency"],
       measures: ["orders", "netMinor"],
     });
     // Absence is the default (D59.4) — a report that offers nothing says null
     // rather than needing a field to say so.
-    expect(toCatalogItem(getReport("people.customer_value")!).drillThrough).toBeNull();
+    expect(toCatalogItem(getReport("people.customer_value")!, "en").drillThrough).toBeNull();
   });
 });
 

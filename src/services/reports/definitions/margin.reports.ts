@@ -52,6 +52,7 @@ import type { ReportDefinition, ReportRow } from "../types.js";
 const commerceMargin: ReportDefinition = defineReport({
   key: "commerce.margin",
   label: "Margin",
+  labelKey: "commerce_report.commerce_margin.label",
   description:
     "Revenue minus cost of goods sold, in the instance's base currency.\n\n" +
     "The figure is only as meaningful as the costing method it was computed under, so the " +
@@ -62,6 +63,7 @@ const commerceMargin: ReportDefinition = defineReport({
     "were uncosted is not a margin, and valuing them at zero would report those sales at 100%.\n\n" +
     "Revenue in a currency with no exchange rate on or before the window's end is named " +
     "separately rather than dropped or converted at a guessed rate.",
+  descriptionKey: "commerce_report.commerce_margin.description",
   category: "commerce",
   // 🔴 `inventory_cost.report`, not `orders.report` (AC 6). A margin report IS
   // a cost report: it discloses what the shop pays for its goods to anybody who
@@ -93,12 +95,45 @@ const commerceMargin: ReportDefinition = defineReport({
   },
   queuePriority: QUEUE_PRIORITY.Merchandising,
   columns: [
-    { key: "currency", label: "Currency", type: "text" },
-    { key: "revenueMinor", label: "Revenue", type: "money", currencyKey: "currency" },
-    { key: "cogsMinor", label: "Cost of goods", type: "money", currencyKey: "currency" },
-    { key: "marginMinor", label: "Margin", type: "money", currencyKey: "currency" },
-    { key: "marginPercent", label: "Margin %", type: "number" },
-    { key: "costCoverage", label: "Cost coverage %", type: "number" },
+    {
+      key: "currency",
+      label: "Currency",
+      labelKey: "commerce_report.field.currency",
+      type: "text",
+    },
+    {
+      key: "revenueMinor",
+      label: "Revenue",
+      labelKey: "commerce_report.field.revenue",
+      type: "money",
+      currencyKey: "currency",
+    },
+    {
+      key: "cogsMinor",
+      label: "Cost of goods",
+      labelKey: "commerce_report.field.cost_of_goods",
+      type: "money",
+      currencyKey: "currency",
+    },
+    {
+      key: "marginMinor",
+      label: "Margin",
+      labelKey: "commerce_report.field.margin",
+      type: "money",
+      currencyKey: "currency",
+    },
+    {
+      key: "marginPercent",
+      label: "Margin %",
+      labelKey: "commerce_report.field.margin_pct",
+      type: "number",
+    },
+    {
+      key: "costCoverage",
+      label: "Cost coverage %",
+      labelKey: "commerce_report.field.cost_coverage_pct",
+      type: "number",
+    },
   ],
   async run(ctx) {
     const base = await getDefaultCurrency();

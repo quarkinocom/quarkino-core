@@ -70,7 +70,17 @@ export type WidgetData =
     }
   | { kind: "list"; items: Record<string, unknown>[] }
   | { kind: "table"; columns: string[]; rows: (string | number | null)[][] }
-  | { kind: "gauge"; value: number; max: number; segments?: { label: string; value: number }[] }
+  | {
+      kind: "gauge";
+      value: number;
+      max: number;
+      /**
+       * `labelKey` names the segment's message in the widget's unit (#20 D14):
+       * the cache holds the key, and the label is resolved in the reader's
+       * language when the tile is answered.
+       */
+      segments?: { label: string; labelKey?: string; value: number }[];
+    }
   | {
       kind: "status";
       state: "ok" | "warn" | "down";
@@ -128,9 +138,18 @@ export interface WidgetResolveContext {
 export interface DashboardWidgetDefinition {
   /** Stable machine key, dotted snake_case `feature.name`, e.g. "users.signups". */
   key: string;
-  /** Default label (an admin may override it per placement). */
+  /** Default label, in English (an admin may override it per placement). */
   title: string;
+  /**
+   * The title's message, in the namespace of the unit that contributes the
+   * widget (#20 D14, D-012 G). Explicit, never derived from `key`, so a
+   * module's widget names its own catalogue. A module outside the core may
+   * omit it, and then `title` is shown as it is.
+   */
+  titleKey?: string;
   description?: string;
+  /** The description's message, as `titleKey`. */
+  descriptionKey?: string;
   /** An icon token the frontend maps to a glyph. */
   icon: string;
   category: WidgetCategory;
@@ -162,8 +181,12 @@ export interface DashboardWidgetDefinition {
  */
 export interface WidgetCatalogItem {
   key: string;
+  /** In the request's language where `titleKey` has a message, else the literal. */
   title: string;
+  /** Null when the title is a literal: a panel can tell a translated label from one that is not. */
+  titleKey: string | null;
   description?: string;
+  descriptionKey?: string | null;
   icon: string;
   category: WidgetCategory;
   capability: Capability | null;

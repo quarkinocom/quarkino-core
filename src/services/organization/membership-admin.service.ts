@@ -1,3 +1,4 @@
+import { reconsiderAdminReach } from "./admin-reach.service.js";
 import { contactAddressOf } from "../notifications/contact-address.js";
 import { deleteDepartmentMembershipsIn } from "../../repositories/department/department.repository.js";
 import { isExpired, liveGrantFilter } from "../authz/grant-expiry.js";
@@ -327,6 +328,15 @@ export async function updateMember(
     select: MEMBER_SELECT,
   });
   await invalidateUser(userId);
+  // #181 B2: a suspension, an end date or a role taken away may close `/admin`;
+  // lifting a suspension or giving a role may open it.
+  if (roleId !== undefined || status !== undefined || expiresAt !== undefined) {
+    await reconsiderAdminReach(
+      userId,
+      status === "SUSPENDED" ? "membership_suspended" : "membership_changed",
+      { organizationId, actorId },
+    );
+  }
 
   if (roleId !== undefined) {
     await notify(
@@ -391,6 +401,7 @@ export async function removeMember(
     }),
   ]);
   await invalidateUser(userId);
+  await reconsiderAdminReach(userId, "membership_removed", { organizationId, actorId });
 
   await notify(
     "organization.membership_removed",

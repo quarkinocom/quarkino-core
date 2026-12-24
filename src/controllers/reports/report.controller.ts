@@ -9,6 +9,14 @@ import {
   updateReportAnnotation,
 } from "../../services/reports/annotations.js";
 import { translatorFor } from "../../i18n/request-translator.js";
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
+import { reportCategories } from "../../services/reports/vocabulary.js";
+import {
+  localiseLabelled,
+  localiseRunOutput,
+  localiseSeries,
+  reportCategoryHeading,
+} from "../../services/reports/labels.js";
 import { interpolate } from "../../i18n/interpolate.js";
 import { allReports, reportsForGrants, toCatalogItem } from "../../services/reports/registry.js";
 import { storageForTarget } from "../../lib/storage/s3-storage.js";
@@ -114,8 +122,14 @@ export async function listReports(request: FastifyRequest, reply: FastifyReply) 
   const grants = request.adminUser!.grants;
   // Exactly the reports this actor may run — the same `permissionGranted` the
   // run path uses, so the list and the run can never disagree.
-  const reports = reportsForGrants(allReports(), grants).map(toCatalogItem);
-  return reply.code(200).send({ reports });
+  const locale = await resolveRequestLocale(request);
+  const reports = reportsForGrants(allReports(), grants).map((def) => toCatalogItem(def, locale));
+  // The headings of the reports listed, in the picker's order, in the request's language (#20 D14).
+  const used = new Set<string>(reports.map((report) => report.category));
+  const categories = reportCategories()
+    .filter((category) => used.has(category.key))
+    .map((category) => reportCategoryHeading(category, locale));
+  return reply.code(200).send({ reports, categories });
 }
 
 /**
@@ -220,7 +234,12 @@ export async function drillThroughEndpoint(
     page: query.page,
     pageSize: query.pageSize,
   };
-  const output = await runDrillThrough(input, actorFrom(request));
+  const raw = await runDrillThrough(input, actorFrom(request));
+  // The records' columns in the reader's language (#20 D14).
+  const output = {
+    ...raw,
+    columns: localiseLabelled(raw.columns, await resolveRequestLocale(request)),
+  };
   if (output.reconstructed) return reply.code(200).send(output);
 
   // The refusal carries a sentence, not only a code (AC 4). Resolved at the
@@ -320,13 +339,23 @@ export async function runReportEndpoint(
     actor,
   );
 
-  const { rows, ...meta } = pageRows(output.rows, query);
+  // The words on the way out, after the cache (#20 D14): the cached result is English.
+  const locale = await resolveRequestLocale(request);
+  const localised = localiseRunOutput(prepared.def, output, locale);
+  const { rows, ...meta } = pageRows(localised.rows, query);
   return reply.code(200).send({
-    ...output,
+    ...localised,
     rows,
     ...meta,
     annotations,
-    ...(comparison ? { comparison } : {}),
+    ...(comparison
+      ? {
+          comparison: {
+            ...comparison,
+            series: localiseSeries(prepared.def, comparison.series, locale),
+          },
+        }
+      : {}),
   });
 }
 
@@ -505,7 +534,10 @@ export async function getReportRun(
   // request for it an ordinary hit rather than a third job.
   const result = await servePrepared(prepared, new Date());
   if (result) {
-    return reply.code(200).send({ id: record.id, key: record.key, status: "ready", result });
+    const localised = localiseRunOutput(prepared.def, result, await resolveRequestLocale(request));
+    return reply
+      .code(200)
+      .send({ id: record.id, key: record.key, status: "ready", result: localised });
   }
   // 🔴 F-255: ready, and the answer has gone (its TTL is shorter than the
   // record's). "queued" used to be said here with nothing queued, for ever;

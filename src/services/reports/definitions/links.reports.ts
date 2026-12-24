@@ -55,6 +55,7 @@ const CAMPAIGN_TTL = 60 * 15;
 const shortLinkCampaigns: ReportDefinition = defineReport({
   key: "links.short_link_campaigns",
   label: "Short-link campaigns",
+  labelKey: "content_report.links_short_link_campaigns.label",
   description:
     "Clicks per short link per campaign, summed from the daily counters. Two buckets are " +
     "declared rather than blank: an empty campaign means the link was followed with no " +
@@ -65,6 +66,7 @@ const shortLinkCampaigns: ReportDefinition = defineReport({
     "where, or on what cannot be asked of this report — by design, not by omission.\n\n" +
     "Days are midnight UTC, matching the counter, so a series does not shift when somebody " +
     "changes a timezone setting.",
+  descriptionKey: "content_report.links_short_link_campaigns.description",
   category: "operations",
   permission: "links.report",
   filterSchema: {
@@ -97,11 +99,16 @@ const shortLinkCampaigns: ReportDefinition = defineReport({
   },
   queuePriority: QUEUE_PRIORITY.Merchandising,
   columns: [
-    { key: "key", label: "Short link", type: "text" },
-    { key: "campaign", label: "Campaign", type: "text" },
-    { key: "clicks", label: "Clicks", type: "integer" },
-    { key: "firstDay", label: "First day", type: "date" },
-    { key: "lastDay", label: "Last day", type: "date" },
+    { key: "key", label: "Short link", labelKey: "content_report.field.short_link", type: "text" },
+    { key: "campaign", label: "Campaign", labelKey: "content_report.field.campaign", type: "text" },
+    { key: "clicks", label: "Clicks", labelKey: "content_report.field.clicks", type: "integer" },
+    {
+      key: "firstDay",
+      label: "First day",
+      labelKey: "content_report.field.first_day",
+      type: "date",
+    },
+    { key: "lastDay", label: "Last day", labelKey: "content_report.field.last_day", type: "date" },
   ],
   async run(ctx) {
     const rows = await loadCampaignClicks({

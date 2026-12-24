@@ -90,12 +90,14 @@ const SPEND_TTL = 60;
 const notificationProviderCost: ReportDefinition = defineReport({
   key: "notifications.provider_cost",
   label: "Notification provider cost",
+  labelKey: "kernel_report.notifications_provider_cost.label",
   description:
     "What the instance spent on notification providers in the window, per channel kind and per " +
     "provider, in the provider's own currency and converted to the instance's — with the " +
     "exchange rate and the date it took effect. Messages with no recorded cost are counted " +
     "SEPARATELY as uncosted, never as zero, because zero hides a provider nobody priced. " +
     "Refused sends are excluded: the kill switch and the rate caps cost nothing.",
+  descriptionKey: "kernel_report.notifications_provider_cost.description",
   category: "operations",
   permission: "notifications.report",
   filterSchema: {
@@ -120,22 +122,49 @@ const notificationProviderCost: ReportDefinition = defineReport({
   },
   queuePriority: QUEUE_PRIORITY.Money,
   columns: [
-    { key: "channelKind", label: "Channel", type: "text" },
-    { key: "provider", label: "Provider", type: "text" },
-    { key: "costing", label: "Costing", type: "text" },
-    { key: "currency", label: "Provider currency", type: "text" },
-    { key: "sends", label: "Sends", type: "integer" },
-    { key: "units", label: "Billable units", type: "integer" },
-    { key: "costMinor", label: "Cost", type: "money", currencyKey: "currency" },
-    { key: "usageCurrency", label: "Instance currency", type: "text" },
+    { key: "channelKind", label: "Channel", labelKey: "kernel_report.field.channel", type: "text" },
+    { key: "provider", label: "Provider", labelKey: "kernel_report.field.provider", type: "text" },
+    { key: "costing", label: "Costing", labelKey: "kernel_report.field.costing", type: "text" },
+    {
+      key: "currency",
+      label: "Provider currency",
+      labelKey: "kernel_report.field.provider_currency",
+      type: "text",
+    },
+    { key: "sends", label: "Sends", labelKey: "kernel_report.field.sends", type: "integer" },
+    {
+      key: "units",
+      label: "Billable units",
+      labelKey: "kernel_report.field.billable_units",
+      type: "integer",
+    },
+    {
+      key: "costMinor",
+      label: "Cost",
+      labelKey: "kernel_report.field.cost",
+      type: "money",
+      currencyKey: "currency",
+    },
+    {
+      key: "usageCurrency",
+      label: "Instance currency",
+      labelKey: "kernel_report.field.instance_currency",
+      type: "text",
+    },
     {
       key: "usageCostMinor",
       label: "Cost (instance currency)",
+      labelKey: "kernel_report.field.cost_instance_currency",
       type: "money",
       currencyKey: "usageCurrency",
     },
-    { key: "fxRate", label: "Rate used", type: "text" },
-    { key: "fxAsOf", label: "Rate effective from", type: "date" },
+    { key: "fxRate", label: "Rate used", labelKey: "kernel_report.field.rate_used", type: "text" },
+    {
+      key: "fxAsOf",
+      label: "Rate effective from",
+      labelKey: "kernel_report.field.rate_effective_from",
+      type: "date",
+    },
   ],
   async run(ctx) {
     const limits = await getNotificationLimits();
@@ -315,6 +344,7 @@ const NOT_TRACKED = "not_supported";
 const notificationDeliveryAnalytics: ReportDefinition = defineReport({
   key: "notifications.delivery_analytics",
   label: "Notification delivery analytics",
+  labelKey: "kernel_report.notifications_delivery_analytics.label",
   description:
     "Per event and channel kind: how many messages were sent, how many the provider accepted, " +
     "how many failed and \u2014 grouped by failure class \u2014 why, plus how many were opened " +
@@ -327,6 +357,7 @@ const notificationDeliveryAnalytics: ReportDefinition = defineReport({
     "An operator\u2019s TEST sends are excluded. They are real messages with a real cost and the " +
     "usage ledger counts them, but they are not the shop serving a customer, which is the only " +
     "question this report is asked.",
+  descriptionKey: "kernel_report.notifications_delivery_analytics.description",
   category: "operations",
   permission: "notifications.report",
   filterSchema: {
@@ -358,21 +389,61 @@ const notificationDeliveryAnalytics: ReportDefinition = defineReport({
   // which is also why it needs no `personalColumnPermission` and declares no
   // personal column: there is nothing to withhold.
   columns: [
-    { key: "eventKey", label: "Event", type: "text" },
-    { key: "channelKind", label: "Channel", type: "text" },
-    { key: "sends", label: "Sends", type: "integer" },
-    { key: "delivered", label: "Accepted", type: "integer" },
-    { key: "failed", label: "Failed", type: "integer" },
-    { key: "skipped", label: "Skipped", type: "integer" },
-    { key: "queued", label: "In flight", type: "integer" },
-    { key: "failedRetryHere", label: "Failed: retry here", type: "integer" },
-    { key: "failedRetryElsewhere", label: "Failed: retry elsewhere", type: "integer" },
-    { key: "failedTerminal", label: "Failed: terminal", type: "integer" },
-    { key: "failedUnclassified", label: "Failed: unclassified", type: "integer" },
-    { key: "engagement", label: "Engagement", type: "text" },
-    { key: "opened", label: "Opened", type: "integer" },
-    { key: "clicked", label: "Clicked", type: "integer" },
-    { key: "openRatePercent", label: "Open rate", type: "percent" },
+    { key: "eventKey", label: "Event", labelKey: "kernel_report.field.event", type: "text" },
+    { key: "channelKind", label: "Channel", labelKey: "kernel_report.field.channel", type: "text" },
+    { key: "sends", label: "Sends", labelKey: "kernel_report.field.sends", type: "integer" },
+    {
+      key: "delivered",
+      label: "Accepted",
+      labelKey: "kernel_report.field.accepted",
+      type: "integer",
+    },
+    { key: "failed", label: "Failed", labelKey: "kernel_report.field.failed", type: "integer" },
+    { key: "skipped", label: "Skipped", labelKey: "kernel_report.field.skipped", type: "integer" },
+    {
+      key: "queued",
+      label: "In flight",
+      labelKey: "kernel_report.field.in_flight",
+      type: "integer",
+    },
+    {
+      key: "failedRetryHere",
+      label: "Failed: retry here",
+      labelKey: "kernel_report.field.failed_retry_here",
+      type: "integer",
+    },
+    {
+      key: "failedRetryElsewhere",
+      label: "Failed: retry elsewhere",
+      labelKey: "kernel_report.field.failed_retry_elsewhere",
+      type: "integer",
+    },
+    {
+      key: "failedTerminal",
+      label: "Failed: terminal",
+      labelKey: "kernel_report.field.failed_terminal",
+      type: "integer",
+    },
+    {
+      key: "failedUnclassified",
+      label: "Failed: unclassified",
+      labelKey: "kernel_report.field.failed_unclassified",
+      type: "integer",
+    },
+    {
+      key: "engagement",
+      label: "Engagement",
+      labelKey: "kernel_report.field.engagement",
+      type: "text",
+    },
+    { key: "opened", label: "Opened", labelKey: "kernel_report.field.opened", type: "integer" },
+    { key: "clicked", label: "Clicked", labelKey: "kernel_report.field.clicked", type: "integer" },
+    {
+      key: "openRatePercent",
+      label: "Open rate",
+      labelKey: "kernel_report.field.open_rate",
+      type: "percent",
+    },
   ],
   alertMetrics: ["totalSends", "totalFailed", "totalTerminal"],
   async run(ctx) {

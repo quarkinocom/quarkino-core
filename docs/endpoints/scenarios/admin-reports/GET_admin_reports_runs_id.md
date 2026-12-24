@@ -31,15 +31,16 @@ poll re-checks the permission rather than trusting the handle.
 
 ## Scenarios
 
-| #   | Class  | Scenario                                                  | Expect                                                                                    |
-| --- | ------ | --------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| 1   | 200    | poll a run that has finished                              | the completed result, served from the cache                                               |
-| 2   | 200    | poll a run still queued                                   | a status, not a result, and no error                                                      |
-| 3   | 404    | an id that was never a handle                             | 404                                                                                       |
-| 4   | 🔴     | a REAL handle, polled by its owner and then by a stranger | 200 for the owner; refused for the stranger — the handle is not an authorisation          |
-| 5   | 401    | no cookie                                                 | 401                                                                                       |
-| 6   | 200 🔴 | two identical heavy requests                              | one handle, one run record — not two                                                      |
-| 7   | 200 🔴 | a ready handle whose cached answer has expired            | `queued`, with a new job queued; once it lands, `ready` with the fresh result (**F-255**) |
+| #   | Class  | Scenario                                                          | Expect                                                                                                                         |
+| --- | ------ | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | 200    | poll a run that has finished                                      | the completed result, served from the cache                                                                                    |
+| 2   | 200    | poll a run still queued                                           | a status, not a result, and no error                                                                                           |
+| 3   | 404    | an id that was never a handle                                     | 404                                                                                                                            |
+| 4   | 🔴     | a REAL handle, polled by its owner and then by a stranger         | 200 for the owner; refused for the stranger — the handle is not an authorisation                                               |
+| 5   | 401    | no cookie                                                         | 401                                                                                                                            |
+| 6   | 200 🔴 | two identical heavy requests                                      | one handle, one run record — not two                                                                                           |
+| 7   | 200 🔴 | a ready handle whose cached answer has expired                    | `queued`, with a new job queued; once it lands, `ready` with the fresh result (**F-255**)                                      |
+| L1  | 200    | a ready handle read in another language than the run was asked in | the result's label, columns and series in the reader's language, resolved from the same cache as `GET /admin/reports/{key}` L1 |
 
 ## A ready handle outlives its answer — F-255
 
