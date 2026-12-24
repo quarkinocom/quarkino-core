@@ -738,7 +738,7 @@
       "isEnabled": true,
       "key": "inventory.back_in_stock",
       "label": "Back in stock (customer)",
-      "smsForm": "either"
+      "smsForm": "pattern"
     },
     "invoice.overdue": {
       "audienceAdmin": false,
@@ -990,7 +990,7 @@
       "isEnabled": true,
       "key": "order.cancelled",
       "label": "Order cancelled",
-      "smsForm": "either"
+      "smsForm": "pattern"
     },
     "order.confirmation": {
       "audienceAdmin": false,
@@ -999,7 +999,7 @@
       "isEnabled": true,
       "key": "order.confirmation",
       "label": "Order confirmation",
-      "smsForm": "either"
+      "smsForm": "pattern"
     },
     "order.delivered": {
       "audienceAdmin": false,
@@ -1008,7 +1008,7 @@
       "isEnabled": true,
       "key": "order.delivered",
       "label": "Order delivered",
-      "smsForm": "either"
+      "smsForm": "pattern"
     },
     "order.download_ready": {
       "audienceAdmin": false,
@@ -1026,7 +1026,7 @@
       "isEnabled": true,
       "key": "order.edited",
       "label": "Order edited",
-      "smsForm": "either"
+      "smsForm": "pattern"
     },
     "order.handed_to_courier": {
       "audienceAdmin": false,
@@ -1035,7 +1035,7 @@
       "isEnabled": true,
       "key": "order.handed_to_courier",
       "label": "Order handed to courier",
-      "smsForm": "either"
+      "smsForm": "pattern"
     },
     "order.invoice_not_issued.ops": {
       "audienceAdmin": true,
@@ -1053,7 +1053,7 @@
       "isEnabled": true,
       "key": "order.out_for_delivery",
       "label": "Order out for delivery",
-      "smsForm": "either"
+      "smsForm": "pattern"
     },
     "order.paid.ops": {
       "audienceAdmin": true,
@@ -1071,7 +1071,7 @@
       "isEnabled": true,
       "key": "order.shipped",
       "label": "Order shipped",
-      "smsForm": "either"
+      "smsForm": "pattern"
     },
     "order.state_changed": {
       "audienceAdmin": false,
@@ -1080,7 +1080,7 @@
       "isEnabled": true,
       "key": "order.state_changed",
       "label": "Order state changed (generic)",
-      "smsForm": "either"
+      "smsForm": "pattern"
     },
     "order.unpaid_reminder": {
       "audienceAdmin": false,
@@ -1098,7 +1098,7 @@
       "isEnabled": true,
       "key": "order.withdrawal",
       "label": "Withdrawal request received",
-      "smsForm": "either"
+      "smsForm": "pattern"
     },
     "organization.invitation_accepted": {
       "audienceAdmin": false,
@@ -1278,7 +1278,7 @@
       "isEnabled": true,
       "key": "reservation.expiring",
       "label": "A held piece is about to be released",
-      "smsForm": "either"
+      "smsForm": "pattern"
     },
     "security.ip_block.created": {
       "audienceAdmin": true,
@@ -4138,6 +4138,18 @@
       "patternRef": null,
       "subject": "{{product}} is back in stock"
     },
+    "inventory.back_in_stock:inbox:USER:fa": {
+      "audience": "USER",
+      "body": "{{product}} دوباره در دسترس است. موجودی محدود است.",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "inventory.back_in_stock",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "{{product}} دوباره موجود شد"
+    },
     "inventory.back_in_stock:sms:USER:en": {
       "audience": "USER",
       "body": "{{siteName}}: {{product}} is back in stock. {{shopUrl}}",
@@ -4149,6 +4161,18 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "{{product}} is back in stock"
+    },
+    "inventory.back_in_stock:sms:USER:fa": {
+      "audience": "USER",
+      "body": "{{siteName}}: {{product}} دوباره موجود شد. {{shopUrl}}",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "inventory.back_in_stock",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "{{product}} دوباره موجود شد"
     },
     "invoice.overdue:email:USER:en": {
       "audience": "USER",
@@ -4510,6 +4534,18 @@
       "patternRef": null,
       "subject": "Order {{orderNumber}} cancelled"
     },
+    "order.cancelled:inbox:USER:fa": {
+      "audience": "USER",
+      "body": "{{refundNote}}",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "order.cancelled",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "سفارش {{orderNumber}} لغو شد"
+    },
     "order.cancelled:sms:USER:en": {
       "audience": "USER",
       "body": "{{siteName}}: your order {{orderNumber}} was cancelled. {{refundNote}}",
@@ -4521,6 +4557,18 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "Order {{orderNumber}} cancelled"
+    },
+    "order.cancelled:sms:USER:fa": {
+      "audience": "USER",
+      "body": "{{siteName}}: سفارش {{orderNumber}} شما لغو شد. {{refundNote}}",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "order.cancelled",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "سفارش {{orderNumber}} لغو شد"
     },
     "order.confirmation:email:USER:en": {
       "audience": "USER",
@@ -4546,6 +4594,18 @@
       "patternRef": null,
       "subject": "Order {{orderNumber}} confirmed"
     },
+    "order.confirmation:inbox:USER:fa": {
+      "audience": "USER",
+      "body": "مبلغ کل: {{formattedTotal}}.",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "order.confirmation",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "سفارش {{orderNumber}} تأیید شد"
+    },
     "order.confirmation:sms:USER:en": {
       "audience": "USER",
       "body": "{{siteName}}: your order {{orderNumber}} is confirmed. Total {{formattedTotal}}.",
@@ -4557,6 +4617,18 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "Order {{orderNumber}} confirmed"
+    },
+    "order.confirmation:sms:USER:fa": {
+      "audience": "USER",
+      "body": "{{siteName}}: سفارش {{orderNumber}} شما تأیید شد. مبلغ کل {{formattedTotal}}.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "order.confirmation",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "سفارش {{orderNumber}} تأیید شد"
     },
     "order.delivered:email:USER:en": {
       "audience": "USER",
@@ -4582,6 +4654,18 @@
       "patternRef": null,
       "subject": "Order {{orderNumber}} delivered"
     },
+    "order.delivered:inbox:USER:fa": {
+      "audience": "USER",
+      "body": "سفارش شما تحویل داده شد.",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "order.delivered",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "سفارش {{orderNumber}} تحویل شد"
+    },
     "order.delivered:sms:USER:en": {
       "audience": "USER",
       "body": "{{siteName}}: your order {{orderNumber}} has been delivered.",
@@ -4593,6 +4677,18 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "Order {{orderNumber}} delivered"
+    },
+    "order.delivered:sms:USER:fa": {
+      "audience": "USER",
+      "body": "{{siteName}}: سفارش {{orderNumber}} شما تحویل داده شد.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "order.delivered",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "سفارش {{orderNumber}} تحویل شد"
     },
     "order.download_ready:email:USER:en": {
       "audience": "USER",
@@ -4630,6 +4726,18 @@
       "patternRef": null,
       "subject": "Order {{orderNumber}} updated"
     },
+    "order.edited:inbox:USER:fa": {
+      "audience": "USER",
+      "body": "{{summary}}.",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "order.edited",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "سفارش {{orderNumber}} به‌روزرسانی شد"
+    },
     "order.edited:sms:USER:en": {
       "audience": "USER",
       "body": "{{siteName}}: your order {{orderNumber}} was updated: {{summary}}.",
@@ -4641,6 +4749,18 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "Order {{orderNumber}} updated"
+    },
+    "order.edited:sms:USER:fa": {
+      "audience": "USER",
+      "body": "{{siteName}}: سفارش {{orderNumber}} شما به‌روزرسانی شد: {{summary}}.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "order.edited",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "سفارش {{orderNumber}} به‌روزرسانی شد"
     },
     "order.handed_to_courier:email:USER:en": {
       "audience": "USER",
@@ -4666,6 +4786,18 @@
       "patternRef": null,
       "subject": "Order {{orderNumber}} is on its way"
     },
+    "order.handed_to_courier:inbox:USER:fa": {
+      "audience": "USER",
+      "body": "به {{courier}} سپرده شد.",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "order.handed_to_courier",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "سفارش {{orderNumber}} در راه است"
+    },
     "order.handed_to_courier:sms:USER:en": {
       "audience": "USER",
       "body": "{{siteName}}: your order {{orderNumber}} is with {{courier}}.",
@@ -4677,6 +4809,18 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "Order {{orderNumber}} is on its way"
+    },
+    "order.handed_to_courier:sms:USER:fa": {
+      "audience": "USER",
+      "body": "{{siteName}}: سفارش {{orderNumber}} شما به {{courier}} سپرده شد.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "order.handed_to_courier",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "سفارش {{orderNumber}} در راه است"
     },
     "order.invoice_not_issued.ops:email:ADMIN:en": {
       "audience": "ADMIN",
@@ -4714,6 +4858,18 @@
       "patternRef": null,
       "subject": "Order {{orderNumber}} is out for delivery"
     },
+    "order.out_for_delivery:inbox:USER:fa": {
+      "audience": "USER",
+      "body": "کد رهگیری {{trackingCode}}.",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "order.out_for_delivery",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "سفارش {{orderNumber}} در راه تحویل است"
+    },
     "order.out_for_delivery:sms:USER:en": {
       "audience": "USER",
       "body": "{{siteName}}: your order {{orderNumber}} is out for delivery today.",
@@ -4725,6 +4881,18 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "Order {{orderNumber}} is out for delivery"
+    },
+    "order.out_for_delivery:sms:USER:fa": {
+      "audience": "USER",
+      "body": "{{siteName}}: سفارش {{orderNumber}} شما امروز در راه تحویل است.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "order.out_for_delivery",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "سفارش {{orderNumber}} در راه تحویل است"
     },
     "order.paid.ops:email:ADMIN:en": {
       "audience": "ADMIN",
@@ -4762,6 +4930,18 @@
       "patternRef": null,
       "subject": "Order {{orderNumber}} shipped"
     },
+    "order.shipped:inbox:USER:fa": {
+      "audience": "USER",
+      "body": "کد رهگیری {{trackingCode}}، با {{courier}}.",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "order.shipped",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "سفارش {{orderNumber}} ارسال شد"
+    },
     "order.shipped:sms:USER:en": {
       "audience": "USER",
       "body": "{{siteName}}: your order {{orderNumber}} has shipped. Tracking: {{trackingCode}}.",
@@ -4773,6 +4953,18 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "Order {{orderNumber}} shipped"
+    },
+    "order.shipped:sms:USER:fa": {
+      "audience": "USER",
+      "body": "{{siteName}}: سفارش {{orderNumber}} شما ارسال شد. کد رهگیری: {{trackingCode}}.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "order.shipped",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "سفارش {{orderNumber}} ارسال شد"
     },
     "order.state_changed:email:USER:en": {
       "audience": "USER",
@@ -4798,6 +4990,18 @@
       "patternRef": null,
       "subject": "Order {{orderNumber}}: {{stateName}}"
     },
+    "order.state_changed:inbox:USER:fa": {
+      "audience": "USER",
+      "body": "سفارش شما اکنون در وضعیت «{{stateName}}» است.",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "order.state_changed",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "سفارش {{orderNumber}}: {{stateName}}"
+    },
     "order.state_changed:sms:USER:en": {
       "audience": "USER",
       "body": "{{siteName}}: your order {{orderNumber}} is now {{stateName}}.",
@@ -4809,6 +5013,18 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "Order {{orderNumber}}: {{stateName}}"
+    },
+    "order.state_changed:sms:USER:fa": {
+      "audience": "USER",
+      "body": "{{siteName}}: سفارش {{orderNumber}} شما اکنون در وضعیت «{{stateName}}» است.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "order.state_changed",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "سفارش {{orderNumber}}: {{stateName}}"
     },
     "order.unpaid_reminder:email:USER:en": {
       "audience": "USER",
@@ -4846,6 +5062,18 @@
       "patternRef": null,
       "subject": "Withdrawal request received"
     },
+    "order.withdrawal:inbox:USER:fa": {
+      "audience": "USER",
+      "body": "برای سفارش {{orderNumber}}. برای مراحل بعدی با شما تماس می‌گیریم.",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "order.withdrawal",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "درخواست انصراف دریافت شد"
+    },
     "order.withdrawal:sms:USER:en": {
       "audience": "USER",
       "body": "{{siteName}}: we received your withdrawal request for order {{orderNumber}}.",
@@ -4857,6 +5085,18 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "Withdrawal request received"
+    },
+    "order.withdrawal:sms:USER:fa": {
+      "audience": "USER",
+      "body": "{{siteName}}: درخواست انصراف شما برای سفارش {{orderNumber}} دریافت شد.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "order.withdrawal",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "درخواست انصراف دریافت شد"
     },
     "organization.invitation_accepted:email:USER:en": {
       "audience": "USER",
@@ -5134,6 +5374,18 @@
       "patternRef": null,
       "subject": "{{title}} is held until {{expiresAt}}"
     },
+    "reservation.expiring:inbox:USER:fa": {
+      "audience": "USER",
+      "body": "{{title}} ({{reference}}) را {{hoursLeft}} ساعت دیگر برای شما نگه می‌داریم.",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "reservation.expiring",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "{{title}} تا {{expiresAt}} برای شما نگه داشته شده است"
+    },
     "reservation.expiring:sms:USER:en": {
       "audience": "USER",
       "body": "{{siteName}}: {{title}} ({{reference}}) is held for you until {{expiresAt}}.",
@@ -5145,6 +5397,18 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "{{title}} is held until {{expiresAt}}"
+    },
+    "reservation.expiring:sms:USER:fa": {
+      "audience": "USER",
+      "body": "{{siteName}}: {{title}} ({{reference}}) تا {{expiresAt}} برای شما نگه داشته شده است.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "reservation.expiring",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "{{title}} تا {{expiresAt}} برای شما نگه داشته شده است"
     },
     "security.ip_block.created:email:ADMIN:en": {
       "audience": "ADMIN",
