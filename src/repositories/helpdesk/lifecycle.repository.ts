@@ -335,7 +335,11 @@ export async function helpdeskFilesOfOrganization(
   });
   const filed = messages.length
     ? await tx.attachment.findMany({
-        where: { ...FILES, ownerId: { in: messages.map((message) => message.id) } },
+        where: {
+          ...FILES,
+          ownerId: { in: messages.map((message) => message.id) },
+          asset: { organizationId },
+        },
         select: { assetId: true },
       })
     : [];

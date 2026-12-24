@@ -177,6 +177,8 @@ const CACHES: Readonly<Record<string, Cache>> = {
 
 /** A write that touches an embedded model and busts nothing. */
 const SILENT_WRITES: Readonly<Record<string, string>> = {
+  "src/services/helpdesk/lifecycle/files.ts::removeFilesOfOrganization":
+    "deletes the helpdesk attachment Assets of an organisation being deleted (#182 C12). They are private files, reached only through the helpdesk's signed link, so none is a thing an operator can have chosen as a menu icon; and the organisation whose menus could embed one is itself being deleted",
   "src/services/geo/packs/apply.ts::writeTranslations":
     "runs inside a pack's update, in its transaction; the store's `afterCommit` busts the translations of every place the update wrote, after the commit, as the engine's contract says (a bust before it would let a read cache the old names again)",
   "src/services/geo/packs/apply.ts::createMany":

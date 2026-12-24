@@ -143,6 +143,15 @@ const UNDERIVABLE_PARENT_LINK: Record<string, string> = {
  * two is how a defect acquires the appearance of a design.
  */
 const DELIBERATELY_UNNARROWED: Record<string, string> = {
+  "src/repositories/helpdesk/lifecycle.repository.ts → detachRequesterFiles":
+    "a person's erasure (#182 C12): the messages they wrote as a requester, in EVERY organisation, " +
+    "because erasing a person is not one organisation's act; it runs inside the account's erasure " +
+    "transaction, answers nobody, and only removes the files of those messages " +
+    "(`helpdesk-lifecycle.test.ts`).",
+  "src/repositories/helpdesk/lifecycle.repository.ts → detachFilesOfMessages":
+    "the files of messages the caller already chose (#182 C12): a person's own requester messages " +
+    "for their erasure, or the messages of a conversation being purged, read by its id; it " +
+    "removes those files' attachment rows and answers their asset ids to the purge, nobody else.",
   "src/repositories/helpdesk/attachment.repository.ts → findMessageAttachments":
     "the files of messages the caller has already read through their conversation (#182 C6): " +
     "the ids come from `listPublicMessages` on a conversation reached by the requester's own id " +
