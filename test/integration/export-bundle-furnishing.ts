@@ -805,6 +805,19 @@ export const FURNISHES: Record<string, Furnishing> = {
       return product.id;
     },
   },
+  CartGiftPackaging: {
+    witnessedBy:
+      "the `name` of the wrapping the basket chose — the choice carries no text of its\n      own, and the section renders the option it names by its key and name",
+    furnish: async (ctx) => {
+      const basket = await cart(ctx);
+      const name = witness(ctx, "CartGiftPackaging");
+      const option = await prisma.giftPackagingOption.create({
+        data: { key: `wrap-${ctx.tag}`.toLowerCase(), name },
+      });
+      await prisma.cartGiftPackaging.create({ data: { cartId: basket.id, optionId: option.id } });
+      return name;
+    },
+  },
 
   /* --- notifications ------------------------------------------------------ */
 
