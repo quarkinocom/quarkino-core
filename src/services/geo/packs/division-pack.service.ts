@@ -1,10 +1,11 @@
 import { prisma } from "../../../database/prisma.js";
-import type { DivisionPackInstall } from "../../../generated/prisma/client.js";
+import { Prisma, type DivisionPackInstall } from "../../../generated/prisma/client.js";
 import { applyReferenceData, type DefinitionReport } from "../../../data/reference/apply.js";
 import { enqueueDivisionPackJob } from "../../../lib/queue/queues.js";
 import { logger } from "../../../lib/logger.js";
 import {
   claimPackJob,
+  countBoundProvinces,
   countDroppedRows,
   countPackRows,
   findPackInstall,
@@ -16,7 +17,13 @@ import {
 } from "../../../repositories/geo/division-pack.repository.js";
 import { ConflictError, NotFoundError } from "../../../utils/app-error.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../../audit/audit.service.js";
-import { packDefinition, packDefinitionKey } from "./apply.js";
+import {
+  PackConflicts,
+  packDefinition,
+  packDefinitionKey,
+  type PackApplyOptions,
+  type PackConflict,
+} from "./apply.js";
 import type { DivisionPack } from "./format.js";
 import { divisionPacks, findDivisionPack, packsRequiring } from "./registry.js";
 
@@ -31,6 +38,7 @@ export interface DivisionPackInstallDTO {
   status: DivisionPackInstall["status"];
   rowCount: number;
   error: string | null;
+  conflicts: PackConflict[];
   installedAt: string | null;
   updatedAt: string;
   /** The image carries another version than the one installed. */
@@ -67,6 +75,7 @@ function installDTO(pack: DivisionPack, install: DivisionPackInstall | undefined
     status: install.status,
     rowCount: install.rowCount,
     error: install.error,
+    conflicts: (install.conflicts as PackConflict[] | null) ?? [],
     installedAt: install.installedAt?.toISOString() ?? null,
     updatedAt: install.updatedAt.toISOString(),
     updateAvailable: install.version !== null && install.version !== pack.version,
@@ -119,13 +128,8 @@ export async function getDivisionPackForAdmin(
   return { ...packDTO(pack, locale, install), inTree };
 }
 
-/** Ask for a pack to be installed, or updated to the image's version. 202: the worker does it. */
-export async function requestDivisionPackInstall(
-  key: string,
-  actorId: string | null,
-  locale: string,
-): Promise<DivisionPackDTO> {
-  const pack = packOr404(key);
+/** The packs `pack` requires that are not installed: the refusal an install meets first. */
+async function assertInstallable(pack: DivisionPack): Promise<Map<string, DivisionPackInstall>> {
   const installs = await listPackInstalls();
   const missing = pack.requires.filter(
     (dependency) => installs.get(dependency)?.status !== "INSTALLED",
@@ -136,7 +140,17 @@ export async function requestDivisionPackInstall(
       params: { packs: missing.join(", ") },
     });
   }
-  if (!(await claimPackJob(key, "INSTALLING", actorId))) {
+  return installs;
+}
+
+/** Mark the pack's job as asked for and audit it, or refuse: one job per pack at a time. */
+async function claimJob(
+  key: string,
+  job: "install" | "uninstall",
+  actorId: string | null,
+  metadata: Record<string, unknown>,
+): Promise<void> {
+  if (!(await claimPackJob(key, job === "install" ? "INSTALLING" : "UNINSTALLING", actorId))) {
     throw new ConflictError({ messageKey: "division_packs.busy" });
   }
   await recordAudit({
@@ -144,13 +158,29 @@ export async function requestDivisionPackInstall(
     action: AuditAction.DivisionPackRequested,
     targetType: AuditTargetType.DivisionPackInstall,
     targetId: key,
-    metadata: {
-      job: "install",
-      version: pack.version,
-      from: installs.get(key)?.version ?? null,
-    },
+    metadata: { job, ...metadata },
   });
-  await enqueueDivisionPackJob({ key, action: "install" });
+}
+
+/** Ask for a pack to be installed, or updated to the image's version. 202: the worker does it. */
+export async function requestDivisionPackInstall(
+  key: string,
+  actorId: string | null,
+  locale: string,
+  options: PackApplyOptions = {},
+): Promise<DivisionPackDTO> {
+  const pack = packOr404(key);
+  const installs = await assertInstallable(pack);
+  await claimJob(key, "install", actorId, {
+    version: pack.version,
+    from: installs.get(key)?.version ?? null,
+    ...(options.adopt ? { adopt: true } : {}),
+  });
+  await enqueueDivisionPackJob({
+    key,
+    action: "install",
+    ...(options.adopt ? { adopt: true } : {}),
+  });
   return packDTO(pack, locale, await findPackInstall(key));
 }
 
@@ -158,9 +188,16 @@ export interface RemovalCounts {
   deleted: number;
   retired: number;
   because: RemovalPlan["because"];
+  /** The country's existing provinces the pack named: kept, with those names. */
+  namesKept: number;
 }
 
-const countsOf = (plan: RemovalPlan): RemovalCounts => ({
+/** The ISO codes of a pack's provinces, which bind the tree's own. */
+const isosOf = (key: string): string[] =>
+  (findDivisionPack(key)?.rows ?? []).flatMap((row) => (row.iso ? [row.iso] : []));
+
+const countsOf = async (key: string, plan: RemovalPlan): Promise<RemovalCounts> => ({
+  namesKept: await countBoundProvinces(key, isosOf(key)),
   deleted: plan.remove.length,
   retired: plan.retire.length,
   because: plan.because,
@@ -186,7 +223,7 @@ async function assertUninstallable(key: string): Promise<DivisionPackInstall> {
 export async function previewDivisionPackUninstall(key: string): Promise<RemovalCounts> {
   packOr404(key);
   await assertUninstallable(key);
-  return countsOf(await planPackRemoval(key));
+  return countsOf(key, await planPackRemoval(key));
 }
 
 /** Ask for a pack to be uninstalled. 202: the worker does it. */
@@ -197,16 +234,7 @@ export async function requestDivisionPackUninstall(
 ): Promise<DivisionPackDTO> {
   const pack = packOr404(key);
   const install = await assertUninstallable(key);
-  if (!(await claimPackJob(key, "UNINSTALLING", actorId))) {
-    throw new ConflictError({ messageKey: "division_packs.busy" });
-  }
-  await recordAudit({
-    actorId,
-    action: AuditAction.DivisionPackRequested,
-    targetType: AuditTargetType.DivisionPackInstall,
-    targetId: key,
-    metadata: { job: "uninstall", version: install.version },
-  });
+  await claimJob(key, "uninstall", actorId, { version: install.version });
   await enqueueDivisionPackJob({ key, action: "uninstall" });
   return packDTO(pack, locale, await findPackInstall(key));
 }
@@ -222,10 +250,14 @@ export interface PackApplyResult {
  * version. What the job runs, and what a recipe step and the command line run.
  * Throws when the apply failed; nothing of it was written then.
  */
-export async function applyDivisionPack(key: string): Promise<PackApplyResult> {
+export async function applyDivisionPack(
+  key: string,
+  options: PackApplyOptions = {},
+): Promise<PackApplyResult> {
   const pack = packOr404(key);
-  const sync = await applyReferenceData(prisma, [packDefinition(pack, divisionPacks())]);
+  const sync = await applyReferenceData(prisma, [packDefinition(pack, divisionPacks(), options)]);
   const failure = sync.failed[0];
+  if (failure?.cause instanceof PackConflicts) throw failure.cause;
   if (failure || !sync.definitions[0])
     throw new Error(failure?.error ?? `Division pack ${key} did not apply.`);
   const dropped = await countDroppedRows(
@@ -250,44 +282,85 @@ async function finish(
   });
 }
 
+/** What one job did: the counts an install or an uninstall reports. */
+export type PackJobOutcome =
+  | {
+      action: "install";
+      version: string;
+      created: number;
+      updated: number;
+      kept: number;
+      deletedByOperator: number;
+      dropped: number;
+    }
+  | { action: "install"; version: string; conflicts: number }
+  | ({ action: "uninstall" } & RemovalCounts);
+
 /** The worker's job: one pack, one action. */
 export async function runDivisionPackJob(job: {
   key: string;
   action: "install" | "uninstall";
-}): Promise<void> {
+  adopt?: boolean;
+}): Promise<PackJobOutcome> {
   const install = await findPackInstall(job.key);
   if (job.action === "uninstall") {
     const plan = await removePack(job.key, packDefinitionKey({ key: job.key }));
-    await finish(job.key, install, { metadata: { job: "uninstall", ...countsOf(plan) } });
-    return;
+    const counts = await countsOf(job.key, plan);
+    await finish(job.key, install, { metadata: { job: "uninstall", ...counts } });
+    return { action: "uninstall", ...counts };
   }
   const pack = packOr404(job.key);
-  const { report, dropped } = await applyDivisionPack(job.key);
+  let applied: PackApplyResult;
+  try {
+    applied = await applyDivisionPack(job.key, { adopt: job.adopt === true });
+  } catch (error) {
+    const conflicts = conflictsOf(error);
+    if (!conflicts) throw error;
+    // Refused, with every place that stopped it, and nothing written. Not
+    // retried: the same tree refuses the same way until the operator acts.
+    const message = (error as Error).message.slice(0, 500);
+    await updatePackInstall(job.key, {
+      status: "FAILED",
+      error: message,
+      conflicts: conflicts as unknown as Prisma.InputJsonValue,
+    });
+    await finish(job.key, install, {
+      error: message,
+      metadata: { job: "install", version: pack.version, conflicts: conflicts.length },
+    });
+    return { action: "install", version: pack.version, conflicts: conflicts.length };
+  }
+  const { report, dropped } = applied;
   const { total: rowCount } = await countPackRows(job.key);
   await updatePackInstall(job.key, {
     status: "INSTALLED",
     version: pack.version,
     rowCount,
     error: null,
+    conflicts: Prisma.DbNull,
     installedAt: new Date(),
   });
-  await finish(job.key, install, {
-    metadata: {
-      job: "install",
-      version: pack.version,
-      created: report.created.length,
-      updated: report.defaultUpdated.length,
-      kept: report.customised.length,
-      deletedByOperator: report.deletedByOperator.length,
-      dropped,
-    },
-  });
+  const counts = {
+    version: pack.version,
+    created: report.created.length,
+    updated: report.defaultUpdated.length,
+    kept: report.customised.length,
+    deletedByOperator: report.deletedByOperator.length,
+    dropped,
+  };
+  await finish(job.key, install, { metadata: { job: "install", ...counts } });
+  return { action: "install", ...counts };
 }
 
 /**
  * A job that will not be retried ends its pack's state: an install as FAILED,
  * an uninstall back to what it was (nothing of it was written).
  */
+/** The conflicts an install was refused for, if that is why it failed. */
+function conflictsOf(error: unknown): readonly PackConflict[] | null {
+  return error instanceof PackConflicts ? error.conflicts : null;
+}
+
 export async function failDivisionPackJob(
   job: { key: string; action: "install" | "uninstall" },
   message: string,
@@ -303,6 +376,69 @@ export async function failDivisionPackJob(
     error,
   });
   await finish(job.key, install, { error, metadata: { job: job.action } });
+}
+
+/**
+ * Run a claimed job here and now, ending it as the worker would when it fails:
+ * a failure never leaves the pack marked as busy.
+ */
+async function runNow(job: { key: string; action: "install" | "uninstall"; adopt?: boolean }) {
+  try {
+    return await runDivisionPackJob(job);
+  } catch (error) {
+    await failDivisionPackJob(job, error instanceof Error ? error.message : String(error));
+    throw error;
+  }
+}
+
+/**
+ * Install a pack, or update it to the image's version, in this process: what a
+ * recipe step and `quarkino division-pack install` run, with the API's refusals
+ * (not found, requires, busy). Returns when the pack's places are written.
+ */
+export async function installDivisionPackNow(
+  key: string,
+  actorId: string | null,
+  options: PackApplyOptions = {},
+): Promise<Extract<PackJobOutcome, { action: "install"; created: number }>> {
+  const pack = packOr404(key);
+  const installs = await assertInstallable(pack);
+  await claimJob(key, "install", actorId, {
+    version: pack.version,
+    from: installs.get(key)?.version ?? null,
+    ...(options.adopt ? { adopt: true } : {}),
+  });
+  const outcome = (await runNow({
+    key,
+    action: "install",
+    ...(options.adopt ? { adopt: true } : {}),
+  })) as Extract<PackJobOutcome, { action: "install" }>;
+  // Refused for places another source holds: the install's row lists them.
+  if ("conflicts" in outcome) {
+    throw new ConflictError({
+      messageKey: "division_packs.conflicts",
+      params: { count: String(outcome.conflicts) },
+    });
+  }
+  return outcome;
+}
+
+/**
+ * Uninstall a pack in this process: what removing a recipe and `quarkino
+ * division-pack uninstall` run, with the API's refusals (not found,
+ * not_installed, required_by, busy).
+ */
+export async function uninstallDivisionPackNow(
+  key: string,
+  actorId: string | null,
+): Promise<Extract<PackJobOutcome, { action: "uninstall" }>> {
+  packOr404(key);
+  const install = await assertUninstallable(key);
+  await claimJob(key, "uninstall", actorId, { version: install.version });
+  return (await runNow({ key, action: "uninstall" })) as Extract<
+    PackJobOutcome,
+    { action: "uninstall" }
+  >;
 }
 
 /**

@@ -16,6 +16,7 @@ Nothing is "done" until its gate passes. Do not skip items.
 - [ ] **Personas:** every affected hat's concern addressed (see `personas`).
 - [ ] Comments explain *why*; no commented-out/dead code; **no AI reference anywhere in code**.
 - [ ] Docs updated if behavior changed.
+- [ ] **Journeys and screens:** an endpoint added, or changed in shape or meaning, is told in its user journey (`docs/journeys/`, `manifest.json`) and, under `/admin`, in its screen (`docs/admin-panel/screens.md`, `screens.json`), in the same pull request, with a `###` note in `docs/api-versioning.md` saying per operation what it now does or refuses (a change of meaning `spec:diff` cannot see included); a finding the change fixes is marked fixed where a journey names it. `journeys:check` catches a missing operation, not a stale meaning: read the journey (see `endpoint-testing`).
 - [ ] Matches surrounding code style ("our handwriting").
 
 ## Milestone / feature DoD

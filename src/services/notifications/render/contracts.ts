@@ -42,6 +42,12 @@ export interface PushChannelMessage {
   title: string;
   body: string;
   data?: Record<string, unknown>;
+  /**
+   * The key a device folds notifications by: a newer one with the same key
+   * replaces the older one shown. FCM `android.collapse_key` and
+   * `apns-collapse-id`, the web-push `tag`. Absent: every notification stands on its own.
+   */
+  collapseKey?: string;
 }
 
 /** The in-app inbox. `to` is a USER ID here, not an address (T41.3a). */

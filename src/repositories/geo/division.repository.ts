@@ -27,7 +27,7 @@ import {
  * tree, not one per subtree): moves are rare and a move holds it for one
  * transaction. Transaction-scoped, so a commit or a rollback releases it.
  */
-async function lockTree(tx: Prisma.TransactionClient): Promise<void> {
+export async function lockTree(tx: Prisma.TransactionClient): Promise<void> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('divisions:tree'))`;
 }
 

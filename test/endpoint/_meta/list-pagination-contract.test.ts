@@ -59,6 +59,8 @@ const EXEMPT: Readonly<Record<string, string>> = {
     "one result per id a helpdesk bulk was sent (at most 100), in the order sent: the request's " +
     "own outcome, as `runBulkAction`'s is, never a page of rows",
 
+  applyImportResponseSchema:
+    "one apply's outcome; `skips` is a bounded report inside it (a number of rows per reason, the counts whole), not a list to page",
   // D-012 D: the languages this build knows, and the translated types a new default touches.
   localesResponseSchema:
     "the languages this build knows (the kernel's, each module's, the directory's): a closed set the language screen reads whole",

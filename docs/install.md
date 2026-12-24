@@ -104,12 +104,23 @@ To start from a recipe, name it, once per recipe:
 docker compose run --rm install --recipe corporate-site --recipe shop
 ```
 
-| Recipe           | What it sets up                                                                                                                                                                | Needs                                   |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
-| `corporate-site` | A company site: pages composed of blocks, a blog with categories and tags, a header and a footer with their menus, and a contact form. Every word is a placeholder to replace. | the `content` module                    |
-| `shop`           | A small shop on top of the site: brands, collections, six sample products (four physical, two digital), delivery and a tax rate, priced in the base currency the install chose | the `commerce` module, `corporate-site` |
-| `showcase`       | Sample content that exercises the engine, with two demonstration accounts. A demo recipe: a production install refuses it without `--allow-demo`                               | not for a client's instance             |
-| `demo-users`     | Four demonstration accounts at `example.test`, which receive no mail. A demo recipe, like `showcase`; `--profile dev` applies all four recipes                                 | not for a client's instance             |
+| Recipe                               | What it sets up                                                                                                                                                                | Needs                                   |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
+| `corporate-site`                     | A company site: pages composed of blocks, a blog with categories and tags, a header and a footer with their menus, and a contact form. Every word is a placeholder to replace. | the `content` module                    |
+| `shop`                               | A small shop on top of the site: brands, collections, six sample products (four physical, two digital), delivery and a tax rate, priced in the base currency the install chose | the `commerce` module, `corporate-site` |
+| `showcase`                           | Sample content that exercises the engine, with two demonstration accounts. A demo recipe: a production install refuses it without `--allow-demo`                               | not for a client's instance             |
+| `demo-users`                         | Four demonstration accounts at `example.test`, which receive no mail. A demo recipe, like `showcase`; `--profile dev` applies all four recipes                                 | not for a client's instance             |
+| `divisions-ir`                       | Iran's 1,274 cities under the kernel's 31 provinces, named in Persian and English: the division pack `ir`                                                                      | —                                       |
+| `divisions-ir-tehran-neighbourhoods` | The 138 neighbourhoods of the city of Tehran: the division pack `ir-tehran-neighbourhoods`                                                                                     | `divisions-ir`, applied first           |
+
+A division pack can also be installed later, from the panel or the command line, without a recipe:
+`quarkino division-pack list`, then `quarkino division-pack install ir` (it runs in that process, and
+needs no worker). `quarkino division-pack uninstall ir --dry-run` says what removing it would delete
+and retire; the names the pack gave the country's existing provinces are kept. A pack installed that way is not the recipe's: a recipe naming it skips it, and removing
+the recipe leaves it installed.
+
+A command that answers from the message catalogue (such as `division-pack`) speaks English unless
+`--locale <l>` is given: operator tools default to English, and the next such command follows this.
 
 `docker compose run --rm install --help` lists every option, and
 [`data-lifecycle.md`](data-lifecycle.md) says what install, recipes and reference data are.

@@ -1,6 +1,6 @@
 # Admin panel: foundation
 
-What every screen relies on. Checked against the API document's `info.version` 1.0.0 (tag `v1.0.0-rc.1`) on 2026-12-01.
+What every screen relies on. Checked against the API document's `info.version` 1.0.0 (tag `v1.0.0-rc.1`) on 2026-12-01; "Step-up" and "Writing" again on `main` on 2026-12-23.
 
 ## Where the panel lives
 
@@ -109,7 +109,11 @@ a lock between tabs (`navigator.locks`).
 
 A write may answer 403 with code **`STEP_UP_REQUIRED`**: the operator is asked for recent proof.
 Open a dialog, `POST /me/security/step-up` with `{ code }` (account with a second factor) or
-`{ password }` (without), then repeat the request. A fresh sign-in counts.
+`{ password }` (without), then repeat the request. A fresh sign-in counts. An account with a passkey
+can prove it with the key instead: `POST /me/security/step-up/options` gives the challenge, and the
+browser's answer goes to `POST /me/security/step-up` as `{ webauthn: { authToken, response } }`. An
+account whose only second step is a passkey is refused a typed code with 400
+`security.step_up_passkey_only`: offer the key ([journey](../journeys/01-access/password-and-step-up.md)).
 
 - Where the operator's two-factor policy is `required`, this applies to **every** admin write.
 - Some writes always ask: impersonation, absorbing an account, sending a broadcast, and changes to
@@ -230,9 +234,13 @@ Offer a filter or a sort only where the operation declares it.
   saved. A spec sheet never saved has `version: null`; send that. A change of a role's grants moves
   the role's version. Layout, collections and sale rules already worked this way under their own
   names. Without `version` the last save wins (#95).
-- **Sending a broadcast** needs an `Idempotency-Key` (a UUID per attempt), and **recording a stock movement**
-  takes one: send it always, and repeat after a timeout with the same key. No other admin operation takes the
-  header today, so never repeat another write after a timeout: reload first.
+- **Retried writes.** Sending a broadcast needs an `Idempotency-Key` (a UUID per attempt). These take one:
+  recording a stock movement and a stock transfer; creating an order draft, adding a line or a free
+  line, setting a line's price; converting and extending a hold; adding a line to a placed order, a
+  refund and a status move; deciding and moving a claim; adjusting a wallet. Send it always, and
+  repeat after a timeout with the same key. Any other admin write takes no key: never repeat it after
+  a timeout, reload first. `docs/endpoints/openapi.json` names the header on each operation that
+  takes it.
 
 ## Money, dates, language
 

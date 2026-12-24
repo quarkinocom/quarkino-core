@@ -30,8 +30,10 @@ export const salesWidgets: DashboardWidgetDefinition[] = [
   defineDashboardWidget({
     key: "sales.revenue",
     title: "Revenue",
+    titleKey: "commerce_widget.sales_revenue.title",
     description:
       "Settled revenue over the range (minor units, in the default currency), with a prior-period delta.",
+    descriptionKey: "commerce_widget.sales_revenue.description",
     icon: "euro",
     category: "sales",
     capability: "orders:manage",
@@ -62,7 +64,9 @@ export const salesWidgets: DashboardWidgetDefinition[] = [
   defineDashboardWidget({
     key: "orders.by_status",
     title: "Orders by status",
+    titleKey: "commerce_widget.orders_by_status.title",
     description: "A count of orders in each status.",
+    descriptionKey: "commerce_widget.orders_by_status.description",
     icon: "layers",
     category: "sales",
     capability: "orders:manage",
@@ -80,7 +84,9 @@ export const salesWidgets: DashboardWidgetDefinition[] = [
   defineDashboardWidget({
     key: "sales.timeseries",
     title: "Revenue trend",
+    titleKey: "commerce_widget.sales_timeseries.title",
     description: "Settled revenue per day (minor units, in the default currency) over the range.",
+    descriptionKey: "commerce_widget.sales_timeseries.description",
     icon: "trending-up",
     category: "sales",
     capability: "orders:manage",
@@ -111,7 +117,9 @@ export const salesWidgets: DashboardWidgetDefinition[] = [
   defineDashboardWidget({
     key: "orders.recent",
     title: "Recent orders",
+    titleKey: "commerce_widget.orders_recent.title",
     description: "The most recent orders.",
+    descriptionKey: "commerce_widget.orders_recent.description",
     icon: "receipt",
     category: "sales",
     capability: "orders:manage",

@@ -322,6 +322,9 @@ export const CLI: Readonly<Record<string, Mark>> = {
   "secrets:bootstrap": stable("generates the instance's secrets"),
   doctor: experimental("new in M75: the checks and their wording will follow the rc rehearsal"),
   events: experimental("new in M75: the listing's columns will follow the rc rehearsal"),
+  "division-pack": experimental(
+    "new with the division packs: its lines will follow the panel's Packs tab as it settles",
+  ),
 };
 
 /** Feature keys that are not promised. Every other feature key is stable. */

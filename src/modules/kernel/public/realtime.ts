@@ -5,7 +5,8 @@
  * through `streamKinds`) and publishes events on a **topic** of it, from a
  * request or from a job: both processes write the same log. A person's client
  * subscribes over one of the transports and is handed what it missed when it
- * comes back.
+ * comes back. A **live** kind (`delivery: "live"`) is said to whoever reads the
+ * topic now and kept nowhere: somebody typing, a presence.
  *
  * The log is a hot cache, not a record. What a module publishes it has already
  * written to its own table, and the request that created something also
@@ -14,6 +15,9 @@
  */
 export {
   defineStreamKind,
+  isLiveKind,
+  type AnyStreamKind,
+  type LiveStreamKind,
   type StreamAudience,
   type StreamKind,
   type StreamSubject,

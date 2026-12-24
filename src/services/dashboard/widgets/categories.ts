@@ -17,11 +17,15 @@ import { WIDGET_CATEGORIES } from "./types.js";
 export interface WidgetCategoryDefinition {
   /** The kernel's are bare words; a module's is `<unit>.<name>`. */
   readonly key: string;
-  /** The heading, in English; a panel may localise it. */
+  /** The heading, in English: what is shown where `labelKey` has no message. */
   readonly label: string;
+  /** The heading's message, in the declaring unit's namespace (#20 D14, D-012 G). */
+  readonly labelKey?: string;
 }
 
 const MODULE_KEY = /^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/;
+/** A message key: a namespace, a dot, and the rest (`dashboard_widget.category.users`). */
+const MESSAGE_KEY = /^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/;
 const KERNEL_KEY = /^[a-z][a-z0-9_]*$/;
 
 /** Whether a key has the shape a module's category is declared in. */
@@ -46,6 +50,11 @@ export function assertWidgetCategory(category: WidgetCategoryDefinition): void {
   }
   if (typeof category.label !== "string" || category.label.trim() === "") {
     throw new Error(`Widget category "${key}": it must have a label, its heading in the picker.`);
+  }
+  if (category.labelKey !== undefined && !MESSAGE_KEY.test(category.labelKey)) {
+    throw new Error(
+      `Widget category "${key}": its label key must be dotted: "${category.labelKey}".`,
+    );
   }
 }
 
@@ -77,7 +86,9 @@ const LABELS: Readonly<Record<(typeof WIDGET_CATEGORIES)[number], string>> = {
 
 /** The kernel's fifteen, in the order the catalogue always answered in. */
 export const KERNEL_WIDGET_CATEGORIES: readonly WidgetCategoryDefinition[] = Object.freeze(
-  WIDGET_CATEGORIES.map((key) => defineWidgetCategory({ key, label: LABELS[key] })),
+  WIDGET_CATEGORIES.map((key) =>
+    defineWidgetCategory({ key, label: LABELS[key], labelKey: `dashboard_widget.category.${key}` }),
+  ),
 );
 
 const CATEGORIES = composedDerived<

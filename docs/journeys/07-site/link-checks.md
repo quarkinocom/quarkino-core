@@ -7,8 +7,9 @@ reads the addresses in the content and asks each one, slowly, then shows which d
 
 - **Editor** with `links.create` to start, `links.list` and `links.view` to read.
 - A running worker with a way out to the internet.
-- A run is of the acting organisation. Which runs somebody sees follows the reach of their
-  `content.view`, not of `links.*` [src/controllers/admin/admin-link-check.controller.ts].
+- A run is of the acting organisation. Which runs somebody sees follows the reach of the permission
+  the route itself asks for: `links.list` for the list, `links.view` for a run and its rows
+  [src/controllers/admin/admin-link-check.controller.ts].
 
 ## The map
 
@@ -18,8 +19,8 @@ stateDiagram-v2
   PENDING --> RUNNING: worker takes it
   RUNNING --> COMPLETED: all asked, totals written
   RUNNING --> FAILED: an unexpected error, reason kept
-  PENDING --> PENDING: never queued, stays for ever
-  RUNNING --> RUNNING: worker died, stays for ever
+  RUNNING --> FAILED: still running two hours after it started (link_check.stalled)
+  PENDING --> PENDING: no worker takes it
 ```
 
 ## Journeys
@@ -47,22 +48,23 @@ stateDiagram-v2
 
 **If, and else.**
 
-| What is different             | The answer                      | What the person sees                                     | What they can do                                               |
-| ----------------------------- | ------------------------------- | -------------------------------------------------------- | -------------------------------------------------------------- |
-| **As the code stands today**  | 500, from the queue (see below) | An error; yet the list has a new run that waits for ever | Nothing: **dead end**                                          |
-| No worker runs                | 202                             | Waiting                                                  | Ask the operator of the instance                               |
-| Another run is under way      | 202                             | Waits its turn: one at a time on the whole instance      | Wait                                                           |
-| Second click                  | 202, another run                | Two runs; the same sites are asked twice                 | Disable the button while one is pending                        |
-| No content                    | 202, COMPLETED with nothing     | "Nothing to check"                                       |                                                                |
-| An unexpected error           | FAILED, with a reason           | The reason; rows already written remain                  | Start again                                                    |
-| The worker is stopped         | RUNNING for ever                | A run that never ends                                    | Start another; it cannot be cancelled or removed: **dead end** |
-| The site refuses robots (403) | BROKEN, 403                     | A working link in red                                    | Judge by hand; no way to say "this one is fine"                |
+| What is different             | The answer                                | What the person sees                                | What they can do                                 |
+| ----------------------------- | ----------------------------------------- | --------------------------------------------------- | ------------------------------------------------ |
+| No worker runs                | 202                                       | Waiting                                             | Ask the operator of the instance                 |
+| Another run is under way      | 202                                       | Waits its turn: one at a time on the whole instance | Wait                                             |
+| Second click                  | 202, another run                          | Two runs; the same sites are asked twice            | Disable the button while one is pending          |
+| No content                    | 202, COMPLETED with nothing               | "Nothing to check"                                  |                                                  |
+| An unexpected error           | FAILED, with a reason                     | The reason; rows already written remain             | Start again                                      |
+| The worker is stopped         | RUNNING, then FAILED `link_check.stalled` | A run that stops two hours after it started         | Start another; it cannot be cancelled or removed |
+| The site refuses robots (403) | BROKEN, 403                               | A working link in red                               | Judge by hand; no way to say "this one is fine"  |
 
 **What else changes.** Audit of the start. Outside sites see requests of our server. Nobody is told at the
 end: no notification, no mail.
 
 **Order and time.** 2 000 addresses take at least 17 minutes. The job is not repeated. Totals are written
-only at the end, so a running run shows none.
+only at the end, so a running run shows none. A run still `RUNNING` two hours after it started is closed
+as `FAILED` with the reason `link_check.stalled` by `sweepStaleLinkChecks`, which runs when a check is
+started and when the worker takes a job [src/services/seo/link-check.service.ts].
 
 **Can it be taken back.** No; a run cannot be stopped or deleted.
 
@@ -70,7 +72,8 @@ only at the end, so a running run shows none.
 
 1. The runs → `GET /admin/links/checks` → newest first, by page.
 2. One run → `GET /admin/links/checks/{id}` → status, times, totals, the reason of a failure, and one
-   sentence on what was covered, in English whatever the reader's language.
+   sentence on what was covered, from the message catalogue (`link_check.coverage`) in the reader's
+   language.
 3. Its rows → `GET /admin/links/checks/{id}/results?outcome=BROKEN` → 50 a page, by outcome and address;
    also by status or time.
 4. Open the entry named in the row, correct the text, publish
@@ -78,13 +81,13 @@ only at the end, so a running run shows none.
 
 **If, and else.**
 
-| What is different                     | The answer                 | What the person sees                               | What they can do       |
-| ------------------------------------- | -------------------------- | -------------------------------------------------- | ---------------------- |
-| Another organisation's run, or none   | 404 `link_check.not_found` | Back to the list                                   |                        |
-| Still running                         | 200                        | Rows arrive; totals are empty                      | Ask again              |
-| The entry was deleted since           | 200                        | A row whose entry does not open                    |                        |
-| May check links, may not read content | 404 or an empty list       | Their own run seems lost (by `content.view` reach) | Ask for the permission |
-| The text was repaired                 | 200, still BROKEN          | A run is a photograph                              | A new run              |
+| What is different                                      | The answer                 | What the person sees                      | What they can do       |
+| ------------------------------------------------------ | -------------------------- | ----------------------------------------- | ---------------------- |
+| Another organisation's run, or none                    | 404 `link_check.not_found` | Back to the list                          |                        |
+| Still running                                          | 200                        | Rows arrive; totals are empty             | Ask again              |
+| The entry was deleted since                            | 200                        | A row whose entry does not open           |                        |
+| A run outside the reach of `links.view` / `links.list` | 404 or an empty list       | Another organisation's runs are not shown | Ask for the permission |
+| The text was repaired                                  | 200, still BROKEN          | A run is a photograph                     | A new run              |
 
 **Result.** The editor has a list to work from. **What else changes.** Nothing. **Order and time.** Results
 are kept without an end date [src/modules/content/models.ts:501]. **Can it be taken back.**
@@ -93,12 +96,14 @@ Reading only.
 ## Seen as a product
 
 1. **Fixed (F-196):** the job is queued under the id `link-check-<run>`, with a dash (`src/lib/queue/queues.ts`), which the queue library accepts.
-2. **Found:** which runs are visible is decided by `content.view` while the routes ask for `links.*`
-   (src/controllers/admin/admin-link-check.controller.ts:32). Checked.
-3. **Found:** a worker that stops leaves the run `RUNNING`; nothing ever closes it
-   (src/services/seo/link-check.service.ts:116). Checked: no sweep reads the state.
-4. **Found:** the sentence on coverage is English only
-   (src/controllers/admin/admin-link-check.controller.ts:20). Checked.
+2. **Fixed (F-404):** each route passes the reach of its own permission (`links.list`, `links.view`,
+   `links.create`) to the service, not that of `content.view`
+   (`src/controllers/admin/admin-link-check.controller.ts`).
+3. **Fixed (F-405):** `sweepStaleLinkChecks` closes a run still `RUNNING` two hours after it started as
+   `FAILED` with `link_check.stalled`; it runs when a check starts and when the worker takes a job
+   (`src/services/seo/link-check.service.ts`, `src/lib/queue/workers/link-check.worker.ts`).
+4. **Fixed (F-619):** the coverage sentence is the catalogue key `link_check.coverage`, resolved in the
+   request's language (`src/controllers/admin/admin-link-check.controller.ts`).
 5. Missing: cancel, delete, "this one is fine", a schedule, a message at the end.
 6. Missing: blocks. On a site built from blocks most links are there.
 7. Missing: our own addresses. A link to our own deleted page is `INTERNAL` and never reported.

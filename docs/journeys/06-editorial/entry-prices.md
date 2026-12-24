@@ -6,9 +6,9 @@ may author exact prices: in another currency, for a customer group's price list,
 
 ## Who, and what must be true first
 
-- **Operator** with `content_types.view` to see, `content_types.edit` to set, `content_types.destroy`
-  to remove. Which entries they reach is computed from their content grants, so a role needs both
-  families [src/routes/admin/entry-prices.routes.ts].
+- **Operator** with `content.*.view` to see, `content.*.edit` to set, `content.*.destroy` to remove: the
+  grants the entry's own writes ask, so whoever may write a product may price it (F-380)
+  [src/routes/admin/entry-prices.routes.ts].
 - **The currency** exists (`09-catalogue`). **A price list**, if named, is in that currency. **A
   unit**, if named, belongs to this product (any of its sisters), is live and not the implicit one.
 
@@ -44,7 +44,7 @@ _unverified_.
 
 **If, and else.** No rows → the base alone, with "add a price in another currency". No base and no
 rows → "this product has no price". Out of reach, or in the trash → 404 `entry.not_found`. Lacking
-`content_types.view` → 403: a writer who may edit the product may not see its prices.
+`content.*.view` → 403.
 
 **What else changes.** Nothing. **Order and time.** A row whose period has passed stays in the list;
 nothing marks it, the screen compares with the clock. **Can it be taken back.** Not a write.
@@ -61,30 +61,32 @@ cleared, not kept: a save that sends no `validTo` removes the old one.
 
 **If, and else.**
 
-| What is different                            | The answer                                                                  | What the person sees                                        | What they can do                                          |
-| -------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------- |
-| Currency unknown                             | 422 `currency.not_found`                                                    | Error at the currency                                       | Choose another                                            |
-| Price list unknown                           | 404 `price_list.not_found`                                                  | "That list is gone"                                         | Reload the lists                                          |
-| List in another currency                     | 422 at `priceListId`                                                        | Error at the list                                           | Change one of the two                                     |
-| Not whole, negative, too large               | 400 for a fraction; 422 `price.negative` or too large                       | Error at the amount                                         | Correct                                                   |
-| "Was" below the price                        | 422 `price.compare_at_below_price`                                          | Error at "was"                                              | Correct                                                   |
-| Unit of another product, retired, implicit   | 404 `inventory.unit_not_found`                                              |                                                             | Reload the units                                          |
-| Dates unreadable, or the wrong way round     | 422 `price.invalid_date`, `price.window_inverted`                           | Error at the date                                           | Correct                                                   |
-| A price for next month while one is in force | 200, and the present one is **replaced**                                    | The product falls back to the base today                    | **Trap.** One period per row: there is no queue of prices |
-| Amount 0                                     | 200                                                                         | Free                                                        | The screen should ask                                     |
-| Two operators at once                        | The later save wins; two first saves in the same instant meet a unique rule | The second sees an error (its exact status is _unverified_) | Save again                                                |
-| Second click, retry                          | The same row again                                                          |                                                             | Safe                                                      |
+| What is different                            | The answer                                                                                                                                   | What the person sees                                        | What they can do                                          |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------- |
+| Currency unknown                             | 422 `currency.not_found`                                                                                                                     | Error at the currency                                       | Choose another                                            |
+| Price list unknown                           | 404 `price_list.not_found`                                                                                                                   | "That list is gone"                                         | Reload the lists                                          |
+| List in another currency                     | 422 at `priceListId`                                                                                                                         | Error at the list                                           | Change one of the two                                     |
+| Not whole, negative, too large               | 400 for a fraction; 422 `price.negative`, or `money.amount_too_large` above 2 147 483 647 (the ceiling the document now states as `maximum`) | Error at the amount                                         | Correct                                                   |
+| "Was" below the price                        | 422 `price.compare_at_below_price`                                                                                                           | Error at "was"                                              | Correct                                                   |
+| Unit of another product, retired, implicit   | 404 `inventory.unit_not_found`                                                                                                               |                                                             | Reload the units                                          |
+| Dates unreadable, or the wrong way round     | 422 `price.invalid_date`, `price.window_inverted`                                                                                            | Error at the date                                           | Correct                                                   |
+| A price for next month while one is in force | 200, and the present one is **replaced**                                                                                                     | The product falls back to the base today                    | **Trap.** One period per row: there is no queue of prices |
+| Amount 0                                     | 200                                                                                                                                          | Free                                                        | The screen should ask                                     |
+| Two operators at once                        | The later save wins; two first saves in the same instant meet a unique rule                                                                  | The second sees an error (its exact status is _unverified_) | Save again                                                |
+| Second click, retry                          | The same row again                                                                                                                           |                                                             | Safe                                                      |
 
 **What else changes.** In the same transaction, a public price in force now (no list, no unit) is
 written to the price history that feeds "lowest price lately" (`09-catalogue`). An audit row
-`EntryPriceWrite` with currency and amount, but without list, unit, period or the amount before. No
-version of the entry. The composed page is not refreshed.
+`entry_price.write` with the row `before` and `after` (currency, list, unit, amount, compare-at,
+period). No version of the entry. The entry's composed pages and the catalogue's facets are refreshed
+at once (F-379).
 
 **Order and time.** The period is checked when a price is asked for, by the server's clock; nothing
 runs at its start, so nothing announces it. Carts and orders already made keep their own rules
 (`12-buying`).
 
-**Can it be taken back.** Type the old amount; only the audit and the price history remember it.
+**Can it be taken back.** Type the old amount, read from the audit row's `before`, or from the price
+history.
 
 ### J3. Remove an authored price
 
@@ -95,23 +97,23 @@ runs at its start, so nothing announces it. Carts and orders already made keep t
 converted.
 
 **If, and else.** Not this entry's, or already removed → 404 `price.not_found`; a second click lands
-here and the screen may treat it as done. Lacking `content_types.destroy` → 403. The last price of a
+here and the screen may treat it as done. Lacking `content.*.destroy` → 403. The last price of a
 product with no base → 204, and the product has no price: the screen should say so before.
 
-**What else changes.** Audit `EntryPriceWrite {deleted: id}`, without saying what it was. Price
-history is not told that the price ended. **Order and time.** As J2. **Can it be taken back.** No.
+**What else changes.** Audit `entry_price.write {deleted: id, before, after: null}`, with what the row
+was. The composed pages and the facets are refreshed. Price history is not told that the price ended. **Order and time.** As J2. **Can it be taken back.** No.
 
 ## Seen as a product
 
-1. **Found:** src/services/catalog/entry-price-admin.service.ts writes and deletes without refreshing
-   the composed page or the catalogue's facets, while the page carries the price: up to an hour old.
-   Checked.
-2. **Found:** src/routes/admin/entry-prices.routes.ts guards with `content_types.*` and its comment says
-   "the same `content:manage` capability as the entry itself". A role made of single `content.*` grants
-   can write a product and not price it. Checked.
-3. **Found:** the audit of a price write keeps neither the old amount, nor list, unit and period
-   (src/routes/admin/entry-prices.routes.ts). Nobody can answer "what did this cost on Tuesday for that
-   group". Checked.
+1. **Fixed (F-379):** a price write and a price delete call `bustContentPagesForEntry`, which refreshes
+   the entry's composed pages and the catalogue's facets; a renamed ancestor refreshes the pages below it
+   (`src/services/catalog/entry-price-admin.service.ts`, `src/services/content/entry-admin.service.ts`).
+2. **Fixed (F-380):** the routes ask `content.*.view`, `content.*.edit` and `content.*.destroy`, the
+   entry's own grants (`src/routes/admin/entry-prices.routes.ts`).
+3. **Fixed (F-381):** the audit row `entry_price.write` keeps the row before and after: amount,
+   compare-at, currency, list, unit and period (`auditShape` in
+   `src/services/catalog/entry-price-admin.service.ts`), so "what did this cost on Tuesday for that
+   group" is answered from the audit.
 4. Missing: planned prices. The form has dates, which invites "from Monday", and saving it removes
    today's price.
 5. Missing: prices are per entry, so each language's entry has its own rows; nothing copies a price

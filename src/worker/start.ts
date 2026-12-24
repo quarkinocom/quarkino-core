@@ -11,6 +11,7 @@ import { unscheduleJob } from "../lib/queue/queues.js";
 import { installScheduleFeatures } from "../services/features/scheduled-runs.js";
 import { installJobHandlers } from "../lib/queue/job-handlers.js";
 import { startStorageRuntime } from "../services/storage/storage-runtime.service.js";
+import { startMessageOverrides } from "../services/i18n/message-override-runtime.js";
 import { installProcessComposition } from "../modules/composed.js";
 import { composeSelection } from "../modules/locales-unit.js";
 import { warnDeprecatedUses } from "../modules/extension-points.js";
@@ -126,6 +127,8 @@ export async function startWorker(options: StartWorkerOptions = {}): Promise<Wor
 
   // Where new objects go, as stored, before any job writes one (#158).
   const stopStorageRuntime = await startStorageRuntime({ warn });
+  // The operator's message overrides, before any job renders one (D-012 E).
+  const stopMessageOverrides = await startMessageOverrides({ warn });
 
   const workers = selection.units.flatMap((unit) => unit.workers.map((entry) => entry.start()));
   for (const unit of selection.units) {
@@ -139,6 +142,7 @@ export async function startWorker(options: StartWorkerOptions = {}): Promise<Wor
     workers: Object.freeze(workers),
     async close() {
       stopStorageRuntime();
+      stopMessageOverrides();
       await Promise.all(workers.map((worker) => worker.close()));
     },
   });

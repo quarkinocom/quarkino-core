@@ -26,6 +26,7 @@ import { noOrderStore } from "../../services/organization/order-references.js";
 import { SETTING_INVALIDATE } from "../../services/settings/setting-invalidation.js";
 import { KERNEL_TRANSLATABLES } from "../../services/i18n/kernel.translatables.js";
 import { KERNEL_RECIPE_KINDS, KERNEL_RECIPE_RECORDS } from "../../recipes/handlers/kernel.js";
+import { divisionPackKind, divisionPackRecord } from "../../services/geo/packs/recipe-kind.js";
 import { KERNEL_AUDIT_ACTIONS } from "../../services/audit/audit.service.js";
 import { KERNEL_ASSET_INTENTS } from "../../services/media/asset-intent.js";
 import { KERNEL_UPLOAD_POLICIES } from "../../services/media/define.js";
@@ -93,6 +94,8 @@ export const KERNEL_DOMAIN = {
     "broadcasts:manage",
     // #1246: the URLs subscribed to domain events, and their secrets.
     "webhooks:manage",
+    // #20 D14: the catalogue's sentences, overridden.
+    "messages:manage",
     "impersonation_readonly:manage",
     "features:manage",
     "audit:read",
@@ -138,7 +141,8 @@ export const KERNEL_DOMAIN = {
   // contributes its types beside these.
   translatables: KERNEL_TRANSLATABLES,
   // M76 D76.9: the recipe kinds of the kernel's own rows (settings, features,
-  // demonstration accounts), and how a recipe's row of each is taken back.
-  recipeStepKinds: KERNEL_RECIPE_KINDS,
-  recipeRecords: KERNEL_RECIPE_RECORDS,
+  // demonstration accounts, division packs), and how a recipe's row of each is
+  // taken back.
+  recipeStepKinds: [...KERNEL_RECIPE_KINDS, divisionPackKind],
+  recipeRecords: [...KERNEL_RECIPE_RECORDS, divisionPackRecord],
 } satisfies Contributions;

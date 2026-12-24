@@ -8,8 +8,9 @@ content type. This file tells the sheet as a whole; its sections and questions a
 
 ## Who, and what must be true first
 
-- **Operator** with `specs.list`, `.view`, `.create`, `.edit`, `.destroy` (`specs:manage`). Speaking
-  for the instance is not asked, although a sheet belongs to every organisation.
+- **Operator** with `specs.list`, `.view`, `.create`, `.edit`, `.destroy` (`specs:manage`). Every write
+  also asks the operator to speak for the instance, since a sheet belongs to every organisation:
+  otherwise 403 `spec.forms_are_the_instances` (F-041).
 - **Author** fills it per entry (06-editorial). **Visitor** reads it on the entry's page.
 - The content module must be on. Nothing must exist beforehand.
 - Which sheet applies to an entry: the first of its terms, by position, then age, whose sheet is
@@ -31,7 +32,7 @@ flowchart TD
   r -->|"none active"| none["no sheet; a save answers<br/>400 no_spec_form_applies_to_this"]
   build -->|"isActive false"| ret["retired: still attached,<br/>resolves for nobody"]
   ret -->|"isActive true"| build
-  build -->|"DELETE"| gone["groups, keys and every answer gone;<br/>terms detached; the type still names it"]
+  build -->|"DELETE"| gone["groups, keys and every answer gone;<br/>terms and types detached"]
 ```
 
 ## Journeys
@@ -77,7 +78,8 @@ at creation avoids that, but then it cannot be attached yet.
 2. Translations tab → `PUT /admin/spec-forms/{id}/translations/{locale}` with `name`, `description` →
    200 with the **base** texts.
 
-**Result.** The entry's own sheet read shows them at once; composed pages when they turn over.
+**Result.** The entry's own sheet read shows them at once, and the composed pages that show the sheet
+are refreshed.
 
 **If, and else.**
 
@@ -91,10 +93,11 @@ at creation avoids that, but then it cannot be attached yet.
 | A good name, a bad description                   | 422, the name saved                         | "failed", half true  | correct and repeat               |
 | They look at the answer to confirm               | the base text                               | "it did not save"    | the screen keeps what was typed  |
 
-**What else changes.** Audit `SpecFormUpdate`, with the locale for a translation. The sheet's cached
-structure is dropped by PATCH and need not be by the translation, which is read fresh.
+**What else changes.** Audit `SpecFormUpdate`, with the locale for a translation. PATCH drops the
+sheet's cached structure; both PATCH and the translation refresh the composed pages that depend on the
+sheet (page dependency `spec_form`, F-359).
 
-**Order and time.** Immediate, and up to an hour for composed pages.
+**Order and time.** Immediate, composed pages included.
 
 **Can it be taken back.** Type it again.
 
@@ -110,15 +113,15 @@ structure is dropped by PATCH and need not be by the translation, which is read 
 
 **If, and else.**
 
-| What is different                                                           | The answer                                             | What the person sees                         | What they can do next                    |
-| --------------------------------------------------------------------------- | ------------------------------------------------------ | -------------------------------------------- | ---------------------------------------- |
-| An author saves the sheet of an entry that now resolves to **another** form | 200, and this form's answers on that entry are deleted | nothing                                      | no undo                                  |
-| An author saves where none applies                                          | 400 `spec.no_spec_form_applies_to_this`                | refused, nothing lost                        | —                                        |
-| Somebody saves the settings of a type that names it                         | 422 `content.spec_form_key_unknown`                    | a refusal about something they did not touch | clear `specFormKey`, or reactivate first |
+| What is different                                                           | The answer                                                 | What the person sees                         | What they can do next                     |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------- | -------------------------------------------- | ----------------------------------------- |
+| An author saves the sheet of an entry that now resolves to **another** form | 200; this form's answers stay on that entry's rows (F-179) | nothing                                      | they are read again when the form is back |
+| An author saves where none applies                                          | 400 `spec.no_spec_form_applies_to_this`                    | refused, nothing lost                        | —                                         |
+| Somebody saves the settings of a type that names it                         | 422 `content.spec_form_key_unknown`                        | a refusal about something they did not touch | clear `specFormKey`, or reactivate first  |
 
-**What else changes.** Audit `SpecFormUpdate`.
+**What else changes.** Audit `SpecFormUpdate`. The composed pages that show the sheet are refreshed.
 
-**Order and time.** Composed pages show the sheet until they turn over.
+**Order and time.** Immediate.
 
 **Can it be taken back.** Yes, with the exception in the table.
 
@@ -128,19 +131,20 @@ structure is dropped by PATCH and need not be by the translation, which is read 
 
 1. → `DELETE /admin/spec-forms/{id}` → **204**. Groups, keys and **every answer of every entry** go;
    the per-entry lists of switched-off groups and keys are cleaned in the same transaction; terms lose
-   the sheet.
+   the sheet, and every type that named it in `config.specFormKey` has the pointer cleared.
 
 **Result.** Entries have no sheet, or the type's, if their category named this one.
 
 **If, and else.**
 
-| What is different                   | The answer                     | What the person sees                                   | What they can do next                     |
-| ----------------------------------- | ------------------------------ | ------------------------------------------------------ | ----------------------------------------- |
-| A thousand entries have answered it | 204, no count, no question     | nothing                                                | retire instead; the screen must ask twice |
-| A type names it                     | 204                            | nothing, until the type's next config save answers 422 | clear it there first                      |
-| Second press                        | 404 `spec.spec_form_not_found` | not found                                              | done                                      |
+| What is different                   | The answer                                       | What the person sees  | What they can do next                     |
+| ----------------------------------- | ------------------------------------------------ | --------------------- | ----------------------------------------- |
+| A thousand entries have answered it | 204, no count, no question                       | nothing               | retire instead; the screen must ask twice |
+| A type names it                     | 204; the type's `specFormKey` is cleared (F-360) | the type has no sheet | name another sheet on the type            |
+| Second press                        | 404 `spec.spec_form_not_found`                   | not found             | done                                      |
 
-**What else changes.** Audit `SpecFormDelete`. Composed pages keep the table until they turn over.
+**What else changes.** Audit `SpecFormDelete`. The cached sheet and the composed pages that show it are
+refreshed, and so are the composed pages and sale-rule cache of each type whose pointer was cleared.
 
 **Order and time.** An author saving at that instant meets 400 or a conflict at the database; which is
 _unverified_.
@@ -153,22 +157,18 @@ _unverified_.
    replaces only the values of the keys of the sheet that applies now; the answer of a key, a group or
    a form that was retired, or of the sheet the entry had before it moved to another category, stays on
    its row and is back when the key is. The scenario for PATCH was right.
-2. **Found:** the same read hands out what its write refuses: the entry's sheet returns the values of
-   **every** row [src/services/spec/entry-spec.service.ts:61], retired keys included, and sending it
-   back answers 400 `spec.value_key_not_in_form` (:110). The editor cannot save until the panel strips
-   ids it never added.
-3. **Found:** a sheet's structure is part of the cached composed page, and no write to a form, group,
-   key or translation refreshes one: there is no such dependency kind
-   [src/services/content/layout/page-dependencies.ts:44; src/services/content/content-page.service.ts:197;
-   src/services/spec/spec-admin.service.ts:159]. Public pages show the old sheet for up to an hour,
-   while the entry's own sheet address is right at once.
-4. **Found:** deleting a sheet leaves `config.specFormKey` behind on types
-   [spec-admin.service.ts:169], after which that type's whole config cannot be saved until it is
-   cleared [src/services/content/content-type-admin.service.ts:246].
+2. **Fixed (F-358):** the entry's sheet returns only the values of the keys of the form as it stands;
+   a retired key's answer stays in the table but is not handed out, so sending the sheet back is
+   accepted (`src/services/spec/entry-spec.service.ts` `getEntrySpecForAdmin`). The public sheet
+   leaves retired keys out too.
+3. **Fixed (F-359):** every spec admin write and every translation of a form, group or key refreshes
+   the cached sheet and the composed pages that show it, through the page dependency `spec_form`
+   (`src/services/spec/spec-refresh.ts` `refreshSpecForm`; `spec-admin.service.ts`).
+4. **Fixed (F-360):** deleting a sheet clears `config.specFormKey` on every type that named it, and
+   refreshes those types' pages (`src/services/spec/spec-admin.service.ts` `deleteSpecFormForAdmin`).
 5. **Fixed (F-041):** every write of this family takes the caller's reach and refuses one who does not speak for the instance (`assertSpeaksForTheInstance` in `src/services/spec/spec-admin.service.ts`).
-6. **Found:** two scenarios are behind the code: one says nothing renders a form's translated name
-   [docs/endpoints/scenarios/admin-specs/GET_admin_spec-forms.md], another that a group's PATCH answers
-   `keys: []` [PATCH_admin_spec-forms_id_groups_groupId_keys_reorder.md]. Both are repaired.
+6. **Fixed (F-607):** the list's scenario says the public sheet serves the translated name, and the key
+   reorder scenario's note says that a group's PATCH answers the group's real keys, as the code does.
 7. Missing: "where is this used" (terms, types, how many entries answered), and a copy of a sheet.
 
 ## Operations told here

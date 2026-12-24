@@ -33,7 +33,7 @@ flowchart TD
 ### J1. An operator reads what the instance says
 
 1. `GET /admin/notifications/events/` (search by key or label, filters, sort, pages) → **groups**, not events, are paged: each with a localised label, `mandatory`, `marketing`, `digestWindowMinutes`, and its events with their routes.
-2. They open one: `GET /admin/notifications/events/{key}` → variables, audiences, kinds it may use, `smsForm`, every step with its channel and position.
+2. They open one: `GET /admin/notifications/events/{key}` → variables (with `variableInfo`: label key and example of each), audiences, kinds it may use, `smsForm`, every step with its channel and position.
 
 **Result.** The screen of switches.
 
@@ -50,18 +50,18 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                                 | Answer                                                                  | What the person sees           | What next                                                                     |
-| ------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------ | ----------------------------------------------------------------------------- |
-| An empty body                                     | 400                                                                     | —                              | —                                                                             |
-| It is the sign-in code, or a password-reset event | 200: nothing refuses, though a **person** may not mute the same group   | Nothing                        | Nobody signs in by code until somebody remembers. The screen should ask twice |
-| A marketing event                                 | 200; broadcasts of that class answer 409 `broadcast.class_switched_off` | In [broadcasts](broadcasts.md) | —                                                                             |
-| A reminder's event                                | 200; occurrences are `SKIPPED` "no route delivered it…"                 | In [reminders](reminders.md)   | —                                                                             |
-| Messages already queued                           | They go                                                                 | —                              | —                                                                             |
-| What happened while it was off                    | Gone; nothing is caught up                                              | —                              | —                                                                             |
-| `smsForm: pattern` with nothing bound             | 200                                                                     | Nothing; sends fail            | [Patterns](approved-patterns.md)                                              |
-| Two operators                                     | Last write wins                                                         | —                              | —                                                                             |
+| What is different                                                 | Answer                                                                                          | What the person sees              | What next                        |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------- | -------------------------------- |
+| An empty body                                                     | 400                                                                                             | —                                 | —                                |
+| An event of a mandatory group (a sign-in code, a security notice) | 409 `notification.event_mandatory_cannot_switch_off` (F-552); switching it on is always allowed | "This one cannot be switched off" | —                                |
+| A marketing event                                                 | 200; broadcasts of that class answer 409 `broadcast.class_switched_off`                         | In [broadcasts](broadcasts.md)    | —                                |
+| A reminder's event                                                | 200; occurrences are `SKIPPED` "no route delivered it…"                                         | In [reminders](reminders.md)      | —                                |
+| Messages already queued                                           | They go                                                                                         | —                                 | —                                |
+| What happened while it was off                                    | Gone; nothing is caught up                                                                      | —                                 | —                                |
+| `smsForm: pattern` with nothing bound                             | 200                                                                                             | Nothing; sends fail               | [Patterns](approved-patterns.md) |
+| Two operators                                                     | Last write wins                                                                                 | —                                 | —                                |
 
-**What else changes.** Audit `NotificationEventUpdate`, **without** the old or new value. **Order and time.** At the next `notify()`. **Can it be taken back.** The switch, not the silence.
+**What else changes.** Audit `NotificationEventUpdate` with `{ field: { before, after } }` for each field the request changed (F-649). **Order and time.** At the next `notify()`. **Can it be taken back.** The switch, not the silence.
 
 ### J3. An operator sends the order notice by SMS first and by mail when that fails
 
@@ -77,22 +77,23 @@ This needs care: kinds are **parallel** routes, steps are **fallbacks inside** o
 
 **If, and else.**
 
-| What is different                          | Answer                                               | What the person sees                 | What next            |
-| ------------------------------------------ | ---------------------------------------------------- | ------------------------------------ | -------------------- |
-| Unknown kind                               | 400 `notification.channel_kind_unregistered`         | —                                    | —                    |
-| The event never goes by that kind          | 400 `notification.event_channel_unsupported`         | The switch should not exist          | A code change        |
-| No step at that audience and position      | 404 `notification.no_route_for_audience`             | —                                    | Reload               |
-| The channel is gone, or of another kind    | 400 `notification.the_chosen_channel_does_not_exist` | —                                    | Another              |
-| Already on the route                       | 400 `notification.route_step_already_present`        | —                                    | —                    |
-| Only `audience` in the body                | 200, nothing changed, and an audit entry             | —                                    | —                    |
-| An inactive channel is bound               | 200                                                  | A dead step                          | Activate it          |
-| A partial list in the order                | 400 `notification.route_order_must_list_every_step`  | Somebody added a step meanwhile      | Reload, order again  |
-| One id twice and one left out, same length | 500: it passes the check and meets the unique index  | —                                    | Reload               |
-| Removing step 0                            | 400 `notification.route_primary_not_removable`       | "Switch it off, or reorder first"    | Reorder, then remove |
-| Removing one twice, or another event's     | 404 `notification.route_step_not_found`              | Gone                                 | —                    |
-| Two operators add at once                  | One is added, the other gets a 500 on the position   | —                                    | Again                |
-| Switching off the last route               | 200, unguarded (a **channel** is guarded)            | The event is mute in that kind       | —                    |
-| A step is off and has others behind it     | The route of that step is off; the others stay       | _unverified_ how the screen shows it | —                    |
+| What is different                                         | Answer                                                                        | What the person sees                 | What next            |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------ | -------------------- |
+| Unknown kind                                              | 400 `notification.channel_kind_unregistered`                                  | —                                    | —                    |
+| The event never goes by that kind                         | 400 `notification.event_channel_unsupported`                                  | The switch should not exist          | A code change        |
+| No step at that audience and position                     | 404 `notification.no_route_for_audience`                                      | —                                    | Reload               |
+| The channel is gone, or of another kind                   | 400 `notification.the_chosen_channel_does_not_exist`                          | —                                    | Another              |
+| Already on the route                                      | 400 `notification.route_step_already_present`                                 | —                                    | —                    |
+| Only `audience` in the body                               | 200, nothing changed, and an audit entry                                      | —                                    | —                    |
+| An inactive channel is bound                              | 200                                                                           | A dead step                          | Activate it          |
+| A partial list in the order                               | 400 `notification.route_order_must_list_every_step`                           | Somebody added a step meanwhile      | Reload, order again  |
+| One id twice and one left out, same length                | 422 `notification.route_order_duplicate_step` on `stepIds` (F-550)            | —                                    | Reload               |
+| Removing step 0                                           | 400 `notification.route_primary_not_removable`                                | "Switch it off, or reorder first"    | Reorder, then remove |
+| Removing one twice, or another event's                    | 404 `notification.route_step_not_found`                                       | Gone                                 | —                    |
+| Two operators add at once                                 | One is added, the other 409 `notification.route_changed_concurrently` (F-550) | —                                    | Reload, again        |
+| Switching off the last enabled route of a mandatory event | 409 `notification.event_last_route_cannot_switch_off` (F-552)                 | "Add another first"                  | —                    |
+| Switching off the last route of any other event           | 200, unguarded (a **channel** is guarded)                                     | The event is mute in that kind       | —                    |
+| A step is off and has others behind it                    | The route of that step is off; the others stay                                | _unverified_ how the screen shows it | —                    |
 
 **What else changes.** Audits Append, Remove and Reorder carry the whole route as it stands. **Order and time.** Jobs already queued keep the route they were enqueued with. **Can it be taken back.** Each step, by its opposite.
 
@@ -100,9 +101,9 @@ This needs care: kinds are **parallel** routes, steps are **fallbacks inside** o
 
 1. `POST /admin/notifications/events/{key}/test` → 200 `{ok, blockedBy, error}`. Variables are filled with `[name]`.
 
-**Result.** The first reason that stops it, in the order the real send meets them: `event_disabled`, `feature_off`, `no_route`, `route_disabled`, the kind's `feature_off` or `kill_switch`, `channel_inactive`, `no_template`, `no_provider`; else it is sent to the operator's email (or their own chat).
+**Result.** The first reason that stops it, in the order the real send meets them: `event_disabled`, `feature_off`, `no_route`, `route_disabled`, the kind's `feature_off` or `kill_switch`, `channel_inactive`, `no_template`, `no_provider`; else it is sent to the operator's email (or their own chat). An SMS route is tested with the event's pattern and `smsForm`, as the real send carries it (F-538).
 
-**If, and else.** No email on the account: 400 `notification.the_acting_admin_has_no_email`. An event with several kinds: only the **first USER route** is tested, and which that is is not chosen. An SMS or inbox route: `ok: false, reason: unknown`, as in [channels](channels.md) J1. A button whose address is a variable: the sample `[url]` is no address, so 500. `blockedBy: null` with `ok: false` means it was tried and the transport said no.
+**If, and else.** No email on the account: 400 `notification.the_acting_admin_has_no_email`, whatever the kind. A disabled event: `{ok: false, blockedBy: "event_disabled", error: "notification.test_event_disabled"}` (F-648). An event with several kinds: only the **first USER route** is tested, and which that is is not chosen. An SMS, push or inbox route: the operator's email is still passed as the recipient, so the transport says no, `ok: false` (see Found below). A template the contract refuses with the sample values, a button whose address is the sample `[url]` among them: 422 `notification.test_template_refused` on `template` (F-551). `blockedBy: null` with `ok: false` means it was tried and the transport said no.
 
 **What else changes.** Audit. No delivery row. **Order and time.** Immediate, outside queue and rate. **Can it be taken back.** It really sends.
 
@@ -110,13 +111,14 @@ This needs care: kinds are **parallel** routes, steps are **fallbacks inside** o
 
 1. "Off means nothing at all is recorded" is right for storage and hard on support: six weeks later nobody can say why a customer heard nothing. The event's page should show "off since, by whom"; the audit entry should carry the value.
 2. People will look for "SMS, else mail". Say beside the screen that kinds add up and steps replace each other, or build it: the wish is the commonest there is for sign-in codes.
-3. Protect the mandatory groups in the panel as the person's own page does: a second confirmation that names what stops working.
-4. **Found:** the event test refuses a disabled event in an English sentence where each sibling answers a message key, src/services/notifications/event-admin.service.ts:403.
-5. **Found:** a repeated step id of the right length passes `reorderRouteForAdmin` (event-admin.service.ts:366) and ends as a 500 on the unique index; so do two appends at once (:325).
-6. **Found:** the test renders outside its `try` (event-admin.service.ts:463): a template the contract refuses with sample values is a 500.
-7. **Found:** the audit of an event's switch carries neither the old nor the new value, src/controllers/notifications/admin-notification-event.controller.ts:103.
-8. **Found:** switching off an event or a route has no reachability guard; deactivating a channel with the same effect has one.
-9. Open: should a disabled event be remembered as a counter ("42 not sent")?
+3. The mandatory groups are now protected by a 409 (F-552); the screen should still say beforehand what stops working.
+4. **Fixed (F-648):** the event test answers a disabled event with the key `notification.test_event_disabled` (`src/services/notifications/event-admin.service.ts` `testEventForAdmin`).
+5. **Fixed (F-550):** a repeated step id is 422 `notification.route_order_duplicate_step`, and the second of two concurrent appends is 409 `notification.route_changed_concurrently` (event-admin.service.ts).
+6. **Fixed (F-551):** the render is inside the `try`; a template the contract refuses is 422 `notification.test_template_refused` (event-admin.service.ts `templateRefusal`).
+7. **Fixed (F-649):** the audit of a patch carries `{ field: { before, after } }` (`src/controllers/notifications/admin-notification-event.controller.ts` `patchEvent`).
+8. **Partly fixed (F-552):** an event of a mandatory group, and the last enabled route of one, cannot be switched off (409, event-admin.service.ts `assertMandatoryEventStaysOn`). Any other event or route is still switched off with no reachability guard, where deactivating a channel with the same effect is refused.
+9. **Found:** the event test still asks for the operator's email for every kind and passes it as the recipient of an SMS, push or inbox route (`src/services/notifications/event-admin.service.ts:440`, `:513`), so such a test can only fail; the channel test was fixed for this (F-239), this one was not.
+10. Open: should a disabled event be remembered as a counter ("42 not sent")?
 
 ## Operations told here
 

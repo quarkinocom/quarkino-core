@@ -29,7 +29,7 @@ import { buildRecipeRegistry } from "../../src/recipes/registry.js";
 import type { Recipe } from "../../src/recipes/types.js";
 import { validateRecipe } from "../../src/recipes/validate.js";
 import { resolveProviderFor } from "../../src/services/automation/provider-config.service.js";
-import type { UsagePurpose } from "../../src/services/automation/usage.service.js";
+import type { ProviderPurpose } from "../../src/services/automation/usage.service.js";
 import {
   notify,
   type NotificationDeliveryJobData,
@@ -248,7 +248,7 @@ async function paidOrder() {
   });
 }
 
-const providerRow = (purpose: UsagePurpose, providerKey: string) =>
+const providerRow = (purpose: ProviderPurpose, providerKey: string) =>
   prisma.automationProvider.create({
     data: {
       key: `sample-${purpose}`,

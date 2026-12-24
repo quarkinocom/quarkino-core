@@ -89,9 +89,68 @@ function translationsOf(names: Record<string, string>): Record<string, string> {
   );
 }
 
+/** A place that stops a pack's install: the pack's row, and the place and key that hold it. */
+export interface PackConflict {
+  key: string;
+  name: string;
+  level: string;
+  heldBy: string;
+}
+
+/** The key a spreadsheet import gives a place, which `adopt` may take over. */
+const IMPORTED_PREFIX = "custom:";
+
+/** The import's own record that a pack took one of its places over (its key → the pack's). */
+export const ADOPTED_LEDGER = "division-imports.adopted";
+
+/**
+ * An install refused because places another source holds stand where the pack
+ * would put its own. Every one of them, so the operator fixes them all at once;
+ * thrown inside the sync's transaction, so nothing was written.
+ */
+export class PackConflicts extends Error {
+  constructor(
+    readonly pack: string,
+    readonly conflicts: readonly PackConflict[],
+  ) {
+    super(
+      `Division pack ${pack}: ${conflicts.length} place(s) already held by another source ` +
+        `under the same parent. ` +
+        conflicts
+          .map((c) => `${c.key} would be "${c.name}" (${c.level}), which ${c.heldBy} holds`)
+          .join("; ") +
+        `. Rename or delete those places, or install with adopt to take over an import's, then install again.`,
+    );
+  }
+}
+
+export interface PackApplyOptions {
+  /**
+   * Take over a place a spreadsheet import made where the pack would put its
+   * own: it gains the pack's key, keeps the operator's names, and gets only
+   * what it lacks (a name in another language, coordinates).
+   */
+  adopt?: boolean;
+}
+
+/** The pack's names in languages the place has none in; the ones it has stay. */
+async function fillMissingNames(tx: ReferenceTx, id: string, names: Record<string, string>) {
+  const data = Object.entries(names).map(([locale, value]) => ({
+    entityType: "division",
+    entityId: id,
+    field: "name",
+    locale,
+    value,
+  }));
+  if (data.length === 0) return;
+  await tx.translation.createMany({ data, skipDuplicates: true });
+  await bustEntityTranslations("division", id);
+}
+
 export function packDefinition(
   pack: DivisionPack,
   packs: ReadonlyMap<string, DivisionPack>,
+  options: PackApplyOptions = {},
 ): ReferenceDataDefinition {
   const countryKey = `country:${pack.country}`;
   // The pack's rows and those of the packs it requires: a neighbourhood's
@@ -140,6 +199,36 @@ export function packDefinition(
     return row.sourceKey ?? `id:${row.id}`;
   }
 
+  /** What the tree holds for `keys`, in the definition's fields. */
+  async function readFields(tx: ReferenceTx, keys: Iterable<string>) {
+    const located = await locate(tx, keys);
+    const rows = [...located.values()];
+    const parentIds = [...new Set(rows.flatMap((row) => (row.parentId ? [row.parentId] : [])))];
+    const parents = new Map(
+      (await tx.division.findMany({ where: { id: { in: parentIds } }, select: SELECT })).map(
+        (row) => [row.id, row],
+      ),
+    );
+    const names = await translationsFor(
+      tx,
+      rows.map((row) => row.id),
+    );
+    const result = new Map<string, ReferenceFields>();
+    for (const [key, row] of located) {
+      if (key === countryKey) continue;
+      const parent = row.parentId ? parents.get(row.parentId) : undefined;
+      result.set(key, {
+        level: row.level,
+        parentKey: parent ? keyOf(parent) : null,
+        name: row.name,
+        translations: names.get(row.id) ?? {},
+        latitude: fromDecimal(row.latitude),
+        longitude: fromDecimal(row.longitude),
+      });
+    }
+    return result;
+  }
+
   async function translationsFor(tx: ReferenceTx, ids: readonly string[]) {
     const byId = new Map<string, Record<string, string>>();
     for (let start = 0; start < ids.length; start += BATCH) {
@@ -186,7 +275,25 @@ export function packDefinition(
       // A bound province keeps the kernel's base name and coordinates: they are
       // declared as what the row already holds, so only its translations are the pack's.
       const bound = await locate(tx, isoOf.keys());
+      // A place the pack took over (an operator's, or an import's with
+      // `adopt`) is declared as what it holds: the operator's data wins, on
+      // this version and every later one. It has the pack's key and no pack mark.
+      const sourced = pack.rows.filter((row) => !row.iso).map((row) => row.key);
+      const adoptedKeys: string[] = [];
+      for (let start = 0; start < sourced.length; start += BATCH) {
+        const found = await tx.division.findMany({
+          where: { sourceKey: { in: sourced.slice(start, start + BATCH) }, packKey: null },
+          select: { sourceKey: true },
+        });
+        adoptedKeys.push(...found.map((row) => row.sourceKey!));
+      }
+      const adopted =
+        adoptedKeys.length > 0
+          ? await readFields(tx, adoptedKeys)
+          : new Map<string, ReferenceFields>();
       return pack.rows.map((row): ReferenceRow => {
+        const own = adopted.get(row.key);
+        if (own) return { key: row.key, fields: own };
         const kernel = row.iso ? bound.get(row.key) : undefined;
         return {
           key: row.key,
@@ -207,39 +314,14 @@ export function packDefinition(
       // has no names in other languages: there is no operator's edit to lose.
       pristine: (current) =>
         Object.keys((current.translations as object | null) ?? {}).length === 0,
-      async read(tx, keys) {
-        const located = await locate(tx, keys);
-        const rows = [...located.values()];
-        const parentIds = [...new Set(rows.flatMap((row) => (row.parentId ? [row.parentId] : [])))];
-        const parents = new Map(
-          (await tx.division.findMany({ where: { id: { in: parentIds } }, select: SELECT })).map(
-            (row) => [row.id, row],
-          ),
-        );
-        const names = await translationsFor(
-          tx,
-          rows.map((row) => row.id),
-        );
-        const result = new Map<string, ReferenceFields>();
-        for (const [key, row] of located) {
-          if (key === countryKey) continue;
-          const parent = row.parentId ? parents.get(row.parentId) : undefined;
-          result.set(key, {
-            level: row.level,
-            parentKey: parent ? keyOf(parent) : null,
-            name: row.name,
-            translations: names.get(row.id) ?? {},
-            latitude: fromDecimal(row.latitude),
-            longitude: fromDecimal(row.longitude),
-          });
-        }
-        return result;
-      },
+      read: readFields,
       async create(tx, row) {
         await this.createMany!(tx, [row]);
       },
       async createMany(tx, rows) {
         const own = new Map<string, PackRow>(pack.rows.map((row) => [row.key, row]));
+        const conflicts: PackConflict[] = [];
+        const kept: string[] = [];
         const placed = await locate(tx, [
           countryKey,
           ...rows.map((row) => row.fields.parentKey as string),
@@ -259,10 +341,14 @@ export function packDefinition(
             });
             // A place an operator already made under the same parent, with the
             // same name, is adopted rather than duplicated: it gains the pack's
-            // key and stays the operator's (no pack mark, its own names).
+            // key and stays the operator's (no pack mark, its own names, and a
+            // ledger entry that says so). One that already carries ANOTHER key is
+            // never re-keyed without being asked, which would cut it from
+            // whatever wrote it: every such place is collected, and the install
+            // is refused naming them all. With `adopt`, one a spreadsheet import
+            // made is taken over; another pack's never is.
             const taken = await tx.division.findMany({
               where: {
-                sourceKey: null,
                 OR: batch.map(({ row, parent }) => ({
                   parentId: parent.id,
                   level: row.fields.level as PackLevel,
@@ -283,10 +369,52 @@ export function packDefinition(
                 fresh.push(entry);
                 continue;
               }
+              const imported = existing.sourceKey?.startsWith(IMPORTED_PREFIX) ?? false;
+              if (existing.sourceKey !== null && !(options.adopt && imported)) {
+                conflicts.push({
+                  key: entry.row.key,
+                  name: existing.name,
+                  level: existing.level,
+                  heldBy: existing.sourceKey,
+                });
+                // Placed all the same, so the rows under it are checked too.
+                placed.set(entry.row.key, existing);
+                continue;
+              }
               await tx.division.update({
                 where: { id: existing.id },
-                data: { sourceKey: entry.row.key },
+                data: {
+                  sourceKey: entry.row.key,
+                  // Only what the operator's place lacks.
+                  ...(existing.latitude === null && existing.longitude === null
+                    ? {
+                        latitude: entry.row.fields.latitude as number | null,
+                        longitude: entry.row.fields.longitude as number | null,
+                      }
+                    : {}),
+                },
               });
+              if (options.adopt) {
+                await fillMissingNames(
+                  tx,
+                  existing.id,
+                  entry.row.fields.translations as Record<string, string>,
+                );
+              }
+              if (imported) {
+                // The import's key still finds the place, through this entry.
+                const alias = {
+                  definition: ADOPTED_LEDGER,
+                  rowKey: existing.sourceKey!.slice(IMPORTED_PREFIX.length),
+                };
+                const data = { owner: "kernel", hash: entry.row.key, appliedVersion: pack.version };
+                await tx.referenceDataLedger.upsert({
+                  where: { definition_rowKey: alias },
+                  create: { ...alias, ...data },
+                  update: data,
+                });
+              }
+              kept.push(entry.row.key);
               placed.set(entry.row.key, { ...existing, sourceKey: entry.row.key });
             }
             if (fresh.length === 0) continue;
@@ -325,6 +453,8 @@ export function packDefinition(
             }
           }
         }
+        if (conflicts.length > 0) throw new PackConflicts(pack.key, conflicts);
+        return { kept };
       },
       async update(tx, key, fields) {
         const row = (await locate(tx, [key])).get(key);
@@ -360,9 +490,14 @@ export function packDefinition(
 /**
  * Put `row` under `parent`, with every place below it: the paths and depths of
  * the whole subtree follow, in two statements. Only a newer version of a pack
- * moves a place, and only one nobody touched.
+ * moves a place, and only one nobody touched; the divisions import moves one
+ * the same way, for the same reason.
  */
-async function moveSubtree(tx: ReferenceTx, row: Located, parent: Located): Promise<void> {
+export async function moveSubtree(
+  tx: ReferenceTx,
+  row: Pick<Located, "id" | "path" | "depth">,
+  parent: Pick<Located, "id" | "path" | "depth">,
+): Promise<void> {
   const target = childPathDepth(parent);
   const oldPrefix = descendantPrefix(row);
   const newPrefix = descendantPrefix({ id: row.id, path: target.path });

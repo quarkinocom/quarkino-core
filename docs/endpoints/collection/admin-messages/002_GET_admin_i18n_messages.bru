@@ -1,0 +1,20 @@
+meta {
+  name: Browse the system's messages in one language, with their overrides
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/admin/i18n/messages
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/i18n/messages
+  Tier: authenticated-read · Auth: admin
+}

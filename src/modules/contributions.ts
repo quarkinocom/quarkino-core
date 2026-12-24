@@ -26,7 +26,7 @@ import type {
 } from "../services/automation/providers/types.js";
 import type { RecipeSchemaDef, RecordSpec, StepKind } from "../recipes/define.js";
 import type { DomainEvent, EventHandler } from "../services/events/define.js";
-import type { StreamKind } from "../services/realtime/define.js";
+import type { AnyStreamKind } from "../services/realtime/define.js";
 import type { RealtimePrincipalType } from "../services/realtime/principals.js";
 import type { ClientScope } from "../services/clients/define.js";
 import type { DeclaredBroadcastAudience } from "../services/notifications/broadcasts/define.js";
@@ -241,7 +241,7 @@ export interface KernelContributions {
    * schemas, how much is kept, what a slow reader gets. Nothing is published
    * on a topic whose kind no composed unit declares.
    */
-  readonly streamKinds?: readonly StreamKind[];
+  readonly streamKinds?: readonly AnyStreamKind[];
   /**
    * The kinds of somebody who connects and is not a user (`definePrincipalType`,
    * D-011 K3), each keyed `<unit>.<subject>`: whether one still stands, and how
@@ -614,7 +614,7 @@ export const SLOT_CATALOGUE: readonly SlotInfo[] = Object.freeze([
     slot: "streamKinds",
     since: "2.0.0",
     definedIn: "src/services/realtime/define.ts",
-    entry: "StreamKind",
+    entry: "AnyStreamKind",
     status: "open",
     task: "M81 T81.2",
     contractTest: "test/contract/stream-kinds.test.ts",

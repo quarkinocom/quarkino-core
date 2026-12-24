@@ -8,7 +8,13 @@ import type { ParsedFile, ParsedRow } from "./parse-file.js";
 import { ImportRowRefusal } from "./row-refusal.js";
 import { classifyRowFailure, rowFailureErrors } from "./row-savepoint.js";
 import type { RowFailureKind } from "./row-savepoint.js";
-import type { ImportCellError, ImportRunContext, ImportValue, RowAction } from "./types.js";
+import type {
+  ImportCellError,
+  ImportRunContext,
+  ImportValue,
+  RowAction,
+  SkipReason,
+} from "./types.js";
 
 /**
  * The apply phase and the failure policy (M42 T42.2c).
@@ -75,10 +81,26 @@ export interface TouchedRecord {
   action: "create" | "update";
 }
 
+/** One skipped row and why, when its definition said why. */
+export interface RowSkip extends SkipReason {
+  rowNumber: number;
+}
+
+/**
+ * How many skipped rows a run lists PER REASON; `skipCounts` is always whole.
+ * Per reason, so a re-import of 27,000 unchanged rows cannot crowd out the one
+ * row skipped because it was edited in the panel.
+ */
+export const MAX_SKIPS_PER_REASON = 200;
+
 export interface ApplyResult {
   mode: ApplyMode;
   counts: { created: number; updated: number; skipped: number; failed: number };
   failures: RowFailure[];
+  /** Skipped rows that carry a reason, the first {@link MAX_SKIPS_PER_REASON} of each. */
+  skips: RowSkip[];
+  /** How many rows were skipped for each reason, whole. */
+  skipCounts: Record<string, number>;
   touched: TouchedRecord[];
   /** The last row number durably applied, so an interrupted run can resume. */
   appliedThroughRow: number;
@@ -96,6 +118,23 @@ export interface ApplyResult {
  * the apply would take was too large to preview.
  */
 export const IMPORT_TRANSACTION_OPTIONS = { timeout: 120_000, maxWait: 10_000 } as const;
+
+/** A transaction's bounds, as Prisma takes them. */
+export interface ImportTransactionOptions {
+  timeout: number;
+  maxWait: number;
+}
+
+/**
+ * The bounds of a run in the WORKER (`?background=true`), where no HTTP client
+ * is waiting on it. A file of 50,000 rows at the division import's ~17 ms a row
+ * is about 15 minutes; half an hour leaves room, and the stuck-transfer sweep
+ * (two hours) is still well beyond it.
+ */
+export const IMPORT_WORKER_LIMITS = {
+  transaction: { timeout: 30 * 60_000, maxWait: 10_000 },
+  maxAllOrNothingRows: 50_000,
+} as const;
 
 /** A run this import refuses to start, answered as a 400 with its own message key (F-250). */
 export class ApplyRefused extends AppError {
@@ -143,6 +182,10 @@ export interface ApplyOptions {
   resumeAfterRow?: number;
   /** Called with a whole-number percentage, at most once per PROGRESS_BATCH. */
   onProgress?: (percent: number) => Promise<void>;
+  /** The all-or-nothing transaction's bounds. Default {@link IMPORT_TRANSACTION_OPTIONS}. */
+  transaction?: ImportTransactionOptions;
+  /** The most rows all-or-nothing takes. Default {@link ALL_OR_NOTHING_MAX_ROWS}. */
+  maxAllOrNothingRows?: number;
 }
 
 /**
@@ -162,11 +205,9 @@ export async function applyImport(
   const resumeAfter = options.resumeAfterRow ?? 0;
   const rows = parsed.rows.filter((row) => row.rowNumber > resumeAfter);
 
-  if (mode === "all_or_nothing" && rows.length > ALL_OR_NOTHING_MAX_ROWS) {
-    throw new ApplyRefused(
-      "transfer.import.apply.too_large_for_all_or_nothing",
-      String(ALL_OR_NOTHING_MAX_ROWS),
-    );
+  const maxRows = options.maxAllOrNothingRows ?? ALL_OR_NOTHING_MAX_ROWS;
+  if (mode === "all_or_nothing" && rows.length > maxRows) {
+    throw new ApplyRefused("transfer.import.apply.too_large_for_all_or_nothing", String(maxRows));
   }
 
   return mode === "all_or_nothing"
@@ -180,6 +221,8 @@ function blank(mode: ApplyMode, resumeAfter: number): ApplyResult {
     mode,
     counts: { created: 0, updated: 0, skipped: 0, failed: 0 },
     failures: [],
+    skips: [],
+    skipCounts: {},
     touched: [],
     appliedThroughRow: resumeAfter,
     abortedWithoutWriting: false,
@@ -222,7 +265,7 @@ async function applyAllOrNothing(
         }
         await reportProgress(options, index + 1, rows.length);
       }
-    }, IMPORT_TRANSACTION_OPTIONS);
+    }, options.transaction ?? IMPORT_TRANSACTION_OPTIONS);
   } catch (error) {
     if (!(error instanceof AbortRun)) throw error;
     // Nothing was written. The counts describe what WOULD have happened up to
@@ -288,7 +331,7 @@ async function applyBestEffort(
 
 type RowOutcomeResult =
   | { kind: "failed"; errors: ImportCellError[] }
-  | { kind: "applied"; action: RowAction; model: string; recordId: string };
+  | { kind: "applied"; action: RowAction; model: string; recordId: string; reason?: SkipReason };
 
 /** Match, scope-check and write one row. */
 async function applyOneRow(
@@ -344,6 +387,7 @@ async function applyOneRow(
     action: written.action,
     model: written.model,
     recordId: written.recordId,
+    ...(written.action === "skip" && written.reason ? { reason: written.reason } : {}),
   };
 }
 
@@ -356,6 +400,13 @@ function record(result: ApplyResult, row: ParsedRow, outcome: RowOutcomeResult):
   }
   if (outcome.action === "skip") {
     result.counts.skipped += 1;
+    if (outcome.reason) {
+      const seen = (result.skipCounts[outcome.reason.key] ?? 0) + 1;
+      result.skipCounts[outcome.reason.key] = seen;
+      if (seen <= MAX_SKIPS_PER_REASON) {
+        result.skips.push({ rowNumber: row.rowNumber, ...outcome.reason });
+      }
+    }
     return;
   }
   result.counts[outcome.action === "create" ? "created" : "updated"] += 1;

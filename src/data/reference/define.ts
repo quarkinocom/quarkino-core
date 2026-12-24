@@ -50,6 +50,16 @@ export interface ReferenceRow {
 }
 
 /**
+ * What `createMany` may say back: the keys it found already in the table and
+ * took over instead of creating (a place an operator made, adopted by a pack).
+ * The sync records them as "not ours" (a null hash), as it does a row edited
+ * since, so a later version never overwrites what the operator wrote.
+ */
+export interface CreatedRows {
+  kept: readonly string[];
+}
+
+/**
  * How a definition's rows are found and written. The sync decides WHAT to
  * write; the store knows WHERE, so a row may span tables (a role and its
  * grants) or carry a composite key (an organisation and a location key).
@@ -66,7 +76,7 @@ export interface ReferenceStore {
    * enough for one statement per row to matter (the division tree). Optional:
    * without it, the sync calls `create` per row.
    */
-  createMany?(tx: ReferenceTx, rows: readonly ReferenceRow[]): Promise<void>;
+  createMany?(tx: ReferenceTx, rows: readonly ReferenceRow[]): Promise<void | CreatedRows>;
   /** Write `fields` (a subset of the row's fields) to the row with this key. */
   update(tx: ReferenceTx, key: string, fields: ReferenceFields): Promise<void>;
   /**

@@ -193,6 +193,13 @@ const CORE_ANSWERS: Record<string, Row> = {
     decidedIn: `${S}membership/plan.service.ts`,
   },
   "Menu[slug]": { answers: "409", decidedIn: `${S}menu/menu-admin.service.ts` },
+  "MessageOverride[organizationId+locale+key]": {
+    answers: "race-resolved",
+    why:
+      "a PUT sets or replaces (#20 D14): two first writes of one key race, and the insert that " +
+      "loses at the index is run again once by `saveInstanceMessageOverride`, finds the winner's " +
+      "row and replaces it; both answer 200 and one row stays. Pinned by messages-write S10.",
+  },
   "NewsletterSubscriber[email]": {
     answers: "upsert",
     why:

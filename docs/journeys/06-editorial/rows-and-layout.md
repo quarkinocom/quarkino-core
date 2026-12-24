@@ -6,9 +6,9 @@ drags blocks between columns, copies a row from another page, or starts from a r
 
 ## Who, and what must be true first
 
-- **Page builder** with `content_types.view` to see rows, `.create` to add or copy, `.edit` to
-  reshape, reorder, arrange or apply a template, `.destroy` to remove a row
-  [src/routes/admin/content-entry-layout.routes.ts:44]. Not `content.*`: see "Seen as a product".
+- **Page builder** with `content.*.view` to see rows, `content.*.edit` to add, copy, reshape, reorder,
+  arrange or apply a template, `content.*.destroy` to remove a row: the entry's own grants, as the
+  blocks ask (F-399) [src/routes/admin/content-entry-layout.routes.ts:46].
 - **The type has layout enabled**, otherwise every call is 400 `layout.not_enabled`.
 - **Shapes:** `12`, `6-6`, `4-4-4`, `3-3-3-3`, `8-4`, `4-8`, `9-3`, `3-9`. **Limits:** 50 rows, 50
   blocks, one level of nesting.
@@ -48,17 +48,17 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                            | The answer                                 | What the person sees        | What they can do            |
-| -------------------------------------------- | ------------------------------------------ | --------------------------- | --------------------------- |
-| Layout off for the type                      | 400 `layout.not_enabled`                   | The tab should not be there | Ask whoever keeps the types |
-| A page made before layout was switched on    | Rows exist: each block in a full-width row | A stack                     | Start arranging             |
-| Unknown shape                                | 400 `layout.shape_unknown`                 |                             |                             |
-| 51st row                                     | 400 `layout.too_many_rows`                 | "50 at most"                | Remove one                  |
-| Inside a block that is not a container       | 400 `layout.block_type_not_a_container`    |                             | Another block               |
-| A second level of nesting                    | 400 `layout.nesting_too_deep`              |                             | Put it outside              |
-| The block is gone                            | 404 `block.not_found`                      |                             | Reload                      |
-| May write the entry, lacks `content_types.*` | 403                                        | The tab must be hidden      | Ask for the grant           |
-| Second click                                 | Two rows                                   |                             | Remove one                  |
+| What is different                         | The answer                                 | What the person sees        | What they can do            |
+| ----------------------------------------- | ------------------------------------------ | --------------------------- | --------------------------- |
+| Layout off for the type                   | 400 `layout.not_enabled`                   | The tab should not be there | Ask whoever keeps the types |
+| A page made before layout was switched on | Rows exist: each block in a full-width row | A stack                     | Start arranging             |
+| Unknown shape                             | 400 `layout.shape_unknown`                 |                             |                             |
+| 51st row                                  | 400 `layout.too_many_rows`                 | "50 at most"                | Remove one                  |
+| Inside a block that is not a container    | 400 `layout.block_type_not_a_container`    |                             | Another block               |
+| A second level of nesting                 | 400 `layout.nesting_too_deep`              |                             | Put it outside              |
+| The block is gone                         | 404 `block.not_found`                      |                             | Reload                      |
+| Lacks `content.*.edit`                    | 403                                        | The tab must be hidden      | Ask for the grant           |
+| Second click                              | Two rows                                   |                             | Remove one                  |
 
 **What else changes.** The page is refreshed; no version, no audit. **Order and time.** Adding does not
 move `version`. **Can it be taken back.** Remove the row.
@@ -74,13 +74,14 @@ move `version`. **Can it be taken back.** Remove the row.
 
 **If, and else.** Fewer columns and blocks in one that would vanish → 400
 `layout.reshape_would_discard_blocks` with the number; move them first. Row gone or of another page →
-404 `layout.row_not_found`. Unknown shape → 400 `layout.shape_unknown`. Lacking `.destroy` → 403. A
+404 `layout.row_not_found`. Unknown shape → 400 `layout.shape_unknown`. Lacking `content.*.destroy` → 403. A
 forced removal takes nested rows with it, and the count in the refusal is only of the row's own
 columns.
 
-**What else changes.** The page is refreshed. A forced removal destroys blocks and writes **no audit
-and no version**, and leaves the references and attachments of those blocks on record: an entry they
-pointed at may still refuse deletion because of a block that no longer exists.
+**What else changes.** The page is refreshed. A removal recomputes the entry's references and attachments,
+so nothing is left on record for a block that no longer exists, and writes the audit row
+`entry_row.write` (operation `delete`, the row, the number of blocks, whether forced) (F-398). The
+destroyed blocks' data is not in that row, and there is no version.
 
 **Order and time.** Two people on one row: the last wins, or the second meets 404.
 **Can it be taken back.** Shape, yes. Removal, no.
@@ -142,11 +143,11 @@ further addition. A second click on append → the template twice; on replace �
 the first. Network lost → read the rows before deciding.
 
 **What else changes.** Replacing writes an audit row `LayoutReplaced` with the template and the counts,
-without who did it. References and attachments are not recomputed. On a published page the visitor
-sees every intermediate step that a cache miss catches.
+after the write and without who did it. References and attachments are recomputed and the page is
+refreshed.
 
-**Order and time.** The removal and the building are separate writes, not one: a failure in the middle
-leaves half a page, with the audit already written. **Can it be taken back.** No. Duplicate the entry
+**Order and time.** The removal and the building are one transaction (F-182): a failure in the middle
+leaves the page as it was, and nothing is audited. A visitor never sees half a page. **Can it be taken back.** No. Duplicate the entry
 first if it matters.
 
 ## Seen as a product
@@ -158,11 +159,13 @@ first if it matters.
    attachments are recomputed. Still true: the audit row has no actor and limits are not checked.
 3. **Fixed (F-182):** a template's nested rows (those whose `parentBlockId` names a template block) are
    copied under the copy of that block, to any depth, instead of being dropped.
-4. **Found:** src/services/content/layout/layout-admin.service.ts:340 (`deleteEntryRow`) does not
-   recompute references and attachments and leaves no audit of destroyed blocks. Checked.
-5. **Found:** rows ask for `content_types.*` and blocks for `content.*`
-   (src/routes/admin/content-entry-layout.routes.ts:44, src/routes/admin/content-entry-blocks.routes.ts).
-   A role may add blocks and not see the rows they are in. Checked.
+4. **Partly fixed (F-398):** `deleteEntryRow` recomputes references and attachments and writes the audit
+   row `entry_row.write` with the row, the number of blocks and whether it was forced
+   (src/services/content/layout/layout-admin.service.ts). Left: the destroyed blocks' data is not kept in
+   the audit, so they cannot be rebuilt from it.
+5. **Fixed (F-399):** rows ask for `content.*` grants, as blocks do
+   (src/routes/admin/content-entry-layout.routes.ts:46), so a role that may add blocks sees the rows they
+   are in.
 6. The version is the entry's `updatedAt`: it moves for things that are not layout (a title) and does
    not move for things that are (a new row). A counter of its own would make both refusals one.
 7. Missing: undo. Everything here is live on a published page.

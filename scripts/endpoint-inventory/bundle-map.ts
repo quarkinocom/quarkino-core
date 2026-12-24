@@ -4293,8 +4293,32 @@ export const BUNDLES: BundleDef[] = [
     ],
   },
   {
-    // Reserved across sessions: T30.236 is #188's, T30.237–T30.240 the divisions'.
     id: "T30.239",
+    title: "The system's messages, overridden",
+    lane: "L7",
+    phase: 3,
+    effort: "M",
+    areas: [],
+    ids: [
+      "GET /admin/i18n/messages",
+      "GET /admin/i18n/messages/{locale}/{key}",
+      "PUT /admin/i18n/messages/{locale}/{key}",
+      "DELETE /admin/i18n/messages/{locale}/{key}",
+    ],
+    routes: ["src/routes/admin/i18n.routes.ts"],
+    focus:
+      "An operator's replacement for one sentence of the catalogues (#20 D14, ADR D-012 C and E). " +
+      "The scenario class is A SENTENCE THAT LOSES ITS DATA: an override missing a placeholder, " +
+      "carrying markup, or kept after an upgrade changed or removed what it replaced.",
+    extraAcs: [
+      "An override answers in every process: at once in the one that wrote it, within two seconds elsewhere, and within thirty when the stamp is lost.",
+      "A placeholder missing or added, markup the base does not have, a key not in en, or a 5,001st override is refused, and nothing is stored.",
+      "An outdated override still answers; an orphaned or invalid one answers nowhere, and each is counted at the list's head and by quarkino doctor.",
+      "A removal is put back from the history, held to the rules as they stand now, and a company's operator is refused.",
+    ],
+  },
+  {
+    id: "T30.240",
     title: "The helpdesk desk's reads: queues, counts, a conversation and its thread",
     lane: "L6",
     phase: 3,
@@ -4315,8 +4339,8 @@ export const BUNDLES: BundleDef[] = [
     ],
   },
   {
-    // Provisional: renumbered when the branch lands. Over the cap of 10 the
-    // writes would be thirteen: follow, unfollow and bulk stay with T30.239's
+    // Over the cap of 10 the writes would be thirteen: follow, unfollow and
+    // bulk stay with T30.240's
     // area claim, the caller's own relation to the queue beside receipts and
     // presence.
     id: "T30.241",

@@ -79,6 +79,7 @@ describe("where it is refused", () => {
         probes: { database: unreachable, redisVersion: unreachable },
         queues: unreachable,
         recordedSchedulers: unreachable,
+        messageOverrides: unreachable,
         stream: () => Promise.resolve({ status: null, firstEventMs: null }),
       },
     );
@@ -95,6 +96,7 @@ describe("where it is refused", () => {
         probes: { database: unreachable, redisVersion: unreachable },
         queues: unreachable,
         recordedSchedulers: unreachable,
+        messageOverrides: unreachable,
         stream: () => Promise.resolve({ status: null, firstEventMs: null }),
       },
     );

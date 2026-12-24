@@ -1,4 +1,4 @@
-import type { UsagePurpose } from "../usage.service.js";
+import type { ProviderPurpose } from "../usage.service.js";
 import { getTranslationProvider, listTranslationProviderKeys } from "./registry.js";
 import { getGenerationProvider, listGenerationProviderKeys } from "./generation-registry.js";
 import { getVisionProvider, listVisionProviderKeys } from "./vision-registry.js";
@@ -45,7 +45,7 @@ export interface PurposeAdapter {
  * answering with one is the failure the split prevents.
  */
 export function adapterForPurpose(
-  purpose: UsagePurpose,
+  purpose: ProviderPurpose,
   providerKey: string,
 ): PurposeAdapter | undefined {
   switch (purpose) {
@@ -59,7 +59,7 @@ export function adapterForPurpose(
 }
 
 /** Every key registered for a purpose — what a refusal names and a panel offers. */
-export function providerKeysForPurpose(purpose: UsagePurpose): string[] {
+export function providerKeysForPurpose(purpose: ProviderPurpose): string[] {
   switch (purpose) {
     case "translation":
       return listTranslationProviderKeys();
@@ -71,8 +71,8 @@ export function providerKeysForPurpose(purpose: UsagePurpose): string[] {
 }
 
 /** The purposes this key is registered under — what tells a wrong purpose from a wrong key. */
-export function purposesRegisteredFor(providerKey: string): UsagePurpose[] {
-  const out: UsagePurpose[] = [];
+export function purposesRegisteredFor(providerKey: string): ProviderPurpose[] {
+  const out: ProviderPurpose[] = [];
   if (getTranslationProvider(providerKey)) out.push("translation");
   if (getGenerationProvider(providerKey)) out.push("assist");
   if (getVisionProvider(providerKey)) out.push("vision");

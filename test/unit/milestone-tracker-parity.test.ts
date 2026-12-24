@@ -76,7 +76,7 @@ const CARRIED_ELSEWHERE: Readonly<Record<string, { by: string; reason: string }>
       "the departments' endpoints (ADR D-011) extend an organisation's memberships, which T30.67 " +
       "covers; the work is tracked on the new tracker's epic #181, which carries their checklist.",
   },
-  "T30.239": {
+  "T30.240": {
     by: "T30.39",
     reason:
       "the helpdesk desk's reads (#182 C5a, ADR D-011) are an operator's support queue, as the " +
@@ -135,6 +135,12 @@ const CARRIED_ELSEWHERE: Readonly<Record<string, { by: string; reason: string }>
     reason:
       "the instance's languages (#20 D14, ADR D-012 D): three endpoints of the i18n route file, " +
       "whose bundle is the translation workbench's; the new tracker's issue is #20.",
+  },
+  "T30.239": {
+    by: "T30.63",
+    reason:
+      "the system's messages, overridden (#20 D14, ADR D-012 C): four endpoints of the i18n " +
+      "route file, whose bundle is the translation workbench's; the new tracker's issue is #20.",
   },
   "T30.230": {
     by: "T30.64",

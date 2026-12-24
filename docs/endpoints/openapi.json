@@ -4698,6 +4698,7 @@
                               "media:private_link",
                               "broadcasts:manage",
                               "webhooks:manage",
+                              "messages:manage",
                               "users:merge",
                               "content:read",
                               "content:author",
@@ -5086,6 +5087,7 @@
                               "media:private_link",
                               "broadcasts:manage",
                               "webhooks:manage",
+                              "messages:manage",
                               "users:merge",
                               "content:read",
                               "content:author",
@@ -5439,6 +5441,7 @@
                               "media:private_link",
                               "broadcasts:manage",
                               "webhooks:manage",
+                              "messages:manage",
                               "users:merge",
                               "content:read",
                               "content:author",
@@ -30147,12 +30150,21 @@
                             "type": "boolean"
                           },
                           "title": {
+                            "description": "The tile's own title, else the widget's in the request's language.",
                             "type": "string"
+                          },
+                          "titleKey": {
+                            "description": "The message `title` came from; null when it is the tile's own title or a literal (#20 D14).",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
                           "key",
                           "title",
+                          "titleKey",
                           "size",
                           "category",
                           "kind",
@@ -30440,6 +30452,34 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "categories": {
+                      "description": "The headings the widgets above stand under, in the picker's order, each in the request's language (#20 D14).",
+                      "items": {
+                        "properties": {
+                          "key": {
+                            "description": "What a widget's `category` names.",
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "labelKey": {
+                            "description": "The message `label` came from; null when it is a literal.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "labelKey"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "widgets": {
                       "items": {
                         "properties": {
@@ -30480,6 +30520,13 @@
                           "description": {
                             "type": "string"
                           },
+                          "descriptionKey": {
+                            "description": "The message `description` came from; null when it is a literal.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "icon": {
                             "type": "string"
                           },
@@ -30502,12 +30549,21 @@
                             "type": "array"
                           },
                           "title": {
+                            "description": "In the request's language where `titleKey` has a message.",
                             "type": "string"
+                          },
+                          "titleKey": {
+                            "description": "The message `title` came from; null when it is a literal (#20 D14).",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
                           "key",
                           "title",
+                          "titleKey",
                           "icon",
                           "category",
                           "kind",
@@ -30521,7 +30577,8 @@
                     }
                   },
                   "required": [
-                    "widgets"
+                    "widgets",
+                    "categories"
                   ],
                   "type": "object"
                 }
@@ -30683,12 +30740,21 @@
                       "type": "boolean"
                     },
                     "title": {
+                      "description": "The tile's own title, else the widget's in the request's language.",
                       "type": "string"
+                    },
+                    "titleKey": {
+                      "description": "The message `title` came from; null when it is the tile's own title or a literal (#20 D14).",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
                     "key",
                     "title",
+                    "titleKey",
                     "size",
                     "category",
                     "kind",
@@ -32446,6 +32512,36 @@
                           "install": {
                             "additionalProperties": false,
                             "properties": {
+                              "conflicts": {
+                                "description": "Every place that stopped the last install: the pack's row, and the name, level and key of the place another source holds where the row would go. Empty when none did.",
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "heldBy": {
+                                      "description": "The key of the import or pack that holds it.",
+                                      "type": "string"
+                                    },
+                                    "key": {
+                                      "description": "The pack's row.",
+                                      "type": "string"
+                                    },
+                                    "level": {
+                                      "type": "string"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "name",
+                                    "level",
+                                    "heldBy"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
                               "error": {
                                 "description": "Why the last job failed.",
                                 "type": [
@@ -32494,6 +32590,7 @@
                               "status",
                               "rowCount",
                               "error",
+                              "conflicts",
                               "installedAt",
                               "updatedAt",
                               "updateAvailable"
@@ -32701,6 +32798,36 @@
                     "install": {
                       "additionalProperties": false,
                       "properties": {
+                        "conflicts": {
+                          "description": "Every place that stopped the last install: the pack's row, and the name, level and key of the place another source holds where the row would go. Empty when none did.",
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "heldBy": {
+                                "description": "The key of the import or pack that holds it.",
+                                "type": "string"
+                              },
+                              "key": {
+                                "description": "The pack's row.",
+                                "type": "string"
+                              },
+                              "level": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "name",
+                              "level",
+                              "heldBy"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "error": {
                           "description": "Why the last job failed.",
                           "type": [
@@ -32749,6 +32876,7 @@
                         "status",
                         "rowCount",
                         "error",
+                        "conflicts",
                         "installedAt",
                         "updatedAt",
                         "updateAvailable"
@@ -32909,9 +33037,19 @@
     },
     "/admin/division-packs/{key}/install": {
       "post": {
-        "description": "An operator's renamed, translated, moved or deleted place is kept; an untouched one follows the new version. The provinces with an ISO code are the kernel's, and gain only the pack's names in other languages.",
+        "description": "An operator's renamed, translated, moved or deleted place is kept; an untouched one follows the new version. The provinces with an ISO code are the kernel's, and gain only the pack's names in other languages. A place another source holds where the pack would put its own stops the install, which writes nothing and lists every such place in `install.conflicts`; `adopt=true` takes over the ones a spreadsheet import made.",
         "operationId": "installDivisionPack",
         "parameters": [
+          {
+            "description": "Take over a place a spreadsheet import made where the pack would put its own: it gains the pack's key, keeps its names, gets only the names and coordinates it lacks, and a later version never overwrites it. Without it, such places refuse the install.",
+            "in": "query",
+            "name": "adopt",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
           {
             "in": "path",
             "name": "key",
@@ -32954,6 +33092,36 @@
                     "install": {
                       "additionalProperties": false,
                       "properties": {
+                        "conflicts": {
+                          "description": "Every place that stopped the last install: the pack's row, and the name, level and key of the place another source holds where the row would go. Empty when none did.",
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "heldBy": {
+                                "description": "The key of the import or pack that holds it.",
+                                "type": "string"
+                              },
+                              "key": {
+                                "description": "The pack's row.",
+                                "type": "string"
+                              },
+                              "level": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "name",
+                              "level",
+                              "heldBy"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "error": {
                           "description": "Why the last job failed.",
                           "type": [
@@ -33002,6 +33170,7 @@
                         "status",
                         "rowCount",
                         "error",
+                        "conflicts",
                         "installedAt",
                         "updatedAt",
                         "updateAvailable"
@@ -33241,6 +33410,10 @@
                       "description": "Places nothing needs, which are deleted.",
                       "type": "integer"
                     },
+                    "namesKept": {
+                      "description": "The country's existing provinces the pack named. They are not the pack's, so they stay, and so do the names this pack gave them.",
+                      "type": "integer"
+                    },
                     "retired": {
                       "description": "Places something still needs, which are retired instead, with the pack's places above them.",
                       "type": "integer"
@@ -33249,7 +33422,8 @@
                   "required": [
                     "deleted",
                     "retired",
-                    "because"
+                    "because",
+                    "namesKept"
                   ],
                   "type": "object"
                 }
@@ -33280,6 +33454,36 @@
                     "install": {
                       "additionalProperties": false,
                       "properties": {
+                        "conflicts": {
+                          "description": "Every place that stopped the last install: the pack's row, and the name, level and key of the place another source holds where the row would go. Empty when none did.",
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "heldBy": {
+                                "description": "The key of the import or pack that holds it.",
+                                "type": "string"
+                              },
+                              "key": {
+                                "description": "The pack's row.",
+                                "type": "string"
+                              },
+                              "level": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "name",
+                              "level",
+                              "heldBy"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "error": {
                           "description": "Why the last job failed.",
                           "type": [
@@ -33328,6 +33532,7 @@
                         "status",
                         "rowCount",
                         "error",
+                        "conflicts",
                         "installedAt",
                         "updatedAt",
                         "updateAvailable"
@@ -48193,6 +48398,502 @@
                         "id": {
                           "type": "string"
                         },
+                        "importPreview": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "counts": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "create": {
+                                  "type": "integer"
+                                },
+                                "error": {
+                                  "type": "integer"
+                                },
+                                "skip": {
+                                  "type": "integer"
+                                },
+                                "update": {
+                                  "type": "integer"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "effect": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "contexts": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "key": {
+                                        "type": "string"
+                                      },
+                                      "label": {
+                                        "type": "string"
+                                      },
+                                      "labelKey": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "labelKey",
+                                      "label"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "kind": {
+                                  "enum": [
+                                    "price"
+                                  ],
+                                  "type": "string"
+                                },
+                                "omittedContexts": {
+                                  "type": "integer"
+                                },
+                                "omittedRows": {
+                                  "type": "integer"
+                                },
+                                "rows": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "charged": {
+                                        "items": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "after": {
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "amountMinor": {
+                                                  "maximum": 2147483647,
+                                                  "type": "integer"
+                                                },
+                                                "approximate": {
+                                                  "type": "boolean"
+                                                },
+                                                "campaignKey": {
+                                                  "type": "string"
+                                                },
+                                                "currency": {
+                                                  "type": "string"
+                                                },
+                                                "forSale": {
+                                                  "type": "boolean"
+                                                },
+                                                "source": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "required": [
+                                                "forSale"
+                                              ],
+                                              "type": "object"
+                                            },
+                                            "before": {
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "amountMinor": {
+                                                  "maximum": 2147483647,
+                                                  "type": "integer"
+                                                },
+                                                "approximate": {
+                                                  "type": "boolean"
+                                                },
+                                                "campaignKey": {
+                                                  "type": "string"
+                                                },
+                                                "currency": {
+                                                  "type": "string"
+                                                },
+                                                "forSale": {
+                                                  "type": "boolean"
+                                                },
+                                                "source": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "required": [
+                                                "forSale"
+                                              ],
+                                              "type": "object"
+                                            },
+                                            "contextKey": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "required": [
+                                            "contextKey",
+                                            "before",
+                                            "after"
+                                          ],
+                                          "type": "object"
+                                        },
+                                        "type": "array"
+                                      },
+                                      "rowNumber": {
+                                        "type": "integer"
+                                      },
+                                      "storedAfterMinor": {
+                                        "maximum": 2147483647,
+                                        "type": "integer"
+                                      },
+                                      "storedBeforeMinor": {
+                                        "maximum": 2147483647,
+                                        "type": [
+                                          "integer",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "rowNumber",
+                                      "storedBeforeMinor",
+                                      "storedAfterMinor",
+                                      "charged"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "contexts",
+                                "rows",
+                                "omittedContexts",
+                                "omittedRows"
+                              ],
+                              "type": "object"
+                            },
+                            "extraColumns": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "missingOptional": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "samples": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "create": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "action": {
+                                        "enum": [
+                                          "create",
+                                          "update",
+                                          "skip",
+                                          "error"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      "errors": {
+                                        "items": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "column": {
+                                              "type": "string"
+                                            },
+                                            "key": {
+                                              "type": "string"
+                                            },
+                                            "value": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "type": "object"
+                                        },
+                                        "type": "array"
+                                      },
+                                      "reason": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "column": {
+                                            "type": "string"
+                                          },
+                                          "key": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "key",
+                                          "column"
+                                        ],
+                                        "type": "object"
+                                      },
+                                      "recordId": {
+                                        "type": "string"
+                                      },
+                                      "rowNumber": {
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "error": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "action": {
+                                        "enum": [
+                                          "create",
+                                          "update",
+                                          "skip",
+                                          "error"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      "errors": {
+                                        "items": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "column": {
+                                              "type": "string"
+                                            },
+                                            "key": {
+                                              "type": "string"
+                                            },
+                                            "value": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "type": "object"
+                                        },
+                                        "type": "array"
+                                      },
+                                      "reason": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "column": {
+                                            "type": "string"
+                                          },
+                                          "key": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "key",
+                                          "column"
+                                        ],
+                                        "type": "object"
+                                      },
+                                      "recordId": {
+                                        "type": "string"
+                                      },
+                                      "rowNumber": {
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "skip": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "action": {
+                                        "enum": [
+                                          "create",
+                                          "update",
+                                          "skip",
+                                          "error"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      "errors": {
+                                        "items": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "column": {
+                                              "type": "string"
+                                            },
+                                            "key": {
+                                              "type": "string"
+                                            },
+                                            "value": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "type": "object"
+                                        },
+                                        "type": "array"
+                                      },
+                                      "reason": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "column": {
+                                            "type": "string"
+                                          },
+                                          "key": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "key",
+                                          "column"
+                                        ],
+                                        "type": "object"
+                                      },
+                                      "recordId": {
+                                        "type": "string"
+                                      },
+                                      "rowNumber": {
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "update": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "action": {
+                                        "enum": [
+                                          "create",
+                                          "update",
+                                          "skip",
+                                          "error"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      "errors": {
+                                        "items": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "column": {
+                                              "type": "string"
+                                            },
+                                            "key": {
+                                              "type": "string"
+                                            },
+                                            "value": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "type": "object"
+                                        },
+                                        "type": "array"
+                                      },
+                                      "reason": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "column": {
+                                            "type": "string"
+                                          },
+                                          "key": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "key",
+                                          "column"
+                                        ],
+                                        "type": "object"
+                                      },
+                                      "recordId": {
+                                        "type": "string"
+                                      },
+                                      "rowNumber": {
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "totalRows": {
+                              "type": "integer"
+                            }
+                          },
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
+                        "importResult": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "abortedWithoutWriting": {
+                              "type": "boolean"
+                            },
+                            "counts": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "created": {
+                                  "type": "integer"
+                                },
+                                "failed": {
+                                  "type": "integer"
+                                },
+                                "skipped": {
+                                  "type": "integer"
+                                },
+                                "updated": {
+                                  "type": "integer"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "failedRows": {
+                              "type": "integer"
+                            },
+                            "mode": {
+                              "type": "string"
+                            },
+                            "skipCounts": {
+                              "additionalProperties": {
+                                "type": "integer"
+                              },
+                              "description": "How many rows were skipped for each reason key, whole.",
+                              "type": "object"
+                            },
+                            "skips": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "column": {
+                                    "type": "string"
+                                  },
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "rowNumber": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "rowNumber",
+                                  "key",
+                                  "column"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          },
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
                         "includesPersonal": {
                           "type": "boolean"
                         },
@@ -59138,6 +59839,948 @@
         "x-rate-limit-tier": "authenticated-read"
       }
     },
+    "/admin/i18n/messages": {
+      "get": {
+        "description": "Every key of the `en` baseline, and every override of the language whose key is gone, by key: the `en` base, the base in the language, the override and what a reader is answered now, with a state. `summary` counts the instance's overrides in every language and how many are outdated, orphaned or invalid.",
+        "operationId": "listMessages",
+        "parameters": [
+          {
+            "description": "1-based page number.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows per page (1–100). Asking for more is refused, not clamped.",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "A locale code this build knows, enabled or not.",
+            "in": "query",
+            "name": "locale",
+            "required": true,
+            "schema": {
+              "maxLength": 35,
+              "minLength": 2,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only the keys whose namespace this unit owns: `kernel` or a module's id.",
+            "in": "query",
+            "name": "unit",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Case-insensitive search over the key, the `en` base, the locale's base and the override.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only the messages in this state.",
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "enum": [
+                "base",
+                "overridden",
+                "outdated",
+                "orphaned",
+                "invalid"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "base": {
+                            "description": "The base in exactly this locale; null when the locale falls back for this key.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "effective": {
+                            "description": "What a reader of this locale is answered now.",
+                            "type": "string"
+                          },
+                          "english": {
+                            "description": "The `en` base; null when the key is no longer in the catalogue.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "locale": {
+                            "type": "string"
+                          },
+                          "override": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "type": "string"
+                              },
+                              "updatedAt": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "updatedBy": {
+                                "$ref": "#/components/schemas/Actor"
+                              },
+                              "updatedById": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "message",
+                              "updatedAt",
+                              "updatedById",
+                              "updatedBy"
+                            ],
+                            "type": [
+                              "object",
+                              "null"
+                            ]
+                          },
+                          "placeholders": {
+                            "description": "The `en` base's placeholder names, which an override must carry exactly.",
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "state": {
+                            "description": "`base`: not overridden. `overridden`: an override answers. `outdated`: it answers, and the base changed since it was written. `orphaned`: its key or locale is not in this build; it answers nowhere. `invalid`: its placeholders no longer match; the base answers.",
+                            "enum": [
+                              "base",
+                              "overridden",
+                              "outdated",
+                              "orphaned",
+                              "invalid"
+                            ],
+                            "type": "string"
+                          },
+                          "unit": {
+                            "description": "The unit whose catalogue owns the key's namespace; null for an orphaned key.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "unit",
+                          "locale",
+                          "english",
+                          "base",
+                          "effective",
+                          "override",
+                          "placeholders",
+                          "state"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "locale": {
+                      "type": "string"
+                    },
+                    "page": {
+                      "description": "The page actually returned.",
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "description": "The page size actually applied.",
+                      "type": "integer"
+                    },
+                    "summary": {
+                      "additionalProperties": false,
+                      "description": "The instance's overrides in every locale, and how many need an operator.",
+                      "properties": {
+                        "invalid": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "orphaned": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "outdated": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "overrides": {
+                          "minimum": 0,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "overrides",
+                        "outdated",
+                        "orphaned",
+                        "invalid"
+                      ],
+                      "type": "object"
+                    },
+                    "total": {
+                      "description": "Total rows matching the query, across all pages — not the length of this page.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "locale",
+                    "summary",
+                    "items",
+                    "total",
+                    "page",
+                    "pageSize"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Browse the system's messages in one language, with their overrides",
+        "tags": [
+          "admin-messages"
+        ],
+        "x-authorization": "capability",
+        "x-capability": "messages:manage",
+        "x-rate-limit-tier": "authenticated-read"
+      }
+    },
+    "/admin/i18n/messages/{locale}/{key}": {
+      "delete": {
+        "description": "404 when the message has no override in the language. The removed text stays in the history, from which `/admin/history` can put it back.",
+        "operationId": "deleteMessageOverride",
+        "parameters": [
+          {
+            "description": "A locale code this build knows, enabled or not.",
+            "in": "path",
+            "name": "locale",
+            "required": true,
+            "schema": {
+              "maxLength": 35,
+              "minLength": 2,
+              "type": "string"
+            }
+          },
+          {
+            "description": "A catalogue key (`domain.reason`).",
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9_.-]+$",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "base": {
+                      "description": "The base in exactly this locale; null when the locale falls back for this key.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "effective": {
+                      "description": "What a reader of this locale is answered now.",
+                      "type": "string"
+                    },
+                    "english": {
+                      "description": "The `en` base; null when the key is no longer in the catalogue.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "key": {
+                      "type": "string"
+                    },
+                    "locale": {
+                      "type": "string"
+                    },
+                    "override": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "message": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "updatedBy": {
+                          "$ref": "#/components/schemas/Actor"
+                        },
+                        "updatedById": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "updatedAt",
+                        "updatedById",
+                        "updatedBy"
+                      ],
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "placeholders": {
+                      "description": "The `en` base's placeholder names, which an override must carry exactly.",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "state": {
+                      "description": "`base`: not overridden. `overridden`: an override answers. `outdated`: it answers, and the base changed since it was written. `orphaned`: its key or locale is not in this build; it answers nowhere. `invalid`: its placeholders no longer match; the base answers.",
+                      "enum": [
+                        "base",
+                        "overridden",
+                        "outdated",
+                        "orphaned",
+                        "invalid"
+                      ],
+                      "type": "string"
+                    },
+                    "unit": {
+                      "description": "The unit whose catalogue owns the key's namespace; null for an orphaned key.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "unit",
+                    "locale",
+                    "english",
+                    "base",
+                    "effective",
+                    "override",
+                    "placeholders",
+                    "state"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Remove the override of one message, bringing the base back",
+        "tags": [
+          "admin-messages"
+        ],
+        "x-authorization": "capability",
+        "x-capability": "messages:manage",
+        "x-rate-limit-tier": "authenticated-write"
+      },
+      "get": {
+        "description": "The message as the list shows it. 404 when neither the catalogue nor an override has the key.",
+        "operationId": "getMessage",
+        "parameters": [
+          {
+            "description": "A locale code this build knows, enabled or not.",
+            "in": "path",
+            "name": "locale",
+            "required": true,
+            "schema": {
+              "maxLength": 35,
+              "minLength": 2,
+              "type": "string"
+            }
+          },
+          {
+            "description": "A catalogue key (`domain.reason`).",
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9_.-]+$",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "base": {
+                      "description": "The base in exactly this locale; null when the locale falls back for this key.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "effective": {
+                      "description": "What a reader of this locale is answered now.",
+                      "type": "string"
+                    },
+                    "english": {
+                      "description": "The `en` base; null when the key is no longer in the catalogue.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "key": {
+                      "type": "string"
+                    },
+                    "locale": {
+                      "type": "string"
+                    },
+                    "override": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "message": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "updatedBy": {
+                          "$ref": "#/components/schemas/Actor"
+                        },
+                        "updatedById": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "updatedAt",
+                        "updatedById",
+                        "updatedBy"
+                      ],
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "placeholders": {
+                      "description": "The `en` base's placeholder names, which an override must carry exactly.",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "state": {
+                      "description": "`base`: not overridden. `overridden`: an override answers. `outdated`: it answers, and the base changed since it was written. `orphaned`: its key or locale is not in this build; it answers nowhere. `invalid`: its placeholders no longer match; the base answers.",
+                      "enum": [
+                        "base",
+                        "overridden",
+                        "outdated",
+                        "orphaned",
+                        "invalid"
+                      ],
+                      "type": "string"
+                    },
+                    "unit": {
+                      "description": "The unit whose catalogue owns the key's namespace; null for an orphaned key.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "unit",
+                    "locale",
+                    "english",
+                    "base",
+                    "effective",
+                    "override",
+                    "placeholders",
+                    "state"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "One message in one language",
+        "tags": [
+          "admin-messages"
+        ],
+        "x-authorization": "capability",
+        "x-capability": "messages:manage",
+        "x-rate-limit-tier": "authenticated-read"
+      },
+      "put": {
+        "description": "Idempotent: the same text again changes nothing. The key must be in the `en` baseline and the language known (enabled or not). The text is trimmed, at most 1,000 characters, carries exactly the `en` base's placeholders, and no markup unless the base has it. At most 5,000 overrides per instance. Every process answers with it within two seconds; this one at once.",
+        "operationId": "replaceMessageOverride",
+        "parameters": [
+          {
+            "description": "A locale code this build knows, enabled or not.",
+            "in": "path",
+            "name": "locale",
+            "required": true,
+            "schema": {
+              "maxLength": 35,
+              "minLength": 2,
+              "type": "string"
+            }
+          },
+          {
+            "description": "A catalogue key (`domain.reason`).",
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9_.-]+$",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "message": {
+                    "description": "The replacement text. Trimmed, then held to at most 1,000 characters, to the `en` base's placeholders exactly, and to no markup unless the base has it.",
+                    "maxLength": 2000,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "message"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "base": {
+                      "description": "The base in exactly this locale; null when the locale falls back for this key.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "effective": {
+                      "description": "What a reader of this locale is answered now.",
+                      "type": "string"
+                    },
+                    "english": {
+                      "description": "The `en` base; null when the key is no longer in the catalogue.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "key": {
+                      "type": "string"
+                    },
+                    "locale": {
+                      "type": "string"
+                    },
+                    "override": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "message": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "updatedBy": {
+                          "$ref": "#/components/schemas/Actor"
+                        },
+                        "updatedById": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "updatedAt",
+                        "updatedById",
+                        "updatedBy"
+                      ],
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "placeholders": {
+                      "description": "The `en` base's placeholder names, which an override must carry exactly.",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "state": {
+                      "description": "`base`: not overridden. `overridden`: an override answers. `outdated`: it answers, and the base changed since it was written. `orphaned`: its key or locale is not in this build; it answers nowhere. `invalid`: its placeholders no longer match; the base answers.",
+                      "enum": [
+                        "base",
+                        "overridden",
+                        "outdated",
+                        "orphaned",
+                        "invalid"
+                      ],
+                      "type": "string"
+                    },
+                    "unit": {
+                      "description": "The unit whose catalogue owns the key's namespace; null for an orphaned key.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "unit",
+                    "locale",
+                    "english",
+                    "base",
+                    "effective",
+                    "override",
+                    "placeholders",
+                    "state"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Set or replace the override of one message in one language",
+        "tags": [
+          "admin-messages"
+        ],
+        "x-authorization": "capability",
+        "x-capability": "messages:manage",
+        "x-rate-limit-tier": "authenticated-write"
+      }
+    },
     "/admin/i18n/review/": {
       "get": {
         "description": "DERIVED from what D45.3 already records — a DRAFT carrying machine-origin rows IS the review state (AC 1). There is no status field to get out of sync with the truth below.",
@@ -60581,9 +62224,29 @@
     },
     "/admin/imports/jobs/{id}/apply": {
       "post": {
-        "description": "The token names the job and the job names its own upload, so the file applied is the file previewed by construction. Omitting `mode` gives all-or-nothing: one bad row undoes the whole run, which is what an operator who did not think about it should get. `best_effort` applies each row in its own transaction and reports the rest.",
+        "description": "The token names the job and the job names its own upload, so the file applied is the file previewed by construction. Omitting `mode` gives all-or-nothing: one bad row undoes the whole run, which is what an operator who did not think about it should get. `best_effort` applies each row in its own transaction and reports the rest. With `background=true` the apply runs in the worker: 202, the job RUNNING with its progress, and what it did on `GET /admin/exports/jobs/{id}` as `importResult`. All-or-nothing takes up to 50,000 rows there, 20,000 in the request. An importer whose all-or-nothing apply makes other people's writes wait (places, past 2,000 rows: edits to places, and address saves in a place it renames or keys) answers 409 unless `acknowledgeBlocking=true`; the preview is kept, to apply again in best-effort mode.",
         "operationId": "applyImportJob",
         "parameters": [
+          {
+            "description": "Run it in the worker and answer 202 at once. Poll `GET /admin/exports/jobs/{id}` for `status` and `progress`; the outcome is on it when the job leaves RUNNING.",
+            "in": "query",
+            "name": "background",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Apply all-or-nothing even past the importer's blocking threshold (places: 2,000 rows), knowing that its one transaction makes other writes to the same records wait until it ends. Without it such an apply is 409; best-effort never needs it.",
+            "in": "query",
+            "name": "acknowledgeBlocking",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
           {
             "in": "path",
             "name": "id",
@@ -60660,8 +62323,60 @@
                     },
                     "mode": {
                       "type": "string"
+                    },
+                    "skipCounts": {
+                      "additionalProperties": {
+                        "type": "integer"
+                      },
+                      "description": "How many rows were skipped for each reason key, whole.",
+                      "type": "object"
+                    },
+                    "skips": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "column": {
+                            "type": "string"
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "rowNumber": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "rowNumber",
+                          "key",
+                          "column"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     }
                   },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "status": {
+                      "enum": [
+                        "RUNNING"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ],
                   "type": "object"
                 }
               }
@@ -60699,6 +62414,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -60817,9 +62542,19 @@
     },
     "/admin/imports/jobs/{id}/preview": {
       "post": {
-        "description": "Runs the whole decision — match, scope, per-row validation — inside a transaction that is ALWAYS rolled back, so a preview cannot write even if a definition's own code would. Returns counts, a bounded sample of each category, and a one-time token that confirms the apply. The token is returned once and only its hash is kept.",
+        "description": "Runs the whole decision — match, scope, per-row validation — inside a transaction that is ALWAYS rolled back, so a preview cannot write even if a definition's own code would. Returns counts, a bounded sample of each category, and a one-time token that confirms the apply. The token is returned once and only its hash is kept. With `background=true` the preview runs in the worker: 202 with the token, the job RUNNING with its progress until it is PREVIEWED, and the summary on `GET /admin/exports/jobs/{id}` as `importPreview`. For a file of many thousand rows.",
         "operationId": "previewImportJob",
         "parameters": [
+          {
+            "description": "Run it in the worker and answer 202 at once. Poll `GET /admin/exports/jobs/{id}` for `status` and `progress`; the outcome is on it when the job leaves RUNNING.",
+            "in": "query",
+            "name": "background",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
           {
             "in": "path",
             "name": "id",
@@ -61065,6 +62800,22 @@
                                     },
                                     "type": "array"
                                   },
+                                  "reason": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "column": {
+                                        "type": "string"
+                                      },
+                                      "key": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "column"
+                                    ],
+                                    "type": "object"
+                                  },
                                   "recordId": {
                                     "type": "string"
                                   },
@@ -61106,6 +62857,22 @@
                                       "type": "object"
                                     },
                                     "type": "array"
+                                  },
+                                  "reason": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "column": {
+                                        "type": "string"
+                                      },
+                                      "key": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "column"
+                                    ],
+                                    "type": "object"
                                   },
                                   "recordId": {
                                     "type": "string"
@@ -61149,6 +62916,22 @@
                                     },
                                     "type": "array"
                                   },
+                                  "reason": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "column": {
+                                        "type": "string"
+                                      },
+                                      "key": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "column"
+                                    ],
+                                    "type": "object"
+                                  },
                                   "recordId": {
                                     "type": "string"
                                   },
@@ -61191,6 +62974,22 @@
                                     },
                                     "type": "array"
                                   },
+                                  "reason": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "column": {
+                                        "type": "string"
+                                      },
+                                      "key": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "column"
+                                    ],
+                                    "type": "object"
+                                  },
                                   "recordId": {
                                     "type": "string"
                                   },
@@ -61212,6 +63011,32 @@
                       "type": "object"
                     }
                   },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "previewToken": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "RUNNING"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "previewToken"
+                  ],
                   "type": "object"
                 }
               }
@@ -86375,6 +88200,9 @@
                         "type": "object"
                       },
                       "type": "array"
+                    },
+                    "collapseKey": {
+                      "type": "string"
                     },
                     "data": {
                       "additionalProperties": true,
@@ -112318,6 +114146,7 @@
                         "media:private_link",
                         "broadcasts:manage",
                         "webhooks:manage",
+                        "messages:manage",
                         "users:merge",
                         "content:read",
                         "content:author",
@@ -112395,6 +114224,7 @@
                         "media:private_link@own",
                         "broadcasts:manage@own",
                         "webhooks:manage@own",
+                        "messages:manage@own",
                         "users:merge@own",
                         "content:read@own",
                         "content:author@own",
@@ -112472,6 +114302,7 @@
                         "media:private_link@all_orgs",
                         "broadcasts:manage@all_orgs",
                         "webhooks:manage@all_orgs",
+                        "messages:manage@all_orgs",
                         "users:merge@all_orgs",
                         "content:read@all_orgs",
                         "content:author@all_orgs",
@@ -112496,7 +114327,7 @@
                       ],
                       "type": "string"
                     },
-                    "maxItems": 77,
+                    "maxItems": 78,
                     "type": "array"
                   },
                   "description": {
@@ -113258,6 +115089,7 @@
                         "media:private_link",
                         "broadcasts:manage",
                         "webhooks:manage",
+                        "messages:manage",
                         "users:merge",
                         "content:read",
                         "content:author",
@@ -113335,6 +115167,7 @@
                         "media:private_link@own",
                         "broadcasts:manage@own",
                         "webhooks:manage@own",
+                        "messages:manage@own",
                         "users:merge@own",
                         "content:read@own",
                         "content:author@own",
@@ -113412,6 +115245,7 @@
                         "media:private_link@all_orgs",
                         "broadcasts:manage@all_orgs",
                         "webhooks:manage@all_orgs",
+                        "messages:manage@all_orgs",
                         "users:merge@all_orgs",
                         "content:read@all_orgs",
                         "content:author@all_orgs",
@@ -113436,7 +115270,7 @@
                       ],
                       "type": "string"
                     },
-                    "maxItems": 77,
+                    "maxItems": 78,
                     "type": "array"
                   },
                   "version": {
@@ -194142,6 +195976,7 @@
     "department.member_not_in_organization",
     "department.not_found",
     "division_packs.busy",
+    "division_packs.conflicts",
     "division_packs.not_found",
     "division_packs.not_installed",
     "division_packs.required_by",
@@ -194480,6 +196315,15 @@
     "menu.provide_either_iconslug_or_iconassetid_not",
     "menu.too_deep",
     "menu.too_many_slugs",
+    "message_override.blank",
+    "message_override.instance_only",
+    "message_override.limit",
+    "message_override.markup",
+    "message_override.not_found",
+    "message_override.placeholders",
+    "message_override.too_long",
+    "message_override.unknown_key",
+    "message_override.unknown_locale",
     "money.amount_too_large",
     "money.currency_mismatch",
     "money.invalid_allocation",
@@ -194730,6 +196574,7 @@
     "realtime.invalid_cursor",
     "realtime.invalid_event",
     "realtime.invalid_topic",
+    "realtime.live_kind_not_readable",
     "realtime.no_topic_allowed",
     "realtime.ticket_invalid",
     "realtime.too_many_connections",
@@ -195003,6 +196848,7 @@
     "transfer.export_forbidden",
     "transfer.export_scope_unsupported",
     "transfer.filters_and_saved_view",
+    "transfer.import.division.blocking_apply",
     "transfer.import.expected_multipart",
     "transfer.import.file.purged",
     "transfer.import.params_malformed",

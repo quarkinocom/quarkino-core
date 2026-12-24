@@ -6,9 +6,10 @@ there are pieces, in the order they asked. Nobody is told about a piece they can
 ## Who, and what must be true first
 
 - **Actors.** A visitor or a customer; the sweep that runs every minute; whoever records the stock.
-- **Records.** A published product, not deleted, with its own unit; or a unit of one, named by its id.
-- **Settings.** `waitlist_claim_window_hours`, 24 unless set; not declared, so created by hand (04-instance). An e-mail
-  channel (14-messaging).
+- **Records.** A published product, not deleted, not sold by variant (its own unit is minted by the first join if
+  nobody has yet); or a unit of one, named by its id.
+- **Settings.** `waitlist_claim_window_hours` (commerce group, a whole number of 1 or more, 24 unless set). The
+  storefront address of the unit's organisation, for the mail's shop link. An e-mail channel (14-messaging).
 - **Switch.** `catalog`.
 
 ## The map
@@ -41,22 +42,26 @@ stateDiagram-v2
 
 **If, and else.**
 
-| What is different                                            | The answer                                              | What the person sees                      | What they can do next                              |
-| ------------------------------------------------------------ | ------------------------------------------------------- | ----------------------------------------- | -------------------------------------------------- |
-| on the list already; a second click a moment later           | `202`                                                   | the same words                            |                                                    |
-| two presses at the very same moment                          | one `202`; the other likely `500`                       | an error, though it worked                | again: `202`                                       |
-| they were told once and did not buy                          | `202`, and **nothing happens**                          | a promise that will not be kept           | leave by the old e-mail's link, then ask           |
-| they left once                                               | `202`, waiting again, at their first place in the queue |                                           |                                                    |
-| they bought one once, and want another                       | `202`, and nothing happens                              | the same broken promise                   |                                                    |
-| a product sold by variant, named as a product                | `404` `inventory.unit_not_found`                        |                                           | the page names the size                            |
-| a published product nobody ever opened or carted             | the same `404`: it has no unit yet                      | "not found" on a page they are looking at | **dead end** until an operator opens its Stock tab |
-| a draft, a deleted product, an unknown id                    | the same `404`                                          |                                           |                                                    |
-| consent not ticked, both ids or neither, a malformed address | `400`                                                   | the field                                 |                                                    |
-| more than 10 a minute                                        | `429`                                                   |                                           |                                                    |
-| a retired size, by its id                                    | `202`                                                   | a wait without an end                     |                                                    |
-| it is in stock                                               | `202`, and told within a minute                         | an odd e-mail                             | hide the form                                      |
+| What is different                                                                 | The answer                                                                   | What the person sees                   | What they can do next                               |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | -------------------------------------- | --------------------------------------------------- |
+| on the list already; a second click a moment later                                | `202`                                                                        | the same words                         |                                                     |
+| two presses at the very same moment                                               | `202` both times, one row (F-452)                                            | the same words                         |                                                     |
+| they were told once and did not buy                                               | `202`, and **nothing happens**                                               | a promise that will not be kept        | leave by the old e-mail's link, then ask            |
+| they left once                                                                    | `202`, waiting again, at their first place in the queue                      | told again at the next restock (F-218) |                                                     |
+| they bought one once, and want another                                            | `202`, and nothing happens                                                   | the same broken promise                |                                                     |
+| a product sold by variant, named as a product                                     | `404` `inventory.unit_not_found`                                             |                                        | the page names the size                             |
+| a published product nobody ever opened or carted                                  | `202`: the join mints its unit (F-453)                                       | the same words                         |                                                     |
+| the same, its field says in stock, and the instance has no default stock location | `409` `inventory.no_default_location`: the mint's opening movement needs one | an error on a public page              | **dead end** until an operator repairs the instance |
+| the same, and the reason `opening_balance` was lost                               | `422` `inventory.reason_not_declared`                                        | the same                               | **dead end**, as above                              |
+| a draft, a deleted product, an unknown id                                         | the same `404`                                                               |                                        |                                                     |
+| consent not ticked, both ids or neither, a malformed address                      | `400`                                                                        | the field                              |                                                     |
+| more than 10 a minute                                                             | `429`                                                                        |                                        |                                                     |
+| a retired size, by its id                                                         | `202`; the sweep skips a retired unit                                        | a wait without an end                  |                                                     |
+| it is in stock                                                                    | `202`, and told within a minute                                              | an odd e-mail                          | hide the form                                       |
 
-**What else changes.** The unmet-demand report is refreshed. No confirmation mail, no check that the address is theirs.
+**What else changes.** The unmet-demand report is refreshed. The first join on a product nobody used writes its own
+unit, and an opening movement of one unless the product's field says sold (as the first read of its units does,
+[variants and units](variants-and-units.md), J1). No confirmation mail, no check that the address is theirs.
 
 **Order and time.** The queue is by the first asking.
 
@@ -67,25 +72,27 @@ stateDiagram-v2
 **Where they are.** Not on the site. Stock came back: a delivery, a cancelled order, a returned claim, an import, a
 released hold.
 
-1. Within a minute the sweep looks at each unit that is `in_stock`, has some, and has somebody untold. It may offer the
-   quantity less the stop-sell figure, less the people told within the last 24 hours who have neither bought nor left.
+1. Within a minute the sweep looks at each unit that is `in_stock`, not retired, has some, and has somebody untold; a
+   unit whose product is not published is skipped. It may offer the quantity less the stop-sell figure, less the people
+   told within the claim window (24 hours unless set) who have neither bought nor left.
 2. It takes that many from the front, marks each told, and sends `inventory.back_in_stock` by e-mail in the language of
-   their asking.
+   their asking, with two absolute links: `shopUrl`, the storefront of the unit's organisation, and `leaveUrl`, this
+   API's `GET /inventory/waitlist/unsubscribe/{token}`.
 3. They open it, buy, and are marked bought in the sale's own transaction, by the order's address or their account.
 
 **Result.** As many people as pieces. If somebody told does not buy in the window, the next is told.
 
 **If, and else.**
 
-| What is different                                                            | What happens                                         | What the person sees |
-| ---------------------------------------------------------------------------- | ---------------------------------------------------- | -------------------- |
-| the mail fails                                                               | they stay marked told                                | nothing, ever        |
-| nobody told them apart from the public                                       | no piece is held for them: anybody may take it first | sold out again       |
-| held by another's cart                                                       | not offered until the hold ends                      |                      |
-| below the stop-sell figure                                                   | not offered                                          |                      |
-| the product was unpublished, deleted, or the size retired while it had stock | still announced                                      | a link to nothing    |
-| they left once, came back, and it is the second time they would be told      | marked told, and the message refused as a duplicate  | nothing              |
-| the product has another name in their language                               | the title of its first translation                   |                      |
+| What is different                                                            | What happens                                          | What the person sees |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------- | -------------------- |
+| the mail fails                                                               | they stay marked told                                 | nothing, ever        |
+| nobody told them apart from the public                                       | no piece is held for them: anybody may take it first  | sold out again       |
+| held by another's cart                                                       | not offered until the hold ends                       |                      |
+| below the stop-sell figure                                                   | not offered                                           |                      |
+| the product was unpublished, deleted, or the size retired while it had stock | not announced; the place keeps waiting (F-451)        | nothing              |
+| they left once, came back, and it is the second time they would be told      | told again: the delivery key holds the sweep's moment | the mail             |
+| the product has another name in their language                               | the title of its first translation                    |                      |
 
 **What else changes.** A delivery row in the notification log (14-messaging).
 
@@ -98,13 +105,15 @@ not expected, as it is one job. Units that were told all they can are asked agai
 
 **Where they are.** The e-mail.
 
-1. They press the link → `GET /inventory/waitlist/unsubscribe/{token}` → `200` `{ok: true}`, whatever the token. A page or a one-click mail header can send the same as `POST /inventory/waitlist/unsubscribe/{token}`.
+1. They press the link → `GET /inventory/waitlist/unsubscribe/{token}` → `200` `{ok: true}`, whatever the token. A page
+   or a one-click mail header can send the same as `POST /inventory/waitlist/unsubscribe/{token}`.
 
 **Result.** No more messages about this unit. Their other places stay.
 
 **If, and else.** A wrong or old token: `200`, the same. Twice: `200`. Over 20 a minute: `429`. A mail scanner that
 opens links takes them off the list before they have read it (F-454, waiting for the maintainer; the newsletter's link
-works the same way). The answer is bare JSON: the link should go to a page of the site that calls it.
+works the same way). The mail's link is the API's own route, so the person sees bare JSON: the link should go to a page
+of the site that calls it.
 
 **What else changes.** Their slot is free for the next. Nothing is sent.
 
@@ -114,26 +123,32 @@ works the same way). The answer is bare JSON: the link should go to a page of th
 
 ## Seen as a product
 
-1. **Found:** [src/services/inventory/waitlist.ts:146, :283] told once and not bought is never told again: `notifiedAt`
-   is cleared only by leaving and returning. A person who asks again is answered `202` and nothing is written. The same
-   for one who bought: `purchasedAt` is never cleared.
-2. **Fixed (F-218):** `notifyWaitlistForUnit` in `src/services/inventory/waitlist.ts` builds the delivery key from the place and the moment of the sweep (`waitlist:<id>:<time>`), so a person who left and came back is mailed again and a retried sweep is still deduplicated.
-3. **Found:** [src/services/notifications/events/inventory.events.ts:25] the default e-mail's shop link has the site's
-   **name** as its address, and its unsubscribe link is a path without a host: neither works in a mail program. Nor is
-   the product linked at all.
-4. **Found:** [src/services/inventory/waitlist.ts:228-235, :351] neither the sweep nor the offer asks whether the unit
-   is retired or the product published.
-5. **Found:** [src/services/inventory/waitlist.ts:138-162] find, then create, on a unique pair: a double press likely
-   answers `500` from an operation that promises `202`. _Unverified_ by a run.
-6. **Found:** [src/services/inventory/waitlist.ts:114-117] a published product whose unit nobody has minted answers
-   `404`.
-7. **Found:** [src/routes/inventory/verification.routes.ts:136] a `GET` that changes state, followed by mail scanners.
-8. **Found:** [src/services/inventory/waitlist.ts:99-105] the comment says a waitlist per variant is not built; joining
-   by a variant's id works.
-9. Missing: the customer's own list ("what am I waiting for"), a confirmation, proof of the address, an operator's view
+1. **Partly fixed (F-218):** `notifyWaitlistForUnit` in `src/services/inventory/waitlist.ts` builds the delivery key
+   from the place and the moment of the sweep (`waitlist:<id>:<time>`), so a person who left and came back is mailed
+   again and a retried sweep is still deduplicated. Left: told once and not bought is never told again without leaving
+   first, as the module's head comment intends ("nobody is told twice about one restock"); a person who asks again is
+   answered `202` and nothing is written (`joinWaitlist`, `src/services/inventory/waitlist.ts:158-175`). The same for one
+   who bought: `purchasedAt` is never cleared.
+2. **Fixed (F-219):** the default mail links `{{shopUrl}}`, the storefront address of the unit's organisation, and
+   `{{leaveUrl}}`, the absolute unsubscribe route; `unsubscribeToken` is still offered to a customised template
+   (`src/services/notifications/events/inventory.events.ts`, `src/services/inventory/waitlist.ts`). The product itself
+   is still not linked.
+3. **Fixed (F-451):** `notifyWaitlistForUnit` returns before telling anybody when the unit is retired or no published
+   product holds it, and the sweep asks only for units not retired (`src/services/inventory/waitlist.ts`).
+4. **Fixed (F-452):** a unique violation at the create is the other press's row, and the join answers as if it had
+   written it: `202` both times, one row (`joinWaitlist`, `src/services/inventory/waitlist.ts`).
+5. **Fixed (F-453):** a published product with no unit and no variants has its own unit minted by the first join
+   (`unitOfProduct`, `src/services/inventory/waitlist.ts`); a product sold by variant still answers `404`.
+6. **Found (F-454):** [src/routes/inventory/verification.routes.ts:137-157] a `GET` that changes state, followed by mail
+   scanners. Kept on purpose for now, as the newsletter's link is; the `POST` twin exists for a page or a one-click
+   header. Waiting for the maintainer (`docs/api-versioning.md`, "Behaviour: the waitlist, the shop pages and
+   currencies").
+7. **Fixed (F-627):** the comment above `unitOfProduct` now says a variant is joined by its own unit id
+   (`src/services/inventory/waitlist.ts`).
+8. Missing: the customer's own list ("what am I waiting for"), a confirmation, proof of the address, an operator's view
    of who waits for what (only the report's counts), a held piece for the person told.
-10. A per-product choice of "tell me" against "take my order now, deliver later" is not here.
-11. Works well: fair order, no flood, no oracle, the sale and "no longer waiting" are one fact.
+9. A per-product choice of "tell me" against "take my order now, deliver later" is not here.
+10. Works well: fair order, no flood, no oracle, the sale and "no longer waiting" are one fact.
 
 ## Operations told here
 

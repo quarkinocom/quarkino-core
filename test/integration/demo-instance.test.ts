@@ -227,6 +227,10 @@ const EXPECTED_EMPTY: Readonly<Record<string, string>> = {
   "/admin/i18n/locales/impact":
     "what a new default language leaves without a fallback: the developer tier's, like " +
     "`/admin/i18n/locales`.",
+  "/admin/i18n/messages":
+    "the system's messages in one language (D-012 C): `locale` is REQUIRED by its querystring " +
+    "schema, so a bare GET is a 400 rather than an empty page. With a locale it lists every " +
+    "message of the catalogues, which no seed is needed for.",
 
   // --- the module is not run -----------------------------------------------
   "/admin/chat-bots/updates":

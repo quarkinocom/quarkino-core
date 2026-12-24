@@ -588,6 +588,8 @@ export const divisionPackQueue = defineQueue(QueueName.DivisionPack);
 export interface DivisionPackJob {
   key: string;
   action: "install" | "uninstall";
+  /** Install only: take over the places a spreadsheet import made (`?adopt=true`). */
+  adopt?: boolean;
 }
 
 /** Queue one pack's install (or update) or uninstall; one job per pack and action. */

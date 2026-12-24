@@ -5735,6 +5735,46 @@ endpoints:
       - GET /admin/i18n/locales
     settings:
       - i18n_default_locale
+  - id: GET /admin/i18n/messages
+    method: GET
+    path: /admin/i18n/messages
+    tier: 4
+    area: admin-messages
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/i18n/locales
+    settings: []
+  - id: GET /admin/i18n/messages/{locale}/{key}
+    method: GET
+    path: /admin/i18n/messages/{locale}/{key}
+    tier: 4
+    area: admin-messages
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/i18n/messages
+    settings: []
+  - id: PUT /admin/i18n/messages/{locale}/{key}
+    method: PUT
+    path: /admin/i18n/messages/{locale}/{key}
+    tier: 4
+    area: admin-messages
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/i18n/messages/{locale}/{key}
+    settings: []
+  - id: DELETE /admin/i18n/messages/{locale}/{key}
+    method: DELETE
+    path: /admin/i18n/messages/{locale}/{key}
+    tier: 4
+    area: admin-messages
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - PUT /admin/i18n/messages/{locale}/{key}
+    settings: []
   - id: GET /admin/i18n/review/
     method: GET
     path: /admin/i18n/review/

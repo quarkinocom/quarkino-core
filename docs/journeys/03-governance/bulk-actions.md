@@ -27,9 +27,9 @@ and do it. Each row succeeds or fails by itself.
 flowchart TD
   S["Rows selected"] --> A["GET actions: the menu"]
   A --> C["Choose, fill its parameter"]
-  C --> D["POST dryRun: gates and parameter"]
+  C --> D["POST dryRun: gates, parameter, each record's check"]
   D -->|"400, 403, 422"| X["Nothing done"]
-  D -->|"200, processed n"| Q["Are you sure: n records"]
+  D -->|"200, would succeed n, fail m"| Q["Are you sure: n records"]
   Q --> R["POST"]
   R -->|"200"| RES["results: ok, or errorKey, per id"]
   RES -->|"some failed"| F["Keep only the failed selected"]
@@ -49,13 +49,13 @@ flowchart TD
 
 **If, and else.**
 
-| What is different             | Answer                                  | What they see                 | What next                                  |
-| ----------------------------- | --------------------------------------- | ----------------------------- | ------------------------------------------ |
-| A list with no verbs          | 200, empty                              | No ticks at all               | Ask before drawing the tick column         |
-| Not a resource                | 400 `admin.unknown_resource`            | A client fault                | —                                          |
-| Without the list's capability | 403 `admin.missing_capability_resource` | They could not be on the list | —                                          |
-| A verb's feature is off       | 200 without it                          | —                             | —                                          |
-| Another language              | 200                                     | Labels in English             | The panel needs its own words, by `action` |
+| What is different             | Answer                                  | What they see                    | What next                                                                  |
+| ----------------------------- | --------------------------------------- | -------------------------------- | -------------------------------------------------------------------------- |
+| A list with no verbs          | 200, empty                              | No ticks at all                  | Ask before drawing the tick column                                         |
+| Not a resource                | 400 `admin.unknown_resource`            | A client fault                   | —                                                                          |
+| Without the list's capability | 403 `admin.missing_capability_resource` | They could not be on the list    | —                                                                          |
+| A verb's feature is off       | 200 without it                          | —                                | —                                                                          |
+| Another language              | 200                                     | Labels in the request's language | An action a module adds without a catalogue entry keeps its declared label |
 
 **What else changes.** Nothing. **Order and time.** Read it once per list. **Can it be taken back.** Nothing to.
 
@@ -63,7 +63,10 @@ flowchart TD
 
 **Where they are.** The menu, a verb chosen; some ask for something: a status, a label, a customer group, "pinned until".
 
-1. A rehearsal → `POST /admin/bulk/{resource}` `{ action, ids, params, dryRun: true }` → 200 with `processed` and an empty `results`.
+1. A rehearsal → `POST /admin/bulk/{resource}` `{ action, ids, params, dryRun: true }` → 200 with `processed`, `succeeded` and `failed`
+   counting what would succeed and fail, and `results` with every id, `ok`, and for a refusal the `error` and `errorKey` the real run
+   gives. Nothing is written. Each record is judged alone: a refusal decided under a lock, or caused by an earlier id of the same
+   batch (the second of two administrators, `user.last_admin`), shows only in the real run.
 2. "Publish 40 entries?" → the same without `dryRun` → 200 `{ processed, succeeded, failed, results }`.
 3. The panel says "38 done, 2 not", draws the two with their reasons by `errorKey`, and leaves only them ticked.
 
@@ -82,7 +85,7 @@ flowchart TD
 | Entries, and one of them they may not see                 | 403 `admin.selection_not_visible` with the count                                                                                                                                                      | All refused, and not which                          | Reload the list: what they may not see leaves it                                           |
 | A record gone, another organisation's, in the wrong state | 200; that row `ok: false` with its own key                                                                                                                                                            | A line per row                                      | —                                                                                          |
 | The same id twice                                         | 200, once                                                                                                                                                                                             | `duplicates` in the audit row                       | —                                                                                          |
-| A row fails in a way no key describes                     | 200, `error` in English, no `errorKey`                                                                                                                                                                | An English sentence in any panel                    | Show "could not be done"                                                                   |
+| A row fails in a way no key describes                     | 200, `error: "Something went wrong."`, `errorKey: "INTERNAL_SERVER_ERROR"`; the fault is logged                                                                                                       | "Could not be done"                                 | Try that row alone, or ask somebody to read the log                                        |
 | The network dies at row 25                                | Nothing; the server goes on to the end                                                                                                                                                                | —                                                   | **Do not press again** for `advance` or `duplicate`: reload; the audit row lists `applied` |
 | Second click                                              | 200 twice                                                                                                                                                                                             | Orders advanced two steps, entries duplicated twice | Disable the button while waiting                                                           |
 | A gateway gives up before the end                         | 504 from the gateway; the work goes on                                                                                                                                                                | —                                                   | As above. 200 orders with letters take long: send 50                                       |
@@ -100,11 +103,14 @@ act.
 
 ## Seen as a product
 
-1. **Found (checked):** src/services/admin/bulk.service.ts:87 — a rehearsal checks the gates and the parameter and no record: it answers `succeeded: 0, failed: 0` and
-   says nothing about which would fail. The panel's documents recommend it as a first step; people will read it as a forecast.
-2. **Found (checked):** src/services/admin/bulk.service.ts:114 — `error` is the exception's own English text, also for failures that are no known refusal, and it is stored
-   in the audit row. A driver's message can reach the screen.
-3. **Found (checked):** src/services/admin/bulk.service.ts, `listBulkActions` — labels are English constants in the one menu every operator uses.
+1. **Fixed (F-296):** a rehearsal runs each action's `check(id, params, ctx)`, the read half of `run`, and answers what would succeed and fail with
+   the real run's key per record (`src/services/admin/bulk.service.ts`). A module's bulk action must declare `check`. It still cannot see a refusal
+   decided under a lock or caused by an earlier id of the same batch.
+2. **Fixed (F-083):** `settleItem` keeps a refusal's own sentence and key, and gives any other fault `"Something went wrong."` with
+   `errorKey: "INTERNAL_SERVER_ERROR"`, logging it (`src/services/admin/bulk.service.ts`); a driver's message reaches neither the screen nor the
+   audit row.
+3. **Fixed (F-588):** `listBulkActions` renders each label in the request's language from `admin.bulk_label.<resource>.<action>`
+   (`src/services/admin/bulk.service.ts`).
 4. Not idempotent, synchronous, up to 200 acts in one request (checked). `Idempotency-Key` would make the second click and the lost answer harmless.
 5. `set_customer_group`: the shape of the members in its parameter is loosely checked (checked by reading src/services/admin-bulk/customer-groups.bulk.ts).
 6. `selection_not_visible` is told for entries only; other lists fail row by row (checked). One rule would be easier to explain.

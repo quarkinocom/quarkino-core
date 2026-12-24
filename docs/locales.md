@@ -74,9 +74,23 @@ incomplete translation.
    `default_locale`) list a new language only after the reference sync (`npm run data:sync`;
    `quarkino upgrade`).
 
+## A regional language, and the operator's own sentences
+
+- **A regional language falls back to its parent first.** A message `pt-br` lacks is answered from
+  `pt` when the build knows `pt`, and only then from English (RFC 4647 lookup, D-012 B). A directory
+  can therefore ship `pt` complete and `pt-br` with only the words that differ.
+- **An operator rewords one sentence on the panel's messages screen**
+  (`PUT /admin/i18n/messages/{locale}/{key}`, `messages:manage`; [the journey](journeys/04-instance/messages.md)).
+  The override is a row, not a file: it survives a deploy, wins over the base in its language, and
+  reaches every API and worker process within two seconds. It must keep the English base's
+  placeholders (or those of the base it replaces in its language) and carries no markup; an instance holds at most 5,000. After an upgrade,
+  `quarkino doctor` names any override whose base changed (`outdated`), whose key is gone
+  (`orphaned`), or whose placeholders no longer match (`invalid`, and the base answers).
+
 ## Limits
 
 - **A directory adds; it does not override.** Replacing one of the core's English or Persian
-  messages is refused as a second catalogue for that unit and locale.
+  messages is refused as a second catalogue for that unit and locale. An operator's override, above,
+  is how one sentence is reworded.
 - The install's `site.defaultLocale` input, and a recipe's `locale` input, know the core's
   languages only for now. The `quarkino` CLI (M74) composes the directory before it validates them.
