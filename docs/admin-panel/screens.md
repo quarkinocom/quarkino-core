@@ -761,7 +761,9 @@ public media address, which answers 404 for a private file. `formSlug` of anothe
 
 ### `forms`
 
-**Nav** `engagement.forms`. Forms and reusable form fields. Before a question is changed or deleted, ask
+**Nav** `engagement.forms`. Forms and reusable form fields. A form's own read says which content types open
+their enquiries with it, and whether the helpdesk opens tickets from it (`usedBy`): show it before it is switched off, and say that a page of the
+storefront is not in it. Before a question is changed or deleted, ask
 `GET /admin/form-fields/{id}/forms` and list the forms that carry it (`status`, `required`, the real
 `total`). A question a form has keeps its key (409 `form.field_key_in_use`): change its label instead. A
 form with leads is not deleted (409 `form.form_has_submissions`). A trap field (`honeypotKey`) named after

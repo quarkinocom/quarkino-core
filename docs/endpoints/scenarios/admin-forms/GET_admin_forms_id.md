@@ -69,13 +69,15 @@ because it is accurate about the callers it names.
 `round-trip`, `validation`, `conflict` — a read. `ownership` — the axis here is the organisation,
 not a person. `list` — not a collection. `locale` — author strings. `ratelimit` — none on the route.
 
-| #   | Given / When                                                           | Then                                                                                  | Class        |
-| --- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------ |
+| #   | Given / When                                                           | Then                                                                                                               | Class        |
+| --- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------ |
 | S1  | A form with two assignments, stored out of order                       | 200; the fields come back in `sortOrder`, with `labelOverride` on the one that has it; `createdAt` and `updatedAt` | happy        |
-| S2  | A form with no fields                                                  | 200 with `fields: []` — a form, not an error                                          | happy        |
-| S3  | A well-formed id matching nothing                                      | 404 `NOT_FOUND`, never a 500                                                          | notfound     |
-| S4  | No credentials, then a garbage token                                   | 401 for both                                                                          | unauth       |
-| S5  | An unprivileged admin asks for an id that exists and one that does not | both 403, and equal — no id oracle                                                    | forbidden    |
-| S6  | Any successful read                                                    | no credential material at any depth                                                   | pii          |
-| S7  | `forms` disabled                                                       | 404 `NOT_FOUND`                                                                       | feature-gate |
-| S8  | An admin acting in A reads B's form                                    | 404 `NOT_FOUND` — **skipped until the #846 fix lands**                                | forbidden    |
+| S1b | A content type whose `config.case.formSlug` is the form's slug         | `usedBy` names it (`content_type_case`, id, key, name); `[]` on another form                                       | happy        |
+| S1c | `helpdesk_intake_forms` holds the form's id                            | `usedBy` holds `helpdesk_intake` for that form and no other                                                        | happy        |
+| S2  | A form with no fields                                                  | 200 with `fields: []` — a form, not an error                                                                       | happy        |
+| S3  | A well-formed id matching nothing                                      | 404 `NOT_FOUND`, never a 500                                                                                       | notfound     |
+| S4  | No credentials, then a garbage token                                   | 401 for both                                                                                                       | unauth       |
+| S5  | An unprivileged admin asks for an id that exists and one that does not | both 403, and equal — no id oracle                                                                                 | forbidden    |
+| S6  | Any successful read                                                    | no credential material at any depth                                                                                | pii          |
+| S7  | `forms` disabled                                                       | 404 `NOT_FOUND`                                                                                                    | feature-gate |
+| S8  | An admin acting in A reads B's form                                    | 404 `NOT_FOUND` — **skipped until the #846 fix lands**                                                             | forbidden    |

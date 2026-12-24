@@ -126,7 +126,8 @@ configuration, shipping methods by id; both are checked when _they_ are saved, n
 
 1. `GET /admin/forms/?page=1&sort=…` → the organisation's forms with their questions, and when each was made
    and last changed.
-2. `GET /admin/forms/{id}` → one.
+2. `GET /admin/forms/{id}` → one, with `usedBy`: the content types whose enquiries open with it, and the
+   helpdesk's intake when its setting names the form. A page of the storefront that shows it is not known here.
 3. Stop collecting → `PATCH /admin/forms/{id}` with `{status: "DISABLED"}`.
 4. If nobody ever answered → `DELETE /admin/forms/{id}` → 204.
 
