@@ -225,7 +225,7 @@ never be sent again. Experimental.
 
 ### `security`
 
-**Nav** `system.security`. Sign-in attempts, sensitive actions, address blocks. A block
+**Nav** `system.security`. Sign-in attempts, sensitive actions, address blocks (a chart of `daily` from the overview). A block
 needs an expiry; show the address before confirming. An address that is not IPv4 or IPv6 is 422 on
 `address`; a block lifted twice at once is 200 and 409.
 

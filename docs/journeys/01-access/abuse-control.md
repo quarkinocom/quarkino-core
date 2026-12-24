@@ -37,7 +37,8 @@ flowchart TD
 
 1. `GET /admin/security/ip-blocks/overview`: `active`, `createdToday`, `createdThisWeek`,
    `automaticThisWeek`, `manualThisWeek`, `weeklyDailyAverage`. Today against the average is the figure to
-   act on.
+   act on. `daily` is the chart: blocks made on each of the last 30 days, `automatic` and `manual`, in the
+   instance's time zone (`timeZone`).
 2. `GET /admin/security/login-attempts`: newest first, filtered by `email` (what was typed), `success`,
    `context` (`admin`, `customer`) and dates. Each row: reason, method, address, browser, signals.
 3. `GET /admin/security/sensitive-actions`: the actions the system counts, with threshold, window,

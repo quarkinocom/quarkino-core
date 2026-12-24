@@ -25,8 +25,9 @@ merely too large until the day it matters.
 
 ## Scenarios
 
-| #   | Class     | Expect                                              |
-| --- | --------- | --------------------------------------------------- |
-| S1  | happy     | 200 — the active count falls when a block is lifted |
-| S2  | forbidden | 403 — an admin without `security:manage`            |
-| S3  | unauth    | 401 — no cookie                                     |
+| #   | Class     | Expect                                                                                        |
+| --- | --------- | --------------------------------------------------------------------------------------------- |
+| S1  | happy     | 200 — the active count falls when a block is lifted                                           |
+| S4  | happy     | 200 — `daily`: thirty days in the instance's zone, zeros included, automatic and manual apart |
+| S2  | forbidden | 403 — an admin without `security:manage`                                                      |
+| S3  | unauth    | 401 — no cookie                                                                               |
