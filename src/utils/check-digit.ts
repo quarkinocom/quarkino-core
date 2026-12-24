@@ -40,9 +40,10 @@ function luhn(digits: string): boolean {
  * Weighted modulus 11, weights descending (`mod11_descending`). There are
  * many incompatible modulus-11 schemes (which weights, which way, what a
  * remainder of 1 or 10 means), so the name says which one: the digits before
- * the last are weighted from the number's length down to 2 and summed, and the remainder of that sum by 11 is
- * read. The check digit is the remainder when it is 0 or 1, and eleven less
- * the remainder otherwise (so it is always a single digit).
+ * the last are weighted from the number's length down to 2 and summed, and
+ * the remainder of that sum by 11 is read. The check digit is the remainder
+ * when it is 0 or 1, and eleven less the remainder otherwise (so it is always
+ * a single digit).
  */
 function mod11Descending(digits: string): boolean {
   const n = digits.length;

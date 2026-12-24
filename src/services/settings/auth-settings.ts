@@ -628,13 +628,6 @@ function sessionLifetimeFrom(idle: unknown, max: unknown): SessionLifetime {
 }
 
 /**
- * The two lifetimes, read as the other sign-in settings are: one query for
- * both keys, by their unique key. Asked once per sign-in and once per refresh,
- * which is once per access-token lifetime per session, and never on an
- * ordinary request. For the instance, never for an organisation, as the whole
- * `auth` group is.
- */
-/**
  * How many seconds after a refresh token is rotated a replay of it is answered
  * with the same successor rather than read as theft. 0, the default, is off.
  * See `refresh-reuse.ts` for why it exists and what it keeps.
@@ -649,6 +642,13 @@ export async function refreshReuseSeconds(): Promise<number> {
   return Math.min(parsed, REFRESH_REUSE_SECONDS_MAX);
 }
 
+/**
+ * The two lifetimes, read as the other sign-in settings are: one query for
+ * both keys, by their unique key. Asked once per sign-in and once per refresh,
+ * which is once per access-token lifetime per session, and never on an
+ * ordinary request. For the instance, never for an organisation, as the whole
+ * `auth` group is.
+ */
 export async function sessionLifetime(): Promise<SessionLifetime> {
   const byKey = await resolveSettingValues([AUTH_SESSION_IDLE_DAYS_KEY, AUTH_SESSION_MAX_DAYS_KEY]);
   return sessionLifetimeFrom(

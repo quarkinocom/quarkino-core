@@ -4437,7 +4437,8 @@ export const BUNDLES: BundleDef[] = [
   },
   {
     id: "T30.244",
-    title: "A customer with no password: the step-up's phone code, and their own back-in-stock requests",
+    title:
+      "A customer with no password: the step-up's phone code, and their own back-in-stock requests",
     // L3, with T30.16: the phone code is served from the same route file, and
     // that bundle is at the ten-endpoint cap.
     lane: "L3",

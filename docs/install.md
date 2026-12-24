@@ -306,8 +306,8 @@ files current.
 **Test phone numbers.** `SMS_TEST_NUMBERS` lists numbers with a fixed sign-in code
 (`+15550100001=123456,+15550100002=654321`): no text is sent to them, the fixed code is the code,
 and each code issued, each sign-in and each step-up code by one is in the audit log
-(`auth.otp.test_number`). It is the
-form of Firebase Authentication's phone numbers for testing. A process with `NODE_ENV=production`
+(`auth.otp.test_number`). It is the form of Firebase Authentication's phone numbers for testing.
+A process with `NODE_ENV=production`
 and the variable set refuses to start, the API and the worker alike, and **both compose bundles run
 `NODE_ENV=production`, the stage too**: as things stand the variable cannot be used on a stage built
 from them. It serves a stage that runs another `NODE_ENV`, which is the maintainer's choice to make.

@@ -9,9 +9,10 @@ import { defineNotificationEvent, type NotificationEventDefinition } from "./def
  * (`routedOffByDefault`), because a text is metered and an upgrade must not
  * start paying for one per order on an instance that never chose it. The
  * operator switches it on per event. The text is short on purpose: it bills by
- * segment. Producer-formatted
- * presentational vars (`formattedTotal`, `estimatedDelivery`, `refundNote`) keep
- * the render pure. Pure data.
+ * segment.
+ *
+ * Producer-formatted presentational vars (`formattedTotal`, `estimatedDelivery`,
+ * `refundNote`) keep the render pure. Pure data.
  */
 export const orderEvents: NotificationEventDefinition[] = [
   defineNotificationEvent({

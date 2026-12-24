@@ -501,4 +501,3 @@ export async function leaveOwnWaitlist(userId: string, productUnitId: string): P
     data: { unsubscribedAt: new Date() },
   });
 }
-
