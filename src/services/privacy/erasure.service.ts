@@ -47,6 +47,11 @@ export interface ErasureSubject {
   email: string | null;
   /** Only read to keep an address the deferred erasure can still be reported to. */
   phone?: string | null;
+  /**
+   * The account's phone when it is verified, else null: what a link's
+   * `verifiedPhone` column is matched against. Never an unverified phone.
+   */
+  verifiedPhone?: string | null;
 }
 
 /**
@@ -97,6 +102,11 @@ function buildWhere(
       if (link.and) {
         if (/email/i.test(link.and)) clauses.push(...addressClause(link.and, subject));
         else clauses.push({ [link.and]: subject.id });
+      }
+      // A guest's row that gave only a phone, found through the account's
+      // verified phone; with no verified phone there is no clause at all.
+      if (link.verifiedPhone && subject.verifiedPhone) {
+        clauses.push({ [link.verifiedPhone]: subject.verifiedPhone });
       }
       return clauses.length === 1 ? clauses[0]! : { OR: clauses };
     }

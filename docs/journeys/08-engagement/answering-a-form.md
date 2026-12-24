@@ -99,7 +99,8 @@ after the lead answers an error although the lead exists, and pressing again mak
 
 **Can it be taken back.** No. A visitor has no list of what they sent, not even signed in; the
 [data copy](../02-people/privacy-and-retention.md) has it. Erasing the account removes the personal
-parts of the lead and leaves the lead.
+parts of the lead and leaves the lead. A guest's lead is the account's by its verified address, or,
+when it gave only a phone, by the account's verified phone; an unverified one claims nothing.
 
 ### J2. Come back to a half-filled form
 

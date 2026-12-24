@@ -394,6 +394,28 @@ describe("a guest order that became theirs (AC5)", () => {
 
     expect(sections.enquiries).toHaveLength(1);
   });
+
+  it("🔒 includes a phone-only enquiry through a verified phone, and never an unverified one", async () => {
+    const user = await asUser(app);
+    const phone = `+98912${String(next()).padStart(7, "0").slice(-7)}`;
+    const form = await prisma.form.create({
+      data: { slug: `call-${next()}`, title: "Call me", status: "PUBLISHED" },
+    });
+    await prisma.formSubmission.create({
+      data: { formId: form.id, contactEmail: null, contactPhone: phone, valuesJson: [] },
+    });
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { phone, phoneVerifiedAt: null },
+    });
+    expect((await sectionsOf(user.id)).enquiries, "an unproved phone claims nothing").toEqual([]);
+
+    await prisma.user.update({ where: { id: user.id }, data: { phoneVerifiedAt: new Date() } });
+    expect((await sectionsOf(user.id)).enquiries).toEqual([
+      expect.objectContaining({ contactEmail: null, contactPhone: phone }),
+    ]);
+  });
 });
 
 describe("it finishes on a busy account (AC6)", () => {

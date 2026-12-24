@@ -120,6 +120,41 @@ describe("admin user repository (T4.1)", () => {
     expect(await softDeleteUserIfAllowed("nope")).toBe("not_found");
   });
 
+  it("🔒 erasing scrubs a phone-only guest lead through a verified phone, never an unverified one", async () => {
+    const form = await prisma.form.create({
+      data: { slug: "call-me", title: "Call me", status: "PUBLISHED" },
+    });
+    const lead = (phone: string) =>
+      prisma.formSubmission.create({
+        data: {
+          formId: form.id,
+          contactEmail: null,
+          contactPhone: phone,
+          contactName: "Sofia",
+          valuesJson: [{ key: "message", value: "call me" }],
+        },
+      });
+    const proved = await prisma.user.create({
+      data: { email: "proved@example.com", phone: "+989121110001", phoneVerifiedAt: new Date() },
+    });
+    const unproved = await prisma.user.create({
+      data: { email: "unproved@example.com", phone: "+989121110002", phoneVerifiedAt: null },
+    });
+    const provedLead = await lead("+989121110001");
+    const strangersLead = await lead("+989121110002");
+
+    expect(await softDeleteUserIfAllowed(proved.id)).toBe("ok");
+    expect(await softDeleteUserIfAllowed(unproved.id)).toBe("ok");
+
+    expect(
+      await prisma.formSubmission.findUniqueOrThrow({ where: { id: provedLead.id } }),
+    ).toMatchObject({ contactPhone: null, contactName: null, valuesJson: {} });
+    expect(
+      await prisma.formSubmission.findUniqueOrThrow({ where: { id: strangersLead.id } }),
+      "an unproved phone erases nobody else's lead",
+    ).toMatchObject({ contactPhone: "+989121110002", contactName: "Sofia" });
+  });
+
   it("demoteAdminIfAllowed protects the last active admin (T4.14)", async () => {
     const admin = await prisma.user.findFirst({ where: { email: "admin@example.com" } });
     // Sole active admin → demotion blocked.
