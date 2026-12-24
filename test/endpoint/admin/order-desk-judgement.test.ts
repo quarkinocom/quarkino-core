@@ -372,7 +372,7 @@ describe("PUT /admin/orders/drafts/{id}/lines/{lineId}/price — a price agreed 
     const lineTotal = async (path = "/admin/orders/drafts") => {
       const res = await send("GET", `${path}/${draft.id}`, undefined, { cookie: adminCookie });
       expect([res.statusCode, res.body]).toEqual([200, res.body]);
-      return res.json().order.lines[0].lineTotalMinor;
+      return res.json().order.lines[0].lineTotalCents;
     };
     expect(await lineTotal()).toBe(300000);
 

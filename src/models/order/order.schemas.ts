@@ -28,7 +28,7 @@ import {
 export const orderLineComponentSchema = {
   $id: "OrderLine",
   type: "object",
-  required: ["id", "title", "unitPriceCents", "lineTotalMinor"],
+  required: ["id", "title", "unitPriceCents", "lineTotalCents"],
   properties: {
     id: { type: "string" },
     productEntryId: { type: ["string", "null"] },
@@ -37,7 +37,7 @@ export const orderLineComponentSchema = {
     unitPriceCents: { type: "integer" },
     /** How many, in the unit's declared increment (M38 T38.1d). */
     quantity: { type: "integer" },
-    lineTotalMinor: {
+    lineTotalCents: {
       type: "integer",
       description:
         "What the line is charged, in minor units of the order's `currency`: the agreed price " +
@@ -253,7 +253,7 @@ export const orderResponseSchema = {
 export const customerOrderLineComponentSchema = {
   ...orderLineComponentSchema,
   $id: "CustomerOrderLine",
-  // `lineTotalMinor` is the operator's (#222): the allow-list below does not name it.
+  // `lineTotalCents` is the operator's (#222): the allow-list below does not name it.
   required: ["id", "title", "unitPriceCents"],
   properties: pickFields(orderLineComponentSchema.properties, CUSTOMER_ORDER_LINE_FIELDS),
 } as const;

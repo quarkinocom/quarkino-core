@@ -57,7 +57,7 @@ It is on the operator's shape only (`AdminOrder`); the customer's own order does
 
 ## What a line comes to (#222)
 
-Every line of an operator's order or draft carries `lineTotalMinor`: the agreed price where an operator
+Every line of an operator's order or draft carries `lineTotalCents`: the agreed price where an operator
 set one, else the catalogue price, times the quantity. `unitPriceCents × quantity` is wrong on a line with
 an agreed price, which is why the panel does not work it out. It is before the order's discount and
 shipping. Tested with an agreed price in `test/endpoint/admin/order-desk-judgement.test.ts`.

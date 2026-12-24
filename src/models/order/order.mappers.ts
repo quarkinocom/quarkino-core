@@ -87,7 +87,7 @@ export function toOrderDTO(order: OrderWithDetail): OrderDTO {
       reference: l.reference,
       unitPriceCents: l.unitPriceCents,
       quantity: l.quantity,
-      lineTotalMinor: chargedCents(l),
+      lineTotalCents: chargedCents(l),
       unavailableAt: l.unavailableAt?.toISOString() ?? null,
       origin: l.origin,
       description: l.description,
