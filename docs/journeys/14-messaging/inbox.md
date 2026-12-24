@@ -8,6 +8,19 @@ The bell on the site: messages of the instance to a signed-in person, kept in th
 - An active inbox channel, and the event's inbox route on. Guests have no inbox.
 - For the live bell: a [real-time](../04-instance/realtime.md) connection to `kernel.inbox:<their id>`.
 
+**What arrives from a purchase.** The order notices (`order.confirmation`, `order.shipped`,
+`order.handed_to_courier`, `order.out_for_delivery`, `order.delivered`, `order.cancelled`,
+`order.state_changed`, `order.edited`, `order.withdrawal`), the hold about to lapse
+(`reservation.expiring`) and the restock (`inventory.back_in_stock`) each have an inbox route, seeded
+on, and a text route, seeded **off**: a text is metered, and an instance that upgrades does not start
+paying for one per order until an operator switches the route on. For an order by an account, the
+email goes to the address the order holds, the text to the account's own phone and the inbox row to
+the account, one each; a guest order is the email alone, with no skipped row for the other two. The
+row's `data` holds `orderNumber` (and `trackingCode`, `stateKey`, `reference`, `shopUrl` where the
+notice has one). The text kill switch (`sms_notifications`) stops the text and nothing else. On a
+gateway that sends only approved patterns, a text needs a pattern bound to the event, as for every
+other text.
+
 Two lists read the same rows. `/me/inbox` is the general one (filters, plain read). `/me/notifications` is the older feed of the customer's home: unread count in the same answer, `read` as a yes or no, at most 50 a page.
 
 ## The map

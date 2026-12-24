@@ -161,6 +161,17 @@ export interface NotifyOptions {
    */
   accounts?: string | string[];
   /**
+   * The kinds {@link accounts} are reached on, where the send names a person
+   * twice: by the address a record holds (`user`, an order's email) and by
+   * their account. Given, the accounts are reached on these kinds only and the
+   * addresses on every other, so an order's email still goes to the address
+   * the order holds, its text to the account's phone and its inbox row to the
+   * account, and nobody is written to twice or recorded as skipped for an
+   * address of the wrong shape. A guest ({@link anonymous}) is likewise
+   * reached on the other kinds only. Omitted, all are reached on every kind.
+   */
+  accountKinds?: readonly ChannelKind[];
+  /**
    * Explicit recipient address(es) for the ADMIN audience, overriding the global
    * `ops_notification_emails` setting. Used where the recipients are resolved
    * per-record (e.g. a form's own `notifyEmails` lead recipients).
@@ -694,7 +705,9 @@ async function resolveGroupRecipients(
     });
   };
 
-  for (const address of addressed) {
+  // Split by kind (`accountKinds`): on an account kind the addresses stand aside.
+  const accountKind = options.accountKinds?.includes(group.kind);
+  for (const address of accountKind ? [] : addressed) {
     const locale = localeByRecipient.get(address) ?? defaultLocale;
     // An SMS goes to a number and an email to an address (#1289); the other
     // shape is recorded, never handed to the wrong gateway.
@@ -712,7 +725,10 @@ async function resolveGroupRecipients(
 
   // The accounts named by id (M81 T81.17), for the audiences a person is in.
   // Each is found once, and the kind takes the address it can deliver to.
-  const accountIds = group.audience === "ADMIN" ? [] : toAccountList(options.accounts);
+  const accountIds =
+    group.audience === "ADMIN" || (options.accountKinds && !accountKind)
+      ? []
+      : toAccountList(options.accounts);
   if (accountIds.length > 0) {
     const accounts = await findRecipientAccountsByIds(accountIds);
     const already = new Set(out.map((recipient) => recipient.userId));
@@ -745,7 +761,8 @@ async function resolveGroupRecipients(
     }
   }
 
-  for (const guest of anonymous) {
+  // A guest has no account, so an account kind is not theirs: passed over, not skipped.
+  for (const guest of accountKind ? [] : anonymous) {
     const locale = (await isEnabledLocale(guest.locale ?? "")) ? guest.locale! : defaultLocale;
     // An event that has not declared itself guest-capable may not address one.
     // The check is per event, so making one guest-capable never makes another.

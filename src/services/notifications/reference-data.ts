@@ -124,7 +124,8 @@ export const notificationRoutes = defineReferenceData({
       event.channels.flatMap((channelKind) =>
         audiencesOf(event).map((audience) => ({
           key: tupleKey(event.key, channelKind, audience),
-          fields: { isEnabled: true },
+          // A metered kind an event seeds off is off until the operator says (`routedOffByDefault`).
+          fields: { isEnabled: !(event.routedOffByDefault ?? []).includes(channelKind) },
         })),
       ),
     ),

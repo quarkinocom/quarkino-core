@@ -852,6 +852,9 @@ define({
 
 // --- post-commit (never rolls the state change back) ------------------------
 
+/** The kinds an order notice reaches its account on; the email goes to the order's address. */
+const ORDER_ACCOUNT_KINDS = ["sms", "inbox", "push"] as const;
+
 define({
   key: "post.notify",
   kind: "post",
@@ -898,8 +901,11 @@ define({
         // address is read from the ORDER and never from a request body — an
         // endpoint that mails an address somebody posted is a spam relay, and
         // this is the path where that would be an easy accident.
+        // An account is reached by its text and its inbox as well: the email to
+        // the address the order holds, the text to the account's own phone.
+        accountKinds: ORDER_ACCOUNT_KINDS,
         ...(ctx.order.userId
-          ? { user: ctx.order.email }
+          ? { user: ctx.order.email, accounts: ctx.order.userId }
           : {
               anonymous: {
                 address: ctx.order.email,
