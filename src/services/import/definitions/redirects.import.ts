@@ -275,10 +275,12 @@ export const redirectsImport = defineImporter(
   {
     key: "seo.redirects",
     label: "Redirects",
+    labelKey: "content_transfer.import.seo_redirects.label",
     description:
       "Bulk-create and bulk-edit redirect rules from a file. The source path is the key. A row " +
       "that would close a redirect loop is refused with the target that closes it, and a redirect " +
       "somebody typed by hand is never silently pointed somewhere else.",
+    descriptionKey: "content_transfer.import.seo_redirects.description",
     exporterKey: "seo.redirects",
     // A WRITE permission, never the exporter's `links.export`. A redirect decides
     // where a visitor is SENT, which is the open-redirect surface.

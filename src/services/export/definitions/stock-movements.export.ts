@@ -51,6 +51,7 @@ export const STOCK_MOVEMENT_COLUMNS: ExportColumn[] = [
   {
     key: "id",
     label: "Movement id",
+    labelKey: "commerce_transfer.field.movement_id",
     type: "text",
     // The ledger's only identity. See the module note.
     source: { model: "StockMovement", column: "id" },
@@ -58,6 +59,7 @@ export const STOCK_MOVEMENT_COLUMNS: ExportColumn[] = [
   {
     key: "occurredAt",
     label: "Occurred at",
+    labelKey: "commerce_transfer.field.occurred_at",
     // An instant, not a day: two movements on one day are ordered by it, and
     // the `date` type carries a calendar day only.
     type: "text",
@@ -66,6 +68,7 @@ export const STOCK_MOVEMENT_COLUMNS: ExportColumn[] = [
   {
     key: "productUnit",
     label: "Unit reference",
+    labelKey: "commerce_transfer.field.unit_reference",
     type: "text",
     // The unit's operator-facing handle, as the price file uses it. A unit
     // with no code cannot be addressed by a file, and the importer says so.
@@ -74,24 +77,28 @@ export const STOCK_MOVEMENT_COLUMNS: ExportColumn[] = [
   {
     key: "location",
     label: "Location",
+    labelKey: "commerce_transfer.field.location",
     type: "text",
     source: { model: "StockLocation", column: "key" },
   },
   {
     key: "kind",
     label: "Kind",
+    labelKey: "commerce_transfer.field.kind",
     type: "text",
     source: { model: "StockMovement", column: "kind" },
   },
   {
     key: "reason",
     label: "Reason",
+    labelKey: "commerce_transfer.field.reason",
     type: "text",
     source: { model: "StockReason", column: "key" },
   },
   {
     key: "quantity",
     label: "Quantity",
+    labelKey: "commerce_transfer.field.quantity",
     // Signed: in is positive, out is negative. A numeric cell, so it sums.
     type: "integer",
     source: { model: "StockMovement", column: "quantity" },
@@ -99,6 +106,7 @@ export const STOCK_MOVEMENT_COLUMNS: ExportColumn[] = [
   {
     key: "serial",
     label: "Serial",
+    labelKey: "commerce_transfer.field.serial",
     type: "text",
     // Blank for a counted unit, where "which one" has no answer.
     source: { model: "InventoryItem", column: "serial" },
@@ -106,18 +114,21 @@ export const STOCK_MOVEMENT_COLUMNS: ExportColumn[] = [
   {
     key: "documentType",
     label: "Document type",
+    labelKey: "commerce_transfer.field.document_type",
     type: "text",
     source: { model: "StockMovement", column: "documentType" },
   },
   {
     key: "documentId",
     label: "Document id",
+    labelKey: "commerce_transfer.field.document_id",
     type: "text",
     source: { model: "StockMovement", column: "documentId" },
   },
   {
     key: "unitCost",
     label: "Unit cost (minor units)",
+    labelKey: "commerce_transfer.field.unit_cost_minor_units",
     type: "money",
     currencyKey: "costCurrency",
     // As incurred. Blank is UNCOSTED, which is not zero: an uncosted movement
@@ -128,6 +139,7 @@ export const STOCK_MOVEMENT_COLUMNS: ExportColumn[] = [
   {
     key: "costCurrency",
     label: "Cost currency",
+    labelKey: "commerce_transfer.field.cost_currency",
     type: "text",
     source: { model: "StockMovement", column: "costCurrencyCode" },
     permission: COST_PERMISSION,
@@ -135,6 +147,7 @@ export const STOCK_MOVEMENT_COLUMNS: ExportColumn[] = [
   {
     key: "costRate",
     label: "Cost rate",
+    labelKey: "commerce_transfer.field.cost_rate",
     // Text, never a number: the rate is a decimal string the ledger stores
     // verbatim, and a spreadsheet would round it.
     type: "text",
@@ -144,6 +157,7 @@ export const STOCK_MOVEMENT_COLUMNS: ExportColumn[] = [
   {
     key: "unitCostBase",
     label: "Unit cost in base currency (minor units)",
+    labelKey: "commerce_transfer.field.unit_cost_in_base_currency_minor_units",
     type: "money",
     currencyKey: "baseCurrency",
     source: { model: "StockMovement", column: "unitCostBaseMinor" },
@@ -152,6 +166,7 @@ export const STOCK_MOVEMENT_COLUMNS: ExportColumn[] = [
   {
     key: "baseCurrency",
     label: "Base currency",
+    labelKey: "commerce_transfer.field.base_currency",
     type: "text",
     computed: "the instance's default currency when the file was written",
     permission: COST_PERMISSION,
@@ -159,6 +174,7 @@ export const STOCK_MOVEMENT_COLUMNS: ExportColumn[] = [
   {
     key: "note",
     label: "Note",
+    labelKey: "commerce_transfer.field.note",
     type: "text",
     source: { model: "StockMovement", column: "note" },
   },
@@ -208,9 +224,11 @@ export function movementRow(movement: MovementWithHandles, baseCurrency: string)
 export const stockMovementsExport = defineExporter({
   key: "inventory.stock_movements",
   label: "Stock movements",
+  labelKey: "commerce_transfer.export.inventory_stock_movements.label",
   description:
     "The stock ledger, one row per movement, with its cost where one was recorded. Quantities " +
     "are signed and costs are in minor units so a spreadsheet cannot reformat them.",
+  descriptionKey: "commerce_transfer.export.inventory_stock_movements.description",
   permission: "inventory.export",
   fileStem: "stock-movements",
   filterSchema: {

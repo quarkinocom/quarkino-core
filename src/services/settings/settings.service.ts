@@ -54,6 +54,13 @@ import { isKnownLocale } from "../../i18n/locales.js";
 import { loadEntityTranslations, type EntityTranslations } from "../i18n/translation-store.js";
 import { resolveField, resolveOptionLabels } from "../../i18n/translatable.js";
 import {
+  codeLabel,
+  codeOptionLabel,
+  declaredGroups,
+  groupHeading,
+  isCodeWordFor,
+} from "./labels.js";
+import {
   ConflictError,
   ForbiddenError,
   NotFoundError,
@@ -293,18 +300,31 @@ function localizeSettingDTO(
   locale: string,
   defaultLocale: string,
 ): SettingDTO {
-  const label = resolveField(dto.label, translations, "label", locale, defaultLocale);
+  // The instance's own translation in the reader's language first, then the
+  // code's word for a label still the spec's (#20 D14), then the rest of the
+  // chain: the default language's translation, the stored label.
+  const own = translations.label?.[locale]?.trim() ? translations.label[locale] : undefined;
+  const code = own === undefined ? codeLabel(dto.key, dto.label, locale) : null;
+  const label =
+    own ?? code?.label ?? resolveField(dto.label, translations, "label", locale, defaultLocale);
   let config = dto.config;
   if (config?.options && config.options.length > 0) {
     const source: Record<string, string> = {};
     for (const o of config.options) source[o.value] = o.label ?? o.value;
+    const ownOptions = resolveOptionLabels(source, translations, "options", locale, locale);
     const localized = resolveOptionLabels(source, translations, "options", locale, defaultLocale);
     config = {
       ...config,
-      options: config.options.map((o) => ({ value: o.value, label: localized[o.value] })),
+      options: config.options.map((o) => ({
+        value: o.value,
+        label:
+          ownOptions[o.value] !== source[o.value]
+            ? ownOptions[o.value]
+            : (codeOptionLabel(dto.key, o.value, o.label, locale) ?? localized[o.value]),
+      })),
     };
   }
-  return { ...dto, label, config };
+  return { ...dto, label, labelKey: code?.labelKey ?? null, config };
 }
 
 /**
@@ -341,7 +361,14 @@ export async function listSettingsForAdmin(
     organization,
     rows.map((r) => r.key),
   );
+  // The headings of the groups this admin may open (#20 D14): every group the
+  // code declares, then any group of an operator's own on this page.
+  const denied = new Set(deniedGroups(capabilities));
+  const headings = [...new Set([...declaredGroups(), ...rows.map((r) => r.group)])]
+    .filter((g) => !denied.has(g) && (group === undefined || g === group))
+    .map((g) => groupHeading(g, locale));
   return {
+    groups: headings,
     settings: rows.map((r) => {
       const dto = localizeSettingDTO(
         toSettingDTO(r),
@@ -591,11 +618,18 @@ const DEFINITION_FIELDS = ["group", "label", "type", "config", "isPublic", "sort
 
 export async function updateSettingForAdmin(
   key: string,
-  body: UpdateSettingBody,
+  sent: UpdateSettingBody,
   capabilities: CapabilitySet,
   organization?: OrganizationContext | null,
   operation: "UPDATE" | "RESTORE" = "UPDATE",
 ): Promise<SettingDTO> {
+  // A label that is the code's own word, in any language, is the label a panel
+  // read and sent back, not one an operator set (#20 D14): written, it would put
+  // the Persian word in the row for every reader, and an organisation's write
+  // would be refused for touching a definition field it never changed.
+  const { label: sentLabel, ...rest } = sent;
+  const body: UpdateSettingBody =
+    sentLabel !== undefined && !isCodeWordFor(key, sentLabel) ? sent : rest;
   const existing = await findSetting(key);
   if (!existing) throw new NotFoundError({ messageKey: "settings.setting_not_found" });
 

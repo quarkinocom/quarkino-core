@@ -40,30 +40,52 @@ export const IMPORTED_KEY_PREFIX = "custom:";
 export const nameColumnKey = (locale: string) => `name_${locale}`;
 
 export const DIVISION_COLUMNS: ExportColumn[] = [
-  { key: "key", label: "Key", type: "text", source: { model: "Division", column: "sourceKey" } },
+  {
+    key: "key",
+    label: "Key",
+    labelKey: "kernel_transfer.field.key",
+    type: "text",
+    source: { model: "Division", column: "sourceKey" },
+  },
   {
     key: "parent",
     label: "Parent",
+    labelKey: "kernel_transfer.field.parent",
     type: "text",
     source: { model: "Division", column: "parentId" },
   },
-  { key: "level", label: "Level", type: "text", source: { model: "Division", column: "level" } },
-  { key: "name", label: "Name", type: "text", source: { model: "Division", column: "name" } },
+  {
+    key: "level",
+    label: "Level",
+    labelKey: "kernel_transfer.field.level",
+    type: "text",
+    source: { model: "Division", column: "level" },
+  },
+  {
+    key: "name",
+    label: "Name",
+    labelKey: "kernel_transfer.field.name",
+    type: "text",
+    source: { model: "Division", column: "name" },
+  },
   {
     key: "iso",
     label: "ISO code",
+    labelKey: "kernel_transfer.field.iso_code",
     type: "text",
     source: { model: "Division", column: "isoCode" },
   },
   {
     key: "latitude",
     label: "Latitude",
+    labelKey: "kernel_transfer.field.latitude",
     type: "number",
     source: { model: "Division", column: "latitude" },
   },
   {
     key: "longitude",
     label: "Longitude",
+    labelKey: "kernel_transfer.field.longitude",
     type: "number",
     source: { model: "Division", column: "longitude" },
   },
@@ -127,11 +149,13 @@ function afterCursor(after: string | null): Prisma.DivisionWhereInput {
 export const divisionsExport = defineExporter({
   key: "geo.divisions",
   label: "Places",
+  labelKey: "kernel_transfer.export.geo_divisions.label",
   description:
     "The places an operator loaded from a spreadsheet, one row each, parents first: the key, " +
     "the parent, the level, the name in English and in every other enabled language, the ISO " +
     "code of a province, and the coordinates. Edit the file and import it back: the key is " +
     "what names a place.",
+  descriptionKey: "kernel_transfer.export.geo_divisions.description",
   // Its own verb: a list of the instance's places is not a secret, but taking
   // the whole tree out is a different act from reading one place in the panel.
   permission: "divisions.export",

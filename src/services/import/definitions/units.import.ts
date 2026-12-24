@@ -147,9 +147,11 @@ export const unitsImport = defineImporter(
   {
     key: "catalog.units",
     label: "Product variants",
+    labelKey: "commerce_transfer.import.catalog_units.label",
     description:
       "Create a catalogue's variants from a spreadsheet, or set their position and whether " +
       "their quantity is counted. A row is matched by its code within its product.",
+    descriptionKey: "commerce_transfer.import.catalog_units.description",
     exporterKey: "catalog.units",
     permission: "inventory.create",
     model: "ProductUnit",

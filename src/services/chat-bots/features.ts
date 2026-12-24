@@ -16,8 +16,10 @@ export const chatBotsFeatures: FeatureDefinition[] = [
   defineFeature({
     key: CHAT_BOTS_FEATURE,
     label: "Messenger bots",
+    labelKey: "chat_bots_feature.chat_bots.label",
     description:
       "Receive what people write to the instance's bots in a messenger (Telegram, Bale), sign a person in by their identity there, and take a payment by the messenger's in-chat invoice. Sending a notification to a chat is switched by chat notifications.",
+    descriptionKey: "chat_bots_feature.chat_bots.description",
     group: "notifications",
     // Off by default: a webhook is opened after a bot is configured.
     defaultEnabled: false,

@@ -57,7 +57,9 @@ const importerSchema = {
   properties: {
     key: { type: "string" },
     label: { type: "string" },
+    labelKey: { type: ["string", "null"] },
     description: { type: "string" },
+    descriptionKey: { type: ["string", "null"] },
     columns: {
       type: "array",
       items: {
@@ -66,6 +68,7 @@ const importerSchema = {
         properties: {
           key: { type: "string" },
           label: { type: "string" },
+          labelKey: { type: ["string", "null"] },
           type: { type: "string" },
           readOnly: { type: "boolean" },
         },

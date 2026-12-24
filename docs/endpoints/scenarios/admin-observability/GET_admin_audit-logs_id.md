@@ -40,10 +40,11 @@ one by name without it is a 403 and writes no job.
 
 ## Scenarios
 
-| #   | Given / When                                                   | Then                                                                                                | Class                  |
-| --- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ---------------------- |
-| S1  | An entry with an actor and an acting operator                  | 200: the entry, the actor resolved, `organizationId`, `impersonatorId`; the list shows the same row | `happy`                |
-| S2  | An entry with no actor and no metadata                         | `actorId`, `actor`, `metadata` and `impersonatorId` are null                                        | `happy`                |
-| S3  | An id that names nothing                                       | 404 `audit.log_not_found` in the envelope                                                           | `notfound`             |
-| S4  | 🔴 A tenant operator, its own entry and another organisation's | 200; 404 identical to the unknown id's, with nothing of the entry in it; the root reads both        | `ownership`            |
-| S5  | No cookie; a garbage token; an admin without the audit log     | 401, 401, 403                                                                                       | `unauth` · `forbidden` |
+| #   | Given / When                                                   | Then                                                                                                                      | Class                  |
+| --- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| S1  | An entry with an actor and an acting operator                  | 200: the entry, the actor resolved, `organizationId`, `impersonatorId`; the list shows the same row                       | `happy`                |
+| S2  | An entry with no actor and no metadata                         | `actorId`, `actor`, `metadata` and `impersonatorId` are null                                                              | `happy`                |
+| S3  | An id that names nothing                                       | 404 `audit.log_not_found` in the envelope                                                                                 | `notfound`             |
+| S4  | 🔴 A tenant operator, its own entry and another organisation's | 200; 404 identical to the unknown id's, with nothing of the entry in it; the root reads both                              | `ownership`            |
+| S5  | No cookie; a garbage token; an admin without the audit log     | 401, 401, 403                                                                                                             | `unauth` · `forbidden` |
+| L1  | One entry read with `Accept-Language: fa`                      | Its `actionLabel` is the action's Persian name, with `actionLabelKey` (`test/endpoint/admin/audit-action-labels.test.ts`) | locale                 |

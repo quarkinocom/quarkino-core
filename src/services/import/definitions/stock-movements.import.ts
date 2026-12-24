@@ -456,9 +456,11 @@ export const stockMovementsImport = defineImporter(
   {
     key: "inventory.stock_movements",
     label: "Stock movements",
+    labelKey: "commerce_transfer.import.inventory_stock_movements.label",
     description:
       "Record stock movements from a spreadsheet, with their cost. Every row goes through the " +
       "stock ledger's own checks; a movement already recorded is skipped, never changed.",
+    descriptionKey: "commerce_transfer.import.inventory_stock_movements.description",
     exporterKey: "inventory.stock_movements",
     // Recording a movement is creating one. The exporter's permission is a read,
     // and taking the ledger out is not being allowed to write to it.

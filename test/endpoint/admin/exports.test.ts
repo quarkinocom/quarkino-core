@@ -431,6 +431,8 @@ describe("GET /admin/exports/ — the catalogue of what this operator may take",
       expect(Object.keys(column).sort(), "a catalogue column names no schema detail").toEqual([
         "key",
         "label",
+        // A message key (#20 D14): the word's name in the catalogue, never a table or column.
+        "labelKey",
         "personal",
         "type",
       ]);

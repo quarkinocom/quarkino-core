@@ -23,6 +23,13 @@ import {
 } from "../../services/audit/audit.service.js";
 import type { PageRequest } from "../../utils/pagination.js";
 import { translatorFor } from "../../i18n/request-translator.js";
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
+import { localizeEvent } from "../../services/notifications/event-labels.js";
+
+/** An event, named in the language of the request (#20 D14). The audit keeps the row's own word. */
+async function sendEvent(request: FastifyRequest, reply: FastifyReply, event: EventDTO) {
+  return reply.send(localizeEvent(event, await resolveRequestLocale(request)));
+}
 
 function audit(
   request: FastifyRequest,
@@ -82,14 +89,22 @@ export async function getEvents(
 ) {
   // Group labels are resolved at the edge, in the locale THIS request
   // negotiated, so the service below deals only in message keys.
-  return reply.send(await listEventsForAdmin(request.query, await translatorFor(request)));
+  const page = await listEventsForAdmin(request.query, await translatorFor(request));
+  const locale = await resolveRequestLocale(request);
+  return reply.send({
+    ...page,
+    groups: page.groups.map((group) => ({
+      ...group,
+      events: group.events.map((event) => localizeEvent(event, locale)),
+    })),
+  });
 }
 
 export async function getEvent(
   request: FastifyRequest<{ Params: { key: string } }>,
   reply: FastifyReply,
 ) {
-  return reply.send(await getEventForAdmin(request.params.key));
+  return sendEvent(request, reply, await getEventForAdmin(request.params.key));
 }
 
 export async function patchEvent(
@@ -114,7 +129,7 @@ export async function patchEvent(
       changed.map((field) => [field, { before: before[field], after: event[field] }]),
     ),
   );
-  return reply.send(event);
+  return sendEvent(request, reply, event);
 }
 
 export async function patchEventChannel(
@@ -130,7 +145,7 @@ export async function patchEventChannel(
     request.body,
   );
   await audit(request, request.params.key, AuditAction.NotificationEventUpdate);
-  return reply.send(event);
+  return sendEvent(request, reply, event);
 }
 
 /**
@@ -160,7 +175,7 @@ export async function postRouteStep(
     AuditAction.NotificationEventRouteAppend,
     routeSnapshot(event),
   );
-  return reply.send(event);
+  return sendEvent(request, reply, event);
 }
 
 export async function deleteRouteStep(
@@ -174,7 +189,7 @@ export async function deleteRouteStep(
     AuditAction.NotificationEventRouteRemove,
     routeSnapshot(event),
   );
-  return reply.send(event);
+  return sendEvent(request, reply, event);
 }
 
 export async function putRouteOrder(
@@ -196,7 +211,7 @@ export async function putRouteOrder(
     AuditAction.NotificationEventRouteReorder,
     routeSnapshot(event),
   );
-  return reply.send(event);
+  return sendEvent(request, reply, event);
 }
 
 export async function testEvent(

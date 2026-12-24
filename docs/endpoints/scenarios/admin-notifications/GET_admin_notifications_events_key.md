@@ -30,9 +30,10 @@ documents. The full list is on the PUT document, including the one that reddened
 
 ## Scenarios
 
-| #   | Class     | Expect                                                         |
-| --- | --------- | -------------------------------------------------------------- |
-| S1  | happy     | 200 — routes and declared variables, including the ambient one |
-| S2  | notfound  | 404 — an event key nobody declares                             |
-| S3  | forbidden | 403 — an admin without `notifications:manage`                  |
-| S4  | unauth    | 401 — no cookie                                                |
+| #   | Class     | Expect                                                                                                                                                                                                                |
+| --- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S1  | happy     | 200 — routes and declared variables, including the ambient one                                                                                                                                                        |
+| S2  | notfound  | 404 — an event key nobody declares                                                                                                                                                                                    |
+| S3  | forbidden | 403 — an admin without `notifications:manage`                                                                                                                                                                         |
+| S4  | unauth    | 401 — no cookie                                                                                                                                                                                                       |
+| L1  | locale    | 🔴 200 with `Accept-Language: fa` — the event's `label` in Persian, with its `labelKey`; the PATCH echo answers the same and the row keeps the English word (`test/endpoint/admin/notification-event-labels.test.ts`) |

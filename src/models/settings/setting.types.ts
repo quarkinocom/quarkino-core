@@ -25,6 +25,11 @@ export interface SettingDTO {
   key: string;
   group: string;
   label: string;
+  /**
+   * The message `label` was answered from (#20 D14), or null: a setting of the
+   * operator's, a label they rewrote, or their own translation. Set on a read.
+   */
+  labelKey?: string | null;
   type: SettingType;
   /** The value as the ACTING context sees it: an organisation's override, or the instance's. */
   value: SettingValue;
