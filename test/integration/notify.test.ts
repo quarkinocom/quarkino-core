@@ -175,6 +175,7 @@ describe("notify() core (M10 T10.6)", () => {
       duplicates: 0,
       skipped: [],
       notEnqueued: 1,
+      failed: 0,
     });
     // No row waits as QUEUED with no job behind it, and its key is free again.
     expect(await prisma.notificationDelivery.findMany()).toMatchObject([
