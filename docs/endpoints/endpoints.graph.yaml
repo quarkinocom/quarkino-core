@@ -1682,6 +1682,17 @@ endpoints:
       - GET /me/orders/{id}
     settings:
       - ClaimReason(withdrawal).deadlineDays — the window, as data
+  - id: GET /me/orders/counts
+    method: GET
+    path: /me/orders/counts
+    tier: 2
+    area: orders
+    auth: user
+    featureFlag: —
+    dependsOn:
+      - POST /auth/otp/verify
+    settings:
+      - "rate limit: authenticated-read tier, by actor"
   - id: GET /me/organizations
     method: GET
     path: /me/organizations

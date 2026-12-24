@@ -429,6 +429,19 @@ export async function listOrdersForUserPage(
   return { rows, total };
 }
 
+/** How many of a user's orders each state holds, within `filter`. */
+export async function countOrdersForUserByState(
+  userId: string,
+  filter: Prisma.OrderWhereInput,
+): Promise<Map<string, number>> {
+  const rows = await prisma.order.groupBy({
+    by: ["stateKey"],
+    where: { AND: [filter, { userId }] },
+    _count: { _all: true },
+  });
+  return new Map(rows.map((row) => [row.stateKey, row._count._all]));
+}
+
 /**
  * Admin listing: filtered, sorted and paginated.
  *

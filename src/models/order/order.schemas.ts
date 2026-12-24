@@ -8,6 +8,7 @@ import {
   paginationQueryProperties,
 } from "../common.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
+import { listQueryProperties } from "../list.schemas.js";
 import { LINE_KIND_NAME_MAX_LENGTH } from "../../modules/commerce/public/line-kinds.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
 import {
@@ -370,6 +371,44 @@ export const customerOrderResponseSchema = {
   type: "object",
   required: ["order"],
   properties: { order: customerOrderSchema },
+} as const;
+
+/**
+ * `GET /me/orders/`'s querystring: the list contract, and `category`, a
+ * comma list of the workflow's state groups (`PENDING,PROCESSING`) a
+ * storefront's tab shows.
+ */
+export const myOrdersQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    ...listQueryProperties,
+    category: {
+      type: "string",
+      pattern: `^(${ORDER_STATUS_CATEGORIES.join("|")})(,(${ORDER_STATUS_CATEGORIES.join("|")}))*$`,
+      description:
+        "Only orders whose state is in one of these groups, comma-separated: `PENDING,PROCESSING`.",
+    },
+  },
+} as const;
+
+/** `GET /me/orders/counts`: how many of the reader's orders each state group holds. */
+export const myOrderCountsResponseSchema = {
+  type: "object",
+  required: ["counts", "total"],
+  additionalProperties: false,
+  properties: {
+    counts: {
+      type: "object",
+      required: [...ORDER_STATUS_CATEGORIES],
+      additionalProperties: false,
+      properties: Object.fromEntries(
+        ORDER_STATUS_CATEGORIES.map((category) => [category, { type: "integer", minimum: 0 }]),
+      ) as Record<(typeof ORDER_STATUS_CATEGORIES)[number], { type: "integer"; minimum: 0 }>,
+    },
+    /** Every order the list shows, with no category: what the "all" tab counts. */
+    total: { type: "integer", minimum: 0 },
+  },
 } as const;
 
 export const customerOrderListResponseSchema = {

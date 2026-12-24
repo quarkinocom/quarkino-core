@@ -183390,6 +183390,7 @@
     },
     "/me/orders/": {
       "get": {
+        "description": "`category` narrows to orders whose state is in one of the workflow's groups, comma-separated (`PENDING,PROCESSING`): a shop's own state is in the group it was given. The rows and `total` narrow together. An unknown group is a 400.",
         "operationId": "listMyOrders",
         "parameters": [
           {
@@ -183481,6 +183482,16 @@
             }
           },
           {
+            "description": "Only orders whose state is in one of these groups, comma-separated: `PENDING,PROCESSING`.",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "pattern": "^(PENDING|PROCESSING|COMPLETED|CANCELLED|REFUNDED)(,(PENDING|PROCESSING|COMPLETED|CANCELLED|REFUNDED))*$",
+              "type": "string"
+            }
+          },
+          {
             "$ref": "#/components/parameters/AcceptLanguage"
           }
         ],
@@ -183554,6 +183565,99 @@
           }
         ],
         "summary": "List my orders (newest first)",
+        "tags": [
+          "orders"
+        ],
+        "x-rate-limit-tier": "authenticated-read"
+      }
+    },
+    "/me/orders/counts": {
+      "get": {
+        "description": "One count per group (`PENDING`, `PROCESSING`, `COMPLETED`, `CANCELLED`, `REFUNDED`), zero included, and `total`: what the list shows with no `category`. A draft an operator is building is not counted, as the list does not show it.",
+        "operationId": "countMyOrders",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "counts": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "CANCELLED": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "COMPLETED": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "PENDING": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "PROCESSING": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "REFUNDED": {
+                          "minimum": 0,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "PENDING",
+                        "PROCESSING",
+                        "COMPLETED",
+                        "CANCELLED",
+                        "REFUNDED"
+                      ],
+                      "type": "object"
+                    },
+                    "total": {
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "counts",
+                    "total"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "How many of my orders each state group holds",
         "tags": [
           "orders"
         ],

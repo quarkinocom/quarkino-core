@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import {
   getMyOrderById,
   getMyOrderInvoice,
+  getMyOrderCounts,
   getMyOrders,
   postCancelMyOrder,
   postOrderLookup,
@@ -12,6 +13,8 @@ import {
 } from "../../controllers/order/order.controller.js";
 import {
   customerOrderListResponseSchema,
+  myOrderCountsResponseSchema,
+  myOrdersQuerySchema,
   customerOrderResponseSchema,
   invoiceResponseSchema,
   orderCancelBodySchema,
@@ -27,7 +30,6 @@ import {
 } from "../../models/order/order.schemas.js";
 import { errorRef, fileResponse } from "../../models/common.schemas.js";
 import type { PageRequest } from "../../utils/pagination.js";
-import { listQuerySchema } from "../../models/list.schemas.js";
 
 /**
  * A signed-in customer's own orders. Every route is authenticated and scoped to
@@ -37,19 +39,41 @@ import { listQuerySchema } from "../../models/list.schemas.js";
 export function myOrderRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticate);
 
-  fastify.get<{ Querystring: PageRequest }>(
+  fastify.get<{ Querystring: PageRequest & { category?: string } }>(
     "/",
     {
       schema: {
         tags: ["orders"],
         summary: "List my orders (newest first)",
         operationId: "listMyOrders",
+        description:
+          "`category` narrows to orders whose state is in one of the workflow's groups, " +
+          "comma-separated (`PENDING,PROCESSING`): a shop's own state is in the group it was " +
+          "given. The rows and `total` narrow together. An unknown group is a 400.",
         security: [{ cookieAuth: [] }],
-        querystring: listQuerySchema,
+        querystring: myOrdersQuerySchema,
         response: { 200: customerOrderListResponseSchema, 400: errorRef, 401: errorRef },
       },
     },
     getMyOrders,
+  );
+
+  fastify.get(
+    "/counts",
+    {
+      schema: {
+        tags: ["orders"],
+        summary: "How many of my orders each state group holds",
+        operationId: "countMyOrders",
+        description:
+          "One count per group (`PENDING`, `PROCESSING`, `COMPLETED`, `CANCELLED`, `REFUNDED`), " +
+          "zero included, and `total`: what the list shows with no `category`. A draft an " +
+          "operator is building is not counted, as the list does not show it.",
+        security: [{ cookieAuth: [] }],
+        response: { 200: myOrderCountsResponseSchema, 401: errorRef },
+      },
+    },
+    getMyOrderCounts,
   );
 
   fastify.get<{ Params: { id: string } }>(

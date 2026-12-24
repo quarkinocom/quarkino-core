@@ -43,7 +43,11 @@ stateDiagram-v2
    else the unit price, times the quantity), `variant` (the unit and its option values, null for a
    product without variants), and `slug` and `image` as the product is today, null once it is gone
    or unpublished.
-3. The page decides what buttons to show. The answer does not say whether it may be paid, cancelled or returned; the page has to guess from `status`, `paymentStatus`, `paidAt`, `handedOverAt`.
+3. The history in tabs: `GET /me/orders/?category=PENDING` (or `PROCESSING`, `COMPLETED`,
+   `CANCELLED`, `REFUNDED`, comma-separated for a tab of several), and the badge on each tab from
+   `GET /me/orders/counts` (one count per group, zero included, and `total`). A shop's own state is
+   in the group it was given.
+4. The page decides what buttons to show. The answer does not say whether it may be paid, cancelled or returned; the page has to guess from `status`, `paymentStatus`, `paidAt`, `handedOverAt`.
 
 **Result.** The order as it was frozen: what was sold, at what price, where to.
 
@@ -141,13 +145,14 @@ A guest's unpaid order becomes the account's when the guest signs in from the sa
 6. No mail at order time: a guest who lost the page has no number to look up with.
 7. Guests have no cancel and no withdrawal.
 8. "Refunded" for a transfer is a promise, not a fact.
-9. No search, no filter, no export of own orders; no "buy again".
+9. No search, no export of own orders; no "buy again". **Fixed:** the list filters by state group (`category`), and `GET /me/orders/counts` counts each.
 
 ## Operations told here
 
 | Operation                     | Journey | Scenario document                                                                           |
 | ----------------------------- | ------- | ------------------------------------------------------------------------------------------- |
 | `GET /me/orders/`             | J1      | [GET_me_orders.md](../../endpoints/scenarios/orders/GET_me_orders.md)                       |
+| `GET /me/orders/counts`       | J1      | [GET_me_orders_counts.md](../../endpoints/scenarios/orders/GET_me_orders_counts.md)         |
 | `GET /me/orders/{id}`         | J1      | [GET_me_orders_id.md](../../endpoints/scenarios/orders/GET_me_orders_id.md)                 |
 | `GET /me/orders/{id}/tracker` | J2      | [GET_me_orders_id_tracker.md](../../endpoints/scenarios/orders/GET_me_orders_id_tracker.md) |
 | `POST /orders/lookup`         | J3      | [POST_orders_lookup.md](../../endpoints/scenarios/orders/POST_orders_lookup.md)             |

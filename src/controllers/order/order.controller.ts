@@ -1,5 +1,6 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import {
+  countMyOrders,
   getGuestOrderStatus,
   getMyOrder,
   listMyOrders,
@@ -29,8 +30,14 @@ function noStore(reply: FastifyReply) {
   return reply.header("cache-control", "private, no-store");
 }
 
+export async function getMyOrderCounts(request: FastifyRequest, reply: FastifyReply) {
+  return noStore(reply)
+    .code(200)
+    .send(await countMyOrders(request.user.userId));
+}
+
 export async function getMyOrders(
-  request: FastifyRequest<{ Querystring: PageRequest }>,
+  request: FastifyRequest<{ Querystring: PageRequest & { category?: string } }>,
   reply: FastifyReply,
 ) {
   return noStore(reply)

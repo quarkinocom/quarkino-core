@@ -558,3 +558,63 @@ describe("GET /me/orders/ and /{id} — what an order page reads without another
     });
   });
 });
+
+describe("GET /me/orders/?category= and /me/orders/counts — the tabs of an order history", () => {
+  /** One order in each of four states, and a draft the list does not show. */
+  async function history(customer: Customer) {
+    const pending = await makeOrder({ userId: customer.id, email: customer.email });
+    const paid = await makeOrder({ userId: customer.id, stateKey: "paid", paid: true });
+    const shipped = await makeOrder({ userId: customer.id, stateKey: "shipped", paid: true });
+    const cancelled = await makeOrder({ userId: customer.id, stateKey: "cancelled" });
+    await makeOrder({ userId: customer.id, stateKey: "draft" });
+    return { pending, paid, shipped, cancelled };
+  }
+  const idsOf = (res: { json: () => unknown }) =>
+    (res.json() as { orders: { id: string }[] }).orders.map((order) => order.id).sort();
+
+  it("S11 200 — one group, then two: the rows and the total narrow together", async () => {
+    const customer = await makeCustomer(app);
+    const { pending, paid, shipped, cancelled } = await history(customer);
+    await makeOrder({ userId: (await makeCustomer(app)).id, stateKey: "paid", paid: true });
+
+    const processing = await list(customer, "?category=PROCESSING");
+    expect(processing.statusCode, processing.body).toBe(200);
+    expect(idsOf(processing)).toEqual([paid.id, shipped.id].sort());
+    expect(processing.json().total).toBe(2);
+
+    const two = await list(customer, "?category=PENDING,CANCELLED");
+    expect(idsOf(two)).toEqual([pending.id, cancelled.id].sort());
+    expect(idsOf(await list(customer, "?category=REFUNDED"))).toEqual([]);
+  });
+
+  it("S12 400 — a group the workflow does not have, and an empty list, name `category`", async () => {
+    const customer = await makeCustomer(app);
+    expectValidationError(await list(customer, "?category=SHIPPED"), "category");
+    expectValidationError(await list(customer, "?category=PENDING,"), "category");
+  });
+
+  it("S1 200 — the counts per group, zero included, and the total the list shows", async () => {
+    const customer = await makeCustomer(app);
+    await history(customer);
+    await makeOrder({ userId: (await makeCustomer(app)).id });
+
+    const res = await app.inject({
+      method: "GET",
+      url: "/me/orders/counts",
+      headers: { cookie: customer.cookie },
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json()).toEqual({
+      counts: { PENDING: 1, PROCESSING: 2, COMPLETED: 0, CANCELLED: 1, REFUNDED: 0 },
+      total: 4,
+    });
+    expect(res.headers["cache-control"]).toBe("private, no-store");
+    // The all tab's count is the list's total.
+    expect((await list(customer)).json().total).toBe(4);
+  });
+
+  it("S2 401 — the counts need a session", async () => {
+    const res = await app.inject({ method: "GET", url: "/me/orders/counts" });
+    expect(res.statusCode).toBe(401);
+  });
+});
