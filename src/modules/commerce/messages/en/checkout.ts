@@ -3,6 +3,8 @@ export const enCheckout: Readonly<Record<string, string>> = {
   "checkout.signin_required": "Please sign in to complete your order.",
   "checkout.terms_required": "You must accept the terms to place an order.",
   "checkout.email_required": "An email address is required to check out.",
+  "checkout.account_email_required":
+    "Your account has no email address. Enter one for this order's receipt and updates.",
   "checkout.shipping_option_invalid": "Choose a valid shipping option.",
   "checkout.field_required": "This detail is required to check out.",
   "checkout.digital_requires_account":

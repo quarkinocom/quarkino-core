@@ -169,10 +169,25 @@ export async function createOrderFromCart(
     throw new BadRequestError({ messageKey: "checkout.terms_required" });
   }
 
-  const email = userId
-    ? ((await findUserById(userId))?.email ?? null)
-    : (body.email?.trim().toLowerCase() ?? null);
-  if (!email) throw new BadRequestError({ messageKey: "checkout.email_required" });
+  // The order's email (P0-7). A signed-in buyer's is the account's. An account
+  // with none, one made by phone alone, sends one in the body: it is used for
+  // this order and kept on the order only, never written to the account, which
+  // stays as its owner made it. An account that has an email keeps it: a body
+  // `email` beside it is ignored, so a request cannot send another person's
+  // receipts somewhere else. A guest's is the body's, as before.
+  const typed = body.email?.trim().toLowerCase() || null;
+  const email = userId ? ((await findUserById(userId))?.email ?? typed) : typed;
+  if (!email) {
+    if (userId) {
+      // An account without an email that sent none: a field to fill in, not a
+      // malformed request (422, naming the field).
+      throw new ValidationError(
+        { email: "checkout.account_email_required" },
+        { messageKey: "checkout.account_email_required" },
+      );
+    }
+    throw new BadRequestError({ messageKey: "checkout.email_required" });
+  }
 
   // An address typed at checkout names its place when the shop says it must
   // (`address_division_required`), refused before any pricing. A saved

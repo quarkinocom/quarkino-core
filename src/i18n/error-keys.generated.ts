@@ -208,6 +208,7 @@ export const ERROR_KEYS: readonly string[] = [
   "chat_bots.webhook.busy",
   "chat_bots.webhook.not_configured",
   "chat_bots.webhook.refused",
+  "checkout.account_email_required",
   "checkout.delivery_date_unavailable",
   "checkout.delivery_fields_invalid",
   "checkout.delivery_form_missing",
