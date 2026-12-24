@@ -343,8 +343,9 @@ describe("accountErasureSteps (#182 C12)", () => {
     const settled: string[] = [];
     const kept = await prisma.user.create({ data: { email: "kept@example.com" } });
     await expect(
-      runInComposition(composeSelection(selectModules([stepping(settled, "step")]), undefined), () =>
-        softDeleteUserIfAllowed(kept.id),
+      runInComposition(
+        composeSelection(selectModules([stepping(settled, "step")]), undefined),
+        () => softDeleteUserIfAllowed(kept.id),
       ),
     ).rejects.toThrow(/refused/);
     expect(settled).toEqual([]);
@@ -354,8 +355,9 @@ describe("accountErasureSteps (#182 C12)", () => {
     });
 
     const gone = await prisma.user.create({ data: { email: "gone@example.com" } });
-    await runInComposition(composeSelection(selectModules([stepping(settled, null)]), undefined), () =>
-      softDeleteUserIfAllowed(gone.id),
+    await runInComposition(
+      composeSelection(selectModules([stepping(settled, null)]), undefined),
+      () => softDeleteUserIfAllowed(gone.id),
     );
     expect(settled).toEqual([gone.id]);
   });
@@ -363,8 +365,9 @@ describe("accountErasureSteps (#182 C12)", () => {
   it("keeps the erasure when a settle fails after the commit", async () => {
     const person = await prisma.user.create({ data: { email: "settle@example.com" } });
     expect(
-      await runInComposition(composeSelection(selectModules([stepping([], "settle")]), undefined), () =>
-        softDeleteUserIfAllowed(person.id),
+      await runInComposition(
+        composeSelection(selectModules([stepping([], "settle")]), undefined),
+        () => softDeleteUserIfAllowed(person.id),
       ),
     ).toBe("ok");
     const after = await prisma.user.findUniqueOrThrow({ where: { id: person.id } });

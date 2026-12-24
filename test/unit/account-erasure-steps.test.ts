@@ -37,12 +37,8 @@ describe("account erasure steps", () => {
     const step = { key: "probe.rows", description: "Closes.", run };
     expect(defineAccountErasureStep(step)).toEqual(step);
     expect(() => defineAccountErasureStep({ ...step, key: "rows" })).toThrow(/<unit>.<name>/);
-    expect(() => defineAccountErasureStep({ ...step, key: "Probe.Rows" })).toThrow(
-      /<unit>.<name>/,
-    );
-    expect(() => defineAccountErasureStep({ ...step, description: " " })).toThrow(
-      /no description/,
-    );
+    expect(() => defineAccountErasureStep({ ...step, key: "Probe.Rows" })).toThrow(/<unit>.<name>/);
+    expect(() => defineAccountErasureStep({ ...step, description: " " })).toThrow(/no description/);
     expect(() =>
       // @ts-expect-error — intentionally a step with nothing to run
       defineAccountErasureStep({ key: "probe.rows", description: "Closes." }),
