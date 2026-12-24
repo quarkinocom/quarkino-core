@@ -220,6 +220,22 @@ describe("POST /admin/helpdesk/tickets — open a ticket for somebody", () => {
     );
   });
 
+  it("S12 201 · pii — for an account, the ticket's requesterName is what the operator typed, never the account's name", async () => {
+    const { a, agent } = await world();
+    const u = await prisma.user.create({
+      data: { email: "named@x.test", firstName: "Global", lastName: "Name" },
+    });
+    await acceptedMember(a.id, u.id);
+    const res = await create(agent.headers, ticket({ userId: u.id }));
+    expect(res.statusCode).toBe(201);
+    const id = res.json().conversationId;
+    expect((await stored(id)).requesterName).toBeNull();
+    const panel = await app.inject({ method: "GET", url: `${DESK}/${id}`, headers: agent.headers });
+    expect(panel.json().conversation.requesterName).toBeNull();
+    expect(panel.json().requester).toMatchObject({ name: null, email: null });
+    expect(JSON.stringify(panel.json())).not.toMatch(/Global|named@x\.test/);
+  });
+
   it("S9 401 · unauth — no session", async () => {
     expectError(
       await app.inject({ method: "POST", url: TICKETS, payload: {} }),
