@@ -140,6 +140,11 @@ describe("the override classification (#153)", () => {
     // How long an agent's answer waits before the requester is emailed is the
     // organisation's own pace of work; the requester email reads it for the
     // conversation's organisation.
+    //
+    // #183 D2 raises it from 48 to 49 with `helpdesk_link_visitor_on_sign_in`.
+    // Whether a chat visitor who signs in is linked to their account is the
+    // widget organisation's answer, as its chat and its customers are its own;
+    // the link reads it for the widget's organisation.
     expect(overridable).toEqual([
       "contact_email",
       "contact_phone",
@@ -153,6 +158,7 @@ describe("the override classification (#153)", () => {
       "helpdesk_email_delay_seconds",
       "helpdesk_guest_tickets_enabled",
       "helpdesk_intake_forms",
+      "helpdesk_link_visitor_on_sign_in",
       "helpdesk_unrouted_visible_to",
       "i18n_missing_default_locale_alert",
       "i18n_ops_locale",

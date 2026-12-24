@@ -814,6 +814,16 @@ export const AuditAction = {
   HelpdeskDepartmentSettingsUpdated: "helpdesk.department_settings.updated",
   /** #182 C12 — the retention backstop purged an organisation's open guest conversations, silent past the window: how many. */
   HelpdeskGuestBackstopPurged: "helpdesk.conversations.backstop_purged",
+  /** #183 D2 — an operator created a chat widget: its name, identity mode and sites. */
+  HelpdeskWidgetCreated: "helpdesk.widget.created",
+  /** #183 D2 — a chat widget changed: each field before and after, and whether its config did. */
+  HelpdeskWidgetUpdated: "helpdesk.widget.updated",
+  /** #183 D2 — a chat widget was revoked, for good: its key. */
+  HelpdeskWidgetRevoked: "helpdesk.widget.revoked",
+  /** #183 D2 — a chat widget's signing secret was made anew. Never the secret. */
+  HelpdeskWidgetSecretRotated: "helpdesk.widget.secret_rotated",
+  /** #183 D2 — a signed-in person's widget visitor was linked to their account: how many conversations came with it. */
+  HelpdeskVisitorLinked: "helpdesk.visitor.linked",
 } as const;
 
 /**

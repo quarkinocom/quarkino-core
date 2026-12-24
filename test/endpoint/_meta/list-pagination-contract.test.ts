@@ -780,6 +780,11 @@ const EXEMPT: Readonly<Record<string, string>> = {
  * envelope is.
  */
 const NOT_A_LIST: Readonly<Record<string, string>> = {
+  widgetConfigSchema:
+    "ONE chat widget's configuration (#183 D2), not a collection. The arrays inside it are its " +
+    "pre-chat form's `fields` (at most 10) and each select field's `options` (at most 20): a form " +
+    "as its operator wrote it, read and written whole, so a second page of it would be a " +
+    "half-edited form.",
   methodDetailResponseSchema:
     "ONE shipping method (F-496). The envelope is `method`, an object; the arrays inside it are " +
     "its own `rules` and `rulesPreview`: the method's rule list as stored, and what each rule " +

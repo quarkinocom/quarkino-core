@@ -43,6 +43,20 @@ const FIXTURES = join(import.meta.dirname, "__fixtures__");
  * than silently carrying the exemption along.
  */
 const DELIBERATELY_UNSCOPED: Record<string, string> = {
+  // --- #183 D2: a widget's page and its visitor, before any organisation is known ---
+  "src/repositories/helpdesk/widget.repository.ts → findWidgetByKey":
+    "a chat widget by its public key, from the page that embeds it (#183 D2): the key is the " +
+    "only thing a visitor's browser holds, so the widget it names is what TELLS the organisation; " +
+    "there is none to narrow by yet. The service refuses a revoked or switched-off widget and a " +
+    "suspended organisation as one unknown key.",
+  "src/repositories/helpdesk/visitor.repository.ts → findVisitorByTokenHash":
+    "a visitor by the digest of the token its browser presents (#183 D2): the token is the " +
+    "credential, and the service then refuses, as one 401, a visitor whose organisation or widget " +
+    "is not the page's (`helpdesk-visitor-identity.test.ts` proves both on two organisations).",
+  "src/repositories/helpdesk/visitor.repository.ts → findVisitorStanding":
+    "the realtime layer asking whether a visitor principal still stands (#183 D2, K3): by the id " +
+    "its own ticket carries, at spend and at each recheck, with no request and no acting " +
+    "organisation; it answers a yes or a no, never a row to a reader.",
   // --- #182 C6: a requester's own tickets, and a guest's link ----------------
   "src/repositories/helpdesk/requester.repository.ts → findTicketOfUser":
     "one of a person's own tickets, by their own id (#182 C6, D-011 §8.4): a requester's ticket " +

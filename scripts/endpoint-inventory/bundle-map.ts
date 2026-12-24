@@ -4463,4 +4463,31 @@ export const BUNDLES: BundleDef[] = [
       "A member who may no longer work a conversation has it given back to its team's queue.",
     ],
   },
+  {
+    id: "T30.246",
+    title: "The helpdesk's chat widgets: their sites, their config and their signing secret",
+    lane: "L6",
+    phase: 3,
+    effort: "M",
+    areas: [],
+    ids: [
+      "GET /admin/helpdesk/widgets",
+      "POST /admin/helpdesk/widgets",
+      "GET /admin/helpdesk/widgets/{id}",
+      "PATCH /admin/helpdesk/widgets/{id}",
+      "DELETE /admin/helpdesk/widgets/{id}",
+      "POST /admin/helpdesk/widgets/{id}/rotate-secret",
+    ],
+    routes: ["src/routes/helpdesk/admin-widgets.routes.ts"],
+    focus:
+      "A widget faces the public internet (#183 D2, livechat-technical §2.2). The scenario class " +
+      "is THE EXACT ORIGIN AND THE SECRET SEEN ONCE: a lookalike, an http or a wildcard site is " +
+      "refused, another organisation's widget or team is the 404 of a missing one, and the signing " +
+      "secret appears in one answer only.",
+    extraAcs: [
+      "A site is stored as a browser sends Origin, so a page is matched by equality alone.",
+      "The signing secret is sealed on the row and in no list, read, audit row or log.",
+      "Making the secret needs a fresh step-up; the previous one stops verifying at once.",
+    ],
+  },
 ];

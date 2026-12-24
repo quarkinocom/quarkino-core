@@ -40,6 +40,9 @@ export const LOG_REDACT_PATHS = [
   // A helpdesk guest's link token (#182 C6): the whole of a guest's authority
   // over their conversation, presented in a header so no URL carries it.
   'req.headers["x-helpdesk-guest"]',
+  // A widget visitor's token (#183 D2): the whole of a visitor's authority over
+  // their chats, presented in a header so no URL carries it.
+  'req.headers["x-helpdesk-visitor"]',
 ] as const;
 
 export const LOG_REDACT_CENSOR = "[redacted]";

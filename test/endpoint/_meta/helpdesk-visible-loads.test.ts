@@ -117,6 +117,13 @@ const NAMES_NONE = new Set([
   "PUT /me/status",
   "GET /departments/:id/settings",
   "PUT /departments/:id/settings",
+  // #183 D2: a chat widget's configuration; the id is the widget's, and no conversation is read.
+  "GET /widgets",
+  "POST /widgets",
+  "GET /widgets/:id",
+  "PATCH /widgets/:id",
+  "DELETE /widgets/:id",
+  "POST /widgets/:id/rotate-secret",
 ]);
 
 function filesUnder(dir: string): string[] {

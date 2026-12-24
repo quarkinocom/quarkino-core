@@ -835,6 +835,24 @@ second tab beat first; wait `Retry-After`. Show "connecting" while `status` is `
 available member assigned longest ago), `least_loaded` (the one with the fewest open conversations).
 A 422 `helpdesk.routing_strategy_unknown` means the picker is stale: reload it.
 
+### `helpdesk-widgets`
+
+**Nav** a Widgets tab of the helpdesk's settings (`helpdesk:configure`), wherever the `helpdesk`
+module runs (#183 D2). A list from `GET /admin/helpdesk/widgets` (`state`, `q`, `sort=name`), each
+row with its `state` badge (`active`, `inactive`, `revoked`). A form for `POST` and `PATCH
+/admin/helpdesk/widgets/{id}`: the name; the sites (`allowedOrigins`, one exact `https://` origin a
+line, at most 20: say that `https://www.shop.example` and `https://shop.example` are two sites, and
+that a widget with none answers no page); the teams it offers (active teams only); the identity mode
+(`anonymous`, `instance_session`, `jwt`); the offline mode; the look, the texts per locale, the
+pre-chat form and the feature switches of `config`. A 422 `helpdesk.widget_config_invalid` names
+each refused entry by index (`allowedOrigins.2`, `departmentIds.0`, `config.preChat.fields.1.key`):
+mark that line. Show the `key` with the embed snippet to copy. **Switch off** is `PATCH { isActive:
+false }`, reversible. **Revoke** is `DELETE …/{id}`, final: confirm it, and show a revoked widget read
+only (a write is 409 `helpdesk.widget_revoked`). **Signing secret** (for `jwt`): `POST
+…/{id}/rotate-secret` behind a fresh step-up answers `secret` once; show it in a copy-once dialog and
+never store it. Say that the previous secret stops working at once. `hasJwtSecret` and
+`jwtSecretRotatedAt` say whether one exists and since when.
+
 ### `ugc`
 
 **Nav** `engagement.ugc`, `engagement.ugc_reported`. Moderation queue, replies, reported items,

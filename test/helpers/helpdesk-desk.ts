@@ -168,3 +168,15 @@ export async function eventsOf(conversationId: string, type: string) {
 export function auditOf(action: string) {
   return prisma.auditLog.findMany({ where: { action }, orderBy: { createdAt: "asc" } });
 }
+
+export const WIDGETS = "/admin/helpdesk/widgets";
+
+/** A chat widget of the organisation, written straight to its table (#183 D2). */
+export function widgetIn(
+  organizationId: string,
+  over: { name?: string; isActive?: boolean; revokedAt?: Date; allowedOrigins?: string[] } = {},
+) {
+  return prisma.helpdeskWidget.create({
+    data: { organizationId, key: `hw_${unique()}${unique()}`, name: "Shop chat", ...over },
+  });
+}

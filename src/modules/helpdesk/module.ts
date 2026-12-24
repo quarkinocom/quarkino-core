@@ -20,6 +20,7 @@ import adminHelpdeskConversationRoutes from "../../routes/helpdesk/admin-convers
 import adminHelpdeskTicketRoutes from "../../routes/helpdesk/admin-tickets.routes.js";
 import adminHelpdeskAgentRoutes from "../../routes/helpdesk/admin-agent.routes.js";
 import adminHelpdeskSettingsRoutes from "../../routes/helpdesk/admin-settings.routes.js";
+import adminHelpdeskWidgetRoutes from "../../routes/helpdesk/admin-widgets.routes.js";
 import { defineModule } from "../define.js";
 import requesterRoutes from "../../routes/helpdesk/requester.routes.js";
 import requesterGuestRoutes from "../../routes/helpdesk/requester-guest.routes.js";
@@ -43,6 +44,8 @@ export const helpdeskModule = defineModule({
     // #182 C8: the operator's own status and heartbeat, and a team's routing settings.
     { scope: "admin", prefix: "/helpdesk", plugin: adminHelpdeskAgentRoutes },
     { scope: "admin", prefix: "/helpdesk", plugin: adminHelpdeskSettingsRoutes },
+    // #183 D2: the organisation's chat widgets, their sites and their signing secret.
+    { scope: "admin", prefix: "/helpdesk", plugin: adminHelpdeskWidgetRoutes },
 
     // #182 C6: a requester's own tickets, signed in and as a guest.
     { scope: "me", prefix: "/me/helpdesk", feature: "helpdesk_tickets", plugin: requesterRoutes },

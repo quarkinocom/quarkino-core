@@ -48,4 +48,22 @@ export const faHelpdesk: Readonly<Record<string, string>> = {
     "«{strategy}» روش واگذاری‌ای نیست که این پشتیبانی ارائه می‌کند. یکی از روش‌های فهرست‌شده را انتخاب کنید.",
   "helpdesk.heartbeat_too_frequent":
     "اعلام حضور حداکثر هر ۱۰ ثانیه یک بار پذیرفته می‌شود. فاصله‌ای را که میز کار اعلام کرده رعایت کنید.",
+
+  // #183 D2: the chat widget's admin, and a visitor's identity.
+  "helpdesk.widget_not_found": "ابزارک گفتگو پیدا نشد.",
+  "helpdesk.widget_revoked": "این ابزارک گفتگو باطل شده است و دیگر نمی‌توان آن را تغییر داد.",
+  "helpdesk.widget_config_invalid": "برخی از تنظیمات این ابزارک نیاز به بررسی دارد.",
+  "helpdesk.widget_name_blank": "برای ابزارک نامی بنویسید.",
+  "helpdesk.widget_department_invalid": "این یکی از تیم‌های فعال سازمان نیست.",
+  "helpdesk.widget_origin_invalid":
+    "دقیقاً یک سایت بنویسید: https://، نام میزبان و در صورت نیاز درگاه، بدون مسیر، بدون نویسهٔ عام و بدون http ساده.",
+  "helpdesk.widget_field_duplicate": "دو فیلد فرم این کلید را دارند.",
+  "helpdesk.widget_field_options":
+    "فیلد انتخابی به گزینه‌هایش نیاز دارد و فقط فیلد انتخابی گزینه می‌پذیرد.",
+  "helpdesk.visitor_token_invalid": "این گفتگو را نمی‌توان ادامه داد. گفتگوی تازه‌ای آغاز کنید.",
+  "helpdesk.origin_not_allowed": "این سایت اجازهٔ استفاده از این ابزارک گفتگو را ندارد.",
+  "helpdesk.visitor_linked_elsewhere":
+    "این گفتگوها به حساب دیگری تعلق دارند. با همان حساب وارد شوید یا گفتگوی تازه‌ای آغاز کنید.",
+  "helpdesk.visitor_start_limited":
+    "گفتگوهای تازه از این نشانی بیش از حد است. یک دقیقهٔ دیگر دوباره تلاش کنید.",
 };
