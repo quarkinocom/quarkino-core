@@ -102,6 +102,42 @@ describe("maxPerOrder — the most one order may take of a unit", () => {
     expect((await add(cookie, productId, 5)).statusCode).toBe(201);
   });
 
+  it("S2b — the page reads its own cap in the read that finds its variants: no statement of its own", async () => {
+    const { unitId, slug } = await bags();
+    await setCap(unitId, 5);
+    const page = () => app.inject({ method: "GET", url: `/catalog/products/${slug}` });
+    await page(); // warm the caches, so the count is the read's and not a first boot's
+    // Spied where a separate read of the unit, or of the entry for its group,
+    // would go: by delegate, so a regression is a number and not a stopwatch.
+    const spies = [
+      vi.spyOn(prisma.productUnit, "findFirst"),
+      vi.spyOn(prisma.productUnit, "findUnique"),
+      vi.spyOn(prisma.entry, "findUnique"),
+    ];
+    const raw = vi.spyOn(prisma, "$queryRaw");
+    try {
+      const capped = await page();
+      expect(JSON.stringify(capped.json())).toContain('"maxPerOrder":5');
+      const reads = spies.map((spy) => spy.mock.calls.length);
+      const rawReads = raw.mock.calls.length;
+
+      // An uncapped page costs the same: the cap is a column of a read it
+      // already makes, not a read of its own.
+      await setCap(unitId, null);
+      raw.mockClear();
+      for (const spy of spies) spy.mockClear();
+      await page();
+      expect(spies.map((spy) => spy.mock.calls.length)).toEqual(reads);
+      expect(raw.mock.calls.length).toBe(rawReads);
+      expect(reads.every((count) => count === 0), `separate unit or entry reads: ${reads}`).toBe(
+        true,
+      );
+    } finally {
+      raw.mockRestore();
+      for (const spy of spies) spy.mockRestore();
+    }
+  });
+
   it("S3 422 — the quantity door refuses past the cap too, and the line keeps its number", async () => {
     const { productId, unitId } = await bags();
     await setCap(unitId, 3);
