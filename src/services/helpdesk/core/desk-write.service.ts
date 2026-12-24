@@ -32,6 +32,7 @@ import {
   type AssignmentMove,
 } from "../routing/assignment.service.js";
 import { publishAll, applyDeskTicketEvent, patchTicket } from "../ticket/desk-ticket.service.js";
+import { publishConversationChanged, publishTicketChanged } from "../realtime/state-events.js";
 import type { SettableStatus, TicketEvent } from "../ticket/ticket-status.js";
 import { getConversation, visibleConversationOrThrow } from "./conversation.service.js";
 import {
@@ -233,6 +234,7 @@ export async function postMessage(
 
   if (written.created) {
     await publishAll([written.message, written.status]);
+    await publishTicketChanged(conversation.id);
     await recordAudit(
       {
         actorId: scope.userId,
@@ -374,6 +376,7 @@ async function moveAndAct(
   });
   await settleMove(moved, logger);
   await publishAll([acted]);
+  if (acted) await publishTicketChanged(conversationId);
   return moved;
 }
 
@@ -487,6 +490,7 @@ export async function patchConversation(
   if (!(await writeTags(conversation.id, tags, expectVersion))) {
     throw new ConflictError({ messageKey: "helpdesk.conflict" });
   }
+  await publishConversationChanged(conversation.id);
   await recordAudit(
     {
       actorId: scope.userId,
@@ -677,6 +681,7 @@ async function bulkOne(
       const add = normaliseTags(params.add ?? []);
       const remove = normaliseTags(params.remove ?? []);
       await editTags(conversation.id, add, remove);
+      await publishConversationChanged(conversation.id);
       await recordAudit(
         {
           actorId: scope.userId,

@@ -7,6 +7,7 @@ import {
 } from "../../services/helpdesk/lifecycle/export.js";
 import { ticketFromFormHandler } from "../../services/helpdesk/ticket/intake.service.js";
 import { helpdeskRequesterEvents } from "../../services/helpdesk/guest/events.js";
+import { HELPDESK_STREAM_KINDS } from "../../services/helpdesk/realtime/kinds.js";
 import {
   helpdeskAttachmentDoor,
   helpdeskAttachmentPolicy,
@@ -48,4 +49,7 @@ export const HELPDESK_DOMAIN = {
   uploadPolicies: [helpdeskAttachmentPolicy],
   assetIntents: [helpdeskMessageIntent],
   strategies: [helpdeskAttachmentDoor],
+  // #182 C9: what the open screens are told (D-011 §5.3): the requester's
+  // thread, the desk's conversation, an operator's own list, and the queues.
+  streamKinds: [...HELPDESK_STREAM_KINDS],
 } satisfies Contributions;

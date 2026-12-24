@@ -17,6 +17,7 @@ import { AuditAction, recordAudit } from "../../audit/audit.service.js";
 import { appendMessageInTransaction, type HelpdeskMessageRow } from "../core/message.service.js";
 import type { OperatorScope } from "../core/operator-scope.js";
 import { publishAndMark } from "../realtime/republish.js";
+import { publishTicketChanged } from "../realtime/state-events.js";
 import { applyTicketEvent, openTicket } from "./ticket.service.js";
 import type { SettableStatus, TicketEvent, TicketStatus } from "./ticket-status.js";
 
@@ -291,6 +292,8 @@ export async function patchTicket(
   });
 
   await publishAll([result.applied.event]);
+  if (result.applied.moved || Object.keys(result.fields).length > 0)
+    await publishTicketChanged(conversationId);
   const { before, fields, applied } = result;
   const changed = [
     ...Object.keys(fields),

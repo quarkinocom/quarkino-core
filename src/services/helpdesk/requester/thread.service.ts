@@ -16,6 +16,7 @@ import {
 import { ConflictError, NotFoundError } from "../../../utils/app-error.js";
 import { appendMessageInTransaction, type AppendAuthor } from "../core/message.service.js";
 import { publishAndMark } from "../realtime/republish.js";
+import { publishTicketChanged } from "../realtime/state-events.js";
 import { applyTicketEvent } from "../ticket/ticket.service.js";
 import { attachmentsOfMessages, linkAttachments } from "./attachments.service.js";
 import { toRequesterMessage, type RequesterMessageView } from "./ticket-view.js";
@@ -129,6 +130,7 @@ export async function replyAsRequester(
 
   // After the commit, as every append publishes; a failed publish is the sweep's.
   await publishAndMark(appended);
+  await publishTicketChanged(conversation.id);
   const visible = await findPublicMessage(conversation.id, appended.id);
   const [message] = await viewsOf(conversation, [visible!]);
   return { message: message!, created: true };
@@ -151,6 +153,7 @@ export async function solveAsRequester(
       throw new ConflictError({ messageKey: "helpdesk.closed_read_only" });
     }
   });
+  await publishTicketChanged(conversation.id);
 }
 
 /** Raise the requester's read place, held to what exists. The place after it. */
