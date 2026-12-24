@@ -23,6 +23,8 @@ export {
   type StreamSubject,
 } from "../../../services/realtime/define.js";
 export {
+  /** Whether the layer, and one kind of it, is switched on now: a module asks before building events. */
+  kindSwitchedOn,
   realtimeApi,
   type PublishOptions,
   type PublishedEvent,

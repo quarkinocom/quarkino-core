@@ -243,6 +243,16 @@ export async function readLog(topic: string, after: Cursor, limit: number): Prom
   };
 }
 
+/**
+ * Take events out of a topic's log, by their offsets: a reader who comes back
+ * is not handed them again. The offsets of the others, the head and the epoch
+ * do not move, so a reader past them goes on as before. How many were there.
+ */
+export async function removeEvents(topic: string, offsets: readonly number[]): Promise<number> {
+  if (offsets.length === 0) return 0;
+  return withStore((redis) => redis.xdel(logKey(topic), ...offsets.map((o) => `${o}-0`)));
+}
+
 /** Ask whoever produces a topic to stop, and wake it. Kept as long as the topic is. */
 export async function writeStop(topic: string, reason: string, ttlSeconds: number): Promise<void> {
   await withStore((redis) =>
