@@ -70,9 +70,11 @@ async function order(
   userId: string,
   productEntryId: string,
   paymentStatus: "PAID" | "PENDING" | "REFUNDED",
+  organizationId?: string,
 ) {
   return prisma.order.create({
     data: {
+      ...(organizationId ? { organizationId } : {}),
       orderNumber: `RV-${unique()}`,
       userId,
       email: "buyer@example.test",
@@ -198,6 +200,29 @@ describe("GET /content/{typeKey}/{slug}/reviews — verifiedPurchase", () => {
     }
     expect(res.body).not.toContain(paid!.id);
     expectNoPii(res.json());
+  });
+
+  it("V3 🔒 200 — an order placed with another organisation earns no badge on this one's product", async () => {
+    // In a marketplace, whether someone bought from one seller is that seller's
+    // to know: another seller's review page must not reveal it.
+    const { typeKey, slug, entry } = await ugcEntry();
+    await setSwitch("reviews_verified_purchase", true);
+    const elsewhere = await prisma.organization.create({
+      data: { key: `rv-other-${unique()}`, name: "Another seller" },
+    });
+    const [here, there] = await Promise.all([asUser(app), asUser(app)]);
+    await order(here.id, entry.id, "PAID");
+    await order(there.id, entry.id, "PAID", elsewhere.id);
+    const hereReview = await review(entry.id, here.id, "review here");
+    const thereReview = await review(entry.id, there.id, "review there");
+
+    const items = (await read(typeKey, slug)).json().items as {
+      id: string;
+      verifiedPurchase: boolean;
+    }[];
+    const badge = new Map(items.map((item) => [item.id, item.verifiedPurchase]));
+    expect(badge.get(hereReview.id)).toBe(true);
+    expect(badge.get(thereReview.id)).toBe(false);
   });
 });
 
