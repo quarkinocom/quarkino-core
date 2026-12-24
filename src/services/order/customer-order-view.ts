@@ -10,6 +10,8 @@ import {
 import { productImagesOf } from "../catalog/catalog-read.service.js";
 import { loadOrderWorkflow } from "./workflow/workflow.service.js";
 import { localizedOrderStateName } from "./workflow/state-label.js";
+import { resolveMessage } from "../../i18n/message-catalog.js";
+import { cancellationOf, cancellationReasonMessageKey } from "./cancellation-reasons.js";
 
 /** Where a customer-facing read is rendered for: the reader's language and the API's address. */
 export interface CustomerOrderReader {
@@ -54,6 +56,10 @@ export async function presentCustomerOrders(
   const liveById = new Map(live.map((entry) => [entry.id, entry]));
   const images = await productImagesOf(live, reader.baseUrl ?? "");
 
+  const cancelledStates = new Set(
+    workflow.states.filter((state) => state.category === "CANCELLED").map((state) => state.key),
+  );
+
   // One name per state on the page, not one per order.
   const labels = new Map<string, string>();
   for (const key of new Set(orders.map((order) => order.stateKey))) {
@@ -65,6 +71,7 @@ export async function presentCustomerOrders(
     const base = toCustomerOrderDTO(order);
     const payment = payments.get(order.id);
     const byId = new Map(order.lines.map((line) => [line.id, line]));
+    const cancellation = cancellationOf(order, cancelledStates);
     return {
       ...base,
       statusCategory: workflow.stateByKey.get(order.stateKey)?.category ?? categoryOf(order),
@@ -80,6 +87,15 @@ export async function presentCustomerOrders(
           }
         : null,
       deliverySlot: slots.get(order.id) ?? null,
+      cancellation: cancellation
+        ? {
+            ...cancellation,
+            reason: resolveMessage(
+              cancellationReasonMessageKey(cancellation.reasonKey),
+              reader.locale,
+            ),
+          }
+        : null,
       lines: base.lines.map((line) => {
         const stored = byId.get(line.id);
         const unit = stored?.productUnitId ? units.get(stored.productUnitId) : undefined;

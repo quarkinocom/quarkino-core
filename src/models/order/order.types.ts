@@ -188,5 +188,11 @@ export interface CustomerOrderView extends Omit<CustomerOrderDTO, "lines"> {
     cancelledAt: string | null;
   } | null;
   deliverySlot: { date: string; startTime: string; endTime: string } | null;
+  cancellation: {
+    by: "customer" | "shop" | "system";
+    at: string;
+    reasonKey: string;
+    reason: string;
+  } | null;
   lines: CustomerOrderLineView[];
 }

@@ -112,6 +112,45 @@
               "null"
             ]
           },
+          "cancellation": {
+            "properties": {
+              "at": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "by": {
+                "enum": [
+                  "customer",
+                  "shop",
+                  "system"
+                ],
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "reasonKey": {
+                "enum": [
+                  "customer_request",
+                  "out_of_stock",
+                  "payment_not_received",
+                  "superseded",
+                  "shop_decision"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "by",
+              "at",
+              "reasonKey",
+              "reason"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
           "cancelledAt": {
             "type": [
               "string",
@@ -1091,6 +1130,45 @@
               "null"
             ]
           },
+          "cancellation": {
+            "properties": {
+              "at": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "by": {
+                "enum": [
+                  "customer",
+                  "shop",
+                  "system"
+                ],
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "reasonKey": {
+                "enum": [
+                  "customer_request",
+                  "out_of_stock",
+                  "payment_not_received",
+                  "superseded",
+                  "shop_decision"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "by",
+              "at",
+              "reasonKey",
+              "reason"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
           "cancelledAt": {
             "type": [
               "string",
@@ -1376,7 +1454,8 @@
           "statusCategory",
           "statusLabel",
           "lastPayment",
-          "deliverySlot"
+          "deliverySlot",
+          "cancellation"
         ],
         "type": "object"
       },
@@ -1994,6 +2073,45 @@
               "version",
               "versionId",
               "effectiveAt"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "cancellation": {
+            "properties": {
+              "at": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "by": {
+                "enum": [
+                  "customer",
+                  "shop",
+                  "system"
+                ],
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "reasonKey": {
+                "enum": [
+                  "customer_request",
+                  "out_of_stock",
+                  "payment_not_received",
+                  "superseded",
+                  "shop_decision"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "by",
+              "at",
+              "reasonKey",
+              "reason"
             ],
             "type": [
               "object",
@@ -105949,6 +106067,17 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "cancellationReasonKey": {
+                    "description": "What the customer is told of why, on a move to a cancelled state: a ready reason, translated. `reason` is the operator's note and is never shown to them. Left out, it is read from who cancelled.",
+                    "enum": [
+                      "customer_request",
+                      "out_of_stock",
+                      "payment_not_received",
+                      "superseded",
+                      "shop_decision"
+                    ],
+                    "type": "string"
+                  },
                   "estimatedDeliveryAt": {
                     "format": "date-time",
                     "type": [

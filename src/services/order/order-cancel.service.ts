@@ -119,7 +119,9 @@ export async function cancelMyOrder(
     { kind: "customer", userId },
     { confirm: input.confirm, reason: input.reason ?? null },
   );
-  return presentCustomerOrder(updated, reader);
+  // Read back, so its timeline holds the move just written: who cancelled is
+  // read from that entry.
+  return presentCustomerOrder((await findOrderById(orderId)) ?? updated, reader);
 }
 
 export interface WithdrawalResult {

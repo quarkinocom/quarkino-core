@@ -9,6 +9,7 @@ import {
 } from "../common.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { listQueryProperties } from "../list.schemas.js";
+import { ORDER_CANCELLATION_REASONS } from "../../services/order/cancellation-reasons.js";
 import { LINE_KIND_NAME_MAX_LENGTH } from "../../modules/commerce/public/line-kinds.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
 import {
@@ -204,6 +205,21 @@ export const orderViewProperties = {
       cancelledAt: { type: ["string", "null"], format: "date-time" },
     },
   },
+  /**
+   * Why and by whom the order was cancelled, as its customer is told; null
+   * unless it was. `reasonKey` is a ready reason from a catalogue and
+   * `reason` its sentence in the reader's language; an operator's note never.
+   */
+  cancellation: {
+    type: ["object", "null"],
+    required: ["by", "at", "reasonKey", "reason"],
+    properties: {
+      by: { type: "string", enum: ["customer", "shop", "system"] },
+      at: { type: "string", format: "date-time" },
+      reasonKey: { type: "string", enum: ORDER_CANCELLATION_REASONS },
+      reason: { type: "string" },
+    },
+  },
   /** The delivery seat the order holds: its date (`yyyy-mm-dd`) and band (`HH:MM`); null without one. */
   deliverySlot: {
     type: ["object", "null"],
@@ -354,6 +370,7 @@ export const customerOrderComponentSchema = {
     "statusLabel",
     "lastPayment",
     "deliverySlot",
+    "cancellation",
   ],
   properties: {
     ...pickFields(
@@ -1363,6 +1380,12 @@ export const orderStatusUpdateBodySchema = {
       type: ["string", "null"],
       maxLength: 500,
       description: "Why the order is cancelled. Required when a placed order is.",
+    },
+    cancellationReasonKey: {
+      type: "string",
+      enum: ORDER_CANCELLATION_REASONS,
+      description:
+        "What the customer is told of why, on a move to a cancelled state: a ready reason, translated. `reason` is the operator's note and is never shown to them. Left out, it is read from who cancelled.",
     },
     expectedState: {
       ...STATE_KEY,

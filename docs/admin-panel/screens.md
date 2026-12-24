@@ -631,7 +631,10 @@ customer's reads fill them and the admin's do not, so the panel does not rely on
   offer no gateway refund.
 - **Moves.** Send `expectedState` with `PATCH …/status`: an order no longer in it is 409
   `common.changed_since_read` and nothing is written. Cancelling a placed order needs a `reason` (422
-  `order.cancel_reason_required`). Two closes at once: the second is 409 `order_close.already_closed`.
+  `order.cancel_reason_required`): the operators' note, which the customer never sees. Offer
+  `cancellationReasonKey` beside it, one of `customer_request`, `out_of_stock`,
+  `payment_not_received`, `superseded`, `shop_decision`: that ready reason, translated, is what the
+  customer reads (`shop_decision` when none is chosen). Two closes at once: the second is 409 `order_close.already_closed`.
 - **Money given back by hand.** An order paid by hand and cancelled stays `PAID` with a `refund_due`
   event until the return is recorded: `POST /admin/orders/{id}/payments/returns`
   (`order_desk.payments.create`), which sends nothing and refuses more than is held. Until then

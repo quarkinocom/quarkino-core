@@ -65,5 +65,10 @@ export const faOrder: Readonly<Record<string, string>> = {
   // What a wallet statement calls the entries an order writes (M80 T80.3).
   "order.wallet_payment": "پرداخت سفارش",
   "order.wallet_refund": "بازپرداخت سفارش",
+  "order.cancellation_reason.customer_request": "سفارش را خودتان لغو کردید",
+  "order.cancellation_reason.out_of_stock": "یکی از کالاها دیگر موجود نیست",
+  "order.cancellation_reason.payment_not_received": "پرداخت به‌موقع انجام نشد",
+  "order.cancellation_reason.superseded": "سفارش تازه‌تری جای آن را گرفت",
+  "order.cancellation_reason.shop_decision": "فروشگاه سفارش را لغو کرد",
   "order.wallet_cashback": "کش‌بک",
 };
