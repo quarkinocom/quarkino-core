@@ -5,6 +5,7 @@ import { firstPartyComposition } from "../../src/modules/first-party-units.js";
 import { allReports } from "../../src/services/reports/registry.js";
 import { reportCategories } from "../../src/services/reports/vocabulary.js";
 import { localiseSeries } from "../../src/services/reports/labels.js";
+import type { ReportSeries } from "../../src/services/reports/types.js";
 
 /**
  * Every word the reports registry shows has a message (#20 D14, D-012 G).
@@ -81,9 +82,9 @@ describe("a cached run's series", () => {
     inFirstParty(() => {
       const def = allReports().find((each) => (each.series ?? []).length > 0)!;
       const spec = def.series![0]!;
-      const cached = [
+      const cached: ReportSeries[] = [
         { key: spec.key, label: spec.label, axis: spec.axis, unit: spec.unit, points: [] },
-        { key: "undeclared", label: "As it is", axis: "time" as const, unit: "count", points: [] },
+        { key: "undeclared", label: "As it is", axis: "time", unit: spec.unit, points: [] },
       ];
       const fa = localiseSeries(def, cached, "fa");
       expect(fa[0]!.label).toMatch(PERSIAN);
