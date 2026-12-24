@@ -221,6 +221,14 @@ export default function adminCustomerGroupRoutes(fastify: FastifyInstance) {
     "/price-lists",
     {
       onRequest: settings_read,
+      config: {
+        listCounts: {
+          running: { state: "running" },
+          scheduled: { state: "scheduled" },
+          ended: { state: "ended" },
+          off: { state: "off" },
+        },
+      },
       schema: {
         tags: [tag],
         summary: "List price lists (paginated)",

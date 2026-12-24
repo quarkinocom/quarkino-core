@@ -110,6 +110,11 @@ model TransferJob {
   /// "saved view 7" stops explaining anything the moment somebody edits it.
   filters Json @default("{}")
 
+  /// The saved view the filters were taken from (#222), for the link back to
+  /// it. No foreign key: the filters above are what the file was made with, and
+  /// a view deleted since does not change that the file came from one.
+  savedViewId String? @map("saved_view_id")
+
   /// The column keys actually written, AFTER personal-column gating. What the
   /// operator asked for and what they got are the same list or the request was
   /// refused (T42.1d AC3), so one column is enough.

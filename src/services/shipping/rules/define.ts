@@ -33,6 +33,18 @@ export function defineShippingRule(handler: ShippingRuleHandler): ShippingRuleHa
       throw new Error(`${name}: the items of its list "${field.key}" may not hold a list.`);
     }
   }
+  for (const siblings of [
+    handler.fields ?? [],
+    ...(handler.fields ?? []).map((f) => f.fields ?? []),
+  ]) {
+    for (const field of siblings) {
+      if (field.currencyKey && !siblings.some((other) => other.key === field.currencyKey)) {
+        throw new Error(
+          `${name}: "${field.key}" says its currency is in "${field.currencyKey}", which is not a field beside it.`,
+        );
+      }
+    }
+  }
   const keys = new Set((handler.fields ?? []).map((field) => field.key));
   for (const key of handler.atLeastOneOf ?? []) {
     if (!keys.has(key)) {

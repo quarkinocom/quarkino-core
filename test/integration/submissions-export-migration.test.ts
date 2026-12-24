@@ -189,6 +189,30 @@ describe("the migrated export reproduces the old one (AC1, AC2)", () => {
     );
   });
 
+  it("writes a sender who gave only a phone with an empty Email cell", async () => {
+    await prisma.formSubmission.create({
+      data: {
+        formId,
+        organizationId: ROOT_ORGANIZATION_ID,
+        contactName: "Phone Only",
+        contactEmail: null,
+        contactPhone: "09121234567",
+        valuesJson: [],
+      },
+    });
+    const { cookie } = await asAdmin(app, [
+      "forms:manage",
+      "submissions:manage",
+      "personal_data:export",
+    ]);
+    const res = await fetchExport(cookie);
+    expect(res.statusCode, res.body.slice(0, 200)).toBe(200);
+    const [header, ...rows] = parseCsv(res.body.replace(UTF8_BOM, ""));
+    const row = rows.find((cells) => cells.includes("Phone Only"))!;
+    expect(row[header!.indexOf("Email")]).toBe("");
+    expect(row[header!.indexOf("Phone")]).toBe("09121234567");
+  });
+
   it("writes an unanswered field as an empty cell, not a missing column", () => {
     // The second submission never answered `Interests`. Every row must still
     // have the same number of cells, or the file stops being a table.

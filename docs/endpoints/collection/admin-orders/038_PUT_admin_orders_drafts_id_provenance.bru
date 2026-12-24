@@ -1,0 +1,28 @@
+meta {
+  name: Who gets credit, when the sale happened, and in what language
+  type: http
+  seq: 38
+}
+
+put {
+  url: {{baseUrl}}/admin/orders/drafts/:id/provenance
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PUT /admin/orders/drafts/{id}/provenance
+  Tier: authenticated-write · Auth: admin
+}

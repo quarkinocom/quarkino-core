@@ -8,7 +8,7 @@ settings: []
 perf:
   notBenchable: "a primary-key read of one configuration row; the list beside it is the one measured"
 i18n: error messages only
-notes: "One tax class by id, in the shape of its list row. Experimental."
+notes: "One tax class by id, in the shape of its list row."
 ---
 
 # GET /admin/tax/classes/{id} — one tax class

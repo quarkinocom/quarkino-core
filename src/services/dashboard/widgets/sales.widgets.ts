@@ -1,24 +1,25 @@
 import {
   ordersByStatus,
   recentOrders,
-  revenueBetween,
-  revenuePerDay,
+  revenueByCurrency,
+  revenuePerDayByCurrency,
 } from "../../../repositories/dashboard/dashboard-commerce.repository.js";
 import { getCurrencyConfig } from "../../currency/currency.service.js";
-import { buildDaySeries, previousRange } from "../range.js";
+import { buildDaySeries, changeFrom, previousRange } from "../range.js";
 import { defineDashboardWidget } from "./define.js";
 import type { DashboardWidgetDefinition } from "./types.js";
 
 const RECENT_LIMIT = 8;
 
 /**
- * The currency the revenue widgets are stated in: the instance default, or null
- * when none is configured (then every order counts, as before). Orders in
- * another currency are not added into it: a total of euros plus dollars has no
- * unit, and the panel would label it with the wrong one (#134).
+ * The currency a revenue widget states its one figure in: the instance default,
+ * or, with none set, the only one that settled. Null when there are several and
+ * none is the default: a total of euros plus dollars has no unit (#134), so the
+ * figures are then only in `byCurrency`.
  */
-async function revenueCurrency(): Promise<string | null> {
-  return (await getCurrencyConfig()).defaultCode;
+async function headlineCurrency(settled: readonly string[]): Promise<string | null> {
+  const { defaultCode } = await getCurrencyConfig();
+  return defaultCode ?? (settled.length === 1 ? settled[0]! : null);
 }
 
 /**
@@ -37,6 +38,7 @@ export const salesWidgets: DashboardWidgetDefinition[] = [
     icon: "euro",
     category: "sales",
     capability: "orders:manage",
+    answersFor: { kind: "organization" },
     feature: "checkout",
     kind: "stat",
     sizes: ["M", "L"],
@@ -45,17 +47,30 @@ export const salesWidgets: DashboardWidgetDefinition[] = [
     resolve: async (ctx) => {
       const prev = previousRange(ctx.range);
       const org = ctx.admin.organizationId;
-      const currency = await revenueCurrency();
       const [current, previous] = await Promise.all([
-        revenueBetween(ctx.range.since, ctx.range.until, org, currency),
-        revenueBetween(prev.since, prev.until, org, currency),
+        revenueByCurrency(ctx.range.since, ctx.range.until, org),
+        revenueByCurrency(prev.since, prev.until, org),
       ]);
+      const codes = [...new Set([...current.keys(), ...previous.keys()])].sort();
+      const figureOf = (code: string) => {
+        const value = current.get(code) ?? 0;
+        return { currency: code, value, ...changeFrom(value, previous.get(code) ?? 0) };
+      };
+      const currency = await headlineCurrency(codes);
+      // Nothing settled is nothing in any currency; several with none to state
+      // it in is no one figure.
+      const headline = currency
+        ? figureOf(currency)
+        : codes.length === 0
+          ? { value: 0, ...changeFrom(0, 0) }
+          : null;
       return {
         kind: "stat",
-        value: current,
+        value: null,
+        ...headline,
         unit: "minor_units",
         currency,
-        delta: current - previous,
+        byCurrency: codes.map(figureOf),
         deltaLabel: `vs previous ${ctx.range.days}d`,
       };
     },
@@ -70,6 +85,7 @@ export const salesWidgets: DashboardWidgetDefinition[] = [
     icon: "layers",
     category: "sales",
     capability: "orders:manage",
+    answersFor: { kind: "organization" },
     feature: "checkout",
     kind: "list",
     sizes: ["S", "M"],
@@ -90,26 +106,31 @@ export const salesWidgets: DashboardWidgetDefinition[] = [
     icon: "trending-up",
     category: "sales",
     capability: "orders:manage",
+    answersFor: { kind: "organization" },
     feature: "checkout",
     kind: "timeseries",
     sizes: ["M", "L", "XL"],
     configurable: false,
     cacheTtlSeconds: 300,
     resolve: async (ctx) => {
-      const currency = await revenueCurrency();
-      const perDay = await revenuePerDay(
+      const perDay = await revenuePerDayByCurrency(
         ctx.range.since,
         ctx.range.until,
         ctx.admin.organizationId,
         ctx.range.timeZone,
-        currency,
       );
+      const codes = [...perDay.keys()].sort();
+      const seriesOf = (code: string) =>
+        buildDaySeries(perDay.get(code) ?? new Map<string, number>(), ctx.range);
+      const currency = await headlineCurrency(codes);
       return {
         kind: "timeseries",
         groupBy: "day",
         unit: "minor_units",
         currency,
-        series: buildDaySeries(perDay, ctx.range),
+        // With no one currency to draw, there is no one line.
+        series: currency || codes.length === 0 ? seriesOf(currency ?? "") : [],
+        byCurrency: codes.map((code) => ({ currency: code, series: seriesOf(code) })),
       };
     },
   }),
@@ -123,6 +144,7 @@ export const salesWidgets: DashboardWidgetDefinition[] = [
     icon: "receipt",
     category: "sales",
     capability: "orders:manage",
+    answersFor: { kind: "organization" },
     feature: "checkout",
     kind: "list",
     sizes: ["M", "L"],

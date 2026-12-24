@@ -11,6 +11,7 @@
 import "dotenv/config";
 import { pathToFileURL } from "node:url";
 import { requireEnv } from "./config/load-env.js";
+import { assertSmsTestNumbersAllowed } from "./config/sms-test-numbers.js";
 import { logger } from "./lib/logger.js";
 import { shutdownGraceSeconds, stopOnSignals } from "./lib/shutdown.js";
 import { startWorker } from "./worker/start.js";
@@ -27,6 +28,8 @@ export async function main(): Promise<void> {
   // The delivery worker decrypts channel secrets (secret-box) — fail fast if the
   // key is absent rather than at the first send.
   requireEnv("ENCRYPTION_KEY");
+  // As the API refuses it: test phone numbers are never in production.
+  assertSmsTestNumbersAllowed(process.env);
 
   const worker = await startWorker();
 

@@ -30,6 +30,11 @@ flowchart TD
   E["Entry unpublished, deleted, gated"] --> V
 ```
 
+**What else it tells.** Every write here (make, rename, delete, add, remove, arrange) states
+`content.collection.changed` with the collection's id, key and organisation and which kind of
+change, in the same transaction; a write refused or rolled back states nothing. A subscribed
+storefront rebuilds the shelf on it ([webhooks](../../webhooks.md#the-events-a-storefront-rebuilds-on)).
+
 ## Journeys
 
 ### J1. Make a shelf and fill it
@@ -43,7 +48,9 @@ flowchart TD
    `POST /admin/collections/{id}/items` with its type and id → 201, at the end.
 4. Repeat. Each is one call.
 5. See the shelf → `GET /admin/collections/{id}/items?page=1&pageSize=100` → in order: `id`, `position`,
-   `memberType`, `memberId`, `visible`.
+   `memberType`, `memberId`, `name`, `visible`. `name` is an entry's title, a term's name in the reader's
+   language, or a person's name for a curator who may read accounts. It is null for a member that is gone or
+   that the curator may not read.
 
 **Result.** The site shows what is visible at once. `visible: false` is a mark for "a visitor cannot see
 this now": a draft may be added in advance.
@@ -158,7 +165,7 @@ for a minute, separately per language and storefront; a signed-in one never. **C
 5. A visible mark "in the first language only" is what `visible` says; the curator cannot see that the
    Persian page has two of eight.
 6. Title and purpose cannot be translated; the name of a term is not either.
-7. The panel's list of members has ids without titles: one call per row.
+7. **Done (#222):** each member in the panel's list carries its `name` (`src/services/content/record-names.ts`).
 8. No schedule, no preview, no draft, no undo of a deletion, no "where is this read".
 9. Reordering 300 members needs reading four pages and sending 300 ids.
 

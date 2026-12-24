@@ -145,10 +145,13 @@ async function presentOne(schedule: ScheduleWithRecipients) {
 }
 
 export async function listReportSchedules(
-  request: FastifyRequest<{ Querystring: PageRequest }>,
+  request: FastifyRequest<{ Querystring: PageRequest & { enabled?: boolean } }>,
   reply: FastifyReply,
 ) {
-  const all = await listSchedulesFor(actorFrom(request));
+  const { enabled } = request.query;
+  const all = (await listSchedulesFor(actorFrom(request))).filter(
+    (schedule) => enabled === undefined || schedule.isEnabled === enabled,
+  );
   // Paged AFTER the permission filter, so the total is the number this caller
   // may see rather than the number that exist — a total that counted schedules
   // for reports they cannot run would leak how many there are.

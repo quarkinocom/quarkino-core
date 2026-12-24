@@ -86,8 +86,14 @@ function toAdminSummary(row: CaseRow, actors?: ReadonlyMap<string, ActorRef>) {
  * assignee email, resolved entry title, and type key. Lookups are batched over
  * the (bounded) page so the list stays index-backed and cheap.
  */
-export async function listCasesForAdminView(filter: AdminCaseFilter) {
-  const { items, total } = await listCasesForAdmin(filter);
+export async function listCasesForAdminView({
+  waiting,
+  ...filter
+}: Omit<AdminCaseFilter, "waitingUnless"> & { waiting?: boolean }) {
+  const { items, total } = await listCasesForAdmin({
+    ...filter,
+    ...(waiting ? { waitingUnless: await allTerminalStatuses() } : {}),
+  });
 
   const userIds = [
     ...new Set(items.flatMap((c) => [c.userId, c.assignedToId].filter(Boolean) as string[])),

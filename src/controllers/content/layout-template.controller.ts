@@ -12,13 +12,14 @@ import {
 import { toLayoutTemplateDTO } from "../../models/content/layout-template.mappers.js";
 import { adminAccess } from "../../services/authz/admin-access.js";
 import { pageMeta, resolvePage } from "../../utils/pagination.js";
+import type { TemplateFilters } from "../../repositories/content/layout-template.repository.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
 
 export async function getTemplates(
-  request: FastifyRequest<{ Querystring: ListQueryInput & { contentTypeId?: string } }>,
+  request: FastifyRequest<{ Querystring: ListQueryInput & TemplateFilters }>,
   reply: FastifyReply,
 ) {
-  const { items, total } = await listLayoutTemplates(request.query, request.query.contentTypeId);
+  const { items, total } = await listLayoutTemplates(request.query);
   return reply.code(200).send({
     templates: items.map(toLayoutTemplateDTO),
     ...pageMeta(total, resolvePage(request.query)),

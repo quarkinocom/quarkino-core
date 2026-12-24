@@ -1,6 +1,6 @@
 import { BadRequestError } from "../../utils/app-error.js";
 import { changeCaseStatus, checkCaseStatusChange } from "../case/case-admin.service.js";
-import { defineBulkAction } from "./define.js";
+import { defineBulkAction, NOTE_PARAM } from "./define.js";
 import type { BulkActionDefinition } from "./types.js";
 
 /**
@@ -17,6 +17,17 @@ export const casesBulkActions: BulkActionDefinition[] = [
     label: "Set case status",
     capability: "cases:manage",
     feature: "cases",
+    params: [
+      {
+        key: "status",
+        type: "string",
+        required: true,
+        description:
+          "The key of the status every selected case gets. A case's statuses are its content " +
+          "type's: one the type does not have fails that case alone.",
+      },
+      NOTE_PARAM,
+    ],
     parseParams: (params) => {
       if (typeof params.status !== "string" || !params.status.trim()) {
         throw new BadRequestError({ messageKey: "admin.params_status_must_be_a_status" });

@@ -212,9 +212,10 @@ model FormSubmission {
 
   // Snapshot of the submitter's contact details at submit time (a logged-in
   // user's email is taken from their account, not the payload, to prevent
-  // spoofing under an account).
+  // spoofing under an account). The email is null when the sender gave only a
+  // phone; one of the two is always there (`form_submissions_contact_present`).
   contactName  String? @map("contact_name")
-  contactEmail String  @map("contact_email")
+  contactEmail String? @map("contact_email")
   contactPhone String? @map("contact_phone")
 
   // Immutable answer snapshot: [{ key, label, type, value }] captured against

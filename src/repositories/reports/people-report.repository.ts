@@ -60,6 +60,8 @@ export interface CustomerValueRow {
  *
  * Grouped by currency as well as email, on the sales report's precedent: a
  * lifetime value that adds euros to pounds is not a figure anybody can act on.
+ * The order is a place within a currency for the same reason: the best customer
+ * of each, then the second of each.
  */
 export async function loadCustomerValue(query: CustomerValueQuery): Promise<CustomerValueRow[]> {
   const filters: Prisma.Sql[] = [
@@ -110,7 +112,9 @@ export async function loadCustomerValue(query: CustomerValueQuery): Promise<Cust
      WHERE ${Prisma.join(filters, " AND ")}
      GROUP BY o.email, o.currency
      ${havingClause}
-     ORDER BY SUM(o.total_cents) DESC, o.email ASC
+     ORDER BY ROW_NUMBER() OVER (
+                PARTITION BY o.currency ORDER BY SUM(o.total_cents) DESC, o.email ASC),
+              o.currency
      LIMIT ${query.limit}
   `);
 

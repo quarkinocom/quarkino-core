@@ -78,6 +78,7 @@ export const mellatPaymentProvider = defineIranGateway({
   label: "Behpardakht Mellat",
   unit: "IRR",
   minAmount: 1_000,
+  registrations: ["server_ip", "callback_domain"],
   credentialFields: [credential("terminal_id"), credential("username"), credential("password")],
   hasSandbox: false,
 

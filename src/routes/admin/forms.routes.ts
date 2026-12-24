@@ -43,6 +43,13 @@ export default function adminFormRoutes(fastify: FastifyInstance) {
     "/",
     {
       onRequest: can_list,
+      config: {
+        listCounts: {
+          drafts: { status: "DRAFT" },
+          published: { status: "PUBLISHED" },
+          disabled: { status: "DISABLED" },
+        },
+      },
       schema: {
         tags: ["admin"],
         summary: "List all forms (paginated)",

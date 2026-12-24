@@ -99,6 +99,41 @@ export async function summariseWallet(wallet: Wallet): Promise<WalletSummary> {
     ledgerSettledSum(prisma, wallet.id),
     activeHoldSum(prisma, wallet.id),
   ]);
+  return summaryOf(wallet, settledMinor, heldMinor);
+}
+
+/**
+ * The same figures for a page of wallets, in two statements however many rows
+ * it has (#222): the list of every wallet reads up to a hundred of them.
+ */
+export async function summariseWallets(wallets: readonly Wallet[]): Promise<WalletSummary[]> {
+  if (wallets.length === 0) return [];
+  const walletId = { in: wallets.map((wallet) => wallet.id) };
+  const [entries, holds] = await Promise.all([
+    prisma.walletLedgerEntry.groupBy({
+      by: ["walletId", "direction"],
+      where: { walletId },
+      _sum: { amountMinor: true },
+    }),
+    prisma.walletHold.groupBy({
+      by: ["walletId"],
+      where: { walletId, status: "ACTIVE" },
+      _sum: { amountMinor: true },
+    }),
+  ]);
+  const settled = new Map<string, number>();
+  for (const row of entries) {
+    const amount = row._sum.amountMinor ?? 0;
+    const signed = row.direction === "CREDIT" ? amount : -amount;
+    settled.set(row.walletId, (settled.get(row.walletId) ?? 0) + signed);
+  }
+  const held = new Map(holds.map((row) => [row.walletId, row._sum.amountMinor ?? 0]));
+  return wallets.map((wallet) =>
+    summaryOf(wallet, settled.get(wallet.id) ?? 0, held.get(wallet.id) ?? 0),
+  );
+}
+
+function summaryOf(wallet: Wallet, settledMinor: number, heldMinor: number): WalletSummary {
   // 🔴 The comparison is made HERE, where both operands are, and not at each
   // caller (#943). Every reader of a wallet goes through this function, so a
   // surface added later cannot forget to make it — the same reason #855's rows
@@ -1058,8 +1093,9 @@ export function listWalletsForUser(userId: string): Promise<Wallet[]> {
  * unpaginated sibling stays for checkout wallet resolution and provisioning,
  * which must consider every wallet the user owns to pick one.
  */
-export async function listWalletsForUserPage(
-  userId: string,
+export async function listWalletsPage(
+  /** Whose wallets; left out, everybody's (#222). */
+  userId: string | undefined,
   {
     skip,
     take,
@@ -1073,7 +1109,7 @@ export async function listWalletsForUserPage(
     orderBy?: Prisma.WalletOrderByWithRelationInput[];
   },
 ) {
-  const where = { ...(filter ?? {}), ownerUserId: userId };
+  const where = { ...(filter ?? {}), ...(userId !== undefined ? { ownerUserId: userId } : {}) };
   const [rows, total] = await prisma.$transaction([
     prisma.wallet.findMany({
       where,
@@ -1256,4 +1292,20 @@ export async function summariseWalletEntries(
       totalMinor: Number(row.total),
     })),
   };
+}
+
+/** What a person's wallets hold, one balance per currency, by code. */
+export async function balancesOfOwner(
+  ownerUserId: string,
+): Promise<{ currency: string; balanceMinor: number }[]> {
+  const rows = await prisma.wallet.groupBy({
+    by: ["currencyCode"],
+    _sum: { balanceMinor: true },
+    where: { ownerUserId },
+    orderBy: { currencyCode: "asc" },
+  });
+  return rows.map((row) => ({
+    currency: row.currencyCode,
+    balanceMinor: row._sum.balanceMinor ?? 0,
+  }));
 }

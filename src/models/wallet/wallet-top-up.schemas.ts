@@ -275,6 +275,7 @@ export const walletTopUpProductListContract = defineListContract({
   dateRanges: ["createdAt", "updatedAt"],
   calendarAwareDates: [...REPORT_CALENDARS],
   search: ["key", "title"],
+  flags: { enabled: "enabled" },
 });
 
 export const walletTopUpProductListQuerySchema = {
@@ -378,9 +379,29 @@ export const walletTopUpProductResponseSchema = {
 
 export const walletTopUpProductListResponseSchema = {
   type: "object",
-  required: ["products", "total", "page", "pageSize"],
+  required: ["products", "receiptProviders", "total", "page", "pageSize"],
   properties: {
     products: { type: "array", items: { type: "object", properties: productProperties } },
+    // The composed receipt providers: bounded by the build, never paginated.
+    receiptProviders: {
+      type: "array",
+      description:
+        "The stores a product may name in `providerKey`: those a composed module declares. Empty " +
+        "when there is none.",
+      items: {
+        type: "object",
+        required: ["key", "label", "ready"],
+        properties: {
+          key: { type: "string" },
+          label: { type: "string" },
+          ready: {
+            type: "boolean",
+            description:
+              "Connected to its store. A product at a store that is not cannot be switched on.",
+          },
+        },
+      },
+    },
     ...paginationMetaProperties,
   },
 } as const;

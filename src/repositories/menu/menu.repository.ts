@@ -2,6 +2,29 @@ import { prisma } from "../../database/prisma.js";
 import { assertPermutation, nextSortOrder } from "../../utils/ordering.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import type { MenuLayout, MenuLinkType } from "../../generated/prisma/enums.js";
+import { emit } from "../../services/events/emit.js";
+import { MENU_CHANGED, type MenuChangedPayload } from "../../modules/content/public/events.js";
+
+/**
+ * `content.menu.changed`, in the transaction of the change: the navigation a
+ * storefront renders is rebuilt exactly when it moved.
+ */
+function menuChanged(
+  tx: Prisma.TransactionClient,
+  menu: { id: string; slug: string },
+  change: MenuChangedPayload["change"],
+) {
+  return emit(tx, MENU_CHANGED, { menuId: menu.id, slug: menu.slug, change });
+}
+
+/** The same, for a write to one of a menu's links. */
+async function menuItemsChanged(tx: Prisma.TransactionClient, menuId: string) {
+  const menu = await tx.menu.findUnique({
+    where: { id: menuId },
+    select: { id: true, slug: true },
+  });
+  if (menu) await menuChanged(tx, menu, "items");
+}
 
 /**
  * Menu / MenuItem repository — the data foundation for admin-managed storefront
@@ -95,15 +118,27 @@ export function findMenuBySlug(slug: string) {
 }
 
 export function createMenu(data: MenuScalarData & { slug: string; name: string }) {
-  return prisma.menu.create({ data: toMenuWrite(data) as Prisma.MenuCreateInput });
+  return prisma.$transaction(async (tx) => {
+    const made = await tx.menu.create({ data: toMenuWrite(data) as Prisma.MenuCreateInput });
+    await menuChanged(tx, made, "created");
+    return made;
+  });
 }
 
 export function updateMenu(id: string, data: MenuScalarData) {
-  return prisma.menu.update({ where: { id }, data: toMenuWrite(data) });
+  return prisma.$transaction(async (tx) => {
+    const changed = await tx.menu.update({ where: { id }, data: toMenuWrite(data) });
+    await menuChanged(tx, changed, "updated");
+    return changed;
+  });
 }
 
 export function deleteMenu(id: string) {
-  return prisma.menu.delete({ where: { id } });
+  return prisma.$transaction(async (tx) => {
+    const deleted = await tx.menu.delete({ where: { id } });
+    await menuChanged(tx, deleted, "deleted");
+    return deleted;
+  });
 }
 
 // --- MenuItem ---------------------------------------------------------
@@ -126,7 +161,7 @@ export function createMenuItem(data: MenuItemScalarData & { menuId: string; labe
   // beside them, and because that is where `nextSortOrder` takes the lock that
   // makes two parallel creates produce two positions (#936).
   return prisma.$transaction(async (tx) => {
-    return tx.menuItem.create({
+    const made = await tx.menuItem.create({
       data: {
         menuId: data.menuId,
         ...toMenuItemWrite(data),
@@ -137,6 +172,8 @@ export function createMenuItem(data: MenuItemScalarData & { menuId: string; labe
         sortOrder: await nextSortOrder(tx, tx.menuItem, { menuId: data.menuId, parentId }),
       } as Prisma.MenuItemUncheckedCreateInput,
     });
+    await menuItemsChanged(tx, data.menuId);
+    return made;
   });
 }
 
@@ -164,19 +201,29 @@ export function moveMenuItem(
     // The row still holds its OLD parentId, so it is not among the siblings this
     // aggregate sees. The service only calls this when the parent changes.
     const sortOrder = await nextSortOrder(tx, tx.menuItem, { menuId, parentId: newParentId });
-    return tx.menuItem.update({
+    const moved = await tx.menuItem.update({
       where: { id: itemId },
       data: { ...toMenuItemWrite(fields), parentId: newParentId, sortOrder },
     });
+    await menuItemsChanged(tx, moved.menuId);
+    return moved;
   });
 }
 
 export function updateMenuItem(id: string, data: MenuItemScalarData) {
-  return prisma.menuItem.update({ where: { id }, data: toMenuItemWrite(data) });
+  return prisma.$transaction(async (tx) => {
+    const changed = await tx.menuItem.update({ where: { id }, data: toMenuItemWrite(data) });
+    await menuItemsChanged(tx, changed.menuId);
+    return changed;
+  });
 }
 
 export function deleteMenuItem(id: string) {
-  return prisma.menuItem.delete({ where: { id } });
+  return prisma.$transaction(async (tx) => {
+    const deleted = await tx.menuItem.delete({ where: { id } });
+    await menuItemsChanged(tx, deleted.menuId);
+    return deleted;
+  });
 }
 
 /**
@@ -198,5 +245,6 @@ export function reorderItems(menuId: string, parentId: string | null, orderedIte
     for (const [index, id] of orderedItemIds.entries()) {
       await tx.menuItem.updateMany({ where: { id, menuId }, data: { sortOrder: index } });
     }
+    await menuItemsChanged(tx, menuId);
   });
 }

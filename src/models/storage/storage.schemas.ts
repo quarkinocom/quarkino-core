@@ -279,7 +279,7 @@ export const storageStatusResponseSchema = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["name", "source", "kind", "isPublic", "reachable", "objects"],
+        required: ["name", "source", "kind", "isPublic", "reachable", "objects", "uploadPolicies"],
         properties: {
           name: { type: "string" },
           source: { type: "string", enum: ["panel", "environment"] },
@@ -290,6 +290,22 @@ export const storageStatusResponseSchema = {
             description: "A canary object answered within three seconds.",
           },
           objects: countsSchema,
+          uploadPolicies: {
+            type: "array",
+            description:
+              "The upload rules whose `storageTarget` is this location. While one is here, the " +
+              "location cannot be removed, nor its copies cleared after a migration.",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              required: ["id", "key", "name"],
+              properties: {
+                id: { type: "string" },
+                key: { type: "string" },
+                name: { type: "string" },
+              },
+            },
+          },
         },
       },
     },

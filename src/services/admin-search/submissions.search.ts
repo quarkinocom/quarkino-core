@@ -18,6 +18,8 @@ export const submissionsSearchProvider = defineAdminSearchProvider({
         OR: [
           { contactEmail: { contains: query, mode: "insensitive" } },
           { contactName: { contains: query, mode: "insensitive" } },
+          // A sender who gave only a phone is found by it.
+          { contactPhone: { contains: query } },
         ],
       },
       orderBy: { createdAt: "desc" },
@@ -25,6 +27,7 @@ export const submissionsSearchProvider = defineAdminSearchProvider({
       select: {
         id: true,
         contactEmail: true,
+        contactPhone: true,
         contactName: true,
         status: true,
         form: { select: { title: true } },
@@ -32,7 +35,7 @@ export const submissionsSearchProvider = defineAdminSearchProvider({
     });
     return rows.map((r) => ({
       id: r.id,
-      title: r.contactName ?? r.contactEmail,
+      title: r.contactName ?? r.contactEmail ?? r.contactPhone ?? r.form.title,
       subtitle: `${r.form.title} · ${r.status.toLowerCase()}`,
       type: "submission",
       adminPath: `/engagement/submissions/${r.id}`,

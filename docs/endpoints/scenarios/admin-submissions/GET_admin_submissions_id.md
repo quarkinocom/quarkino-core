@@ -72,6 +72,7 @@ looked equally fine and was not.
 | #   | Given / When                                                           | Then                                                                                         | Class       |
 | --- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ----------- |
 | S1  | A submission with a text and a file answer                             | 200; each entry carries the key, label, type and value captured at submit time               | happy       |
+| S1b | A lead whose sender gave only a phone                                  | 200 with `contactEmail: null` and `contactPhone` set, here and in the list                   | happy       |
 | S2  | The same submission                                                    | the FILE answer is an asset id, and no storage URL or signature appears anywhere in the body | happy · pii |
 | S3  | Two replies a minute apart                                             | 200; the thread comes back oldest first                                                      | happy       |
 | S4  | An id matching nothing                                                 | 404 `NOT_FOUND`, never a 500                                                                 | notfound    |

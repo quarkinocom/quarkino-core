@@ -445,6 +445,17 @@ export function effectiveLimit(
 }
 
 /**
+ * How many exports one operator may ask for, for the screen that shows it
+ * (#222): the limit the route `POST /admin/exports/` runs with.
+ */
+export const EXPORT_REQUEST_LIMIT: EffectiveLimit = effectiveLimit(
+  RATE_LIMIT_TIERS[tierFor("POST /admin/exports/", "admin", "POST").tier],
+  undefined,
+  // The tier does not follow the deployment's ceiling, so none is read.
+  Number.POSITIVE_INFINITY,
+);
+
+/**
  * What is being done about an endpoint the rate-limit pass found unprotected
  * (#26 DoD, M49 T49.9).
  *

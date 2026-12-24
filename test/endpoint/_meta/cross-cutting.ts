@@ -121,6 +121,19 @@ export const CROSS_CUTTING: Readonly<Record<string, CrossCuttingFile>> = {
       "the acting organisation, none otherwise. The endpoints are instruments.",
   },
 
+  "admin/security-reach.test.ts": {
+    methods: ["GET", "POST"],
+    reason:
+      "whose the account-security page is (#222) — one rule over its seven operations and its menu " +
+      "item: an operator of one organisation is refused each, and whoever speaks for the instance is " +
+      "answered as before. The endpoints are instruments.",
+  },
+  "admin/user-summaries.test.ts": {
+    methods: ["GET"],
+    reason:
+      "what the modules say about a person (#222) — the figures the list and the page of a user carry, " +
+      "whose they are and which permission each asks for. The two reads are instruments.",
+  },
   "admin/capability-flags.test.ts": {
     methods: ["GET", "POST"],
     reason:

@@ -44,17 +44,18 @@ offer: a preset the owner threw away stays out of the picker and stays out of th
 
 ## Scenarios
 
-| #   | Given / When                               | Then                                                           | Class        |
-| --- | ------------------------------------------ | -------------------------------------------------------------- | ------------ |
-| 1   | Two templates exist                        | 200; both, with their rows, columns and blocks                 | `happy`      |
-| 2   | `?contentTypeId=` naming one of them       | 200; only the templates that apply to that type                | `happy`      |
-| 3   | `?page=0` and `?pageSize` over the maximum | 400 `REQUEST_VALIDATION` naming the field                      | `validation` |
-| 4   | `?nope=1`                                  | 400 `REQUEST_VALIDATION`, "Unknown field."                     | `validation` |
-| 5   | No templates at all                        | 200 with an empty collection, not a 404                        | `list`       |
-| 6   | A template that has been deleted           | absent from the list, while its row still exists               | `list`       |
-| 7   | No cookie, then a garbage token            | 401 both times                                                 | `unauth`     |
-| 8   | An admin without `content:manage`          | 403 `FORBIDDEN`                                                | `forbidden`  |
-| 9   | Any listing                                | no `passwordHash`, `twoFactorSecret`, `recoveryCodes` or token | `pii`        |
+| #   | Given / When                                   | Then                                                           | Class        |
+| --- | ---------------------------------------------- | -------------------------------------------------------------- | ------------ |
+| 1   | Two templates exist                            | 200; both, with their rows, columns and blocks                 | `happy`      |
+| 2   | `?contentTypeId=` naming one of them           | 200; only the templates that apply to that type                | `happy`      |
+| 10  | `?forAnyType`, `?isSeeded`, with a type or `q` | each narrows, alone and together; `contentTypeName` on a row   | `list`       |
+| 3   | `?page=0` and `?pageSize` over the maximum     | 400 `REQUEST_VALIDATION` naming the field                      | `validation` |
+| 4   | `?nope=1`                                      | 400 `REQUEST_VALIDATION`, "Unknown field."                     | `validation` |
+| 5   | No templates at all                            | 200 with an empty collection, not a 404                        | `list`       |
+| 6   | A template that has been deleted               | absent from the list, while its row still exists               | `list`       |
+| 7   | No cookie, then a garbage token                | 401 both times                                                 | `unauth`     |
+| 8   | An admin without `content:manage`              | 403 `FORBIDDEN`                                                | `forbidden`  |
+| 9   | Any listing                                    | no `passwordHash`, `twoFactorSecret`, `recoveryCodes` or token | `pii`        |
 
 **Not applicable.** `notfound` — no id. `round-trip`, `conflict` — a read. `locale` — a template's
 name is the operator's own text and is not translated. `ratelimit` — no per-route limiter.

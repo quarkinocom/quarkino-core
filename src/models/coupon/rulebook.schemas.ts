@@ -1,5 +1,6 @@
 /** JSON schemas for the admin coupon-rulebook API (M55 T55.4c, #555). */
 import {
+  actorSchema,
   OPEN_REASON,
   openResponse,
   openValue,
@@ -21,8 +22,17 @@ const ruleSchema = {
   type: "object",
   required: ["type"],
   properties: {
-    type: { type: "string", minLength: 1, maxLength: 64, examples: ["PERCENTAGE", "MIN_TOTAL"] },
-    config: openResponse(OPEN_REASON.featureConfig),
+    type: {
+      type: "string",
+      minLength: 1,
+      maxLength: 64,
+      examples: ["PERCENTAGE", "MIN_TOTAL"],
+      description:
+        "A rule type from `GET /admin/coupons/rule-types`, which lists each one's settings.",
+    },
+    config: openResponse(
+      `${OPEN_REASON.featureConfig} The type's settings, as \`GET /admin/coupons/rule-types\` describes them.`,
+    ),
   },
   additionalProperties: false,
 } as const;
@@ -61,7 +71,7 @@ const PREVIEW_COUNT_MAX = 1_000_000;
 
 const versionSchema = {
   type: "object",
-  required: ["id", "version", "rules", "publishedAt"],
+  required: ["id", "version", "rules", "publishedAt", "publishedBy"],
   properties: {
     id: { type: "string" },
     version: { type: "integer" },
@@ -88,18 +98,26 @@ const versionSchema = {
     },
     publishedAt: { type: "string", format: "date-time" },
     publishedByUserId: { type: ["string", "null"] },
+    publishedBy: actorSchema,
   },
 } as const;
 
 const rulebookSchema = {
   type: "object",
-  required: ["id", "name", "draftRules", "publishedVersion", "createdAt"],
+  required: ["id", "name", "draftRules", "publishedVersion", "hasUnpublishedChanges", "createdAt"],
   properties: {
     id: { type: "string" },
     name: { type: "string" },
     draftRules: { type: "array", items: ruleSchema },
     audienceViewId: { type: ["string", "null"] },
     publishedVersion: { oneOf: [versionSchema, { type: "null" }] },
+    hasUnpublishedChanges: {
+      type: "boolean",
+      description:
+        "Publishing now would change something: the draft's rules differ from the published ones, " +
+        "or the audience's saved view asks another question than the published one. True before " +
+        "the first publish.",
+    },
     createdAt: { type: "string", format: "date-time" },
     updatedAt: { type: "string", format: "date-time" },
   },

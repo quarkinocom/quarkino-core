@@ -24,8 +24,11 @@ and only create was asserted. The credential walk runs here too.
 
 ## Scenarios
 
-| #   | Class  | Scenario                       | Expect                                                |
-| --- | ------ | ------------------------------ | ----------------------------------------------------- |
-| 1   | 200    | list                           | the methods, with credential fields by name only      |
-| 2   | 200 🔴 | no credential reaches the list | asserted by the shared walk (see the create document) |
-| 3   | 401    | no cookie                      | 401                                                   |
+| #   | Class  | Scenario                                                    | Expect                                                                                                |
+| --- | ------ | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| 1   | 200    | list                                                        | the methods, with credential fields by name only                                                      |
+| 2   | 200 🔴 | no credential reaches the list                              | asserted by the shared walk (see the create document)                                                 |
+| 4   | 200    | a gateway method saved without its credential, then with it | `configured` false and `missingFields` naming it, then true and empty; the payer's list agrees (#172) |
+| 5   | 200    | the providers                                               | `registrations` where the gateway's documentation says, null where it does not                        |
+| 6   | 200    | `?trashed=true`                                             | only the trashed methods, and their number as `total`                                                 |
+| 3   | 401    | no cookie                                                   | 401                                                                                                   |

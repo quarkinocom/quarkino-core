@@ -95,6 +95,7 @@ export const pasargadPaymentProvider = defineIranGateway({
   label: "Pasargad (PEP)",
   unit: "IRR",
   minAmount: 1_000,
+  registrations: ["server_ip", "callback_domain"],
   credentialFields: [credential("username"), credential("password"), credential("terminal_number")],
   hasSandbox: false,
   settingFields: [

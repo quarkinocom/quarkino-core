@@ -137,6 +137,21 @@ describe("GET /admin/taxonomies/ — the vocabularies, without their vocabularie
     expect(row.terms).toBeUndefined();
   });
 
+  it("🔴 S9 keeps the trees or the flat ones, in the rows and in the total (#222)", async () => {
+    const { cookie } = await asAdmin(app);
+    const H = { cookie };
+    const tree = await makeTaxonomy(H, { name: "Categories" });
+    const flat = await makeTaxonomy(H, { name: "Tags", hierarchical: false });
+    for (const [value, id] of [
+      ["true", tree.id],
+      ["false", flat.id],
+    ]) {
+      const body = (await get(H, `/admin/taxonomies?hierarchical=${value}`)).json();
+      expect(body.taxonomies.map((row: { id: string }) => row.id)).toEqual([id]);
+      expect(body.total).toBe(1);
+    }
+  });
+
   it("S3/S4 answers an empty instance and pages a full one", async () => {
     const { cookie } = await asAdmin(app);
     const H = { cookie };
@@ -180,6 +195,81 @@ describe("GET /admin/taxonomies/ — the vocabularies, without their vocabularie
     expectError(await get({}, "/admin/taxonomies"), 401);
     expectError(await get(GARBAGE, "/admin/taxonomies"), 401);
     expectError(await get(await otherAdmin(), "/admin/taxonomies"), 403);
+  });
+});
+
+describe("GET /admin/terms/ — the terms of every vocabulary", () => {
+  interface Row {
+    id: string;
+    displayName: string;
+    taxonomy: { key: string };
+  }
+  const terms = async (H: Headers, query = "") => {
+    const res = await get(H, `/admin/terms${query}`);
+    expect(res.statusCode, res.body.slice(0, 200)).toBe(200);
+    return res.json() as { terms: Row[]; total: number };
+  };
+  const ids = (body: { terms: Row[] }) => body.terms.map((row) => row.id);
+
+  it("🔴 S1 finds a term in any vocabulary by a part of its name or slug, and says whose it is", async () => {
+    const { cookie } = await asAdmin(app);
+    const H = { cookie };
+    const categories = await makeTaxonomy(H, { name: "Categories" });
+    const tags = await makeTaxonomy(H, { name: "Tags", hierarchical: false });
+    const shoe = await makeTerm(categories, "Running shoes", { slug: "running-shoes" });
+    const tag = await makeTerm(tags, "Shoe care", { slug: "care" });
+    const bySlug = await makeTerm(tags, "Laces", { slug: "shoe-laces" });
+    await makeTerm(categories, "Bags", { slug: "bags" });
+
+    const found = await terms(H, "?q=shoe");
+    expect(ids(found)).toEqual([bySlug.id, shoe.id, tag.id]);
+    expect(found.total).toBe(3);
+    expect(found.terms.map((row) => row.taxonomy.key)).toEqual([
+      tags.key,
+      categories.key,
+      tags.key,
+    ]);
+    expect(ids(await terms(H, `?q=shoe&taxonomyId=${categories.id}`))).toEqual([shoe.id]);
+    // What a saved choice is named by.
+    expect(ids(await terms(H, `?ids=${tag.id}`))).toEqual([tag.id]);
+    const page = await terms(H, "?q=shoe&page=2&pageSize=2");
+    expect(ids(page)).toEqual([tag.id]);
+    expect(page.total).toBe(3);
+  });
+
+  it("S2 names a term in the reader's language", async () => {
+    const { cookie } = await asAdmin(app);
+    const H = { cookie };
+    const term = await makeTerm(await makeTaxonomy(H), "Shoes", { slug: "shoes" });
+    await prisma.translation.create({
+      data: { entityType: "term", entityId: term.id, field: "name", locale: "fa", value: "کفش" },
+    });
+    expect((await terms({ ...H, "accept-language": "fa" })).terms).toMatchObject([
+      { name: "Shoes", displayName: "کفش" },
+    ]);
+  });
+
+  it("🔴 S3 `isActive` asks for the term's flag and its vocabulary's", async () => {
+    const { cookie } = await asAdmin(app);
+    const H = { cookie };
+    const live = await makeTaxonomy(H);
+    const retired = await makeTaxonomy(H);
+    const used = await makeTerm(live, "Used");
+    const off = await makeTerm(live, "Off", { isActive: false });
+    const orphan = await makeTerm(retired, "Orphan");
+    await prisma.taxonomy.update({ where: { id: retired.id }, data: { isActive: false } });
+
+    expect(ids(await terms(H, "?isActive=true"))).toEqual([used.id]);
+    expect(ids(await terms(H, "?isActive=false"))).toEqual([off.id, orphan.id]);
+    expect((await terms(H)).total).toBe(3);
+  });
+
+  it("S4/S5 refuses what the list does not take, and who may not read vocabularies", async () => {
+    const { cookie } = await asAdmin(app);
+    expectValidationError(await get({ cookie }, "/admin/terms?sort=depth"), "sort");
+    expectValidationError(await get({ cookie }, "/admin/terms?order=asc"), "order");
+    expectError(await get({}, "/admin/terms"), 401);
+    expectError(await get(await otherAdmin(), "/admin/terms"), 403);
   });
 });
 

@@ -298,6 +298,9 @@ async function notifyEdited(
       },
       {
         user: order.email,
+        // The account is reached by its text and inbox; the email stays the order's.
+        ...(order.userId ? { accounts: order.userId } : {}),
+        accountKinds: ["sms", "inbox", "push"],
         // Pinned, so the sentence and the mail around it are in one language.
         locale,
         dedupeKey: `order-edited:${order.id}:${changeId}`,

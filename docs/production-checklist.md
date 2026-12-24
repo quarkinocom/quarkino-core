@@ -66,6 +66,9 @@ about Traefik are in [`realtime.md`, "Running it"](realtime.md#running-it) (M81 
       the longer of the two (nginx: `proxy_read_timeout 75s`).
 - [ ] **`Upgrade` and `Connection` passed to the API** for `/realtime/ws` (nginx: the two
       `proxy_set_header` lines; Traefik: nothing to set).
+- [ ] **The proxy's idle time to the API is shorter than the API's keep-alive**, 100 seconds, or a
+      request now and then is answered 502 by the proxy with nothing in the API's log (Traefik's
+      `idleConnTimeout` is 90 seconds unless set; nginx's upstream `keepalive_timeout` is 60).
 - [ ] **HTTP/2 or 3 terminated at the proxy**, or a browser's six connections per origin are the
       limit on how many streams a person's tabs can hold.
 - [ ] **`quarkino doctor` run from outside the proxy** says `✓ real-time stream`. A `⚠` that names

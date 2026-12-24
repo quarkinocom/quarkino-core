@@ -4,7 +4,8 @@ import {
 } from "../../../repositories/notifications/broadcast.repository.js";
 import { usersWhereFor } from "../../../repositories/user/user.repository.js";
 import type { Prisma } from "../../../generated/prisma/client.js";
-import { declaredIdentityProvider } from "../../identity/registry.js";
+import { resolveMessage } from "../../../i18n/message-catalog.js";
+import { declaredIdentityProvider, declaredIdentityProviders } from "../../identity/registry.js";
 import { holdsNoRole } from "../../authz/role-holder.js";
 import {
   BroadcastAudienceParamsError,
@@ -88,6 +89,13 @@ export const WITH_IDENTITY_AUDIENCE = defineBroadcastAudience<{ provider: string
     }
     return { provider };
   },
+  // The providers `params` accepts, no more and no fewer.
+  paramOptions: (locale) => ({
+    provider: declaredIdentityProviders().map(({ key, label, labelKey }) => ({
+      value: key,
+      label: resolveMessage(labelKey, locale, { fallback: label }),
+    })),
+  }),
   count: ({ provider }) => countUsers(withIdentity(provider)),
   page: ({ provider }, cursor, limit) => pageOf(withIdentity(provider), cursor, limit),
 });

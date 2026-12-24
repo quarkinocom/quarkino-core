@@ -65,6 +65,13 @@ export default function adminWebhookRoutes(fastify: FastifyInstance) {
     "/",
     {
       onRequest: fastify.requirePermission("webhooks.list", "GET /admin/webhooks"),
+      config: {
+        listCounts: {
+          on: { enabled: true },
+          off: { enabled: false },
+          failing: { state: "failing" },
+        },
+      },
       schema: {
         tags: [tag],
         summary: "List webhook subscriptions (paginated)",

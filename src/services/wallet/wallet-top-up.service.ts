@@ -13,6 +13,7 @@ import { mergeRecord } from "../../i18n/translatable.js";
 import {
   NO_RECEIPT_PROVIDER_KEY,
   receiptProvider,
+  receiptProviders,
   type ReceiptProvider,
   type ReceiptVerdict,
 } from "../../modules/wallet/public/receipt-providers.js";
@@ -320,7 +321,14 @@ export async function listTopUpProductsForAdmin(query: ListQueryInput) {
     prisma.walletTopUpProduct.findMany({ where, orderBy, skip: page.skip, take: page.take }),
     prisma.walletTopUpProduct.count({ where }),
   ]);
-  return { products: await Promise.all(rows.map(toProductDto)), ...pageMeta(total, page) };
+  return {
+    products: await Promise.all(rows.map(toProductDto)),
+    // What `providerKey` may be, so the form offers a list (#222).
+    receiptProviders: await Promise.all(
+      receiptProviders().map(async (one) => ({ ...one, ready: await providerReady(one.key) })),
+    ),
+    ...pageMeta(total, page),
+  };
 }
 
 export async function getTopUpProductForAdmin(key: string): Promise<TopUpProductDto> {

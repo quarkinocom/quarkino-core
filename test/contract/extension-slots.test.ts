@@ -3,6 +3,7 @@ import { emit } from "../../src/services/events/emit.js";
 import { realtimeApi } from "../../src/services/realtime/api.js";
 import { declaredIdentityProvider } from "../../src/services/identity/registry.js";
 import { declaredPrincipalType } from "../../src/services/realtime/principals.js";
+import { summariesForPerson } from "../../src/services/user/person-summary.js";
 import { knownMergeSteps } from "../../src/services/account/merge/registry.js";
 import { declaredClientScope } from "../../src/services/clients/registry.js";
 import { declaredBroadcastAudience } from "../../src/services/notifications/broadcasts/registry.js";
@@ -69,6 +70,7 @@ import {
   sampleIdentityProvider,
   samplePrincipal,
   sampleMergeStep,
+  samplePersonSummary,
   sampleChannelProvider,
   sampleAssetIntent,
   sampleAuditAction,
@@ -886,6 +888,14 @@ const OBSERVE: Record<string, Observation> = {
   // Without the sample no unit contributes it.
   accountMergeSteps: (side) =>
     Promise.resolve(inSide(side, () => knownMergeSteps().includes(sampleMergeStep))),
+
+  // The sample's summary is among those a person's page answers (#222).
+  personSummaries: async (side) => {
+    const summaries = await inSide(side, () =>
+      summariesForPerson("nobody", { organizationId: "org_root", grants: ["users.view"] }),
+    );
+    return samplePersonSummary.key in summaries;
+  },
 
   // The sample's action is written where the sample is composed. Without it
   // nobody declares the action, and the write is refused without a throw.

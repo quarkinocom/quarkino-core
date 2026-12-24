@@ -366,7 +366,7 @@ async function unitForWrite(
 ) {
   const unit = await client.productUnit.findFirst({
     where: { id: unitId, ...whereForOrg(access.orgScope, access.organizationId) },
-    select: { ...UNIT_VIEW, organizationId: true, translationGroupId: true },
+    select: { ...UNIT_VIEW, translationGroupId: true },
   });
   if (!unit) throw new NotFoundError({ messageKey: "inventory.unit_not_found" });
   if (unit.retiredAt !== null) throw new ConflictError({ messageKey: "inventory.unit_retired" });

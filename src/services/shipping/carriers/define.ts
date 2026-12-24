@@ -28,7 +28,7 @@ export function defineShippingProvider(provider: ShippingProvider): ShippingProv
       throw new Error(`${name} declares the setting "${field.name}" twice.`);
     }
     seen.add(field.name);
-    assertConfigFieldShape(name, field);
+    assertConfigFieldShape(name, field, provider.configFields ?? []);
   }
   return provider;
 }

@@ -476,6 +476,43 @@ describe("POST /admin/media/ — an upload, decided by its bytes", () => {
   });
 });
 
+describe("GET /admin/media/ — the pictures nobody has described (#222)", () => {
+  it("🔴 S16 keeps the pictures with no alt text in the default language, and nothing else", async () => {
+    const { cookie } = await asAdmin(app);
+    const H = { cookie };
+    const make = async (name: string, kind: "IMAGE" | "SVG" | "VIDEO", altText: object) => {
+      const { id } = await prisma.asset.create({
+        data: {
+          kind,
+          storageKey: `media/${unique()}`,
+          mimeType: "image/png",
+          sizeBytes: 4,
+          originalName: name,
+          checksum: `sum-${unique()}`,
+          altText,
+        },
+      });
+      return id;
+    };
+    await make("described", "IMAGE", { en: "A red door" });
+    const bare = await make("bare", "IMAGE", {});
+    const elsewhere = await make("elsewhere", "IMAGE", { fa: "در" });
+    const blank = await make("blank", "SVG", { en: "" });
+    await make("film", "VIDEO", {});
+
+    const names = async (query: string) => {
+      const body = (await get(H, `/admin/media?${query}`)).json();
+      expect(body.total).toBe(body.assets.length);
+      return (body.assets as { id: string }[]).map((asset) => asset.id).sort();
+    };
+    expect(await names("missingAltText=true")).toEqual([bare, elsewhere, blank].sort());
+    expect(await names("missingAltText=true&kind=SVG")).toEqual([blank]);
+    // Beside a search, which is an OR of its own.
+    expect(await names("missingAltText=true&q=bare")).toEqual([bare]);
+    expect(await names("missingAltText=true&q=described")).toEqual([]);
+  });
+});
+
 describe("POST /admin/media/editor — the same pipeline, a link for an answer", () => {
   it("S1/S2/S6 answers 200 with an embeddable proxy url, and dedupes", async () => {
     const { cookie } = await asAdmin(app);

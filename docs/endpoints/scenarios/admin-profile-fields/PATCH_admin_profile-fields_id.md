@@ -17,13 +17,14 @@ notes: "🔴 `key` is not updatable and is guarded TWICE, independently — the 
 
 ## Scenarios
 
-| #   | class                      | actor                   | expectation                                                      |
-| --- | -------------------------- | ----------------------- | ---------------------------------------------------------------- |
-| S1  | happy · round-trip         | `settings:manage`       | 200; an absent field is left alone, not nulled                   |
-| S2  | 🔴 validation · round-trip | `settings:manage`       | `key` does not move, **and the stored answer stays addressable** |
-| S3  | notfound                   | `settings:manage`       | 404 on an id that is not a definition                            |
-| S4  | 🔴 forbidden               | `users:manage` **only** | 403, **and the definition is unchanged** (AC 5)                  |
-| S5  | unauth                     | guest                   | 401, **and the definition is unchanged**                         |
+| #   | class                      | actor                   | expectation                                                                                                                           |
+| --- | -------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| S1  | happy · round-trip         | `settings:manage`       | 200; an absent field is left alone, not nulled                                                                                        |
+| S2  | 🔴 validation · round-trip | `settings:manage`       | `key` does not move, **and the stored answer stays addressable**                                                                      |
+| S3  | notfound                   | `settings:manage`       | 404 on an id that is not a definition                                                                                                 |
+| S4  | 🔴 forbidden               | `users:manage` **only** | 403, **and the definition is unchanged** (AC 5)                                                                                       |
+| S5  | unauth                     | guest                   | 401, **and the definition is unchanged**                                                                                              |
+| S6  | validation                 | `settings:manage`       | `config` is checked as on create: `config.pattern` and `config.checksum` (`profile_field.checksum_invalid`) are refused where written |
 
 ## 🔴 S2 — AC 4's first clause, and nothing tested it
 

@@ -159,6 +159,15 @@ export function countPoliciesTargeting(name: string, privateOnly = false): Promi
   });
 }
 
+/** The upload rules that send their files to a named location, by key. */
+export function listPoliciesWithTarget() {
+  return prisma.uploadPolicy.findMany({
+    where: { storageTarget: { not: null } },
+    orderBy: { key: "asc" },
+    select: { id: true, key: true, name: true, storageTarget: true },
+  });
+}
+
 /** Whether a private asset's row names this location. */
 export async function privateAssetAt(name: string): Promise<boolean> {
   const row = await prisma.asset.findFirst({

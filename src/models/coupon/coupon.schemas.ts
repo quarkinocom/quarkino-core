@@ -81,6 +81,11 @@ const ruleSettingSchema = {
         "Each is a setting of the same shape as the ones above; the nesting is one level, so it is not repeated.",
       ),
     },
+    atLeastOneOf: {
+      type: "array",
+      items: { type: "string" },
+      description: "For `rows`: the settings of which each row needs at least one.",
+    },
   },
 } as const;
 
@@ -92,7 +97,16 @@ export const couponRuleTypeListResponseSchema = {
       type: "array",
       items: {
         type: "object",
-        required: ["type", "kind", "labelKey", "descriptionKey", "legacy", "settings"],
+        required: [
+          "type",
+          "kind",
+          "labelKey",
+          "descriptionKey",
+          "legacy",
+          "atLeastOneOf",
+          "increasing",
+          "settings",
+        ],
         properties: {
           type: { type: "string", examples: ["MIN_TOTAL"] },
           kind: { type: "string", enum: ["gate", "effect"] },
@@ -102,6 +116,20 @@ export const couponRuleTypeListResponseSchema = {
             type: "boolean",
             description:
               "Kept for rules already stored: a new one is refused, a stored one still saves.",
+          },
+          atLeastOneOf: {
+            type: "array",
+            items: { type: "string" },
+            description:
+              "The settings of which the rule needs at least one. None of them is `required` " +
+              "alone. Empty when the settings do not depend on each other so.",
+          },
+          increasing: {
+            type: "array",
+            description:
+              "Pairs of settings, the second of which must be later than the first when both are " +
+              "given (a window's start and end).",
+            items: { type: "array", minItems: 2, maxItems: 2, items: { type: "string" } },
           },
           settings: { type: "array", items: ruleSettingSchema },
         },
@@ -167,6 +195,7 @@ export const couponListContract = defineListContract({
   dateRanges: ["createdAt", "updatedAt"],
   calendarAwareDates: [...REPORT_CALENDARS],
   search: ["code", "description"],
+  flags: { isActive: "isActive" },
 });
 
 export const couponListQuerySchema = {
@@ -175,6 +204,12 @@ export const couponListQuerySchema = {
   properties: {
     ...couponListContract.queryProperties,
     label: labelFilterQueryProperty,
+    rulebookId: {
+      type: "string",
+      minLength: 1,
+      maxLength: 64,
+      description: "Only the codes of this promotion (a coupon rulebook's id).",
+    },
     ...paginationQueryProperties,
   },
 } as const;

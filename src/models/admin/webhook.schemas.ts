@@ -22,6 +22,18 @@ export const webhookSubscriptionListContract = defineListContract({
   dateRanges: ["createdAt"],
   calendarAwareDates: [...REPORT_CALENDARS],
   search: ["url", "description"],
+  flags: { enabled: "enabled" },
+  situations: {
+    state: {
+      description:
+        "`failing`: on, and nothing it was sent has been accepted since its first failure. " +
+        "`off`: switched off, by an operator or by the system.",
+      values: {
+        failing: () => ({ enabled: true, failingSince: { not: null } }),
+        off: () => ({ enabled: false }),
+      },
+    },
+  },
 });
 
 /** What a subscription's deliveries can be sorted and bounded by (T6). */

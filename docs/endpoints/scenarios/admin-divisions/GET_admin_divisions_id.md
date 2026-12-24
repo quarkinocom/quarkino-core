@@ -25,13 +25,14 @@ default.
 The `ancestors` array is _enough to disambiguate and no more_ — id, name, level. A breadcrumb does not
 need coordinates.
 
-| #   | Given / When                                       | Then                                                                     | Class              |
-| --- | -------------------------------------------------- | ------------------------------------------------------------------------ | ------------------ |
-| S1  | a 65-character id                                  | 400 naming `id` — the column holds 64                                    | validation         |
-| S2  | a province two levels down                         | 200; the fourteen declared fields exactly; `path` a string and `depth` 2 | happy              |
-| S3  | the same province                                  | the ancestors read `Asia, Iran` — in order, root first                   | happy              |
-| S4  | an id the tree does not have                       | 404 in the standard envelope                                             | notfound           |
-| S5  | an admin without `settings:manage`, then no cookie | 403, then 401                                                            | forbidden · unauth |
+| #   | Given / When                                            | Then                                                                          | Class              |
+| --- | ------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------ |
+| S0  | a place whose ancestors are translated, read in Persian | `displayName` on it and on each ancestor, `name` as written, and `childCount` | locale             |
+| S1  | a 65-character id                                       | 400 naming `id` — the column holds 64                                         | validation         |
+| S2  | a province two levels down                              | 200; the fourteen declared fields exactly; `path` a string and `depth` 2      | happy              |
+| S3  | the same province                                       | the ancestors read `Asia, Iran` — in order, root first                        | happy              |
+| S4  | an id the tree does not have                            | 404 in the standard envelope                                                  | notfound           |
+| S5  | an admin without `settings:manage`, then no cookie      | 403, then 401                                                                 | forbidden · unauth |
 
 Rows S3–S5 are proved by the blocks this file already carried from M54 T54.4 (S5 through the
 both-directions grant scenario) and are referenced rather than rewritten.

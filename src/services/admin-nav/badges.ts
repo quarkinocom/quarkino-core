@@ -20,13 +20,14 @@ const FAILURE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 export const NAV_BADGE_TTL_SECONDS = 30;
 
 /**
- * Dead-lettered notification deliveries in the last week. The one badge that
- * stays instance-wide: a dead-letter delivery is the INSTANCE's operational
- * health, not a tenant's, and the operator who acts on it is the one person who
- * must see every organisation's failures.
+ * Dead-lettered notification deliveries in the last week. A delivery carries no
+ * organisation, so the count is the instance's and is shown to whoever the
+ * delivery log answers: an operator acting for one organisation is refused
+ * there, and has no badge here.
  */
 export const failedNotificationsBadge = defineNavBadge({
   key: "notifications.failed",
+  instanceOnly: "notifications.list",
   count: () => {
     const until = new Date();
     return notificationFailures(new Date(until.getTime() - FAILURE_WINDOW_MS), until);

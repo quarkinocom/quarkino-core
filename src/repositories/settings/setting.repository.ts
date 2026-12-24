@@ -1,6 +1,7 @@
 import { claimed } from "../../database/record-version.js";
 import { prisma } from "../../database/prisma.js";
 import { captureChange } from "../../services/history/capture.js";
+import { stateSettingChanged } from "../../services/settings/setting-changed.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import type { SettingType } from "../../generated/prisma/enums.js";
 
@@ -143,6 +144,7 @@ export function createSetting(key: string, data: SettingRequired) {
   return prisma.$transaction(async (tx) => {
     const after = await tx.setting.create({ data: toCreate(key, data) });
     await captureChange(tx, "setting", { before: null, after });
+    await stateSettingChanged(tx, key);
     return after;
   });
 }
@@ -172,6 +174,7 @@ export function updateSetting(
     }
     const after = await tx.setting.update({ where: { key }, data: toWrite(data) });
     await captureChange(tx, "setting", { before, after, operation });
+    await stateSettingChanged(tx, key);
     return after;
   });
 }
@@ -199,12 +202,14 @@ export function writeSettingValues(writes: readonly SettingValueWrite[]) {
       if (!before) {
         const after = await tx.setting.create({ data: toCreate(key, { ...create, value }) });
         await captureChange(tx, "setting", { before: null, after });
+        await stateSettingChanged(tx, key);
         changed.push(key);
         continue;
       }
       if (JSON.stringify(before.value) === JSON.stringify(value)) continue;
       const after = await tx.setting.update({ where: { key }, data: { value } });
       await captureChange(tx, "setting", { before, after, operation: "UPDATE" });
+      await stateSettingChanged(tx, key);
       changed.push(key);
     }
     return changed;
@@ -214,6 +219,8 @@ export function writeSettingValues(writes: readonly SettingValueWrite[]) {
 export function deleteSetting(key: string) {
   return prisma.$transaction(async (tx) => {
     const before = await tx.setting.findUnique({ where: { key } });
+    // Read before the delete: the group is the row's.
+    await stateSettingChanged(tx, key);
     const deleted = await tx.setting.delete({ where: { key } });
     await captureChange(tx, "setting", { before, after: null });
     return deleted;

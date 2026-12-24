@@ -82,6 +82,7 @@ const CONFIG_FIELDS: readonly ChannelConfigField[] = [
     // `private_key` of the same file: the PEM, as it is there.
     name: "privateKey",
     labelKey: "notification.config.fcm_private_key",
+    multiline: true,
     type: "string",
     required: true,
     secret: true,

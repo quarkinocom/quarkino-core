@@ -1,9 +1,11 @@
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import type { FastifyInstance } from "fastify";
 import {
   createCampaignForAdmin,
   deleteCampaignForAdmin,
   listCampaignsForAdmin,
   updateCampaignForAdmin,
+  withTargetNames,
   type CampaignBody,
 } from "../../services/commerce/campaign-admin.service.js";
 import {
@@ -14,6 +16,7 @@ import {
   updateCampaignBodySchema,
 } from "../../models/commerce/campaign.schemas.js";
 import { getAdminCampaign } from "../../controllers/commerce/admin-record-reads.controller.js";
+import { adminAccess } from "../../services/authz/admin-access.js";
 import { errorRef } from "../../models/common.schemas.js";
 import type { PageRequest } from "../../utils/pagination.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../../services/audit/audit.service.js";
@@ -41,6 +44,14 @@ export default function adminCampaignRoutes(fastify: FastifyInstance) {
     "/",
     {
       onRequest: can_list,
+      config: {
+        listCounts: {
+          running: { state: "running" },
+          scheduled: { state: "scheduled" },
+          ended: { state: "ended" },
+          off: { state: "off" },
+        },
+      },
       schema: {
         tags: [tag],
         summary: "List campaigns (paginated)",
@@ -50,7 +61,13 @@ export default function adminCampaignRoutes(fastify: FastifyInstance) {
         response: { 200: campaignListResponseSchema, 400: errorRef, ...errors },
       },
     },
-    async (request, reply) => reply.code(200).send(await listCampaignsForAdmin(request.query)),
+    async (request, reply) =>
+      reply.code(200).send(
+        await listCampaignsForAdmin(request.query, {
+          ...adminAccess(request.adminUser!, "coupons.list"),
+          locale: await resolveRequestLocale(request),
+        }),
+      ),
   );
 
   fastify.get<{ Params: { id: string } }>(
@@ -102,7 +119,11 @@ export default function adminCampaignRoutes(fastify: FastifyInstance) {
         },
         request.log,
       );
-      return reply.code(201).send({ campaign });
+      const [named] = await withTargetNames(
+        [campaign],
+        adminAccess(request.adminUser!, "coupons.create"),
+      );
+      return reply.code(201).send({ campaign: named });
     },
   );
 
@@ -137,7 +158,11 @@ export default function adminCampaignRoutes(fastify: FastifyInstance) {
         },
         request.log,
       );
-      return reply.code(200).send({ campaign: after });
+      const [named] = await withTargetNames(
+        [after],
+        adminAccess(request.adminUser!, "coupons.edit"),
+      );
+      return reply.code(200).send({ campaign: named });
     },
   );
 

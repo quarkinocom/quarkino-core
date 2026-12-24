@@ -349,6 +349,53 @@ describe("admin security observability (T30.64)", () => {
       expect((after.json() as { active: number }).active).toBe(1);
     });
 
+    it("🔴 S4 200 — thirty days of the instance's own calendar day, with zeros, split by who (#222)", async () => {
+      const cookie = await superAdmin();
+      await prisma.setting.upsert({
+        where: { key: "reports_timezone" },
+        create: {
+          key: "reports_timezone",
+          group: "commerce",
+          label: "z",
+          type: "SELECT",
+          value: "Asia/Tehran",
+        },
+        update: { value: "Asia/Tehran" },
+      });
+      const dayMs = 86_400_000;
+      const tehranDay = (at: Date) =>
+        new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran" }).format(at);
+      const today = tehranDay(new Date());
+      const daysAgo = (days: number) =>
+        new Date(Date.parse(`${today}T12:00:00Z`) - days * dayMs).toISOString().slice(0, 10);
+      const made = (createdAt: Date, createdByKind: string) =>
+        prisma.ipBlock.create({
+          data: { addressHash: "h", reason: "r", createdByKind, createdAt, expiresAt: soon() },
+        });
+      // 21:00 UTC is already the next day in Tehran.
+      await made(new Date(`${daysAgo(5)}T21:00:00Z`), "SYSTEM");
+      await made(new Date(`${daysAgo(4)}T10:00:00Z`), "SYSTEM");
+      await made(new Date(`${daysAgo(4)}T10:00:00Z`), "OPERATOR");
+      await made(new Date(`${daysAgo(29)}T10:00:00Z`), "OPERATOR");
+      // The day before the first one shown.
+      await made(new Date(`${daysAgo(30)}T10:00:00Z`), "SYSTEM");
+
+      const body = (
+        await app.inject({ method: "GET", url: `${BASE}/ip-blocks/overview`, headers: { cookie } })
+      ).json() as {
+        timeZone: string;
+        daily: { date: string; automatic: number; manual: number }[];
+      };
+      expect(body.timeZone).toBe("Asia/Tehran");
+      expect(body.daily.map((day) => day.date)).toEqual(
+        Array.from({ length: 30 }, (_, index) => daysAgo(29 - index)),
+      );
+      expect(body.daily.filter((day) => day.automatic + day.manual > 0)).toEqual([
+        { date: daysAgo(29), automatic: 0, manual: 1 },
+        { date: daysAgo(4), automatic: 2, manual: 1 },
+      ]);
+    });
+
     it("S2 403 — an admin without `security:manage`", async () => {
       const other = await outsider();
       const res = await app.inject({

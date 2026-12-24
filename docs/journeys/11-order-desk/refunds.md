@@ -62,7 +62,7 @@ stateDiagram-v2
 
 **Where they are.** "Refunds to decide". Empty on a good day.
 
-1. `GET /admin/refund-attempts/?stalePendingMinutes=60` → every `ERROR`, and each `PENDING` that has waited more than an hour; oldest first. Without the number, stuck `PENDING` ones are **not shown**. `q` searches the gateway's reference.
+1. `GET /admin/refund-attempts/?stalePendingMinutes=60` → every `ERROR`, and each `PENDING` that has waited more than an hour; oldest first, paged. Without the number, stuck `PENDING` ones are **not shown**. `q` searches the gateway's reference.
 2. The operator looks in the gateway's own site for the payment named in the row.
 3. `POST /admin/refund-attempts/{id}/resolve` `{outcome: "SUCCEEDED" | "FAILED", note, refundRef?}` → 200 with the row, who and when.
 4. `SUCCEEDED`: the reservation stays. The order is still `paid`: they press "Refund" on it, nothing is sent, and it moves to `refunded`. `FAILED`: the reservation is returned, and "Refund" sends for real, with the same key, so that a gateway that did get the first one answers the same.

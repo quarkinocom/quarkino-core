@@ -156,6 +156,7 @@ export const INSTANCE_ONLY_KEYS: Readonly<Record<string, string>> = {
   security_max_failures: SIGN_IN_IS_INSTANCE_WIDE,
   security_lockout_minutes: SIGN_IN_IS_INSTANCE_WIDE,
   security_step_up_max_age_minutes: SIGN_IN_IS_INSTANCE_WIDE,
+  security_step_up_phone_cooldown_hours: SIGN_IN_IS_INSTANCE_WIDE,
   sign_in_risk_admin: SIGN_IN_IS_INSTANCE_WIDE,
   sign_in_risk_customer: SIGN_IN_IS_INSTANCE_WIDE,
   security_pow_after_failures: SIGN_IN_IS_INSTANCE_WIDE,

@@ -49,6 +49,7 @@ export default function adminCurrencyRoutes(fastify: FastifyInstance) {
     "/",
     {
       onRequest: can_list,
+      config: { listCounts: { active: { isActive: true }, inactive: { isActive: false } } },
       schema: {
         tags: [tag],
         summary: "List currencies (active and inactive, paginated)",

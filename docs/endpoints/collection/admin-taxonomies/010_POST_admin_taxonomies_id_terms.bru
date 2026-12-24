@@ -1,0 +1,28 @@
+meta {
+  name: Create a term (optionally under a parent)
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/admin/taxonomies/:id/terms
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/taxonomies/{id}/terms
+  Tier: authenticated-write · Auth: admin
+}

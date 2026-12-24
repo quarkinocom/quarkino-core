@@ -1,5 +1,5 @@
 import { civilDayKey, gregorianCivilDate, zonedTimeToUtc } from "../reports/period.js";
-import type { DashboardRange } from "./widgets/types.js";
+import type { Change, DashboardRange } from "./widgets/types.js";
 
 /**
  * Range resolution + day-bucketing for time-series widgets (M19, zoned in #536).
@@ -75,6 +75,16 @@ export function resolveRange(
     timeZone,
   );
   return { days, since, until: now, timeZone };
+}
+
+/** Worked out here, so two panels cannot disagree about the zero case. */
+export function changeFrom(current: number, previous: number): Change {
+  const delta = current - previous;
+  return {
+    delta,
+    percent: previous === 0 ? null : Math.round((delta / previous) * 10000) / 100,
+    direction: delta > 0 ? "up" : delta < 0 ? "down" : "flat",
+  };
 }
 
 /** The equal-length window immediately before `range` (for a period-over-period delta). */

@@ -22,7 +22,8 @@ vi.mock("../../../src/lib/queue/connection.js", () => ({
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
-const { asAdmin, asAdminWithCapability, asGuest } = await import("../../helpers/actors.js");
+const { asAdmin, asAdminWithCapability, asGuest, asOperatorIn } =
+  await import("../../helpers/actors.js");
 const { expandAlias } = await import("../../../src/services/authz/legacy-aliases.js");
 const {
   METHOD,
@@ -90,6 +91,75 @@ const idsOf = async (cookie: string, query: string) => {
 };
 const all = (history: History) =>
   [history.paid, history.pending, history.rejected, history.reversed].sort();
+
+describe("GET /admin/wallet/deposits/count — how many the list's filters match", () => {
+  const count = (cookie: string | undefined, query = "") =>
+    app.inject({
+      method: "GET",
+      url: `/admin/wallet/deposits/count${query}`,
+      headers: cookie ? { cookie } : {},
+    });
+
+  it("S1 — with each filter, the number of rows the list answers for it (#222)", async () => {
+    const { cookie } = await desk();
+    const at = encodeURIComponent(openedAt(30).toISOString());
+    const queries = [
+      "",
+      "?status=PAID",
+      `?userId=${ann.customer.id}`,
+      "?productKey=tokens_10k",
+      `?method=${METHOD.offline}`,
+      `?from=${at}`,
+      `?to=${at}`,
+      `?userId=${ann.customer.id}&status=PAID`,
+      "?userId=nobody",
+    ];
+    const counted: number[] = [];
+    for (const query of queries) {
+      const res = await count(cookie, query);
+      expect(res.statusCode, `${query}: ${res.body}`).toBe(200);
+      expect(res.json(), query).toEqual({ count: (await idsOf(cookie, query)).length });
+      counted.push(res.json().count as number);
+    }
+    // Every filter narrowed: none of them answered the eight.
+    expect(counted).toEqual([8, 2, 4, 4, 4, 4, 4, 1, 0]);
+  });
+
+  it("S2 — 400 for a backwards range and for a page position", async () => {
+    const { cookie } = await desk();
+    const at = (minutes: number) => encodeURIComponent(openedAt(minutes).toISOString());
+    expectError(await count(cookie, `?from=${at(30)}&to=${at(10)}`), 400, "BAD_REQUEST");
+    expectError(await count(cookie, "?limit=3"), 400);
+  });
+
+  it("S3 — 401 without a session, 403 without the grant", async () => {
+    expectError(await count(asGuest().cookie), 401, "UNAUTHORIZED");
+    const reviewer = await asAdminWithCapability(app, ["payments:review"]);
+    expectError(await count(reviewer.cookie), 403, "FORBIDDEN");
+  });
+
+  it("S4 🔴 — 403 for one organisation's operator, whatever the filter; the instance's is served (#222)", async () => {
+    const organization = await prisma.organization.create({
+      data: { key: "tenant", name: "Tenant" },
+    });
+    const as = async (
+      capability: "wallet_deposits:view" | "wallet_deposits:view@all_orgs",
+      query = "",
+    ) => {
+      const { headers } = await asOperatorIn(app, organization, [capability]);
+      return app.inject({ method: "GET", url: `/admin/wallet/deposits/count${query}`, headers });
+    };
+
+    for (const query of ["", `?userId=${ann.customer.id}`]) {
+      const refused = await as("wallet_deposits:view", query);
+      expect(expectError(refused, 403, "FORBIDDEN").key).toBe("wallet.instance_only");
+      expect(Object.keys(refused.json())).toEqual(["error"]);
+      expect(refused.body).not.toContain("count");
+    }
+    expect((await as("wallet_deposits:view@all_orgs")).json()).toEqual({ count: 8 });
+    expect((await count((await desk()).cookie)).json()).toEqual({ count: 8 });
+  });
+});
 
 describe("GET /admin/wallet/deposits — every wallet's top-ups, for staff", () => {
   it("AC4 — with wallet_deposits:view, the list answers both people's deposits with whose each is", async () => {

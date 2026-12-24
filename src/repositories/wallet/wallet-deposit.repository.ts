@@ -129,6 +129,11 @@ export function listWalletDepositsAfter(options: {
   });
 }
 
+/** How many deposits a filter matches: the list's own `where`, so the two cannot disagree. */
+export function countWalletDeposits(filter: WalletDepositFilter): Promise<number> {
+  return prisma.walletDeposit.count({ where: depositWhere(filter) });
+}
+
 /** One deposit of a wallet, or nothing: never a deposit of another wallet. */
 export function findWalletDepositIn(
   walletId: string,

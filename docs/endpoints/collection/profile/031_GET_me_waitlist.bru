@@ -1,0 +1,20 @@
+meta {
+  name: The products this account asked to be told about
+  type: http
+  seq: 31
+}
+
+get {
+  url: {{baseUrl}}/me/waitlist
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /me/waitlist
+  Tier: authenticated-read · Auth: user
+}

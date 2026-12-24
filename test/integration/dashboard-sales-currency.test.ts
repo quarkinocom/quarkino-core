@@ -8,6 +8,7 @@ import type {
   WidgetData,
   WidgetResolveContext,
 } from "../../src/services/dashboard/widgets/types.js";
+import { bustCurrencyConfigCache } from "../../src/lib/cache/currency-cache.js";
 import { composeFirstParty } from "../helpers/composition.js";
 
 await composeFirstParty();
@@ -78,6 +79,37 @@ describe("GET /admin/dashboard/widgets/{key} — #134: orders.recent and sales.t
     if (data.kind !== "timeseries") throw new Error("expected timeseries");
     expect(data).toMatchObject({ unit: "minor_units", currency: "EUR" });
     expect(data.series.reduce((a, b) => a + b.v, 0)).toBe(1000);
+  });
+
+  it("🔴 with no default set, each currency has its own figure and nothing adds them up", async () => {
+    await prisma.currency.updateMany({ data: { isDefault: false } });
+    await bustCurrencyConfigCache();
+    await order("EUR", 1000, true);
+    await order("USD", 5000, true);
+    const stat = await resolve("sales.revenue");
+    if (stat.kind !== "stat") throw new Error("expected stat");
+    expect(stat).toMatchObject({ value: null, currency: null });
+    expect(stat).not.toHaveProperty("delta");
+    expect(stat.byCurrency).toEqual([
+      { currency: "EUR", value: 1000, delta: 1000, percent: null, direction: "up" },
+      { currency: "USD", value: 5000, delta: 5000, percent: null, direction: "up" },
+    ]);
+    const trend = await resolve("sales.timeseries");
+    if (trend.kind !== "timeseries") throw new Error("expected timeseries");
+    expect([trend.currency, trend.series]).toEqual([null, []]);
+    expect(
+      trend.byCurrency!.map((line) => [line.currency, line.series.reduce((a, b) => a + b.v, 0)]),
+    ).toEqual([
+      ["EUR", 1000],
+      ["USD", 5000],
+    ]);
+  });
+
+  it("with no default and one currency, that one is the figure", async () => {
+    await prisma.currency.updateMany({ data: { isDefault: false } });
+    await bustCurrencyConfigCache();
+    await order("USD", 5000, true);
+    expect(await resolve("sales.revenue")).toMatchObject({ value: 5000, currency: "USD" });
   });
 
   it("#134: sales.revenue says the same currency and counts the same orders as the trend", async () => {

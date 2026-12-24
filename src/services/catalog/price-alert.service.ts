@@ -118,6 +118,10 @@ async function favouritersOf(entryId: string, after: string | undefined): Promis
        AND r.target_id = ${entryId}
        AND u.deleted_at IS NULL
        AND u.status = 'ACTIVE'
+       -- A phone-only account has no address these email-only alerts can use
+       -- (#240). Filtered here, so the email stays a string and one such
+       -- account cannot end the sweep for everybody after it.
+       AND u.email IS NOT NULL
        ${after === undefined ? Prisma.empty : Prisma.sql`AND u.id > ${after}`}
      ORDER BY u.id ASC
      LIMIT ${ALERT_BATCH_SIZE}
@@ -268,13 +272,18 @@ export async function alertFavouritesOfRestock(productUnitId: string): Promise<n
       purchasedAt: null,
       unsubscribedAt: null,
     },
-    select: { email: true },
+    select: { email: true, userId: true },
   });
-  const onTheWaitlist = new Set(waiting.map((row) => row.email.trim().toLowerCase()));
+  // By address, and by account: an account may wait with no address of its own.
+  const onTheWaitlist = new Set(
+    waiting.flatMap((row) => (row.email ? [row.email.trim().toLowerCase()] : [])),
+  );
+  const waitingAccounts = new Set(waiting.flatMap((row) => (row.userId ? [row.userId] : [])));
 
   let notified = 0;
   for (const entry of entries) {
     for await (const person of eachFavouriter(entry.id)) {
+      if (waitingAccounts.has(person.userId)) continue;
       if (onTheWaitlist.has(person.email.trim().toLowerCase())) continue;
       try {
         await notify(

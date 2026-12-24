@@ -60,6 +60,7 @@ import { profileKeyOfUniqueViolation } from "./profile-fields/unique-index.js";
 import { assertEnabledLocale, getDefaultLocale } from "../i18n/locale-settings.js";
 import { liveGrantFilter } from "../authz/grant-expiry.js";
 import { SYSTEM_ACTOR_ID } from "../history/constants.js";
+import { summariesForList, type SummaryReader } from "./person-summary.js";
 import { listDateContext } from "../settings/report-settings.js";
 
 export interface ListUsersQuery extends ListQueryInput {
@@ -68,7 +69,11 @@ export interface ListUsersQuery extends ListQueryInput {
   status?: UserStatus;
 }
 
-export async function listUsersForAdmin(query: ListUsersQuery): Promise<AdminUserListResult> {
+export async function listUsersForAdmin(
+  query: ListUsersQuery,
+  /** Who is reading, for what the modules say beside each account (#222). */
+  reader: SummaryReader,
+): Promise<AdminUserListResult> {
   const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
   const { where, orderBy, page } = userListContract.resolve(query, dateContext);
   const { rows, total } = await listUsers({
@@ -80,7 +85,17 @@ export async function listUsersForAdmin(query: ListUsersQuery): Promise<AdminUse
     skip: page.skip,
     take: page.take,
   });
-  return { users: rows.map(toAdminUserListItem), ...pageMeta(total, page) };
+  const summaries = await summariesForList(
+    rows.map((row) => row.id),
+    reader,
+  );
+  return {
+    users: rows.map((row) => ({
+      ...toAdminUserListItem(row),
+      summaries: summaries.get(row.id) ?? {},
+    })),
+    ...pageMeta(total, page),
+  };
 }
 
 export async function getUserForAdmin(id: string): Promise<AdminUserDetail> {

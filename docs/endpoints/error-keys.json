@@ -3721,7 +3721,7 @@
       "codes": ["CONFLICT"]
     },
     {
-      "key": "form.an_email_address_is_required_to",
+      "key": "form.contact_required",
       "unit": "engagement",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
@@ -3785,6 +3785,12 @@
       "unit": "engagement",
       "statuses": [403],
       "codes": ["FORBIDDEN"]
+    },
+    {
+      "key": "form.reply_needs_an_email",
+      "unit": "engagement",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "form.submission_file_not_found",
@@ -4490,6 +4496,12 @@
     },
     {
       "key": "inventory.variant_too_many_axes",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "inventory.waitlist_email_required",
       "unit": "commerce",
       "statuses": [422],
       "codes": ["VALIDATION_FAILED"]
@@ -6709,6 +6721,12 @@
       "codes": ["FORBIDDEN"]
     },
     {
+      "key": "profile_field.checksum_invalid",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "profile_field.config_invalid",
       "unit": "kernel",
       "statuses": [422],
@@ -7333,6 +7351,12 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "security.instance_only",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
       "key": "security.invalid_two_factor_challenge",
       "unit": "kernel",
       "statuses": [401],
@@ -7373,6 +7397,48 @@
       "unit": "kernel",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "security.step_up_phone_changed_recently",
+      "unit": "kernel",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "security.step_up_phone_code_expired",
+      "unit": "kernel",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "security.step_up_phone_code_invalid",
+      "unit": "kernel",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "security.step_up_phone_code_required",
+      "unit": "kernel",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "security.step_up_phone_code_too_often",
+      "unit": "kernel",
+      "statuses": [429],
+      "codes": ["RATE_LIMITED"]
+    },
+    {
+      "key": "security.step_up_phone_not_offered",
+      "unit": "kernel",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "security.step_up_phone_unavailable",
+      "unit": "kernel",
+      "statuses": [503],
+      "codes": ["SERVICE_UNAVAILABLE"]
     },
     {
       "key": "security.support_visit_not_found",
@@ -7685,6 +7751,12 @@
       "unit": "commerce",
       "statuses": [422],
       "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "shipping.zone_key_exists",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "shipping.zone_not_found",
@@ -9437,6 +9509,12 @@
       "unit": "wallet",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "wallet.instance_only",
+      "unit": "wallet",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
     },
     {
       "key": "wallet.insufficient_funds",

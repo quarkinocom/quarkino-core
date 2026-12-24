@@ -44,6 +44,7 @@ form stays in its list: hiding it would hide the only way to bring it back.
 | S2  | 🔴 Any row of that body                | carries no `items` — the tree is the detail read's  | `list`           |
 | S3  | `?page=2&pageSize=2` on three          | one row, `total: 3`                                 | `list`           |
 | S4  | An instance with no menus              | `200 {menus: [], total: 0}` — not a 404             | `list`           |
+| S9  | `?isActive=true`, then `false`         | only the menus that are on, then off; `total` too   | `list`           |
 | S5  | The `menus` feature disabled           | 404                                                 | `feature-gate`   |
 | S6  | No cookie, then a garbage token        | 401 both                                            | `unauth`         |
 | S7  | An admin holding `content:manage` only | 403                                                 | `forbidden`      |

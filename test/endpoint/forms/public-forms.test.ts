@@ -641,8 +641,21 @@ describe("POST /forms/{slug}/submissions — the validation is the product, and 
     const nameKey = `full_name_${unique()}`;
     const form = await makeForm([{ key: nameKey, label: "Name", type: "TEXT", required: true }]);
 
-    expectError(await submit(form.slug, { [nameKey]: "Ada Lovelace" }), 400);
+    const envelope = expectError(await submit(form.slug, { [nameKey]: "Ada Lovelace" }), 400);
+    expect(envelope.key).toBe("form.contact_required");
     expect(await prisma.formSubmission.count()).toBe(0);
+  });
+
+  it("S9b 201 — a guest who gives a phone and no email is stored with the phone, the email null", async () => {
+    const phoneKey = `phone_${unique()}`;
+    const form = await makeForm([
+      { key: phoneKey, label: "Mobile", type: "PHONE", required: true },
+    ]);
+
+    const res = await submit(form.slug, { [phoneKey]: "+989121234567" });
+    expect(res.statusCode, res.body).toBe(201);
+    const stored = await prisma.formSubmission.findFirstOrThrow({ where: { formId: form.id } });
+    expect(stored).toMatchObject({ contactEmail: null, contactPhone: "+989121234567" });
   });
 
   it("S10 201 🔴 — the acknowledgement fires exactly once, under the submission's own dedupe key (AC2)", async () => {

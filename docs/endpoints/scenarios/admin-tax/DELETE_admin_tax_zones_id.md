@@ -8,7 +8,7 @@ settings: []
 perf:
   notBenchable: "a one-row delete of configuration behind a count of its rates"
 i18n: error messages only
-notes: "Delete a tax zone no rate names. Audited as tax_zone.delete. Experimental."
+notes: "Delete a tax zone no rate names. Audited as tax_zone.delete."
 ---
 
 # DELETE /admin/tax/zones/{id} — taking a zone away

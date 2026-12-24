@@ -36,8 +36,9 @@ customer, for active or disabled, dates.
 
 1. The list opens → `GET /admin/users/` → twenty rows, newest account first, with a total. A row has
    the email, names, phone, whether it is a customer or an operator (`role`), the status, when the
-   email was proved, the last sign-in and the day it was created. It does not have roles, orders,
-   money or the answers to profile fields.
+   email was proved, the last sign-in and the day it was created. For an operator who may read orders it also
+   has how many the person has in the acting organisation (`summaries["commerce.orders"].count`). It does not have
+   roles, money or the answers to profile fields.
 2. They type into the search → `?q=`. The text is looked for anywhere in the email and the two names,
    without case; it must equal an outside identity's `subject` exactly; and it is compared with the
    **end** of the phone number when it is only digits, spaces and `()-.+` and holds at least four
@@ -79,6 +80,9 @@ Rows created while paging by newest shift the pages by one: a person may be seen
    the phone was proved, the addresses, how many addresses and submissions there are, and the outside
    identities linked to the account (`provider`, its label in the operator's language, `subject`, when
    it was linked, verified and last seen).
+   Beside the account, `summaries` says what each module knows, for whoever may read that module's page:
+   how many orders, when the last was paid and what was spent, a row per currency, in the acting organisation;
+   and what the person's wallets hold, a row per currency.
 2. The panel draws tabs and fills each with its own call: roles
    ([roles-of-a-person.md](roles-of-a-person.md)), sessions and activity
    ([sessions-and-activity.md](sessions-and-activity.md)), and from other folders the wallet, tax,

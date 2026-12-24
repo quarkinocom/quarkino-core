@@ -11,7 +11,8 @@ administrator, proves again that it is really them when something sensitive asks
   `auth.operator_password_is_changed_in_the_panel` and uses
   [administrator-access.md](administrator-access.md).
 - For the step-up: a passkey, a second step (app or recovery code), or a password when there is no
-  second step. A passkey also needs the instance's passkey settings (relying party and origin).
+  second step. A customer with neither a password nor a second step proves a code to the account's
+  own verified phone (J6). A passkey also needs the instance's passkey settings (relying party and origin).
 
 ## The map
 
@@ -54,21 +55,22 @@ hand-off.
 
 **If, and else.**
 
-| What is different                                              | Answer                                                                                              | What the person sees                                        | Next                                                     |
-| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | -------------------------------------------------------- |
-| Wrong or already used code                                     | 400 `security.code_invalid`                                                                         | "Not right"                                                 | Next code                                                |
-| They have a second step and type the password                  | 400 `security.code_invalid`                                                                         | "A code is needed"                                          | Type a code                                              |
-| Their second step is a passkey, and they send a wrong code     | 400 `security.step_up_passkey_only`                                                                 | "Use a recovery code"                                       | The passkey (J5), or a recovery code                     |
-| Wrong password, no second step                                 | 400 `security.password_incorrect`                                                                   | "Not right"                                                 | Again                                                    |
-| Five misses in the window, by account and address              | 400 `security.code_invalid` (second step) or `security.password_incorrect`, even for a right answer | "Not right"                                                 | Wait the window: refused tries are not counted           |
-| No second step **and** no password (a customer who uses codes) | 400 `security.step_up_nothing_to_prove`, not counted                                                | "Add one first", which itself needs the proof: **dead end** | Sign out and in again: a sign-in opens the window        |
-| Only a passkey, recovery codes lost                            | 200 with the passkey (J5)                                                                           | The key's prompt                                            | —                                                        |
-| Came by a hand-off and has neither                             | 400 `security.step_up_nothing_to_prove`, and a new hand-off opens no window                         | **Dead end**                                                | Sign in by a code if there is an address; otherwise none |
-| The window closed while the form was open                      | 403 `STEP_UP_REQUIRED` again                                                                        | The dialog again                                            | Repeat                                                   |
-| Dialog closed                                                  | no call                                                                                             | The form, unsent                                            | Later                                                    |
-| Lost network after the 200                                     | the cookie may be there                                                                             | The screen repeats the write first                          | 403 means ask again                                      |
-| Session ran out                                                | 401                                                                                                 | One refresh; the step-up survives it                        | Repeat                                                   |
-| Support visit                                                  | 403 `auth.a_support_session_may_not_do_this`                                                        | "Not during a visit"                                        | Leave                                                    |
+| What is different                                                                             | Answer                                                                                              | What the person sees                                        | Next                                                     |
+| --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | -------------------------------------------------------- |
+| Wrong or already used code                                                                    | 400 `security.code_invalid`                                                                         | "Not right"                                                 | Next code                                                |
+| They have a second step and type the password                                                 | 400 `security.code_invalid`                                                                         | "A code is needed"                                          | Type a code                                              |
+| Their second step is a passkey, and they send a wrong code                                    | 400 `security.step_up_passkey_only`                                                                 | "Use a recovery code"                                       | The passkey (J5), or a recovery code                     |
+| Wrong password, no second step                                                                | 400 `security.password_incorrect`                                                                   | "Not right"                                                 | Again                                                    |
+| Five misses in the window, by account and address                                             | 400 `security.code_invalid` (second step) or `security.password_incorrect`, even for a right answer | "Not right"                                                 | Wait the window: refused tries are not counted           |
+| No second step **and** no password, and a verified phone (a customer who signs in by text)    | 400 `security.step_up_phone_code_required`, not counted                                             | "We will text you a code"                                   | J6                                                       |
+| No second step **and** no password, and no verified phone (a customer who uses emailed codes) | 400 `security.step_up_nothing_to_prove`, not counted                                                | "Add one first", which itself needs the proof: **dead end** | Sign out and in again: a sign-in opens the window        |
+| Only a passkey, recovery codes lost                                                           | 200 with the passkey (J5)                                                                           | The key's prompt                                            | —                                                        |
+| Came by a hand-off and has neither                                                            | 400 `security.step_up_nothing_to_prove`, and a new hand-off opens no window                         | **Dead end**                                                | Sign in by a code if there is an address; otherwise none |
+| The window closed while the form was open                                                     | 403 `STEP_UP_REQUIRED` again                                                                        | The dialog again                                            | Repeat                                                   |
+| Dialog closed                                                                                 | no call                                                                                             | The form, unsent                                            | Later                                                    |
+| Lost network after the 200                                                                    | the cookie may be there                                                                             | The screen repeats the write first                          | 403 means ask again                                      |
+| Session ran out                                                                               | 401                                                                                                 | One refresh; the step-up survives it                        | Repeat                                                   |
+| Support visit                                                                                 | 403 `auth.a_support_session_may_not_do_this`                                                        | "Not during a visit"                                        | Leave                                                    |
 
 **What else changes.** A failure writes a login-attempt row (`twofa_failed` or `bad_password`), so it
 counts toward the lockout of the sign-in door. A success writes none. No notice.
@@ -212,13 +214,58 @@ call is not counted and not limited beyond the general ceiling.
 
 **Can it be taken back.** As J1, it ends by itself.
 
+### J6. A customer with no password proves a code to their phone
+
+**Where they are.** In the step-up dialog of J1, signed in by a code to their phone: no password, no
+second step, the login phone verified. The first step-up without a proof answered
+`security.step_up_phone_code_required`.
+
+1. "Text me a code" → `POST /me/security/step-up/phone-code`, no body → 200
+   `{ codeLength, expiresInSeconds }`. The code goes to the account's own login number, never to one
+   typed here, as the sign-in code's text (`auth.otp_code_sms`): the same pattern on a gateway that
+   sends patterns, metered and stopped by the text kill switch like every text.
+2. `POST /me/security/step-up` with `{ phoneCode }`. 200 `{ steppedUp: true }` and the `step_up`
+   cookie, or the token for a bearer client, as J1.
+
+**Result.** As J1. The code is spent.
+
+**If, and else.**
+
+| What is different                                                                   | Answer                                                                     | What the person sees        | Next                                      |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------- | ----------------------------------------- |
+| The account has a password or a second step                                         | 400 `security.step_up_phone_not_offered` on the send                       | Offer that proof            | J1 or J5                                  |
+| No verified phone, or an operator                                                   | 400 `security.step_up_nothing_to_prove`                                    | "Nothing to confirm with"   | Sign in again                             |
+| The login phone was proved in the last `security_step_up_phone_cooldown_hours` (24) | 400 `security.step_up_phone_changed_recently`, on the send and the step-up | "Number confirmed recently" | Sign in again: a sign-in opens the window |
+| A fourth code in fifteen minutes, or the step-up locked out by wrong tries          | 429 `security.step_up_phone_code_too_often`, `Retry-After`                 | A countdown                 | Wait                                      |
+| Texts are off, or no gateway reaches the number                                     | 503 `security.step_up_phone_unavailable`, nothing sent                     | "Cannot text you now"       | Sign in again                             |
+| A wrong code                                                                        | 400 `security.step_up_phone_code_invalid`, `details.attemptsLeft`, counted | "n tries left"              | Type again                                |
+| The last wrong try (`auth_otp_max_attempts`), an old, spent or never-sent code      | 400 `security.step_up_phone_code_expired`, counted                         | "Ask for a new code"        | Step 1 again                              |
+| The number moved after the code was sent                                            | 400 `security.step_up_phone_changed_recently`                              | "Number changed recently"   | Sign in again                             |
+
+The window of `security_step_up_phone_changed_recently` runs from the moment the number was proved
+(`phoneVerifiedAt`), not from when it was typed or changed: a number support set stays unproved
+until a code to it is typed back, and only then does the window start. A number that arrived
+recently with an older proof (an account merge moves one) is refused too: the window is open while
+either the proof or the last change of the number is recent. The number the account was made with,
+proved by its sign-up's own code and never changed, has none.
+
+**What else changes.** A wrong code writes a login-attempt row (`twofa_failed`, method `otp`), counted
+toward the lockout of the sign-in door. A sign-in code is not a step-up code and the other way round:
+the step-up's is kept apart, under the account.
+
+**Order and time.** A new code replaces the earlier one. It lives `auth_otp_code_ttl_seconds` and has
+`auth_otp_max_attempts` tries of its own.
+
+**Can it be taken back.** As J1, it ends by itself.
+
 ## Seen as a product
 
 1. **Fixed (F-007):** `performStepUp` asks `proofFor(...).assertNotLockedOut` and records each miss through `proof.failed`, so a guess at the step-up locks as the sign-in door does (`src/services/security/step-up.service.ts`).
 2. **Fixed (F-275, #127):** the step-up accepts a passkey assertion (J5); an account with neither a
    password nor a second step is told `security.step_up_nothing_to_prove` instead of a wrong password,
    and a passkey account that sends a wrong code is told to use a recovery code. A customer who signs in
-   by emailed or texted code still has nothing to give: no emailed code is accepted for a step-up.
+   by emailed code still has nothing to give: no emailed code is accepted for a step-up. One who signs
+   in by texted code proves a code to the account's own verified phone (J6).
    (`src/services/security/step-up.service.ts`, checked in code)
 3. The proof is not bound to the session and is not cleared by signing out (checked in code). On a shared
    computer it dies only by its ten minutes.
@@ -230,10 +277,11 @@ call is not counted and not limited beyond the general ceiling.
 
 ## Operations told here
 
-| Operation                           | Journey | Scenario document                                                                          |
-| ----------------------------------- | ------- | ------------------------------------------------------------------------------------------ |
-| `POST /me/security/step-up`         | J1, J5  | [scenario](../../endpoints/scenarios/account-security/POST_me_security_step-up.md)         |
-| `POST /me/security/step-up/options` | J5      | [scenario](../../endpoints/scenarios/account-security/POST_me_security_step_up_options.md) |
-| `GET /me/security/`                 | J2, J3  | [scenario](../../endpoints/scenarios/account-security/GET_me_security.md)                  |
-| `PUT /me/security/password`         | J2, J3  | [scenario](../../endpoints/scenarios/account-security/PUT_me_security_password.md)         |
-| `DELETE /me/security/password`      | J4      | [scenario](../../endpoints/scenarios/account-security/DELETE_me_security_password.md)      |
+| Operation                              | Journey    | Scenario document                                                                             |
+| -------------------------------------- | ---------- | --------------------------------------------------------------------------------------------- |
+| `POST /me/security/step-up`            | J1, J5, J6 | [scenario](../../endpoints/scenarios/account-security/POST_me_security_step-up.md)            |
+| `POST /me/security/step-up/phone-code` | J6         | [scenario](../../endpoints/scenarios/account-security/POST_me_security_step-up_phone-code.md) |
+| `POST /me/security/step-up/options`    | J5         | [scenario](../../endpoints/scenarios/account-security/POST_me_security_step_up_options.md)    |
+| `GET /me/security/`                    | J2, J3     | [scenario](../../endpoints/scenarios/account-security/GET_me_security.md)                     |
+| `PUT /me/security/password`            | J2, J3     | [scenario](../../endpoints/scenarios/account-security/PUT_me_security_password.md)            |
+| `DELETE /me/security/password`         | J4         | [scenario](../../endpoints/scenarios/account-security/DELETE_me_security_password.md)         |

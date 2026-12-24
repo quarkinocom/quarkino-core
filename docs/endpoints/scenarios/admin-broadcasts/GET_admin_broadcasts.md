@@ -33,8 +33,11 @@ Every audience a composed module declares, in the order the units declare them: 
 `all_users` and `with_identity` first. A panel builds the draft form's choices from it. Those two
 hold customers only (M81 review Q7): an account that holds a role is in neither, and `all_users`
 is labelled `Every customer`.
-`takesParams` says whether the audience checks parameters; what they are is the audience's own
-documentation, because the engine does not know.
+`takesParams` says whether the audience checks parameters. `paramOptions` holds, by the parameter's
+name, the values of one that takes one of a list, each with a label in the request's language: the
+identity providers composed here for `provider` of `with_identity`, the same ones the audience
+accepts. What any other parameter is, is the audience's own documentation, because the engine does
+not know.
 
 ## The lenses
 
@@ -50,6 +53,7 @@ documentation, because the engine does not know.
 | S1  | two broadcasts, one of them sent with one delivery                        | 200; newest first; the counts' totals are `0` and `1`                                      | happy      |
 | S2  | `?status=SENT`                                                            | 200; only the sent one                                                                     | list       |
 | S3  | the same request                                                          | `availableAudiences` is `all_users`, `with_identity` and the fixture's, with `takesParams` | happy      |
+| S3b | the same request                                                          | `paramOptions.provider` of `with_identity` lists the providers; one of them makes a draft  | happy      |
 | S4  | `?status=GONE`                                                            | 400 `REQUEST_VALIDATION` naming `status`                                                   | validation |
 | S5  | no session; a session token that is not one                               | 401                                                                                        | unauth     |
 | S6  | a customer; an operator without `broadcasts:manage`, with a fresh step-up | 403; no table changed                                                                      | forbidden  |

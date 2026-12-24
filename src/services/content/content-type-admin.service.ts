@@ -51,7 +51,8 @@ import type {
   UpdateContentTypeBody,
 } from "../../models/content/content-admin.types.js";
 import { pageMeta } from "../../utils/pagination.js";
-import { defaultAscendingListContract, type ListQueryInput } from "../../utils/list-query.js";
+import { contentTypeListContract } from "../../models/content/content-admin.schemas.js";
+import type { ListQueryInput } from "../../utils/list-query.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
 import { listDateContext } from "../settings/report-settings.js";
 import { assertSpeaksForTheInstance, type OrgReach } from "../authz/org-reach.js";
@@ -87,7 +88,7 @@ export async function listContentTypeDefs(
   query: ListQueryInput = {},
 ) {
   const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
-  const { where, orderBy, page } = defaultAscendingListContract.resolve(query, dateContext);
+  const { where, orderBy, page } = contentTypeListContract.resolve(query, dateContext);
   const { rows, total } = await listContentTypesPage(kind, {
     filter: where,
     orderBy,

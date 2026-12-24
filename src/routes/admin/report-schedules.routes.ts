@@ -50,6 +50,7 @@ export default function adminReportScheduleRoutes(fastify: FastifyInstance) {
   fastify.get<{ Querystring: PageRequest }>(
     "/",
     {
+      config: { listCounts: { on: { enabled: true }, off: { enabled: false } } },
       schema: {
         tags,
         summary: "The report schedules this administrator may see",

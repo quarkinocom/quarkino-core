@@ -612,6 +612,29 @@ describe("admin labels", () => {
       expect((await list(none.cookie)).statusCode).toBe(403);
     });
 
+    it("🔴 200 — `ownerType` keeps what that kind may carry, and the kinds are listed (#222)", async () => {
+      const admin = await asAdmin(app);
+      await makeLabel(admin.cookie, { key: "any", name: "Any" });
+      await makeLabel(admin.cookie, {
+        key: "late",
+        name: "Late",
+        applicableOwnerTypes: ["orders"],
+      });
+      await makeLabel(admin.cookie, {
+        key: "draft",
+        name: "Draft",
+        applicableOwnerTypes: ["entries"],
+      });
+
+      const orders = (await list(admin.cookie, "?ownerType=orders")).json();
+      expect(orders.labels.map((l: { key: string }) => l.key)).toEqual(["any", "late"]);
+      expect(orders.total).toBe(2);
+      expect(orders.ownerTypes).toEqual(expect.arrayContaining(["orders", "entries", "users"]));
+      // With the search, both narrow.
+      expect((await list(admin.cookie, "?ownerType=orders&q=draft")).json().total).toBe(0);
+      expect((await list(admin.cookie, "?ownerType=entry")).statusCode).toBe(400);
+    });
+
     it("200 — the default order is the arranged one, then the key", async () => {
       const admin = await asAdmin(app);
       await makeLabel(admin.cookie, { key: "zulu", name: "Zulu", sortOrder: 1 });

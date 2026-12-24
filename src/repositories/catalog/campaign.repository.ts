@@ -1,6 +1,10 @@
 import { prisma } from "../../database/prisma.js";
-import type { Prisma } from "../../generated/prisma/client.js";
-import { deleteIfPresent } from "../../database/claim.js";
+import type { Campaign, Prisma } from "../../generated/prisma/client.js";
+import { emit } from "../../services/events/emit.js";
+import {
+  CAMPAIGN_CHANGED,
+  type CampaignChangedPayload,
+} from "../../modules/commerce/public/events.js";
 
 /** Persistence for campaigns (M29 T29.11). */
 
@@ -39,24 +43,58 @@ export function findCampaignById(id: string) {
  * one, you need it for a READ, and a write must let the index answer.
  */
 
+/** `commerce.campaign.changed`, in the transaction of the change, with the window as it now stands. */
+function campaignChanged(
+  tx: Prisma.TransactionClient,
+  campaign: Campaign,
+  change: CampaignChangedPayload["change"],
+) {
+  return emit(tx, CAMPAIGN_CHANGED, {
+    campaignId: campaign.id,
+    key: campaign.key,
+    scope: campaign.scope,
+    isActive: campaign.isActive,
+    ...(campaign.startsAt ? { startsAt: campaign.startsAt.toISOString() } : {}),
+    ...(campaign.endsAt ? { endsAt: campaign.endsAt.toISOString() } : {}),
+    change,
+  });
+}
+
 export function createCampaign(data: Prisma.CampaignUncheckedCreateInput) {
-  return prisma.campaign.create({ data });
+  return prisma.$transaction(async (tx) => {
+    const made = await tx.campaign.create({ data });
+    await campaignChanged(tx, made, "created");
+    return made;
+  });
 }
 
 export function updateCampaign(id: string, data: Prisma.CampaignUncheckedUpdateInput) {
-  return prisma.campaign.update({ where: { id }, data });
+  return prisma.$transaction(async (tx) => {
+    const changed = await tx.campaign.update({ where: { id }, data });
+    await campaignChanged(tx, changed, "updated");
+    return changed;
+  });
 }
 
 /**
  * Delete the campaign if it is there, and say whether it was (#842).
  *
- * `deleteMany` rather than `delete`: the caller's pre-check and this write used
+ * `deleteMany` rather than `delete`, read with the row it takes inside the same
+ * transaction for `commerce.campaign.changed`: the caller's pre-check and this write used
  * to be two statements, so a row that vanished between them threw `P2025` and
  * escaped the handler as a 500 where the contract documents 404. One statement
  * asks and answers.
  */
 export function deleteCampaign(id: string): Promise<boolean> {
-  return deleteIfPresent(prisma.campaign, { id });
+  return prisma.$transaction(async (tx) => {
+    // The row as it was, for the event; the delete still answers whether there
+    // was one, so a row another request took meanwhile is a 404, not a 500.
+    const before = await tx.campaign.findUnique({ where: { id } });
+    const { count } = await tx.campaign.deleteMany({ where: { id } });
+    if (count === 0 || !before) return false;
+    await campaignChanged(tx, before, "deleted");
+    return true;
+  });
 }
 
 /**

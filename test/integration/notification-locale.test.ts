@@ -224,7 +224,9 @@ describe("locale-aware notifications (M27 T27.11)", () => {
     expect(byTo.get("en@example.test")!.rendered.email.subject).toContain("confirmed");
     expect(byTo.get("fa@example.test")).toMatchObject({ locale: "fa" });
     expect(byTo.get("fa@example.test")!.rendered.email.subject).toBe("سفارش شما تأیید شد");
-    expect(await prisma.notificationDelivery.count()).toBe(2);
+    // The email's deliveries: the event also declares a text and an inbox
+    // kind, which an address is not the shape of.
+    expect(await prisma.notificationDelivery.count({ where: { channelKind: "email" } })).toBe(2);
   });
 
   it("a single-locale instance is unchanged — en send, en delivery locale (AC7 regression)", async () => {
@@ -260,8 +262,11 @@ describe("locale-aware notifications (M27 T27.11)", () => {
       { subject: "سفارش", body: "<p>{{orderNumber}}</p>" },
     );
     expect(saved).toMatchObject({ locale: "fa", fallsBack: false, isCustomized: true });
+    // The email's rows (the event's text and inbox kinds have their own).
     expect(
-      await prisma.notificationTemplate.count({ where: { eventKey: "order.confirmation" } }),
+      await prisma.notificationTemplate.count({
+        where: { eventKey: "order.confirmation", channelKind: "email" },
+      }),
     ).toBe(2);
 
     // Editing en does not touch fa.
@@ -286,7 +291,9 @@ describe("locale-aware notifications (M27 T27.11)", () => {
     );
     expect(reset.fallsBack).toBe(true);
     expect(
-      await prisma.notificationTemplate.count({ where: { eventKey: "order.confirmation" } }),
+      await prisma.notificationTemplate.count({
+        where: { eventKey: "order.confirmation", channelKind: "email" },
+      }),
     ).toBe(1);
   });
 

@@ -73,7 +73,7 @@ export default function serialVerificationRoutes(fastify: FastifyInstance) {
   );
 
   fastify.post<{
-    Body: { productUnitId?: string; productEntryId?: string; email: string; consent: true };
+    Body: { productUnitId?: string; productEntryId?: string; email?: string; consent: true };
   }>(
     "/waitlist",
     {
@@ -97,7 +97,10 @@ export default function serialVerificationRoutes(fastify: FastifyInstance) {
         description:
           "Idempotent, and deliberately uninformative: joining an address that is already on " +
           "the list gives the same reply as joining a new one. Saying otherwise would tell " +
-          "whoever asked that the address is on it.",
+          "whoever asked that the address is on it. A signed-in caller may leave `email` out: " +
+          "the account's address is taken, and an account with none waits as the account, " +
+          "told by text and inbox. A guest without `email` is 422 " +
+          "`inventory.waitlist_email_required`.",
         body: joinWaitlistBodySchema,
         response: {
           202: joinWaitlistResponseSchema,

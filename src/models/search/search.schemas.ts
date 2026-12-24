@@ -25,7 +25,9 @@ export const searchQuerySchema = {
       type: "string",
       minLength: 2,
       maxLength: 10,
-      description: "Locale to scope entry results to (default `en`).",
+      description:
+        "Locale to scope entry results to. Omitted, it is the instance's default locale " +
+        "(`i18n_default_locale`).",
     },
     page: { type: "integer", minimum: 1, default: 1 },
     pageSize: { type: "integer", minimum: 1, maximum: 50, default: 20 },

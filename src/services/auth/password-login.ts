@@ -21,7 +21,7 @@ import {
   userRequiresSecondFactor,
 } from "../security/two-factor-login.service.js";
 import { notify } from "../notifications/notify.js";
-import { enabledIdentifiers } from "../settings/auth-settings.js";
+import { enabledIdentifiers, otpPolicy } from "../settings/auth-settings.js";
 import { findUserByIdentifier } from "./identifiers.js";
 import { passwordExpired, resolvePasswordPolicy } from "./password-policy.js";
 import { assessSignIn, notifySuspiciousSignIn } from "../security/sign-in-risk.js";
@@ -89,8 +89,11 @@ export async function signInWithPassword(
   fastify: FastifyInstance,
   params: PasswordSignInParams,
 ): Promise<PasswordSignInResult> {
-  const identifiers = await enabledIdentifiers();
-  const match = await findUserByIdentifier(params.identifier, identifiers);
+  const [identifiers, { defaultCallingCode }] = await Promise.all([
+    enabledIdentifiers(),
+    otpPolicy(),
+  ]);
+  const match = await findUserByIdentifier(params.identifier, identifiers, { defaultCallingCode });
   const user = match?.user ?? null;
   // The log is keyed by what was TYPED, normalised. An attempt against an
   // identifier no account holds still has to be recorded against something, and

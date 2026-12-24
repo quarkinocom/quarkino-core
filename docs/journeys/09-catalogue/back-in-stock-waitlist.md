@@ -36,6 +36,9 @@ stateDiagram-v2
 1. An e-mail field and a consent box → `POST /inventory/waitlist` with `email`, `consent: true` and exactly one of
    `productEntryId` (a plain product) or `productUnitId` (a size: the variant's `id` on the product page) → `202`
    `{ok: true}`.
+   Signed in, the e-mail field may be left out: the account's address is taken, and an account made by a phone number,
+   which has none, waits as the account (one row per account and unit) and is told by text and inbox. A guest who
+   leaves it out is `422 inventory.waitlist_email_required`.
 2. "If it comes back we will write to you." The page must not say whether they were on it already: it does not know.
 
 **Result.** A place in the queue for that unit, in the order of asking, with the language of this request.
@@ -121,6 +124,29 @@ of the site that calls it.
 
 **Can it be taken back.** Ask again (J1).
 
+### J4. "What am I waiting for", signed in
+
+**Where they are.** Their account page.
+
+1. `GET /me/waitlist` → `200 {items}`: the account's open requests, newest first, at most 200, each with
+   `productUnitId`, the product's `title` (null where it is gone), the `email` it will be written to (null for an account
+   with none), `joinedAt` and `notifiedAt`.
+2. "Stop" on one → `DELETE /me/waitlist/{productUnitId}` → `204`: every open request of the account for that unit,
+   whatever address it holds, is left.
+
+**If, and else.**
+
+| What is different                                      | Answer                                     | What the person sees | Next                 |
+| ------------------------------------------------------ | ------------------------------------------ | -------------------- | -------------------- |
+| A request an address made before they signed in        | Not listed: nothing ties it to the account | —                    | The mail's link (J3) |
+| A unit they were not waiting for, or another account's | `204`, nothing changes                     | Nothing              | —                    |
+| Not signed in                                          | `401`                                      | Sign in              | —                    |
+
+**When they are told (J2).** The email goes to the address the request holds, and the text and inbox row (each on its
+route: the text route seeded off) to the account. A person waiting by account and also favouriting the product gets the
+waitlist's message only. On a gateway that sends approved patterns the text is a pattern or nothing (`smsForm: pattern`,
+seeded): with none bound the delivery fails, saying why ([approved patterns](../14-messaging/approved-patterns.md)).
+
 ## Seen as a product
 
 1. **Partly fixed (F-218):** `notifyWaitlistForUnit` in `src/services/inventory/waitlist.ts` builds the delivery key
@@ -145,7 +171,7 @@ of the site that calls it.
    currencies").
 7. **Fixed (F-627):** the comment above `unitOfProduct` now says a variant is joined by its own unit id
    (`src/services/inventory/waitlist.ts`).
-8. Missing: the customer's own list ("what am I waiting for"), a confirmation, proof of the address, an operator's view
+8. **Built:** the customer's own list and leave (J4). Missing: a confirmation, proof of the address, an operator's view
    of who waits for what (only the report's counts), a held piece for the person told.
 9. A per-product choice of "tell me" against "take my order now, deliver later" is not here.
 10. Works well: fair order, no flood, no oracle, the sale and "no longer waiting" are one fact.
@@ -157,3 +183,5 @@ of the site that calls it.
 | `POST /inventory/waitlist`                     | J1      | [scenario](../../endpoints/scenarios/inventory/POST_inventory_waitlist.md)                   |
 | `GET /inventory/waitlist/unsubscribe/{token}`  | J3      | [scenario](../../endpoints/scenarios/inventory/GET_inventory_waitlist_unsubscribe_token.md)  |
 | `POST /inventory/waitlist/unsubscribe/{token}` | J3      | [scenario](../../endpoints/scenarios/inventory/POST_inventory_waitlist_unsubscribe_token.md) |
+| `GET /me/waitlist`                             | J4      | [scenario](../../endpoints/scenarios/profile/GET_me_waitlist.md)                             |
+| `DELETE /me/waitlist/{productUnitId}`          | J4      | [scenario](../../endpoints/scenarios/profile/DELETE_me_waitlist_productUnitId.md)            |

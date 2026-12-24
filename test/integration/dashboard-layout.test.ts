@@ -184,9 +184,14 @@ describe("dashboard layout service (M19 T19.2)", () => {
   it("defaultLayoutFor returns only widgets the role can see", async () => {
     // FULFILLMENT sees the open + orders tiles, never the users widget.
     // `{}` switches no feature off — the test widgets declare none anyway.
-    const keys = defaultLayoutFor(new Set(capabilitiesOfSystemRole("fulfillment")), {}).map(
-      (p) => p.definition.key,
-    );
+    const keys = defaultLayoutFor(
+      {
+        capabilities: new Set(capabilitiesOfSystemRole("fulfillment")),
+        organizationId: ROOT_ORGANIZATION_ID,
+        grants: [],
+      },
+      {},
+    ).map((p) => p.definition.key);
     expect(keys).toContain("t_open.tile");
     expect(keys).toContain("t_orders.tile");
     expect(keys).not.toContain("t_users.count");

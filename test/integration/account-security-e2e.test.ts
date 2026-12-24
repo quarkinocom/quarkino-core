@@ -52,7 +52,12 @@ describe("M20 T20.15 — account security e2e", () => {
     //
     // 17 since M80 T80.8 added `security_idempotency_retention_days`: how long
     // an `Idempotency-Key` and the answer stored under it are remembered.
-    expect(rows.length).toBe(17);
+    //
+    // 18 since `security_step_up_phone_cooldown_hours`: how long a number
+    // confirmed only recently waits before a code to it may stand in for the
+    // password, 24 hours unless the operator says otherwise.
+    expect(rows.length).toBe(18);
+    expect(rows.find((r) => r.key === "security_step_up_phone_cooldown_hours")?.value).toBe(24);
     expect(rows.find((r) => r.key === "two_factor_policy")).toBeTruthy();
     expect(rows.find((r) => r.key === "security_log_retention_days")?.value).toBe(180);
   });

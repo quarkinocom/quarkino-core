@@ -28,8 +28,9 @@ every number is a counter threshold, a bare `degraded` would leave the reader as
 
 ## Scenarios
 
-| #   | Class     | Expect                                                      |
-| --- | --------- | ----------------------------------------------------------- |
-| S1  | happy     | 200 — the declared actions and the counters' degraded state |
-| S2  | forbidden | 403 — an admin without the capability                       |
-| S3  | unauth    | 401 — no cookie                                             |
+| #   | Class        | Expect                                                                                                                |
+| --- | ------------ | --------------------------------------------------------------------------------------------------------------------- |
+| S1  | happy        | 200 — the declared actions and the counters' degraded state                                                           |
+| S2  | forbidden    | 403 — an admin without the capability                                                                                 |
+| S3  | unauth       | 401 — no cookie                                                                                                       |
+| S4  | ownership 🔴 | 403 `security.instance_only` — an operator acting for one organisation (`test/endpoint/admin/security-reach.test.ts`) |

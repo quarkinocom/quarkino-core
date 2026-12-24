@@ -112,6 +112,19 @@ const SITES: Record<string, { rule: Rule; why: string }> = {
       "table differ between two runs over identical data. `relatedId` is the tiebreaker in " +
       "both places, and it is unique within an entry by the pair's own unique index",
   },
+  "src/repositories/notifications/broadcast.repository.ts::listBroadcastDeliveries": {
+    rule: "not-a-selection",
+    why:
+      "A cursor page of what one broadcast did not deliver, to be read: the order keeps and " +
+      "destroys nothing, and `cursorOrderBy` ends it on `id` so no row is skipped or repeated. " +
+      "The file deletes rows only since a draft can be thrown away (#222), by its own id.",
+  },
+  "src/repositories/notifications/broadcast.repository.ts::pageUserIds": {
+    rule: "total",
+    why:
+      "One page of an audience, walked by `id` from the last one read: ordered by the primary " +
+      "key, so nobody is met twice or passed over. It selects people to write to and deletes nothing.",
+  },
   "src/services/remarks/remark.service.ts::listRemarks": {
     rule: "contract",
     why:

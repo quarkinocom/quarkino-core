@@ -225,7 +225,10 @@ export const serialParamsSchema = {
 export const joinWaitlistBodySchema = {
   type: "object",
   additionalProperties: false,
-  required: ["email", "consent"],
+  // `email` may be left out by a signed-in caller: their account's address is
+  // taken, and an account with none (made by a phone number) waits as the
+  // account. A guest who leaves it out is 422 `inventory.waitlist_email_required`.
+  required: ["consent"],
   // One or the other. A storefront has the product's id from its page, and a
   // unit's only where it lists the units (#1278).
   oneOf: [{ required: ["productUnitId"] }, { required: ["productEntryId"] }],
@@ -269,6 +272,7 @@ export const adminUnitSchema = {
   additionalProperties: false,
   required: [
     "id",
+    "organizationId",
     "code",
     "isImplicit",
     "position",
@@ -288,6 +292,12 @@ export const adminUnitSchema = {
   ],
   properties: {
     id: { type: "string" },
+    organizationId: {
+      type: "string",
+      description:
+        "The organisation the stock is in. Its locations are the ones a transfer of this unit " +
+        "takes (`GET /admin/inventory/locations`).",
+    },
     code: { type: ["string", "null"] },
     /** The unit the product itself is, minted with it; false on a variant (M79). */
     isImplicit: { type: "boolean" },
@@ -562,6 +572,69 @@ export const stockLocationListResponseSchema = {
           isDefault: {
             type: "boolean",
             description: "The location a movement lands in when nothing names one.",
+          },
+        },
+      },
+    },
+  },
+} as const;
+
+/** `GET /me/waitlist`: the caller's own open requests, newest first (at most 200). */
+export const ownWaitlistResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["items"],
+  properties: {
+    items: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["productUnitId", "title", "email", "joinedAt", "notifiedAt"],
+        properties: {
+          productUnitId: { type: "string" },
+          /** The product's title; null where its product is gone. */
+          title: { type: ["string", "null"] },
+          /** The address it will be written to; null where the account has none. */
+          email: { type: ["string", "null"] },
+          joinedAt: { type: "string", format: "date-time" },
+          /** When they were told it returned; null while still waiting. */
+          notifiedAt: { type: ["string", "null"], format: "date-time" },
+        },
+      },
+    },
+  },
+} as const;
+
+export const ownWaitlistParamsSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["productUnitId"],
+  properties: { productUnitId: { type: "string", minLength: 1, maxLength: 64 } },
+} as const;
+
+/**
+ * `GET /admin/inventory/units/{id}/locations` (#172). Not paginated: the
+ * locations of one organisation, as the list of locations is not.
+ */
+export const unitLocationListResponseSchema = {
+  type: "object",
+  required: ["productUnitId", "locations"],
+  properties: {
+    productUnitId: { type: "string" },
+    locations: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["id", "key", "name", "isDefault", "quantity"],
+        properties: {
+          id: { type: "string" },
+          key: { type: "string" },
+          name: { type: "string" },
+          isDefault: { type: "boolean" },
+          quantity: {
+            type: "integer",
+            description: "What the location holds, in the unit of measure's smallest increment.",
           },
         },
       },

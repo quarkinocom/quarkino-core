@@ -4,6 +4,7 @@ export const enShipping: Readonly<Record<string, string>> = {
   "shipping.method_not_found": "Shipping method not found.",
   "shipping.rate_not_found": "Shipping rate not found.",
   "shipping.rate_exists": "A rate for that method and zone already exists.",
+  "shipping.zone_key_exists": "A shipping zone with that key already exists.",
   "shipping.method_key_exists": "A shipping method with that key already exists.",
   "shipping.tax_class_not_found":
     "This tax class does not exist. Leave it empty to use the order's default class.",

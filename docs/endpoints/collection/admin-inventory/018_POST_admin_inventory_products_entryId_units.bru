@@ -1,0 +1,28 @@
+meta {
+  name: Create a variant of a product
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{baseUrl}}/admin/inventory/products/:entryId/units
+  body: json
+  auth: none
+}
+
+params:path {
+  entryId: replace-me-entryId
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/inventory/products/{entryId}/units
+  Tier: authenticated-write · Auth: admin
+}

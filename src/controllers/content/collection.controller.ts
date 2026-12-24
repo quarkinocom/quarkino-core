@@ -12,7 +12,14 @@ import {
   reorderCollectionForAdmin,
   type CollectionActor,
 } from "../../services/content/collection-admin.service.js";
-import { toCollectionDTO, toCollectionItemDTO } from "../../models/content/collection.mappers.js";
+import {
+  memberOf,
+  toCollectionDTO,
+  toCollectionItemDTO,
+} from "../../models/content/collection.mappers.js";
+import type { CollectionItem } from "../../generated/prisma/client.js";
+import { resolveRecordNames } from "../../services/content/record-names.js";
+import { permissionGranted } from "../../services/authz/catalog.js";
 import { readPublicCollection } from "../../services/content/collection-read.service.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import { orgScopeFor } from "../../services/authz/scope.js";
@@ -42,6 +49,20 @@ function actor(request: FastifyRequest, permission: string): CollectionActor {
     // able to see the row (#867).
     viewer: viewerForAdmin(admin),
   };
+}
+
+/** What each member is called, to this operator and in their language (#222). */
+async function itemNames(
+  request: FastifyRequest,
+  permission: string,
+  items: readonly CollectionItem[],
+): Promise<(item: CollectionItem) => string | null> {
+  const nameOf = await resolveRecordNames(items.map(memberOf), {
+    ...actor(request, permission),
+    mayReadUsers: permissionGranted(request.adminUser!.grants, "users.view"),
+    locale: await resolveRequestLocale(request),
+  });
+  return (item) => nameOf(memberOf(item));
 }
 
 export async function getCollections(
@@ -115,8 +136,9 @@ export async function getCollectionItems(
     actor(request, "collections.view"),
     page,
   );
+  const nameOf = await itemNames(request, "collections.view", items);
   return reply.code(200).send({
-    items: items.map((item) => toCollectionItemDTO(item, visibleIds.has(item.id))),
+    items: items.map((item) => toCollectionItemDTO(item, visibleIds.has(item.id), nameOf(item))),
     ...pageMeta(total, page),
   });
 }
@@ -133,7 +155,8 @@ export async function postCollectionItem(
     request.params.id,
     request.body,
   );
-  return reply.code(201).send({ item: toCollectionItemDTO(item, visible) });
+  const nameOf = await itemNames(request, "collections.edit", [item]);
+  return reply.code(201).send({ item: toCollectionItemDTO(item, visible, nameOf(item)) });
 }
 
 export async function deleteCollectionItem(

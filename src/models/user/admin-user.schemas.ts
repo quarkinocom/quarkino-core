@@ -1,6 +1,6 @@
 /** JSON schemas for the admin user-management API. Mirror the DTOs in admin-user.types.ts. */
 import { labelFilterQueryProperty } from "../labels/label.schemas.js";
-import { paginationMetaProperties } from "../common.schemas.js";
+import { openResponse, paginationMetaProperties } from "../common.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
 
@@ -77,6 +77,18 @@ const adminUserListItemSchema = {
     emailVerifiedAt: nullableString,
     lastLoginAt: nullableString,
     createdAt: { type: "string", format: "date-time" },
+  },
+} as const;
+
+/** A row of the users list: the account, and each module's figure beside it (#222). */
+const adminUserListRowSchema = {
+  ...adminUserListItemSchema,
+  properties: {
+    ...adminUserListItemSchema.properties,
+    summaries: openResponse(
+      "What the instance's modules say about this person, by the module's key, each only for an " +
+        "operator who may read the page it comes from: `commerce.orders` (`count`).",
+    ),
   },
 } as const;
 
@@ -185,7 +197,7 @@ export const adminUserListResponseSchema = {
   type: "object",
   required: ["users", "total", "page", "pageSize"],
   properties: {
-    users: { type: "array", items: adminUserListItemSchema },
+    users: { type: "array", items: adminUserListRowSchema },
     total: { type: "integer" },
     page: { type: "integer" },
     pageSize: { type: "integer" },
@@ -196,6 +208,21 @@ export const adminUserResponseSchema = {
   type: "object",
   required: ["user"],
   properties: { user: userSchema },
+} as const;
+
+/** One person's page: the account, and what each module says beside it (#222). */
+export const adminUserPageResponseSchema = {
+  ...adminUserResponseSchema,
+  properties: {
+    ...adminUserResponseSchema.properties,
+    summaries: openResponse(
+      "What the instance's modules say about this person, by the module's key, each only for an " +
+        "operator who may read the page it comes from, and in the acting organisation where its " +
+        "rows have one. `commerce.orders`: `count`, `lastPaidAt` and `spend`, a row per currency " +
+        "(`currency`, `orders`, `totalMinor`, `refundedMinor`). `wallet.balances`: `balances`, " +
+        "a row per currency (`currency`, `balanceMinor`). Never to be added across currencies.",
+    ),
+  },
 } as const;
 
 /**
@@ -270,20 +297,46 @@ export const absorbUserBodySchema = {
       maxLength: 500,
       description: "Why the two accounts are one person's. Kept on the audit entry.",
     },
+    dryRun: {
+      type: "boolean",
+      description:
+        "Answer what the merge would move, or refuse as it would, and change nothing. It asks " +
+        "for the same permission and step-up.",
+    },
   },
 } as const;
 
 export const absorbUserResponseSchema = {
   type: "object",
   additionalProperties: false,
-  required: ["fromUserId", "intoUserId", "absorbed"],
+  required: ["fromUserId", "intoUserId", "absorbed", "moved", "steps", "dryRun"],
   properties: {
     fromUserId: { type: "string", description: "The absorbed account: a tombstone now." },
     intoUserId: { type: "string", description: "The surviving account." },
     absorbed: {
       type: "boolean",
       description:
-        "False where the account had already been absorbed into this one: nothing was written.",
+        "False where the account had already been absorbed into this one: nothing was written. " +
+        "On a dry run, whether the merge would happen.",
+    },
+    moved: {
+      type: "object",
+      additionalProperties: { type: "integer" },
+      description:
+        "How many rows changed owner, or on a dry run would, by record type; a type with none is " +
+        "left out. The balance moves through the ledger and is not among them, and what a merge " +
+        "step moves itself is under `steps`.",
+    },
+    steps: {
+      type: "object",
+      additionalProperties: { type: "object", additionalProperties: { type: "integer" } },
+      description:
+        "What each merge step counted of the records it moves itself, by the step's key: " +
+        "`kernel.contact_details` answers `addressesMoved` and `phonesMoved`. A count of none is left out.",
+    },
+    dryRun: {
+      type: "boolean",
+      description: "True when nothing was changed because it was asked so.",
     },
   },
 } as const;

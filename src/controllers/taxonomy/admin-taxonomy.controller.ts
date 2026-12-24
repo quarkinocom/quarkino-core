@@ -10,10 +10,12 @@ import {
 import {
   createTermForAdmin,
   deleteTermForAdmin,
+  listTermsForAdmin,
   reorderTermsForAdmin,
   translateTermForAdmin,
   updateTermForAdmin,
   type CreateTermInput,
+  type ListTermsQuery,
   type TermTranslationInput,
   type UpdateTermInput,
 } from "../../services/taxonomy/term-admin.service.js";
@@ -24,6 +26,7 @@ import {
   type AuditActionValue,
 } from "../../services/audit/audit.service.js";
 import type { PageRequest } from "../../utils/pagination.js";
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import { adminAccess } from "../../services/authz/admin-access.js";
 
 function audit(request: FastifyRequest, action: AuditActionValue, id: string) {
@@ -49,6 +52,14 @@ function auditTerm(
     },
     request.log,
   );
+}
+
+export async function getTerms(
+  request: FastifyRequest<{ Querystring: ListTermsQuery }>,
+  reply: FastifyReply,
+) {
+  const locale = await resolveRequestLocale(request);
+  return reply.code(200).send(await listTermsForAdmin(request.query, locale));
 }
 
 interface TaxonomyBody {
