@@ -355,7 +355,9 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #94: + what a shipping form is built from.
   // #129: + one campaign, one customer group, one price list by id.
   // #246: + `PATCH /cart/lines/{lineKey}`, a line's quantity.
-  commerce: 254,
+  // #222: + one of the stock desk and one of the order desk.
+  // + an account's own back-in-stock requests, listed and left.
+  commerce: 256,
   // M76 T76.2: `/me/onboarding`'s two routes, the kernel's until the tour moved
   // into content; and content's and engagement's surfaces, which left the kernel (#1288).
   // #222: + the terms of every vocabulary.
