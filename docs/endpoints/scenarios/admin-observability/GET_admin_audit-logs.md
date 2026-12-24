@@ -47,10 +47,11 @@ their request was not honoured, and will page through the log believing they hav
 
 ## Scenarios
 
-| #   | Class        | Expect                                               |
-| --- | ------------ | ---------------------------------------------------- |
-| S1  | forbidden 🔴 | 404 — eight write requests, none of which is a route |
-| S2  | list         | 200 — the trail reads back, newest first             |
-| S3  | validation   | 400 — an oversized page is refused, not clamped      |
-| S4  | forbidden    | 403 — an admin without the audit capability          |
-| S5  | unauth       | 401 — no cookie                                      |
+| #   | Class        | Expect                                                                                                                      |
+| --- | ------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| S1  | forbidden 🔴 | 404 — eight write requests, none of which is a route                                                                        |
+| S2  | list         | 200 — the trail reads back, newest first                                                                                    |
+| S3  | validation   | 400 — an oversized page is refused, not clamped                                                                             |
+| S4  | forbidden    | 403 — an admin without the audit capability                                                                                 |
+| S5  | unauth       | 401 — no cookie                                                                                                             |
+| S6  | list 🔴      | 200 — `targetId` answers the entries about one record, in the reader's reach; `test/endpoint/admin/audit-log-entry.test.ts` |

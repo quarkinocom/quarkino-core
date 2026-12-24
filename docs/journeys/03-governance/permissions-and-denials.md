@@ -43,7 +43,8 @@ flowchart TD
 
 1. The shell loads → `GET /admin/me` → id, email, names, `role: "ADMIN"`, `roles` (the keys of the
    roles held **globally**), `capabilities` and `permissions` (as they stand **in the acting
-   organisation**), and `organization { id, key, name, isRoot }`.
+   organisation**), `level` (the rank of the highest role held there: an act on a role, or on somebody who
+   holds one, asks for a rank above theirs), and `organization { id, key, name, isRoot }`.
 2. The shell draws the sidebar and hides what is not covered.
 3. They switch organisation in the user menu (the list is
    [GET /me/organizations](organization-members-and-invitations.md)) → every cache is dropped →

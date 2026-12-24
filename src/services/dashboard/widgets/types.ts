@@ -101,9 +101,28 @@ export type WidgetData =
   | {
       kind: "status";
       state: "ok" | "warn" | "down";
-      checks: { name: string; state: "ok" | "warn" | "down"; detail?: string }[];
+      checks: {
+        name: string;
+        state: "ok" | "warn" | "down";
+        detail?: string;
+        /** How long the check took. One that never answered took its bound, a second. */
+        latencyMs?: number;
+      }[];
     }
-  | { kind: "feed"; events: { at: string; actor: string; action: string; target?: string }[] };
+  | {
+      kind: "feed";
+      events: {
+        at: string;
+        /** The actor's id, or `system`. */
+        actor: string;
+        /** The actor by name; null for the system and for a caller that is no account. */
+        actorName?: string | null;
+        action: string;
+        target?: string;
+        /** The target by name, where the feed may say it; null otherwise. */
+        targetName?: string | null;
+      }[];
+    };
 
 /** The render-hint discriminator — kept in lock-step with `WidgetData`. */
 export type WidgetKind = WidgetData["kind"];

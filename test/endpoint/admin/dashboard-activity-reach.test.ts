@@ -98,6 +98,35 @@ describe("GET /admin/dashboard/widgets/{key} — the activity tile", () => {
   });
 });
 
+describe("GET /admin/dashboard/widgets/activity.audit_feed — who and what (#222)", () => {
+  it("names the actor, and a target only when it is an operator", async () => {
+    const admin = await asAdmin(app);
+    const customer = await asUser(app);
+    const named = await prisma.user.update({
+      where: { id: admin.id },
+      data: { firstName: "Ada", lastName: "Reed" },
+    });
+    const about = (action: string, targetId: string, actorId: string | null) =>
+      prisma.auditLog.create({ data: { action, targetType: "user", targetId, actorId } });
+    await about("on.operator", named.id, named.id);
+    await about("on.customer", customer.id, null);
+    const res = await app.inject({
+      method: "GET",
+      url: `${TILE}?refresh=hard`,
+      headers: { cookie: admin.cookie! },
+    });
+    const events = (res.json() as { data: { events: Record<string, unknown>[] } }).data.events;
+    const of = (action: string) => events.find((event) => event.action === action);
+    expect(of("on.operator")).toMatchObject({ actorName: "Ada Reed", targetName: "Ada Reed" });
+    expect(of("on.customer")).toMatchObject({
+      actor: "system",
+      actorName: null,
+      target: `user:${customer.id}`,
+      targetName: null,
+    });
+  });
+});
+
 describe("GET /admin/dashboard/ — a tile about the instance", () => {
   const SIGN_INS = "security.recent_logins";
   const inject = (method: "GET" | "PUT", url: string, headers: object, payload?: object) =>
