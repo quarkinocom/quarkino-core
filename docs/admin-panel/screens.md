@@ -152,7 +152,9 @@ the operator does not outrank what the account keeps.
 secret. Changing a member's status, end date or removal is 403 unless the operator outranks the member's
 role there. An organisation's `key` and `status` are changed by a platform administrator only (403
 `organization.platform_admin_required`): show them read only to an organisation's own administrator.
-`status`, `expiresAt` and `roleId` of a member are written together or not at all.
+`status`, `expiresAt` and `roleId` of a member are written together or not at all. Giving a member a role,
+or inviting into one, is also 403 `role.cannot_grant_capability_you_lack` when the role carries a capability
+the operator does not hold (`params.capabilities` names them): offer only roles within what they hold (#249).
 
 **Teams** (`/admin/departments`, `departments:manage`, experimental) is a tab of the acting
 organisation: its departments by order, each with its member count; create (a lower snake case key,

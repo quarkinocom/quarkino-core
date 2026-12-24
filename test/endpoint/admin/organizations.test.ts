@@ -319,7 +319,8 @@ describe("POST /admin/organizations/{id}/invitations — organisations and membe
     it("is invitable, and joins once an account for that address exists", async () => {
       const actor = await admin(PLATFORM);
       const acme = await organization("acme");
-      const editor = await role(["content:manage"]);
+      // What it carries is the operator's to give (#249).
+      const editor = await role(["memberships:manage"]);
 
       // Nobody holds this address at invite time — the whole point of AC3.
       expect(await prisma.user.findUnique({ where: { email: "newcomer@x.com" } })).toBeNull();
@@ -578,7 +579,8 @@ describe("POST /admin/organizations/{id}/invitations — organisations and membe
       const acme = await organization("acme");
       const member = await person("member@x.com");
       await prisma.membership.create({ data: { userId: member.id, organizationId: acme.id } });
-      const editor = await role(["content:manage"]);
+      // What it carries is the operator's to give (#249).
+      const editor = await role(["memberships:manage"]);
 
       await call({
         method: "PATCH",
@@ -794,7 +796,8 @@ describe("POST /admin/organizations/{id}/invitations — organisations and membe
       const actor = await orgAdmin(acme.id);
       const member = await person();
       await prisma.membership.create({ data: { userId: member.id, organizationId: acme.id } });
-      const ordinary = await role(["content:manage"]);
+      // A role ranked below them, carrying only what they hold (#249).
+      const ordinary = await role(["memberships:manage"]);
 
       const res = await call({
         method: "PATCH",
@@ -861,13 +864,52 @@ describe("POST /admin/organizations/{id}/invitations — organisations and membe
       ).toBe(0);
     });
 
-    it("allows inviting into a role the actor outranks (#978)", async () => {
+    it("allows inviting into a role the actor outranks and whose capabilities they hold (#978, #249)", async () => {
       const acme = await organization("acme");
       const actor = await orgAdmin(acme.id);
-      const ordinary = await role(["content:manage"]);
+      const ordinary = await role(["memberships:manage"]);
 
       const res = await invite(actor.cookie, acme.id, "newcomer@x.com", ordinary, "acme");
       expect(res.statusCode).toBe(201);
+    });
+
+    it("🔴 refuses giving a member a role below the actor that carries a capability they lack (F-026, #249)", async () => {
+      // The rank alone let it through: the role is ranked under the actor, and
+      // carries what the actor does not hold. That is escalation by proxy.
+      const acme = await organization("acme");
+      const actor = await orgAdmin(acme.id);
+      const member = await person();
+      await prisma.membership.create({ data: { userId: member.id, organizationId: acme.id } });
+      const beyond = await role(["orders:manage"]);
+
+      const res = await call({
+        method: "PATCH",
+        url: `/admin/organizations/${acme.id}/members/${member.id}`,
+        cookie: actor.cookie,
+        org: "acme",
+        body: { roleId: beyond },
+      });
+
+      expect(res.statusCode).toBe(403);
+      expect(res.json().error.key).toBe("role.cannot_grant_capability_you_lack");
+      const row = await prisma.membership.findFirstOrThrow({
+        where: { userId: member.id, organizationId: acme.id },
+      });
+      expect(row.roleId).toBeNull();
+    });
+
+    it("🔴 refuses inviting into a role below the actor that carries a capability they lack (F-026, #249)", async () => {
+      const acme = await organization("acme");
+      const actor = await orgAdmin(acme.id);
+      const beyond = await role(["orders:manage@all_orgs"]);
+
+      const res = await invite(actor.cookie, acme.id, "newcomer@x.com", beyond, "acme");
+
+      expect(res.statusCode).toBe(403);
+      expect(res.json().error.key).toBe("role.cannot_grant_capability_you_lack");
+      expect(
+        await prisma.organizationInvitation.count({ where: { email: "newcomer@x.com" } }),
+      ).toBe(0);
     });
 
     it("answers 404 for a role that does not exist, before it answers 403", async () => {

@@ -14,6 +14,7 @@ import { membershipListContract } from "../../models/admin/organization.schemas.
 import type { ListQueryInput } from "../../utils/list-query.js";
 import { actorFromUser, type ActorRef } from "../actor/actor.js";
 import {
+  assertMayHandOutRole,
   assertOutranks,
   assertOutranksEveryRoleOf,
   resolveActorAuthorityIn,
@@ -269,7 +270,12 @@ export async function updateMember(
   const role = roleId
     ? await prisma.role.findUnique({
         where: { id: roleId },
-        select: { id: true, key: true, level: true },
+        select: {
+          id: true,
+          key: true,
+          level: true,
+          capabilities: { select: { capability: true } },
+        },
       })
     : null;
   if (roleId && !role) throw new NotFoundError({ messageKey: "role.not_found" });
@@ -294,7 +300,12 @@ export async function updateMember(
     // rather than a 403: an actor who may not act on a role must not be able to
     // tell it apart from one that does not exist.
     const actor = await resolveActorAuthorityIn(actorId, organizationId);
-    if (role) assertOutranks(actor, role.level, role.key);
+    if (role) {
+      assertOutranks(actor, role.level, role.key);
+      // The rank says whose role it may be; what the role carries must also be
+      // the actor's to give (F-026, #249).
+      if (role.key !== existing.role?.key) assertMayHandOutRole(actor, role);
+    }
     if (existing.role && existing.role.key !== role?.key) {
       assertOutranks(actor, existing.role.level, existing.role.key);
     }
