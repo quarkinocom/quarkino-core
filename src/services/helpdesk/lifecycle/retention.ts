@@ -23,15 +23,15 @@ import { GUEST_BACKSTOP_NOTICE_EVENT } from "./events.js";
  *   (`purgeWhere`, which the dry-run counts) and whose executor is
  *   {@link purgeClosedConversations}, so its files go with it whoever runs it:
  *   the kernel's sweep, an operator's "purge now", or the helpdesk's nightly job.
- * - **The guest backstop:** an OPEN conversation of a guest (no account) that
- *   nobody ever answered in public would otherwise be kept for ever, since an
- *   open conversation has no `closedAt`. It goes once its last message is older
- *   than the same window, and only after the organisation's operators were told,
- *   {@link BACKSTOP_NOTICE_DAYS} days before, how many will go and when. A
- *   requester's message restarts its clock (and owes a new notice); a public
- *   answer takes it off the backstop for good, to the ticket's own life and the
- *   closed clock; so does closing it. A conversation that names an account is
- *   never the backstop's.
+ * - **The guest backstop:** an OPEN conversation of a guest (no account) would
+ *   otherwise be kept for ever, since an open conversation has no `closedAt`.
+ *   It goes once its last public message is older than the same window, and
+ *   only after the organisation's operators were told,
+ *   {@link BACKSTOP_NOTICE_DAYS} days before, how many will go and when. Any
+ *   public message, the requester's or an agent's, restarts its clock (and owes
+ *   a new notice); only closing it moves it to the closed clock. An answer is
+ *   not enough: a ticket answered and never closed would keep a guest's data
+ *   indefinitely. A conversation that names an account is never the backstop's.
  */
 
 /** The registry's purge of closed conversations. */

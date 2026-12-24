@@ -317,6 +317,13 @@ export function faTemplates(siteName: string): FaTemplate[] {
       subject: "درخواست‌کننده در شمارهٔ {{ticketNumber}} پاسخ داد",
       body: "{{subject}}",
     },
+    // #182 C12: the ops notice before the guest backstop purges (ops send-locale).
+    {
+      eventKey: "helpdesk.guest_purge_notice",
+      audience: "ADMIN",
+      subject: `{{count}} گفت‌وگوی باز مهمان در ${siteName} در {{purgeOn}} پاک می‌شود`,
+      body: "<p><strong>{{count}}</strong> گفت‌وگوی باز پشتیبانی با مهمانان نزدیک به {{windowDays}} روز است که پیامی نداشته‌اند. این گفت‌وگوها با پیام‌ها و پرونده‌هایشان در <strong>{{purgeOn}}</strong> پاک می‌شوند.</p><p>برای نگه داشتن هر یک، پیش از آن به آن پاسخ دهید یا آن را ببندید: پاسخ، مهلت آن را از نو آغاز می‌کند و گفت‌وگوی بسته تا پایان مهلت نگه‌داری از زمان بستن می‌ماند.</p>",
+    },
   ];
 }
 

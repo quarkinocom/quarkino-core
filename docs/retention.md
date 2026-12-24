@@ -117,19 +117,22 @@ operator's purge, the helpdesk's nightly `helpdesk.retention`) takes the files w
 ### The helpdesk's guest backstop
 
 An open conversation has no `closedAt`, so the window above never reaches one. An account's
-conversation is that account's, reached by its erasure. A guest's, opened by an address and never
-answered, would otherwise be kept for ever. The nightly `helpdesk.retention` purges such a
-conversation, with its files, once its last message (`lastMessageAt`, or its creation) is older than
-`helpdesk_retention_days`:
+conversation is that account's, reached by its erasure. A guest's, opened by an address, would
+otherwise be kept for ever, answered or not. The nightly `helpdesk.retention` purges such a
+conversation, with its files, once its last public message (`lastMessageAt`, or its creation) is
+older than `helpdesk_retention_days`:
 
-- only an **open** conversation that names **no account** and has **no public operator reply**
-  (`lastAgentMessageAt` null): an answer or a close puts it on the closed clock for good;
+- only an **open** conversation that names **no account**. Any public message, the requester's or
+  an agent's, restarts its clock; **only a close** puts it on the closed clock. An answer is not
+  enough on purpose: a ticket answered and never closed would keep a guest's data indefinitely.
+  (This departs from #182 C12's wording, "answering moves it to the normal clock".) A note does not
+  restart the clock: it is not a message the guest sees;
 - never without a **notice**: 30 days before, the organisation's ops inbox is told how many will go
   and on which date (`helpdesk.guest_purge_notice`, the ops audience and `ops_platform` group, not
   the desk's own notices). The notice is stamped on each conversation (`backstop_noticed_at`); the
   purge takes only one noticed at least 30 days ago and after its last message, so a run that
-  finds a conversation already overdue only notices it, and a requester's message after the notice
-  restarts the clock and owes a new one;
+  finds a conversation already overdue only notices it, and a message after the notice restarts the
+  clock and owes a new one;
 - each purge is audited per organisation with its count
   (`helpdesk.conversations.backstop_purged`).
 

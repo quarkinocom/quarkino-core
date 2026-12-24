@@ -233,11 +233,13 @@ export interface BackstopRow {
 }
 
 /**
- * The guest backstop's candidates: open, a guest's (no account), never answered
- * in public by an operator (`last_agent_message_at` is null). Its clock is the
- * last message, or the opening where there is none.
+ * The guest backstop's candidates: open and a guest's (no account), answered
+ * or not. Its clock is the last public message, the requester's or an agent's
+ * (`last_message_at`), or the opening where there is none: an answer restarts
+ * it, and only a close moves the conversation to the `closed_at` clock. An
+ * answered conversation nobody closes would otherwise keep a guest's data for ever.
  */
-const BACKSTOP = Prisma.sql`"is_open" AND "requester_user_id" IS NULL AND "last_agent_message_at" IS NULL`;
+const BACKSTOP = Prisma.sql`"is_open" AND "requester_user_id" IS NULL`;
 const CLOCK = Prisma.sql`COALESCE("last_message_at", "created_at")`;
 
 /** A candidate still owed a notice: its clock is before `dueBefore`, and no notice was given since it. */
@@ -246,8 +248,9 @@ const OWED = (dueBefore: Date) => Prisma.sql`${BACKSTOP} AND ${CLOCK} < ${dueBef
 
 /**
  * A candidate the purge may take: its clock is before the cutoff, and it was
- * noticed after its last message and at least the notice period ago. A message
- * since the notice, a public answer or a close takes it out of this set. One
+ * noticed after its last message and at least the notice period ago. A public
+ * message since the notice, the requester's or an agent's, or a close takes it
+ * out of this set. One
  * fragment, read by the batch and again under the purge's lock.
  */
 const DUE = (cutoff: Date, noticedBefore: Date) => Prisma.sql`${BACKSTOP} AND ${CLOCK} < ${cutoff}

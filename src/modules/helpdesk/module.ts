@@ -84,7 +84,7 @@ export const helpdeskModule = defineModule({
       install: () => scheduleHelpdeskRetention(HELPDESK_RETENTION_INTERVAL_MS),
       alwaysRuns:
         "a window the instance promised is kept whatever the switches say: a conversation " +
-        "closed past it, or a guest's left open and unanswered past it, goes with its files " +
+        "closed past it, or a guest's left open and silent past it, goes with its files " +
         "while the tickets and the chat are off, as it would with them on.",
     },
   ],

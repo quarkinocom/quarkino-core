@@ -89,6 +89,7 @@ const { HELPDESK_FILES_GROUP, HELPDESK_MESSAGE_OWNER_TYPE } =
   await import("../../src/services/media/attachments/groups.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
 const { syncReferenceData } = await import("../../src/data/reference/sync.js");
+const { orphanAssetReport, orphanGraceDays } = await import("../../src/services/media/orphans.js");
 const { HELPDESK_ATTACHMENT_POLICY } =
   await import("../../src/services/helpdesk/requester/attachments.service.js");
 
@@ -814,6 +815,44 @@ describe("retention of a closed conversation (item 5, 6f)", () => {
     ).toEqual([open.id, recent.id].sort());
   });
 
+  it("leaves the orphan report nothing of the purged files to count", async () => {
+    const { sent, unsent } = await closedLongAgo();
+    // A stray upload nobody filed: what the report is for, so it is seen.
+    const stray = await prisma.asset.create({
+      data: {
+        organizationId: ROOT_ORGANIZATION_ID,
+        kind: "RAW",
+        storageKey: "media/stray.pdf",
+        mimeType: "application/pdf",
+        sizeBytes: 4,
+        originalName: "stray.pdf",
+        checksum: "sum-stray",
+      },
+    });
+    const pastGrace = new Date(Date.now() + ((await orphanGraceDays()) + 1) * DAY);
+    const orphans = async () =>
+      (
+        await orphanAssetReport(
+          { orgScope: "all_orgs", organizationId: ROOT_ORGANIZATION_ID, pageSize: 100 },
+          pastGrace,
+        )
+      ).rows
+        .map((row) => row.id)
+        .sort();
+
+    // Before: the sent file is referenced by its message; the unsent one and the stray are not.
+    expect(await orphans()).toEqual([stray.id, unsent.id].sort());
+
+    await runAllPurgeJobs();
+
+    // After: the purge took the sent and the unsent file with their rows, so
+    // neither is left unreferenced for the report to name; the stray still is.
+    expect(await orphans(), "a purged conversation's files leave no orphan behind").toEqual([
+      stray.id,
+    ]);
+    expect(sent.id).not.toBe(stray.id);
+  });
+
   it("is purged by the helpdesk's nightly job, audited with its count", async () => {
     const { old, sent } = await closedLongAgo();
     await processHelpdeskJob({ name: HELPDESK_RETENTION_JOB } as Job);
@@ -946,7 +985,7 @@ describe("the backstop for open guest conversations (6d)", () => {
     expect(await exists(conversation.id)).toBe(true);
   });
 
-  it("an answer or a close in the window moves it to the closed clock", async () => {
+  it("an answer in the window restarts the clock; a close moves it to the closed clock", async () => {
     const org = await organization();
     const agent = await person();
     const answered = (await guestOpen(org.id, 720)).conversation;
@@ -971,18 +1010,34 @@ describe("the backstop for open guest conversations (6d)", () => {
     expect(result.purged).toEqual({});
     expect(await exists(answered.id)).toBe(true);
     expect(await exists(closed.id)).toBe(true);
+
+    // The answer restarted the clock, it did not end the backstop: once the
+    // answered conversation has been silent for the window it is noticed
+    // again. The closed one is the closed purge's, not the backstop's.
+    const later = await runGuestBackstop(new Date(now + 735 * DAY));
+    expect(later).toMatchObject({ purged: {}, noticed: { [org.id]: 1 } });
+    const noticed = await prisma.helpdeskConversation.findMany({
+      where: { backstopNoticedAt: new Date(now + 735 * DAY) },
+      select: { id: true },
+    });
+    expect(noticed).toEqual([{ id: answered.id }]);
   });
 
-  it("never takes a conversation an operator answered, however long ago", async () => {
+  it("takes an answered guest conversation nobody closed, once it is silent past the window", async () => {
     const org = await organization();
-    const { conversation } = await guestOpen(org.id, 900, { lastAgentMessageAt: daysAgo(900) });
-    const now = Date.now();
-    expect(await runGuestBackstop(new Date(now))).toMatchObject({ purged: {}, noticed: {} });
-    expect(await runGuestBackstop(new Date(now + 31 * DAY))).toMatchObject({
-      purged: {},
-      noticed: {},
+    const { conversation, asset } = await guestOpen(org.id, 720, {
+      lastAgentMessageAt: daysAgo(720),
     });
-    expect(await exists(conversation.id)).toBe(true);
+    const now = Date.now();
+    expect(await runGuestBackstop(new Date(now))).toMatchObject({
+      purged: {},
+      noticed: { [org.id]: 1 },
+    });
+    expect(await runGuestBackstop(new Date(now + 31 * DAY))).toMatchObject({
+      purged: { [org.id]: 1 },
+    });
+    expect(await exists(conversation.id)).toBe(false);
+    expect(await goneFromTheStore(asset)).toEqual(GONE);
   });
 
   it("leaves an account's open conversation alone, however old", async () => {

@@ -88,9 +88,11 @@ thread topic is a signed-in requester's), and follows the answer by reading the 
 conversations by that address, whatever its case: they are blanked and closed as the account's own,
 and after the commit every link to the address is revoked, so a link issued before answers the one 401. An unproved address reaches nothing. A revoked link also closes the file links minted through it.
 
-**How long it lasts.** A guest's ticket closed or answered follows `helpdesk_retention_days` from its
-close. One left open and never answered is purged by the backstop once its last message is that old,
-after the organisation's ops inbox was told 30 days before; a reply from the guest restarts its clock.
+**How long it lasts.** A guest's ticket that is closed follows `helpdesk_retention_days` from its
+close. One left open, answered or not, is purged by the backstop once its last public message is that
+old, after the organisation's ops inbox was told 30 days before; any message, the guest's or an
+agent's, restarts its clock, and only a close moves it to the closed clock. An answer alone does not
+(#182 C12 asked that it would): a ticket answered and never closed would keep the guest's data for ever.
 
 ## Seen as a product
 

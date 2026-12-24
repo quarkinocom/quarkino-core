@@ -10,11 +10,11 @@
 -- AlterTable
 ALTER TABLE "helpdesk_conversations" ADD COLUMN "backstop_noticed_at" TIMESTAMP(3);
 
--- The backstop's candidates: open, a guest's (no account), never answered in
--- public, aged from their last message (or their opening, with none).
+-- The backstop's candidates: open and a guest's (no account), aged from their
+-- last public message, the requester's or an agent's (or their opening, with none).
 -- lock-ok: the helpdesk serves nothing before this release, so helpdesk_conversations is empty and the build is instant.
 CREATE INDEX "helpdesk_conversations_guest_backstop_idx" ON "helpdesk_conversations"((COALESCE("last_message_at", "created_at")))
-  WHERE "is_open" AND "requester_user_id" IS NULL AND "last_agent_message_at" IS NULL;
+  WHERE "is_open" AND "requester_user_id" IS NULL;
 
 -- A guest's conversations by the address they gave, which an account's proved
 -- address reaches in its export and its erasure. Case-blind, as a mailbox is.
