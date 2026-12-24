@@ -7,6 +7,7 @@ import {
   countBroadcastDeliveries,
   countDeliveriesOfBroadcasts,
   createBroadcast as insertBroadcast,
+  deleteDraftBroadcast,
   finalCountsOf,
   findBroadcast,
   listBroadcastDeliveries as readBroadcastDeliveries,
@@ -376,6 +377,22 @@ export async function updateBroadcast(id: string, patch: BroadcastPatch) {
   // Sent between the read and the write: the same refusal as one already sent.
   if (!updated) throw new ConflictError({ messageKey: "broadcast.not_a_draft" });
   return { ...(await viewOf(await loaded(id))), changed };
+}
+
+/**
+ * Remove a draft. It reached nobody and no delivery carries its id (a preview's
+ * does not), so nothing refers to it; a broadcast that was sent is the record
+ * of who was written to, and stays. The write is conditional on the status, so
+ * of a delete and a send at once one wins and the other is told.
+ */
+export async function deleteBroadcast(id: string) {
+  const row = await loaded(id);
+  if (!(await deleteDraftBroadcast(id))) {
+    // Gone meanwhile is a 404, sent meanwhile a 409.
+    await loaded(id);
+    throw new ConflictError({ messageKey: "broadcast.not_a_draft" });
+  }
+  return { title: row.title, class: row.messageClass, channelId: row.channelId };
 }
 
 export async function getBroadcast(id: string) {

@@ -833,7 +833,8 @@ made public by an operator (409 `ugc.author_kept_private`; the summary carries `
 operator and may be billed; show its estimate before send. Send needs an `Idempotency-Key` and
 step-up. Experimental. See [broadcasts.md](../broadcasts.md). `class` defaults to `marketing`; a `service`
 broadcast needs `confirmService: true` (422 `broadcast.service_needs_confirmation`): ask the operator to
-confirm that it is not marketing. A broadcast whose fan-out gave up (`FAILED`) can be cancelled. A send
+confirm that it is not marketing. A broadcast whose fan-out gave up (`FAILED`) can be cancelled. Offer
+`DELETE /admin/broadcasts/{id}` on a `DRAFT` only: any other is 409 `broadcast.not_a_draft`, and is kept. A send
 the queue refuses is 503 `broadcast.queue_unavailable` and the broadcast is a draft again.
 
 ## Phase 10: Data and oversight

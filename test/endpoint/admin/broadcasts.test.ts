@@ -85,7 +85,7 @@ async function operator(capabilities: readonly Capability[] = ["broadcasts:manag
 }
 
 const call = (
-  method: "GET" | "POST" | "PATCH",
+  method: "GET" | "POST" | "PATCH" | "DELETE",
   url: string,
   cookie: string | undefined,
   payload?: unknown,
@@ -150,18 +150,19 @@ const auditOf = (action: string) =>
 
 interface Route {
   name: string;
-  method: "GET" | "POST" | "PATCH";
+  method: "GET" | "POST" | "PATCH" | "DELETE";
   url: string;
   payload?: unknown;
   headers?: Record<string, string>;
 }
 
-/** The eight routes, each as a request an operator with everything would be served. */
-async function eightRoutes(): Promise<{ open: Route[]; send: Route }> {
+/** The nine routes, each as a request an operator with everything would be served. */
+async function nineRoutes(): Promise<{ open: Route[]; send: Route }> {
   const maker = await operator();
   const draft = await aDraft(maker.fresh);
   const toSend = await aDraft(maker.fresh);
   const toCancel = await aDraft(maker.fresh);
+  const toDelete = await aDraft(maker.fresh);
   await prisma.broadcast.update({ where: { id: toCancel }, data: { status: "QUEUED" } });
   return {
     open: [
@@ -171,6 +172,7 @@ async function eightRoutes(): Promise<{ open: Route[]; send: Route }> {
       { name: "change", method: "PATCH", url: `${BASE}/${draft}`, payload: { title: "Renamed" } },
       { name: "preview", method: "POST", url: `${BASE}/${draft}/preview`, payload: {} },
       { name: "cancel", method: "POST", url: `${BASE}/${toCancel}/cancel` },
+      { name: "delete", method: "DELETE", url: `${BASE}/${toDelete}` },
       { name: "deliveries", method: "GET", url: `${BASE}/${draft}/deliveries` },
     ],
     send: { name: "send", method: "POST", url: `${BASE}/${toSend}/send`, headers: key() },
@@ -178,8 +180,8 @@ async function eightRoutes(): Promise<{ open: Route[]; send: Route }> {
 }
 
 describe("AC8 — who may manage broadcasts", () => {
-  it("nobody signed in is 401 on all eight, and a customer's session is 403; nothing is written or enqueued", async () => {
-    const { open, send } = await eightRoutes();
+  it("nobody signed in is 401 on all nine, and a customer's session is 403; nothing is written or enqueued", async () => {
+    const { open, send } = await nineRoutes();
     const customer = await asUser(app);
     vi.clearAllMocks();
     const before = await snapshot();
@@ -199,8 +201,8 @@ describe("AC8 — who may manage broadcasts", () => {
     expect(queues.notificationDeliveryQueue.add).not.toHaveBeenCalled();
   });
 
-  it("AC8: an operator without `broadcasts:manage` is 403 on all eight, with a fresh step-up, and nothing is written", async () => {
-    const { open, send } = await eightRoutes();
+  it("AC8: an operator without `broadcasts:manage` is 403 on all nine, with a fresh step-up, and nothing is written", async () => {
+    const { open, send } = await nineRoutes();
     const without = await asAdminWithout(app, "broadcasts:manage");
     const stepUp = await mintStepUpToken(app, without.id);
     const cookie = `${without.cookie}; step_up=${stepUp.token}`;
@@ -217,8 +219,8 @@ describe("AC8 — who may manage broadcasts", () => {
     expect(queues.broadcastFanOutQueue.add).not.toHaveBeenCalled();
   });
 
-  it("AC8: with the capability and no fresh step-up, a send is refused and nothing is queued; the other seven are served", async () => {
-    const { open, send } = await eightRoutes();
+  it("AC8: with the capability and no fresh step-up, a send is refused and nothing is queued; the other eight are served", async () => {
+    const { open, send } = await nineRoutes();
     const admin = await operator();
     vi.clearAllMocks();
     const before = await snapshot();
@@ -516,6 +518,37 @@ describe("review Q8 — a broadcast that ended reads the counts kept on its row"
       pending: 0,
       final: false,
     });
+  });
+});
+
+describe("DELETE /admin/broadcasts/{id} — a draft is removed", () => {
+  it("🔴 removes the draft and nothing else, and audits it", async () => {
+    const admin = await operator();
+    const id = await aDraft(admin.stale);
+    const other = await aDraft(admin.stale, { title: "Stays" });
+
+    const res = await call("DELETE", `${BASE}/${id}`, admin.stale);
+
+    expect(res.statusCode, res.body).toBe(204);
+    expect(await prisma.broadcast.findUnique({ where: { id } })).toBeNull();
+    expect((await rowOf(other)).title).toBe("Stays");
+    expect(await auditOf(AuditAction.BroadcastDeleted)).toMatchObject([
+      { actorId: admin.id, targetId: id, metadata: { title: "The spring notice", channelId } },
+    ]);
+    expectError(await call("DELETE", `${BASE}/${id}`, admin.stale), 404);
+    expect(await auditOf(AuditAction.BroadcastDeleted)).toHaveLength(1);
+  });
+
+  it("🔴 refuses one that is not a draft, whatever became of it, and removes nothing", async () => {
+    const admin = await operator();
+    const id = await aDraft(admin.stale);
+    for (const status of ["QUEUED", "SENDING", "SENT", "CANCELLED", "FAILED"]) {
+      await prisma.broadcast.update({ where: { id }, data: { status } });
+      const before = await snapshot();
+      const res = await call("DELETE", `${BASE}/${id}`, admin.stale);
+      expect(expectError(res, 409).key, status).toBe("broadcast.not_a_draft");
+      expect(changedTables(before, await snapshot())).toEqual([]);
+    }
   });
 });
 

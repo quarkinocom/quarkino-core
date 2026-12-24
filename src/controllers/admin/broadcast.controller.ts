@@ -3,6 +3,7 @@ import { AuditAction, AuditTargetType, recordAudit } from "../../services/audit/
 import {
   cancelBroadcast,
   createBroadcast,
+  deleteBroadcast,
   getBroadcast,
   listBroadcastDeliveries,
   listBroadcasts,
@@ -94,6 +95,21 @@ export async function patchBroadcast(
     request.log,
   );
   return reply.code(200).send(result);
+}
+
+export async function deleteBroadcastById(request: FastifyRequest<Id>, reply: FastifyReply) {
+  const removed = await deleteBroadcast(request.params.id);
+  await recordAudit(
+    {
+      actorId: request.adminUser!.id,
+      action: AuditAction.BroadcastDeleted,
+      targetType: AuditTargetType.Broadcast,
+      targetId: request.params.id,
+      metadata: removed,
+    },
+    request.log,
+  );
+  return reply.code(204).send();
 }
 
 export async function postBroadcastPreview(

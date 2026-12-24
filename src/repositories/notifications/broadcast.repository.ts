@@ -41,6 +41,12 @@ export async function updateDraftBroadcast(
   return count === 1;
 }
 
+/** Remove a broadcast while it is still a draft. False: it is one no longer, or is gone. */
+export async function deleteDraftBroadcast(id: string): Promise<boolean> {
+  const { count } = await prisma.broadcast.deleteMany({ where: { id, status: "DRAFT" } });
+  return count === 1;
+}
+
 export async function listBroadcastsPage(input: {
   where: Prisma.BroadcastWhereInput;
   orderBy: Prisma.BroadcastOrderByWithRelationInput[];

@@ -919,6 +919,7 @@
       "POST /admin/broadcasts/",
       "GET /admin/broadcasts/{id}",
       "PATCH /admin/broadcasts/{id}",
+      "DELETE /admin/broadcasts/{id}",
       "POST /admin/broadcasts/{id}/cancel",
       "GET /admin/broadcasts/{id}/deliveries",
       "POST /admin/broadcasts/{id}/preview",

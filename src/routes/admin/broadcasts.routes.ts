@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import {
+  deleteBroadcastById,
   getBroadcastById,
   getBroadcastDeliveries,
   getBroadcasts,
@@ -163,6 +164,34 @@ export default function adminBroadcastRoutes(fastify: FastifyInstance) {
       },
     },
     patchBroadcast,
+  );
+
+  fastify.delete<{ Params: { id: string } }>(
+    "/:id",
+    {
+      onRequest: fastify.requirePermission("broadcasts.edit", "DELETE /admin/broadcasts/:id"),
+      schema: {
+        tags: [tag],
+        summary: "Delete a draft",
+        operationId: "deleteBroadcast",
+        description:
+          "Only a `DRAFT`: 409 `broadcast.not_a_draft` for one that was sent, whatever became " +
+          "of it, because it is the record of who was written to. Of a delete and a send at " +
+          "once, one wins. Cannot be taken back. Audited.",
+        "x-stability": STABILITY,
+        security: sec,
+        params: broadcastIdParamsSchema,
+        response: {
+          204: { type: "null" },
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+          409: errorRef,
+        },
+      },
+    },
+    deleteBroadcastById,
   );
 
   fastify.post<{ Params: { id: string }; Body: { locale?: string } | undefined }>(
