@@ -93,6 +93,8 @@ stateDiagram-v2
 
 An unpaid order is also cancelled when its buyer checks the same basket out again ([checkout](checkout.md)): reason `superseded`, by the system, with no `order.cancelled` email. The list shows it as cancelled beside the order that replaced it; no response says why.
 
+A guest's unpaid order becomes the account's when the guest signs in from the same browser (#277): the sign-in's merge claims the orders its basket's token proves are theirs, unpaid or part paid and still pending, on the same storefront. It is then in this list, with a `claimed_by_account` entry on its timeline. A paid guest order is not moved.
+
 **If, and else.**
 
 | What is different                             | Answer                                                     | What the person sees                            | What next                                                                                                                                                             |

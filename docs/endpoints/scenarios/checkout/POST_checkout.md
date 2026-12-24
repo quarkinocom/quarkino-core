@@ -68,11 +68,10 @@ is answered as below: its second checkout supersedes the first order.
   so one person's key sent again on another storefront is refused, never answered with the first
   shop's order.
 - **The answer is kept secret-boxed**: it is an order with an address, an email and a phone.
-- **Known hole, left on purpose:** a guest who signs in between the two presses is a new owner, so the
-  second press runs. Signing in merges the guest's basket into the account's and deletes it, while
-  the guest's order keeps holding its pieces: the second press is refused on them (409
-  `checkout.piece_unavailable`) until that order is paid, cancelled or expires. Nothing here reaches
-  that order from the account's basket.
+- **A guest who signs in between the two presses** is a new owner, so the second press runs. Signing
+  in merges the guest's basket into the account's, and the account claims the guest's unpaid order
+  of it with it (#277), so the second press supersedes it as below, or is refused 409
+  `checkout.payment_in_flight` while its payment is at a gateway.
 
 K1 to K6 are held by `test/endpoint/checkout/idempotency.test.ts`; the registration rule and the
 storefront by `test/integration/idempotency-key.test.ts`.
@@ -117,8 +116,13 @@ they were:
   A gateway's confirmation for a cancelled order is not applied: the attempt is marked and the
   operators are told (`afterConfirmed` in `src/services/order/order-payable-kind.ts`), as for an order
   the 48-hour sweep cancelled while its payer was at the gateway.
-- **A guest who signed in.** The guest basket is merged into the account's and deleted, and its
-  order keeps holding the pieces, so it is not found from the account's basket.
+- **A guest who signed in** (#277). The merge at sign-in claims the guest's unpaid orders of that
+  basket: in a state of the workflow's PENDING category, unpaid or part paid, of the same storefront,
+  and proved by the basket's own token, never by an email. Each is given the account and moved to
+  the account's basket, with a `claimed_by_account` entry on its timeline, so the account's next
+  checkout supersedes it. A paid or cancelled guest order, and another storefront's, stay where they
+  are. G1 to G3 are held by `test/endpoint/checkout/guest-claim.test.ts`; G1 was seen failing first
+  with the 409 `checkout.piece_unavailable` it answered before.
 
 A replay of the earlier checkout's `Idempotency-Key` still answers its first `201`, the order now
 cancelled. U1 to U7 are held by `test/endpoint/checkout/supersede.test.ts`.
