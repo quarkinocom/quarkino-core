@@ -19,7 +19,7 @@ const { seedShop, setFeature, makeProduct, openGuestCart, readCart } =
  * with `productUnitId`): the size M becomes an L in one request, through the
  * checks an add makes, and a refused swap leaves the line and its hold alone.
  */
-describe("PATCH /cart/lines/{lineKey} with productUnitId — a line swapped to another size", () => {
+describe("PATCH /cart/lines/{lineKey} — a line swapped to another size, by productUnitId", () => {
   let app: FastifyInstance;
 
   beforeAll(async () => {

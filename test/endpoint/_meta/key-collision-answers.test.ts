@@ -192,6 +192,10 @@ const CORE_ANSWERS: Record<string, Row> = {
     answers: "409",
     decidedIn: `${S}content/layout/layout-template.service.ts`,
   },
+  "GiftPackagingOption[organizationId+key]": {
+    answers: "409",
+    decidedIn: `${S}cart/gift-packaging.service.ts`,
+  },
   "MembershipPlan[organizationId+key]": {
     answers: "409",
     decidedIn: `${S}membership/plan.service.ts`,

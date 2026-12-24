@@ -49,7 +49,7 @@ type Option = {
   missingCurrencies: string[];
 };
 
-describe("/admin/gift-packaging — the shop's gift wrapping", () => {
+describe("POST /admin/gift-packaging — the shop's gift wrapping, with its list, read, edit and delete", () => {
   const send = (
     cookie: string,
     method: "GET" | "POST" | "PATCH" | "DELETE",
