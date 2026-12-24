@@ -1,3 +1,5 @@
+import type { Capability } from "../../authz/capabilities.js";
+
 /**
  * What an event is ABOUT, from the recipient's side (M51 T51.1a, #344).
  *
@@ -73,6 +75,17 @@ interface GroupCommon {
   digestible: false | DigestWindow;
   labelKey: string;
   descriptionKey: string;
+  /**
+   * Shown on a person's preference page only to someone who holds this
+   * capability in an active membership, and refused, as an unknown group is,
+   * to anyone else (#182 C10). For a group whose events reach only people
+   * doing one kind of work: a switch that silences nothing a person receives
+   * reads back as though it did something.
+   *
+   * It changes who SEES the switch, never who is SENT the message: the send
+   * reads the stored answer whatever this says.
+   */
+  shownWithCapability?: Capability;
 }
 
 /**
@@ -449,11 +462,9 @@ export const NOTIFICATION_GROUPS = {
    * user-audience event among them would have un-hidden that group. This is the
    * design's named fallback for that case.
    *
-   * It IS on the preference surface, for everybody: the surface hides a group
-   * only when every event in it is admin-audience, and it does not know who is
-   * an operator. A customer sees a "Support desk" switch that silences nothing
-   * they receive. Hiding it from non-operators is the preference surface's to
-   * decide (#182 C10 report).
+   * Only an operator sees it on the preference page: someone who holds
+   * `helpdesk:work` in an active membership. Anyone else would see a switch
+   * that silences nothing they receive.
    */
   support_desk: {
     mandatory: false,
@@ -461,6 +472,7 @@ export const NOTIFICATION_GROUPS = {
     digestible: false,
     labelKey: "notification.group.support_desk",
     descriptionKey: "notification.group.support_desk_hint",
+    shownWithCapability: "helpdesk:work",
   },
 } as const satisfies Record<string, NotificationGroupDefinition>;
 

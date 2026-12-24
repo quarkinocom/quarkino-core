@@ -6,6 +6,7 @@ What a person agrees to hear: per group of messages and per channel, at once or 
 
 - **Signed-in person** for the settings page. **Anybody with the link** for the way out; the token is signed, names an account, and never expires.
 - Groups are the code's. Three are mandatory: account security, money, essential delivery. One is marketing. Operators' groups are not shown: those go to the desk's addresses, not to a person.
+- `support_desk` (a ticket assigned to me, a requester answering one of mine; the `helpdesk` module) is shown only to someone who holds `helpdesk:work` in an active membership. To anyone else it is a group that does not exist: absent from the page, and refused in a `PATCH` as an unknown group is (#182 C10).
 
 | Group                                                                                                     | Can be switched off   | Can be gathered |
 | --------------------------------------------------------------------------------------------------------- | --------------------- | --------------- |
@@ -13,6 +14,7 @@ What a person agrees to hear: per group of messages and per channel, at once or 
 | `order_lifecycle`, `community`, `stock_and_holds`, `watchlist`                                            | Yes                   | At least 1 h    |
 | `case_progress`, `claim_progress`                                                                         | Yes                   | At least 4 h    |
 | `membership_lifecycle`, `membership_reminders`, `organization_membership`, `enquiries`, `account_updates` | Yes                   | No              |
+| `support_desk`, operators only                                                                            | Yes                   | No              |
 | `marketing`                                                                                               | Off unless subscribed | No              |
 
 ## The map
@@ -53,6 +55,7 @@ flowchart TD
 | Nothing set yet                                        | All on, marketing as their newsletter says, `isDefault: true`                                                                                    | —                                 | —                                          |
 | A mandatory group off                                  | 422 `notification.preference_invalid`, `fields["preferences.2.enabled"]` = `…preference_mandatory`                                               | The reason, beside a fixed switch | —                                          |
 | A channel that group never takes                       | 422, `…preference_unknown_channel`                                                                                                               | —                                 | —                                          |
+| `support_desk`, and they hold no `helpdesk:work`       | 422, `fields["preferences.0.groupKey"]` = `…preference_unknown_group`, as for a group that does not exist                                        | —                                 | —                                          |
 | "Daily" on a group that is not gathered                | 422, `…preference_not_digestible`                                                                                                                | Hide it                           | —                                          |
 | A word that is in no list; an empty body               | 400                                                                                                                                              | —                                 | —                                          |
 | One of ten is wrong                                    | 422 and **none** of the ten is stored                                                                                                            | The wrong one marked              | Correct                                    |
