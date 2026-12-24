@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from "node:fs";
+import { readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import sharp from "sharp";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -140,7 +140,7 @@ describe("PA3 — storage that refuses", () => {
 describe("PA4, PA5 — a row an older install left without files", () => {
   it("🔴 is named by the look-up, and gets its files when a recipe names it", async () => {
     // Another case's files would hide what is asserted here.
-    expect(existsSync(join(media.root, "media", "seed-logo.png"))).toBe(false);
+    rmSync(join(media.root, "media"), { recursive: true, force: true });
     const row = await oldRow();
     const hero = await ensurePlaceholderAsset("hero");
     expect(await findMissingMediaFiles()).toEqual({
@@ -164,7 +164,6 @@ describe("PA4, PA5 — a row an older install left without files", () => {
 
   it("a rendition missing beside its original is a missing file too", async () => {
     const id = await ensurePlaceholderAsset("product");
-    const { rmSync } = await import("node:fs");
     rmSync(join(media.root, "media", "seed-product", "thumb.webp"));
     expect((await findMissingMediaFiles()).missing).toEqual([{ id, name: "product.png" }]);
   });

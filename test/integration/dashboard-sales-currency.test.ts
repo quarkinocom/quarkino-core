@@ -24,7 +24,6 @@ const ctx = (): WidgetResolveContext => ({
     id: "a",
     capabilities: NO_CAPABILITIES,
     organizationId: ROOT_ORGANIZATION_ID,
-    grants: [],
   },
   reach: { organizationId: ROOT_ORGANIZATION_ID, orgScope: "all_orgs" },
   now: NOW,

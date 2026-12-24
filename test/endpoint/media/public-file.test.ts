@@ -82,7 +82,7 @@ async function privateLink(id: string): Promise<string> {
   return new URL((res.json() as { url: string }).url, "http://localhost").pathname;
 }
 
-describe("PF1 — a public file is embeddable from any origin", () => {
+describe("GET /media/{assetId} — PF1 — a public file is embeddable from any origin", () => {
   it("🔴 on the original, on a rendition and on its 304", async () => {
     const { id } = await anAsset();
     const original = await get(`/media/${id}`);
@@ -96,7 +96,7 @@ describe("PF1 — a public file is embeddable from any origin", () => {
   });
 });
 
-describe("PF2 — nothing else is", () => {
+describe("GET /media/{assetId} — PF2 — nothing else is", () => {
   it("🔴 a private file through its link, and a JSON answer, keep same-origin", async () => {
     const { id } = await anAsset({ isPrivate: true });
     const file = await get(await privateLink(id));
@@ -106,7 +106,7 @@ describe("PF2 — nothing else is", () => {
   });
 });
 
-describe("PF3 — a file storage does not hold", () => {
+describe("GET /media/{assetId} — PF3 — a file storage does not hold", () => {
   it("🔴 is 404 on the original and on a rendition, and is not cached for a year", async () => {
     const { id } = await anAsset({ stored: false });
     for (const url of [`/media/${id}`, `/media/${id}/thumb`]) {
