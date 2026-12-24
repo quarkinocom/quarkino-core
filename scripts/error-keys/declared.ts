@@ -39,6 +39,12 @@ export interface DeclaredSite {
 
 export const DECLARED_SITES: readonly DeclaredSite[] = [
   {
+    file: "src/services/import/run-job.ts",
+    expression: "blocking.messageKey",
+    from: [{ property: "messageKey", under: ["src/services/import/definitions"] }],
+    why: "an importer whose all-or-nothing apply would make other people's writes wait names its own refusal in `blockingApply` (places: `transfer.import.division.blocking_apply`)",
+  },
+  {
     file: "src/services/i18n/locale-admin.service.ts",
     expression: "problem.messageKey",
     from: [{ property: "messageKey", under: ["src/services/i18n/locale-rules.ts"] }],

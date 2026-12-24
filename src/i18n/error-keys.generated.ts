@@ -1368,6 +1368,7 @@ export const ERROR_KEYS: readonly string[] = [
   "transfer.export_forbidden",
   "transfer.export_scope_unsupported",
   "transfer.filters_and_saved_view",
+  "transfer.import.division.blocking_apply",
   "transfer.import.expected_multipart",
   "transfer.import.file.purged",
   "transfer.import.params_malformed",

@@ -295,6 +295,19 @@ export interface ImporterDefinition {
   /** Column keys present in the file but never written. See {@link ImportColumn}. */
   readOnly: string[];
   /**
+   * Past how many rows an all-or-nothing apply holds locks that people outside
+   * the import wait on, for long enough that it must not happen by accident.
+   *
+   * All-or-nothing is one transaction, so every row it changes stays locked
+   * until the last row is written. For most importers only other writers of
+   * the same records wait, and that is the mode's known cost. Where somebody
+   * else's ordinary write waits too (an address save names a place), the apply
+   * is refused with 409 `messageKey` past `rows`, unless the caller passes
+   * `acknowledgeBlocking=true`; best-effort is never refused, as it commits row
+   * by row. Absent: no such refusal.
+   */
+  blockingApply?: { rows: number; messageKey: string };
+  /**
    * Which of the exporter's filters decide this importer's column set (T57.4a).
    *
    * An exporter whose columns depend on data — a form's fields, a content

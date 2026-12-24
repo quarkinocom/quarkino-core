@@ -816,6 +816,13 @@ done on their own screens.
   token; the summary is the job's `importPreview` once it is `PREVIEWED`. The apply's outcome is
   the job's `importResult` once it is `READY` (or `FAILED`). Offer it whenever the file has more
   than a few thousand rows: the request path stops at two minutes.
+- **A big places file, all-or-nothing** (more than 2,000 rows): the apply answers
+  `409 transfer.import.division.blocking_apply` and the preview stays usable. Say what it blocks:
+  while it runs, edits to places wait, and so does a customer saving an address in a place it
+  renames or keys (about 12 s at 2,000 rows, 7 minutes at 30,000); reads and checkout never wait.
+  Offer two ways on: **best-effort** (recommended: one row at a time, nothing held for long) or
+  **all-or-nothing in a quiet window**, which sends the same token with `?acknowledgeBlocking=true`
+  after the operator confirms.
 
 ### `audit`
 

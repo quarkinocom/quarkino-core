@@ -19,6 +19,7 @@ import {
   previewImportResponseSchema,
   backgroundApplyResponseSchema,
   backgroundPreviewResponseSchema,
+  importApplyQuerySchema,
   importBackgroundQuerySchema,
 } from "../../models/import/import.schemas.js";
 import { errorRef } from "../../models/common.schemas.js";
@@ -239,7 +240,7 @@ export default function adminImportRoutes(fastify: FastifyInstance) {
 
   fastify.post<{
     Params: { id: string };
-    Querystring: { background?: boolean };
+    Querystring: { background?: boolean; acknowledgeBlocking?: boolean };
     Body: { previewToken: string; mode?: "all_or_nothing" | "best_effort" };
   }>(
     "/jobs/:id/apply",
@@ -258,14 +259,17 @@ export default function adminImportRoutes(fastify: FastifyInstance) {
           "get. `best_effort` applies each row in its own transaction and reports the rest. With " +
           "`background=true` the apply runs in the worker: 202, the job RUNNING with its " +
           "progress, and what it did on `GET /admin/exports/jobs/{id}` as `importResult`. " +
-          "All-or-nothing takes up to 50,000 rows there, 20,000 in the request.",
+          "All-or-nothing takes up to 50,000 rows there, 20,000 in the request. An importer whose " +
+          "all-or-nothing apply makes other people's writes wait (places, past 2,000 rows: edits " +
+          "to places, and address saves in a place it renames or keys) answers 409 unless " +
+          "`acknowledgeBlocking=true`; the preview is kept, to apply again in best-effort mode.",
         security: [secured],
         params: {
           type: "object",
           required: ["id"],
           properties: { id: { type: "string" } },
         },
-        querystring: importBackgroundQuerySchema,
+        querystring: importApplyQuerySchema,
         body: applyImportBodySchema,
         response: {
           200: applyImportResponseSchema,
@@ -274,6 +278,7 @@ export default function adminImportRoutes(fastify: FastifyInstance) {
           401: errorRef,
           403: errorRef,
           404: errorRef,
+          409: errorRef,
           429: errorRef,
         },
       },

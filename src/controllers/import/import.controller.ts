@@ -20,6 +20,7 @@ import { checkPreview, PREVIEWABLE, recordPreview } from "../../services/import/
 import { getImporter, importerCatalog, mayImport } from "../../services/import/registry.js";
 import {
   applyClaimedJob,
+  assertApplyNotBlocking,
   enqueueImportPhase,
   importerForJob as importerForRun,
   previewJob,
@@ -233,7 +234,7 @@ export async function previewImportJob(
 export async function applyImportJob(
   request: FastifyRequest<{
     Params: { id: string };
-    Querystring: { background?: boolean };
+    Querystring: { background?: boolean; acknowledgeBlocking?: boolean };
     Body: { previewToken: string; mode?: "all_or_nothing" | "best_effort" };
   }>,
   reply: FastifyReply,
@@ -242,9 +243,16 @@ export async function applyImportJob(
   const job = await requireOwnTransferJob(request.params.id, actor);
   // Before the token is spent: a caller who may no longer run this import must
   // not use up the preview of somebody who still may (F-075).
-  runnableImporter(actor, job);
+  const importer = runnableImporter(actor, job);
   const check = checkPreview(job, request.body.previewToken, new Date());
   if (!check.ok) throw new BadRequestError({ messageKey: check.key });
+  // Also before the claim, so a refused operator keeps the preview.
+  assertApplyNotBlocking(
+    importer,
+    job,
+    request.body.mode,
+    request.query.acknowledgeBlocking === true,
+  );
 
   // 🔴 The nonce is CLAIMED here, before anything is read or written (#1003).
   //

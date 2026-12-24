@@ -526,6 +526,9 @@ async function deletedByOperator(tx: Tx, key: string): Promise<boolean> {
   return ledger.size > 0;
 }
 
+/** Past this many rows an all-or-nothing apply of places is refused unless acknowledged. */
+export const DIVISIONS_BLOCKING_APPLY_ROWS = 2_000;
+
 export const divisionsImport = defineImporter(
   {
     key: "geo.divisions",
@@ -543,6 +546,14 @@ export const divisionsImport = defineImporter(
     // add a town by hand may add a spreadsheet of them; a pack is its own right.
     permission: "divisions.create",
     readOnly: [],
+    // An all-or-nothing apply keeps every place it renames or keys locked
+    // until its last row, and an address save checks its place's row: past
+    // this, customers would wait for it. 2,000 rows measured 11.5 s
+    // (scripts/perf/import-divisions.ts), well inside the 30 s it allows.
+    blockingApply: {
+      rows: DIVISIONS_BLOCKING_APPLY_ROWS,
+      messageKey: "transfer.import.division.blocking_apply",
+    },
     match: {
       columns: ["key"],
       find: async (values, context): Promise<MatchResult> => {
