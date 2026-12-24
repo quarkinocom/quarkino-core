@@ -1,3 +1,4 @@
+import type { Introduction } from "./person-reach.repository.js";
 import { contactAddressOf } from "../../services/notifications/contact-address.js";
 import { emit } from "../../services/events/emit.js";
 import { USER_REGISTERED } from "../../modules/kernel/public/events.js";
@@ -643,6 +644,8 @@ export interface CreateUserByAdminInput {
   marketingConsent?: boolean;
   /** True → stamp emailVerifiedAt now (admin vouches for it); false → leave unverified. */
   emailVerified?: boolean;
+  /** The organisation whose operator enters them, where one does (`PersonIntroduction`). */
+  introduction?: Introduction;
 }
 
 /** Creates a CUSTOMER account on behalf of an admin (back-office user creation). */
@@ -661,6 +664,12 @@ export function createUserByAdmin(input: CreateUserByAdminInput) {
         ...(input.emailVerified ? { emailVerifiedAt: new Date() } : {}),
       },
     });
+    // In the create's own transaction: only an account this made is recorded.
+    if (input.introduction) {
+      await tx.personIntroduction.create({
+        data: { userId: after.id, email: after.email, phone: after.phone, ...input.introduction },
+      });
+    }
     await captureChange(tx, "user", { before: null, after });
     return after;
   });

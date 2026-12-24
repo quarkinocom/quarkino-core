@@ -57,6 +57,7 @@ export const KERNEL_SECTION_OF: Readonly<Record<string, string>> = {
   // this person was permitted to do in the back office.
   LabelOperator: "organizations",
   OrganizationInvitation: "organizations",
+  PersonIntroduction: "organizations",
   // #181 — the teams of an organisation they were put on, beside the
   // membership those places stand on.
   DepartmentMember: "organizations",

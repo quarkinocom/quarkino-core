@@ -22,6 +22,7 @@ export const walletNavItem = defineNavItem({
     path: "/commerce/wallets",
     capability: null,
     permission: "users.list",
+    instanceOnly: "users.list",
     order: 40,
   },
 });

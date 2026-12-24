@@ -1,22 +1,20 @@
-import { listOrderContacts } from "../../repositories/order/order-contacts.repository.js";
+import { Prisma } from "../../generated/prisma/client.js";
 import { definePersonRelation } from "../user/person-reach.js";
 
 /**
  * Who is this organisation's customer, by its orders: whoever placed one signed
- * in, or paid one themselves (`Order.customerActedAt`). The contact details are
- * those on ANY order of theirs there, a desk order's included: the organisation
- * holds them already.
+ * in, or paid one themselves (`Order.customerActedAt`). A desk order nobody but
+ * the operator touched ties nobody, and its contact details are still the
+ * organisation's.
  */
 export const orderedHere = definePersonRelation({
   key: "commerce.orders",
   because: "placed an order while signed in, or started its payment",
-  where: (organizationId) => ({
-    orders: { some: { organizationId, customerActedAt: { not: null } } },
-  }),
-  contacts: listOrderContacts,
-  matching: (term, organizationId) => ({
-    orders: { some: { organizationId, email: { contains: term, mode: "insensitive" } } },
-  }),
+  records: (organizationId) => Prisma.sql`
+    SELECT o.user_id, COALESCE(o.customer_acted_at, o.created_at) AS first_at,
+      COALESCE(o.customer_acted_at, o.created_at) AS last_at,
+      o.customer_acted_at IS NOT NULL AS ties, o.email, o.ship_to ->> 'phone' AS phone
+    FROM orders o WHERE o.organization_id = ${organizationId} AND o.user_id IS NOT NULL`,
 });
 
 /**
@@ -27,7 +25,10 @@ export const orderedHere = definePersonRelation({
 export const heldHere = definePersonRelation({
   key: "commerce.reservations",
   because: "put a piece in their basket while signed in, and it is held for them",
-  where: (organizationId) => ({
-    carts: { some: { organizationId, reservations: { some: { status: "ACTIVE" } } } },
-  }),
+  records: (organizationId) => Prisma.sql`
+    SELECT c.user_id, r.created_at AS first_at, r.created_at AS last_at, true AS ties,
+      NULL::text AS email, NULL::text AS phone
+    FROM reservations r JOIN carts c ON c.id = r.cart_id
+    WHERE c.organization_id = ${organizationId} AND c.user_id IS NOT NULL
+      AND r.status = 'ACTIVE' AND r.order_id IS NULL`,
 });

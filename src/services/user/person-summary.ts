@@ -29,6 +29,11 @@ export interface PersonSummary {
   /** The permission of the page these figures come from. */
   readonly permission: string;
   /**
+   * The figures are the person's in every organisation at once (a wallet is the
+   * instance's money), so an organisation's own page of its people leaves them out.
+   */
+  readonly instanceWide?: true;
+  /**
    * The short form for a page of people, in one read for them all. A person
    * left out has none. Leave the whole of it out where a row needs nothing.
    */
@@ -63,6 +68,8 @@ export function definePersonSummary(summary: PersonSummary): PersonSummary {
 
 export interface SummaryReader extends PersonSummaryContext {
   readonly grants: Iterable<string>;
+  /** Only what is said of the acting organisation: `/admin/people`. */
+  readonly organisationOnly?: true;
   readonly logger?: FastifyBaseLogger;
 }
 
@@ -70,8 +77,10 @@ export type PersonSummaries = Record<string, PersonFacts>;
 
 function readable(reader: SummaryReader): PersonSummary[] {
   const grants = [...reader.grants];
-  return composedEntries<PersonSummary>("personSummaries", []).filter((summary) =>
-    permissionGranted(grants, summary.permission),
+  return composedEntries<PersonSummary>("personSummaries", []).filter(
+    (summary) =>
+      permissionGranted(grants, summary.permission) &&
+      !(reader.organisationOnly && summary.instanceWide),
   );
 }
 

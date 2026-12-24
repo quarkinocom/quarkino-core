@@ -166,6 +166,8 @@ export const enCommon: Readonly<Record<string, string>> = {
   "webhook.secret_rotated_meanwhile":
     "The secret was rotated by somebody else meanwhile. Read the subscription and rotate again if you still mean to.",
   // A broadcast (M81 T81.17, `/admin/broadcasts`).
+  "broadcast.instance_only":
+    "A broadcast writes to the whole instance's audience. Act in the instance's own organisation to work with broadcasts.",
   "broadcast.not_found": "That broadcast does not exist.",
   "broadcast.not_a_draft": "This broadcast has been sent and can no longer be changed.",
   "broadcast.not_cancellable": "A broadcast that is {status} cannot be cancelled.",

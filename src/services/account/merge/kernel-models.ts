@@ -114,6 +114,9 @@ export const KERNEL_MERGE: Readonly<Record<string, ModelMerge>> = Object.freeze(
   OrganizationInvitation: stays(
     "who sent an invitation and who redeemed it are acts of those accounts; the membership it produced is decided under `Membership`.",
   ),
+  PersonIntroduction: stays(
+    "says who made the absorbed account (#222). The survivor may be somebody that organisation has never dealt with; what the person did there moves with their orders and messages, and those show them.",
+  ),
   InstanceBootstrap: stays(
     "names the instance's first administrator, whose account is never merged.",
   ),

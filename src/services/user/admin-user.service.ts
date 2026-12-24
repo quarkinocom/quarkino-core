@@ -1,3 +1,4 @@
+import type { Introduction } from "../../repositories/user/person-reach.repository.js";
 import { addresseeOf, firstNameOf } from "./addressee.js";
 import { assertHoldsRequiredIdentifiers } from "../auth/required-identifiers.js";
 import { contactAddressOf } from "../notifications/contact-address.js";
@@ -349,6 +350,8 @@ export interface CreateUserBody {
 export async function createUserForAdmin(
   body: CreateUserBody,
   baseUrl: string,
+  /** Set for an operator of one organisation, who then sees whom they entered. */
+  introduction?: Introduction,
 ): Promise<AdminUserDetail> {
   const email = body.email ? body.email.trim().toLowerCase() : null;
   // The whole account is in this request, so it is held to the whole rule.
@@ -370,6 +373,7 @@ export async function createUserForAdmin(
       locale,
       marketingConsent: body.marketingConsent,
       emailVerified: body.emailVerified,
+      ...(introduction ? { introduction } : {}),
     });
   } catch (error) {
     if (isUniqueViolation(error)) {

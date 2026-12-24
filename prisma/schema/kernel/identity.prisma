@@ -960,6 +960,11 @@ model PersonIntroduction {
   organizationId String       @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
+  /// The contact details as the operator typed them: what this organisation
+  /// holds of the person until they order or write.
+  email String?
+  phone String?
+
   /// The operator, as an id: their account may go and this stays true.
   introducedById String @map("introduced_by_id")
 

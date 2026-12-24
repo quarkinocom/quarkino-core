@@ -1547,6 +1547,17 @@ export const FURNISHES: Record<string, Furnishing> = {
       return value;
     },
   },
+  PersonIntroduction: {
+    witnessedBy: "the address the operator typed, which is NOT the account's own",
+    furnish: async (ctx) => {
+      const org = await organization(ctx);
+      const value = `${witness(ctx, "PersonIntroduction").toLowerCase()}@example.test`;
+      await prisma.personIntroduction.create({
+        data: { userId: ctx.userId, organizationId: org.id, email: value, introducedById: "op" },
+      });
+      return value;
+    },
+  },
   OrganizationInvitation: {
     witnessedBy: "the invited address, which is NOT the account's own",
     furnish: async (ctx) => {

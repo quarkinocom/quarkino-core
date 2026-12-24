@@ -32,6 +32,8 @@ export const enOrderDesk = {
   "order_desk.version_required": "Send the version you read, as an If-Match header.",
   "order_desk.version_stale":
     "Somebody else changed this draft — you read version {expected}, it is now {actual}.",
+  "order_desk.address_has_account":
+    "{email} already has an account. Make the order out to the address itself: the customer sees it once they sign in.",
   "order_desk.customer_exists": "{email} already has an account — attach the order to it.",
   "order_desk.effective_at_invalid": "That is not a date.",
   "order_desk.effective_at_future": "A sale cannot have happened in the future.",

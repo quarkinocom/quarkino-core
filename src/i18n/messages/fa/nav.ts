@@ -3,6 +3,7 @@ export const faNav: Readonly<Record<string, string>> = {
   "nav.group.overview": "نمای کلی",
   "nav.item.overview_dashboard": "داشبورد",
   "nav.group.people": "افراد",
+  "nav.item.people_people": "افراد",
   "nav.item.people_users": "کاربران",
   "nav.item.people_roles": "نقش‌ها",
   "nav.item.people_organizations": "سازمان‌ها",

@@ -895,6 +895,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "broadcast.instance_only",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
       "key": "broadcast.kill_switch",
       "unit": "kernel",
       "statuses": [409],
@@ -5263,6 +5269,12 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "newsletter.instance_only",
+      "unit": "engagement",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
       "key": "newsletter.subscriber_not_found",
       "unit": "engagement",
       "statuses": [404],
@@ -5840,6 +5852,12 @@
     },
     {
       "key": "order_close.state_unknown",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "order_desk.address_has_account",
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
@@ -9185,6 +9203,12 @@
       "unit": "kernel",
       "statuses": [404, 422],
       "codes": ["NOT_FOUND", "VALIDATION_FAILED"]
+    },
+    {
+      "key": "user.instance_only",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
     },
     {
       "key": "user.last_admin",

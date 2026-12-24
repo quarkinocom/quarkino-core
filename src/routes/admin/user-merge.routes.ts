@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { instanceOnly } from "../../plugins/instance-guard.js";
 import { absorbUser } from "../../controllers/user/admin-user.controller.js";
 import { userIdParamsSchema } from "../../models/admin/impersonation.schemas.js";
 import { errorRef } from "../../models/common.schemas.js";
@@ -29,6 +30,7 @@ export default function adminUserMergeRoutes(fastify: FastifyInstance) {
     {
       onRequest: [
         fastify.requirePermission("user_merges.create", "POST /admin/users/:id/absorb"),
+        instanceOnly("user_merges.create", "user.instance_only"),
         buildFreshStepUpGuard(fastify),
       ],
       schema: {

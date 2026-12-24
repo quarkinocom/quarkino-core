@@ -4,6 +4,8 @@ CREATE TABLE "person_introductions" (
     "id" TEXT NOT NULL,
     "user_id" TEXT NOT NULL,
     "organization_id" TEXT NOT NULL,
+    "email" TEXT,
+    "phone" TEXT,
     "introduced_by_id" TEXT NOT NULL,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT "person_introductions_pkey" PRIMARY KEY ("id")

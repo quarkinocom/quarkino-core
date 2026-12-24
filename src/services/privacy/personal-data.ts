@@ -665,6 +665,13 @@ export const KERNEL_PERSONAL_DATA: Readonly<Record<string, PersonalDataEntry>> =
     erase: "delete",
     note: "an erased account must not go on appearing in an organisation's member list.",
   },
+  PersonIntroduction: {
+    holds: "personal",
+    link: { by: "column", via: "userId" },
+    export: "full",
+    erase: "delete",
+    note: "which organisation's operator made the account, and the address and phone they typed (#222).",
+  },
   RoleAssignment: {
     holds: "personal",
     link: { by: "column", via: "userId" },

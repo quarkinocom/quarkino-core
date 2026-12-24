@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { instanceOnly } from "../../plugins/instance-guard.js";
 import { withLabelsOnDetail } from "../../models/labels/label.schemas.js";
 import type { UserRole, UserStatus } from "../../generated/prisma/enums.js";
 import {
@@ -46,13 +47,34 @@ import type {
  */
 export default function adminUserRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticateAdmin);
-  const can_list = fastify.requirePermission("users.list", "users.list");
-  const can_export = fastify.requirePermission("users.export", "users.export");
-  const can_create = fastify.requirePermission("users.create", "users.create");
-  const can_view = fastify.requirePermission("users.view", "users.view");
-  const can_destroy = fastify.requirePermission("users.destroy", "users.destroy");
-  const can_edit = fastify.requirePermission("users.edit", "users.edit");
-  const can_block = fastify.requirePermission("users.block", "users.block");
+  const can_list = [
+    fastify.requirePermission("users.list", "users.list"),
+    instanceOnly("users.list", "user.instance_only"),
+  ];
+  const can_export = [
+    fastify.requirePermission("users.export", "users.export"),
+    instanceOnly("users.export", "user.instance_only"),
+  ];
+  const can_create = [
+    fastify.requirePermission("users.create", "users.create"),
+    instanceOnly("users.create", "user.instance_only"),
+  ];
+  const can_view = [
+    fastify.requirePermission("users.view", "users.view"),
+    instanceOnly("users.view", "user.instance_only"),
+  ];
+  const can_destroy = [
+    fastify.requirePermission("users.destroy", "users.destroy"),
+    instanceOnly("users.destroy", "user.instance_only"),
+  ];
+  const can_edit = [
+    fastify.requirePermission("users.edit", "users.edit"),
+    instanceOnly("users.edit", "user.instance_only"),
+  ];
+  const can_block = [
+    fastify.requirePermission("users.block", "users.block"),
+    instanceOnly("users.block", "user.instance_only"),
+  ];
 
   fastify.get<{
     Querystring: {
@@ -346,7 +368,7 @@ export default function adminUserRoutes(fastify: FastifyInstance) {
       // `users.edit` then goes is the owner's (Q81.5). `users.edit` stays
       // first because the first guard is the one the operation publishes as
       // `x-permission`, and that is what this release still asks of everybody.
-      onRequest: [can_edit, can_block],
+      onRequest: [...can_edit, ...can_block],
       schema: {
         tags: ["admin-users"],
         summary: "Reactivate a user (status → ACTIVE)",

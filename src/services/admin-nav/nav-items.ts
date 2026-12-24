@@ -50,8 +50,19 @@ export const kernelNavGroups: NavGroupDefinition[] = [
         path: "/people/users",
         capability: null,
         permission: "users.list",
+        instanceOnly: "users.list",
         creatable: true,
         createPermission: "users.create",
+      },
+      // #222: the acting organisation's own people, in every organisation.
+      {
+        key: "people.people",
+        label: "People",
+        labelKey: "nav.item.people_people",
+        icon: "users",
+        path: "/people/people",
+        capability: null,
+        permission: "users.list",
       },
       {
         key: "people.roles",
@@ -365,6 +376,7 @@ export const kernelNavItems: NavItemPlacement[] = [
       path: "/engagement/broadcasts",
       capability: null,
       permission: "broadcasts.list",
+      instanceOnly: "broadcasts.list",
       creatable: true,
       createPermission: "broadcasts.create",
       order: 80,

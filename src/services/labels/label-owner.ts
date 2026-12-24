@@ -1,6 +1,6 @@
 import { prisma } from "../../database/prisma.js";
 import { whereForOrg } from "../authz/scope.js";
-import type { OrgReach } from "../authz/org-reach.js";
+import { speaksForTheInstance, type OrgReach } from "../authz/org-reach.js";
 import { ADMIN_RESOURCES, type AdminResource } from "../admin/admin-resources.js";
 import { NotFoundError } from "../../utils/app-error.js";
 
@@ -118,7 +118,12 @@ const OWNER_EXISTS = {
   //
   // `User` — "a person, not a tenant's record. T33.4a kept people and companies
   // in separate tables precisely so neither is the other's identity."
-  users: (id) => found(prisma.user.findUnique({ where: { id }, select: { id: true } })),
+  // So a mark on one is the instance's too: every organisation's operators would
+  // read it, and writing it would say whether the account exists.
+  users: (id, reach) =>
+    speaksForTheInstance(reach)
+      ? found(prisma.user.findUnique({ where: { id }, select: { id: true } }))
+      : Promise.resolve(false),
   // `Taxonomy` — "a shared classification. Entries are scoped, the vocabulary
   // they are filed under is not."
   taxonomies: (id) => found(prisma.taxonomy.findUnique({ where: { id }, select: { id: true } })),

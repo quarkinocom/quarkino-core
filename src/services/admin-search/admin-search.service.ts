@@ -1,3 +1,4 @@
+import { ROOT_ORGANIZATION_ID } from "../organization/constants.js";
 import type { Viewer } from "../authz/visibility.js";
 import { BadRequestError } from "../../utils/app-error.js";
 import type {} from "../../generated/prisma/enums.js";
@@ -36,6 +37,8 @@ export async function adminSearch(
   capabilities: CapabilitySet,
   viewer: Viewer,
   organizationId: string,
+  /** `AdminSearchContext.opensAccounts`: the reader's reach over accounts. */
+  opensAccounts = organizationId === ROOT_ORGANIZATION_ID,
 ): Promise<AdminSearchResponse> {
   const query = (params.q ?? "").trim();
   if (!query) throw new BadRequestError({ messageKey: "search.query_required" });
@@ -53,7 +56,7 @@ export async function adminSearch(
       (!provider.feature || states[provider.feature] !== false),
   );
 
-  const ctx: AdminSearchContext = { viewer, organizationId };
+  const ctx: AdminSearchContext = { viewer, organizationId, opensAccounts };
   const settled = await Promise.allSettled(providers.map((p) => p.run(query, limit, ctx)));
 
   const groups: AdminSearchGroup[] = [];

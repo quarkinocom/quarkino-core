@@ -1,4 +1,5 @@
 import { prisma } from "../../database/prisma.js";
+import { peopleOf } from "../user/person-reach.js";
 import { defineAdminSearchProvider } from "./define.js";
 import { listActiveProfileFields } from "../../repositories/user/profile-field.repository.js";
 import { phoneSuffixMatches } from "../../repositories/user/user.repository.js";
@@ -38,7 +39,21 @@ export const usersSearchProvider = defineAdminSearchProvider({
   label: "Users",
   type: "user",
   capability: "users:manage",
-  run: async (query, limit): Promise<AdminSearchHit[]> => {
+  run: async (query, limit, { organizationId, opensAccounts }): Promise<AdminSearchHit[]> => {
+    if (!opensAccounts) {
+      const { rows } = await peopleOf(organizationId, { q: query, take: limit });
+      return rows.map((row) => ({
+        id: row.id,
+        title:
+          [row.firstName, row.lastName].filter(Boolean).join(" ") ||
+          row.email ||
+          row.phone ||
+          row.id,
+        subtitle: row.email ?? row.phone ?? "no identifier",
+        type: "user",
+        adminPath: `/people/people/${row.id}`,
+      }));
+    }
     const rows = await prisma.user.findMany({
       where: {
         deletedAt: null,

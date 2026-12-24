@@ -13,6 +13,7 @@ export const walletDepositsNavItem = defineNavItem({
     path: "/commerce/wallet-deposits",
     capability: null,
     permission: "wallet_deposits.list",
+    instanceOnly: "wallet_deposits.list",
     order: 42,
   },
 });
