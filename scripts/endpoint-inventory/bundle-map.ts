@@ -4471,4 +4471,20 @@ export const BUNDLES: BundleDef[] = [
       "It answers what the log itself is readable by, and nothing about what was done.",
     ],
   },
+  {
+    id: "T30.246",
+    title: "The people of an organisation",
+    lane: "L7",
+    phase: 3,
+    effort: "S",
+    areas: ["admin-people"],
+    ids: [],
+    routes: ["src/routes/admin/people.routes.ts"],
+    focus:
+      "Who dealt with the acting organisation (#222, D-013), and nothing of the accounts behind them.",
+    extraAcs: [
+      "The answer is the same for an operator of the organisation and for one of the instance acting in it.",
+      "An address that is only on an account answers exactly as one nobody has.",
+    ],
+  },
 ];

@@ -11,6 +11,9 @@ office's record of how a case was handled, and that is a reason to be careful wh
 - The record must be there in the acting organisation.
 - A mention is `@username`, the operator's username, 2 to 64 of letters, digits, dot, dash, underscore; not inside a word, so an email address
   is not one.
+- **A note on a person** (`user`) records the organisation it was written in. An organisation reads and writes its own, about
+  its own people; the instance reads all, and a note older than this is the instance's. A mention reaches only somebody who may
+  read the note itself ([D-013](../../decisions/D-013-whose-people-an-operator-sees.md)).
 
 ## The map
 

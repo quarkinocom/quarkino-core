@@ -15,6 +15,7 @@ record may carry it.
   operators means everyone).
 - Two levels at most: a label and its children.
 - Labels are instance-wide; the record they are put on is checked in the acting organisation.
+- A label on an account (`users`) is for an operator who speaks for the instance; to anyone else the record is 404 ([D-013](../../decisions/D-013-whose-people-an-operator-sees.md)).
 
 ## The map
 

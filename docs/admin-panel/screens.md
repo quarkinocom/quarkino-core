@@ -91,7 +91,7 @@ say so, rather than "empty". A restore asks what an edit asks: 403, or 409
   declares (`kind`, `type`, an optional `note` up to 1000 characters that never reaches the customer); an
   undeclared kind is 409. A second confirmation of one node is 409 `timeline.already_confirmed`.
   Experimental.
-- **Remarks.** Deleting a remark deletes every answer under it, at any depth: say so before confirming.
+- **Remarks.** On a person, an organisation reads its own notes and the instance all. Deleting a remark deletes every answer under it, at any depth: say so before confirming.
 
 ### `form-kit`
 
@@ -567,9 +567,25 @@ key needs a member (400 `spec.group_requires_subfield`); a key takes `fieldSetKe
 
 ## Phase 6: People
 
+### `people`
+
+**Nav** `people.people`. The people of the acting organisation: a list with search (`q`), sorted by name or by last relation, and a
+page per person. There is nothing to edit.
+
+- **Which page a person opens.** Ask the menu: with `people.users` in it, a person in an order, a ticket, a form, an audit row
+  or a comment opens `/admin/users/{id}`; without it, `/admin/people/{id}`. Never lead an operator to the first without that key: it is 403
+  `user.instance_only`. A search hit's `adminPath` already leads to the right one. An operator with neither key gets plain text.
+- `email` and `phone` are what this organisation's own records hold, and are null where none holds one: say "no address here", not
+  "no address". They may differ from the account's, which is never answered here.
+- `relations` says how each is related, by key, with the first and last time. Words for a key are the panel's; show the key where you have none.
+- A person without a name reads "Unnamed account" and a short reference in every list of an organisation's operator: it is not an id and opens nothing.
+- **Not yet for one organisation:** taking its people out as a file, bringing some in, saved views of them
+  (quarkinocom/quarkino-core#296), and writing to them together.
+
 ### `users`
 
-**Nav** `people.users`. List with search and export; a page per person with roles, sessions, activity,
+**Nav** `people.users`, there only for an operator who speaks for the instance; everything here is 403 `user.instance_only` to anyone else, and
+[`people`](#people) is their page. List with search and export; a page per person with roles, sessions, activity,
 addresses, orders by way of the orders list, wallet and groups. Deactivate, merge (`absorb`: cannot
 be undone), change email, impersonate. Deletion erases personal data: ask twice. Privacy
 requests (exports, postponed erasures, due and overdue) are in `GET /admin/privacy/requests`, read only,
@@ -598,7 +614,8 @@ experimental. Outside identities are in the user's detail; an operator unlinks o
 A group (with `memberCount`) and a price list are each read by id (experimental). Deleting a price list
 that holds prices is 409 `price_list.has_prices` with the count: confirm, then send `?force=true`, which
 deletes the prices too. A group a membership plan gives is 409 `customer_group.in_use` (counting
-`plans`). A person's page shows `effective`, the group in force: with `implicit: true` it is the shop's
+`plans`). Who is in a group is for an operator who speaks for the instance (403 `user.instance_only`).
+A person's page shows `effective`, the group in force: with `implicit: true` it is the shop's
 default and they are in no group. A taken key is 409 marked at `key`. Use of a member's allowance outside
 the product is recorded with
 `POST …/memberships/{subscriptionId}/usage` (`amount`, a reason, an `idempotencyKey`; 409 when less is
@@ -810,9 +827,8 @@ balance is its own capability and is audited. Deposits (experimental) and top-up
 exists answers 200 with it (201 is a new one), or 409 `wallet.code_taken_other_currency`. A customer's
 wallets list is empty until one is made. `GET /admin/wallets/` without `userId` browses every wallet, each
 with its owner in `user`. `GET /admin/wallet/deposits/count` is the deposits' number for the list's filters
-(experimental). Both are for an operator who speaks for the instance (the root organisation, or a grant
-with `:all_orgs`): for anyone else they are 403 `wallet.instance_only`, so ask for a person first and show
-no number. Offer a top-up product's `providerKey` from `receiptProviders` in the products list, with
+(experimental). Every wallet and deposit page is for an operator who speaks for the instance (the root organisation, or a grant
+with `:all_orgs`): anyone else is 403 `wallet.instance_only` and has no menu item. Offer a top-up product's `providerKey` from `receiptProviders` in the products list, with
 `ready` false shown as "not connected".
 
 ## Phase 9: Engagement
@@ -841,7 +857,7 @@ audited.
 **Nav** `engagement.newsletter`. Subscribers and export (`text/csv`, `newsletter.export`; `newsletter:view`
 reads the list without it). One subscriber is read by id
 (`GET /admin/newsletter/subscribers/{id}`, experimental, the list row's shape; the list is the
-instance's, so no organisation narrows it). The screen is read only: there is no unsubscribe on a
+instance's: an operator of one organisation is 403 `newsletter.instance_only`, and has no menu item). The screen is read only: there is no unsubscribe on a
 person's behalf and no removal; each needs a decision (a new permission, and whether removing an address
 may drop the proof of its opt-out).
 
@@ -897,7 +913,8 @@ made public by an operator (409 `ugc.author_kept_private`; the summary carries `
 
 ### `broadcasts`
 
-**Nav** `system.broadcasts`. Draft, audience, schedule, send, deliveries, cancel. An audience's
+**Nav** `system.broadcasts`, for an operator who speaks for the instance (403 `broadcast.instance_only`): campaigns of one
+organisation are not supported yet. Draft, audience, schedule, send, deliveries, cancel. An audience's
 parameter with a list of values has them in `availableAudiences[].paramOptions` (`with_identity`: the
 identity providers). **`preview` sends one real message** to the
 operator and may be billed; show its estimate before send. `GET …/message?locale=` answers the message as a

@@ -16,7 +16,8 @@ instance asks before any marketing message.
   out, `GET /newsletter/unsubscribe/{token}`, is mounted outside the switch and keeps working, so the
   links in mails already sent still answer.
 - **Mail works.** Without it the first step can never be finished.
-- **Scope:** the list is the instance's, not an organisation's.
+- **Scope:** the list is the instance's, not an organisation's. An operator who acts for one
+  organisation is 403 `newsletter.instance_only`, reading and exporting ([D-013](../../decisions/D-013-whose-people-an-operator-sees.md)).
 
 ## The map
 

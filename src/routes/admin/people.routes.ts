@@ -28,6 +28,7 @@ export default function adminPeopleRoutes(fastify: FastifyInstance) {
       onRequest: fastify.requirePermission("users.list", "GET /admin/people"),
       schema: {
         tags: ["admin-people"],
+        "x-stability": "experimental",
         summary: "The people of this organisation",
         operationId: "listPeople",
         description:
@@ -54,6 +55,7 @@ export default function adminPeopleRoutes(fastify: FastifyInstance) {
       onRequest: fastify.requirePermission("users.view", "GET /admin/people/:id"),
       schema: {
         tags: ["admin-people"],
+        "x-stability": "experimental",
         summary: "One of this organisation's people",
         operationId: "getPerson",
         description:

@@ -12,6 +12,9 @@ file.
   module holds none.
 - Erased and absorbed accounts are not people any more: they are in no list; opened by id, an absorbed one
   answers 410 and names its survivor.
+- **Only for an operator who speaks for the instance** (acting in its own organisation, or holding the permission
+  for every organisation): an account is not one organisation's. Anyone else is 403 `user.instance_only`, whatever
+  their role grants, and finds their customers at [the people of an organisation](people-of-an-organisation.md) ([D-013](../../decisions/D-013-whose-people-an-operator-sees.md)).
 
 ## The map
 

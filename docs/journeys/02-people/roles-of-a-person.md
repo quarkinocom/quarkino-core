@@ -12,6 +12,10 @@ different operations, under different permissions, and taking one does not take 
   highest live one. The install tier is above everybody.
 - The floor: somebody must always hold `instance:manage` without an end date.
 - Roles inside an organisation are memberships and are not these.
+- **Only for an operator who speaks for the instance** (acting in its own organisation, or holding the permission
+  for every organisation): an account is not one organisation's. Anyone else is 403 `user.instance_only`, whatever
+  their role grants, and finds their customers at [the people of an organisation](people-of-an-organisation.md) ([D-013](../../decisions/D-013-whose-people-an-operator-sees.md)).
+  An organisation manages its own staff through [members and invitations](../03-governance/organization-members-and-invitations.md).
 
 ## The map
 

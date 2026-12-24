@@ -344,6 +344,8 @@ describe("M30 bundle map covers the whole surface", () => {
       // #222: the actions the audit log can hold. One endpoint: T30.64, the log's own
       // bundle, is at the ten-endpoint cap.
       "T30.245",
+      // #222, D-013: the people of an organisation. Two endpoints, a door of their own.
+      "T30.246",
       "T30.69",
       "T30.70",
       // M37 T37.1c: one polymorphic history route. Its scenario class is six

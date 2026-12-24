@@ -19,6 +19,9 @@ sends is in the folders after it.
 | Supervisor       | Reads what support did in somebody's account                                            | `audit.list`, `audit.view`                                                                                                                                                                                       |
 | The system       | Builds and deletes data copies, deletes postponed documents, purges tables by their age | Queues and schedules, whatever the switches say                                                                                                                                                                  |
 
+**An account is the instance's.** Whoever acts for one organisation is 403 `user.instance_only` on `/admin/users` and all under
+it, and has [the people of their organisation](people-of-an-organisation.md) instead.
+
 Rank is a second gate on most operator acts. Where an account holds a live role grant, the operator
 must outrank **every** role it holds, strictly: a peer is refused as a senior is, with 403
 `role.cannot_act_on_role_at_or_above_your_level` [src/services/authz/guards.ts]. The grants are read,
@@ -98,6 +101,7 @@ left to right inside the line.
 ## Files
 
 - [find-and-open-a-person.md](find-and-open-a-person.md): the list, the search, the file, the detail, the address book seen from the panel
+- [people-of-an-organisation.md](people-of-an-organisation.md): who dealt with one organisation, for its own operators
 - [create-and-correct-an-account.md](create-and-correct-an-account.md): a new account, its name, phone, answers and email, an outside identity, a wrong address
 - [close-reopen-and-erase-an-account.md](close-reopen-and-erase-an-account.md): deactivate, activate, erase
 - [roles-of-a-person.md](roles-of-a-person.md): the panel door, the roles behind it, the end date of a grant
