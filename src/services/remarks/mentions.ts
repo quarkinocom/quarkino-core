@@ -59,6 +59,8 @@ export function parseMentions(body: string): string[] {
 export interface MentionTarget {
   targetType: string;
   targetId: string;
+  /** Where a note on an account was written, which belongs to no organisation itself (#222). */
+  organizationId?: string | null;
 }
 
 export interface ResolvedMention {
@@ -147,7 +149,8 @@ async function canRead(userId: string, target: MentionTarget): Promise<boolean> 
     // would land in by default: a record of an organisation they are not an
     // active member of is not one they could open, and their rights are the
     // ones they hold there.
-    const recordOrganizationId = await organizationOfTarget(target);
+    const recordOrganizationId =
+      (await organizationOfTarget(target)) ?? target.organizationId ?? null;
     let requestedKey: string | undefined;
     if (recordOrganizationId !== null) {
       const membership = memberships.find(

@@ -117,3 +117,27 @@ export async function personOf(userId: string, organizationId: string): Promise<
 export async function emailHeldBy(organizationId: string, userId: string): Promise<string | null> {
   return (await readTies([userId], recordsIn(organizationId))).get(userId)?.email ?? null;
 }
+
+/**
+ * The address to show beside each of these people, to this reader: the
+ * account's own for whoever speaks for the instance, and the newest one the
+ * acting organisation's records hold for anyone else. Every list that names a
+ * person by an address asks here, whatever it is a list of.
+ */
+export async function emailsShownTo(
+  reach: OrgReach,
+  accounts: readonly { id: string; email: string | null }[],
+): Promise<ReadonlyMap<string, string | null>> {
+  if (speaksForTheInstance(reach)) return new Map(accounts.map(({ id, email }) => [id, email]));
+  const ids = [...new Set(accounts.map(({ id }) => id))];
+  const held = await readTies(ids, recordsIn(reach.organizationId));
+  return new Map(ids.map((id) => [id, held.get(id)?.email ?? null]));
+}
+
+const MATCHES_AT_MOST = 200;
+
+/** The organisation's people whose contact details in its records, or name, hold this. */
+export async function peopleWithContact(organizationId: string, term: string): Promise<string[]> {
+  const { rows } = await peopleOf(organizationId, { q: term, take: MATCHES_AT_MOST });
+  return rows.map((row) => row.id);
+}

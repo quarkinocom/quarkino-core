@@ -1,5 +1,5 @@
+import { mayTransfer, type TransferCaller } from "../export/registry.js";
 import { composedMap } from "../../modules/composed.js";
-import { permissionGranted } from "../authz/catalog.js";
 import type { ResolvedImporter } from "./define.js";
 import { importParamsSchema, withholdColumns } from "./dynamic-columns.js";
 import type { ImporterCatalogItem } from "./types.js";
@@ -45,16 +45,16 @@ export function allImporters(): ResolvedImporter[] {
   return [...REGISTRY.values()];
 }
 
-/** May this grant set run this importer at all? */
-export function mayImport(grants: Iterable<string>, def: ResolvedImporter): boolean {
-  return permissionGranted(grants, def.permission);
+/** May this caller run this importer at all? */
+export function mayImport(caller: TransferCaller, def: ResolvedImporter): boolean {
+  return mayTransfer(caller, def);
 }
 
 /** The importers this grant set may run, as the panel needs them. */
-export function importerCatalog(grants: Iterable<string>): ImporterCatalogItem[] {
-  const held = [...grants];
+export function importerCatalog(caller: TransferCaller): ImporterCatalogItem[] {
+  const held = [...caller.grants];
   return allImporters()
-    .filter((def) => mayImport(held, def))
+    .filter((def) => mayImport(caller, def))
     .map((whole) => {
       // The columns THIS caller may write (#758): a column they may not is not
       // offered, as the export catalogue does not offer one they may not take.

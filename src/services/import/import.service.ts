@@ -77,7 +77,7 @@ export async function createImport(
   // functions is how a list comes to offer an importer that 404s on use. They
   // agreed while no grant carried a suffix and no importer sat on a
   // developer-tier resource — neither is a property worth depending on.
-  if (!mayImport(actor.grants, importer)) {
+  if (!mayImport(actor, importer)) {
     throw new NotFoundError({ messageKey: "transfer.unknown_definition" });
   }
 

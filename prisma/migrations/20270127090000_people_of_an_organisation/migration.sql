@@ -18,3 +18,8 @@ CREATE UNIQUE INDEX "person_introductions_user_id_organization_id_key" ON "perso
 ALTER TABLE "person_introductions" ADD CONSTRAINT "person_introductions_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "person_introductions" ADD CONSTRAINT "person_introductions_organization_id_fkey" FOREIGN KEY ("organization_id") REFERENCES "organizations"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- Where a note on an account was written. Every note there is stays the instance's.
+ALTER TABLE "remarks" ADD COLUMN "organization_id" TEXT;
+
+ALTER TABLE "remarks" ADD CONSTRAINT "remarks_organization_id_fkey" FOREIGN KEY ("organization_id") REFERENCES "organizations"("id") ON DELETE CASCADE ON UPDATE CASCADE;

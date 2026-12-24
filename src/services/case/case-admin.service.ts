@@ -1,3 +1,4 @@
+import { emailsShownTo } from "../user/person-reach.js";
 import { listPendingDocumentsPage } from "../../repositories/case/case-document.repository.js";
 import { contactAddressOf } from "../notifications/contact-address.js";
 import { resolveCapabilities } from "../authz/capability-resolver.js";
@@ -44,7 +45,7 @@ export interface CaseAdminActor {
 
 type CaseRow = NonNullable<Awaited<ReturnType<typeof findCaseById>>>;
 
-async function ownerLabel(userId: string): Promise<{ id: string; email: string | null } | null> {
+async function accountLabel(userId: string): Promise<{ id: string; email: string | null } | null> {
   const u = await findUserById(userId);
   return u ? { id: u.id, email: u.email } : null;
 }
@@ -88,8 +89,9 @@ function toAdminSummary(row: CaseRow, actors?: ReadonlyMap<string, ActorRef>) {
  */
 export async function listCasesForAdminView({
   waiting,
+  reach,
   ...filter
-}: Omit<AdminCaseFilter, "waitingUnless"> & { waiting?: boolean }) {
+}: Omit<AdminCaseFilter, "waitingUnless"> & { waiting?: boolean; reach?: OrgReach }) {
   const { items, total } = await listCasesForAdmin({
     ...filter,
     ...(waiting ? { waitingUnless: await allTerminalStatuses() } : {}),
@@ -108,6 +110,10 @@ export async function listCasesForAdminView({
     resolveAdminActors(items.map((c) => c.assignedToId)),
   ]);
   const userMap = new Map(users.filter(Boolean).map((u) => [u!.id, u!.email]));
+  const owners = await emailsShownTo(
+    reach ?? { organizationId: filter.organizationId, orgScope: "own_org" },
+    items.map((c) => ({ id: c.userId, email: userMap.get(c.userId) ?? null })),
+  );
   const entryMap = new Map(entries.map((e) => [e.id, e.title]));
   const typeMap = new Map(types.filter(Boolean).map((t) => [t!.id, t!.key]));
 
@@ -115,7 +121,7 @@ export async function listCasesForAdminView({
     total,
     items: items.map((c) => ({
       ...toAdminSummary(c, actors),
-      ownerEmail: userMap.get(c.userId) ?? null,
+      ownerEmail: owners.get(c.userId) ?? null,
       assigneeEmail: c.assignedToId ? (userMap.get(c.assignedToId) ?? null) : null,
       entryTitle: c.entryId ? (entryMap.get(c.entryId) ?? null) : null,
       typeKey: typeMap.get(c.contentTypeId) ?? null,
@@ -130,12 +136,12 @@ export async function getCaseForAdminView(id: string, reach: OrgReach) {
   const [events, documents, owner, type, config] = await Promise.all([
     listCaseEvents(id),
     listCaseDocuments(id),
-    ownerLabel(row.userId),
+    accountLabel(row.userId),
     findContentTypeById(row.contentTypeId),
     configForCase(row.contentTypeId).catch(() => null),
   ]);
   const entry = row.entryId ? await findEntriesByIds([row.entryId]) : [];
-  const assignee = row.assignedToId ? await ownerLabel(row.assignedToId) : null;
+  const assignee = row.assignedToId ? await accountLabel(row.assignedToId) : null;
   // The timeline's actors AND the assignee, in one query. The detail and the
   // list now answer `assignee` with the same shape; before this the list gave
   // `assigneeEmail` and the detail gave `{id, email}` under a different name,
@@ -146,7 +152,7 @@ export async function getCaseForAdminView(id: string, reach: OrgReach) {
     ...toAdminSummary(row, actors),
     typeKey: type?.key ?? null,
     entryTitle: entry[0]?.title ?? null,
-    ownerEmail: owner?.email ?? null,
+    ownerEmail: owner ? ((await emailsShownTo(reach, [owner])).get(owner.id) ?? null) : null,
     ownerUserId: row.userId,
     assigneeEmail: assignee?.email ?? null,
     statuses: config?.statuses ?? [],
@@ -329,19 +335,23 @@ export async function countOpenCasesForBadge(organizationId: string): Promise<nu
  * officer can open the case and review from there.
  */
 export async function listPendingDocumentsForAdminView(
-  organizationId: string,
+  reach: OrgReach,
   page: { skip: number; take: number },
   ids?: readonly string[],
   status?: "pending" | "approved" | "rejected" | "any",
 ) {
-  const { rows, total } = await listPendingDocumentsPage(organizationId, page, ids, status);
+  const { rows, total } = await listPendingDocumentsPage(reach.organizationId, page, ids, status);
+  const owners = await emailsShownTo(
+    reach,
+    rows.flatMap((row) => (row.case ? [row.case.user] : [])),
+  );
   return {
     total,
     items: rows.map((row) => ({
       id: row.id,
       caseId: row.caseId,
       trackingCode: row.case?.trackingCode ?? null,
-      ownerEmail: row.case?.user.email ?? null,
+      ownerEmail: row.case ? (owners.get(row.case.user.id) ?? null) : null,
       type: row.type,
       status: row.status,
       createdAt: row.createdAt.toISOString(),

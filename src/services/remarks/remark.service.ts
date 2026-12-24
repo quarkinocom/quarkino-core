@@ -1,3 +1,5 @@
+import { ROOT_ORGANIZATION_ID } from "../organization/constants.js";
+import { isPersonOf } from "../user/person-reach.js";
 import { prisma } from "../../database/prisma.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
 import { ForbiddenError, NotFoundError } from "../../utils/app-error.js";
@@ -40,6 +42,21 @@ export interface RemarkActor {
   id: string;
   capabilities: CapabilitySet;
   organizationId: string;
+  /** Whether they speak for the instance over accounts; by default, acting in its own organisation. */
+  opensAccounts?: boolean;
+}
+
+const forInstance = (actor: RemarkActor) =>
+  actor.opensAccounts ?? actor.organizationId === ROOT_ORGANIZATION_ID;
+
+/**
+ * Which notes on a record this caller reads (#222). Every other record belongs to one
+ * organisation, and so do its notes. An account does not: a note on one records
+ * where it was written, an organisation reads its own, and the instance all.
+ */
+function ownNotes(targetType: string, actor: RemarkActor): Prisma.RemarkWhereInput {
+  if (targetType !== "user" || forInstance(actor)) return {};
+  return { organizationId: actor.organizationId };
 }
 
 export interface RemarkDTO {
@@ -95,8 +112,21 @@ export async function assertTargetReadable(
         ? await prisma.entry.findFirst({ where: { id: targetId, ...org }, select: { id: true } })
         : kind === "case"
           ? await prisma.case.findFirst({ where: { id: targetId, ...org }, select: { id: true } })
-          : await prisma.user.findUnique({ where: { id: targetId }, select: { id: true } });
+          : forInstance(actor)
+            ? await prisma.user.findUnique({ where: { id: targetId }, select: { id: true } })
+            : await isPersonOf(targetId, actor.organizationId);
   if (!found) throw new NotFoundError({ messageKey: "remark.target_not_found" });
+}
+
+/** A note another organisation wrote is one that does not exist. */
+function assertOwnNote(
+  row: { targetType: string; organizationId: string | null },
+  actor: RemarkActor,
+): void {
+  if (row.targetType !== "user" || forInstance(actor)) return;
+  if (row.organizationId !== actor.organizationId) {
+    throw new NotFoundError({ messageKey: "remark.not_found" });
+  }
 }
 
 /** The organisation a remarkable record belongs to, or null for an instance-wide one (an account). */
@@ -161,7 +191,7 @@ export async function listRemarks(
   // The caller's filters sit beside the record under `AND`: they narrow one
   // record's notes and can never reach another record's.
   const where: Prisma.RemarkWhereInput = {
-    AND: [listed, { targetType, targetId }],
+    AND: [listed, { targetType, targetId }, ownNotes(targetType, actor)],
   };
   const [rows, total] = await prisma.$transaction([
     prisma.remark.findMany({
@@ -193,7 +223,7 @@ export async function createRemark(
   let threadRootId: string | null = null;
   if (input.parentId) {
     const parent = await prisma.remark.findFirst({
-      where: { id: input.parentId, targetType, targetId },
+      where: { AND: [{ id: input.parentId, targetType, targetId }, ownNotes(targetType, actor)] },
       select: { id: true, threadRootId: true },
     });
     if (!parent) throw new NotFoundError({ messageKey: "remark.parent_not_found" });
@@ -209,6 +239,8 @@ export async function createRemark(
       isPinned: input.isPinned ?? false,
       parentId: input.parentId ?? null,
       threadRootId,
+      // Null is the instance's own, as every note was before (#222).
+      organizationId: targetType === "user" && !forInstance(actor) ? actor.organizationId : null,
     },
   });
   const mentions = await notifyMentions(row, actor, parseMentions(input.body));
@@ -229,14 +261,20 @@ export async function createRemark(
  * already told collapses instead of sending twice.
  */
 async function notifyMentions(
-  row: { id: string; targetType: string; targetId: string; body: string },
+  row: {
+    id: string;
+    targetType: string;
+    targetId: string;
+    body: string;
+    organizationId: string | null;
+  },
   actor: RemarkActor,
   handles: readonly string[],
 ): Promise<string[]> {
   if (handles.length === 0) return [];
   const outcome = await resolveMentions(
     handles,
-    { targetType: row.targetType, targetId: row.targetId },
+    { targetType: row.targetType, targetId: row.targetId, organizationId: row.organizationId },
     actor.id,
   );
   const [author] = [...(await resolveAdminActors([actor.id])).values()];
@@ -281,6 +319,7 @@ async function loadOwn(id: string, actor: RemarkActor) {
   const row = await prisma.remark.findUnique({ where: { id } });
   if (!row) throw new NotFoundError({ messageKey: "remark.not_found" });
   await assertTargetReadable(row.targetType, row.targetId, actor);
+  assertOwnNote(row, actor);
   return row;
 }
 
@@ -401,9 +440,12 @@ export async function readThread(id: string, actor: RemarkActor) {
   const asked = await prisma.remark.findUnique({ where: { id } });
   if (!asked) throw new NotFoundError({ messageKey: "remark.not_found" });
   await assertTargetReadable(asked.targetType, asked.targetId, actor);
+  assertOwnNote(asked, actor);
   const rootId = asked.threadRootId ?? asked.id;
   const rows = await prisma.remark.findMany({
-    where: { OR: [{ id: rootId }, { threadRootId: rootId }] },
+    where: {
+      AND: [{ OR: [{ id: rootId }, { threadRootId: rootId }] }, ownNotes(asked.targetType, actor)],
+    },
     orderBy: { createdAt: "asc" },
   });
   const actors = await resolveAdminActors(rows.map((row) => row.authorId));

@@ -292,6 +292,11 @@ export interface ImporterDefinition {
    * take a file of prices out is not being allowed to put one back.
    */
   permission: string;
+  /**
+   * Its rows are the instance's, as its list is (#222): offered to whoever
+   * speaks for the instance under `permission`, and unknown to anyone else.
+   */
+  instanceOnly?: true;
   /** Column keys present in the file but never written. See {@link ImportColumn}. */
   readOnly: string[];
   /**

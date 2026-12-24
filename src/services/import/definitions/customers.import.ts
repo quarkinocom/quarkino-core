@@ -445,6 +445,7 @@ export const customersImport = defineImporter(
     // The WRITE permission. `users.export` lets an operator take the list out;
     // putting one back changes what the shop knows about its people.
     permission: "users.edit",
+    instanceOnly: true,
     model: "User",
     readOnly: [
       // The identity, and an account-security boundary — see the header.

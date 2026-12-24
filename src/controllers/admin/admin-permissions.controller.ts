@@ -1,3 +1,4 @@
+import { isPersonOf } from "../../services/user/person-reach.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { prisma } from "../../database/prisma.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
@@ -93,6 +94,14 @@ export async function explainPermissionDenial(request: FastifyRequest, reply: Fa
   // is also what an omitted `organization` means for them — not the instance.
   const anywhere =
     admin.organization.isRoot || adminAccess(admin, "roles.view").orgScope === "all_orgs";
+  // Somebody of their own organisation, or the answer for nobody (#222).
+  if (
+    !anywhere &&
+    subjectId !== admin.id &&
+    !(await isPersonOf(subjectId, admin.organization.id))
+  ) {
+    throw new NotFoundError({ messageKey: "user.not_found" });
+  }
   const explanation = await explainPermission(
     subjectId,
     query.permission,

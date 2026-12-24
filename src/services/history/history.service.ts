@@ -36,6 +36,8 @@ import { listDateContext } from "../settings/report-settings.js";
 export interface HistoryReader {
   capabilities: CapabilitySet;
   organizationId: string;
+  /** Whether they may open an account: whoever speaks for the instance (#222). */
+  opensAccounts?: boolean;
 }
 
 /** The tracked type, or a 404 that does not confirm what does exist. */
@@ -58,7 +60,7 @@ async function assertTargetVisible(
   targetId: string,
   reader: HistoryReader,
 ): Promise<void> {
-  const visible = await visibleTargetIds(targetType, [targetId], reader.organizationId);
+  const visible = await visibleTargetIds(targetType, [targetId], reader);
   if (visible.length === 0) throw new NotFoundError({ messageKey: "history.target_not_found" });
 }
 

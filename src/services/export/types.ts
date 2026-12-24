@@ -213,6 +213,11 @@ export interface ExporterDefinition {
    */
   permission: string;
   /**
+   * Its rows are the instance's, as its list is (#222): offered to whoever
+   * speaks for the instance under `permission`, and unknown to anyone else.
+   */
+  instanceOnly?: true;
+  /**
    * The ADDITIONAL permission that unlocks the personal columns (D42.4).
    *
    * Required when any column's source is personal, refused otherwise. A

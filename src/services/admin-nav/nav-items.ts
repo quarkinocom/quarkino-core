@@ -125,7 +125,7 @@ export const kernelNavGroups: NavGroupDefinition[] = [
         icon: "download",
         path: "/data/exports",
         capability: null,
-        visibleTo: ({ grants }) => allExporters().some((each) => mayExport(grants, each)),
+        visibleTo: (access) => allExporters().some((each) => mayExport(access, each)),
         order: 20,
       },
       {
@@ -135,7 +135,7 @@ export const kernelNavGroups: NavGroupDefinition[] = [
         icon: "upload",
         path: "/data/imports",
         capability: null,
-        visibleTo: ({ grants }) => allImporters().some((each) => mayImport(grants, each)),
+        visibleTo: (access) => allImporters().some((each) => mayImport(access, each)),
         order: 30,
       },
       {

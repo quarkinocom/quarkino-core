@@ -83,7 +83,12 @@ describe("GET /admin/navigation/ — the sidebar, filtered by what the caller ma
         const earned =
           (item.capability === null || claimed.includes(item.capability)) &&
           (wanted.length === 0 || wanted.some((each) => permissionGranted(grants, each))) &&
-          (item.visibleTo?.({ capabilities: new Set(claimed), grants }) ?? true);
+          (item.visibleTo?.({
+            capabilities: new Set(claimed),
+            grants,
+            organizationId: "org_root",
+          }) ??
+            true);
         const needs = `${key} needs ${item.capability ?? wanted.join(" or ")}`;
         if (!earned && shown.has(key)) offeredButNotEarned.push(needs);
         if (earned && !shown.has(key)) earnedButHidden.push(needs);

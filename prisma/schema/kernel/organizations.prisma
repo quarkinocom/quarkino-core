@@ -134,6 +134,7 @@ model Organization {
   scopedFormSubmission        FormSubmission[]
   scopedOrder                 Order[]
   personIntroductions         PersonIntroduction[]
+  remarks                     Remark[]
   scopedUgcPost               UgcPost[]
   productUnits                ProductUnit[]
   productOptionMedia          ProductOptionMedia[]

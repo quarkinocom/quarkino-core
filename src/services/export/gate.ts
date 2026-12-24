@@ -1,3 +1,4 @@
+import { mayExport } from "./registry.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import { ForbiddenError, BadRequestError, NotFoundError } from "../../utils/app-error.js";
 import { permissionGranted } from "../authz/catalog.js";
@@ -65,7 +66,7 @@ export interface ExportActor {
  * makes the three agree instead of two out of three.
  */
 export function assertMayExport(definition: ExporterDefinition, actor: ExportActor): void {
-  if (!permissionGranted(actor.grants, definition.permission)) {
+  if (!mayExport(actor, definition)) {
     throw new NotFoundError({ messageKey: "transfer.unknown_definition" });
   }
 }

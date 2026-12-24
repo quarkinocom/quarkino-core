@@ -84,11 +84,10 @@ function toJobDetailDto(job: TransferJob, savedViewOf: SavedViewOf) {
 }
 
 export function listExporters(request: FastifyRequest, reply: FastifyReply) {
-  const grants = request.adminUser!.grants;
   // Exactly the exporters this actor may run, filtered by the SAME check the
   // run path applies — so a key visible in this list is one they can actually
   // use, rather than a menu of refusals.
-  return reply.code(200).send({ exporters: exporterCatalog(grants) });
+  return reply.code(200).send({ exporters: exporterCatalog(actorFrom(request)) });
 }
 
 export interface CreateExportBody {
