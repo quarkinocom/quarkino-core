@@ -36,12 +36,12 @@ const KEY_OF: Readonly<Record<string, (rest: string) => string>> = {
   engagement: (rest) => `engagement_setting.${rest}`,
   wallet: (rest) => `wallet_setting.${rest}`,
   payments: (rest) => `payments_setting.${rest}`,
+  helpdesk: (rest) => `helpdesk_setting.${rest}`,
 };
 
+/** A unit outside the map, a module of its own, names its words in its own catalogue. */
 function keyIn(owner: string, rest: string): string {
-  const of = KEY_OF[owner];
-  if (!of) throw new Error(`Settings of the unit "${owner}" name no message namespace.`);
-  return of(rest);
+  return KEY_OF[owner]?.(rest) ?? `${owner}_setting.${rest}`;
 }
 
 interface SpecWords {

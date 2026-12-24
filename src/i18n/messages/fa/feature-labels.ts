@@ -49,4 +49,5 @@ export const faKernelFeatureLabels: Readonly<Record<string, string>> = {
   "kernel_feature.webhooks.description":
     "آگاه‌کردن سامانه‌های بیرونی از رویدادهای نمونه: به نشانی‌ای که مشترک رویدادهای دامنه است هر رویداد امضاشده فرستاده می‌شود و تا حدود سه روز دوباره تلاش می‌شود.",
   "kernel_feature.webhooks.label": "وب‌هوک‌های بیرونی",
+  "kernel_feature.group.engagement": "تعامل",
 };

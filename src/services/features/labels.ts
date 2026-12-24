@@ -38,6 +38,7 @@ const HEADING_OF: Readonly<Record<string, (group: string) => string>> = {
   payments: (group) => `payments_feature.group.${group}`,
   wallet: (group) => `wallet_feature.group.${group}`,
   chat_bots: (group) => `chat_bots_feature.group.${group}`,
+  helpdesk: (group) => `helpdesk_feature.group.${group}`,
 };
 
 /** The unit a feature comes from, read off its key's namespace. */

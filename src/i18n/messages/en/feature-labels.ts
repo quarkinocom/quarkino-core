@@ -50,4 +50,5 @@ export const enKernelFeatureLabels: Readonly<Record<string, string>> = {
   "kernel_feature.webhooks.description":
     "Tell outside systems of the instance's events: a URL subscribed to domain events is sent each one, signed, and retried for about three days.",
   "kernel_feature.webhooks.label": "Outbound webhooks",
+  "kernel_feature.group.engagement": "Engagement",
 };

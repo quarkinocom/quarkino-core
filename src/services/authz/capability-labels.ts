@@ -18,6 +18,7 @@ const KEY_OF: Readonly<Record<string, (rest: string) => string>> = {
   engagement: (rest) => `engagement_capability.${rest}`,
   wallet: (rest) => `wallet_capability.${rest}`,
   payments: (rest) => `payments_capability.${rest}`,
+  helpdesk: (rest) => `helpdesk_capability.${rest}`,
 };
 
 /** The message key a capability's name has, in the namespace of the unit that declares it. */

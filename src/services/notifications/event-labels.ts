@@ -25,6 +25,7 @@ const KEY_OF: Readonly<Record<string, (event: string) => string>> = {
   engagement: (event) => `engagement_event.${event}.label`,
   wallet: (event) => `wallet_event.${event}.label`,
   payments: (event) => `payments_event.${event}.label`,
+  helpdesk: (event) => `helpdesk_event.${event}.label`,
 };
 
 /** The unit that declares each composed event. */
