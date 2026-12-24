@@ -1515,7 +1515,9 @@ No entries yet.
 
 ## `clientScopes`
 
-No entries yet.
+| Key                  | Owner  |
+| -------------------- | ------ |
+| `kernel:public_read` | kernel |
 
 ## `broadcastAudiences`
 
