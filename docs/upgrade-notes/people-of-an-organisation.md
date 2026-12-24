@@ -6,7 +6,7 @@ action: none
 An operator who acts in one organisation sees that organisation's people, and no account (#222, D-013). **An
 instance with one organisation is not affected:** its operators act in the instance's own, and see everybody as before.
 
-Six migrations:
+Eight migrations:
 
 - `20270127090000_people_of_an_organisation` adds the table `person_introductions` and a nullable
   `remarks.organization_id`. Notes written before have none and stay the instance's: an organisation does not see
@@ -22,6 +22,8 @@ Six migrations:
 - `20270127090005_payments__transaction_organization_index` builds an index on `payment_transactions`,
   `CONCURRENTLY` and alone. If it is cut off, drop `payment_transactions_organization_id_created_at_idx` and run the
   upgrade again.
+- `20270127090006_remarks_organization_validated` and `20270127090007_payments__transaction_organization_validated`
+  check the two new references against the rows there are, without blocking a write.
 
 **In an instance with several organisations, before upgrading:**
 

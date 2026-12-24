@@ -204,6 +204,8 @@ function keyedHelpers(source: string): string[] {
  */
 const KEYED_HELPER_MODULES: readonly string[] = [
   "src/models/content/content-relations.config.ts",
+  // #222: a route that is the instance's refuses with the words of its own area.
+  "src/plugins/instance-guard.ts",
   "src/services/content/config-validation.ts",
   "src/services/content/content-type-admin.service.ts",
   "src/services/media/upload-policy.ts",

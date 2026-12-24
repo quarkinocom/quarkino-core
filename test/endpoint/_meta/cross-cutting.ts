@@ -345,4 +345,12 @@ export const CROSS_CUTTING: Readonly<Record<string, CrossCuttingFile>> = {
       "content. A suite inside one tenant cannot tell a resolver that narrows from one that " +
       "merely exists.",
   },
+  "admin/people-reach.test.ts": {
+    methods: ["GET", "POST", "PATCH", "PUT", "DELETE"],
+    reason:
+      "🔒 whose people an operator of one organisation sees (#222, D-013), asked at every door to a " +
+      "person: the people pages, the accounts, the desk's lookup, wallets, broadcasts, notes, " +
+      "labels, bulk, search. The claim is that they all answer alike, which no one endpoint holds, " +
+      "and the fixture is two organisations and three people.",
+  },
 };

@@ -42,16 +42,16 @@ export const usersSearchProvider = defineAdminSearchProvider({
   run: async (query, limit, { organizationId, opensAccounts }): Promise<AdminSearchHit[]> => {
     if (!opensAccounts) {
       const { rows } = await peopleOf(organizationId, { q: query, take: limit });
-      return rows.map((row) => ({
-        id: row.id,
+      return rows.map((person) => ({
+        id: person.id,
         title:
-          [row.firstName, row.lastName].filter(Boolean).join(" ") ||
-          row.email ||
-          row.phone ||
-          row.id,
-        subtitle: row.email ?? row.phone ?? "no identifier",
+          [person.firstName, person.lastName].filter(Boolean).join(" ") ||
+          person.email ||
+          person.phone ||
+          person.id,
+        subtitle: person.email ?? person.phone ?? "no identifier",
         type: "user",
-        adminPath: `/people/people/${row.id}`,
+        adminPath: `/people/people/${person.id}`,
       }));
     }
     const rows = await prisma.user.findMany({

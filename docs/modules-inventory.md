@@ -7,7 +7,7 @@ What each unit owns, read off its manifest. What a module is, and how to add one
 
 | Unit         | Depends on                      | Features | Route groups | Workers | Schedules |
 | ------------ | ------------------------------- | -------- | ------------ | ------- | --------- |
-| `kernel`     | —                               | 17       | 84           | 18      | 13        |
+| `kernel`     | —                               | 17       | 85           | 18      | 13        |
 | `content`    | —                               | 6        | 31           | 5       | 3         |
 | `wallet`     | —                               | 1        | 5            | 0       | 3         |
 | `payments`   | `wallet`                        | 1        | 6            | 0       | 1         |
@@ -15,7 +15,7 @@ What each unit owns, read off its manifest. What a module is, and how to add one
 | `engagement` | `content`                       | 6        | 19           | 0       | 0         |
 | `chat_bots`  | `payments`                      | 1        | 2            | 1       | 0         |
 | `helpdesk`   | —                               | 1        | 4            | 1       | 1         |
-| **all**      |                                 | 38       | 186          | 31      | 31        |
+| **all**      |                                 | 38       | 187          | 31      | 31        |
 
 ### `kernel` — The kernel
 
@@ -24,7 +24,7 @@ Identity, access, settings, languages, media, notifications, audit, fields, priv
 - **Depends on:** nothing; every module depends on it
 - **Features (17):** `auth`, `content`, `media`, `users`, `settings`, `notifications`, `two_factor`, `admin_search`, `saved_views`, `bulk_actions`, `dashboard_widgets`, `scheduled_exports`, `sms_notifications`, `web_push_notifications`, `chat_notifications`, `realtime`, `webhooks`
 
-**Route groups (84)**
+**Route groups (85)**
 
 | Scope  | Mounted at                        | Feature gate        | Plugin                            |
 | ------ | --------------------------------- | ------------------- | --------------------------------- |
@@ -82,6 +82,7 @@ Identity, access, settings, languages, media, notifications, audit, fields, priv
 | admin  | `/admin`                          | —                   | `adminUserIdentityRoutes`         |
 | admin  | `/admin`                          | —                   | `adminUserSessionRoutes`          |
 | admin  | `/admin/users`                    | —                   | `adminUserRoutes`                 |
+| admin  | `/admin/people`                   | —                   | `adminPeopleRoutes`               |
 | admin  | `/admin/profile-fields`           | —                   | `adminProfileFieldRoutes`         |
 | admin  | `/admin/field-metadata`           | —                   | `adminFieldMetadataRoutes`        |
 | admin  | `/admin/settings`                 | —                   | `adminSettingsRoutes`             |

@@ -29,15 +29,28 @@ export default function adminPaymentMethodRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticateAdmin);
   // A gateway's account, its credentials and what it holds are the instance's
   // (#222): a role inside one organisation neither reads nor changes them.
-  const forTheInstance = (permission: string) => [
-    fastify.requirePermission(permission, permission),
-    instanceOnly(permission, "payment.methods_instance_only"),
+  const forTheInstance = (permission: string) =>
+    instanceOnly(permission, "payment.methods_instance_only");
+  const can_list = [
+    fastify.requirePermission("payment_methods.list", "payment_methods.list"),
+    forTheInstance("payment_methods.list"),
   ];
-  const can_list = forTheInstance("payment_methods.list");
-  const can_create = forTheInstance("payment_methods.create");
-  const can_view = forTheInstance("payment_methods.view");
-  const can_edit = forTheInstance("payment_methods.edit");
-  const can_destroy = forTheInstance("payment_methods.destroy");
+  const can_create = [
+    fastify.requirePermission("payment_methods.create", "payment_methods.create"),
+    forTheInstance("payment_methods.create"),
+  ];
+  const can_view = [
+    fastify.requirePermission("payment_methods.view", "payment_methods.view"),
+    forTheInstance("payment_methods.view"),
+  ];
+  const can_edit = [
+    fastify.requirePermission("payment_methods.edit", "payment_methods.edit"),
+    forTheInstance("payment_methods.edit"),
+  ];
+  const can_destroy = [
+    fastify.requirePermission("payment_methods.destroy", "payment_methods.destroy"),
+    forTheInstance("payment_methods.destroy"),
+  ];
 
   const secured = { cookieAuth: [] };
   const tags = ["admin-payments"];
