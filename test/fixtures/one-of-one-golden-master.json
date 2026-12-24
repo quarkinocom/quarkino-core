@@ -4,6 +4,7 @@
     "body": {
       "products": [
         {
+          "variants": [],
           "id": "<id:0>",
           "slug": "kite-28",
           "title": "Kite 28",
@@ -33,6 +34,7 @@
           "bestSeller": false
         },
         {
+          "variants": [],
           "id": "<id:2>",
           "slug": "birch-30",
           "title": "Birch 30",
@@ -75,6 +77,7 @@
     "body": {
       "products": [
         {
+          "variants": [],
           "id": "<id:0>",
           "slug": "kite-28",
           "title": "Kite 28",
@@ -104,6 +107,7 @@
           "bestSeller": false
         },
         {
+          "variants": [],
           "id": "<id:2>",
           "slug": "birch-30",
           "title": "Birch 30",
@@ -146,6 +150,7 @@
     "body": {
       "products": [
         {
+          "variants": [],
           "id": "<id:2>",
           "slug": "birch-30",
           "title": "Birch 30",

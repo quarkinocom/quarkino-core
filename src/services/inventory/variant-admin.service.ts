@@ -1,3 +1,4 @@
+import { MAX_LIVE_VARIANTS } from "./variant-limits.js";
 import { prisma } from "../../database/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { isUniqueViolationOn } from "../../database/unique-violation.js";
@@ -47,7 +48,7 @@ import { toUnitView, UNIT_VIEW, type UnitRow, type UnitView } from "./unit-admin
 
 /** D79.7: raised by a later decision, not by configuration. */
 const MAX_VARIANT_AXES = 3;
-export const MAX_LIVE_VARIANTS = 100;
+export { MAX_LIVE_VARIANTS } from "./variant-limits.js";
 
 interface Dimensions {
   heightMm?: number | null;
@@ -201,6 +202,10 @@ export async function createVariantWithin(
   body: VariantBody,
   scope: Scope,
 ): Promise<{ unit: UnitRow; promoted: boolean }> {
+  // One creation at a time per product, so the count below is the one the
+  // insert lands on: read-then-insert let two creations at 99 both pass, and the
+  // cap is what bounds a product card's `variants[]` in every paged list.
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`variants:${entry.translationGroupId}`}))`;
   const live = await liveVariants(tx, entry.translationGroupId, scope);
   const optionValues = variantOptionValues(
     body.optionValues,
