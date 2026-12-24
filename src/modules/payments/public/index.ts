@@ -72,6 +72,9 @@ export {
 
 // The contract: the methods, one attempt for what a record owes, a receipt, a
 // relayed confirmation, and a payer's own payment (M81 T81.8).
+// The latest payment of a page of records, as their payer reads it.
+export { latestPaymentRecordsFor } from "../../../services/payments/my-payments.service.js";
+
 export {
   paymentsApi,
   type PayableMethod,

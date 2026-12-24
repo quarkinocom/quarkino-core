@@ -17,6 +17,14 @@ import {
 import type { PageRequest } from "../../utils/pagination.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
 
+/** The reader a customer's order is rendered for: their language, and the API's address for images. */
+async function readerOf(request: FastifyRequest) {
+  return {
+    locale: await resolveRequestLocale(request),
+    baseUrl: request.server.config.PUBLIC_APP_URL,
+  };
+}
+
 function noStore(reply: FastifyReply) {
   return reply.header("cache-control", "private, no-store");
 }
@@ -27,14 +35,14 @@ export async function getMyOrders(
 ) {
   return noStore(reply)
     .code(200)
-    .send(await listMyOrders(request.user.userId, request.query));
+    .send(await listMyOrders(request.user.userId, request.query, await readerOf(request)));
 }
 
 export async function getMyOrderById(
   request: FastifyRequest<{ Params: { id: string } }>,
   reply: FastifyReply,
 ) {
-  const order = await getMyOrder(request.user.userId, request.params.id);
+  const order = await getMyOrder(request.user.userId, request.params.id, await readerOf(request));
   return noStore(reply).code(200).send({ order });
 }
 
@@ -71,7 +79,11 @@ export async function postOrderLookup(
   request: FastifyRequest<{ Body: { orderNumber: string; email: string } }>,
   reply: FastifyReply,
 ) {
-  const order = await getGuestOrderStatus(request.body.orderNumber, request.body.email);
+  const order = await getGuestOrderStatus(
+    request.body.orderNumber,
+    request.body.email,
+    await readerOf(request),
+  );
   const tracker = await getGuestOrderTracker(
     request.body.orderNumber,
     request.body.email,
@@ -84,7 +96,12 @@ export async function postCancelMyOrder(
   request: FastifyRequest<{ Params: { id: string }; Body: { confirm: boolean; reason?: string } }>,
   reply: FastifyReply,
 ) {
-  const order = await cancelMyOrder(request.user.userId, request.params.id, request.body);
+  const order = await cancelMyOrder(
+    request.user.userId,
+    request.params.id,
+    request.body,
+    await readerOf(request),
+  );
   return noStore(reply).code(200).send({ order });
 }
 
@@ -96,6 +113,7 @@ export async function postWithdrawMyOrder(
     request.user.userId,
     request.params.id,
     request.body.reason,
+    await readerOf(request),
   );
   return noStore(reply).code(200).send(result);
 }

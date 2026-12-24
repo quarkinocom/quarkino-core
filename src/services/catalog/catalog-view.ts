@@ -87,7 +87,7 @@ function str(value: unknown): string | null {
 }
 
 /** First media image, preferring role="product", ordered by the item's `sort`. */
-function firstImage(media: unknown): ProductImage | null {
+export function firstImage(media: unknown): ProductImage | null {
   if (!Array.isArray(media)) return null;
   const items = media
     .filter((m): m is Record<string, unknown> => Boolean(m) && typeof m === "object")

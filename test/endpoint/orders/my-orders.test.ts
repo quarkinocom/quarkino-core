@@ -30,6 +30,8 @@ const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../../
 const { expectError, expectValidationError, expectNoPii } =
   await import("../../helpers/contract.js");
 const { makeCustomer, makeOrder } = await import("./_fixtures.js");
+const { ROOT_ORGANIZATION_ID } = await import("../../../src/services/organization/constants.js");
+const { shippingFixture } = await import("../../fixtures/shipping.js");
 
 let app: FastifyInstance;
 
@@ -346,5 +348,213 @@ describe("GET /me/orders/{id} — one of the customer's own orders", () => {
     expect(res.json().order.handedOverAt).toBeTruthy();
     expect(res.json().order).not.toHaveProperty("handedOverTo");
     expect(res.body).not.toContain("Babbage");
+  });
+});
+
+describe("GET /me/orders/ and /{id} — what an order page reads without another call", () => {
+  const read = (customer: Customer, id: string, locale = "en") =>
+    app.inject({
+      method: "GET",
+      url: `/me/orders/${id}`,
+      headers: { cookie: customer.cookie, "accept-language": locale },
+    });
+  interface ViewLine {
+    id: string;
+    quantity: number;
+    unitPriceCents: number;
+    lineTotalCents: number;
+    variant: { productUnitId: string; optionValues: Record<string, unknown> } | null;
+    slug: string | null;
+    image: { url: string; alt?: string } | null;
+  }
+  interface View {
+    status: string;
+    statusCategory: string;
+    statusLabel: string;
+    lastPayment: Record<string, unknown> | null;
+    deliverySlot: { date: string; startTime: string; endTime: string } | null;
+    lines: ViewLine[];
+  }
+  const viewOf = (res: { json: () => unknown }) => (res.json() as { order: View }).order;
+
+  /** A published product sold by variant, with one variant, a picture and its line on the order. */
+  async function variantLine(orderId: string) {
+    const type = await prisma.contentType.upsert({
+      where: { key: "product" },
+      update: {},
+      create: { key: "product", name: "Product", kind: "COLLECTION" },
+    });
+    const translationGroupId = `grp-${Math.random().toString(36).slice(2)}`;
+    const entry = await prisma.entry.create({
+      data: {
+        contentTypeId: type.id,
+        title: "Scarf",
+        slug: "wool-scarf",
+        status: "PUBLISHED",
+        translationGroupId,
+        data: {
+          product_media: [
+            { role: "product", image: { url: "https://cdn.test/s.jpg", alt: "A scarf" } },
+          ],
+        },
+      },
+    });
+    const unit = await prisma.productUnit.create({
+      data: {
+        organizationId: ROOT_ORGANIZATION_ID,
+        translationGroupId,
+        optionValues: { size: "M" },
+        optionSignature: "size=M",
+        isImplicit: false,
+        unitOfMeasureId: (await prisma.unitOfMeasure.findFirstOrThrow({ where: { key: "piece" } }))
+          .id,
+      },
+    });
+    await prisma.orderLine.updateMany({
+      where: { orderId },
+      data: {
+        productEntryId: entry.id,
+        productUnitId: unit.id,
+        quantity: 3,
+        unitPriceCents: 4_000,
+      },
+    });
+    return { entry, unit };
+  }
+
+  it("S11 200 — the state's group and its name in the reader's language", async () => {
+    const customer = await makeCustomer(app);
+    const order = await makeOrder({ userId: customer.id, email: customer.email });
+
+    const en = viewOf(await read(customer, order.id));
+    expect(en).toMatchObject({
+      status: "pending_payment",
+      statusCategory: "PENDING",
+      statusLabel: "Awaiting payment",
+    });
+    const fa = viewOf(await read(customer, order.id, "fa"));
+    expect(fa.statusCategory).toBe("PENDING");
+    expect(fa.statusLabel).not.toBe(en.statusLabel);
+    expect(fa.statusLabel.length).toBeGreaterThan(0);
+
+    const cancelled = await makeOrder({ userId: customer.id, stateKey: "cancelled" });
+    expect(viewOf(await read(customer, cancelled.id)).statusCategory).toBe("CANCELLED");
+  });
+
+  it("S12 200 — the latest payment attempt, with no gateway id; null before any", async () => {
+    const customer = await makeCustomer(app);
+    const order = await makeOrder({ userId: customer.id, email: customer.email });
+    expect(viewOf(await read(customer, order.id)).lastPayment).toBeNull();
+
+    const attempt = (status: "FAILED" | "PENDING", at: Date, code: string) =>
+      prisma.paymentTransaction.create({
+        data: {
+          providerKey: "offline",
+          amountMinor: 12_000,
+          currencyCode: "EUR",
+          status,
+          relatedType: "order",
+          relatedId: order.id,
+          userId: customer.id,
+          trackingCode: code,
+          providerRef: `secret-ref-${code}`,
+          createdAt: at,
+          ...(status === "FAILED" ? { failedAt: at } : {}),
+        },
+      });
+    const failed = await attempt("FAILED", new Date(Date.now() - 60_000), "PAY-OLD");
+    expect(viewOf(await read(customer, order.id)).lastPayment).toEqual({
+      transactionId: failed.id,
+      status: "FAILED",
+      trackingCode: "PAY-OLD",
+      method: { key: "offline", label: expect.any(String) },
+      failedAt: failed.failedAt!.toISOString(),
+      cancelledAt: null,
+    });
+    const retried = await attempt("PENDING", new Date(), "PAY-NEW");
+    const res = await read(customer, order.id);
+    expect(viewOf(res).lastPayment).toMatchObject({ transactionId: retried.id, status: "PENDING" });
+    expect(res.body).not.toContain("secret-ref-");
+
+    // The list carries the same, for every order on the page.
+    const listed = (await list(customer)).json() as { orders: View[] };
+    expect(listed.orders[0]!.lastPayment).toMatchObject({ transactionId: retried.id });
+  });
+
+  it("S13 200 — the delivery seat the order holds; a released one is no delivery", async () => {
+    const customer = await makeCustomer(app);
+    const order = await makeOrder({ userId: customer.id, email: customer.email });
+    expect(viewOf(await read(customer, order.id)).deliverySlot).toBeNull();
+
+    const { methods } = await shippingFixture();
+    const slot = await prisma.shippingSlot.create({
+      data: { methodId: methods.express, startTime: "09:00", endTime: "12:00", capacity: 5 },
+    });
+    const booking = await prisma.slotBooking.create({
+      data: { slotId: slot.id, slotDate: "2027-01-15", orderId: order.id },
+    });
+    expect(viewOf(await read(customer, order.id)).deliverySlot).toEqual({
+      date: "2027-01-15",
+      startTime: "09:00",
+      endTime: "12:00",
+    });
+    await prisma.slotBooking.update({ where: { id: booking.id }, data: { status: "RELEASED" } });
+    expect(viewOf(await read(customer, order.id)).deliverySlot).toBeNull();
+  });
+
+  it("S14 200 — a line names its variant, the product's page and picture, and what it is charged", async () => {
+    const customer = await makeCustomer(app);
+    const order = await makeOrder({ userId: customer.id, email: customer.email });
+    const { entry, unit } = await variantLine(order.id);
+
+    const [line] = viewOf(await read(customer, order.id)).lines;
+    expect(line).toMatchObject({
+      quantity: 3,
+      unitPriceCents: 4_000,
+      lineTotalCents: 12_000,
+      variant: { productUnitId: unit.id, optionValues: { size: "M" } },
+      slug: "wool-scarf",
+      image: { url: "https://cdn.test/s.jpg", alt: "A scarf" },
+    });
+
+    // An agreed price is what the line is charged.
+    await prisma.orderLine.updateMany({
+      where: { orderId: order.id },
+      data: { overriddenUnitPriceCents: 3_000 },
+    });
+    expect(viewOf(await read(customer, order.id)).lines[0]!.lineTotalCents).toBe(9_000);
+
+    // The product unpublished: the line stays the order's, the page and picture go.
+    await prisma.entry.update({ where: { id: entry.id }, data: { status: "DRAFT" } });
+    expect(viewOf(await read(customer, order.id)).lines[0]).toMatchObject({
+      slug: null,
+      image: null,
+      variant: { productUnitId: unit.id },
+    });
+  });
+
+  it("S15 200 — a line of a product without variants has none, and the guest lookup reads the same", async () => {
+    const customer = await makeCustomer(app);
+    const order = await makeOrder({ userId: null, email: "guest-view@example.test" });
+    void customer;
+    const res = await app.inject({
+      method: "POST",
+      url: "/orders/lookup",
+      remoteAddress: "203.0.113.77",
+      payload: { orderNumber: order.orderNumber, email: "guest-view@example.test" },
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    const view = (res.json() as { order: View }).order;
+    expect(view).toMatchObject({
+      statusCategory: "PENDING",
+      lastPayment: null,
+      deliverySlot: null,
+    });
+    expect(view.lines[0]).toMatchObject({
+      variant: null,
+      slug: null,
+      image: null,
+      lineTotalCents: 12_000,
+    });
   });
 });

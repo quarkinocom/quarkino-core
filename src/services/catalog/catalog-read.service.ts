@@ -4,7 +4,12 @@ import {
   type ProductFacets,
   type ProductSearchInput,
 } from "./product-query.service.js";
-import { toProductCard, type ProductCard, type ProductImage } from "./catalog-view.js";
+import {
+  firstImage,
+  toProductCard,
+  type ProductCard,
+  type ProductImage,
+} from "./catalog-view.js";
 import { PRODUCT_TYPE_KEY } from "./product-type-key.js";
 import { getPublishedEntry, listPublishedEntries } from "../content/content-read.service.js";
 import { findPublishedEntrySummaries } from "../../repositories/content/entry.repository.js";
@@ -40,6 +45,34 @@ function featuredAssetId(data: Record<string, unknown>): string | null {
   return fi && typeof fi === "object" && typeof (fi as { assetId?: unknown }).assetId === "string"
     ? (fi as { assetId: string }).assetId
     : null;
+}
+
+/**
+ * The image each product shows, by its id, as its card shows it: the
+ * featured asset as a proxied WebP, else the first product media image. One
+ * asset read for all of them. A product with neither has none.
+ */
+export async function productImagesOf(
+  rows: readonly { id: string; data: unknown }[],
+  baseUrl = "",
+): Promise<Map<string, ProductImage | null>> {
+  const dataOf = (row: { data: unknown }) => (row.data ?? {}) as Record<string, unknown>;
+  const ids = [
+    ...new Set(rows.map((r) => featuredAssetId(dataOf(r))).filter((id): id is string => !!id)),
+  ];
+  const present = new Set((await findAssetsByIds(ids)).map((asset) => asset.id));
+  return new Map(
+    rows.map((row) => {
+      const data = dataOf(row);
+      const id = featuredAssetId(data);
+      const alt = (data.featured_image as { alt?: unknown } | undefined)?.alt;
+      const featured: ProductImage | null =
+        id && present.has(id)
+          ? { url: baseUrl + mediaPath(id, "webp"), ...(typeof alt === "string" ? { alt } : {}) }
+          : null;
+      return [row.id, featured ?? firstImage(data.product_media)];
+    }),
+  );
 }
 
 export async function listProductCards(

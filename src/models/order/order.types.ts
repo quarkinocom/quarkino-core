@@ -7,6 +7,8 @@ export interface OrderLineDTO {
   reference: string | null;
   unitPriceCents: number;
   quantity: number;
+  /** What the line is charged: the agreed price where there is one, times `quantity`. */
+  lineTotalCents: number;
   /** When this line's piece was noticed to be gone (M39 T39.1c). */
   unavailableAt: string | null;
   /** `catalogue`, or `free` for a line an operator typed in (M39 T39.2a). */
@@ -165,3 +167,26 @@ export type CustomerOrderDTO = Omit<
   Pick<OrderDTO, (typeof CUSTOMER_ORDER_FIELDS)[number]>,
   "lines"
 > & { lines: CustomerOrderLineDTO[] };
+
+/** What the customer's order reads add to a line: `orderLineViewProperties`. */
+export interface CustomerOrderLineView extends CustomerOrderLineDTO {
+  variant: { productUnitId: string; optionValues: Record<string, unknown> } | null;
+  slug: string | null;
+  image: { url: string; alt?: string } | null;
+}
+
+/** What the customer's order reads add to an order: `orderViewProperties`. */
+export interface CustomerOrderView extends Omit<CustomerOrderDTO, "lines"> {
+  statusCategory: "PENDING" | "PROCESSING" | "COMPLETED" | "CANCELLED" | "REFUNDED";
+  statusLabel: string;
+  lastPayment: {
+    transactionId: string;
+    status: "PENDING" | "CLAIMED" | "CONFIRMED" | "FAILED" | "CANCELLED";
+    trackingCode: string;
+    method: { key: string; label: string };
+    failedAt: string | null;
+    cancelledAt: string | null;
+  } | null;
+  deliverySlot: { date: string; startTime: string; endTime: string } | null;
+  lines: CustomerOrderLineView[];
+}

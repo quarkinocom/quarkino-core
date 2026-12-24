@@ -167,6 +167,28 @@
               "null"
             ]
           },
+          "deliverySlot": {
+            "properties": {
+              "date": {
+                "type": "string"
+              },
+              "endTime": {
+                "type": "string"
+              },
+              "startTime": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "date",
+              "startTime",
+              "endTime"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
           "deliveryType": {
             "type": "string"
           },
@@ -228,6 +250,67 @@
           "invoiceNumber": {
             "type": [
               "string",
+              "null"
+            ]
+          },
+          "lastPayment": {
+            "properties": {
+              "cancelledAt": {
+                "format": "date-time",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "failedAt": {
+                "format": "date-time",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "method": {
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "key",
+                  "label"
+                ],
+                "type": "object"
+              },
+              "status": {
+                "enum": [
+                  "PENDING",
+                  "CLAIMED",
+                  "CONFIRMED",
+                  "FAILED",
+                  "CANCELLED"
+                ],
+                "type": "string"
+              },
+              "trackingCode": {
+                "type": "string"
+              },
+              "transactionId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "transactionId",
+              "status",
+              "trackingCode",
+              "method",
+              "failedAt",
+              "cancelledAt"
+            ],
+            "type": [
+              "object",
               "null"
             ]
           },
@@ -317,6 +400,19 @@
             "type": "boolean"
           },
           "status": {
+            "type": "string"
+          },
+          "statusCategory": {
+            "enum": [
+              "PENDING",
+              "PROCESSING",
+              "COMPLETED",
+              "CANCELLED",
+              "REFUNDED"
+            ],
+            "type": "string"
+          },
+          "statusLabel": {
             "type": "string"
           },
           "subtotalCents": {
@@ -1032,6 +1128,28 @@
               "null"
             ]
           },
+          "deliverySlot": {
+            "properties": {
+              "date": {
+                "type": "string"
+              },
+              "endTime": {
+                "type": "string"
+              },
+              "startTime": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "date",
+              "startTime",
+              "endTime"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
           "deliveryType": {
             "type": "string"
           },
@@ -1075,6 +1193,67 @@
           "invoiceNumber": {
             "type": [
               "string",
+              "null"
+            ]
+          },
+          "lastPayment": {
+            "properties": {
+              "cancelledAt": {
+                "format": "date-time",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "failedAt": {
+                "format": "date-time",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "method": {
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "key",
+                  "label"
+                ],
+                "type": "object"
+              },
+              "status": {
+                "enum": [
+                  "PENDING",
+                  "CLAIMED",
+                  "CONFIRMED",
+                  "FAILED",
+                  "CANCELLED"
+                ],
+                "type": "string"
+              },
+              "trackingCode": {
+                "type": "string"
+              },
+              "transactionId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "transactionId",
+              "status",
+              "trackingCode",
+              "method",
+              "failedAt",
+              "cancelledAt"
+            ],
+            "type": [
+              "object",
               "null"
             ]
           },
@@ -1145,6 +1324,19 @@
           "status": {
             "type": "string"
           },
+          "statusCategory": {
+            "enum": [
+              "PENDING",
+              "PROCESSING",
+              "COMPLETED",
+              "CANCELLED",
+              "REFUNDED"
+            ],
+            "type": "string"
+          },
+          "statusLabel": {
+            "type": "string"
+          },
           "subtotalCents": {
             "maximum": 2147483647,
             "type": "integer"
@@ -1180,7 +1372,11 @@
           "status",
           "paymentStatus",
           "totalCents",
-          "lines"
+          "lines",
+          "statusCategory",
+          "statusLabel",
+          "lastPayment",
+          "deliverySlot"
         ],
         "type": "object"
       },
@@ -1195,11 +1391,32 @@
           "id": {
             "type": "string"
           },
+          "image": {
+            "properties": {
+              "alt": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "url"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
           "kind": {
             "type": "string"
           },
           "kindAvailable": {
             "type": "boolean"
+          },
+          "lineTotalCents": {
+            "maximum": 2147483647,
+            "type": "integer"
           },
           "origin": {
             "type": "string"
@@ -1226,6 +1443,12 @@
               "null"
             ]
           },
+          "slug": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "taxClassKey": {
             "type": [
               "string",
@@ -1244,12 +1467,36 @@
           "unitPriceCents": {
             "maximum": 2147483647,
             "type": "integer"
+          },
+          "variant": {
+            "properties": {
+              "optionValues": {
+                "additionalProperties": true,
+                "description": "Open by design — a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
+                "type": "object"
+              },
+              "productUnitId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "productUnitId",
+              "optionValues"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
           }
         },
         "required": [
           "id",
           "title",
-          "unitPriceCents"
+          "unitPriceCents",
+          "lineTotalCents",
+          "variant",
+          "slug",
+          "image"
         ],
         "type": "object"
       },
@@ -1802,6 +2049,28 @@
               "null"
             ]
           },
+          "deliverySlot": {
+            "properties": {
+              "date": {
+                "type": "string"
+              },
+              "endTime": {
+                "type": "string"
+              },
+              "startTime": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "date",
+              "startTime",
+              "endTime"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
           "deliveryType": {
             "type": "string"
           },
@@ -1851,6 +2120,67 @@
           "invoiceNumber": {
             "type": [
               "string",
+              "null"
+            ]
+          },
+          "lastPayment": {
+            "properties": {
+              "cancelledAt": {
+                "format": "date-time",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "failedAt": {
+                "format": "date-time",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "method": {
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "key",
+                  "label"
+                ],
+                "type": "object"
+              },
+              "status": {
+                "enum": [
+                  "PENDING",
+                  "CLAIMED",
+                  "CONFIRMED",
+                  "FAILED",
+                  "CANCELLED"
+                ],
+                "type": "string"
+              },
+              "trackingCode": {
+                "type": "string"
+              },
+              "transactionId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "transactionId",
+              "status",
+              "trackingCode",
+              "method",
+              "failedAt",
+              "cancelledAt"
+            ],
+            "type": [
+              "object",
               "null"
             ]
           },
@@ -1937,6 +2267,19 @@
             "type": "boolean"
           },
           "status": {
+            "type": "string"
+          },
+          "statusCategory": {
+            "enum": [
+              "PENDING",
+              "PROCESSING",
+              "COMPLETED",
+              "CANCELLED",
+              "REFUNDED"
+            ],
+            "type": "string"
+          },
+          "statusLabel": {
             "type": "string"
           },
           "subtotalCents": {
@@ -2080,11 +2423,32 @@
           "id": {
             "type": "string"
           },
+          "image": {
+            "properties": {
+              "alt": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "url"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
           "kind": {
             "type": "string"
           },
           "kindAvailable": {
             "type": "boolean"
+          },
+          "lineTotalCents": {
+            "maximum": 2147483647,
+            "type": "integer"
           },
           "origin": {
             "type": "string"
@@ -2123,6 +2487,12 @@
               "null"
             ]
           },
+          "slug": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "taxClassKey": {
             "type": [
               "string",
@@ -2141,12 +2511,33 @@
           "unitPriceCents": {
             "maximum": 2147483647,
             "type": "integer"
+          },
+          "variant": {
+            "properties": {
+              "optionValues": {
+                "additionalProperties": true,
+                "description": "Open by design — a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
+                "type": "object"
+              },
+              "productUnitId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "productUnitId",
+              "optionValues"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
           }
         },
         "required": [
           "id",
           "title",
-          "unitPriceCents"
+          "unitPriceCents",
+          "lineTotalCents"
         ],
         "type": "object"
       },

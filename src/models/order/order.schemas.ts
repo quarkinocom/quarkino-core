@@ -25,10 +25,38 @@ import {
  * definition, registered once as commerce's shared schema; the constant without
  * `Component` is the reference a route uses.
  */
+/**
+ * What the customer's order reads add to a line (the storefront's order page):
+ * the variant it was, the product's page and picture as they are now. Declared
+ * on `OrderLine` as optional, because the operator's reads do not fill them,
+ * and required on `CustomerOrderLine`, which always has them.
+ */
+export const orderLineViewProperties = {
+  /** Which variant the line was, with its option values; null for a product without variants. */
+  variant: {
+    type: ["object", "null"],
+    required: ["productUnitId", "optionValues"],
+    properties: {
+      productUnitId: { type: "string" },
+      optionValues: openResponse(
+        "a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
+      ),
+    },
+  },
+  /** The product's slug today, for a link to its page; null once it is gone or unpublished. */
+  slug: { type: ["string", "null"] },
+  /** The picture its card shows today; null without one, or once the product is gone. */
+  image: {
+    type: ["object", "null"],
+    required: ["url"],
+    properties: { url: { type: "string" }, alt: { type: "string" } },
+  },
+} as const;
+
 export const orderLineComponentSchema = {
   $id: "OrderLine",
   type: "object",
-  required: ["id", "title", "unitPriceCents"],
+  required: ["id", "title", "unitPriceCents", "lineTotalCents"],
   properties: {
     id: { type: "string" },
     productEntryId: { type: ["string", "null"] },
@@ -37,6 +65,13 @@ export const orderLineComponentSchema = {
     unitPriceCents: { type: "integer" },
     /** How many, in the unit's declared increment (M38 T38.1d). */
     quantity: { type: "integer" },
+    /**
+     * What the line is charged: the agreed price where an operator set one,
+     * else `unitPriceCents`, times `quantity`. Before the order's discount,
+     * shipping and tax; the lines' totals sum to `subtotalCents` on an order
+     * whose prices were not renegotiated after it was placed.
+     */
+    lineTotalCents: { type: "integer" },
     /** `catalogue`, or `free` for a line an operator typed in (M39 T39.2a). */
     origin: { type: "string" },
     description: { type: ["string", "null"] },
@@ -67,6 +102,7 @@ export const orderLineComponentSchema = {
      * the order that needs the kind answers 503 until the module is back.
      */
     kindAvailable: { type: "boolean" },
+    ...orderLineViewProperties,
   },
 } as const;
 
@@ -124,6 +160,60 @@ export const orderAddressComponentSchema = {
 } as const;
 
 const shipToSchema = { $ref: "OrderAddress#" } as const;
+
+/** The workflow's state categories, as `statusCategory` names them. */
+export const ORDER_STATUS_CATEGORIES = [
+  "PENDING",
+  "PROCESSING",
+  "COMPLETED",
+  "CANCELLED",
+  "REFUNDED",
+] as const;
+
+/**
+ * What the customer's order reads add to an order (the storefront's order
+ * list and page). Declared on `Order` as optional, because the operator's
+ * reads do not fill them, and required on `CustomerOrder`, which always has them.
+ */
+export const orderViewProperties = {
+  /**
+   * The group the order's state is in: what a storefront's tabs and colours
+   * key on, whatever an operator called the state. A custom state has one too.
+   */
+  statusCategory: { type: "string", enum: ORDER_STATUS_CATEGORIES },
+  /** The state's name in the reader's language (an operator's translation first). */
+  statusLabel: { type: "string" },
+  /**
+   * The order's latest payment attempt, as its payer reads it, or null when
+   * none was started (store credit alone, or not yet paid). No gateway ids.
+   */
+  lastPayment: {
+    type: ["object", "null"],
+    required: ["transactionId", "status", "trackingCode", "method", "failedAt", "cancelledAt"],
+    properties: {
+      transactionId: { type: "string" },
+      status: { type: "string", enum: ["PENDING", "CLAIMED", "CONFIRMED", "FAILED", "CANCELLED"] },
+      trackingCode: { type: "string" },
+      method: {
+        type: "object",
+        required: ["key", "label"],
+        properties: { key: { type: "string" }, label: { type: "string" } },
+      },
+      failedAt: { type: ["string", "null"], format: "date-time" },
+      cancelledAt: { type: ["string", "null"], format: "date-time" },
+    },
+  },
+  /** The delivery seat the order holds: its date (`yyyy-mm-dd`) and band (`HH:MM`); null without one. */
+  deliverySlot: {
+    type: ["object", "null"],
+    required: ["date", "startTime", "endTime"],
+    properties: {
+      date: { type: "string" },
+      startTime: { type: "string" },
+      endTime: { type: "string" },
+    },
+  },
+} as const;
 
 /**
  * The order as an order read returns it: the `Order` component (#1133).
@@ -225,6 +315,7 @@ export const orderComponentSchema = {
     createdAt: { type: "string", format: "date-time" },
     lines: { type: "array", items: orderLineSchema },
     events: { type: "array", items: orderEventSchema },
+    ...orderViewProperties,
   },
 } as const;
 
@@ -246,17 +337,29 @@ export const orderResponseSchema = {
 export const customerOrderLineComponentSchema = {
   ...orderLineComponentSchema,
   $id: "CustomerOrderLine",
-  properties: pickFields(orderLineComponentSchema.properties, CUSTOMER_ORDER_LINE_FIELDS),
+  required: [...orderLineComponentSchema.required, "variant", "slug", "image"],
+  properties: {
+    ...pickFields(orderLineComponentSchema.properties, CUSTOMER_ORDER_LINE_FIELDS),
+    ...orderLineViewProperties,
+  },
 } as const;
 
 export const customerOrderComponentSchema = {
   ...orderComponentSchema,
   $id: "CustomerOrder",
+  required: [
+    ...orderComponentSchema.required,
+    "statusCategory",
+    "statusLabel",
+    "lastPayment",
+    "deliverySlot",
+  ],
   properties: {
     ...pickFields(
       orderComponentSchema.properties,
       CUSTOMER_ORDER_FIELDS.filter((k) => k !== "lines"),
     ),
+    ...orderViewProperties,
     lines: { type: "array", items: { $ref: "CustomerOrderLine#" } },
   },
 } as const;

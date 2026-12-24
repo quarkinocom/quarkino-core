@@ -360,6 +360,26 @@ export function findOrderInOrganization(
     include: orderInclude,
   });
 }
+/**
+ * The delivery seat each of `orderIds` holds, by order: its date and its band.
+ * A released seat (a cancelled order's) is not a delivery and is absent.
+ */
+export async function findBookedSlotsForOrders(
+  orderIds: readonly string[],
+): Promise<Map<string, { date: string; startTime: string; endTime: string }>> {
+  if (orderIds.length === 0) return new Map();
+  const rows = await prisma.slotBooking.findMany({
+    where: { orderId: { in: [...orderIds] }, status: "BOOKED" },
+    select: { orderId: true, slotDate: true, slot: { select: { startTime: true, endTime: true } } },
+  });
+  return new Map(
+    rows.map((row) => [
+      row.orderId,
+      { date: row.slotDate, startTime: row.slot.startTime, endTime: row.slot.endTime },
+    ]),
+  );
+}
+
 /** The number of each order of `ids` that exists, by id: what a wallet entry about it is called. */
 export async function orderNumbersByIds(
   ids: readonly string[],

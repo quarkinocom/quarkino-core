@@ -618,6 +618,11 @@ orders with `GET /admin/fiscal-documents/` (kind, order, issue date, number), op
 state to ask again on; there is no URL to the file). `POST .../render` retries a page that failed.
 They are guarded by the orders' own permissions. Experimental.
 
+Each order line has `lineTotalCents`: the agreed price where there is one, else the unit price,
+times the quantity. The `Order` component also declares `statusCategory`, `statusLabel`,
+`lastPayment`, `deliverySlot` and, on a line, `variant`, `slug` and `image`, as optional: the
+customer's reads fill them and the admin's do not, so the panel does not rely on them.
+
 - **The order page.** `availableMoves` (`status`, `label`, `key`) are the moves the reader may make
   from the order's state: render the move buttons from it, none on a closed order. `payment` is the
   paid attempt, else the latest. `customerUserId` (null for a guest) links the customer, and

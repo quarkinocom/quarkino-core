@@ -86,6 +86,9 @@ export function toOrderDTO(order: OrderWithDetail): OrderDTO {
       reference: l.reference,
       unitPriceCents: l.unitPriceCents,
       quantity: l.quantity,
+      // What the line is charged, the same arithmetic as `chargedCents` in
+      // `order-recompose.ts`: the agreed price where there is one, times how many.
+      lineTotalCents: (l.overriddenUnitPriceCents ?? l.unitPriceCents) * l.quantity,
       unavailableAt: l.unavailableAt?.toISOString() ?? null,
       origin: l.origin,
       description: l.description,

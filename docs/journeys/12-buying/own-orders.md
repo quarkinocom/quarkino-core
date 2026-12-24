@@ -34,26 +34,35 @@ stateDiagram-v2
 
 1. `GET /me/orders/` (`page`, `pageSize`, newest first) → orders with their lines and money, and the totals of the list. Each order is cut to the customer's allow-list (`src/models/order/customer-order.fields.ts`): no operator ids, no operators' reasons, and `agreedTerms`, the terms version it was placed under or null.
 2. They open one → `GET /me/orders/{id}` → the same shape, one order.
+   Each order also carries what the page draws without another call: `statusCategory` (the
+   workflow's group of the state: `PENDING`, `PROCESSING`, `COMPLETED`, `CANCELLED`, `REFUNDED`,
+   for the tab and the colour) and `statusLabel` (the state's name in the reader's language, an
+   operator's translation first); `lastPayment` (the latest attempt: id, status, tracking code,
+   method, when it failed or was cancelled; null before any); `deliverySlot` (the booked date and
+   band, null without one). Each line carries `lineTotalCents` (the agreed price where there is one,
+   else the unit price, times the quantity), `variant` (the unit and its option values, null for a
+   product without variants), and `slug` and `image` as the product is today, null once it is gone
+   or unpublished.
 3. The page decides what buttons to show. The answer does not say whether it may be paid, cancelled or returned; the page has to guess from `status`, `paymentStatus`, `paidAt`, `handedOverAt`.
 
 **Result.** The order as it was frozen: what was sold, at what price, where to.
 
 **If, and else.**
 
-| What is different                        | Answer                                          | What the person sees       | What next                                                                    |
-| ---------------------------------------- | ----------------------------------------------- | -------------------------- | ---------------------------------------------------------------------------- |
-| Never bought                             | 200, empty                                      | Empty text                 | Shop                                                                         |
-| Past the last page                       | 200, empty                                      | —                          | —                                                                            |
-| Page size too large, unknown query field | 400                                             | —                          | —                                                                            |
-| Another's id, a draft's id               | 404 `order.not_found`                           | Not found                  | —                                                                            |
-| Session ran out                          | 401                                             | Sign-in                    | Back to the same page                                                        |
-| Bought as a guest before the account     | Not in the list                                 | "Where is my order?"       | J3; nothing moves a guest order to an account here (_unverified_ for merges) |
-| An instance's own state                  | 200, its key in `status`                        | `in_atelier`               | There is no localised name in this answer; the tracker has none for it       |
-| The product was deleted                  | 200, the line as sold                           | A line with no link        | —                                                                            |
-| The kind's module is off                 | 200, `kindAvailable: false`                     | —                          | —                                                                            |
-| Another organisation's storefront        | _unverified_ whether the list is narrowed by it | —                          | —                                                                            |
-| Another language                         | Titles as they were sold                        | —                          | —                                                                            |
-| Other currency                           | Each order has its own                          | A list with two currencies | Never add them up                                                            |
+| What is different                        | Answer                                                                             | What the person sees           | What next                                                                    |
+| ---------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------ | ---------------------------------------------------------------------------- |
+| Never bought                             | 200, empty                                                                         | Empty text                     | Shop                                                                         |
+| Past the last page                       | 200, empty                                                                         | —                              | —                                                                            |
+| Page size too large, unknown query field | 400                                                                                | —                              | —                                                                            |
+| Another's id, a draft's id               | 404 `order.not_found`                                                              | Not found                      | —                                                                            |
+| Session ran out                          | 401                                                                                | Sign-in                        | Back to the same page                                                        |
+| Bought as a guest before the account     | Not in the list                                                                    | "Where is my order?"           | J3; nothing moves a guest order to an account here (_unverified_ for merges) |
+| An instance's own state                  | 200, its key in `status`, its group in `statusCategory`, its name in `statusLabel` | `in_atelier`, "In the atelier" | The name is the operator's translation, else the base name                   |
+| The product was deleted or unpublished   | 200, the line as sold; `slug` and `image` null                                     | A line with no link            | —                                                                            |
+| The kind's module is off                 | 200, `kindAvailable: false`                                                        | —                              | —                                                                            |
+| Another organisation's storefront        | _unverified_ whether the list is narrowed by it                                    | —                              | —                                                                            |
+| Another language                         | Titles as they were sold                                                           | —                              | —                                                                            |
+| Other currency                           | Each order has its own                                                             | A list with two currencies     | Never add them up                                                            |
 
 **What else changes.** Nothing; reads. **Order and time.** Reading right after paying may still say `pending_payment` until the notice arrives. **Can it be taken back.** —
 
@@ -128,7 +137,7 @@ A guest's unpaid order becomes the account's when the guest signs in from the sa
 2. **Fixed (F-065):** `toCustomerOrderDTO` in `src/models/order/order.mappers.ts` picks fields from an allow-list (`CUSTOMER_ORDER_FIELDS`, `CUSTOMER_ORDER_LINE_FIELDS`, in `src/models/order/customer-order.fields.ts`), so operator ids and written reasons are not returned to the buyer or a guest.
 3. **Fixed (F-518):** amounts in messages (`formattedTotal`, `formattedRefund`) are written in the currency's own decimals; a currency the shop does not list keeps two (`formatAmountForMessage`, `src/services/order/workflow/effects.ts`).
 4. "May I cancel, pay, return" belongs in the answer; every client re-derives it.
-5. A state's name in the buyer's language is missing.
+5. **Fixed:** a state's name in the buyer's language is `statusLabel`, and its group is `statusCategory`.
 6. No mail at order time: a guest who lost the page has no number to look up with.
 7. Guests have no cancel and no withdrawal.
 8. "Refunded" for a transfer is a promise, not a fact.
