@@ -387,6 +387,9 @@ follow.
 - A rule field that is not a whole number is 422 `shipping.rule_field_not_whole`, a key the rule does
   not read 422 `shipping.rule_field_unknown`, at the field (`rules[0]…`). A carrier's `settings` are an
   allow-list where its provider declares them.
+- **The methods list**: "price from … in N zones" is `priceFrom` (one per currency, never added or compared) and
+  `zoneCount`; the "no price" chip is `notOfferedReason: "no_price"`, and `offerable: false` with any other reason is
+  the "never offered" warning. `pricedBy: "rules"` has no "from": say that the price depends on the basket.
 - A zone, a method and a rate are each read by id (experimental). A method's read carries `uses` (what
   its delete takes with it; deliveries still to come refuse it, 409) and `rulesPreview` (the fee after
   each rule for a sample parcel; `replacesRunningFee` flags a rate rule that does not build on the fee before it): show

@@ -50,6 +50,14 @@ export function listRatesOfEnabledMethods() {
   });
 }
 
+/** Every rate of these methods (#222): one per zone each is priced in. */
+export function listRatesOfMethods(methodIds: string[]) {
+  return prisma.shippingRate.findMany({
+    where: { methodId: { in: methodIds } },
+    select: { methodId: true, zoneId: true, amountMinor: true, currencyCode: true },
+  });
+}
+
 /** The three shipping list views, paginated (#531). */
 export async function listZonesPage({
   skip,

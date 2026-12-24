@@ -179,6 +179,46 @@ const methodSchema = {
     formId: { type: ["string", "null"] },
     enabled: { type: "boolean" },
     sortOrder: { type: "integer" },
+    offerable: {
+      type: "boolean",
+      description:
+        "False when no order can be offered the method as things stand; `notOfferedReason` says " +
+        "why. True does not promise it to every order: its rules, or its carrier, may refuse one.",
+    },
+    notOfferedReason: {
+      type: ["string", "null"],
+      description:
+        "`disabled`: switched off. `shipping_inactive`: the shop does not ship. `not_allowed`: " +
+        "left out of the shop's allowed methods. `unknown_rule`: it has a rule no enabled module " +
+        "answers to. `no_zone`: no shipping zone matches any destination. `no_price`: no rate " +
+        "rule, and no rate in a matching zone in a currency that can be quoted. Null when it is " +
+        "offerable. More may be added.",
+    },
+    pricedBy: {
+      type: ["string", "null"],
+      description:
+        "What sets the fee: `zones` (the rate of the destination's zone), `rules` (its own rate " +
+        "rules, which replace the zones' rates) or `free` (collected, or charges nothing). Null " +
+        "for a method with no price.",
+    },
+    rateCount: { type: "integer", description: "Its rates, one per zone at most." },
+    zoneCount: {
+      type: "integer",
+      description:
+        "The zones it is priced in: for `zones` those with a usable rate, for `rules` every zone " +
+        "a destination can match, 0 for `free` and for no price.",
+    },
+    priceFrom: {
+      type: "array",
+      description:
+        "The lowest usable zone rate in each currency, by currency code; no two currencies are " +
+        "compared. Empty unless `pricedBy` is `zones`.",
+      items: {
+        type: "object",
+        required: ["currencyCode", "amountMinor"],
+        properties: { currencyCode: { type: "string" }, amountMinor: { type: "integer" } },
+      },
+    },
     createdAt: { type: "string", format: "date-time" },
     updatedAt: { type: "string", format: "date-time" },
   },
@@ -865,6 +905,29 @@ const ruleFieldProperties = {
       "`entries` is entry ids, of the entries a product refers to (its collection and brand " +
       "entries, not the curated collections of `/admin/collections`), listed by `GET /admin/entries`.",
   },
+  source: {
+    type: ["string", "null"],
+    description:
+      "What the field's values are, for a picker: `productKinds` and `entries` as in `list`; " +
+      "`countries`: two-letter codes, `GET /reference/countries`; `regions`: a country's region " +
+      "codes, `GET /reference/countries/{code}/provinces`; `customerGroups`: group keys, `GET " +
+      "/admin/commerce/groups`; `carriers`: carrier keys, `GET /admin/shipping/carriers`; " +
+      "`currencies`: currency codes, `GET /admin/currencies/`. Null for a number or a free text. " +
+      "More may be added.",
+  },
+  bound: {
+    type: ["string", "null"],
+    description:
+      "On a number that ends a band, which end, always included: `min` and `max` of a range; " +
+      "`up_to`, the top of one item of a list read in order, where the item without it is the " +
+      "open last one. Null on any other field.",
+  },
+  suggested: {
+    type: ["number", "null"],
+    description:
+      "A value to start the input from. The server never applies it: a config without the field " +
+      "is still refused.",
+  },
   options: { type: ["array", "null"], items: { type: "string" } },
   minimum: { type: ["number", "null"] },
   maximum: { type: ["number", "null"] },
@@ -879,6 +942,9 @@ const ruleFieldRequired = [
   "currency",
   "currencyKey",
   "list",
+  "source",
+  "bound",
+  "suggested",
   "options",
   "minimum",
   "maximum",
@@ -905,29 +971,6 @@ const carrierSettingFieldSchema = {
   type: "object",
   required: ["name", "labelKey", "type", "kind", "required"],
   properties: {
-  source: {
-    type: ["string", "null"],
-    description:
-      "What the field's values are, for a picker: `productKinds` and `entries` as in `list`; " +
-      "`countries`: two-letter codes, `GET /reference/countries`; `regions`: a country's region " +
-      "codes, `GET /reference/countries/{code}/provinces`; `customerGroups`: group keys, `GET " +
-      "/admin/commerce/groups`; `carriers`: carrier keys, `GET /admin/shipping/carriers`; " +
-      "`currencies`: currency codes, `GET /admin/currencies/`. Null for a number or a free text. " +
-      "More may be added.",
-  },
-  bound: {
-    type: ["string", "null"],
-    description:
-      "On a number that ends a band, which end, always included: `min` and `max` of a range; " +
-      "`up_to`, the top of one item of a list read in order, where the item without it is the " +
-      "open last one. Null on any other field.",
-  },
-  suggested: {
-    type: ["number", "null"],
-    description:
-      "A value to start the input from. The server never applies it: a config without the field " +
-      "is still refused.",
-  },
     name: { type: "string" },
     labelKey: { type: "string" },
     type: { type: "string", enum: ["string", "number", "boolean"] },
@@ -942,9 +985,6 @@ const carrierSettingFieldSchema = {
 } as const;
 
 export const shippingDescriptorsResponseSchema = {
-  "source",
-  "bound",
-  "suggested",
   type: "object",
   required: ["ruleTypes", "carrierProviders", "lists"],
   properties: {

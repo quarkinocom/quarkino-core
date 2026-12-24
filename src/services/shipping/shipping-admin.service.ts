@@ -57,7 +57,13 @@ import { taxClassExists } from "../commerce/tax/tax.service.js";
 import { listTaxClasses } from "../../repositories/commerce/tax.repository.js";
 import { getDefaultCurrency, isActiveCurrency } from "../currency/currency.service.js";
 import { findInstanceAsset, findInstanceForm } from "../organization/instance-references.js";
-import { findLatestExchangeRate } from "../../repositories/currency/currency.repository.js";
+import { withMethodOffers } from "./method-offer.js";
+import {
+  currencyQuotableFor,
+  quotableCurrencies,
+  rateToDefaultExists,
+  shopDefaultCurrencyCode,
+} from "./rate-currency.js";
 import { previewRules } from "./rate-preview.js";
 import type { ShippingRule } from "./rules/types.js";
 import { listDateContext } from "../settings/report-settings.js";
@@ -274,7 +280,7 @@ export async function listShippingMethods(query: ListQueryInput = {}) {
     rows.map((m) => m.mediaAssetId),
     (id) => findInstanceAsset(id),
   );
-  const methods = rows.map((method) => ({
+  const methods = (await withMethodOffers(rows)).map((method) => ({
     ...method,
     taxClassResolved: method.taxClassKey === null || known.has(method.taxClassKey),
     formResolved: !method.formId || resolvedForms.has(method.formId),
@@ -299,8 +305,9 @@ export async function getShippingMethod(id: string, now: Date = new Date()) {
     todayAtMethod(id, now).then((today) => countSlotsAndBookings(id, today)),
   ]);
   const currency = await getDefaultCurrency().catch(() => null);
+  const [offer] = await withMethodOffers([method]);
   return {
-    method: { ...method, taxClassResolved, ...references },
+    method: { ...offer!, taxClassResolved, ...references },
     uses: { rates, ...slots },
     // The fee after each rule for a sample parcel, so the order of the list can be read (F-496).
     rulesPreview: previewRules(
@@ -384,16 +391,16 @@ export async function createShippingMethod(data: MethodData & { key: string; tit
     throw new ConflictError({ messageKey: "shipping.method_key_exists" });
   }
   try {
-    const method = await createMethod(data);
+    const [method] = await withMethodOffers([await createMethod(data)]);
     // The same shape all three method surfaces answer with — a client should not
     // have to know which door a method came through. After a validated write it
     // is true, and saying so costs one indexed lookup on a rare admin write.
     return {
-      ...method,
-      taxClassResolved: await taxClassResolvedFor(method.taxClassKey),
+      ...method!,
+      taxClassResolved: await taxClassResolvedFor(method!.taxClassKey),
       // True by construction after a validated write, and computed anyway so
       // all three method surfaces answer with one shape.
-      ...(await referencesResolvedFor(method)),
+      ...(await referencesResolvedFor(method!)),
     };
   } catch (error) {
     if (isUniqueViolation(error))
@@ -406,17 +413,17 @@ export async function updateShippingMethod(id: string, data: MethodData) {
   await assertTaxClassKnown(data.taxClassKey);
   await assertReferencesResolve(data);
   try {
-    const method = await updateMethod(id, data);
+    const [method] = await withMethodOffers([await updateMethod(id, data)]);
     // 🔴 Computed, not assumed true. An update that does not MENTION
     // `taxClassKey` leaves an unresolvable stored one exactly where it was, so
     // the flag is about the row rather than about this request.
     return {
-      ...method,
-      taxClassResolved: await taxClassResolvedFor(method.taxClassKey),
+      ...method!,
+      taxClassResolved: await taxClassResolvedFor(method!.taxClassKey),
       // 🔴 Computed for the same reason as `taxClassResolved`: an update that
       // does not MENTION `formId` leaves a dangling stored one exactly where it
       // was, and the answer has to say so.
-      ...(await referencesResolvedFor(method)),
+      ...(await referencesResolvedFor(method!)),
     };
   } catch (error) {
     // 🔴 BOTH arms, because both refusals are reachable (#842). The `key`
@@ -481,44 +488,6 @@ async function assertRateCurrencyQuotable(currencyCode: string): Promise<void> {
 }
 
 /**
- * The shop's default currency code, or `null` when it has configured none —
- * the same tolerance `quoteShipping` shows, and for the same reason.
- */
-async function shopDefaultCurrencyCode(): Promise<string | null> {
-  return (await getDefaultCurrency().catch(() => null))?.code ?? null;
-}
-
-/** Whether an exchange rate from `code` to the shop's default is in effect now. */
-async function rateToDefaultExists(code: string, defaultCode: string): Promise<boolean> {
-  if (code === defaultCode) return true;
-  return (await findLatestExchangeRate(code, defaultCode, new Date())) !== null;
-}
-
-/**
- * 🔴 #851's other half — the rates ALREADY stored unquotable (§6.6).
- *
- * The guard above stops new ones and does nothing about a rate a shop stored
- * before it existed. The same three answers were on the table as for #904's
- * tax classes, and the same one was taken: publish the disagreement where an
- * operator already looks, beside the field it is about. Refusing to serve such
- * a rate would take a shipping option away from a live shop with no warning,
- * and refusing an unrelated edit punishes whoever opens the row next.
- *
- * Named `currencyQuotable` rather than `currencyResolved`: the currency may
- * resolve perfectly well and still have no rate to the default, which is the
- * commoner and the more expensive of the two failures.
- */
-async function currencyQuotableFor(currencyCode: string): Promise<boolean> {
-  const defaultCode = await shopDefaultCurrencyCode();
-  // No registry, no disagreement to report: the quote falls back to EUR and
-  // this flag would be an alarm about a decision nobody has made yet.
-  if (defaultCode === null) return true;
-  const code = currencyCode.trim().toUpperCase();
-  if (code === defaultCode) return true;
-  return (await isActiveCurrency(code)) && (await rateToDefaultExists(code, defaultCode));
-}
-
-/**
  * The stored rates checkout cannot quote right now, for the ops sweep (#1120).
  *
  * Since #1087 such a rate makes its method UNAVAILABLE at quote time rather
@@ -530,10 +499,7 @@ async function currencyQuotableFor(currencyCode: string): Promise<boolean> {
  */
 export async function findUnquotableShippingRates() {
   const rates = await listRatesOfEnabledMethods();
-  const quotable = new Map<string, boolean>();
-  for (const code of new Set(rates.map((rate) => rate.currencyCode))) {
-    quotable.set(code, await currencyQuotableFor(code));
-  }
+  const quotable = await quotableCurrencies(rates.map((rate) => rate.currencyCode));
   return rates.filter((rate) => quotable.get(rate.currencyCode) === false);
 }
 
@@ -561,10 +527,7 @@ export async function listShippingRates(
   // One pass over the page's DISTINCT currencies rather than a lookup per row:
   // a rate table is one row per (method, zone) and they share a handful of
   // currencies, so the cost is the number of currencies and not the page size.
-  const quotable = new Map<string, boolean>();
-  for (const code of new Set(rows.map((rate) => rate.currencyCode))) {
-    quotable.set(code, await currencyQuotableFor(code));
-  }
+  const quotable = await quotableCurrencies(rows.map((rate) => rate.currencyCode));
   const rates = rows.map((rate) => ({
     ...rate,
     currencyQuotable: quotable.get(rate.currencyCode) ?? false,
