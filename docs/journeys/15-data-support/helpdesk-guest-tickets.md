@@ -83,8 +83,7 @@ event for every requester: the core has no account ticket path, and a template h
 published to the desk after the commit, as a signed-in requester's is; a guest reads no stream (the
 thread topic is a signed-in requester's), and follows the answer by reading the messages.
 
-**Can it be taken back.** The team revokes or re-sends the link (C5b calls `revokeGuestLinks` /
-`issueGuestLink`). Erasing an account whose address is **proved** (#182 C12) reaches the guest's
+**Can it be taken back.** The team re-sends the link (J3), which ends the older ones. Erasing an account whose address is **proved** (#182 C12) reaches the guest's
 conversations by that address, whatever its case: they are blanked and closed as the account's own,
 and after the commit every link to the address is revoked, so a link issued before answers the one 401. An unproved address reaches nothing. A revoked link also closes the file links minted through it.
 
@@ -93,6 +92,36 @@ close. One left open, answered or not, is purged by the backstop once its last p
 old, after the organisation's ops inbox was told 30 days before; any message, the guest's or an
 agent's, restarts its clock, and only a close moves it to the closed clock. An answer alone does not
 (#182 C12 asked that it would): a ticket answered and never closed would keep the guest's data for ever.
+
+### J3. The team sends a new link
+
+**Where they are.** The guest wrote in some other way (a call, a new form) that their link no longer
+opens; an operator has the ticket open at the desk (`helpdesk:work`).
+
+1. → `POST /admin/helpdesk/tickets/{conversationId}/guest-link` → 201 `{ guestLink: { expiresAt } }`
+   (#182 C11).
+2. The guest is emailed the acknowledgement again (`helpdesk.ticket_received`), with a new link, to
+   the address the conversation holds.
+
+**Result.** One new live link. Once the email is accepted, every older link answers 401.
+
+**If, and else.**
+
+| What is different                                | Answer                                  | What the operator sees          | Next                 |
+| ------------------------------------------------ | --------------------------------------- | ------------------------------- | -------------------- |
+| The ticket is an account's                       | 422 `helpdesk.not_a_guest_ticket`       | "They sign in to read it"       | Tell them to sign in |
+| No address on the conversation, or no ticket     | 422 `helpdesk.not_a_guest_ticket`       | No button                       | —                    |
+| No email went (no channel, tickets switched off) | 503 `helpdesk.guest_link_not_sent`      | "Not sent; the old link stands" | Try later            |
+| Outside their scope                              | 404 `helpdesk.conversation_not_found`   | —                               | —                    |
+| Another organisation's (`oversee@all_orgs`)      | 403 `helpdesk.cross_organization_write` | No button                       | —                    |
+| The eleventh in ten minutes                      | 429                                     | "Try again later"               | Wait                 |
+
+**What else changes.** `helpdesk.guest_link.reissued` in the organisation's log, with the new link's
+expiry and never its token. The address is never one a request names: nothing an operator types can
+send a link elsewhere.
+
+**Can it be taken back.** Not the email. The link ends as any other: replaced, expired, or revoked
+with the guest's erasure.
 
 ## Seen as a product
 
@@ -104,11 +133,12 @@ agent's, restarts its clock, and only a close moves it to the closed clock. An a
 
 ## Operations told here
 
-| Operation                                       | Journey | Scenario document                                                                              |
-| ----------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------- |
-| `POST /helpdesk/tickets`                        | J1      | [scenario](../../endpoints/scenarios/helpdesk/POST_helpdesk_tickets.md)                        |
-| `GET /helpdesk/guest/tickets/current`           | J2      | [scenario](../../endpoints/scenarios/helpdesk/GET_helpdesk_guest_tickets_current.md)           |
-| `GET /helpdesk/guest/tickets/current/messages`  | J2      | [scenario](../../endpoints/scenarios/helpdesk/GET_helpdesk_guest_tickets_current_messages.md)  |
-| `POST /helpdesk/guest/tickets/current/messages` | J2      | [scenario](../../endpoints/scenarios/helpdesk/POST_helpdesk_guest_tickets_current_messages.md) |
-| `POST /helpdesk/guest/tickets/current/receipts` | J2      | [scenario](../../endpoints/scenarios/helpdesk/POST_helpdesk_guest_tickets_current_receipts.md) |
-| `GET /helpdesk/guest/attachments/{id}/link`     | J2      | [scenario](../../endpoints/scenarios/helpdesk/GET_helpdesk_guest_attachments_id_link.md)       |
+| Operation                                                  | Journey | Scenario document                                                                                             |
+| ---------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------- |
+| `POST /helpdesk/tickets`                                   | J1      | [scenario](../../endpoints/scenarios/helpdesk/POST_helpdesk_tickets.md)                                       |
+| `GET /helpdesk/guest/tickets/current`                      | J2      | [scenario](../../endpoints/scenarios/helpdesk/GET_helpdesk_guest_tickets_current.md)                          |
+| `GET /helpdesk/guest/tickets/current/messages`             | J2      | [scenario](../../endpoints/scenarios/helpdesk/GET_helpdesk_guest_tickets_current_messages.md)                 |
+| `POST /helpdesk/guest/tickets/current/messages`            | J2      | [scenario](../../endpoints/scenarios/helpdesk/POST_helpdesk_guest_tickets_current_messages.md)                |
+| `POST /helpdesk/guest/tickets/current/receipts`            | J2      | [scenario](../../endpoints/scenarios/helpdesk/POST_helpdesk_guest_tickets_current_receipts.md)                |
+| `GET /helpdesk/guest/attachments/{id}/link`                | J2      | [scenario](../../endpoints/scenarios/helpdesk/GET_helpdesk_guest_attachments_id_link.md)                      |
+| `POST /admin/helpdesk/tickets/{conversationId}/guest-link` | J3      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_tickets_conversationId_guest-link.md) |
