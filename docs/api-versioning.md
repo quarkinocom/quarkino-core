@@ -9152,3 +9152,10 @@ the reason given for the M67 capabilities above. Before 1.0.0 it needs no label.
 | `GET /me/wallets/{id}/entries`, `GET /me/wallets/{id}/entries/{entryId}`       | additive | `reference.label`, optional: how a person names the record. An order's payment, refund or cashback carries the order's number. Absent for a kind that names nothing and for an order that no longer exists. |
 | `GET /admin/wallets/{id}/entries`, `GET /admin/wallets/{id}/entries/{entryId}` | additive | The same `reference.label`: the schema is shared.                                                                                                                                                           |
 | The `wallet.ledger.entryKind` strategy slot                                    | additive | A kind may declare `referenceLabels(type, ids)`, asked once per kind and reference type on a page. Optional; a kind without it is unchanged.                                                                |
+
+### Additive: a family name is optional in the address book
+
+| Surface                    | Change   | Detail                                                                                                                                                                                                                                       |
+| -------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /me/addresses/`      | additive | `lastName` is no longer required: an address without one is 201 with `lastName: null`. A shop that requires one says so with `customer_required_fields` (`last_name`), and `POST /checkout/` refuses with 422 naming `last_name`, as before. |
+| `PATCH /me/addresses/{id}` | additive | `lastName` may be `null`, which clears it. An empty string is still 400.                                                                                                                                                                     |

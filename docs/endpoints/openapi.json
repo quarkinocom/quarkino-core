@@ -167074,7 +167074,10 @@
                   "lastName": {
                     "maxLength": 100,
                     "minLength": 1,
-                    "type": "string"
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "phone": {
                     "examples": [
@@ -167108,7 +167111,6 @@
                 },
                 "required": [
                   "firstName",
-                  "lastName",
                   "address1",
                   "countryCode",
                   "zip"
@@ -167400,7 +167402,10 @@
                   "lastName": {
                     "maxLength": 100,
                     "minLength": 1,
-                    "type": "string"
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "phone": {
                     "examples": [

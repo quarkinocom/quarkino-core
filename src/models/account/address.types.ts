@@ -1,7 +1,7 @@
 export interface AddressBody {
   label?: string | null;
   firstName?: string;
-  lastName?: string;
+  lastName?: string | null;
   company?: string | null;
   address1?: string;
   address2?: string | null;

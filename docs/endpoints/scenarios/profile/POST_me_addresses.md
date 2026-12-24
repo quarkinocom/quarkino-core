@@ -23,6 +23,14 @@ An address is the input to shipping-zone resolution and to tax place-of-supply. 
 decides what a customer is charged to receive a parcel and which country's VAT applies, so the
 scenarios are written against the **rows**, not the response.
 
+## A family name is optional
+
+A person may go by one name, and the address book is theirs: `lastName` may be left out, or cleared
+with `null` on an edit. A shop that needs a family name on its orders says so with the sale rule
+`customer_required_fields` (`last_name`), and checkout asks for it, by `last_name` in
+`details.fields`, whichever address the buyer sends. The rule is checkout's and not the book's: the
+book is the account's, and an account may buy from a shop that does not ask.
+
 ## The first address is always the default, whatever the body says
 
 `addAddress` computes `makeDefault = body.isDefault === true || existingCount === 0`. That is not a
@@ -59,19 +67,20 @@ holds both resolvers to one answer over a shared corpus.
 S8 is rewritten rather than deleted: the 201 stands, and it is now a decision with its reasoning
 beside it.
 
-| #   | Given / When                                              | Then                                                                                       | Class      |
-| --- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ---------- |
-| S1  | a full address with every optional filled                 | 201; every field on the row, under the caller's id                                         | round-trip |
-| S2  | the first address, sent with `isDefault: false`           | stored as the default anyway — checkout must have something to prefill                     | round-trip |
-| S3  | 🔴 a second address asking to be default (AC 1)           | exactly one default over the rows; the first is cleared                                    | round-trip |
-| S4  | each required field omitted in turn                       | 400 naming that field, five times                                                          | validation |
-| S5  | `countryCode: "ZZ"` — shape-valid, not in the table       | 400; nothing written                                                                       | validation |
-| S6  | `"it"`, then `"ITA"`                                      | 400 from the pattern, before the table is read                                             | validation |
-| S7  | a non-E.164 phone, then an unknown property               | 400 both; nothing written                                                                  | validation |
-| S8  | `countryCode: "IT"` with `zip: "SW1A 1AA"`                | **201** — a postcode is free text by decision (§6.7); the money path closed at the matcher | validation |
-| S9  | no credentials, with a body that is not an address        | 401 and **no** `details.fields`                                                            | unauth     |
-| S10 | a **different** input: the minimum body                   | 201; optionals come back as nulls, and the key set is exact                                | happy      |
-| S9d | 🔒 `divisionId` naming a place the instance does not know | 422 naming `divisionId` (#932; was a 400 with no field)                                    | validation |
+| #   | Given / When                                                                                                        | Then                                                                                                                                           | Class      |
+| --- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| S1  | a full address with every optional filled                                                                           | 201; every field on the row, under the caller's id                                                                                             | round-trip |
+| S2  | the first address, sent with `isDefault: false`                                                                     | stored as the default anyway — checkout must have something to prefill                                                                         | round-trip |
+| S3  | 🔴 a second address asking to be default (AC 1)                                                                     | exactly one default over the rows; the first is cleared                                                                                        | round-trip |
+| S4  | each required field omitted in turn (`firstName`, `address1`, `city`, `countryCode`, `zip`; `lastName` is optional) | 400 naming that field, five times                                                                                                              | validation |
+| S5  | `countryCode: "ZZ"` — shape-valid, not in the table                                                                 | 400; nothing written                                                                                                                           | validation |
+| S6  | `"it"`, then `"ITA"`                                                                                                | 400 from the pattern, before the table is read                                                                                                 | validation |
+| S7  | a non-E.164 phone, then an unknown property                                                                         | 400 both; nothing written                                                                                                                      | validation |
+| S8  | `countryCode: "IT"` with `zip: "SW1A 1AA"`                                                                          | **201** — a postcode is free text by decision (§6.7); the money path closed at the matcher                                                     | validation |
+| S9  | no credentials, with a body that is not an address                                                                  | 401 and **no** `details.fields`                                                                                                                | unauth     |
+| S10 | a **different** input: the minimum body                                                                             | 201; optionals come back as nulls, and the key set is exact                                                                                    | happy      |
+| S11 | an address with no `lastName`                                                                                       | 201; `lastName` null. A shop that requires one asks at checkout (`customer_required_fields`, `test/endpoint/checkout/required-fields.test.ts`) | happy      |
+| S9d | 🔒 `divisionId` naming a place the instance does not know                                                           | 422 naming `divisionId` (#932; was a 400 with no field)                                                                                        | validation |
 
 **Not applicable:** `forbidden` (no capability above a person's own book), `notfound` (nothing is
 addressed by id), `conflict` (nothing here is unique — two identical addresses are a legitimate

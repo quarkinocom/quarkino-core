@@ -54,6 +54,7 @@ break it.
 | S6  | `{}`, then an unknown property                            | 400 both — `minProperties: 1` and a closed body           | validation |
 | S7  | `{ countryCode: "ZZ" }`                                   | 400; the stored country is unchanged                      | validation |
 | S8  | no credentials                                            | 401                                                       | unauth     |
+| S9  | `{ lastName: null }`, then `{ lastName: "" }`             | 200, the family name cleared; then 400 naming `lastName`  | round-trip |
 | S9d | 🔒 `divisionId` naming a place the instance does not know | 422 naming `divisionId` (#932; was a 400 with no field)   | validation |
 
 **Not applicable:** `forbidden` (ownership is expressed as 404 — see above), `conflict` (no unique
