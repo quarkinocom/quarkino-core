@@ -51,6 +51,8 @@ export const enContentSettingLabels: Readonly<Record<string, string>> = {
     "Romanise to Latin (CJK → pinyin, Arabic script → consonants)",
   "content_setting.slug_transliteration.option.strip": "Strip (non-Latin characters are dropped)",
   "content_setting.storefront_url.label": "Public storefront address (e.g. https://example.com)",
+  "content_setting.storefront_return_origins.label":
+    "Other addresses a payer may return to after paying (one origin per line)",
   "content_setting.term_path_pattern.label":
     "Public path of a term page ({key} and {slug}, e.g. /{key}/{slug})",
   "content_setting.translation_review_required.label":

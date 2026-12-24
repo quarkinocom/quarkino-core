@@ -35,6 +35,7 @@ export async function startDepositPayment(request: TopUpPaymentRequest): Promise
       payable: { kind: WALLET_DEPOSIT_KIND, id: request.depositId },
       methodKey: request.methodKey,
       actor: { userId: request.userId },
+      returnUrl: request.returnUrl ?? null,
       idempotencyKey: `deposit-pay:${request.depositId}`,
       gateway: { idempotencyKey: `deposit:${request.depositId}` },
     });

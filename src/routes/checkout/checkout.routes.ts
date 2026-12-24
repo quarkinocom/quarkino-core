@@ -1,6 +1,10 @@
 import { multipartBody } from "../../models/openapi-extensions.js";
 import type { FastifyInstance } from "fastify";
-import { postCheckout, postPay } from "../../controllers/checkout/checkout.controller.js";
+import {
+  checkoutGuestOwner,
+  postCheckout,
+  postPay,
+} from "../../controllers/checkout/checkout.controller.js";
 import { postPaymentLinkLanding } from "../../controllers/checkout/payment-link.controller.js";
 import { getPaymentReturn } from "../../controllers/checkout/payment-return.controller.js";
 import {
@@ -52,7 +56,14 @@ export default function checkoutRoutes(fastify: FastifyInstance) {
       // payment intent, so this spends; it is still not metered, because a guest
       // has no account to key against and refusing a paying customer costs more
       // than the extra intents. 20/minute per address.
-      config: { rateLimit: { max: 20, timeWindow: "1 minute" } },
+      config: {
+        rateLimit: { max: 20, timeWindow: "1 minute" },
+        // A repeat of a checkout whose answer was lost is answered with the
+        // order it placed, and places none. A guest is named by this
+        // storefront's cart token; its hash is kept, never the token. The
+        // answer is an order with an address and a phone: stored secret-boxed.
+        idempotency: { required: false, sensitive: true, guestOwner: checkoutGuestOwner },
+      },
       schema: {
         tags: ["checkout"],
         summary: "Create an order from the current cart",

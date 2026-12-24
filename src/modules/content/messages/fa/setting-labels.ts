@@ -51,6 +51,8 @@ export const faContentSettingLabels: Readonly<Record<string, string>> = {
   "content_setting.slug_transliteration.option.strip":
     "حذف (نویسه‌های غیرلاتین کنار گذاشته می‌شوند)",
   "content_setting.storefront_url.label": "نشانی عمومی ویترین (مثلاً https://example.com)",
+  "content_setting.storefront_return_origins.label":
+    "نشانی‌های دیگری که پرداخت‌کننده پس از پرداخت می‌تواند به آن‌ها برگردد (در هر سطر یک مبدأ)",
   "content_setting.term_path_pattern.label":
     "مسیر عمومی صفحهٔ یک اصطلاح ({key} و {slug}، مثلاً /{key}/{slug})",
   "content_setting.translation_review_required.label": "بازبینی انسانی ترجمه‌های ماشینی لازم باشد",

@@ -157,24 +157,34 @@ describe("POST /checkout/ — turn a cart into an order", () => {
     expect(await ordersForProduct(productId)).toBe(1);
   });
 
-  it("S4 — a repeated checkout on the same cart is refused (#863)", async () => {
+  it("S4 — a repeated checkout on the same cart replaces the first order (#863, #275)", async () => {
     await setSetting("checkout_guest_enabled", true);
     const { cookie, productId } = await guestCartWith(app, "double");
 
-    expect((await checkout(cookie, guestPayload())).statusCode).toBe(201);
+    const first = await checkout(cookie, guestPayload());
+    expect(first.statusCode).toBe(201);
     const second = await checkout(cookie, guestPayload());
 
-    // 409, not 201. The cart's hold moved to the first order, so the second
-    // checkout is asking for a piece somebody else is holding — which is what
-    // it now is, and the answer a cart that lost a piece has always been given.
-    expect(second.statusCode, second.body.slice(0, 200)).toBe(409);
-    expect(await ordersForProduct(productId), "one one-of-one piece, one order — this was 2").toBe(
-      1,
-    );
+    // 201, and still one live order for the one piece. The cart's hold had
+    // moved to the first order, which refused the buyer on their own piece
+    // (409); now the first is cancelled as superseded and gives the piece back
+    // before the second claims it. `supersede.test.ts` holds the rest.
+    expect(second.statusCode, second.body.slice(0, 200)).toBe(201);
+    expect(
+      await prisma.order.count({
+        where: { stateKey: "pending_payment", lines: { some: { productEntryId: productId } } },
+      }),
+      "one one-of-one piece, one live order — this was 2",
+    ).toBe(1);
+    const firstId = (first.json() as { order: { id: string } }).order.id;
+    expect(await prisma.order.findUniqueOrThrow({ where: { id: firstId } })).toMatchObject({
+      stateKey: "cancelled",
+      cancelReason: "superseded",
+    });
 
     // The mechanism, pinned. The cart keeps its line (deliberately: it is left
     // intact until payment), and the piece is still held exactly once — by the
-    // ORDER now, not by the cart.
+    // ORDER now, the second one, not by the cart.
     const cart = await prisma.cart.findFirstOrThrow({ include: { lines: true } });
     expect(cart.lines).toHaveLength(1);
     const holds = await prisma.reservation.findMany({ where: { status: "ACTIVE" } });

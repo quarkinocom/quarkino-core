@@ -78,6 +78,14 @@ export async function startPaymentForOrder(
    * for the second one.
    */
   storeCard = false,
+  /**
+   * The page the buyer returns to after a redirect gateway (#281), checked
+   * against the order's organisation's allowed origins where the attempt is
+   * started. A resumed attempt returns before that and does not read it: it
+   * keeps the page it was started with. Only a client-secret gateway resumes,
+   * and its card form returns no browser, so a redirect's page is always checked.
+   */
+  returnUrl: string | null = null,
 ): Promise<PaymentSession> {
   const order = await findOrderById(orderId);
   // A caller who may not act on this order is a 404, never a 403 — a 403 would
@@ -219,6 +227,7 @@ export async function startPaymentForOrder(
     methodKey: null,
     actor: { userId: requesterUserId, guestToken },
     authorised: true,
+    returnUrl,
     idempotencyKey: `order-pay:${order.id}:${attemptNo}`,
     gateway: {
       idempotencyKey: `order-${order.id}-${attemptNo}`,

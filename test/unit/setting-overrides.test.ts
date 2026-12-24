@@ -135,6 +135,9 @@ describe("the override classification (#153)", () => {
     // answer; the guest intake reads it for the ticket's organisation. Its
     // sibling `helpdesk_guest_link_days` is a credential's lifetime and stays
     // the instance's.
+    //
+    // #281 raises it from 47 to 48 with `storefront_return_origins`: the other origins a shop's payers
+    // may be sent back to, which is the shop's to name as its address is.
     expect(overridable).toEqual([
       "contact_email",
       "contact_phone",
@@ -174,6 +177,7 @@ describe("the override classification (#153)", () => {
       "seo_title_template",
       "seo_twitter_handle",
       "site_title",
+      "storefront_return_origins",
       "storefront_url",
       "tagline",
       "text_direction",
