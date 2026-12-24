@@ -140,7 +140,7 @@ flowchart TD
 7. Opening, freezing and backfilling are `users.create`: a person who may register customers may stop their money.
 8. No repair of drift and no list of drifted wallets in the panel.
 9. Backfill belongs in a job with progress and a list of failures.
-10. No list across customers: "all frozen wallets", "all balances over X", "total we owe" cannot be asked here (a report exists, _not checked_ what it totals).
+10. **Partly fixed (#222):** `GET /admin/wallets/` without `userId` lists every wallet with its owner. "All frozen wallets", "all balances over X", "total we owe" still cannot be asked here (a report exists, _not checked_ what it totals).
 11. Credit by hand has no limit and no second person above an amount.
 
 ## Operations told here
