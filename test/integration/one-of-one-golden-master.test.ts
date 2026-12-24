@@ -82,6 +82,13 @@ const { bustSaleRules } = await import("../../src/services/commerce/sale-rules/r
  * what the payload already meant: the key is the product's own id, the quantity
  * is 1 and the line total is the unit price. The re-capture adds exactly those
  * three lines to the fixture; every other byte is the same.
+ *
+ * **2026-12-24 — `cart.after_add` re-captured: three keys, nothing else.** A
+ * cart now answers its gift packaging: `giftPackagingOptions` (what it is
+ * offered), `giftPackagingOption` (the one it gets) and `giftPackagingDropped`
+ * (a choice taken off). A shop with no options answers `[]`, `null` and
+ * `null`; the re-capture adds exactly those three lines, and every other byte
+ * is the same.
  */
 
 const FIXTURE = fileURLToPath(

@@ -986,6 +986,9 @@
       "cart": {
         "id": "<id:5>",
         "giftPackaging": false,
+        "giftPackagingOptions": [],
+        "giftPackagingOption": null,
+        "giftPackagingDropped": null,
         "requiresShipping": true,
         "lines": [
           {
