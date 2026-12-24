@@ -1161,6 +1161,11 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
   "order.repository.ts → findOrderByPaymentIntentId":
     "the Stripe webhook, which acts as the system and knows only the intent id.",
   "order.repository.ts → listOrdersForUserPage": "the caller's own orders.",
+  "order.repository.ts → countOrdersForUserByState":
+    "the caller's own orders, counted by state for `GET /me/orders/counts`: narrowed by the user id.",
+  "order.repository.ts → orderNumbersByIds":
+    "the numbers of the orders a wallet's own ledger entries name, for the entry's label; the ids " +
+    "come off entries already read in the wallet owner's scope, never off a request.",
   "order.repository.ts → hasPaidOrderForUser": "a fact about the caller's own history.",
   "order.repository.ts → findUnpaidOrdersFromCart":
     "the caller's own unpaid orders from the basket the request holds (#275): narrowed by that " +
@@ -1923,6 +1928,9 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     "src/services/checkout/checkout.service.ts",
     // #1350: the units of the lines of a draft resolved in the operator's organisation.
     "src/services/order/order-desk.service.ts",
+    // The units a buyer's own orders' lines name, for their size: the orders
+    // were resolved by their owner, the ids are their lines'.
+    "src/services/order/customer-order-view.ts",
   ],
   "product-unit.repository.ts → unitForAdd": [
     // After the product was found published in the request's storefront.
@@ -2057,6 +2065,9 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     "src/services/shipping/cart-quote.service.ts",
     "src/services/order/order-composition.ts",
     "src/services/order/order-desk.service.ts",
+    // The products a buyer's own orders' lines name, for their pictures and
+    // links: the orders were resolved by their owner, the ids are their lines'.
+    "src/services/order/customer-order-view.ts",
   ],
   "redemption.repository.ts → countRedemptionsForCoupon": [
     "src/services/coupon/coupon-cart.service.ts",

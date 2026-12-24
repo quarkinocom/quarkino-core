@@ -1,4 +1,6 @@
+import { deleteIfPresent } from "../../database/claim.js";
 import { prisma } from "../../database/prisma.js";
+import { whereForOrg, type OrgScope } from "../../services/authz/scope.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 
 /**
@@ -30,19 +32,26 @@ export interface GiftPackagingOptionData {
 
 /** Every option an operator's reach covers, in the order a storefront offers them. */
 export function listGiftPackagingOptions(
-  where: Prisma.GiftPackagingOptionWhereInput,
+  scope: OrgScope,
+  organizationId: string,
 ): Promise<GiftPackagingOptionWithPrices[]> {
   return prisma.giftPackagingOption.findMany({
-    where,
+    where: whereForOrg(scope, organizationId),
     include: withPrices,
     orderBy: [{ position: "asc" }, { key: "asc" }],
   });
 }
 
+/** One option by id, within the operator's reach. */
 export function findGiftPackagingOption(
-  where: Prisma.GiftPackagingOptionWhereInput,
+  id: string,
+  scope: OrgScope,
+  organizationId: string,
 ): Promise<GiftPackagingOptionWithPrices | null> {
-  return prisma.giftPackagingOption.findFirst({ where, include: withPrices });
+  return prisma.giftPackagingOption.findFirst({
+    where: { id, ...whereForOrg(scope, organizationId) },
+    include: withPrices,
+  });
 }
 
 export function giftPackagingKeyTaken(
@@ -97,13 +106,14 @@ export function updateGiftPackagingOption(
  * be charged for a wrapping nobody chose. So the flag goes in the same
  * transaction, before the rows that say which baskets they were.
  */
-export function deleteGiftPackagingOption(id: string): Promise<unknown> {
+export function deleteGiftPackagingOption(id: string): Promise<boolean> {
   return prisma.$transaction(async (tx) => {
     await tx.cart.updateMany({
       where: { giftPackagingChoice: { some: { optionId: id } } },
       data: { giftPackaging: false },
     });
-    return tx.giftPackagingOption.delete({ where: { id } });
+    // False for the loser of two concurrent deletes, never a P2025.
+    return deleteIfPresent(tx.giftPackagingOption, { id });
   });
 }
 
@@ -117,7 +127,11 @@ export function listOfferedGiftPackaging(
   currencyCode: string,
 ): Promise<GiftPackagingOptionWithPrices[]> {
   return prisma.giftPackagingOption.findMany({
-    where: { organizationId, isActive: true, prices: { some: { currencyCode } } },
+    where: {
+      ...whereForOrg("own_org", organizationId),
+      isActive: true,
+      prices: { some: { currencyCode } },
+    },
     include: { prices: { where: { currencyCode } } },
     orderBy: [{ position: "asc" }, { key: "asc" }],
   });

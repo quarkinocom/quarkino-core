@@ -15,9 +15,9 @@ import {
 } from "../../repositories/cart/gift-packaging.repository.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
-import { whereForOrg, type OrgScope } from "../authz/scope.js";
+import type { OrgScope } from "../authz/scope.js";
 import { GIFT_PACKAGING_KIND } from "../catalog/product-kind.js";
-import type { LineKind } from "../../modules/commerce/public/line-kinds.js";
+import { storedKind, type LineKind } from "../../modules/commerce/public/line-kinds.js";
 
 /**
  * On an order, the packaging is a line of its own: `origin` says what it is,
@@ -33,7 +33,7 @@ export const GIFT_PACKAGING_ORIGIN = "gift_packaging";
 export const GIFT_PACKAGING_LINE_KIND: LineKind = GIFT_PACKAGING_KIND.implementation;
 
 /** The kind the line stores, so the desk and an edit read what checkout did. */
-export const GIFT_PACKAGING_STORED_KIND = "GIFT_PACKAGING";
+export const GIFT_PACKAGING_STORED_KIND = storedKind(GIFT_PACKAGING_KIND.key);
 
 /** The composition's id for the packaging line; a cart line's key is never this. */
 export const GIFT_PACKAGING_LINE_ID = "gift_packaging";
@@ -138,10 +138,7 @@ async function checkPrices(prices: readonly GiftPackagingPriceInput[]): Promise<
 }
 
 async function optionOrThrow(actor: GiftPackagingActor, id: string) {
-  const row = await findGiftPackagingOption({
-    id,
-    ...whereForOrg(actor.orgScope, actor.organizationId),
-  });
+  const row = await findGiftPackagingOption(id, actor.orgScope, actor.organizationId);
   if (!row) throw new NotFoundError({ messageKey: "gift_packaging.not_found" });
   return row;
 }
@@ -150,7 +147,7 @@ export async function listGiftPackagingForAdmin(
   actor: GiftPackagingActor,
 ): Promise<{ options: GiftPackagingAdminView[] }> {
   const [rows, currencies] = await Promise.all([
-    listGiftPackagingOptions(whereForOrg(actor.orgScope, actor.organizationId)),
+    listGiftPackagingOptions(actor.orgScope, actor.organizationId),
     activeCurrencyCodes(),
   ]);
   return { options: rows.map((row) => adminView(row, currencies)) };
@@ -247,7 +244,10 @@ export async function deleteGiftPackaging(
   id: string,
 ): Promise<{ option: GiftPackagingAdminView }> {
   const current = await optionOrThrow(actor, id);
-  await deleteGiftPackagingOption(current.id);
+  // Another delete got there first: the option is gone, as it is for a stranger.
+  if (!(await deleteGiftPackagingOption(current.id))) {
+    throw new NotFoundError({ messageKey: "gift_packaging.not_found" });
+  }
   await recordAudit({
     actorId: actor.id,
     action: AuditAction.GiftPackagingOptionDeleted,
