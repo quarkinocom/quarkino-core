@@ -245,7 +245,8 @@ export const BUNDLES: BundleDef[] = [
     phase: 2,
     effort: "M",
     areas: ["account-security"],
-    exclude: ["/me/security/2fa", "/me/security/webauthn"],
+    // The step-up's phone code is T30.246's: this bundle is at the ten-endpoint cap.
+    exclude: ["/me/security/2fa", "/me/security/webauthn", "/me/security/step-up/phone-code"],
     routes: ["src/routes/auth/me-security.routes.ts"],
     focus:
       "What a customer can see and revoke: active sessions, remembered browsers, the step-up re-auth used before sensitive actions, and their own login history. Revocation must actually revoke, which only a round-trip proves.",
@@ -4469,6 +4470,33 @@ export const BUNDLES: BundleDef[] = [
     extraAcs: [
       "An action of a module that is not composed is not offered.",
       "It answers what the log itself is readable by, and nothing about what was done.",
+    ],
+  },
+  {
+    id: "T30.246",
+    title:
+      "A customer with no password: the step-up's phone code, and their own back-in-stock requests",
+    // L3, with T30.16: the phone code is served from the same route file, and
+    // that bundle is at the ten-endpoint cap.
+    lane: "L3",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: [
+      "POST /me/security/step-up/phone-code",
+      "GET /me/waitlist",
+      "DELETE /me/waitlist/{productUnitId}",
+    ],
+    routes: ["src/routes/auth/me-security.routes.ts", "src/routes/account/me-waitlist.routes.ts"],
+    focus:
+      "An account made by a phone number, with no password and no address. The scenario class " +
+      "is OWNERSHIP BY THE SESSION: nothing in a request names an account or a number, the code " +
+      "goes only to the account's own verified phone, and a leave of a unit the account was " +
+      "not waiting for is the same 204 as one it was.",
+    extraAcs: [
+      "A number changed within the cooling-off window refuses the send and the step-up.",
+      "Another account's requests are never listed, and a leave never touches them.",
+      "An account made by a phone number waits with no address, one row per unit.",
     ],
   },
 ];

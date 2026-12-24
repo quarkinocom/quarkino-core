@@ -370,4 +370,5 @@ export const faKernelAuditLabels: Readonly<Record<string, string>> = {
   "kernel_audit.helpdesk.conversation.intervened": "مداخله در گفتگوی پشتیبانی",
   "kernel_audit.helpdesk.ticket.created": "ساخت تیکت پشتیبانی",
   "kernel_audit.helpdesk.ticket.updated": "ویرایش تیکت پشتیبانی",
+  "kernel_audit.auth.otp.test_number": "کد ورود شمارهٔ آزمایشی",
 };

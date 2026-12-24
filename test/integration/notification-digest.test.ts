@@ -31,6 +31,7 @@ const { syncNotificationEvents } = await import("../../src/services/notification
 const { notify } = await import("../../src/services/notifications/notify.js");
 const { encryptSecret } = await import("../../src/lib/crypto/secret-box.js");
 const { digestWindowMinutesFor } = await import("../../src/services/notifications/digest/plan.js");
+const { setFeature } = await import("../helpers/features.js");
 
 // The notification events are the modules' (M76 D76.4): this file reads them with no app.
 await composeFirstParty();
@@ -141,8 +142,10 @@ describe("what accumulates, and what does not", () => {
     await notify("order.confirmation", orderVars, { user: RECIPIENT });
     await notify("order.shipped", { ...orderVars, courier: "DHL" }, { user: RECIPIENT });
 
+    // The email this person chose to batch. The inbox row, which no inbox
+    // channel in this file can carry, is not the window's.
     const deliveries = await prisma.notificationDelivery.findMany({
-      where: { userId: user.id },
+      where: { userId: user.id, channelKind: "email" },
       orderBy: { createdAt: "asc" },
     });
     expect(deliveries.map((d) => `${d.eventKey}:${d.status}`)).toEqual([
@@ -187,9 +190,55 @@ describe("what accumulates, and what does not", () => {
     // window opens, not after it closes. The refusal is on the record.
     expect((await windowsFor(user.id)).map((w) => `${w.groupKey}/${w.channelKind}`)).toEqual([]);
     expect(queues.notificationDeliveryQueue.add).not.toHaveBeenCalled();
-    const rows = await prisma.notificationDelivery.findMany({ where: { recipient: RECIPIENT } });
+    const rows = await prisma.notificationDelivery.findMany({
+      where: { recipient: RECIPIENT, channelKind: "email" },
+    });
     expect(rows.map((r) => `${r.status}:${r.error}`)).toEqual([
       "SKIPPED:recipient switched off order_lifecycle on email",
+    ]);
+  });
+
+  it("🔴 accumulates nothing on the text and the inbox either, for somebody who switched the group OFF there", async () => {
+    // The order's own call: the email to the address, the text and the inbox
+    // row to the account, with the text route switched on and a channel for
+    // every kind, so only the person's answer can stop them.
+    await setFeature("sms_notifications", true);
+    await prisma.notificationEventChannel.updateMany({
+      where: { eventKey: "order.confirmation", channelKind: "sms" },
+      data: { isEnabled: true },
+    });
+    await prisma.notificationChannel.createMany({
+      data: [
+        { name: "Twilio", type: "SMS_TWILIO", isActive: true, isDefault: true, config: {} },
+        { name: "Inbox", type: "INBOX", isActive: true, config: {} },
+      ],
+    });
+    const user = await prisma.user.create({
+      data: {
+        email: RECIPIENT,
+        role: "CUSTOMER",
+        emailVerifiedAt: new Date(),
+        phone: "+491511234567",
+        phoneVerifiedAt: new Date(),
+      },
+    });
+    for (const kind of ["email", "inbox", "sms"]) {
+      await choose(user.id, "order_lifecycle", "hourly", false, kind);
+    }
+
+    await notify("order.confirmation", orderVars, {
+      user: RECIPIENT,
+      accounts: user.id,
+      accountKinds: ["sms", "inbox", "push"],
+    });
+
+    expect((await windowsFor(user.id)).map((w) => `${w.groupKey}/${w.channelKind}`)).toEqual([]);
+    expect(queues.notificationDeliveryQueue.add).not.toHaveBeenCalled();
+    const rows = await prisma.notificationDelivery.findMany({ where: { userId: user.id } });
+    expect(rows.map((r) => `${r.channelKind}:${r.status}:${r.error}`).sort()).toEqual([
+      "email:SKIPPED:recipient switched off order_lifecycle on email",
+      "inbox:SKIPPED:recipient switched off order_lifecycle on inbox",
+      "sms:SKIPPED:recipient switched off order_lifecycle on sms",
     ]);
   });
 

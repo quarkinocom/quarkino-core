@@ -3,6 +3,8 @@ import type { OrgReach } from "../../services/authz/org-reach.js";
 import { whereForOrg } from "../../services/authz/scope.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import type { UgcKind, UgcStatus } from "../../generated/prisma/enums.js";
+import { emit } from "../../services/events/emit.js";
+import { REVIEW_MODERATED } from "../../modules/engagement/public/events.js";
 
 /**
  * Persistence for the generic UGC engine (M24) — reviews and comments share one
@@ -537,14 +539,35 @@ export function setUgcPostStatus(
   moderatedById: string,
   moderationNote?: string | null,
 ) {
-  return prisma.ugcPost.update({
-    where: { id },
-    data: {
-      status,
-      moderatedById,
-      moderatedAt: new Date(),
-      moderationNote: moderationNote ?? null,
-    },
+  return writeStatusStated(id, {
+    status,
+    moderatedById,
+    moderatedAt: new Date(),
+    moderationNote: moderationNote ?? null,
+  });
+}
+
+/**
+ * A post's status write, and, for a review whose status it moved, the fact
+ * (`engagement.review.moderated`) in the same transaction. The status before
+ * is the transaction's own read, so a decision repeated states nothing.
+ */
+function writeStatusStated(
+  id: string,
+  data: Prisma.UgcPostUncheckedUpdateInput & { status: UgcStatus },
+) {
+  return prisma.$transaction(async (tx) => {
+    const before = await tx.ugcPost.findUnique({ where: { id }, select: { status: true } });
+    const after = await tx.ugcPost.update({ where: { id }, data });
+    if (after.kind === "REVIEW" && before?.status !== after.status) {
+      await emit(tx, REVIEW_MODERATED, {
+        postId: after.id,
+        entryId: after.entryId,
+        organizationId: after.organizationId,
+        status: after.status,
+      });
+    }
+    return after;
   });
 }
 
@@ -602,8 +625,5 @@ export function setUgcPostPrivate(id: string, isPrivate: boolean) {
 
 /** Auto-hold a post for re-moderation (crossed the community-report threshold). */
 export function autoHoldUgcPost(id: string, note: string) {
-  return prisma.ugcPost.update({
-    where: { id },
-    data: { status: "PENDING", moderationNote: note },
-  });
+  return writeStatusStated(id, { status: "PENDING", moderationNote: note });
 }

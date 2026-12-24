@@ -1,0 +1,24 @@
+meta {
+  name: Add a saved address (first one becomes the default)
+  type: http
+  seq: 37
+}
+
+post {
+  url: {{baseUrl}}/me/addresses/
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /me/addresses/
+  Tier: authenticated-write · Auth: user
+}

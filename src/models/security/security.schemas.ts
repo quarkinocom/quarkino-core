@@ -503,6 +503,14 @@ export const stepUpBodySchema = {
   properties: {
     code: { type: "string", minLength: 1, description: "A TOTP or recovery code." },
     password: { type: "string", minLength: 1 },
+    phoneCode: {
+      type: "string",
+      minLength: 1,
+      maxLength: 16,
+      description:
+        "The code POST /me/security/step-up/phone-code sent to the account's own phone: the " +
+        "proof of a customer account with no password and no second step.",
+    },
     webauthn: {
       type: "object",
       required: ["authToken", "response"],
@@ -517,6 +525,16 @@ export const stepUpBodySchema = {
     },
   },
   additionalProperties: false,
+} as const;
+
+/** `POST /me/security/step-up/phone-code`: a code was sent. */
+export const stepUpPhoneCodeResponseSchema = {
+  type: "object",
+  required: ["codeLength", "expiresInSeconds"],
+  properties: {
+    codeLength: { type: "integer", examples: [6] },
+    expiresInSeconds: { type: "integer", examples: [600] },
+  },
 } as const;
 
 export const stepUpResponseSchema = {

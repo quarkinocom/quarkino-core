@@ -31,6 +31,12 @@ flowchart TD
   off -->|"DELETE"| gone
 ```
 
+**What else it tells.** Making, correcting, moving or deleting a term states `content.term.changed`
+with the term's id, its taxonomy's key, its slug, the slug it had when that changed
+(`previousSlug`) and the kind of change; reordering siblings states `content.taxonomy.changed`
+(`reordered`). In the same transaction; a refused move states nothing
+([webhooks](../../webhooks.md#the-events-a-storefront-rebuilds-on)).
+
 ## Journeys
 
 ### J1. Build the tree

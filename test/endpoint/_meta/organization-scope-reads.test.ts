@@ -963,6 +963,9 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "then that product's own unit by its translation group. Both addressed, neither a list.",
   "waitlist.ts → notifyWaitlistForUnit":
     "reads the unit whose waiters it is about to write to, addressed by id, from a scheduled sweep that has no acting context at all.",
+  "waitlist.ts → listOwnWaitlist":
+    "the titles of the products the account's own requests name, addressed by the translation " +
+    "groups those rows hold; the rows themselves are the account's, `where: { userId }`.",
   "waitlist.ts → productTitleFor":
     "the product's own title for the email body, addressed by the translation group the unit named.",
 
@@ -1187,6 +1190,24 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "the version of a draft the caller already reached: `loadDraftAt` found it through " +
     "`findOrderInOrganization` in the same request. It is read by that id, inside the change's " +
     "own transaction, only to say which version won when the conditional claim did not.",
+  "ugc-post.repository.ts → writeStatusStated":
+    "the moderation writer; reads, by primary key inside its own transaction, the status of the " +
+    "post it is about to update, to say whether the review's status moved. The moderator reached " +
+    "the post through the scoped admin read before calling (`ugc-admin.service`), and the hold a " +
+    "community report triggers (`holdReportedPost`) acts for no moderator's organisation: " +
+    "narrowing would make a moderation silently state nothing, not add a check.",
+  "entry-price.repository.ts → statePriceChanged":
+    "names, in its `commerce.price.changed` event, the product whose price this transaction just " +
+    "wrote: read by the entry id of that price row, inside the write's transaction. The panel " +
+    "reached the product through its scoped read and the import through its organisation's " +
+    "rows before writing; narrowing here would not add a check, it would make a price change " +
+    "silently state nothing.",
+  "collection.repository.ts → stateItemsChanged":
+    "names, in its `content.collection.changed` event, the collection whose members this " +
+    "transaction just wrote: read by the primary key the write used, inside the write's " +
+    "transaction. The caller reached the collection through its scoped read " +
+    "(`findCollectionById`/`findCollectionByKey` above) before writing; narrowing here would " +
+    "not add a check, it would make a member's move silently state nothing.",
   "ugc-post.repository.ts → findUgcPostForUser": "the caller's own post.",
   "ugc-post.repository.ts → listUgcPostsForUser": "the caller's own posts.",
 
@@ -1736,6 +1757,12 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
  * evidence that they were checked.
  */
 const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
+  // The panel's save, which reached the product through its scoped read, and the price import,
+  // which matched the row inside its organisation's rows: each names a product it already holds.
+  "entry-price.repository.ts → statePriceChanged": [
+    "src/services/catalog/entry-price-admin.service.ts",
+    "src/services/import/definitions/prices.import.ts",
+  ],
   "automation.repository.ts → countUsageForActor": [
     "src/services/automation/start-guard.ts",
     "src/services/automation/usage.service.ts",

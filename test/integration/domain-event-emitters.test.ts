@@ -103,7 +103,13 @@ describe("the first five events are stated with their facts", () => {
     });
     await publishEntry(entry.id);
     await publishEntry(entry.id);
-    const payload = { entryId: entry.id, organizationId: entry.organizationId };
+    const payload = {
+      entryId: entry.id,
+      organizationId: entry.organizationId,
+      typeKey: "note",
+      slug: "first",
+      entryLocale: entry.locale,
+    };
     expect(await stated()).toEqual([
       { key: "content.entry.published", payload: { ...payload, republished: false } },
       { key: "content.entry.published", payload: { ...payload, republished: true } },

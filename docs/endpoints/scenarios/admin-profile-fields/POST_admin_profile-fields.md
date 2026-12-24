@@ -16,15 +16,16 @@ notes: "🔴 An operator who may edit a customer may NOT add a required question
 
 ## Scenarios
 
-| #   | class              | actor                   | expectation                                                           |
-| --- | ------------------ | ----------------------- | --------------------------------------------------------------------- |
-| S1  | happy · round-trip | `settings:manage`       | 201; read back from the row                                           |
-| S2  | conflict           | `settings:manage`       | 409 on a key another definition holds                                 |
-| S3  | validation         | `settings:manage`       | 400 on a key that could not name an index, **and nothing is written** |
-| S4  | 🔴 forbidden       | `users:manage` **only** | 403, **and nothing is written** (AC 5)                                |
-| S5  | unauth             | guest                   | 401, **and nothing is written**                                       |
-| S6  | validation         | `settings:manage`       | **422** on a presentation key in `config`, every offender named       |
-| S7  | validation         | `settings:manage`       | **422** on a presentation key nested inside `config.options[i]`       |
+| #   | class                   | actor                   | expectation                                                                                                                                                                                                                                                  |
+| --- | ----------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| S1  | happy · round-trip      | `settings:manage`       | 201; read back from the row                                                                                                                                                                                                                                  |
+| S2  | conflict                | `settings:manage`       | 409 on a key another definition holds                                                                                                                                                                                                                        |
+| S3  | validation              | `settings:manage`       | 400 on a key that could not name an index, **and nothing is written**                                                                                                                                                                                        |
+| S4  | 🔴 forbidden            | `users:manage` **only** | 403, **and nothing is written** (AC 5)                                                                                                                                                                                                                       |
+| S5  | unauth                  | guest                   | 401, **and nothing is written**                                                                                                                                                                                                                              |
+| S6  | validation              | `settings:manage`       | **422** on a presentation key in `config`, every offender named                                                                                                                                                                                              |
+| S7  | validation              | `settings:manage`       | **422** on a presentation key nested inside `config.options[i]`                                                                                                                                                                                              |
+| S8  | validation · round-trip | `settings:manage`       | `config.checksum` `luhn` or `mod11_descending` is stored; another, or one on a type without the setting, is **422** `profile_field.checksum_invalid` at `config.checksum`, **and nothing is written** (`test/endpoint/admin/profile-field-checksum.test.ts`) |
 
 S6/S7 are **#1015**. A definition's `config` describes what the field asks, not how it looks, and
 `width` / `icon` / `cssClass` were accepted here with a `201` and served back through

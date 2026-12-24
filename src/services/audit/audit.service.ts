@@ -810,6 +810,13 @@ export const AuditAction = {
   HelpdeskTicketCreated: "helpdesk.ticket.created",
   /** #182 C5b — an operator changed a ticket's status, priority or subject: before and after. */
   HelpdeskTicketUpdated: "helpdesk.ticket.updated",
+  /**
+   * A sign-in code was issued for a number on `SMS_TEST_NUMBERS`, or a sign-in
+   * was made by one: no text was sent, the code is the number's fixed one.
+   * Never written in production, which refuses the list at boot. The target
+   * is the challenge; the metadata says which step, never the number or code.
+   */
+  AuthOtpTestNumber: "auth.otp.test_number",
   /** #222 — a draft broadcast removed. One that was sent is never removed. */
   BroadcastDeleted: "broadcast.deleted",
 } as const;

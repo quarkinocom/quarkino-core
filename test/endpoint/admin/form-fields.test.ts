@@ -181,8 +181,8 @@ function seedField(overrides: Record<string, unknown> = {}) {
  * observe.
  *
  * An EMAIL field rides along in every one of them, and not for symmetry:
- * `submitForm` refuses a guest submission with no contact address
- * (`form.an_email_address_is_required_to`, a 400 raised after validation has
+ * `submitForm` refuses a guest submission with no email and no phone
+ * (`form.contact_required`, a 400 raised after validation has
  * already passed). Without it every public assertion below would fail on a rule
  * that has nothing to do with the field being tested.
  */

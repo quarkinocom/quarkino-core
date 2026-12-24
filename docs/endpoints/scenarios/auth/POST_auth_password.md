@@ -10,6 +10,7 @@ settings:
   - security_max_failures
   - security_lockout_minutes
   - pow_after_failures
+  - auth_default_calling_code
 i18n: n/a
 notes: "the proof-of-work challenge it raises can be answered: the body takes powPrefix, powSolution and captchaToken (#841, repaired)"
 perf:
@@ -27,6 +28,16 @@ perf:
   That file registers as coverage for nothing because its `describe` titles are not
   `METHOD /path — text`, which is what `conventions.test.ts` reads endpoints out of. It is
   **referenced, not duplicated**.
+
+## A phone typed the way a person types it
+
+An account a one-time code made holds its number in E.164 (`+98912…`): the code door completes a
+national number with `auth_default_calling_code` before the account exists. The password door looks
+the identifier up in its loose form first (an account stored under the number as typed), then in
+that completed form, so `0912…` reaches the account. Persian (`۰–۹`) and Arabic (`٠–٩`) digits and
+the direction marks a right-to-left contacts app pastes are read as the ASCII number. With no
+calling code there is no completed form and nothing is guessed. Pinned by
+`test/endpoint/auth/sign-in-methods.test.ts` ("signs in by a NATIONAL number …").
 
 ## What this endpoint is for, and the thing a status code does not describe
 

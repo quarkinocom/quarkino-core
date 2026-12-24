@@ -385,7 +385,9 @@ describe("a visitor linked to an account", () => {
       requesterEmail: null,
     });
 
-    await prisma.$transaction((tx) => eraseUserData(tx, { id: sara.id, email: sara.email }));
+    await prisma.$transaction((tx) =>
+      eraseUserData(tx, { id: sara.id, email: sara.email, verifiedEmail: sara.email }),
+    );
 
     const after = await prisma.helpdeskVisitor.findUniqueOrThrow({ where: { id: guest.id } });
     expect(after).toMatchObject({
@@ -452,7 +454,9 @@ describe("an operator's agent profile", () => {
 
   it("is deleted by their erasure, and the chats they served keep who served them", async () => {
     const { agent, served } = await profiled();
-    await prisma.$transaction((tx) => eraseUserData(tx, { id: agent.id, email: agent.email }));
+    await prisma.$transaction((tx) =>
+      eraseUserData(tx, { id: agent.id, email: agent.email, verifiedEmail: agent.email }),
+    );
     expect(await prisma.helpdeskAgentProfile.count({ where: { userId: agent.id } })).toBe(0);
     const after = await prisma.helpdeskChatSession.findUniqueOrThrow({ where: { id: served.id } });
     expect(after.agentId).toBe(agent.id);
@@ -496,7 +500,9 @@ describe("a requester's chat sessions", () => {
       expect.objectContaining({ state: "QUEUED", pageUrl: "https://shop.example/basket" }),
     ]);
 
-    await prisma.$transaction((tx) => eraseUserData(tx, { id: sara.id, email: sara.email }));
+    await prisma.$transaction((tx) =>
+      eraseUserData(tx, { id: sara.id, email: sara.email, verifiedEmail: sara.email }),
+    );
     const after = await prisma.helpdeskChatSession.findUniqueOrThrow({ where: { id: live.id } });
     expect(after.pageUrl).toBeNull();
     expect(after.state).toBe("QUEUED");

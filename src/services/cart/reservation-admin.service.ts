@@ -412,7 +412,7 @@ export async function notifyExpiringHolds(now: Date = new Date()): Promise<numbe
       extensionCount: true,
       productEntry: { select: { title: true, data: true } },
       cart: { select: { userId: true, user: { select: { email: true, locale: true } } } },
-      order: { select: { email: true, locale: true } },
+      order: { select: { email: true, locale: true, userId: true } },
     },
   });
 
@@ -422,7 +422,10 @@ export async function notifyExpiringHolds(now: Date = new Date()): Promise<numbe
     // back to the shop default — which is what `notify` does with no locale,
     // and the notice still renders (AC5).
     const recipient = hold.order?.email ?? hold.cart?.user?.email ?? null;
-    if (!recipient) continue;
+    // The holder's account, reached by its text and inbox (and, with no email
+    // address anywhere, on those alone).
+    const account = hold.order?.userId ?? hold.cart?.userId ?? null;
+    if (!recipient && !account) continue;
     const locale = hold.order?.locale ?? hold.cart?.user?.locale ?? null;
     const data = (hold.productEntry?.data ?? {}) as { reference?: unknown };
 
@@ -437,7 +440,9 @@ export async function notifyExpiringHolds(now: Date = new Date()): Promise<numbe
         ),
       },
       {
-        user: recipient,
+        ...(recipient ? { user: recipient } : {}),
+        ...(account ? { accounts: account } : {}),
+        accountKinds: ["sms", "inbox", "push"],
         ...(locale ? { locale } : {}),
         // Per hold AND per extension: an extension opens a NEW window, and a
         // key that ignored it would suppress the notice for the new deadline.

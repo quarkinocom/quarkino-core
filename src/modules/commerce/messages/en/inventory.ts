@@ -26,6 +26,8 @@ export const enInventory: Readonly<Record<string, string>> = {
   "inventory.stop_sell_above_low_stock":
     "A stop-sell threshold cannot be above the low-stock one: selling would stop before anybody was warned.",
   "inventory.unit_not_found": "That product or product unit does not exist.",
+  "inventory.waitlist_email_required":
+    "Give an email address to be told when it is back, or sign in to an account with a phone number.",
 
   // --- variant options and per-quantity pricing (T38.1c) ---------------------
   "inventory.option_not_declared":

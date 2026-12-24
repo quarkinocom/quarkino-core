@@ -264,7 +264,8 @@ describe("notify() honours a per-group, per-channel preference", () => {
       { user: RECIPIENT },
     );
 
-    const rows = await deliveriesFor("order.shipped");
+    // The email: the answer was given about email, and the inbox row is its own kind.
+    const rows = (await deliveriesFor("order.shipped")).filter((r) => r.channelKind === "email");
     expect(rows).toHaveLength(1);
     expect(rows[0]!.status).toBe("SKIPPED");
     expect(rows[0]!.error).toMatch(/notifications\.order_updates/);
@@ -292,7 +293,7 @@ describe("notify() honours a per-group, per-channel preference", () => {
       { user: RECIPIENT },
     );
 
-    const rows = await deliveriesFor("order.shipped");
+    const rows = (await deliveriesFor("order.shipped")).filter((r) => r.channelKind === "email");
     expect(rows).toHaveLength(1);
     // The explicit group switch is the more specific and more recent statement,
     // so it decides. Without a fixed order the two stores would disagree and
@@ -309,6 +310,9 @@ describe("notify() honours a per-group, per-channel preference", () => {
       { orderNumber: "ORD-9", formattedTotal: "€1" },
       {
         anonymous: { address: "guest@example.com", originType: "order", originId: "o1" },
+        // As the order's own producer calls it: a guest has no account, so the
+        // text and the inbox are not theirs and write nothing at all.
+        accountKinds: ["sms", "inbox", "push"],
       },
     );
     const rows = await prisma.notificationDelivery.findMany({

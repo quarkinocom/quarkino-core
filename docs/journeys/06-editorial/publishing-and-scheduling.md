@@ -32,6 +32,11 @@ flowchart TD
   live -->|"unpublish, or its end time"| draft
 ```
 
+**What else it tells.** A publish, by an editor or the schedule, states `content.entry.published`,
+which now also carries the page's address: the type key, slug and locale. Unpublishing a live entry,
+by an editor or the schedule, states `content.entry.unpublished` with the same address; unpublishing
+a draft states nothing ([webhooks](../../webhooks.md#the-events-a-storefront-rebuilds-on)).
+
 ## Journeys
 
 ### J1. Show a draft to somebody

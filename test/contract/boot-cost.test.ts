@@ -278,7 +278,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/documents": 1,
   "/forms": 3,
   "/inventory": 5,
-  "/me": 50,
+  "/me": 52,
   "/me/addresses": 5,
   "/me/cases": 10,
   "/me/orders": 11,
@@ -288,7 +288,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/me/saved-searches": 4,
   // M81 T81.14: + the group's own read (`hasPassword`) and a customer's
   // password, set and removed.
-  "/me/security": 22,
+  "/me/security": 23,
   "/me/tax-profile": 2,
   "/me/ugc": 3,
   // M80 T80.4: + the statement's three reads, as at the staff door.
@@ -355,7 +355,9 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #94: + what a shipping form is built from.
   // #129: + one campaign, one customer group, one price list by id.
   // #246: + `PATCH /cart/lines/{lineKey}`, a line's quantity.
-  commerce: 254,
+  // #222: + one of the stock desk and one of the order desk.
+  // + an account's own back-in-stock requests, listed and left.
+  commerce: 256,
   // M76 T76.2: `/me/onboarding`'s two routes, the kernel's until the tour moved
   // into content; and content's and engagement's surfaces, which left the kernel (#1288).
   // #222: + the terms of every vocabulary.
@@ -381,7 +383,8 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #181: + the nine of an organisation's departments.
   // #20 D14: + the system's messages (four).
   // #222: + the two of a broadcast, and the kinds a caller may translate.
-  kernel: 409,
+  // + the step-up's phone code.
+  kernel: 410,
   // M81 T81.8: + the four from commerce, the receipt's read at the desk, and
   // the eight a payer calls (`/payments`, `/me/payments`).
   payments: 22,

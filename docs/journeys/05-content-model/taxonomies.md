@@ -38,6 +38,11 @@ stateDiagram-v2
   end note
 ```
 
+**What else it tells.** Making, changing or deleting a vocabulary states `content.taxonomy.changed`
+with its id, key and the kind of change, in the same transaction; a refused delete states nothing. A
+vocabulary is the instance's, so the event names no organisation
+([webhooks](../../webhooks.md#the-events-a-storefront-rebuilds-on)).
+
 ## Journeys
 
 ### J1. Make a vocabulary
