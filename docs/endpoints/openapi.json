@@ -2966,6 +2966,13 @@
           "label": {
             "type": "string"
           },
+          "labelKey": {
+            "description": "The message `label` came from; null for an operator's own label or translation (#20 D14). Set on a read.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "overridable": {
             "type": "boolean"
           },
@@ -4325,6 +4332,21 @@
                           "action": {
                             "type": "string"
                           },
+                          "actionLabel": {
+                            "examples": [
+                              "User deactivate"
+                            ],
+                            "type": "string"
+                          },
+                          "actionLabelKey": {
+                            "examples": [
+                              "kernel_audit.user.deactivate"
+                            ],
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "actor": {
                             "$ref": "#/components/schemas/Actor"
                           },
@@ -4357,6 +4379,8 @@
                         "required": [
                           "id",
                           "action",
+                          "actionLabel",
+                          "actionLabelKey",
                           "targetType",
                           "createdAt"
                         ],
@@ -4470,6 +4494,21 @@
                         "action": {
                           "type": "string"
                         },
+                        "actionLabel": {
+                          "examples": [
+                            "User deactivate"
+                          ],
+                          "type": "string"
+                        },
+                        "actionLabelKey": {
+                          "examples": [
+                            "kernel_audit.user.deactivate"
+                          ],
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "actor": {
                           "$ref": "#/components/schemas/Actor"
                         },
@@ -4512,6 +4551,8 @@
                       "required": [
                         "id",
                         "action",
+                        "actionLabel",
+                        "actionLabelKey",
                         "targetType",
                         "createdAt",
                         "organizationId",
@@ -10090,11 +10131,19 @@
                           },
                           "label": {
                             "type": "string"
+                          },
+                          "labelKey": {
+                            "description": "The message `label` came from; null when it is the declared literal (#20 D14).",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
                           "action",
-                          "label"
+                          "label",
+                          "labelKey"
                         ],
                         "type": "object"
                       },
@@ -47566,6 +47615,13 @@
                                 "label": {
                                   "type": "string"
                                 },
+                                "labelKey": {
+                                  "description": "The message `label` came from; null when it is a literal (#20 D14).",
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
                                 "personal": {
                                   "type": "boolean"
                                 },
@@ -47587,6 +47643,12 @@
                           },
                           "description": {
                             "type": "string"
+                          },
+                          "descriptionKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "filterSchema": {
                             "additionalProperties": true,
@@ -47628,6 +47690,12 @@
                           },
                           "label": {
                             "type": "string"
+                          },
+                          "labelKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "mayIncludePersonal": {
                             "type": "boolean"
@@ -49349,6 +49417,12 @@
                           "description": {
                             "type": "string"
                           },
+                          "descriptionKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "enabled": {
                             "type": "boolean"
                           },
@@ -49360,6 +49434,13 @@
                           },
                           "label": {
                             "type": "string"
+                          },
+                          "labelKey": {
+                            "description": "The message `label` came from; null when it is a literal (#20 D14).",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "public": {
                             "type": "boolean"
@@ -49374,10 +49455,37 @@
                         "type": "object"
                       },
                       "type": "array"
+                    },
+                    "groups": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "labelKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "labelKey"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     }
                   },
                   "required": [
-                    "features"
+                    "features",
+                    "groups"
                   ],
                   "type": "object"
                 }
@@ -69029,6 +69137,12 @@
                                 "label": {
                                   "type": "string"
                                 },
+                                "labelKey": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
                                 "readOnly": {
                                   "type": "boolean"
                                 },
@@ -69043,11 +69157,23 @@
                           "description": {
                             "type": "string"
                           },
+                          "descriptionKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "key": {
                             "type": "string"
                           },
                           "label": {
                             "type": "string"
+                          },
+                          "labelKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "matchColumns": {
                             "items": {
@@ -92607,6 +92733,12 @@
                                 "label": {
                                   "type": "string"
                                 },
+                                "labelKey": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
                                 "smsForm": {
                                   "enum": [
                                     "pattern",
@@ -92897,6 +93029,12 @@
                     "label": {
                       "type": "string"
                     },
+                    "labelKey": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "smsForm": {
                       "enum": [
                         "pattern",
@@ -93140,6 +93278,12 @@
                     },
                     "label": {
                       "type": "string"
+                    },
+                    "labelKey": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "smsForm": {
                       "enum": [
@@ -93435,6 +93579,12 @@
                     "label": {
                       "type": "string"
                     },
+                    "labelKey": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "smsForm": {
                       "enum": [
                         "pattern",
@@ -93724,6 +93874,12 @@
                     "label": {
                       "type": "string"
                     },
+                    "labelKey": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "smsForm": {
                       "enum": [
                         "pattern",
@@ -94009,6 +94165,12 @@
                     "label": {
                       "type": "string"
                     },
+                    "labelKey": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "smsForm": {
                       "enum": [
                         "pattern",
@@ -94256,6 +94418,12 @@
                     },
                     "label": {
                       "type": "string"
+                    },
+                    "labelKey": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "smsForm": {
                       "enum": [
@@ -121561,6 +121729,22 @@
                             ],
                             "type": "string"
                           },
+                          "label": {
+                            "description": "Its name in the request's language, or the key where its unit names none (#20 D14).",
+                            "examples": [
+                              "Manage orders"
+                            ],
+                            "type": "string"
+                          },
+                          "labelKey": {
+                            "examples": [
+                              "commerce_capability.orders.manage"
+                            ],
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "owner": {
                             "description": "The unit that declares it: `kernel`, or the module's id.",
                             "examples": [
@@ -121571,6 +121755,8 @@
                         },
                         "required": [
                           "key",
+                          "label",
+                          "labelKey",
                           "owner",
                           "grantedTo",
                           "developerOnly"
@@ -126337,6 +126523,32 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "groups": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "labelKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "labelKey"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "page": {
                       "description": "The page actually returned.",
                       "type": "integer"
@@ -126357,6 +126569,7 @@
                     }
                   },
                   "required": [
+                    "groups",
                     "settings",
                     "total",
                     "page",

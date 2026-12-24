@@ -44,7 +44,8 @@ for a secret or a private key: a receiver reads the value back from the public r
 
 **Where they are.** Settings, with groups on the left and a search box.
 
-1. → `GET /admin/settings/?group=general&page=1` → rows in order: key, group, label in their
+1. → `GET /admin/settings/?group=general&page=1` → the headings of the groups they may open (`groups`,
+   in their language), then rows in order: key, group, label in their
    language, type, value, options, whether it is public, whether an organisation may override it,
    whether theirs does, and the instance's value beside it.
 2. They type "session" → `?q=session`. They open one → `GET /admin/settings/{key}`.
@@ -55,14 +56,14 @@ for a secret or a private key: a receiver reads the value back from the public r
 
 **If, and else.**
 
-| What is different                  | Answer                                                                                                          | What they see                                       | What next                                                                                                 |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| No right to the group              | Rows absent; the one is 404 `settings.setting_not_found`                                                        | Nothing                                             | Ask the developer. The **write** to it answers 403: the asymmetry says it exists                          |
-| Nothing found                      | 200, empty                                                                                                      | "No setting"                                        | Clear the search                                                                                          |
-| A key that was never given a value | A declared key is a row with its default (about seventy were added, F-217); a key no spec declares is not a row | A key the code reads and nobody declared is missing | Define it (J5) or restore it by the installation's seed                                                   |
-| Persian panel                      | Labels and option labels in Persian, values as stored                                                           | Mixed                                               | Translate labels in [translating records](translating-records.md)                                         |
-| A secret                           | 200, the stored envelope                                                                                        | A long string                                       | Show "set", never the string; some secrets written before they were encrypted are returned bare (checked) |
-| Session ended                      | 401                                                                                                             | Sign-in                                             | —                                                                                                         |
+| What is different                  | Answer                                                                                                          | What they see                                                                               | What next                                                                                                                            |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| No right to the group              | Rows absent; the one is 404 `settings.setting_not_found`                                                        | Nothing                                                                                     | Ask the developer. The **write** to it answers 403: the asymmetry says it exists                                                     |
+| Nothing found                      | 200, empty                                                                                                      | "No setting"                                                                                | Clear the search                                                                                                                     |
+| A key that was never given a value | A declared key is a row with its default (about seventy were added, F-217); a key no spec declares is not a row | A key the code reads and nobody declared is missing                                         | Define it (J5) or restore it by the installation's seed                                                                              |
+| Persian panel                      | Labels, option labels and group headings in Persian, values as stored                                           | The code's words for its own settings (#20 D14); an operator's own setting stays as written | Translate an operator's own labels in [translating records](translating-records.md); the instance's translation wins over the code's |
+| A secret                           | 200, the stored envelope                                                                                        | A long string                                                                               | Show "set", never the string; some secrets written before they were encrypted are returned bare (checked)                            |
+| Session ended                      | 401                                                                                                             | Sign-in                                                                                     | —                                                                                                                                    |
 
 **What else changes.** Nothing. Reading is not audited.
 

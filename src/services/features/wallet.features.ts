@@ -14,8 +14,10 @@ export const walletFeatures: FeatureDefinition[] = [
   defineFeature({
     key: "wallet",
     label: "Customer wallet",
+    labelKey: "wallet_feature.wallet.label",
     description:
       "A balance per customer and currency, with an append-only ledger: credits, charges, holds, transfers between a customer's wallets, and top-ups where a payment path exists.",
+    descriptionKey: "wallet_feature.wallet.description",
     group: "wallet",
     // Off by default — an opt-in money module. Turning it off hides its panel,
     // 404s /me/wallets and makes checkout ignore any wallet input.

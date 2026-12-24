@@ -89,6 +89,11 @@ export interface ExportColumn {
   key: string;
   /** The header the file carries. */
   label: string;
+  /**
+   * The message the CATALOGUE shows for `label` (#20 D14). Never the file's
+   * header: an import matches on `label`, so the file keeps the literal.
+   */
+  labelKey?: string;
   type: ExportColumnType;
   /** For a `money` column: which column on the same row names its currency. */
   currencyKey?: string;
@@ -206,7 +211,11 @@ export interface ExporterDefinition {
   /** Stable machine key, dotted snake_case `area.name`, e.g. "people.customers". */
   key: string;
   label: string;
+  /** The message `label` comes from in the catalogue, in the contributing unit's namespace (#20 D14). A file keeps `label`. */
+  labelKey?: string;
   description?: string;
+  /** The message `description` comes from in the catalogue (#20 D14). */
+  descriptionKey?: string;
   /**
    * The `resource.action` permission an operator needs to run this at all
    * (D42.4's base half). Checked against M33's catalog at boot.
@@ -307,8 +316,17 @@ export interface ExportPage {
 export interface ExporterCatalogItem {
   key: string;
   label: string;
+  /** Null when the label is a literal. */
+  labelKey: string | null;
   description?: string;
-  columns: { key: string; label: string; type: ExportColumnType; personal: boolean }[];
+  descriptionKey?: string | null;
+  columns: {
+    key: string;
+    label: string;
+    labelKey: string | null;
+    type: ExportColumnType;
+    personal: boolean;
+  }[];
   /** Whether THIS caller may include the personal columns. */
   mayIncludePersonal: boolean;
   filterSchema: TinySchema;

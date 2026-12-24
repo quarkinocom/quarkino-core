@@ -30,48 +30,67 @@ import type { ExportColumn, ExportRow } from "../types.js";
  */
 
 export const AUDIT_LOG_COLUMNS: ExportColumn[] = [
-  { key: "id", label: "Entry id", type: "text", source: { model: "AuditLog", column: "id" } },
+  {
+    key: "id",
+    label: "Entry id",
+    labelKey: "kernel_transfer.field.entry_id",
+    type: "text",
+    source: { model: "AuditLog", column: "id" },
+  },
   {
     key: "createdAt",
     label: "Recorded at",
+    labelKey: "kernel_transfer.field.recorded_at",
     // An instant, not a day: entries within one day are told apart by it.
     type: "text",
     source: { model: "AuditLog", column: "createdAt" },
   },
-  { key: "action", label: "Action", type: "text", source: { model: "AuditLog", column: "action" } },
+  {
+    key: "action",
+    label: "Action",
+    labelKey: "kernel_transfer.field.action",
+    type: "text",
+    source: { model: "AuditLog", column: "action" },
+  },
   {
     key: "targetType",
     label: "Target type",
+    labelKey: "kernel_transfer.field.target_type",
     type: "text",
     source: { model: "AuditLog", column: "targetType" },
   },
   {
     key: "targetId",
     label: "Target id",
+    labelKey: "kernel_transfer.field.target_id",
     type: "text",
     source: { model: "AuditLog", column: "targetId" },
   },
   {
     key: "organizationId",
     label: "Organisation",
+    labelKey: "kernel_transfer.field.organisation",
     type: "text",
     source: { model: "AuditLog", column: "organizationId" },
   },
   {
     key: "actorId",
     label: "Actor id",
+    labelKey: "kernel_transfer.field.actor_id",
     type: "text",
     source: { model: "AuditLog", column: "actorId" },
   },
   {
     key: "impersonatorId",
     label: "Acting operator id",
+    labelKey: "kernel_transfer.field.acting_operator_id",
     type: "text",
     source: { model: "AuditLog", column: "impersonatorId" },
   },
   {
     key: "metadata",
     label: "Metadata",
+    labelKey: "kernel_transfer.field.metadata",
     type: "text",
     source: { model: "AuditLog", column: "metadata" },
   },
@@ -80,9 +99,11 @@ export const AUDIT_LOG_COLUMNS: ExportColumn[] = [
 export const auditLogsExport = defineExporter({
   key: "system.audit_logs",
   label: "Audit log",
+  labelKey: "kernel_transfer.export.system_audit_logs.label",
   description:
     "The audit trail, one row per entry, oldest first, narrowed like the list: by action, target " +
     "type, actor and date. The actor, the acting operator and the metadata are the personal columns.",
+  descriptionKey: "kernel_transfer.export.system_audit_logs.description",
   permission: "audit.export",
   personalColumnPermission: "users.personal.export",
   fileStem: "audit-log",

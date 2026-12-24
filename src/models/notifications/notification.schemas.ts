@@ -307,7 +307,10 @@ export const eventResponseSchema = {
   required: ["key", "label", "isEnabled", "channels", "variables", "variableInfo"],
   properties: {
     key: { type: "string" },
+    // In the language of the request; `labelKey` is the message it came from,
+    // null where the event's unit names none or the row's word is not the code's (#20 D14).
     label: { type: "string" },
+    labelKey: { type: ["string", "null"] },
     description: { type: ["string", "null"] },
     audienceUser: { type: "boolean" },
     audienceAdmin: { type: "boolean" },
