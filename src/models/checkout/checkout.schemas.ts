@@ -191,7 +191,14 @@ const { consentAccepted: _consent, ...previewProperties } = checkoutBodySchema.p
  */
 export const checkoutPreviewBodySchema = {
   type: "object",
-  properties: previewProperties,
+  // The checkout's ids and figure, bounded here: the preview is new, so a
+  // bound refuses nothing anyone sent before.
+  properties: {
+    ...previewProperties,
+    shippingMethodId: { type: "string", minLength: 1, maxLength: 64 },
+    walletId: { type: "string", minLength: 1, maxLength: 64 },
+    expectedTotalMinor: { type: "integer", minimum: 0, maximum: Number.MAX_SAFE_INTEGER },
+  },
   additionalProperties: false,
 } as const;
 

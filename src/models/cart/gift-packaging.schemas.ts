@@ -4,7 +4,7 @@ const priceSchema = {
   type: "object",
   required: ["currencyCode", "amountMinor"],
   properties: {
-    currencyCode: { type: "string", pattern: "^[A-Z]{3}$" },
+    currencyCode: { type: "string", pattern: "^[A-Z]{3}$", maxLength: 3 },
     amountMinor: { type: "integer", minimum: 0, maximum: 100_000_000 },
   },
   additionalProperties: false,
@@ -57,7 +57,7 @@ export const giftPackagingEnvelopeSchema = {
 
 const optionProperties = {
   // Kept in lower case by the service, so `Box` and `box` are one key.
-  key: { type: "string", pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$" },
+  key: { type: "string", pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$", maxLength: 64 },
   name: { type: "string", minLength: 1, maxLength: 160 },
   nameKey: { type: ["string", "null"], pattern: "^[a-z0-9_]+(\\.[a-z0-9_]+)+$", maxLength: 128 },
   imageAssetId: { type: ["string", "null"], minLength: 1, maxLength: 64 },
