@@ -44,6 +44,14 @@ export const WIDGET_CATEGORIES = [
  */
 export type WidgetCategory = (typeof WIDGET_CATEGORIES)[number] | `${string}.${string}`;
 
+/** How a figure moved against the window before. */
+export interface Change {
+  delta: number;
+  /** Rounded to two decimals; null when the figure before is zero, which has no percentage. */
+  percent: number | null;
+  direction: "up" | "down" | "flat";
+}
+
 /**
  * The typed payload a resolver returns, discriminated by `kind` — the frontend
  * render hint. Adding a new visual shape means adding a member here (and the
@@ -52,12 +60,18 @@ export type WidgetCategory = (typeof WIDGET_CATEGORIES)[number] | `${string}.${s
 export type WidgetData =
   | {
       kind: "stat";
-      value: number;
+      /** Null for money in several currencies with none to state it in: read `byCurrency`. */
+      value: number | null;
       unit?: string;
-      /** The ISO code a money `value` is in, or null when the instance has no default. */
+      /** The ISO code a money `value` is in; null when `value` is. */
       currency?: string | null;
+      /** Money, one figure per currency that settled, by code. Never to be added up. */
+      byCurrency?: ({ currency: string; value: number } & Change)[];
       delta?: number;
       deltaLabel?: string;
+      /** With a `delta` against the window before, the same change as a percentage. */
+      percent?: number | null;
+      direction?: Change["direction"];
       spark?: number[];
     }
   | {
@@ -68,6 +82,8 @@ export type WidgetData =
       /** The ISO code the money `v` is in; present with `unit: "minor_units"`. */
       currency?: string | null;
       series: { t: string; v: number }[];
+      /** Money, one line per currency that settled, by code. */
+      byCurrency?: { currency: string; series: { t: string; v: number }[] }[];
     }
   | { kind: "list"; items: Record<string, unknown>[] }
   | { kind: "table"; columns: string[]; rows: (string | number | null)[][] }

@@ -129,8 +129,11 @@ be added, `PUT /admin/dashboard/layout` saves order, size (`S M L XL`), title, c
   instance's. For an operator acting in another organisation they are in no catalogue and on no board
   (by key, 404), and come back when they act for the instance. The `system.notifications` badge is left out
   in the same way.
-- The sales widgets say `unit: "minor_units"` and `currency` (the instance's default, null when none is
-  set) and count only orders in that currency: format with it, and label the figure with it.
+- The sales widgets say `unit: "minor_units"` and `currency` (the instance's default; with none set, the only
+  one that settled): format with it, and label the figure with it. `byCurrency` has a figure, or a line, for
+  each currency. When `currency` is null and `byCurrency` is not empty there is no one figure: show those
+  side by side, never added. A stat with a `delta` also has `percent` and `direction`; a null `percent`
+  means the window before was zero.
   `orders.recent` items carry their own `currency`. A layout saved with no tiles stays empty.
 
 ## Phase 4: Settings and everything configurable

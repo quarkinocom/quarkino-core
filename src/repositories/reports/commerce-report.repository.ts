@@ -148,10 +148,15 @@ export async function loadBestSellers(query: BestSellerQuery): Promise<BestSelle
   const netUnits = Prisma.sql`GREATEST(SUM(ol.quantity) - COALESCE(SUM(ret.returned_qty), 0), 0)`;
   // The ranking is over the NET figure (AC2). A product whose entire run came
   // back must not still lead the list.
+  //
+  // By revenue it is a place WITHIN a currency: first of each, then second of
+  // each. Compared across them, a currency with small units would fill the list.
+  const place = Prisma.sql`ROW_NUMBER() OVER (
+    PARTITION BY o.currency ORDER BY COALESCE(SUM(ol.net_cents), 0) DESC, ${netUnits} DESC)`;
   const order =
     query.measure === "units"
-      ? Prisma.sql`${netUnits} DESC, COALESCE(SUM(ol.net_cents), 0) DESC`
-      : Prisma.sql`COALESCE(SUM(ol.net_cents), 0) DESC, ${netUnits} DESC`;
+      ? Prisma.sql`${netUnits} DESC, ${place}, o.currency`
+      : Prisma.sql`${place}, o.currency`;
 
   const rows = await prisma.$queryRaw<
     {

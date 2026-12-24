@@ -119,6 +119,7 @@ async function order(opts: {
   customerGroupKey?: string;
   discountCents?: number;
   shippingCents?: number;
+  currency?: string;
 }) {
   const subtotal = opts.lines.reduce((sum, l) => sum + l.unitPriceCents * l.quantity, 0);
   const discount = opts.discountCents ?? 0;
@@ -132,7 +133,7 @@ async function order(opts: {
       stateKey: "processing",
       paidAt: new Date(opts.paidAt ?? "2026-03-10T10:00:00Z"),
       cancelledAt: opts.cancelledAt ? new Date(opts.cancelledAt) : null,
-      currency: "EUR",
+      currency: opts.currency ?? "EUR",
       subtotalCents: subtotal,
       discountCents: discount,
       shippingCents: shipping,
@@ -308,6 +309,24 @@ describe("T43.2a — best sellers", () => {
     expect(byUnits.rows.map((r) => r.title)).toEqual(["Scarf", "Coat"]);
     expect(byRevenue.rows[0]).toMatchObject({ rank: 1, netMinor: 90000, units: 1 });
     expect(byUnits.rows[0]).toMatchObject({ rank: 1, units: 20, netMinor: 10000 });
+  });
+
+  it("🔴 by revenue, a product's place is within its currency", async () => {
+    const type = await contentType();
+    const sell = async (title: string, currency: string, netCents: number) => {
+      const entryId = await product(type, title.toLowerCase());
+      await order({
+        currency,
+        lines: [{ entryId, title, quantity: 1, unitPriceCents: netCents, netCents }],
+      });
+    };
+    // A currency with small units: every one of its amounts is the larger number.
+    await sell("Rug", "IRR", 9_000_000);
+    await sell("Lamp", "IRR", 8_000_000);
+    await sell("Coat", "EUR", 90_000);
+    await sell("Scarf", "EUR", 10_000);
+    const answer = await report("commerce.best_sellers", { measure: "revenue" });
+    expect(answer.rows.map((row) => row.title)).toEqual(["Coat", "Rug", "Scarf", "Lamp"]);
   });
 
   it("AC2/AC7/AC8/AC9: the payload names its basis — and a REFUND is not a return", async () => {
@@ -864,6 +883,26 @@ describe("T43.2c — customer value", () => {
     expect(String(answer.meta.attribution)).toMatch(/EMAIL/);
   });
 
+  it("🔴 the order is a place within a currency", async () => {
+    const type = await contentType();
+    const item = await product(type, "item");
+    const buy = (email: string, currency: string, netCents: number) =>
+      order({
+        email,
+        currency,
+        lines: [{ entryId: item, title: "Item", quantity: 1, unitPriceCents: netCents, netCents }],
+      });
+    await buy("rial-1@x.com", "IRR", 9_000_000);
+    await buy("rial-2@x.com", "IRR", 8_000_000);
+    await buy("euro-1@x.com", "EUR", 90_000);
+    const answer = await report("people.customer_value");
+    expect(answer.rows.map((row) => row.email)).toEqual([
+      "euro-1@x.com",
+      "rial-1@x.com",
+      "rial-2@x.com",
+    ]);
+  });
+
   it("AC3: an operator without users.export gets the aggregate and not the identity", async () => {
     const type = await contentType();
     const item = await product(type, "item");
@@ -983,6 +1022,39 @@ describe("T43.2f — revenue over time", () => {
       refundedMinor: 2000,
       netMinor: 7000,
     });
+  });
+
+  it("🔴 two currencies: the chart is the default's, and no figure adds them", async () => {
+    const type = await contentType();
+    const item = await product(type, "item");
+    const sell = (currency: string, netCents: number, refundedCents = 0) =>
+      order({
+        currency,
+        refundedCents,
+        lines: [{ entryId: item, title: "Item", quantity: 1, unitPriceCents: netCents, netCents }],
+      });
+    await sell("IRR", 9_000_000, 500_000);
+    await sell("EUR", 10_000, 300);
+    await sell("EUR", 20_000);
+
+    const revenue = await report("commerce.revenue_over_time");
+    expect(revenue.meta).toMatchObject({
+      seriesCurrency: "EUR",
+      windowGrossMinor: 30_000,
+      undatedRefundedMinor: null,
+      undatedRefundedByCurrency: [
+        { currency: "EUR", amountMinor: 300 },
+        { currency: "IRR", amountMinor: 500_000 },
+      ],
+    });
+    for (const key of ["tax.vat_by_period", "commerce.sales_by_period"]) {
+      const { meta } = await report(key);
+      expect(meta, key).toMatchObject({ currency: null, netMinor: null, grossMinor: null });
+      expect(meta.totalsByCurrency, key).toEqual([
+        expect.objectContaining({ currency: "EUR", grossMinor: 30_000 }),
+        expect.objectContaining({ currency: "IRR", grossMinor: 9_000_000 }),
+      ]);
+    }
   });
 
   it("AC3: the totals reconcile with the tax report for the same window", async () => {

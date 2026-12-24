@@ -3,6 +3,7 @@ import {
   loadBestSellers,
   loadOrdersForRevenue,
 } from "../../../repositories/reports/commerce-report.repository.js";
+import { getCurrencyConfig } from "../../currency/currency.service.js";
 import { defineReport } from "../define.js";
 import { QUEUE_PRIORITY } from "../report-jobs.js";
 import { periodKey } from "../period.js";
@@ -443,7 +444,7 @@ const revenueOverTime: ReportDefinition = defineReport({
     const wanted = ctx.filters.currency as string | undefined;
     const buckets = new Map<string, RevenueBucket>();
     /** Refunded money no period can be given (#963 AC5) — reported, never dropped. */
-    let undatedRefundedMinor = 0;
+    const undated = new Map<string, number>();
     const bucketFor = (period: string, currency: string): RevenueBucket => {
       const id = `${period}|${currency}`;
       let bucket = buckets.get(id);
@@ -493,10 +494,11 @@ const revenueOverTime: ReportDefinition = defineReport({
           order.currency,
         ).refundedMinor += attempt.amountMinor;
       }
-      undatedRefundedMinor += Math.max(
-        0,
-        order.refundedCents - order.refundAttempts.reduce((sum, a) => sum + a.amountMinor, 0),
-      );
+      const undatedMinor =
+        order.refundedCents - order.refundAttempts.reduce((sum, a) => sum + a.amountMinor, 0);
+      if (undatedMinor > 0) {
+        undated.set(order.currency, (undated.get(order.currency) ?? 0) + undatedMinor);
+      }
     }
 
     const rows: ReportRow[] = [...buckets.values()]
@@ -516,16 +518,22 @@ const revenueOverTime: ReportDefinition = defineReport({
       }));
 
     // One currency per chart. A series mixing euros and pounds is a line whose
-    // shape means nothing; the dominant currency is charted and the payload
-    // says which, so nothing is silently combined.
-    const totals = new Map<string, number>();
+    // shape means nothing; one currency is charted and the payload says which,
+    // so nothing is silently combined. The instance's default when it sold in
+    // it, else the one with the most orders: amounts of two currencies cannot
+    // be compared, and the one with small units would always have won.
+    const orderCounts = new Map<string, number>();
     for (const row of rows) {
-      totals.set(
-        row.currency as string,
-        (totals.get(row.currency as string) ?? 0) + (row.grossMinor as number),
-      );
+      const code = row.currency as string;
+      orderCounts.set(code, (orderCounts.get(code) ?? 0) + (row.orders as number));
     }
-    const seriesCurrency = [...totals.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+    const { defaultCode } = await getCurrencyConfig();
+    const seriesCurrency =
+      defaultCode !== null && orderCounts.has(defaultCode)
+        ? defaultCode
+        : [...orderCounts.entries()].sort(
+            (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
+          )[0]?.[0];
     const keys = enumeratePeriodKeys(ctx.window, ctx.granularity, ctx.period);
     /** One column summed over the window, for the charted currency only. */
     const windowTotal = (column: string): number =>
@@ -555,7 +563,7 @@ const revenueOverTime: ReportDefinition = defineReport({
         : [],
       meta: {
         seriesCurrency: seriesCurrency ?? null,
-        currencies: totals.size,
+        currencies: orderCounts.size,
         // The window's own totals, in the SERIES currency — the same honest cut
         // the chart already makes, and stated as such. They are here because an
         // anomaly rule needs a figure for the whole window rather than a row
@@ -565,14 +573,17 @@ const revenueOverTime: ReportDefinition = defineReport({
         windowGrossMinor: windowTotal("grossMinor"),
         windowNetMinor: windowTotal("netMinor"),
         windowOrders: windowTotal("orders"),
-        // 🔴 #963 AC5. Across every currency, deliberately — it is a
-        // bookkeeping defect rather than a revenue figure, and hiding it behind
-        // the series currency would be a second way to lose it.
-        undatedRefundedMinor,
-        ...(totals.size > 1
+        // 🔴 #963 AC5. Of every currency, not only the charted one: it is a
+        // bookkeeping defect, and leaving one out would be a second way to lose
+        // it. One figure per currency, and a single one only when there is one.
+        undatedRefundedMinor: undated.size > 1 ? null : ([...undated.values()][0] ?? 0),
+        undatedRefundedByCurrency: [...undated]
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([currency, amountMinor]) => ({ currency, amountMinor })),
+        ...(orderCounts.size > 1
           ? {
               seriesCurrencyNote:
-                "More than one transaction currency settled in this window. The rows carry every currency; the series charts the largest by gross and nothing is converted.",
+                "More than one transaction currency settled in this window. The rows carry every currency; the series charts one, the default when it sold in it, and nothing is converted.",
             }
           : {}),
         discretionaryDiscountNote:

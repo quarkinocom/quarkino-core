@@ -8,7 +8,7 @@ import {
   type UserCountScope,
 } from "../../../repositories/dashboard/dashboard-users.repository.js";
 import { recentLoginAttempts } from "../../../repositories/dashboard/dashboard-security.repository.js";
-import { buildDaySeries, previousRange } from "../range.js";
+import { buildDaySeries, changeFrom, previousRange } from "../range.js";
 import { defineDashboardWidget } from "./define.js";
 import type { DashboardWidgetDefinition } from "./types.js";
 
@@ -50,7 +50,7 @@ export const usersWidgets: DashboardWidgetDefinition[] = [
       return {
         kind: "stat",
         value: current,
-        delta: current - previous,
+        ...changeFrom(current, previous),
         deltaLabel: `vs previous ${ctx.range.days}d`,
         spark: series.map((p) => p.v),
       };

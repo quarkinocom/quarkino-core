@@ -251,7 +251,9 @@ export interface TaxReportGroup {
   creditedComponents: ReportComponent[];
 }
 
-export interface ReportTotals {
+/** What one currency came to over the whole report. */
+export interface ReportCurrencyTotals {
+  currency: string;
   netMinor: number;
   taxMinor: number;
   grossMinor: number;
@@ -264,9 +266,62 @@ export interface ReportTotals {
   undatedRefundedMinor: number;
 }
 
+type TotalFigure = Exclude<keyof ReportCurrencyTotals, "currency">;
+
+/**
+ * The report's one total, when it has one: every figure is null once two
+ * currencies settled in the window, because their sum is in neither. The
+ * figures are then in `totalsByCurrency`, and only there.
+ */
+export type ReportTotals = { currency: string | null } & Record<TotalFigure, number | null>;
+
+/** The totals of a report, kept apart by currency from the first amount on. */
+class Totals {
+  private readonly byCurrency = new Map<string, ReportCurrencyTotals>();
+
+  of(currency: string): ReportCurrencyTotals {
+    let totals = this.byCurrency.get(currency);
+    if (!totals) {
+      totals = {
+        currency,
+        netMinor: 0,
+        taxMinor: 0,
+        grossMinor: 0,
+        refundedMinor: 0,
+        undatedRefundedMinor: 0,
+      };
+      this.byCurrency.set(currency, totals);
+    }
+    return totals;
+  }
+
+  /** Both forms, by currency code: a report with no orders came to nothing at all. */
+  result(): { totals: ReportTotals; totalsByCurrency: ReportCurrencyTotals[] } {
+    const totalsByCurrency = [...this.byCurrency.values()].sort((a, b) =>
+      a.currency.localeCompare(b.currency),
+    );
+    const none = totalsByCurrency.length === 0 ? 0 : null;
+    return {
+      totals:
+        totalsByCurrency.length === 1
+          ? { ...totalsByCurrency[0]! }
+          : {
+              currency: null,
+              netMinor: none,
+              taxMinor: none,
+              grossMinor: none,
+              refundedMinor: none,
+              undatedRefundedMinor: none,
+            },
+      totalsByCurrency,
+    };
+  }
+}
+
 export interface TaxReport {
   groups: TaxReportGroup[];
   totals: ReportTotals;
+  totalsByCurrency: ReportCurrencyTotals[];
 }
 
 /**
@@ -321,13 +376,7 @@ export function buildTaxReport(
   options: PeriodOptions,
 ): TaxReport {
   const groups = new Map<string, TaxReportGroup>();
-  const totals: ReportTotals = {
-    netMinor: 0,
-    taxMinor: 0,
-    grossMinor: 0,
-    refundedMinor: 0,
-    undatedRefundedMinor: 0,
-  };
+  const allTotals = new Totals();
 
   const groupFor = (period: string, o: ReportOrder): TaxReportGroup => {
     const id = `${period}|${o.jurisdiction}|${o.bucket}|${o.currency}`;
@@ -353,6 +402,7 @@ export function buildTaxReport(
 
   const counted = countedOnce();
   for (const o of orders) {
+    const totals = allTotals.of(o.currency);
     const g = groupFor(periodKey(o.at, granularity, options), o);
     g.netMinor += o.netMinor;
     g.taxMinor += o.taxMinor;
@@ -402,7 +452,7 @@ export function buildTaxReport(
       a.bucket.localeCompare(b.bucket) ||
       a.currency.localeCompare(b.currency),
   );
-  return { groups: sorted, totals };
+  return { groups: sorted, ...allTotals.result() };
 }
 
 export interface SalesReportRow {
@@ -420,6 +470,7 @@ export interface SalesReportRow {
 export interface SalesReport {
   rows: SalesReportRow[];
   totals: ReportTotals;
+  totalsByCurrency: ReportCurrencyTotals[];
 }
 
 /** Aggregate settled orders by period × currency × customer group × supply kind. */
@@ -429,13 +480,7 @@ export function buildSalesReport(
   options: PeriodOptions,
 ): SalesReport {
   const rows = new Map<string, SalesReportRow>();
-  const totals: ReportTotals = {
-    netMinor: 0,
-    taxMinor: 0,
-    grossMinor: 0,
-    refundedMinor: 0,
-    undatedRefundedMinor: 0,
-  };
+  const allTotals = new Totals();
 
   const rowFor = (period: string, o: ReportOrder): SalesReportRow => {
     const group = o.customerGroupKey ?? "none";
@@ -460,6 +505,7 @@ export function buildSalesReport(
 
   const counted = countedOnce();
   for (const o of orders) {
+    const totals = allTotals.of(o.currency);
     const r = rowFor(periodKey(o.at, granularity, options), o);
     r.netMinor += o.netMinor;
     r.taxMinor += o.taxMinor;
@@ -489,5 +535,5 @@ export function buildSalesReport(
       a.customerGroup.localeCompare(b.customerGroup) ||
       a.supplyKind.localeCompare(b.supplyKind),
   );
-  return { rows: sorted, totals };
+  return { rows: sorted, ...allTotals.result() };
 }
