@@ -767,6 +767,24 @@
       "label": "Helpdesk requester answered",
       "smsForm": "either"
     },
+    "helpdesk.ticket_auto_solved": {
+      "audienceAdmin": false,
+      "audienceUser": true,
+      "description": "An account's ticket waited for the requester's answer longer than the organisation's `helpdesk_pending_auto_solve_days`, and was marked solved. Emailed; an answer reopens it. A guest is told by `helpdesk.ticket_auto_solved_guest`.",
+      "isEnabled": true,
+      "key": "helpdesk.ticket_auto_solved",
+      "label": "Helpdesk ticket solved for want of an answer",
+      "smsForm": "either"
+    },
+    "helpdesk.ticket_auto_solved_guest": {
+      "audienceAdmin": false,
+      "audienceUser": true,
+      "description": "A guest's ticket waited for their answer longer than the organisation's `helpdesk_pending_auto_solve_days`, and was marked solved. Emailed with a new link to the ticket, which ends the older ones; an answer reopens it.",
+      "isEnabled": true,
+      "key": "helpdesk.ticket_auto_solved_guest",
+      "label": "Helpdesk ticket solved for want of an answer (guest)",
+      "smsForm": "either"
+    },
     "helpdesk.ticket_received": {
       "audienceAdmin": false,
       "audienceUser": true,
@@ -2246,6 +2264,22 @@
       "channel": null,
       "channelKind": "push",
       "eventKey": "helpdesk.requester_replied",
+      "isEnabled": true,
+      "position": 0
+    },
+    "helpdesk.ticket_auto_solved:email:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "email",
+      "eventKey": "helpdesk.ticket_auto_solved",
+      "isEnabled": true,
+      "position": 0
+    },
+    "helpdesk.ticket_auto_solved_guest:email:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "email",
+      "eventKey": "helpdesk.ticket_auto_solved_guest",
       "isEnabled": true,
       "position": 0
     },
@@ -4202,6 +4236,54 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "درخواست‌کننده در شمارهٔ {{ticketNumber}} پاسخ داد"
+    },
+    "helpdesk.ticket_auto_solved:email:USER:en": {
+      "audience": "USER",
+      "body": "<p>We had not heard back from you about your request <strong>#{{ticketNumber}}</strong>: {{subject}}, so we marked it as solved.</p><p>If you still need help, open the request in your account and reply: that opens it again.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "helpdesk.ticket_auto_solved",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "We marked your request #{{ticketNumber}} as solved"
+    },
+    "helpdesk.ticket_auto_solved:email:USER:fa": {
+      "audience": "USER",
+      "body": "<p>دربارهٔ درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong>: {{subject}} پاسخی از شما نگرفتیم، پس آن را حل‌شده علامت زدیم.</p><p>اگر هنوز کمک لازم دارید، درخواست را در حساب خود باز کنید و پاسخ دهید؛ این کار آن را دوباره باز می‌کند.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "helpdesk.ticket_auto_solved",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "درخواست شمارهٔ {{ticketNumber}} شما را حل‌شده علامت زدیم"
+    },
+    "helpdesk.ticket_auto_solved_guest:email:USER:en": {
+      "audience": "USER",
+      "body": "<p>We had not heard back from you about your request <strong>#{{ticketNumber}}</strong>: {{subject}}, so we marked it as solved.</p><p>If you still need help, <a href=\"{{ticketUrl}}\">open your request</a> and reply: that opens it again. This link works for {{linkDays}} days and replaces the ones we sent before; don't share it, because anyone who has it can read the conversation.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "helpdesk.ticket_auto_solved_guest",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "We marked your request #{{ticketNumber}} as solved"
+    },
+    "helpdesk.ticket_auto_solved_guest:email:USER:fa": {
+      "audience": "USER",
+      "body": "<p>دربارهٔ درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong>: {{subject}} پاسخی از شما نگرفتیم، پس آن را حل‌شده علامت زدیم.</p><p>اگر هنوز کمک لازم دارید، <a href=\"{{ticketUrl}}\">درخواست خود را باز کنید</a> و پاسخ دهید؛ این کار آن را دوباره باز می‌کند. این پیوند {{linkDays}} روز کار می‌کند و جای پیوندهای پیشین را می‌گیرد؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفت‌وگو را بخواند.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "helpdesk.ticket_auto_solved_guest",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "درخواست شمارهٔ {{ticketNumber}} شما را حل‌شده علامت زدیم"
     },
     "helpdesk.ticket_received:email:USER:en": {
       "audience": "USER",

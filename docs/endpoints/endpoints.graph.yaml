@@ -5686,7 +5686,7 @@ endpoints:
     tier: 4
     area: admin-helpdesk
     auth: admin
-    featureFlag: helpdesk_tickets
+    featureFlag: —
     dependsOn:
       - GET /admin/helpdesk/conversations/{id}
     settings:
