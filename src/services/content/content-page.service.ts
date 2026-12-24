@@ -15,6 +15,7 @@ import { ifDisplayed } from "../ugc/display-gate.js";
 import { resolveUgcConfig } from "../ugc/ugc-config.service.js";
 import {
   countApprovedComments,
+  listPostAuthorIdsOnEntry,
   ratingBreakdown,
   ratingSummary,
 } from "../../repositories/ugc/ugc-post.repository.js";
@@ -243,11 +244,15 @@ async function assembleAndCache(
     // Through the same gate as the two public readers (#899), so the section is
     // omitted for the same reason and at the same moment they withhold theirs.
     const ugc = await ifDisplayed(ugcConfig, null, async () => {
-      const [summary, breakdown, comments] = await Promise.all([
+      const [summary, breakdown, comments, authors] = await Promise.all([
         ratingSummary(entry.id),
         ratingBreakdown(entry.id),
         countApprovedComments(entry.id, ugcConfig.maxDepth),
+        listPostAuthorIdsOnEntry(entry.id),
       ]);
+      // The counts leave out an inactive author's posts (#251), so the page
+      // depends on each author's account as it depends on an asset.
+      deps.addMany("author", authors);
       return {
         reviews: { average: summary.average, count: summary.count, breakdown },
         comments: { count: comments },

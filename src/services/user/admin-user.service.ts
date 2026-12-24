@@ -1,3 +1,4 @@
+import { bustKernelInput } from "../../lib/cache/content-page-cache.js";
 import { assertHoldsRequiredIdentifiers } from "../auth/required-identifiers.js";
 import { contactAddressOf } from "../notifications/contact-address.js";
 import { acceptPassword } from "../auth/password-policy.js";
@@ -708,6 +709,8 @@ export async function deactivateUserForAdmin(
 
   // Kill live sessions so a disabled account can't keep acting via its refresh cookie.
   await revokeAllRefreshTokensForUser(id);
+  // Their comments and reviews leave the public pages that counted them (#251).
+  await bustKernelInput("author", id);
   return getUserForAdmin(id);
 }
 
@@ -723,6 +726,8 @@ export async function activateUserForAdmin(id: string, actorId: string): Promise
   if (!user || user.deletedAt) throw new NotFoundError({ messageKey: "user.not_found" });
   await assertOutranksEveryRoleOf(id, actorId);
   await setUserStatus(id, "ACTIVE");
+  // …and come back (#251).
+  await bustKernelInput("author", id);
   return getUserForAdmin(id);
 }
 
@@ -755,6 +760,8 @@ export async function deleteUserForAdmin(id: string, actorId: string): Promise<v
   const keys = await storedExportKeys(id);
 
   throwForRefusal(await softDeleteUserIfAllowed(id));
+  // The erasure deleted their posts; the pages that counted them recount (#251).
+  await bustKernelInput("author", id);
 
   await removeStoredExports(id, keys);
 }

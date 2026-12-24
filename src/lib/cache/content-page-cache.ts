@@ -104,6 +104,12 @@ export const KERNEL_PAGE_DEPENDENCY_KINDS = {
     // page that is still correct to serve.
     invalidation: "hard",
   },
+  author: {
+    reason:
+      "an account whose comments and reviews the payload counts: they leave it while the account is not active (#251)",
+    // A deactivated account's posts must leave at once, not after a refresh.
+    invalidation: "hard",
+  },
   setting: {
     reason: "an instance setting baked into the payload, such as the SEO defaults",
     // The widest of all — the SEO defaults are on every page there is.

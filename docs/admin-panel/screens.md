@@ -523,7 +523,9 @@ key needs a member (400 `spec.group_requires_subfield`); a key takes `fieldSetKe
 
 **Nav** `people.users`. List with search and export; a page per person with roles, sessions, activity,
 addresses, orders by way of the orders list, wallet and groups. Deactivate, merge (`absorb`: cannot
-be undone, experimental), change email, impersonate. Deletion erases personal data: ask twice. Privacy
+be undone, experimental), change email, impersonate. Deletion erases personal data: ask twice.
+Deactivating takes the person's comments and reviews off the storefront, out of every count and average,
+until they are reactivated (#251): say so in the confirmation. Privacy
 requests (exports, postponed erasures, due and overdue) are in `GET /admin/privacy/requests`, read only,
 experimental. Outside identities are in the user's detail; an operator unlinks one and can never link one.
 

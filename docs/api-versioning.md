@@ -9267,3 +9267,12 @@ and the note audited as `helpdesk.conversation.intervened`); any other write the
 | Surface                                                  | Change    | Detail                                                                                                      |
 | -------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------- |
 | `POST /admin/imports/` with `people.customers`, at apply | behaviour | A row that moves an account's `phone` clears `phoneVerifiedAt` in the same write; an unchanged one keeps it |
+
+### Behaviour: an inactive author's comments and reviews are not public (#251, F-067)
+
+| Surface                                                                      | Change    | Detail                                                                                                                                               |
+| ---------------------------------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /content/{typeKey}/{slug}/reviews`                                      | behaviour | Leaves out a review whose account is deactivated or deleted, from `items`, `total` and `summary` (average, count, breakdown); a guest's review stays |
+| `GET /content/{typeKey}/{slug}/comments`                                     | behaviour | The same for comments and the replies under them, and `total`                                                                                        |
+| `GET /content/{typeKey}/{slug}/page`                                         | behaviour | `ugc.reviews` and `ugc.comments.count` count the same posts; the cached page is recomputed when an author is deactivated, reactivated or erased      |
+| `POST /admin/users/{id}/deactivate`, `/activate`, `DELETE /admin/users/{id}` | behaviour | Also refresh the cached pages that counted the account's posts                                                                                       |

@@ -111,18 +111,36 @@ export function findUgcPostForUser(id: string, userId: string) {
 }
 
 /**
+ * 🔴 #251 (F-067): a post is public only while its author's account is. A
+ * deactivated or erased account's comments and reviews leave every public
+ * thread, list, count and average, as its profile does; reactivating brings
+ * them back. A guest post (no account) is unaffected: an erased account's own
+ * posts are deleted with it, so a null `userId` is never a former author here.
+ */
+const PUBLIC_AUTHOR = {
+  OR: [{ userId: null }, { user: { status: "ACTIVE", deletedAt: null } }],
+} as const satisfies Prisma.UgcPostWhereInput;
+
+/**
+ * Approved, public, not deleted, and by an author whose account is live. Every
+ * public read and aggregate goes through this one constant (#251); moderation,
+ * export and the author's own list do not.
+ */
+const APPROVED_PUBLIC = {
+  status: "APPROVED",
+  isPrivate: false,
+  deletedAt: null,
+  AND: [PUBLIC_AUTHOR],
+} as const satisfies Prisma.UgcPostWhereInput;
+
+/**
  * The whole approved thread for a root post, one indexed query (no N+1). By
  * convention the root itself carries a null `rootId` (only descendants point back
  * to it), so the thread = the root (by id) plus everything whose `rootId` is it.
  */
 export function listApprovedThreadByRoot(rootId: string) {
   return prisma.ugcPost.findMany({
-    where: {
-      status: "APPROVED",
-      isPrivate: false,
-      deletedAt: null,
-      OR: [{ id: rootId }, { rootId }],
-    },
+    where: { ...APPROVED_PUBLIC, OR: [{ id: rootId }, { rootId }] },
     orderBy: { createdAt: "asc" },
   });
 }
@@ -134,9 +152,7 @@ export function listApprovedTopLevel(entryId: string, kind: UgcKind, skip = 0, t
       entryId,
       kind,
       parentId: null,
-      status: "APPROVED",
-      isPrivate: false,
-      deletedAt: null,
+      ...APPROVED_PUBLIC,
     },
     orderBy: { createdAt: "desc" },
     skip,
@@ -146,8 +162,6 @@ export function listApprovedTopLevel(entryId: string, kind: UgcKind, skip = 0, t
 
 export type CommentSort = "newest" | "oldest";
 export type ReviewSort = "recent" | "top" | "helpful";
-
-const APPROVED_PUBLIC = { status: "APPROVED", isPrivate: false, deletedAt: null } as const;
 
 /** Approved root comments for an entry (paginated), the public thread heads. */
 export function listApprovedRootComments(
@@ -371,6 +385,20 @@ export async function hasRecentDuplicate(params: {
  * Average rating + count over APPROVED, non-private, non-deleted REVIEWs for an
  * entry. Comments and pending/rejected rows never count toward the aggregate.
  */
+/**
+ * The accounts whose approved, public posts an entry's page counts, whatever
+ * their status now (#251). The page records each as a dependency, so a change
+ * to one account's status reaches the pages that counted it, either way.
+ */
+export async function listPostAuthorIdsOnEntry(entryId: string): Promise<string[]> {
+  const rows = await prisma.ugcPost.findMany({
+    where: { entryId, status: "APPROVED", isPrivate: false, deletedAt: null, userId: { not: null } },
+    distinct: ["userId"],
+    select: { userId: true },
+  });
+  return rows.flatMap((row) => (row.userId ? [row.userId] : []));
+}
+
 export async function ratingSummary(
   entryId: string,
 ): Promise<{ average: number | null; count: number }> {
@@ -378,10 +406,8 @@ export async function ratingSummary(
     where: {
       entryId,
       kind: "REVIEW",
-      status: "APPROVED",
-      isPrivate: false,
-      deletedAt: null,
       rating: { not: null },
+      ...APPROVED_PUBLIC,
     },
     _avg: { rating: true },
     _count: { rating: true },
