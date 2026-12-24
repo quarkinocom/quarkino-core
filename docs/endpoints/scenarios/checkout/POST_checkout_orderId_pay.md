@@ -131,5 +131,5 @@ refuses to cancel it again, and taking that refusal at its word left the order u
 
 The page a redirect gateway sends the payer back to, kept on the attempt. Accepted only on an origin
 the organisation of the record allows: its `storefront_url`, or a line of `storefront_return_origins`.
-Another is refused before any attempt is written. A resumed attempt keeps the page it was started with. What the return does with it:
+Another is refused before any attempt is written. A resumed attempt (a card form handed the same secret again) does not read `returnUrl` at all, neither checks nor stores it: it keeps the page it was started with. A redirect gateway never resumes, so there a `returnUrl` is always checked. What the return does with it:
 [`GET /payments/return/{providerKey}`](../payments/GET_payments_return_providerKey.md).

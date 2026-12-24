@@ -37,7 +37,7 @@ stateDiagram-v2
 
 **Where they are.** Just after [the checkout](checkout.md), or "Pay now" on an unpaid order.
 
-1. `POST /checkout/{orderId}/pay`, with no body, or `{storeCard: true}` to keep the card for a membership's renewal, and `returnUrl` for the page a redirect gateway sends them back to. That page must be on the shop's storefront address or one listed in `storefront_return_origins`; another is 422 `payments.return_url_not_allowed`, and no attempt is started. A resumed attempt keeps the page it was started with.
+1. `POST /checkout/{orderId}/pay`, with no body, or `{storeCard: true}` to keep the card for a membership's renewal, and `returnUrl` for the page a redirect gateway sends them back to. That page must be on the shop's storefront address or one listed in `storefront_return_origins`; another is 422 `payments.return_url_not_allowed`, and no attempt is started. A resumed attempt (a card form handed the same secret again) does not read `returnUrl` at all, neither checks nor stores it: it keeps the page it was started with. A redirect gateway never resumes, so there a `returnUrl` is always checked.
 2. The server starts an attempt with the default provider: 200 with `clientSecret` and `publishableKey` (card form in the page), or both empty and a `redirectUrl` (leave for it).
 3. Card form: they confirm; the bank may ask its question; the page waits. The gateway's notice settles the order.
 4. Redirect: they pay there; the gateway sends the browser back. To `GET /checkout/return/{providerKey}` if that is the address the provider was given → 200 `{"status": "confirmed"}`; or to the payments' own return, which sends the browser on to a page ([paying for a record](../13-money/paying-for-a-record.md)).
