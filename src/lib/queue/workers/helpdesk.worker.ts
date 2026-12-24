@@ -10,6 +10,14 @@ import { logger } from "../../logger.js";
 import { runRequesterEmail } from "../../../services/helpdesk/notify/requester-email.js";
 import { runTeamNotice } from "../../../services/helpdesk/notify/dispatcher.js";
 import { runHelpdeskRepublish } from "../../../services/helpdesk/realtime/republish.js";
+import { runDepartedSweep } from "../../../services/helpdesk/routing/departed.service.js";
+import { runRouteJob } from "../../../services/helpdesk/routing/routing.service.js";
+import {
+  HELPDESK_ROUTE_JOB,
+  HELPDESK_UNASSIGN_DEPARTED_JOB,
+  type DepartedTarget,
+  type RouteTarget,
+} from "../../../services/helpdesk/routing/triggers.js";
 
 /**
  * The helpdesk's worker (#182 C3, D-011 §10): every helpdesk job, on the one
@@ -20,7 +28,10 @@ import { runHelpdeskRepublish } from "../../../services/helpdesk/realtime/republ
  * - `helpdesk.notify-requester`, delayed, one per conversation at a time: the
  *   email telling a requester of an agent's answers (#182 C10, §7.3);
  * - `helpdesk.notify-team`, at once, one per requester message on a ticket
- *   nobody owns: its team told, once a minute (#182 C10, §7.3).
+ *   nobody owns: its team told, once a minute (#182 C10, §7.3);
+ * - `helpdesk.route` (#182 C8), which hands a team's queue out;
+ * - `helpdesk.unassign-departed` (#182 C8), which gives back what somebody who
+ *   may no longer work it still owns.
  *
  * `concurrency: 1`: a sweep that overlapped itself would publish one row
  * twice. Harmless, since a client de-duplicates by id and `rev`, but noise.
@@ -49,6 +60,14 @@ export async function processHelpdeskJob(job: Job): Promise<void> {
       throw new Error("helpdesk.notify-team: the job names no message");
     }
     await runTeamNotice({ conversationId, seq, authorUserId, window });
+    return;
+  }
+  if (job.name === HELPDESK_ROUTE_JOB) {
+    await runRouteJob((job.data ?? {}) as RouteTarget);
+    return;
+  }
+  if (job.name === HELPDESK_UNASSIGN_DEPARTED_JOB) {
+    await runDepartedSweep((job.data ?? {}) as DepartedTarget);
     return;
   }
   throw new Error(`helpdesk worker: no handler for job "${job.name}"`);

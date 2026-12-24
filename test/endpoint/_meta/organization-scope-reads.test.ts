@@ -129,6 +129,11 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "its id, after the commit, and says it only on that conversation's own topics; each topic's " +
     "audience admits a reader through the desk's predicate, in the conversation's organisation. " +
     "It answers no request.",
+  // --- #182 C8: routing one conversation, in the worker ----------------------
+  "src/repositories/helpdesk/routing.repository.ts → findConversationPlace":
+    "where one conversation is queued, read by the routing worker for a job it enqueued itself " +
+    "on that conversation's create or release (#182 C8): no operator and no acting organisation, " +
+    "and what it answers is the conversation's own organisation, every later read narrowed by it.",
   // --- #181 B2: whether an account should reach the back office at all ------
   "src/repositories/authz/admin-reach.repository.ts → findReachingMemberships":
     "one person's memberships across every organisation, read to decide whether their account " +

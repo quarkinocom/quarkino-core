@@ -41,4 +41,10 @@ export const enHelpdesk: Readonly<Record<string, string>> = {
   "helpdesk.guest_tickets_off": "Requests without an account are not taken here. Please sign in.",
   "helpdesk.attachment_not_usable":
     "A file cannot be sent with this message: upload it to this request again.",
+
+  // #182 C8: routing, the heartbeat and a team's settings.
+  "helpdesk.routing_strategy_unknown":
+    "“{strategy}” is not a routing strategy this helpdesk offers. Choose one of those listed.",
+  "helpdesk.heartbeat_too_frequent":
+    "Heartbeats are taken at most once every 10 seconds. Keep the cadence the desk was given.",
 };

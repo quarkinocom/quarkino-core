@@ -2977,6 +2977,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "department.has_open_work",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "department.in_use",
       "unit": "kernel",
       "statuses": [409],
@@ -3005,6 +3011,12 @@
       "unit": "kernel",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "department.reassign_target_invalid",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
     },
     {
       "key": "division_packs.busy",
@@ -3919,6 +3931,12 @@
       "codes": ["FORBIDDEN"]
     },
     {
+      "key": "helpdesk.heartbeat_too_frequent",
+      "unit": "helpdesk",
+      "statuses": [429],
+      "codes": ["RATE_LIMITED"]
+    },
+    {
       "key": "helpdesk.invalid_transition",
       "unit": "helpdesk",
       "statuses": [409],
@@ -3968,6 +3986,12 @@
     },
     {
       "key": "helpdesk.requester_not_found",
+      "unit": "helpdesk",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "helpdesk.routing_strategy_unknown",
       "unit": "helpdesk",
       "statuses": [422],
       "codes": ["VALIDATION_FAILED"]

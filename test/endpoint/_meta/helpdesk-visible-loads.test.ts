@@ -107,7 +107,17 @@ const MAKES_ONE: Readonly<Record<string, string>> = {
 };
 
 /** Routes that name no conversation (rule 4): they AND the predicate into their own query. */
-const NAMES_NONE = new Set(["GET /conversations", "GET /conversations/counts", "POST /tickets"]);
+const NAMES_NONE = new Set([
+  "GET /conversations",
+  "GET /conversations/counts",
+  "POST /tickets",
+  // #182 C8: the caller's own desk state, and a team's settings: no conversation in them.
+  "GET /me",
+  "POST /me/heartbeat",
+  "PUT /me/status",
+  "GET /departments/:id/settings",
+  "PUT /departments/:id/settings",
+]);
 
 function filesUnder(dir: string): string[] {
   const out: string[] = [];

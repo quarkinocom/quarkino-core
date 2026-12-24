@@ -31552,7 +31552,7 @@
         "x-stability": "experimental"
       },
       "patch": {
-        "description": "Rename, re-key (409 `department.key_taken`), reorder, or deactivate it. A deactivated department keeps its members and everything that refers to it. Acts in the organisation `X-Organization` names; a department of another organisation is a 404.",
+        "description": "Rename, re-key (409 `department.key_taken`), reorder, or deactivate it. A deactivated department keeps its members and everything that refers to it. Deactivating one that still holds open work (a helpdesk conversation routed to it) is 409 `department.has_open_work`, naming how many, unless `reassignTo` names another active department of the organisation: the open work then moves there in the same write, kept by its owner where they are on that team and otherwise in its queue. `reassignTo` without a deactivation, or naming this department or one that is not an active one of the organisation, is 422 `department.reassign_target_invalid`. Acts in the organisation `X-Organization` names; a department of another organisation is a 404.",
         "operationId": "updateDepartment",
         "parameters": [
           {
@@ -31623,6 +31623,12 @@
                       "type": "string"
                     },
                     "type": "object"
+                  },
+                  "reassignTo": {
+                    "description": "With `isActive: false`: another active department of the organisation, to which the open work routed here (helpdesk conversations) moves. Without it, deactivating a department that holds open work is 409 `department.has_open_work`.",
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": "string"
                   },
                   "sortOrder": {
                     "maximum": 100000,
@@ -31753,6 +31759,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
             "content": {
               "application/json": {
                 "schema": {
@@ -63190,6 +63206,773 @@
         ],
         "x-authorization": "permission",
         "x-permission": "helpdesk_moderation.edit",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
+    "/admin/helpdesk/departments/{id}/settings": {
+      "get": {
+        "description": "The team's routing strategy (`manual` until it is set, with `updatedAt: null`), and the strategies this instance composes. Reading writes nothing. A department of the organisation `X-Organization` names; another organisation's is the same 404 `department.not_found` as one that does not exist.",
+        "operationId": "getHelpdeskDepartmentSettings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "settings": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "departmentId": {
+                          "type": "string"
+                        },
+                        "routingStrategy": {
+                          "description": "How the team's queue is handed out; `manual` until it is set.",
+                          "maxLength": 64,
+                          "pattern": "^[a-z][a-z0-9_]*$",
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "description": "When they were last written; null while the team has never had any.",
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "departmentId",
+                        "routingStrategy",
+                        "updatedAt"
+                      ],
+                      "type": "object"
+                    },
+                    "strategies": {
+                      "description": "The strategies this instance composes, the built-in ones first (`manual`, `round_robin`, `least_loaded`): what `routingStrategy` may be set to. A handful, never paged.",
+                      "items": {
+                        "maxLength": 64,
+                        "pattern": "^[a-z][a-z0-9_]*$",
+                        "type": "string"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "settings",
+                    "strategies"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "How a department's helpdesk queue is routed",
+        "tags": [
+          "admin-helpdesk"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "helpdesk_settings.view",
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      },
+      "put": {
+        "description": "`manual`: conversations wait in the team's queue for a claim. `round_robin`: to the available operator handed one longest ago. `least_loaded`: to the available operator owning the fewest open conversations. Available: on the team, ONLINE, present (a live heartbeat) and holding `helpdesk:work`. A strategy this instance does not compose is 422 `helpdesk.routing_strategy_unknown`. A change is audited; a change to an automatic strategy routes what is waiting at once. A deactivated team keeps its settings and routes nothing. A department of the organisation `X-Organization` names; another organisation's is the same 404 `department.not_found` as one that does not exist.",
+        "operationId": "putHelpdeskDepartmentSettings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "routingStrategy": {
+                    "maxLength": 64,
+                    "pattern": "^[a-z][a-z0-9_]*$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "routingStrategy"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "settings": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "departmentId": {
+                          "type": "string"
+                        },
+                        "routingStrategy": {
+                          "description": "How the team's queue is handed out; `manual` until it is set.",
+                          "maxLength": 64,
+                          "pattern": "^[a-z][a-z0-9_]*$",
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "description": "When they were last written; null while the team has never had any.",
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "departmentId",
+                        "routingStrategy",
+                        "updatedAt"
+                      ],
+                      "type": "object"
+                    },
+                    "strategies": {
+                      "description": "The strategies this instance composes, the built-in ones first (`manual`, `round_robin`, `least_loaded`): what `routingStrategy` may be set to. A handful, never paged.",
+                      "items": {
+                        "maxLength": 64,
+                        "pattern": "^[a-z][a-z0-9_]*$",
+                        "type": "string"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "settings",
+                    "strategies"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Set how a department's helpdesk queue is routed",
+        "tags": [
+          "admin-helpdesk"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "helpdesk_settings.edit",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
+    "/admin/helpdesk/me": {
+      "get": {
+        "description": "What the caller declared (ONLINE, AWAY or OFFLINE; OFFLINE until the first declaration), whether a heartbeat keeps them present, whether routing may hand them a conversation (`available`), the heartbeat's cadence, and the active teams they are on. The first call of a desk session: then start the heartbeat. Writes nothing. An overseer without `helpdesk:work` reads it too, and is never available. In the organisation `X-Organization` names: an operator has a status and a presence per organisation. Asks `helpdesk_conversations.process`, which `helpdesk:work` grants.",
+        "operationId": "getHelpdeskMe",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "agent": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "available": {
+                          "description": "Routing may hand them a conversation: ONLINE, present, and holding `helpdesk:work` here. A team member also needs that team to route automatically.",
+                          "type": "boolean"
+                        },
+                        "departments": {
+                          "description": "The active teams the operator is on here, in their order (at most what one person is on).",
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "isLead": {
+                                "type": "boolean"
+                              },
+                              "key": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "additionalProperties": {
+                                  "type": "string"
+                                },
+                                "description": "Locale → label, as the department names itself.",
+                                "type": "object"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "key",
+                              "name",
+                              "isLead"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "displayName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "heartbeat": {
+                          "additionalProperties": false,
+                          "description": "The cadence a client keeps: post every `intervalSeconds`; one lasts `ttlSeconds`.",
+                          "properties": {
+                            "intervalSeconds": {
+                              "type": "integer"
+                            },
+                            "ttlSeconds": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "intervalSeconds",
+                            "ttlSeconds"
+                          ],
+                          "type": "object"
+                        },
+                        "lastHeartbeatAt": {
+                          "description": "The live heartbeat's time; null when absent.",
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "organizationId": {
+                          "description": "The acting organisation.",
+                          "type": "string"
+                        },
+                        "present": {
+                          "description": "A heartbeat is live: one was posted within `heartbeat.ttlSeconds`.",
+                          "type": "boolean"
+                        },
+                        "status": {
+                          "description": "What the operator declared here; OFFLINE until they first declare one.",
+                          "enum": [
+                            "ONLINE",
+                            "AWAY",
+                            "OFFLINE"
+                          ],
+                          "type": "string"
+                        },
+                        "statusChangedAt": {
+                          "description": "When the status last changed; null before the first declaration.",
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "userId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "userId",
+                        "organizationId",
+                        "status",
+                        "statusChangedAt",
+                        "displayName",
+                        "present",
+                        "lastHeartbeatAt",
+                        "available",
+                        "heartbeat",
+                        "departments"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "agent"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The caller's helpdesk status, presence and teams",
+        "tags": [
+          "admin-helpdesk"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "helpdesk_conversations.view",
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      }
+    },
+    "/admin/helpdesk/me/heartbeat": {
+      "post": {
+        "description": "Keeps the caller present for `heartbeat.ttlSeconds` (75 s); post it every `heartbeat.intervalSeconds` (30 s) while the desk is open, from any client. Held in Redis only, never in the database; nothing is written when it lapses. At most one per 10 s per caller and organisation (429 `helpdesk.heartbeat_too_frequent`, with `Retry-After`). The first heartbeat of a stretch, while ONLINE, asks routing to pass over the caller's teams. In the organisation `X-Organization` names: an operator has a status and a presence per organisation. Asks `helpdesk_conversations.process`, which `helpdesk:work` grants.",
+        "operationId": "postHelpdeskMeHeartbeat",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Present."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Keep the caller present for routing",
+        "tags": [
+          "admin-helpdesk"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "helpdesk_conversations.process",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
+    "/admin/helpdesk/me/status": {
+      "put": {
+        "description": "Routing hands conversations only to an operator who is ONLINE and present; AWAY and OFFLINE take none, and keep what they own. The same status again changes nothing, and keeps when it began. Going ONLINE while present asks routing to pass over the caller's teams. Answers as `GET /admin/helpdesk/me`. In the organisation `X-Organization` names: an operator has a status and a presence per organisation. Asks `helpdesk_conversations.process`, which `helpdesk:work` grants.",
+        "operationId": "putHelpdeskMeStatus",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "ONLINE",
+                      "AWAY",
+                      "OFFLINE"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "status"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "agent": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "available": {
+                          "description": "Routing may hand them a conversation: ONLINE, present, and holding `helpdesk:work` here. A team member also needs that team to route automatically.",
+                          "type": "boolean"
+                        },
+                        "departments": {
+                          "description": "The active teams the operator is on here, in their order (at most what one person is on).",
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "isLead": {
+                                "type": "boolean"
+                              },
+                              "key": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "additionalProperties": {
+                                  "type": "string"
+                                },
+                                "description": "Locale → label, as the department names itself.",
+                                "type": "object"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "key",
+                              "name",
+                              "isLead"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "displayName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "heartbeat": {
+                          "additionalProperties": false,
+                          "description": "The cadence a client keeps: post every `intervalSeconds`; one lasts `ttlSeconds`.",
+                          "properties": {
+                            "intervalSeconds": {
+                              "type": "integer"
+                            },
+                            "ttlSeconds": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "intervalSeconds",
+                            "ttlSeconds"
+                          ],
+                          "type": "object"
+                        },
+                        "lastHeartbeatAt": {
+                          "description": "The live heartbeat's time; null when absent.",
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "organizationId": {
+                          "description": "The acting organisation.",
+                          "type": "string"
+                        },
+                        "present": {
+                          "description": "A heartbeat is live: one was posted within `heartbeat.ttlSeconds`.",
+                          "type": "boolean"
+                        },
+                        "status": {
+                          "description": "What the operator declared here; OFFLINE until they first declare one.",
+                          "enum": [
+                            "ONLINE",
+                            "AWAY",
+                            "OFFLINE"
+                          ],
+                          "type": "string"
+                        },
+                        "statusChangedAt": {
+                          "description": "When the status last changed; null before the first declaration.",
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "userId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "userId",
+                        "organizationId",
+                        "status",
+                        "statusChangedAt",
+                        "displayName",
+                        "present",
+                        "lastHeartbeatAt",
+                        "available",
+                        "heartbeat",
+                        "departments"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "agent"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Declare the caller ONLINE, AWAY or OFFLINE",
+        "tags": [
+          "admin-helpdesk"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "helpdesk_conversations.process",
         "x-rate-limit-tier": "authenticated-write",
         "x-stability": "experimental"
       }
@@ -203141,11 +203924,13 @@
     "dashboard.widget_title_too_long",
     "dashboard.widget_unknown_config_option",
     "department.already_a_member",
+    "department.has_open_work",
     "department.in_use",
     "department.key_taken",
     "department.member_not_found",
     "department.member_not_in_organization",
     "department.not_found",
+    "department.reassign_target_invalid",
     "division_packs.busy",
     "division_packs.conflicts",
     "division_packs.not_found",
@@ -203298,6 +204083,7 @@
     "helpdesk.department_inactive",
     "helpdesk.guest_link_invalid",
     "helpdesk.guest_tickets_off",
+    "helpdesk.heartbeat_too_frequent",
     "helpdesk.invalid_transition",
     "helpdesk.message_id_taken",
     "helpdesk.message_not_found",
@@ -203307,6 +204093,7 @@
     "helpdesk.note_not_editable",
     "helpdesk.rate_limited",
     "helpdesk.requester_not_found",
+    "helpdesk.routing_strategy_unknown",
     "helpdesk.stale_reply",
     "helpdesk.ticket_not_found",
     "helpdesk.transfer_not_allowed",

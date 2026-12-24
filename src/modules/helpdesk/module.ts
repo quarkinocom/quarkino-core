@@ -2,8 +2,16 @@ import { HELPDESK_REPUBLISH_INTERVAL_MS } from "../../config/constants.js";
 import { QueueName } from "../../lib/queue/queue-names.js";
 import { scheduleHelpdeskRepublish } from "../../lib/queue/queues.js";
 import { startHelpdeskWorker } from "../../lib/queue/workers/helpdesk.worker.js";
+import {
+  HELPDESK_ROUTE_SCHEDULE,
+  HELPDESK_UNASSIGN_DEPARTED_SCHEDULE,
+  scheduleHelpdeskDepartedSweep,
+  scheduleHelpdeskRouteSweep,
+} from "../../services/helpdesk/routing/triggers.js";
 import adminHelpdeskConversationRoutes from "../../routes/helpdesk/admin-conversations.routes.js";
 import adminHelpdeskTicketRoutes from "../../routes/helpdesk/admin-tickets.routes.js";
+import adminHelpdeskAgentRoutes from "../../routes/helpdesk/admin-agent.routes.js";
+import adminHelpdeskSettingsRoutes from "../../routes/helpdesk/admin-settings.routes.js";
 import { defineModule } from "../define.js";
 import requesterRoutes from "../../routes/helpdesk/requester.routes.js";
 import requesterGuestRoutes from "../../routes/helpdesk/requester-guest.routes.js";
@@ -24,6 +32,9 @@ export const helpdeskModule = defineModule({
     { scope: "admin", prefix: "/helpdesk", plugin: adminHelpdeskConversationRoutes },
     // #182 C5b: the operator's ticket writes, beside the conversation's.
     { scope: "admin", prefix: "/helpdesk", plugin: adminHelpdeskTicketRoutes },
+    // #182 C8: the operator's own status and heartbeat, and a team's routing settings.
+    { scope: "admin", prefix: "/helpdesk", plugin: adminHelpdeskAgentRoutes },
+    { scope: "admin", prefix: "/helpdesk", plugin: adminHelpdeskSettingsRoutes },
 
     // #182 C6: a requester's own tickets, signed in and as a guest.
     { scope: "me", prefix: "/me/helpdesk", feature: "helpdesk_tickets", plugin: requesterRoutes },
@@ -44,6 +55,24 @@ export const helpdeskModule = defineModule({
       alwaysRuns:
         "a message already written is owed its publish whatever the switches say; the publisher " +
         "itself answers `skipped` for a kind whose feature is off, and the sweep stamps it so.",
+    },
+    // #182 C8 (D-011 §10): the safety net under every routing trigger.
+    {
+      key: HELPDESK_ROUTE_SCHEDULE,
+      queue: QueueName.Helpdesk,
+      install: () => scheduleHelpdeskRouteSweep(),
+      alwaysRuns:
+        "a conversation already waiting in a team's queue is owed its hand-out while the module " +
+        "runs; a department that routes by hand (`manual`, the default) is never passed over.",
+    },
+    // #182 C8: what somebody who may no longer work a conversation still owns.
+    {
+      key: HELPDESK_UNASSIGN_DEPARTED_SCHEDULE,
+      queue: QueueName.Helpdesk,
+      install: () => scheduleHelpdeskDepartedSweep(),
+      alwaysRuns:
+        "an operator whose membership ended or whose team they left must not keep a requester " +
+        "waiting on them; an end date passing announces itself to nobody, so this runs nightly.",
     },
   ],
 });

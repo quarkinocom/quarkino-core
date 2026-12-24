@@ -1,0 +1,24 @@
+meta {
+  name: How a department's helpdesk queue is routed
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/admin/helpdesk/departments/:id/settings
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/helpdesk/departments/{id}/settings
+  Tier: authenticated-read · Auth: admin
+}

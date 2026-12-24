@@ -1,7 +1,6 @@
 import type { FastifyBaseLogger } from "fastify";
 import type { Prisma } from "../../../generated/prisma/client.js";
 import {
-  departmentIsActive,
   inDeskTransaction,
   lockDeskConversation,
   moveAssignment,
@@ -14,6 +13,8 @@ import { operatorScopeIn } from "../core/operator-scope.js";
 import { noticeMoved } from "../notify/dispatcher.js";
 import { publishAndMark } from "../realtime/republish.js";
 import { publishAssignmentMoved } from "../realtime/state-events.js";
+import { departmentActiveForMove } from "../../../repositories/helpdesk/routing.repository.js";
+import { requestRouting } from "./triggers.js";
 
 /**
  * Who owns a conversation, and which team holds it (#182 C5b, D-011 §4.2,
@@ -215,6 +216,13 @@ export async function settleMove(
     logger,
   );
   await noticeMoved(move);
+  // #182 C8: a conversation back in a team's queue is routed again, not to whoever gave it back.
+  if (move.to.assigneeId === null && move.to.departmentId !== null) {
+    await requestRouting({
+      conversationId: move.conversationId,
+      ...(move.from.assigneeId ? { notTo: move.from.assigneeId } : {}),
+    });
+  }
   return { ...move, event };
 }
 
@@ -310,7 +318,16 @@ export function release(
 export function unassign(
   tx: Tx | undefined,
   conversationId: string,
-  input: { by: AssignmentActor; note?: string },
+  input: {
+    by: AssignmentActor;
+    note?: string;
+    /**
+     * #182 C8: release only from this owner, read under the row lock. Somebody
+     * else's by then (reassigned since the caller read it) is left alone, and
+     * the move says it changed nothing.
+     */
+    onlyIfAssigneeIs?: string;
+  },
   logger?: FastifyBaseLogger,
 ): Promise<AssignmentMove> {
   return inMove(
@@ -318,6 +335,19 @@ export function unassign(
     async (t) => {
       const conversation = await locked(t, conversationId);
       assertMovable(conversation, input.by);
+      if (
+        input.onlyIfAssigneeIs !== undefined &&
+        conversation.assigneeId !== input.onlyIfAssigneeIs
+      ) {
+        return writeMove(
+          t,
+          conversation,
+          "unassign",
+          input.by,
+          { assigneeId: conversation.assigneeId, departmentId: conversation.departmentId },
+          undefined,
+        );
+      }
       return writeMove(
         t,
         conversation,
@@ -363,7 +393,9 @@ export function assign(
         input.departmentId === undefined ? conversation.departmentId : input.departmentId;
       const teamChanges = departmentId !== conversation.departmentId;
       if (teamChanges && departmentId !== null) {
-        if (!(await departmentIsActive(conversation.organizationId, departmentId))) {
+        // #182 C8: read under a share lock in this transaction, so a move onto a team
+        // being deactivated waits for that deactivation and then refuses.
+        if (!(await departmentActiveForMove(t, conversation.organizationId, departmentId))) {
           throw new ValidationError(
             { departmentId: "helpdesk.department_inactive" },
             { messageKey: "helpdesk.department_inactive" },

@@ -42,4 +42,10 @@ export const faHelpdesk: Readonly<Record<string, string>> = {
   "helpdesk.guest_tickets_off": "اینجا درخواست بدون حساب کاربری پذیرفته نمی‌شود. لطفاً وارد شوید.",
   "helpdesk.attachment_not_usable":
     "فایلی را نمی‌توان با این پیام فرستاد: آن را دوباره برای همین درخواست بارگذاری کنید.",
+
+  // #182 C8: routing, the heartbeat and a team's settings.
+  "helpdesk.routing_strategy_unknown":
+    "«{strategy}» روش واگذاری‌ای نیست که این پشتیبانی ارائه می‌کند. یکی از روش‌های فهرست‌شده را انتخاب کنید.",
+  "helpdesk.heartbeat_too_frequent":
+    "اعلام حضور حداکثر هر ۱۰ ثانیه یک بار پذیرفته می‌شود. فاصله‌ای را که میز کار اعلام کرده رعایت کنید.",
 };
