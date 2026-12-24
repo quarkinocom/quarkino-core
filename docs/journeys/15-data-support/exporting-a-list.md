@@ -138,7 +138,7 @@ flowchart TD
 
 **Where they are.** The quota line on the exports page, or a supervisor looking at a colleague.
 
-1. `GET /admin/exports/quota` → rows taken in the rolling window, the ceiling, the days. `export_quota_rows` (default 10 000) over `export_quota_period_days` (default 30); both are [settings](../04-instance/settings.md).
+1. `GET /admin/exports/quota` → rows taken in the rolling window, the ceiling, the days. `export_quota_rows` (default 10 000) over `export_quota_period_days` (default 30); both are [settings](../04-instance/settings.md). `requestLimit` is another limit, and it does refuse: how many exports one operator may ask for in an hour, past which the request is 429.
 2. With `ownerId` of another operator: needs `supervision.list`.
 
 **Result.** A number. It **never refuses** an export: the quota is a tripwire. The first export past the ceiling in each fixed period writes an audit entry and tells the administrators (`ops.export_quota.exceeded`), once per operator per period [src/services/export/quota.ts].

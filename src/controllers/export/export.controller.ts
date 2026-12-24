@@ -12,6 +12,7 @@ import {
   type ResolvedDownload,
 } from "../../services/export/export.service.js";
 import { exporterCatalog } from "../../services/export/registry.js";
+import { EXPORT_REQUEST_LIMIT } from "../../config/rate-limit-tiers.js";
 import { exportQuotaStatus } from "../../services/export/quota.js";
 import type { ExportActor } from "../../services/export/gate.js";
 import type { TransferJob } from "../../generated/prisma/client.js";
@@ -264,5 +265,5 @@ export async function getExportQuota(
     organizationId: actor.organizationId,
     orgScope: orgScopeFor(actor.grants, "supervision.list"),
   });
-  return reply.code(200).send(status);
+  return reply.code(200).send({ ...status, requestLimit: EXPORT_REQUEST_LIMIT });
 }

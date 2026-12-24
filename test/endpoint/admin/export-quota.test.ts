@@ -106,6 +106,25 @@ describe("GET /admin/exports/quota", () => {
     expect((await ask(user.cookie)).statusCode).toBe(403);
   });
 
+  it("🔴 S13 says how many exports an hour are accepted, and that is what the route enforces (#222)", async () => {
+    const me = await asAdmin(app, ["orders:manage"]);
+    const { requestLimit } = (await ask(me.cookie)).json();
+    expect(requestLimit).toEqual({ max: expect.any(Number), timeWindow: "1 hour" });
+
+    const request = () =>
+      app.inject({
+        method: "POST",
+        url: "/admin/exports/",
+        headers: { cookie: me.cookie },
+        // Refused by the schema, and counted all the same: the limiter runs first.
+        payload: {},
+      });
+    for (let sent = 0; sent < requestLimit.max; sent += 1) {
+      expect((await request()).statusCode, `request ${sent + 1}`).toBe(400);
+    }
+    expect((await request()).statusCode).toBe(429);
+  });
+
   it("answers the caller's OWN figure with no extra permission", async () => {
     const me = await asAdmin(app, ["content:manage"]);
     await completedExport(me.id, 1_234);

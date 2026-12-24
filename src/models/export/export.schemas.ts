@@ -642,5 +642,14 @@ export const exportQuotaResponseSchema = {
      * the control rather than a report of one.
      */
     exceeded: { type: "boolean" },
+    requestLimit: {
+      type: "object",
+      additionalProperties: false,
+      required: ["max", "timeWindow"],
+      description:
+        "How many exports one operator may ask for in a window (`POST /admin/exports/`). Unlike " +
+        "`threshold` this one refuses: past it the answer is 429 with `retry-after`.",
+      properties: { max: { type: "integer" }, timeWindow: { type: "string" } },
+    },
   },
 } as const;
