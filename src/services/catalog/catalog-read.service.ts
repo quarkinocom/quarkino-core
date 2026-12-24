@@ -59,25 +59,31 @@ export async function listProductCards(
   // visibility too — a restricted product is absent from the cards.
   const { rows, total, page, pageSize } = await searchProducts(input, userId ?? null, storefront);
   const products = await cardsFor(rows, baseUrl, currency, userId, locale);
-  // Counted: only `firstProductCards` asks for no total.
+  // Counted: only `suggestedProductCards` asks for no total.
   return { products, total: total ?? 0, page, pageSize };
 }
 
 /**
- * The first cards for a query, with no count: what the search box shows. The
- * same read and the same cards as {@link listProductCards}, minus the
- * `COUNT(*)` over every match, which a box of five suggestions never shows and
- * would pay on each keystroke.
+ * The newest products whose TITLE holds the query, as cards, with no count:
+ * what the search box shows. The grid's read and the grid's cards (gated,
+ * priced, narrowed to the shop), with two differences a keystroke needs: the
+ * match is the title alone, not the grid's `search` over the title, reference
+ * and tagline, and there is no `COUNT(*)` over every match, which a box of
+ * five never shows.
  */
-export async function firstProductCards(
-  input: ProductSearchInput,
+export async function suggestedProductCards(
+  query: string,
+  limit: number,
   baseUrl: string,
   currency: string | null,
   userId: string | null,
   storefront: string | null,
   locale: string,
 ): Promise<ProductCard[]> {
-  const { rows } = await searchProducts(input, userId, storefront, { withoutTotal: true });
+  const { rows } = await searchProducts({ pageSize: limit }, userId, storefront, {
+    withoutTotal: true,
+    titleSearch: query,
+  });
   return cardsFor(rows, baseUrl, currency, userId, locale);
 }
 

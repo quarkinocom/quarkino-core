@@ -107,8 +107,11 @@ export async function searchProducts(
   userId: string | null = null,
   /** The storefront's organisation, or null for the whole instance (#1106). */
   storefront: string | null = null,
-  /** Not a query parameter: a caller that shows no count skips the `COUNT(*)`. */
-  options: { withoutTotal?: boolean } = {},
+  /**
+   * Not query parameters: a caller that shows no count skips the `COUNT(*)`,
+   * and the search box matches the title alone (`titleSearch`).
+   */
+  options: { withoutTotal?: boolean; titleSearch?: string } = {},
 ): Promise<ProductSearchResult> {
   const page = Math.max(1, Math.floor(input.page ?? 1));
   const pageSize = Math.min(
@@ -142,6 +145,7 @@ export async function searchProducts(
     sort: normalizeSort(input.sort),
     ...(input.inStockFirst === true ? { inStockFirst: true } : {}),
     ...(options.withoutTotal ? { withoutTotal: true } : {}),
+    ...(options.titleSearch !== undefined ? { titleSearch: options.titleSearch } : {}),
     skip: (page - 1) * pageSize,
     take: pageSize,
   });

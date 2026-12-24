@@ -16,15 +16,16 @@ export const suggestQuerySchema = {
       minLength: 1,
       maxLength: 200,
       description:
-        "What has been typed so far. Compared as the product list's `search` is: folded " +
-        "(Arabic and Persian letters typed for one another, Persian and Arabic-Indic digits, " +
-        "marks, spaces, ZWNJ and punctuation). One or two letters are answered.",
+        "What has been typed so far, matched against TITLES only (a product's, a collection's, " +
+        "a brand's), folded as the product list's `search` folds: Arabic and Persian letters " +
+        "typed for one another, Persian and Arabic-Indic digits, marks, spaces, ZWNJ and " +
+        "punctuation. One or two letters are answered.",
     },
     limit: {
       type: "integer",
       minimum: 1,
       maximum: SUGGEST_MAX_LIMIT,
-      description: `How many collections, and how many products, at most. ${SUGGEST_DEFAULT_LIMIT} when omitted.`,
+      description: `How many collections, brands and products, each, at most. ${SUGGEST_DEFAULT_LIMIT} when omitted.`,
     },
     currency: {
       type: "string",
@@ -35,9 +36,20 @@ export const suggestQuerySchema = {
   },
 } as const;
 
+const suggestedEntrySchema = {
+  type: "object",
+  required: ["id", "slug", "title"],
+  additionalProperties: false,
+  properties: {
+    id: { type: "string" },
+    slug: { type: "string" },
+    title: { type: "string" },
+  },
+} as const;
+
 export const suggestResponseSchema = {
   type: "object",
-  required: ["collections", "products"],
+  required: ["collections", "brands", "products"],
   additionalProperties: false,
   properties: {
     collections: {
@@ -46,24 +58,24 @@ export const suggestResponseSchema = {
       description:
         "Published collections every visitor may read whose title holds the query, by title. " +
         "`id` is what the product list's `collectionId` takes; `slug` opens its page.",
-      items: {
-        type: "object",
-        required: ["id", "slug", "title"],
-        additionalProperties: false,
-        properties: {
-          id: { type: "string" },
-          slug: { type: "string" },
-          title: { type: "string" },
-        },
-      },
+      items: suggestedEntrySchema,
+    },
+    brands: {
+      type: "array",
+      maxItems: SUGGEST_MAX_LIMIT,
+      description:
+        "Published brands every visitor may read whose title holds the query, by title. `id` " +
+        "is what the product list's `brand` takes; `slug` opens its page.",
+      items: suggestedEntrySchema,
     },
     products: {
       type: "array",
       maxItems: SUGGEST_MAX_LIMIT,
       items: productCardSchema,
       description:
-        "The first products `GET /catalog/products?search=<q>` lists, newest first, as the same " +
-        "cards: gated, priced and narrowed to the shop as the grid is.",
+        "The newest products whose title holds the query, as the product list's cards: gated, " +
+        "priced and narrowed to the shop as the grid is. The title alone, not the list's " +
+        "`search`, which also reads the reference and the tagline.",
     },
   },
 } as const;

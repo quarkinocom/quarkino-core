@@ -46,4 +46,7 @@ export const KNOWN_ENTRY_INDEXES: ReadonlySet<string> = new Set([
   // The catalogue's search text, a trigram index on an expression
   // (`20270124100001_entries_search_text_index`).
   "entries_search_text_trgm_idx",
+  // The search box's folded title, a trigram index on an expression
+  // (`20270124100003_entries_title_search_index`).
+  "entries_title_search_trgm_idx",
 ]);

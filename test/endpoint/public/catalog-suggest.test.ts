@@ -51,8 +51,11 @@ beforeEach(async () => {
 });
 
 const get = (url: string) => app.inject({ method: "GET", url });
+const slugsOf = (res: { json: () => { products: { slug: string }[] } }) =>
+  res.json().products.map((product) => product.slug);
 interface Suggestions {
   collections: { id: string; slug: string; title: string }[];
+  brands: { id: string; slug: string; title: string }[];
   products: { slug: string; price: unknown }[];
 }
 const suggest = async (q: string, extra = "") => {
@@ -62,7 +65,7 @@ const suggest = async (q: string, extra = "") => {
 };
 
 describe("GET /catalog/suggest", () => {
-  it("S1 200 — collections and products whose text holds the query, folded, products as the grid's cards", async () => {
+  it("S1 200 — collections and products whose title holds the query, folded, products as the grid's cards", async () => {
     const bags = await publishedCollection(ids, "bags", "کیف‌ها");
     await publishedCollection(ids, "lamps", "Lamps");
     await publishedProduct(ids, { slug: "bag", title: "کیف چرمی" });
@@ -80,7 +83,11 @@ describe("GET /catalog/suggest", () => {
 
     // One letter is a real search too.
     expect((await suggest("L")).products.map((p) => p.slug)).toEqual(["lamp"]);
-    expect(await suggest("nothing-like-this")).toEqual({ collections: [], products: [] });
+    expect(await suggest("nothing-like-this")).toEqual({
+      collections: [],
+      brands: [],
+      products: [],
+    });
   });
 
   it("S2 200 — limit bounds each list, five when omitted", async () => {
@@ -145,6 +152,28 @@ describe("GET /catalog/suggest", () => {
     expect(String(res.headers.vary)).toContain("Cookie");
   });
 
+  it("S8 titles only: a word in a product's tagline is the grid's to find, not a suggestion; folded letters and brands still match", async () => {
+    await publishedProduct(ids, {
+      slug: "desk-lamp",
+      title: "Desk lamp",
+      data: { tagline: "walnut" },
+    });
+    await publishedProduct(ids, { slug: "kif", title: "کیف چرمی" });
+    // The grid's search reads the tagline; the box does not.
+    expect(slugsOf(await get("/catalog/products?search=walnut"))).toEqual(["desk-lamp"]);
+    const walnut = (await get("/catalog/suggest?q=walnut")).json();
+    expect(walnut.products).toEqual([]);
+
+    // Arabic kaf and yeh, typed for the Persian ones, and the space folded away.
+    const kif = (await get(`/catalog/suggest?q=${encodeURIComponent("كيفچرمي")}`)).json();
+    expect(kif.products.map((p: { slug: string }) => p.slug)).toEqual(["kif"]);
+
+    // The fixture's brand is suggested by its name.
+    const brand = await prisma.entry.findUniqueOrThrow({ where: { id: ids.brandId } });
+    const byBrand = (await get(`/catalog/suggest?q=${encodeURIComponent(brand.title)}`)).json();
+    expect(byBrand.brands).toEqual([{ id: brand.id, slug: brand.slug, title: brand.title }]);
+  });
+
   it("S7 a keystroke counts nothing, and tests the search on the collections alone", async () => {
     // Over 2 000 products whose titles all hold the word, each COUNT and each
     // search over the products' text was 70-80 ms; the box shows five cards
@@ -172,5 +201,9 @@ describe("GET /catalog/suggest", () => {
     const collections = sql.filter((text) => text.includes("key = 'collection'"));
     expect(collections).toHaveLength(1);
     expect(collections[0]).toMatch(/AS MATERIALIZED/);
+    // Each candidate folds its title, not the title, reference and tagline: the
+    // expression `entries_title_search_trgm_idx` is built on.
+    expect(sql.filter((text) => text.includes("entries_search_text("))).toEqual([]);
+    expect(sql.filter((text) => text.includes("text_search_normalise(title)")).length).toBe(3);
   });
 });

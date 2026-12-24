@@ -1,26 +1,32 @@
 import {
-  suggestCollections,
-  type SuggestedCollection,
+  suggestEntriesByTitle,
+  type SuggestedEntry,
 } from "../../repositories/catalog/product-query.repository.js";
-import { firstProductCards } from "./catalog-read.service.js";
+import { suggestedProductCards } from "./catalog-read.service.js";
 import type { ProductCard } from "./catalog-view.js";
 
 export interface CatalogSuggestions {
-  collections: SuggestedCollection[];
+  collections: SuggestedEntry[];
+  brands: SuggestedEntry[];
   products: ProductCard[];
 }
 
 /**
  * What to offer while a person types into the shop's search box: the
- * collections whose name holds the query, and the first products the grid's own
- * `search` finds for it.
+ * collections and brands whose name holds the query, and the newest products
+ * whose title does.
  *
- * The products ARE the grid's, read through `listProductCards`, so a
+ * Titles only. A word deep in a product's text makes a poor suggestion, and
+ * folding one short title per candidate is what keeps a keystroke cheap; the
+ * grid's `search`, over the title, reference and tagline, is the full answer
+ * the box leads to. The comparison folds as that `search` does
+ * (`text_search_normalise` on both sides), so "كيف" finds "کیف".
+ *
+ * The products are the grid's cards, read through the grid's own query, so a
  * suggestion is gated, priced and narrowed to the shop exactly as the card the
  * person lands on, and a short query carries the same bound
  * (`content.filter_surface_too_large` on a catalogue past it). The order is the
- * grid's default, newest first: a suggestion box with its own ranking would
- * disagree with the page the person is sent to.
+ * grid's default, newest first.
  */
 export async function suggestCatalog(
   query: string,
@@ -32,16 +38,19 @@ export async function suggestCatalog(
   locale: string,
 ): Promise<CatalogSuggestions> {
   // Products first: their bound refuses a short query on a catalogue too large
-  // for it before the collections are read.
-  // The grid's read without its count: five cards need no total.
-  const products = await firstProductCards(
-    { search: query, pageSize: limit },
+  // for it before the collections and brands are read.
+  const products = await suggestedProductCards(
+    query,
+    limit,
     baseUrl,
     currency,
     userId,
     storefront,
     locale,
   );
-  const collections = await suggestCollections(query.trim(), limit, storefront);
-  return { collections, products };
+  const [collections, brands] = await Promise.all([
+    suggestEntriesByTitle("collection", query, limit, storefront),
+    suggestEntriesByTitle("brand", query, limit, storefront),
+  ]);
+  return { collections, brands, products };
 }

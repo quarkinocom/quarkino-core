@@ -7,6 +7,22 @@ import {
   compileFilters,
   facetsFor,
 } from "../../services/content/filters/registry.js";
+import { isShortSearch } from "../../services/content/filters/catalog.filters.js";
+
+/**
+ * A part of a word in a title, folded on both sides by `text_search_normalise`
+ * as the grid's `search` is, so Persian and Arabic letters, digits, marks,
+ * spaces and ZWNJ fold alike. Over the title alone: a word deep in a product's
+ * text makes a poor suggestion, and folding one short title is what keeps a
+ * keystroke cheap. A query of fewer than three letters holds no trigram, so it
+ * is answered by `strpos`, as the grid's short search is.
+ */
+function titleSearchSql(query: string, column: Prisma.Sql = Prisma.sql`title`): Prisma.Sql {
+  const value = query.trim();
+  return isShortSearch(value)
+    ? Prisma.sql`(text_search_normalise(${value}) <> '' AND strpos(text_search_normalise(${column}), text_search_normalise(${value})) > 0)`
+    : Prisma.sql`(text_search_normalise(${value}) <> '' AND text_search_normalise(${column}) LIKE '%' || text_search_normalise(${value}) || '%')`;
+}
 
 /**
  * The catalog query layer. Products are entries of the `product` content type;
@@ -67,6 +83,12 @@ export interface ProductQueryParams extends ProductQueryFilters {
    * second scan of every match on each keystroke.
    */
   withoutTotal?: boolean;
+  /**
+   * A part of a word in the product's TITLE alone, folded as `search` folds:
+   * what the search box suggests from. Not a query parameter. Bounded as
+   * `search` is, and read off `entries_title_search_trgm_idx`.
+   */
+  titleSearch?: string;
   skip?: number;
   take?: number;
 }
@@ -225,10 +247,19 @@ export async function queryProducts(
 ): Promise<{ rows: ProductRow[]; total: number | null }> {
   // An unindexed filter is bounded by the size of the surface it runs on
   // (T44.6c AC3). Checked before the query rather than after the timeout.
-  assertWithinBounds(requestedFilters(params), await estimatedEntryRows());
-  const where = params.ids
-    ? Prisma.sql`${buildWhere(params)} AND id IN (${Prisma.join([...params.ids])})`
-    : buildWhere(params);
+  // A title search is bounded as the grid's `search` is: the same short-query
+  // rule, over the same surface.
+  assertWithinBounds(
+    requestedFilters(
+      params.titleSearch !== undefined ? { ...params, search: params.titleSearch } : params,
+    ),
+    await estimatedEntryRows(),
+  );
+  const base =
+    params.titleSearch !== undefined
+      ? Prisma.sql`${buildWhere(params)} AND ${titleSearchSql(params.titleSearch)}`
+      : buildWhere(params);
+  const where = params.ids ? Prisma.sql`${base} AND id IN (${Prisma.join([...params.ids])})` : base;
   // The order the ids were given in, when they were. `id` breaks no tie, as
   // each id is listed once; the set is at most a page, read off the primary key.
   const orderBy = params.ids
@@ -437,50 +468,46 @@ export async function facetCollections(filters: ProductQueryFilters): Promise<Fa
   `);
 }
 
-export interface SuggestedCollection {
+export interface SuggestedEntry {
   id: string;
   slug: string;
   title: string;
 }
 
+/** The kinds of entry the search box names beside the products. */
+const SUGGESTED_TYPES = {
+  collection: Prisma.sql`'collection'`,
+  brand: Prisma.sql`'brand'`,
+} as const;
+
 /**
- * The published collections whose title (or reference, or tagline) holds the
- * query, compared by the registry's own `search` filter: folded on both sides,
- * off the trigram index from three letters, so a collection and a product match
- * a query the same way.
+ * The published collections, or brands, whose TITLE holds the query, folded as
+ * the product suggestions are ({@link titleSearchSql}).
  *
- * Only a collection every visitor may read: not restricted to a role, not
- * behind an entitlement, not a template. A members-only collection is absent
- * for everybody rather than a suggestion that leads a guest to a refusal, the
+ * Only one every visitor may read: not restricted to a role, not behind an
+ * entitlement, not a template. A members-only collection is absent for
+ * everybody rather than a suggestion that leads a guest to a refusal, the
  * fail-closed direction for a box anyone can type into.
  */
-export async function suggestCollections(
+export async function suggestEntriesByTitle(
+  typeKey: keyof typeof SUGGESTED_TYPES,
   query: string,
   limit: number,
   /** The storefront's organisation, or null for the whole instance (#1106). */
   storefront: string | null,
-): Promise<SuggestedCollection[]> {
-  const search = compileFilters(
-    { search: query.trim() || undefined },
-    {
-      surface: "catalog_list",
-      contentTypeKey: "product",
-      fieldKeys: new Set<string>(),
-      variantFieldKeys: new Set<string>(),
-    },
-  );
-  if (!search) return [];
-  // The search is tested on the collections alone. Left to the planner, it
-  // reads the search's trigram index, whose matches are mostly PRODUCTS, and
-  // re-computes the search text of each one before the type filter drops it:
-  // 70 ms for a word every product holds, against a shop's few collections.
-  // Materialised, the collections are read first and the text computed for
-  // them only. A shop has tens of collections, not thousands of products.
-  return prisma.$queryRaw<SuggestedCollection[]>(Prisma.sql`
+): Promise<SuggestedEntry[]> {
+  if (!query.trim()) return [];
+  // The search is tested on this type's rows alone. Left to the planner, it
+  // reads a trigram index whose matches are mostly PRODUCTS, and folds each
+  // one's text before the type filter drops it: 70 ms for a word every product
+  // holds, against a shop's few collections. Materialised, the type's rows are
+  // read first and the title folded for them only. A shop has tens of
+  // collections and brands, not thousands.
+  return prisma.$queryRaw<SuggestedEntry[]>(Prisma.sql`
     WITH visible AS MATERIALIZED (
-      SELECT id, slug, title, data
+      SELECT id, slug, title
       FROM entries
-      WHERE content_type_id = (SELECT id FROM content_types WHERE key = 'collection')
+      WHERE content_type_id = (SELECT id FROM content_types WHERE key = ${SUGGESTED_TYPES[typeKey]})
         AND status = 'PUBLISHED'
         AND deleted_at IS NULL
         AND is_template = false
@@ -490,7 +517,7 @@ export async function suggestCollections(
     )
     SELECT id, slug, title
     FROM visible
-    WHERE ${search}
+    WHERE ${titleSearchSql(query)}
     ORDER BY title ASC, id ASC
     LIMIT ${limit}
   `);
