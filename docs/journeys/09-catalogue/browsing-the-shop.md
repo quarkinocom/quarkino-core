@@ -59,7 +59,10 @@ shows more than one, and a grid.
    reference and tagline, and any part of a word. Both sides are compared folded: Arabic and Persian letters typed
    for one another (ي and ی, ك and ک, ة and ه), Persian and Arabic-Indic digits as ASCII, marks dropped, and spaces,
    ZWNJ and punctuation removed, so `کیف‌چرمی`, `كيف چرمي` and `کیفچرمی` find the same products and `٥٠٠` finds
-   `500`.
+   `500`. A query of one or two letters is a real search and is answered, folded the same way; it is read without
+   the trigram index, which holds nothing for it, and so carries the unindexed bound: on a catalogue of more than
+   50 000 entries it is a `400 content.filter_surface_too_large` naming `search`, and the page asks for one more
+   letter.
 5. They sort → `sort=newest|price_asc|price_desc|featured`, and page → `page=2`.
 
 **What each price on a card says.** The resolver takes the first of these that exists

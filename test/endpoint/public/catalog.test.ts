@@ -635,6 +635,44 @@ describe("GET /catalog/products?search= — the letters and digits people type f
     expect(res.statusCode).toBe(200);
     expect(page(res).total).toBe(0);
   });
+
+  it("S3c 200 — a query under three letters is a real search, folded like a long one", async () => {
+    await publishedProduct(ids, { slug: "bag", title: "کیف چرمی" });
+    await publishedProduct(ids, { slug: "lamp", title: "Desk Lamp" });
+
+    expect(slugs(await get(`/catalog/products?search=${encodeURIComponent("كي")}`))).toEqual([
+      "bag",
+    ]);
+    expect(slugs(await get(`/catalog/products?search=${encodeURIComponent("L")}`))).toEqual([
+      "lamp",
+    ]);
+    expect(slugs(await get(`/catalog/products?search=${encodeURIComponent("%")}`))).toEqual([]);
+  });
+
+  it("S3d 400 — on a catalogue larger than its cap, a one-letter query is bounded, and a longer one is not", async () => {
+    const { resetEntryRowEstimateForTests } =
+      await import("../../../src/repositories/catalog/product-query.repository.js");
+    await publishedProduct(ids, { slug: "lamp", title: "Desk Lamp" });
+    // The planner's estimate of the table, as `pg_class` would give it for a
+    // catalogue of sixty thousand entries.
+    const original = prisma.$queryRaw.bind(prisma);
+    const spy = vi
+      .spyOn(prisma, "$queryRaw")
+      .mockImplementation(((query: { sql?: string }, ...rest: unknown[]) =>
+        query?.sql?.includes("pg_class")
+          ? Promise.resolve([{ estimate: 60_000 }])
+          : (original as (...args: unknown[]) => unknown)(query, ...rest)) as never);
+    resetEntryRowEstimateForTests();
+    try {
+      const short = await get(`/catalog/products?search=l`);
+      expectError(short, 400, "BAD_REQUEST");
+      expect(short.json().error.message).toContain("50000");
+      expect(slugs(await get(`/catalog/products?search=lam`))).toEqual(["lamp"]);
+    } finally {
+      spy.mockRestore();
+      resetEntryRowEstimateForTests();
+    }
+  });
 });
 
 describe("a card carries the fields its product type names for it", () => {
