@@ -187,6 +187,24 @@ describe("POST /admin/storage/locations — S2, a location is configured", () =>
     expect(list.json().locations.map((l: { name: string }) => l.name)).toEqual(["archive"]);
   });
 
+  it("🔴 a new location is private unless declared public (#178, decision 4)", async () => {
+    const admin = await asAdmin(app);
+    const res = await send(admin.cookie, "POST", `${BASE}/locations`, body);
+    expect(res.statusCode, res.body).toBe(201);
+    expect(res.json().location.isPublicBucket).toBe(false);
+    const row = await prisma.storageLocation.findUniqueOrThrow({ where: { name: "archive" } });
+    expect(row.isPublicBucket).toBe(false);
+    expect(storageRuntime().panelLocations.get("archive")?.isPublicBucket).toBe(false);
+
+    const declared = await send(admin.cookie, "POST", `${BASE}/locations`, {
+      ...body,
+      name: "cdn",
+      isPublicBucket: true,
+    });
+    expect(declared.statusCode, declared.body).toBe(201);
+    expect(declared.json().location.isPublicBucket).toBe(true);
+  });
+
   it("refuses `local`, a malformed name, a duplicate and an endpoint that is not a store", async () => {
     const admin = await asAdmin(app);
     expectError(
@@ -446,5 +464,16 @@ describe("GET /admin/storage/status — S9, the status read", () => {
     const local = status.locations.find((l: { name: string }) => l.name === "local");
     expect(local).toMatchObject({ kind: "disk", isPublic: false, reachable: true });
     expect(local.objects.assets).toBe(2);
+  });
+
+  it("🔴 says a location that refuses its canary is not reachable (#178)", async () => {
+    // No canary yet, and the store refuses the write: the probe answers false, and the
+    // status says so rather than taking the location's word.
+    stores.failPut.add("local");
+    const admin = await asAdmin(app);
+    const res = await send(admin.cookie, "GET", `${BASE}/status`);
+    expect(res.statusCode, res.body).toBe(200);
+    const local = res.json().locations.find((l: { name: string }) => l.name === "local");
+    expect(local).toMatchObject({ name: "local", reachable: false });
   });
 });

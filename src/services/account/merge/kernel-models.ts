@@ -175,6 +175,9 @@ export const KERNEL_MERGE: Readonly<Record<string, ModelMerge>> = Object.freeze(
   StorageMigration: stays(
     "who started a migration between storage locations, and who asked for its source to be cleared: an operator's act on the instance's files, recorded as it happened.",
   ),
+  DivisionPackInstall: stays(
+    "who asked for a division pack's last install or uninstall: an operator's act on the instance's place tree, recorded as it happened.",
+  ),
   AdminNavPref: stays(DESK),
   SavedView: stays(DESK),
   ExportColumnPreset: stays(DESK),
@@ -190,6 +193,7 @@ export const KERNEL_MERGE: Readonly<Record<string, ModelMerge>> = Object.freeze(
   WebhookSubscription: stays(ACTED),
   Broadcast: stays(ACTED),
   FeatureFlag: stays(ACTED),
+  MessageOverride: stays(ACTED),
 
   // --- linked to a person by something that is not an account ---------------
 

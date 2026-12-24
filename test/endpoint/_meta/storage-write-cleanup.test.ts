@@ -49,6 +49,24 @@ type Disposition = "cleans-up" | "row-first" | "content-addressed-retry";
 
 /** `<file>::<function>` → what happens to the bytes when the call does not finish. */
 const STORAGE_WRITES: Record<string, { disposition: Disposition; why: string }> = {
+  "src/lib/storage/s3-storage.ts::put": {
+    disposition: "row-first",
+    why:
+      "#178. The journaled wrapper every `storageForTarget` write passes: it records the key in " +
+      "`storage_writes` before the bytes move, so a write that never gets its row is found by " +
+      "the hourly reconciliation and removed once no row names it.",
+  },
+  "src/lib/storage/s3-storage.ts::putStream": {
+    disposition: "row-first",
+    why: "#178. The same journal entry as `put`, for a streamed write; see `put`.",
+  },
+  "src/services/media/media.service.ts::keepStored": {
+    disposition: "row-first",
+    why:
+      "#178. An upload reusing an object another row stored journals the key first, then writes " +
+      "the bytes only if the object is gone; an upload that then fails leaves a journaled key " +
+      "the reconciliation settles.",
+  },
   "src/services/storage/storage-admin.service.ts::testLocation": {
     disposition: "cleans-up",
     why:

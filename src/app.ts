@@ -51,6 +51,7 @@ import registerRoutes from "./routes/index.js";
 import { LOG_REDACT_CENSOR, LOG_REDACT_PATHS, requestLogSerializer } from "./config/log-redact.js";
 import { WS_MAX_FRAME_BYTES } from "./services/realtime/ws.js";
 import { startStorageRuntime } from "./services/storage/storage-runtime.service.js";
+import { startMessageOverrides } from "./services/i18n/message-override-runtime.js";
 import { composeLifecycles, rootSegment, rootSegmentsOf } from "./modules/compose.js";
 import {
   logModuleSelection,
@@ -92,6 +93,12 @@ export interface BuildAppOptions {
    * read its routes pass false: they run where no database exists yet.
    */
   storageRuntime?: boolean;
+  /**
+   * Load the instance's message overrides at `onReady`, and keep them current
+   * (#20 D14, ADR D-012 E). Default: what `storageRuntime` is, since the same
+   * generators build an app where no database exists yet.
+   */
+  messageOverrides?: boolean;
   /** Where this build's migrations are, for `checkSchema`. Default: `prisma/migrations`. */
   migrations?: string;
 }
@@ -318,8 +325,17 @@ export async function buildApp(options: BuildAppOptions = {}) {
       stopStorageRuntime = await startStorageRuntime(app.log);
     });
   }
+  // The operator's message overrides (D-012 E): before the first request, so
+  // no answer is resolved by a process that has never seen them.
+  let stopMessageOverrides: (() => void) | undefined;
+  if ((options.messageOverrides ?? options.storageRuntime) !== false) {
+    app.addHook("onReady", async () => {
+      stopMessageOverrides = await startMessageOverrides(app.log);
+    });
+  }
   app.addHook("onClose", (_instance, done) => {
     stopStorageRuntime?.();
+    stopMessageOverrides?.();
     done();
   });
 

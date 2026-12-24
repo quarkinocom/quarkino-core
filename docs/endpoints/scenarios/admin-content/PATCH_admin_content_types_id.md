@@ -46,9 +46,10 @@ fields **of this type**, each `reverseRelations[]` entry a real type and a REFER
 `specFormKey` an active form, `case.formSlug` a published one. None of this runs on `POST`, because a
 type has no fields at create time.
 
-These rejections are `400 BAD_REQUEST` with a message and **no `details.fields`** — the same shape
-#833 describes for content-field configs, and the same reason: the route's config schema is
-`additionalProperties: true`, so the check happens past AJV. S4 asserts what is returned.
+These rejections are `422 VALIDATION_FAILED` with `details.fields` naming the path inside the config
+that failed, every offender at once (#1099, F-601) — the same shape as the four field-config surfaces
+after #833. The check happens past AJV, because the route's config schema is
+`additionalProperties: true`. S4 asserts what is returned.
 
 An unset config is **`null` in the column and `{}` in the response** — `toContentTypeDTO`
 normalises it. So a test asserting "the rejected write changed nothing" has to read the column: the
@@ -69,17 +70,17 @@ endpoints through this one.
 - **ui** — claimed the panel needs the full type back to re-render. Served.
 - **customer / ux** — dismissed. No user object; single call.
 
-| #   | Given / When                                                                          | Then                                                                          | Class              |
-| --- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------ |
-| S1  | `{ name: "…", description: "…" }`                                                     | 200; both persisted, `key` and `kind` untouched                               | happy + round-trip |
-| S2  | `{ isRoutable: true, isActive: false }` — a different payload                         | 200; both flags persisted, and the type still appears in `GET /`              | happy + round-trip |
-| S3  | 🔴 `{ searchable: false }` on a type with a published entry                           | 200; the same `GET /search/?q=…` goes from one result to none                 | round-trip         |
-| S4  | 🔴 `config.inheritsFrom.fieldKey` naming a field that is not a REFERENCE of this type | 400 `BAD_REQUEST`, no `details.fields` (**#833** family); config unchanged    | validation         |
-| S5  | 🔴 `{ key: "renamed" }`; then `{ kind: "SINGLETON" }`                                 | 400 `REQUEST_VALIDATION` naming each; the row keeps its original key and kind | validation         |
-| S6  | an unknown property; then `{ name: "" }`                                              | 400 naming the property, then `name`                                          | validation         |
-| S7  | an id that does not exist; then one that is not a cuid                                | 404 `NOT_FOUND` both times                                                    | notfound           |
-| S8  | no cookie; then a garbage token                                                       | 401 both times, and the row is byte-identical afterwards                      | unauth             |
-| S9  | an admin holding `media:manage` instead of `content:manage`                           | 403, and the row is byte-identical                                            | forbidden          |
+| #   | Given / When                                                                          | Then                                                                            | Class              |
+| --- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------ |
+| S1  | `{ name: "…", description: "…" }`                                                     | 200; both persisted, `key` and `kind` untouched                                 | happy + round-trip |
+| S2  | `{ isRoutable: true, isActive: false }` — a different payload                         | 200; both flags persisted, and the type still appears in `GET /`                | happy + round-trip |
+| S3  | 🔴 `{ searchable: false }` on a type with a published entry                           | 200; the same `GET /search/?q=…` goes from one result to none                   | round-trip         |
+| S4  | 🔴 `config.inheritsFrom.fieldKey` naming a field that is not a REFERENCE of this type | 422 `VALIDATION_FAILED` naming `config.inheritsFrom.fieldKey`; config unchanged | validation         |
+| S5  | 🔴 `{ key: "renamed" }`; then `{ kind: "SINGLETON" }`                                 | 400 `REQUEST_VALIDATION` naming each; the row keeps its original key and kind   | validation         |
+| S6  | an unknown property; then `{ name: "" }`                                              | 400 naming the property, then `name`                                            | validation         |
+| S7  | an id that does not exist; then one that is not a cuid                                | 404 `NOT_FOUND` both times                                                      | notfound           |
+| S8  | no cookie; then a garbage token                                                       | 401 both times, and the row is byte-identical afterwards                        | unauth             |
+| S9  | an admin holding `media:manage` instead of `content:manage`                           | 403, and the row is byte-identical                                              | forbidden          |
 
 **Not applicable:** `conflict` (`key` is the only unique column and it cannot be written here),
 `list`, `ownership` (no owner column), `feature-gate` (unflagged), `locale` (the record echoes the

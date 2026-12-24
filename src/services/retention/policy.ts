@@ -364,6 +364,11 @@ export const KERNEL_RETENTION_POLICY: Readonly<Record<string, RetentionEntry>> =
       "existed last year still exists. Curation is an operator action through the admin panel, " +
       "never an age.",
   ),
+  DivisionPackInstall: retained(
+    "which division packs this instance installed, at which version, and how the last job went: " +
+      "the row an upgrade compares with the image, and the record of who asked. It goes when the " +
+      "pack is uninstalled, never by age.",
+  ),
   // The kernel's since M76 T76.2, with the reasons commerce gave them.
   Currency: retained("reference data."),
   ExchangeRate: retained(
@@ -424,6 +429,10 @@ export const KERNEL_RETENTION_POLICY: Readonly<Record<string, RetentionEntry>> =
       "expired quietly would be a person losing access with nothing to point at.",
   ),
   Membership: retained(),
+  MessageOverride: retained(
+    "an operator's replacement for one catalogue message (#20 D14): configuration, kept while " +
+      "the instance lives. A revert deletes the row; the history keeps what it said.",
+  ),
   Broadcast: retained(
     "what an operator decided to send, to which audience and as which class (M81 T81.17). It " +
       "is the record an operator answers 'did we announce this, and how' from, there is one row " +
@@ -558,6 +567,11 @@ export const KERNEL_RETENTION_POLICY: Readonly<Record<string, RetentionEntry>> =
   StorageMigrationItem: retained(
     "the manifest of one migration: the keys each row had at the source, which nothing else " +
       "remembers once the row has moved; removed with its migration",
+  ),
+  StorageWrite: retained(
+    "the write journal (#178): an entry lives until the hourly reconciliation settles it, an " +
+      "hour after its write, or the source clearing takes its copy; a clock that deleted one " +
+      "earlier would let a deleter take an object a writer is about to name",
   ),
   StorageLocation: retained(
     "a configured storage location: rows of stored objects name it, and deleting it would " +

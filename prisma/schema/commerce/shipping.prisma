@@ -27,7 +27,7 @@ model ShippingZone {
   /// A zone may fill several levels; the resolver scores it by the most
   /// specific one that matched.
   countryCodes     String[] @map("country_codes") // ISO 3166-1 alpha-2
-  regionCodes      String[] @default([]) @map("region_codes") // ISO 3166-2, e.g. "IR-07"
+  regionCodes      String[] @default([]) @map("region_codes") // ISO 3166-2, e.g. "IR-23"
   postcodePatterns String[] @default([]) @map("postcode_patterns") // glob-ish, e.g. "SW1*"
 
   /// Places this zone serves, by `Division.id` (M54 T54.6). A destination

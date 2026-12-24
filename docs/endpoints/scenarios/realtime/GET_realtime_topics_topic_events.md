@@ -35,6 +35,7 @@ shows from the module's own API and goes on from the cursor answered.
 | S4  | nobody signed in, and a garbage token, on a kind that is not public         | 401 both; a public topic answers 200 to nobody                                           | unauth       |
 | S5  | `after` that is not a cursor; `limit` 0 and 1001; a stray parameter         | 400 naming the field                                                                     | validation   |
 | S6  | the feature `realtime` off                                                  | 404                                                                                      | feature-gate |
+| S7  | a topic of a live kind (#181 B4), by somebody who may read it               | 400 `realtime.live_kind_not_readable`: nothing of it is kept (`live.test.ts` L3)         | validation   |
 
 **Not applicable:** `round-trip` and `conflict` (a read), `notfound` (deliberately a 403: S3),
 `forbidden` as a class of its own (the capability audience is asserted on the stream, S8 there, by

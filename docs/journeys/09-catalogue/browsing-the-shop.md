@@ -62,13 +62,14 @@ shows more than one, and a grid.
 **What each price on a card says.** The resolver takes the first of these that exists
 [src/services/catalog/price-resolver.ts]:
 
-| Order | Where the number is from                                                  | `source`                                                              | What the screen should show                                  |
-| ----- | ------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------ |
-| 1     | the one price list that applies to this person, in the currency asked for | `price_list`                                                          | the price                                                    |
-| 2     | the price typed for the product in that currency                          | `authored`                                                            | the price                                                    |
-| 3     | the product's base price, converted at the latest rate in force           | `converted`, `approximate: true`, `rateUsedAt`, `transactionCurrency` | "about", and what will really be charged                     |
-| 4     | the base price as it stands, because there is no rate                     | `base`                                                                | the price in the base currency, though another was asked for |
-| 5     | nothing                                                                   | no price                                                              | no price and no buy button                                   |
+| Order | Where the number is from                                                                                                                                                                  | `source`                                                              | What the screen should show                                  |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------ |
+| 1     | the person's price lists (their group's, then the ones for everybody), in priority order, in the currency asked for: the first that prices the item                                       | `price_list`, with `priceListId` of the list that won                 | the price                                                    |
+| 2     | the price typed for the product in that currency                                                                                                                                          | `authored`                                                            | the price                                                    |
+| 3     | the price typed for the product, or for the chosen size, in the base currency, converted at the latest rate in force (a list's price is not reached here: see _Seen as a product_, F-148) | `converted`, `approximate: true`, `rateUsedAt`, `transactionCurrency` | "about", and what will really be charged                     |
+| 4     | the product's base price, converted at the latest rate in force                                                                                                                           | `converted`, `approximate: true`, `rateUsedAt`, `transactionCurrency` | "about", and what will really be charged                     |
+| 5     | the base price as it stands, because there is no rate                                                                                                                                     | `base`                                                                | the price in the base currency, though another was asked for |
+| 6     | nothing                                                                                                                                                                                   | no price                                                              | no price and no buy button                                   |
 
 A campaign then changes the figure and names itself in the reader's language. A product whose variants differ has
 `priceRange` as well. A unit's own typed price beats its product's. A group may be shown prices without tax
@@ -94,9 +95,12 @@ two calls.
 | lost network                                                                             | nothing changed                                             |                                                        | ask again; safe any number of times                                                 |
 | a right-to-left language                                                                 | labels translated, amounts are integers in minor units      | the page lays out and formats                          |                                                                                     |
 
-**What else changes.** Nothing is written. Every answer says `Cache-Control: public, max-age=60`
-[src/routes/catalog/catalog.routes.ts:32], with `Vary` on the language and the storefront key. The facet counts are
-kept for 60 seconds under a key of the filters, the entitlements, the storefront and the language.
+**What else changes.** Nothing is written. A visitor's answer says `Cache-Control: public, max-age=60`; a signed-in
+caller's says `private, max-age=0, no-store`, because it holds their own prices and members-only products. Every
+answer carries `Vary: Cookie, Authorization` beside the language and the storefront key
+[src/routes/catalog/catalog.routes.ts, src/utils/vary.ts `setReaderCacheControl`]. The facet counts are counted for
+the same reader as the grid, and kept for 60 seconds under a key of the filters, the entitlements, the storefront and
+the language.
 
 **Order and time.** Publishing or editing a product clears the counts at once. A hold, a sale, an import or a stock
 movement does not, so "In stock (12)" may be up to a minute old while the grid below it is fresh. A product that
@@ -121,22 +125,23 @@ this read.
 
 **If, and else.**
 
-| What is different                                                    | The answer                                                   | What the person sees                       | What they can do next                                                                         |
-| -------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| never existed, a draft, scheduled for later, deleted, another shop's | `404` `content.not_found`, the same bytes for all            | not found                                  | back to the grid; nothing betrays a launch to come                                            |
-| exists, but not in the language the route reads                      | `404` `content.locale_not_available` with `availableLocales` | "not in this language"                     | the page cannot offer the other one through this route: **dead end**, see _Seen as a product_ |
-| members only, the gate shows a teaser                                | `200` with the teaser and what opens it                      | a taste and a way in                       | sign in, join                                                                                 |
-| members only, no teaser                                              | `404` `content.not_found`                                    | not found                                  | a member who forgot to sign in is told nothing                                                |
-| sold out                                                             | `200`, `availability: sold`                                  | no button                                  | [the waitlist](back-in-stock-waitlist.md)                                                     |
-| held by somebody else                                                | `200`, `reserved`                                            | "reserved"                                 | wait, or ask to be told                                                                       |
-| before or after its sale window                                      | `200`, `saleWindow.open: false`                              | the day it opens or the day it ended       | come back; buying is refused in the cart                                                      |
-| no price in any currency                                             | `200` without `price`                                        | no price                                   | ask the shop                                                                                  |
-| unknown currency                                                     | `404` `currency.not_found`                                   | the same `404` status as a missing product | the page must read the key to tell them apart                                                 |
-| the product's variants were all retired                              | `200`, `sold`, no `options`                                  | sold out                                   | nothing: a product page waitlist is refused too                                               |
+| What is different                                                         | The answer                                                   | What the person sees                       | What they can do next                                                                         |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| never existed, a draft, scheduled for later, deleted, another shop's      | `404` `content.not_found`, the same bytes for all            | not found                                  | back to the grid; nothing betrays a launch to come                                            |
+| exists, but not in the instance's default language, which the route reads | `404` `content.locale_not_available` with `availableLocales` | "not in this language"                     | the page cannot offer the other one through this route: **dead end**, see _Seen as a product_ |
+| members only, the gate shows a teaser                                     | `200` with the teaser and what opens it                      | a taste and a way in                       | sign in, join                                                                                 |
+| members only, no teaser                                                   | `404` `content.not_found`                                    | not found                                  | a member who forgot to sign in is told nothing                                                |
+| sold out                                                                  | `200`, `availability: sold`                                  | no button                                  | [the waitlist](back-in-stock-waitlist.md)                                                     |
+| held by somebody else                                                     | `200`, `reserved`                                            | "reserved"                                 | wait, or ask to be told                                                                       |
+| before or after its sale window                                           | `200`, `saleWindow.open: false`                              | the day it opens or the day it ended       | come back; buying is refused in the cart                                                      |
+| no price in any currency                                                  | `200` without `price`                                        | no price                                   | ask the shop                                                                                  |
+| unknown currency                                                          | `404` `currency.not_found`                                   | the same `404` status as a missing product | the page must read the key to tell them apart                                                 |
+| the product's variants were all retired                                   | `200`, `sold`, no `options`                                  | sold out                                   | nothing: a product page waitlist is refused too                                               |
 
 **What else changes.** Nothing by this call. Counting the visit is another operation.
 
-**Order and time.** The page is a photograph, up to 60 seconds old. The cart decides again: price, availability,
+**Order and time.** A visitor's page is a photograph, up to 60 seconds old in a shared cache; a signed-in
+caller's is never stored. The cart decides again: price, availability,
 window and stop-sell are read there.
 
 **Can it be taken back.** Nothing to take back.
@@ -177,24 +182,25 @@ it costs what J2 costs.
 **Where they are.** A page of logos.
 
 1. `GET /catalog/brands` → a page of `{slug, title, logo}`.
-2. They press one → `GET /catalog/brands/{slug}` → the brand's own entry and a page of its products, in one answer;
-   `page` and `pageSize` move through the products.
+2. They press one → `GET /catalog/brands/{slug}`, with `currency` if chosen → the brand's own entry and a page of its
+   products, in one answer, priced for this person as the grid is; `page` and `pageSize` move through the products.
 3. To filter inside the brand the page goes back to J1 with `brand=<the entry id in this answer>`.
 
 **Result.** The brand's story above its products.
 
 **If, and else.**
 
-| What is different                   | The answer                                                   | What the person sees                                           | What they can do next                   |
-| ----------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------- | --------------------------------------- |
-| no brands                           | `200`, empty                                                 | an empty page                                                  |                                         |
-| unknown slug, a draft brand         | `404`                                                        | not found                                                      | back to the list                        |
-| a brand with no products            | `200`, `total: 0`                                            | the story alone                                                |                                         |
-| a signed-in member of a price group | `200` at the visitor's price, members-only products left out | a price that differs from the grid                             | open the product: there it is their own |
-| a reader of another language        | the brand looked up in English                               | `404` `content.locale_not_available` if it has no English page | **dead end**                            |
-| another currency                    | not a parameter here                                         | the base currency                                              | go through J1                           |
+| What is different                                       | The answer                                                         | What the person sees        | What they can do next                     |
+| ------------------------------------------------------- | ------------------------------------------------------------------ | --------------------------- | ----------------------------------------- |
+| no brands                                               | `200`, empty                                                       | an empty page               |                                           |
+| unknown slug, a draft brand                             | `404`                                                              | not found                   | back to the list                          |
+| a brand with no products                                | `200`, `total: 0`                                                  | the story alone             |                                           |
+| a signed-in member of a price group                     | `200` at their own price, their members-only products listed       | the same prices as the grid |                                           |
+| a brand with no page in the instance's default language | `404` `content.locale_not_available`                               | not found in this language  | **dead end**: the route takes no `locale` |
+| another currency                                        | `currency`, as in J1; an unknown one is `404` `currency.not_found` | the prices in that currency |                                           |
 
-**What else changes.** Nothing. The same minute in caches.
+**What else changes.** Nothing. A visitor's answer is `public, max-age=60`, a signed-in caller's `private, no-store`
+[src/routes/catalog/catalog-collections.routes.ts].
 
 **Order and time.** As J1.
 
@@ -205,10 +211,10 @@ it costs what J2 costs.
 **Where they are.** An edit chosen by the shop: "For the summer".
 
 1. `GET /catalog/collections` → a page of `{slug, title, cover, excerpt}`.
-2. `GET /catalog/collections/{slug}` → the collection's entry and a page of its products.
+2. `GET /catalog/collections/{slug}`, with `currency` if chosen → the collection's entry and a page of its products.
 
 **Result.** The same shape as a brand page: one component draws both. The refusals and the limits are J4's, word
-for word: the same lookup in English, the visitor's price, no currency and no members-only products.
+for word: the lookup in the instance's default language, and cards priced for this person in the currency asked for.
 
 **If, and else.** A product taken out of the collection while somebody pages through it shifts the rows, as in J1.
 An unknown collection is an ordinary `404`: collections are announced and not withheld.
@@ -217,36 +223,49 @@ An unknown collection is an ordinary `404`: collections are announced and not wi
 
 ## Seen as a product
 
-1. **Found:** [src/routes/catalog/catalog.routes.ts:32] every catalogue answer is `public, max-age=60` while the
-   price follows the session (group, price list) and so does what is visible (members-only products). Nothing in
-   `Vary` names the session. A shared cache in front of the API may serve one customer's price, or a members-only
-   product, to the next visitor. Read in the code; not reproduced.
-2. **Found:** [src/repositories/catalog/product-query.repository.ts:144-151] the list has no language filter, so each
-   translation of a product is its own card, and facet counts count it twice; and (F-257, fixed) the product page, the brand and
-   the collection pages look the slug up in the instance's default language and no longer in `"en"`
-   [src/controllers/catalog/catalog-public.controller.ts; src/services/catalog/catalog-read.service.ts]: a shop with no
-   English has product pages. A card in a language other than the default still leads to `404`, because the list
-   has no language filter.
-3. **Fixed (F-148):** in another currency the buyer's list price, or the variant's own, is what is converted; the base
-   price only when there is neither.
-4. **Found:** [src/controllers/catalog/catalog-public.controller.ts:44] the facets are counted for a visitor even
-   when the caller is signed in (`userId` is `null`), so a member's counts leave out products their grid shows. The
-   scenario document's promise is that a count equals its list.
-5. **Found:** [src/services/catalog/catalog-read.service.ts:237-243, :279-285] brand and collection pages pass no
-   user, currency or language to the cards: a member pays one price on the grid and sees another on the brand page.
-6. **Found:** [src/services/content/filters/catalog.filters.ts:230, :241, :268; src/repositories/catalog/product-query.repository.ts:187] the price filter, the price sort and `onSale` read the base price only: "under 50" is not the price on the card when a list, a
-   campaign or another currency applies.
-7. **Found:** [src/repositories/cart/reservation.repository.ts:107] a card and a variant say `in_stock` from availability alone, though a unit at or under its stop-sell
-   threshold refuses the sale [src/repositories/cart/reservation.repository.ts:107]; and the product's `saleWindow`
-   is open when any one unit's is, so a chosen size may be refused as closed under an open banner.
-8. Search takes `%` and `_` as wildcards [src/services/content/filters/catalog.filters.ts:309]: typing `50%` finds
+1. **Fixed (F-057):** a signed-in caller's catalogue answer is `private, max-age=0, no-store` and a visitor's
+   `public, max-age=60`, with `Vary: Cookie, Authorization` on both, so no shared cache serves one customer's price or
+   members-only product to the next (`src/routes/catalog/catalog.routes.ts`,
+   `src/routes/catalog/catalog-collections.routes.ts`, `setReaderCacheControl` in `src/utils/vary.ts`).
+2. **Found:** [src/repositories/catalog/product-query.repository.ts:144-166 `buildWhere`] the list has no language
+   filter, so each translation of a product is its own card, and facet counts count it twice. A card in a language
+   other than the instance's default leads to `404`, because the product page looks the slug up in the default
+   language only.
+3. **Fixed (F-257):** the product page, the variant read, and the brand and collection pages look the slug up in the
+   instance's default language and no longer in `"en"`, so a shop with no English has product pages
+   (`localeOrDefault` in `src/services/content/content-read.service.ts`).
+4. **Partly fixed (F-148):** in another currency the product's or the variant's own price typed in the base currency
+   is now converted before the base price is (`resolveBeforeCampaigns` in `src/services/catalog/price-resolver.ts`).
+   The list half is not reached: only lists in the asked currency are found (`findApplicablePriceLists` in
+   `src/repositories/commerce/customer-group.repository.ts:221`, called from `buildPriceContext` in
+   `src/services/catalog/price.service.ts:89-91`), and a list holds prices in its own currency only
+   (`assertPriceListHoldsCurrency` in `src/services/catalog/price-validation.ts`). So a buyer whose list is in the base
+   currency and who switches currency is still shown the converted retail price. Read in the code; not run.
+5. **Fixed (F-455):** the facets are counted for the signed-in caller, as the grid is listed, so a member's counts
+   include the members-only products their grid shows (`getFacets` in
+   `src/controllers/catalog/catalog-public.controller.ts`).
+6. **Fixed (F-456):** brand and collection pages price their cards for the signed-in caller (price list, language)
+   and take the grid's optional `currency` (`getBrand`, `getCollection` in
+   `src/services/catalog/catalog-read.service.ts`).
+7. **Found (F-457):** [src/services/content/filters/catalog.filters.ts:231, :242, :269;
+   src/repositories/catalog/product-query.repository.ts `SORTS`] the price filter, the price sort and `onSale` read
+   the base price only: "under 50" is not the price on the card when a list, a campaign or another currency applies.
+   Left on purpose for now: the effective price needs a precomputed price table, and the item is deferred past 1.0
+   (`docs/api-versioning.md`, "the waitlist, the shop pages and currencies"; `docs/STATUS.md`).
+8. **Partly fixed (F-458):** a unit at or under its stop-sell threshold now reads `sold` on a card, a variant and the
+   product, and the size filter and its facet leave it out (`unitOnOfferSql` and `offeredAvailability` in
+   `src/utils/unit-on-offer-sql.ts`, `src/services/catalog/variant-read.ts`). Still open: the product's `saleWindow`
+   is open when any one unit's is, and a variant carries no window of its own, so a chosen size may be refused as
+   closed under an open banner (`resolveSaleWindow` in `src/services/inventory/sale-window.ts`, which says one open
+   unit opens the product on purpose).
+9. Search takes `%` and `_` as wildcards [src/services/content/filters/catalog.filters.ts:310]: typing `50%` finds
    more than it says.
-9. `{variant: null}` has four meanings and one answer. A reason would let the page say "choose a size too".
-10. A remembered currency the shop has since switched off breaks the whole shop for that visitor with a `404`. Decide
+10. `{variant: null}` has four meanings and one answer. A reason would let the page say "choose a size too".
+11. A remembered currency the shop has since switched off breaks the whole shop for that visitor with a `404`. Decide
     whether to ignore it and say so instead.
-11. Works well: the grid needs one call, the panel keeps its families when empty, the launch calendar cannot be read
+12. Works well: the grid needs one call, the panel keeps its families when empty, the launch calendar cannot be read
     from the refusals, the server never substitutes a variant.
-12. To decide: whether the collection and brand pages take `currency`, and whether a product page takes `locale`.
+13. To decide: whether a product page, a brand page and a collection page take `locale`.
 
 ## Operations told here
 

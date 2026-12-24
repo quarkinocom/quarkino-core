@@ -43,7 +43,7 @@ counts them (F-574); it can mint a new set with `POST /me/security/2fa/recovery-
 
 ## The lenses
 
-- **customer** — three fields, all about them. The one they act on is the remaining count.
+- **customer** — five fields, all about them (`enabled`, `enabledAt`, `recoveryCodesRemaining`, `hasSecondFactor`, `passkeys`; F-575). The one they act on is the remaining count.
 - **ux** — 🔴 the dead end this endpoint _causes_: "two-factor: off" with an enable button, shown to
   somebody who is asked for a factor every sign-in and cannot reconcile the two. The likely response
   is to enrol TOTP as well — harmless, but caused by a wrong screen rather than a choice.
@@ -69,6 +69,6 @@ counts them (F-574); it can mint a new set with `POST /me/security/2fa/recovery-
 
 **Not applicable:** `forbidden` — no capability is involved; everyone may read their own status, so
 there is no actor who is authenticated and refused. `notfound` — no id or slug. `validation`,
-`conflict`, `round-trip` — no body and no write. `list` — three scalars, not a collection. `locale`,
+`conflict`, `round-trip` — no body and no write. `list` — one object of five fields, not a collection. `locale`,
 `feature-gate` — no translatable content, no flag. `ratelimit` — none; it is polled whenever the
 security screen opens.

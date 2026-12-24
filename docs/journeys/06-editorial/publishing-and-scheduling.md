@@ -26,7 +26,7 @@ flowchart TD
   draft -->|"set a time"| wait["Waiting"]
   wait -->|"every 60 s"| gate2{"The same questions, with nobody to answer for machine text"}
   gate2 -->|"yes"| live
-  gate2 -->|"no"| alarm["Operators are mailed, every minute"]
+  gate2 -->|"no"| alarm["Operators are mailed once per entry, time and reason"]
   alarm --> wait
   live -->|"pin"| pin["Leads its list until a date"]
   live -->|"unpublish, or its end time"| draft
@@ -42,7 +42,9 @@ flowchart TD
    With a storefront address, `url` opens the storefront's preview door; without, it is null and only
    the token is given.
 2. The colleague opens the link; the storefront calls
-   `GET /content/{typeKey}/{slug}/preview?token=…&locale=fa` and draws the composed page as it would be.
+   `GET /content/{typeKey}/{slug}/preview?token=…&locale=fa` and draws the composed page as it would be:
+   read with every entitlement, so members-only blocks are in it, and with `at=` (a moment) as of that
+   time, so a block scheduled for later can be checked.
 3. Sent it to the wrong person → "withdraw all links" → `POST /admin/entries/{id}/preview-token/revoke`
    → 200 `{generation}`: every link of this entry is dead.
 
@@ -50,18 +52,18 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                          | The answer                                                                             | What the person sees              | What they can do                                                                 |
-| ------------------------------------------ | -------------------------------------------------------------------------------------- | --------------------------------- | -------------------------------------------------------------------------------- |
-| No secret set                              | 400 `content.preview_not_configured` making; 401 `content.preview_unavailable` opening | "Previews are not set up"         | Ask whoever keeps the settings                                                   |
-| Older than 15 minutes, changed, or missing | 401 `content.preview_token_invalid`                                                    | "This link is too old"            | Ask for another                                                                  |
-| The slug was changed after                 | 401 `content.preview_token_invalid`                                                    | The same, without the true reason | Ask for another                                                                  |
-| Withdrawn                                  | 401 `content.preview_token_revoked`                                                    | "Withdrawn"                       | Ask                                                                              |
-| Link of another entry on this address      | 401 `content.preview_token_mismatch`                                                   |                                   |                                                                                  |
-| A draft that is not English, no `locale`   | 404 `content.not_found`                                                                | Not found, for a page that exists | The storefront must add `locale`; the link carries neither type, slug nor locale |
-| Scheduled or members-only blocks           | 200 without them                                                                       | A page with a hole                | See "Seen as a product"                                                          |
-| It refers to other drafts                  | 200 without those                                                                      | A missing card                    | Publish those first                                                              |
-| It is in the trash                         | 201 making; 404 `content.not_found` opening                                            |                                   |                                                                                  |
-| Saved again after the link was made        | 200, the new text                                                                      | The link follows the draft        |                                                                                  |
+| What is different                                | The answer                                                                             | What the person sees              | What they can do                                                                 |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------- | --------------------------------- | -------------------------------------------------------------------------------- |
+| No secret set                                    | 400 `content.preview_not_configured` making; 401 `content.preview_unavailable` opening | "Previews are not set up"         | Ask whoever keeps the settings                                                   |
+| Older than 15 minutes, changed, or missing       | 401 `content.preview_token_invalid`                                                    | "This link is too old"            | Ask for another                                                                  |
+| The slug was changed after                       | 401 `content.preview_token_invalid`                                                    | The same, without the true reason | Ask for another                                                                  |
+| Withdrawn                                        | 401 `content.preview_token_revoked`                                                    | "Withdrawn"                       | Ask                                                                              |
+| Link of another entry on this address            | 401 `content.preview_token_mismatch`                                                   |                                   |                                                                                  |
+| A draft not in the default language, no `locale` | 404 `content.not_found`                                                                | Not found, for a page that exists | The storefront must add `locale`; the link carries neither type, slug nor locale |
+| Scheduled or members-only blocks                 | 200 with the members-only ones; a scheduled one is in when `at` is inside its period   | The page as it will be            | Send `at` to see a later moment (F-389)                                          |
+| It refers to other drafts                        | 200 without those                                                                      | A missing card                    | Publish those first                                                              |
+| It is in the trash                               | 201 making; 404 `content.not_found` opening                                            |                                   |                                                                                  |
+| Saved again after the link was made              | 200, the new text                                                                      | The link follows the draft        |                                                                                  |
 
 **What else changes.** Audits `PreviewTokenMinted` (never the token) and `PreviewTokensRevoked`. The
 answer is never stored and tells search engines to keep away.
@@ -115,25 +117,27 @@ after the save publishes incomplete entries. Two publishers at once: both 200.
 
 **If, and else.**
 
-| What is different                        | The answer                                             | What the person sees                                | What they can do                                         |
-| ---------------------------------------- | ------------------------------------------------------ | --------------------------------------------------- | -------------------------------------------------------- |
-| Unreadable date                          | 400 `entry.schedule_invalid_datetime`                  | Error at the date                                   | Correct                                                  |
-| In the past                              | 400 `entry.schedule_must_be_future`                    | The same                                            | Publish now                                              |
-| Off before on                            | 400 `entry.unpublish_after_publish`                    | The same                                            | Correct                                                  |
-| Nothing sent                             | 400 `REQUEST_VALIDATION`                               |                                                     |                                                          |
-| Already published, a publish time is set | 200, and it does nothing while it is online            | A clock that means nothing, until it is unpublished | Clear it                                                 |
-| It is a template                         | 200; at the time nothing happens, nobody is told       | A clock in the past                                 | **Dead end** without reading the log                     |
-| At the time it refers to a draft         | Stays a draft; a mail to the operators **each minute** | Mail, until it is repaired                          | Publish the other; then it goes by itself                |
-| Machine text                             | The same, even when review is not required             | The same                                            | A person must publish by hand, or read all marked fields |
-| The person left the company              | Nothing changes                                        |                                                     |                                                          |
-| Worker down at the time                  | Late: at the first sweep after                         |                                                     |                                                          |
+| What is different                        | The answer                                                                         | What the person sees | What they can do                                            |
+| ---------------------------------------- | ---------------------------------------------------------------------------------- | -------------------- | ----------------------------------------------------------- |
+| Unreadable date                          | 400 `entry.schedule_invalid_datetime`                                              | Error at the date    | Correct                                                     |
+| In the past                              | 400 `entry.schedule_must_be_future`                                                | The same             | Publish now                                                 |
+| Off before on                            | 400 `entry.unpublish_after_publish`                                                | The same             | Correct                                                     |
+| Nothing sent                             | 400 `REQUEST_VALIDATION`                                                           |                      |                                                             |
+| Already published, a publish time is set | 409 `entry.schedule_already_published`                                             | "Already online"     | Unpublish first, or set only `unpublishAt` (F-390)          |
+| It is a template, a publish time is set  | 422 `entry.template_cannot_publish`, field `publishAt` = `entry.schedule_template` | Error at the date    | Duplicate it, schedule the copy (F-390)                     |
+| At the time it refers to a draft         | Stays a draft; one mail to the operators for this entry, time and reason           | Mail, once           | Publish the other; then it goes by itself at the next sweep |
+| Machine text                             | The same, even when review is not required                                         | The same             | A person must publish by hand, or read all marked fields    |
+| The person left the company              | Nothing changes                                                                    |                      |                                                             |
+| Worker down at the time                  | Late: at the first sweep after                                                     |                      |                                                             |
 
 **What else changes.** Audit `EntrySchedule` without the dates; no version, no change record at setting.
 At the time: versions `SCHEDULED_PUBLISH` or `SCHEDULED_UNPUBLISH` without a person, the same refresh
 and facts as J2.
 
-**Order and time.** At most 100 due entries a sweep, oldest first, and one that is refused stays at the
-front: a hundred stuck ones stop every later one. Publishing by hand clears the publish time;
+**Order and time.** Due entries are taken 100 at a time, oldest first, up to 50 batches a sweep; one
+that is refused is passed over for the rest of the sweep, so stuck ones no longer stop later ones (F-388).
+A refused entry is tried again at every sweep, and mailed only once for the same time and reason (F-386).
+An unknown error is logged and mailed once as well (F-387). Publishing by hand clears the publish time;
 unpublishing clears the end. A delete stops both; a restore clears both; a rollback keeps both. Setting
 only one date is compared with the stored other.
 
@@ -163,28 +167,38 @@ order was is lost.
 
 ## Seen as a product
 
-1. **Found:** src/services/content/content-schedule.service.ts:42 mails with no key against repeats, and
-   the sweep runs every 60 seconds (src/config/constants.ts:239): one unrepaired entry is 1 440 mails a
-   day to every operator address. Checked.
-2. **Found:** src/services/content/content-schedule.service.ts:100 and the publish loop only log anything
-   but the known refusals; a scheduled template (src/repositories/content/entry.repository.ts:850) is
-   tried every minute for ever and nobody is told. Checked.
-3. **Found:** src/repositories/content/entry.repository.ts:989 takes the 100 oldest due; refused ones are
-   never moved on, so 100 of them block the rest. Checked.
-4. **Found:** src/services/content/content-read.service.ts:311 reads a preview as somebody without
-   entitlements and at the present moment, so scheduled and members-only blocks are missing from the one
-   screen meant to check them; the comment there says previews are not gated. Checked.
-5. **Found:** the preview's locale defaults to the instance's language (F-257, was `en`) in src/services/content/content-read.service.ts, and
-   the link holds no type, slug or locale: a storefront cannot open a Persian draft from the link alone.
-   Checked.
-6. **Fixed (#96):** the publish route declares the 400 it answers for a template (`entry.template_cannot_publish`).
-7. **Fixed (#96):** references that are not published, and terms that do not exist or are of another taxonomy, are refused by key.
+1. **Fixed (F-386):** a refused scheduled publish is mailed with a delivery key of the entry, its
+   publish time and the reason, so one unrepaired entry is one mail, not 1 440 a day
+   (`alertScheduleFailed` in `src/services/content/content-schedule.service.ts`).
+2. **Fixed (F-387):** an error that is not a known refusal is logged and mailed once, as "failed
+   unexpectedly"; a template can no longer be scheduled (F-390), and one scheduled before is refused by
+   the publish and mailed once (`publishDue` in `src/services/content/content-schedule.service.ts`).
+3. **Fixed (F-388):** the sweep passes over the entries it has met (`findDuePublish(now, 100, met)` in
+   `src/repositories/content/entry.repository.ts`), for up to 50 batches, so 100 refused entries no
+   longer block the rest.
+4. **Fixed (F-389):** the preview is read with every entitlement and, with `?at=`, at that moment
+   (`src/services/content/content-read.service.ts`), so scheduled and members-only blocks can be checked.
+5. **Fixed (F-257):** the preview's locale defaults to the instance's default language, no longer `en`
+   (src/services/content/content-read.service.ts).
+   **Found:** the preview link holds no type, slug or locale (the token claims only entry and slug,
+   src/services/content/content-preview.service.ts:62), so a storefront cannot open a draft in a language
+   other than the default from the link alone. Checked.
+6. **Fixed (F-615, #96):** the publish route declares the 400 it answers for a template (`entry.template_cannot_publish`).
+7. **Fixed (F-616, #96):** references that are not published, and terms that do not exist or are of another taxonomy, are refused by key.
    A reference is named by its title too.
-8. **Found:** scheduling accepts an already published entry and a template
-   (src/services/content/entry-admin.service.ts, `setEntryScheduleForAdmin`). Checked.
-9. To decide: asking before taking off something others show.
-10. To decide: a way to publish two pages that refer to each other together.
-11. Missing: the audit of a schedule without its dates does not say what was planned.
+8. **Fixed (F-390):** scheduling a publish time on a published entry is 409
+   `entry.schedule_already_published`, and on a template 422 (`entry.schedule_template` on `publishAt`)
+   (`setEntryScheduleForAdmin` in `src/services/content/entry-admin.service.ts`).
+9. **Found:** the scheduled unpublish only logs a failure, and takes the 100 oldest due with no pass-over
+   of refused ones (src/services/content/content-schedule.service.ts:143-151,
+   src/repositories/content/entry.repository.ts:1035-1045): nobody is told, and 100 failing entries would
+   hold the rest back, as F-388 did for publishing. Checked by reading.
+10. **Found:** docs/api-versioning.md (section "entries, blocks, layouts, albums, user posts, prices and
+    reads, round 2") names `PUT /admin/entries/{id}/schedule`; the route is `PATCH`
+    (src/routes/admin/content-entries.routes.ts:736). Checked.
+11. To decide: asking before taking off something others show.
+12. To decide: a way to publish two pages that refer to each other together.
+13. Missing: the audit of a schedule without its dates does not say what was planned.
 
 ## Operations told here
 

@@ -143,7 +143,7 @@ describe("what composes", () => {
       expect(widgetCategoryRank(GAUGES.key)).toBe(15);
       const last = allWidgets().at(-1)!;
       expect(last).toBe(pressure);
-      expect(toCatalogItem(last).category).toBe("probe_tiles.gauges");
+      expect(toCatalogItem(last, "en").category).toBe("probe_tiles.gauges");
     });
     runInComposition(compose(sampleModule), () => {
       expect(widgetCategories()).toContain(sampleWidgetCategory);

@@ -13,7 +13,9 @@ has one, continues in [second-step.md](second-step.md).
   and for codes both the request and the check.
 - A code by text needs a working gateway and an instance that accepts phones
   (`auth_otp_identifiers`, default `email`).
-- Google needs the instance's client id, which is in its environment.
+- Google needs the instance's client id, which is in its environment, and `auth_google_enabled` (default
+  on); with the switch off the route is 403 `auth.this_sign_in_method_is_not_available`, as a door
+  missing from `auth_methods` is.
 - A new account needs `auth_registration_open` (default on), the identifiers of
   `auth_required_identifiers` (default `email`), and the documents marked as required at registration.
 
@@ -129,11 +131,15 @@ still refused by its own route, so the 403 must be handled even for a door that 
 **What else changes.** A code row (hash, address, browser). Notice `auth.otp_code` or
 `auth.otp_code_sms`, in the language of the request, to that one identifier. On success the last-login
 time, `emailVerifiedAt` or `phoneVerifiedAt`, a session row, and the reactions modules hang on a
-sign-in, such as joining a guest's visit. No line in the login history is written: see Found 5 below.
+sign-in, such as joining a guest's visit. For an email, what a guest left under that address (messages,
+marketing consent, orders) is joined to the account. Every outcome of the check is a login-attempt row
+(method `otp`, a failure as `otp_failed` or `inactive`), so it is in the history, a new browser gets
+`auth.new_device`, and a wrong code is counted for abuse control (`auth.otp_verify`). A refused request
+(400, 422, 429) is counted toward `auth.otp_request`; an address that trips either is refused with 429.
 
-**Order and time.** The wrong-code count is read and then raised, so two guesses at the same moment
-can both be compared. The code is spent in one conditional write, so two right ones cannot both get a
-session. Asking again does not cancel the first code.
+**Order and time.** The wrong-code count is raised under a lock on the code's row, so guesses at the
+same moment cannot get more tries than `auth_otp_max_attempts`. The code is spent in one conditional
+write, so two right ones cannot both get a session. Asking again does not cancel the first code.
 
 **Can it be taken back.** By [signing out](sessions.md). A code cannot be withdrawn; it expires.
 
@@ -190,10 +196,12 @@ exists from the first 200 even if the person closes the page.
 | What is different                                                              | Answer                                                          | What the person sees                 | Next                                                                                                      |
 | ------------------------------------------------------------------------------ | --------------------------------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------- |
 | Unknown identifier, wrong password, no password, disabled, erased              | 401 `auth.invalid_credentials`, same text and same cost in time | "Not right"                          | Try again, or the code door                                                                               |
-| Five failures in fifteen minutes from this address for this identifier         | 401 `auth.invalid_credentials`, even for the right password     | "Not right"                          | Wait the window **without trying**: each try is one more failure and moves the end (Found 3)              |
+| Five failures in fifteen minutes from this address for this identifier         | 401 `auth.invalid_credentials`, even for the right password     | "Not right"                          | Wait the window: a try refused by the lock is not counted, so it ends when the failures age out           |
 | The puzzle's answer is wrong or older than five minutes                        | 200 `challengeRequired` again, with a fresh puzzle              | Nothing, or the captcha again        | The screen solves it again                                                                                |
 | Right password, older than `auth_password_expiry_days`                         | 401 `auth.password_has_expired`                                 | "Your password has expired"          | Sign in by code or Google and change it; with neither, **dead end** for a customer                        |
 | The sign-in does not look like this account (strong signal, level `CHALLENGE`) | 200 `twoFactorRequired` and an emailed code                     | "We sent you a code"                 | [second-step.md](second-step.md#j3-somebody-without-a-second-step-is-asked-because-the-sign-in-looks-odd) |
+| The same, and the code cannot be sent or there is no email                     | 503 `auth.otp.channel_unavailable`                              | "Cannot send a code now"             | Later, or another door                                                                                    |
+| The same, and the account has a second step                                    | 200 `twoFactorRequired`, no emailed code; the notice is sent    | The usual second step                | [second-step.md](second-step.md)                                                                          |
 | The same, level `NOTIFY`, or a weak signal (new address or browser)            | 200, signed in                                                  | Nothing; a notice arrives            | Read the notice                                                                                           |
 | More than ten in ten minutes from one address                                  | 429 `RATE_LIMITED`                                              | Wait                                 | Wait                                                                                                      |
 | Door off                                                                       | 403 `auth.this_sign_in_method_is_not_available`                 | Page draws itself again              | Another door                                                                                              |
@@ -201,12 +209,15 @@ exists from the first 200 even if the person closes the page.
 | Forgotten password (customer)                                                  | there is no reset call for customers                            | A link "sign in with a code instead" | Sign in by code, then set a password ([J2 there](password-and-step-up.md)); with codes off, **dead end**  |
 
 **What else changes.** A login-attempt row with the reason (`unknown_account`, `inactive`,
-`bad_password`, `locked`, `expired`, or success). A failure is also counted for abuse control. Notice
+`bad_password`, `locked`, `expired`, `risk_challenged`, `twofa_required`, or success). A failure is also
+counted for abuse control, except `twofa_required` and `risk_challenged`, which are not wrong answers. Notice
 `auth.suspicious_sign_in`, at most one per account, signal set and hour; `auth.new_device` on a new
 browser [src/services/security/login-attempt.service.ts].
 
-**Order and time.** Lockout, then puzzle, then eligibility, then password, then second step, then
-expiry, then suspicion. Counting is per identifier **and** address: another address is not locked.
+**Order and time.** Lockout, then puzzle, then eligibility, then password, then expiry, then suspicion,
+then second step. Counting is per identifier **and** address: another address is not locked. A
+challenged sign-in is a success only when its code is answered, so posting the same password again is
+challenged again.
 
 **Can it be taken back.** By signing out.
 
@@ -225,21 +236,25 @@ expiry, then suspicion. Counting is per identifier **and** address: another addr
 
 **If, and else.**
 
-| What is different                                           | Answer                                                   | What the person sees      | Next                                          |
-| ----------------------------------------------------------- | -------------------------------------------------------- | ------------------------- | --------------------------------------------- |
-| Bad, expired or foreign token                               | 401 `auth.invalid_or_expired_google_credential`          | "Try Google again"        | Press again                                   |
-| Account disabled, or its address already has another Google | the same 401                                             | The same                  | **Dead end** by design; use another door      |
-| Google has not verified the address                         | 401 `auth.this_google_account_s_email_address`           | "Verify it with Google"   | Verify there                                  |
-| Token without subject or address                            | 401 `auth.google_credential_is_missing_required_profile` | "Google sent too little"  | Allow the email scope                         |
-| New account, a phone is required                            | 422 `account.phone_required`                             | "Sign up with your phone" | Phone door                                    |
-| New account, documents owed                                 | 422 `documents.acceptance_required_at_registration`      | Boxes                     | Tick, send the same token (good for its hour) |
-| Popup closed, popup blocked                                 | no call                                                  | The page as it was        | Press again                                   |
-| Second click                                                | 200 both times; linking again only refreshes             | Two sessions in the list  | End one                                       |
-| More than twenty in ten minutes                             | 429 `RATE_LIMITED`                                       | Wait                      | Wait                                          |
-| Google's keys cannot be fetched                             | 401 `auth.invalid_or_expired_google_credential`          | "Try again"               | Another door; the text blames the person      |
+| What is different                                            | Answer                                                   | What the person sees      | Next                                          |
+| ------------------------------------------------------------ | -------------------------------------------------------- | ------------------------- | --------------------------------------------- |
+| Bad, expired or foreign token                                | 401 `auth.invalid_or_expired_google_credential`          | "Try Google again"        | Press again                                   |
+| Account disabled, or its address already has another Google  | the same 401                                             | The same                  | **Dead end** by design; use another door      |
+| New account while `auth_registration_open` is off            | the same 401                                             | The same                  | An existing account still signs in            |
+| `auth_google_enabled` off, or `google` not in `auth_methods` | 403 `auth.this_sign_in_method_is_not_available`          | The button is not drawn   | Another door                                  |
+| Google has not verified the address                          | 401 `auth.this_google_account_s_email_address`           | "Verify it with Google"   | Verify there                                  |
+| Token without subject or address                             | 401 `auth.google_credential_is_missing_required_profile` | "Google sent too little"  | Allow the email scope                         |
+| New account, a phone is required                             | 422 `account.phone_required`                             | "Sign up with your phone" | Phone door                                    |
+| New account, documents owed                                  | 422 `documents.acceptance_required_at_registration`      | Boxes                     | Tick, send the same token (good for its hour) |
+| Popup closed, popup blocked                                  | no call                                                  | The page as it was        | Press again                                   |
+| Second click                                                 | 200 both times; linking again only refreshes             | Two sessions in the list  | End one                                       |
+| More than twenty in ten minutes                              | 429 `RATE_LIMITED`                                       | Wait                      | Wait                                          |
+| Google's keys cannot be fetched                              | 401 `auth.invalid_or_expired_google_credential`          | "Try again"               | Another door; the text blames the person      |
 
-**What else changes.** Identity row and audit `identity.linked`; attempt row with method `google`;
-welcome notice for a new account.
+**What else changes.** Identity row and audit `identity.linked`; attempt row with method `google` (the
+first half of a sign-in with a second step is `twofa_required`, counted neither by the lock nor for
+abuse); welcome notice for a new account; what a guest left under the verified address (messages,
+marketing consent, orders) is joined to the account.
 
 **Order and time.** Two first sign-ins at once make one account: the loser reads the winner's.
 
@@ -255,10 +270,11 @@ welcome notice for a new account.
    (somebody has that address now), `expired`, `invalid`.
 3. The storefront page reads `status` and says it in the reader's language.
 
-**Result.** The address is confirmed or changed; the messages sent to a
-guest under a confirmed address, and that guest's marketing consent, are joined to the account
-[src/services/notifications/history-linking.ts]. Only the confirmation link does this: a sign-in code
-or Google does not, and a guest's orders are not joined.
+**Result.** The address is confirmed or changed. At a first confirmation the messages sent to a guest
+under that address, that guest's marketing consent and the orders placed with it are joined to the
+account [src/services/notifications/history-linking.ts]; a sign-in code to the address and Google do
+the same. A changed address joins nothing (see the Found item on this in
+[my-profile.md](../02-people/my-profile.md#seen-as-a-product)).
 
 **If, and else.**
 
@@ -271,8 +287,9 @@ or Google does not, and a guest's orders are not joined.
 | Storefront address not set or wrong           | 302 to a wrong page         | A foreign 404: **dead end**          | Owner fixes the setting; the link worked                          |
 | Another language                              | the 302 carries no language | The storefront's default             | Storefront decides                                                |
 
-**What else changes.** The token is spent. Sessions are kept. The old address was told when the change
-was asked for, not now.
+**What else changes.** The token is spent. Sessions are kept. For a change, audit `user.email_change`
+with both addresses, which shows in the person's [activity](account-history.md) as "email changed". The
+old address was told when the change was asked for, not now.
 
 **Order and time.** A pending change is tried first, then a first confirmation. A GET that writes: any
 prefetch of the link confirms it.
@@ -289,8 +306,8 @@ prefetch of the link confirms it.
 6. **Fixed (F-021):** `assertMethodEnabled("google")` in `src/services/settings/auth-settings.ts` also reads `auth_google_enabled`, and `postGoogleLogin` calls it, so the route refuses when the switch is off.
 7. **Fixed (F-022):** the first half of a Google sign-in is still recorded as `twofa_required`, but that reason is in `NOT_COUNTED_BY_LOCKOUT` and `NOT_A_WRONG_ANSWER` (`src/repositories/security/login-attempt.repository.ts`), so neither the lockout nor the abuse counter counts it.
 8. **Fixed (F-023):** `verifyOtpFor` counts the try under a lock on the code's row (`tryOtpCode` in `src/services/auth/otp.service.ts`), so parallel guesses cannot exceed `auth_otp_max_attempts`.
-9. **Found:** src/routes/auth/auth.routes.ts:384. The published description of the verify link lists
-   fewer statuses than the service returns (`changed` and `unavailable` are not in it).
+9. **Fixed (F-579):** the published description of the verify link lists all five statuses, `verified`,
+   `changed`, `unavailable`, `invalid` and `expired` (`src/routes/auth/auth.routes.ts`).
 10. Open question: registration closed and an unknown identifier leave the person waiting for a code.
     The silence protects who has an account; could the request say "if you have an account" and the page
     say that registration is closed? (checked in code: nothing is sent)
@@ -299,11 +316,11 @@ prefetch of the link confirms it.
 12. Open question: the limit of three code requests per address in ten minutes is shared by everybody
     behind one office or mobile network. (checked in code)
 
-13. **Found:** docs/endpoints/scenarios/auth/POST_auth_password.md:14 and :103. The document says that the puzzle's answer is
-    refused by the schema (#841); src/models/auth/auth.schemas.ts:282 takes it. The document is stale.
-14. **Found:** docs/endpoints/scenarios/auth/POST_auth_otp_verify.md:14 and :116-117, and docs/endpoints/scenarios/auth/POST_auth_google.md:66-71. They say
-    that a disabled account signs in by code (#835) and Google skips the second step (#834); the code refuses
-    and asks. Stale, or fixed lines left beside old ones.
+13. **Fixed (F-580):** docs/endpoints/scenarios/auth/POST_auth_password.md:14 now says that the body takes
+    `powPrefix`, `powSolution` and `captchaToken` (#841, repaired).
+14. **Fixed (F-581):** docs/endpoints/scenarios/auth/POST_auth_otp_verify.md:14 and :118 say that a disabled
+    account is refused as a wrong code is (#835), and docs/endpoints/scenarios/auth/POST_auth_google.md:64-69 that
+    Google asks the second step (#834) and refuses a disabled account (#835).
 
 ## Operations told here
 

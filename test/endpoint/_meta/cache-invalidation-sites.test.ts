@@ -133,6 +133,11 @@ const CACHES: Readonly<Record<string, Cache>> = {
     bust: "bustLocaleConfigCache",
     why: "the enabled locales and the default, both of which live in the `locales` settings group — so an ORGANISATION override of one is as invalidating as an instance edit, which is the half both override paths were missing",
   },
+  "message-override-stamp.ts": {
+    embeds: ["MessageOverride"],
+    bust: "bumpMessageOverrideStamp",
+    why: "not a cache of values but the version stamp of the instance's message overrides (#20 D14, D-012 E): each process holds its own snapshot and reloads it when the stamp moves, and every override write moves it after its commit, through `messageOverridesChanged`. The rows are compared every 30 s as well, so a lost increment heals",
+  },
   "feature-flags-cache.ts": {
     embeds: ["FeatureFlag"],
     bust: "bustFeatureStatesCache",
@@ -172,6 +177,14 @@ const CACHES: Readonly<Record<string, Cache>> = {
 
 /** A write that touches an embedded model and busts nothing. */
 const SILENT_WRITES: Readonly<Record<string, string>> = {
+  "src/services/geo/packs/apply.ts::writeTranslations":
+    "runs inside a pack's update, in its transaction; the store's `afterCommit` busts the translations of every place the update wrote, after the commit, as the engine's contract says (a bust before it would let a read cache the old names again)",
+  "src/services/geo/packs/apply.ts::createMany":
+    "creates places and their names, under fresh ids nothing has cached; a place an operator already made is adopted by setting its `sourceKey` alone, and keeps its own names untouched",
+  "src/services/geo/packs/apply.ts::update":
+    "inside a pack's update; `afterCommit` busts the translations of the places it wrote, after the commit",
+  "src/services/geo/packs/division-pack.service.ts::runDivisionPackJob":
+    "an install busts through the store's `afterCommit`; an uninstall deletes places, whose cached translations are keyed by an id nothing names any more, and retires the rest without touching their names",
   "src/services/storage/storage-backfill.service.ts::stampStorageLocations":
     "the upgrade's step records where each object already is (#158): it writes `storage_target` on rows that had none, and the seed of the storage state; a menu's cached icon is the asset's id in a URL, which this does not change",
   "src/services/content/translation-review.service.ts::approveTranslation":

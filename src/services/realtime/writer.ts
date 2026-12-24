@@ -1,5 +1,5 @@
 import { ConflictError } from "../../utils/app-error.js";
-import type { StreamKind } from "./define.js";
+import type { AnyStreamKind } from "./define.js";
 import { parseTopic } from "./keys.js";
 import { declaredKind } from "./registry.js";
 
@@ -58,7 +58,7 @@ interface Pending {
 export interface WriterDoors {
   publish(topic: string, event: { name: string; data: unknown }): Promise<unknown>;
   stopRequested(topic: string): Promise<string | null>;
-  switchedOn(kind: StreamKind): Promise<boolean>;
+  switchedOn(kind: AnyStreamKind): Promise<boolean>;
 }
 
 export function createWriter(

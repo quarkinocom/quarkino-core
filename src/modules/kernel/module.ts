@@ -10,6 +10,7 @@ import {
   TRANSFER_FILE_SWEEP_INTERVAL_MS,
   UPLOAD_GRANT_SWEEP_INTERVAL_MS,
   ORPHAN_PURGE_INTERVAL_MS,
+  STORAGE_RECONCILE_INTERVAL_MS,
   STALE_SCAN_SWEEP_INTERVAL_MS,
   DEFERRED_ERASURE_INTERVAL_MS,
 } from "../../config/constants.js";
@@ -24,6 +25,7 @@ import {
   scheduleTransferFileSweep,
   scheduleUploadGrantSweep,
   scheduleOrphanPurge,
+  scheduleStorageReconcile,
   scheduleStaleScanSweep,
   scheduleDeferredErasureSweep,
 } from "../../lib/queue/queues.js";
@@ -40,6 +42,7 @@ import { startTransferRunWorker } from "../../lib/queue/workers/transfer-run.wor
 import { startDeferredErasureWorker } from "../../lib/queue/workers/deferred-erasure.worker.js";
 import { startUploadGrantSweepWorker } from "../../lib/queue/workers/upload-grant-sweep.worker.js";
 import { startStorageMigrationWorker } from "../../lib/queue/workers/storage-migration.worker.js";
+import { startDivisionPackWorker } from "../../lib/queue/workers/division-pack.worker.js";
 import { startMediaScanWorker } from "../../lib/queue/workers/media-scan.worker.js";
 import { startExchangeRateWorker } from "../../lib/queue/workers/exchange-rate.worker.js";
 import { startDomainEventWorker } from "../../lib/queue/workers/domain-event.worker.js";
@@ -58,6 +61,7 @@ import dataExportRoutes from "../../routes/account/data-export.routes.js";
 import inboxRoutes from "../../routes/account/inbox.routes.js";
 import meOrganizationRoutes from "../../routes/account/me-organizations.routes.js";
 import addressRoutes from "../../routes/account/address.routes.js";
+import meMediaRoutes from "../../routes/account/me-media.routes.js";
 import userPhoneRoutes from "../../routes/account/user-phone.routes.js";
 import meSecurityRoutes from "../../routes/auth/me-security.routes.js";
 import mediaRoutes from "../../routes/media/media.routes.js";
@@ -77,6 +81,7 @@ import adminSavedViewRoutes from "../../routes/admin/saved-views.routes.js";
 import adminBulkRoutes from "../../routes/admin/bulk.routes.js";
 import adminDashboardRoutes from "../../routes/admin/dashboard.routes.js";
 import adminDivisionRoutes from "../../routes/admin/divisions.routes.js";
+import adminDivisionPackRoutes from "../../routes/admin/division-packs.routes.js";
 import adminMediaRoutes from "../../routes/admin/media.routes.js";
 import adminMediaUploadRoutes from "../../routes/admin/media-uploads.routes.js";
 import adminUploadPolicyRoutes from "../../routes/admin/upload-policies.routes.js";
@@ -166,6 +171,7 @@ export const KERNEL = defineKernel({
     { scope: "me", prefix: "/me", plugin: dataExportRoutes },
     { scope: "me", prefix: "/me", plugin: inboxRoutes },
     { scope: "me", prefix: "/me", plugin: meOrganizationRoutes },
+    { scope: "me", prefix: "/me", plugin: meMediaRoutes },
     { scope: "me", prefix: "/me/addresses", plugin: addressRoutes },
     // Contact numbers (M54 T54.1). Beside the address book because it is the
     // same kind of fact — how to reach this person — and deliberately NOT beside
@@ -213,6 +219,7 @@ export const KERNEL = defineKernel({
     // `divisions` resource, which `settings:manage` reaches — and the only way the
     // gazetteer ever grows past the three levels the seed lays down.
     { scope: "admin", prefix: "/divisions", plugin: adminDivisionRoutes },
+    { scope: "admin", prefix: "/division-packs", plugin: adminDivisionPackRoutes },
     { scope: "admin", prefix: "/media", plugin: adminMediaRoutes },
     // Direct uploads share the prefix and not the file — a capability surface
     // rather than a library one. See `media-uploads.routes.ts`.
@@ -327,6 +334,7 @@ export const KERNEL = defineKernel({
     { queue: QueueName.TransferRun, start: startTransferRunWorker },
     { queue: QueueName.UploadGrantSweep, start: startUploadGrantSweepWorker },
     { queue: QueueName.StorageMigration, start: startStorageMigrationWorker },
+    { queue: QueueName.DivisionPack, start: startDivisionPackWorker },
     { queue: QueueName.DeferredErasure, start: startDeferredErasureWorker },
     { queue: QueueName.MediaScan, start: startMediaScanWorker },
     // M76 T76.2: the exchange-rate refresh, the kernel's with the currencies (IDEA-76.4).
@@ -359,6 +367,16 @@ export const KERNEL = defineKernel({
       install: () => scheduleOrphanPurge(ORPHAN_PURGE_INTERVAL_MS),
       alwaysRuns:
         "it does nothing while media_orphan_purge_enabled is off, and reads that setting on each run.",
+    },
+    // #178 — hourly. What a race between a writer and a migration left: an
+    // object no row names, removed; a copy left at a location its row has left,
+    // kept for that source's clearing; a clearing waiting on a write, resumed.
+    {
+      key: "storage-write-reconcile",
+      queue: QueueName.StorageMigration,
+      install: () => scheduleStorageReconcile(STORAGE_RECONCILE_INTERVAL_MS),
+      alwaysRuns:
+        "it removes only objects no row names that this instance's own writers journaled, and finishes source clearings that waited on a write.",
     },
     // F-198 — hourly. A scan whose enqueue failed leaves its asset withheld
     // until something asks for that scan again; this is the something.

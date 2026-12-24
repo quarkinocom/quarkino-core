@@ -26,15 +26,13 @@ so a caller cannot try. Only the registry mints a system reason. That matters be
 makes a reason undeletable and un-deactivatable, so an operator who could set it would be creating rows
 nobody can ever retire.
 
-## 🔴 The permission says one thing and the capability graph says another
+## The vocabulary is grantable on its own (#1033, F-634)
 
 The route is gated on `inventory.config` and the file's own comment explains why: "letting anyone who may
-edit a setting rewrite it would put the shape of every stock report in the wrong hands." But
-`settings:manage` is the ONLY capability that expands to `inventory.config`, computed by expanding every
-capability in the catalogue. So the separation the route describes does not exist: everyone who may edit
-a setting can rewrite the vocabulary, and nobody else can. **#1033.** S9 asserts what is true — a role
-holding `settings:manage` passes and a role without it does not — rather than the separation the comment
-describes.
+edit a setting rewrite it would put the shape of every stock report in the wrong hands." Two capabilities
+expand to `inventory.config`: `settings:manage`, and `inventory_config:manage`, which grants the
+vocabulary alone (`src/services/authz/legacy-aliases.ts`). S9 asserts that a role holding
+`settings:manage` passes and a role without it does not.
 
 ## The key is a machine key and the name is prose
 

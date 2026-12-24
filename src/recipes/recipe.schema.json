@@ -462,6 +462,22 @@
           "if": {
             "properties": {
               "kind": {
+                "const": "divisionPack"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/kind-divisionPack"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
                 "const": "fieldDefinition"
               }
             }
@@ -714,6 +730,7 @@
                   "setting",
                   "feature",
                   "user",
+                  "divisionPack",
                   "fieldDefinition",
                   "contentType",
                   "entry",
@@ -895,6 +912,20 @@
           "items": {
             "$ref": "#/$defs/key"
           }
+        }
+      }
+    },
+    "kind-divisionPack": {
+      "description": "Installs a division pack the image carries (places below a country's provinces), by its key. A pack that requires another needs that one installed, by an earlier step or a required recipe.",
+      "type": "object",
+      "required": ["key"],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "description": "The pack's key, as `quarkino division-pack list` shows it.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "maxLength": 60
         }
       }
     },

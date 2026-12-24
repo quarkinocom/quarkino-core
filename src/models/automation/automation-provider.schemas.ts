@@ -1,4 +1,4 @@
-import { USAGE_PURPOSES } from "../../services/automation/usage.service.js";
+import { PROVIDER_PURPOSES } from "../../services/automation/usage.service.js";
 import { OPEN_REASON, openResponse } from "../common.schemas.js";
 
 /**
@@ -9,7 +9,7 @@ import { OPEN_REASON, openResponse } from "../common.schemas.js";
  * channels already have. A secret-shaped key in `settings` is refused by the service.
  */
 
-const purposeSchema = { type: "string", enum: [...USAGE_PURPOSES] } as const;
+const purposeSchema = { type: "string", enum: [...PROVIDER_PURPOSES] } as const;
 
 export const automationProviderSchema = {
   type: "object",

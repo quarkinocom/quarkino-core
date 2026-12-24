@@ -55,7 +55,7 @@ flowchart TD
 | ------------------------------------------------------- | ------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------- |
 | Wrong code, used recovery code, the same app code twice | 401 `security.invalid_two_factor_challenge` | "Not right"                           | Try again: the challenge is not spent by a miss                                  |
 | Older than five minutes, already used, forged           | the same 401                                | The same text; the screen cannot tell | The screen keeps its own five-minute clock and sends them back to the first step |
-| Five failures in the window from this address           | the same 401, for the right code too        | The same                              | Wait; each try counts again                                                      |
+| Five failures in the window from this address           | the same 401, for the right code too        | The same                              | Wait: tries refused by the lock are not counted, so it ends as the failures age  |
 | Account disabled meanwhile                              | the same 401                                | The same                              | **Dead end** by design                                                           |
 | Neither `code` nor `webauthn`                           | 401 `security.invalid_two_factor_challenge` | "Not right"                           | Type one                                                                         |
 | Lost phone, has recovery codes                          | 200; the code is gone                       | Signed in; a notice arrives           | Make new codes ([J3 there](authenticator-and-recovery.md))                       |
@@ -101,7 +101,9 @@ is away. An app code is refused once its time step was used.
 
 **What else changes.** As J1.
 
-**Order and time.** Options may be asked for many times; each has its own token of five minutes.
+**Order and time.** Options may be asked for many times; each has its own token of five minutes. The
+token carries an id and is spent by its first verified assertion, so an authenticator that does not
+count cannot replay it.
 
 **Can it be taken back.** As J1.
 
@@ -113,24 +115,27 @@ for this kind of account is `CHALLENGE` (administrators by default; customers ar
 1. The password door answers `twoFactorRequired`, sends a code to the account's email, and a notice
    `auth.suspicious_sign_in`.
 2. `POST /auth/2fa` with `challengeToken` and the emailed `code`.
-3. 200 as in J1. A wrong code here is recorded as `risk_challenge_failed` and does not lock the account.
+3. 200 as in J1, and only now is the sign-in recorded as a success: the password half was recorded as
+   `risk_challenged`. A wrong code here is recorded as `risk_challenge_failed` and does not lock the
+   account.
 
 **Result.** A session.
 
 **If, and else.**
 
-| What is different                                                               | Answer                                         | What the person sees                                         | Next                                                              |
-| ------------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------- |
-| The code could not be issued (three in ten minutes already, or the resend wait) | 200 `twoFactorRequired` all the same           | Waits for a code that never comes: **dead end** for this try | A code asked for earlier still works; else wait and sign in again |
-| The account has no email                                                        | 200 `twoFactorRequired`, nothing is sent       | **Dead end**                                                 | Sign in another way                                               |
-| The account has an authenticator                                                | no email is sent; the usual second step        | J1                                                           | J1                                                                |
-| An account with no password                                                     | never challenged (the code is its first proof) | Signed in, with a notice                                     | Nothing                                                           |
-| Two wrong codes                                                                 | 401 `security.invalid_two_factor_challenge`    | "Not right"                                                  | Again; the code locks after its own limit, with the same text     |
+| What is different                                                                     | Answer                                         | What the person sees                                 | Next                                                          |
+| ------------------------------------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------- |
+| A code was asked for too soon or too often (three in ten minutes, or the resend wait) | 200 `twoFactorRequired`, no new code           | The code sent earlier is the one to type             | Type it; else wait and sign in again                          |
+| The code could not be sent (the mail channel failed)                                  | 503 `auth.otp.channel_unavailable`             | "Cannot send a code now"                             | Later                                                         |
+| The account has no email                                                              | 503 `auth.otp.channel_unavailable`             | "Cannot send a code now": **dead end** for this door | Sign in another way                                           |
+| The account has an authenticator                                                      | no email is sent; the usual second step        | J1                                                   | J1                                                            |
+| An account with no password                                                           | never challenged (the code is its first proof) | Signed in, with a notice                             | Nothing                                                       |
+| Two wrong codes                                                                       | 401 `security.invalid_two_factor_challenge`    | "Not right"                                          | Again; the code locks after its own limit, with the same text |
 
 **What else changes.** The notice goes at most once per account, signals and hour.
 
-**Order and time.** The code is sent before the answer. Trying the same password again skips the
-challenge; see Found 1 of [signing-in.md](signing-in.md#seen-as-a-product).
+**Order and time.** The code is sent before the answer. Trying the same password again is challenged
+again: the challenge is not a success, so the run of failures it was raised on stands.
 
 **Can it be taken back.** Not applicable.
 
@@ -167,9 +172,9 @@ this browser.
 
 1. The page cannot know whether to offer the authenticator box, a passkey button or "check your email":
    the 200 says only `twoFactorRequired`. A passkey is discovered by a 400. (checked in code)
-2. **Found:** src/services/auth/password-login.ts:263. In `sendSuspicionCode` a refused or failed code is
-   swallowed, and the person is told to type a code that was not sent. An account with no email is
-   challenged with nothing to present (:216-222).
+2. **Fixed (F-276):** a suspicion challenge whose code could not be sent, or whose account has no email,
+   is refused with 503 `auth.otp.channel_unavailable` instead of a prompt; a code asked too soon or too
+   often counts as the one already sent (`sendSuspicionCode` in `src/services/auth/password-login.ts`).
 3. **Fixed (F-024):** an administrator's sign-in finished by `POST /auth/2fa` sends `admin.login.succeeded`, as a password one does.
    A customer's sends none.
 4. **Fixed (F-277):** an operator holding `second_factor_reset:manage` removes a lost second step with
@@ -180,8 +185,8 @@ this browser.
 6. One generic 401 for expired, used, locked and wrong is safe and unhelpful: a person locked out keeps
    typing right codes. The page should name all reasons in one sentence.
 
-7. **Found:** docs/endpoints/scenarios/auth/POST_auth_2fa.md:12 and :91. The document says that a challenge is reusable for
-   five minutes (#838); the code spends its id (src/services/security/challenge-spend.ts). Stale.
+7. **Fixed (F-577):** docs/endpoints/scenarios/auth/POST_auth_2fa.md:12 and :48 now say that a challenge is
+   single-use, its id spent once the factor verified (#838, repaired), as `src/services/security/challenge-spend.ts` does.
 
 ## Operations told here
 

@@ -152,6 +152,28 @@ describe("POST /admin/storage/migrations — M1, who may", () => {
     expect((await send(mover.cookie, "POST", `${BASE}/migrations`, payload)).statusCode).toBe(202);
   });
 
+  it("🔒 cancelling and clearing a source need storage:migrate too, not storage:configure (#178)", async () => {
+    const admin = await asAdmin(app);
+    const started = await send(admin.cookie, "POST", `${BASE}/migrations`, {
+      source: "alpha",
+      target: "beta",
+    });
+    const id = started.json().migration.id as string;
+    const configurer = await asAdminWithCapability(app, ["storage:status", "storage:configure"]);
+    for (const step of ["cancel", "delete-source"]) {
+      expectError(await send(configurer.cookie, "POST", `${BASE}/migrations/${id}/${step}`), 403);
+    }
+    // The mover passes the permission: what it meets is the migration's own state.
+    const mover = await asAdminWithCapability(app, ["storage:migrate"]);
+    const clear = await send(mover.cookie, "POST", `${BASE}/migrations/${id}/delete-source`);
+    expectError(clear, 409);
+    expect(clear.json().error.key).toBe("storage.migration_not_completed");
+    const cancel = await send(mover.cookie, "POST", `${BASE}/migrations/${id}/cancel`);
+    expect(cancel.statusCode, cancel.body).toBe(200);
+    const row = await prisma.storageMigration.findUniqueOrThrow({ where: { id } });
+    expect(row.cancelRequested).toBe(true);
+  });
+
   it("🔒 refuses a company's operator who holds it: the files are the instance's", async () => {
     const company = await prisma.organization.create({ data: { key: "tenant", name: "Tenant" } });
     const operator = await asOperatorIn(app, company, ["storage:migrate", "storage:configure"]);
@@ -617,6 +639,13 @@ describe("POST /admin/storage/migrations/{id}/delete-source — M10", () => {
     expect(store("alpha").objects.size).toBe(3);
   });
 
+  it("answers 404 for an unknown migration (#178)", async () => {
+    const admin = await asAdmin(app);
+    const res = await send(admin.cookie, "POST", `${BASE}/migrations/nowhere/delete-source`);
+    expectError(res, 404);
+    expect(res.json().error.key).toBe("storage.migration_not_found");
+  });
+
   it("🔴 removes only keys no row at the source names, and that the target holds", async () => {
     const admin = await asAdmin(app);
     await prisma.storageConfig.update({
@@ -628,6 +657,9 @@ describe("POST /admin/storage/migrations/{id}/delete-source — M10", () => {
     // A row written to the source afterwards shares the moved asset's original.
     const twin = await anImage("alpha");
     await prisma.asset.update({ where: { id: twin.id }, data: { storageKey: moved.storageKey } });
+    // One of its own objects is gone, so the clearing's sync of late rows (#178) cannot move it:
+    // it stays at the source, naming the shared original there.
+    store("alpha").objects.delete(`media/${sequence}-full.webp`);
     // And one object of the moved asset went missing at the target.
     store("beta").objects.delete(`media/${sequence - 1}-thumb.webp`);
     const capability = await asAdminWithCapability(app, ["storage:status", "storage:configure"]);
@@ -673,6 +705,17 @@ describe("PUT /admin/storage/fallback — M11, the window", () => {
 
     const off = await send(admin.cookie, "PUT", `${BASE}/fallback`, { location: null });
     expect(off.json().fallbackLocation).toBeNull();
+    // The change is audited from what it was, so turning it off names the location it left.
+    const audits = await prisma.auditLog.findMany({
+      where: { action: "storage.fallback_set" },
+      orderBy: { createdAt: "asc" },
+    });
+    expect(audits.map((a) => a.metadata)).toEqual([
+      expect.objectContaining({ from: null, to: "beta" }),
+      expect.objectContaining({ from: "beta", to: null }),
+    ]);
+    const stored = await prisma.storageConfig.findUniqueOrThrow({ where: { id: "instance" } });
+    expect(stored.fallbackLocation).toBeNull();
   });
 });
 

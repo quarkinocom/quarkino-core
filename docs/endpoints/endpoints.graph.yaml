@@ -1263,6 +1263,16 @@ endpoints:
     dependsOn:
       - POST /auth/otp/verify
     settings: []
+  - id: POST /me/media/{id}/private-link
+    method: POST
+    path: /me/media/{id}/private-link
+    tier: 2
+    area: profile
+    auth: user
+    featureFlag: —
+    dependsOn: []
+    settings:
+      - media_private_link_ttl_seconds
   - id: GET /me/memberships
     method: GET
     path: /me/memberships
@@ -2522,6 +2532,37 @@ endpoints:
   - id: GET /reference/countries/{code}/provinces
     method: GET
     path: /reference/countries/{code}/provinces
+    tier: 2
+    area: reference
+    auth: public
+    featureFlag: —
+    dependsOn:
+      - GET /reference/countries
+    settings: []
+  - id: GET /reference/divisions
+    method: GET
+    path: /reference/divisions
+    tier: 2
+    area: reference
+    auth: public
+    featureFlag: —
+    dependsOn:
+      - GET /reference/countries/{code}/provinces
+    settings:
+      - address_division_depth
+  - id: GET /reference/divisions/{id}
+    method: GET
+    path: /reference/divisions/{id}
+    tier: 2
+    area: reference
+    auth: public
+    featureFlag: —
+    dependsOn:
+      - GET /reference/divisions
+    settings: []
+  - id: GET /reference/divisions/search
+    method: GET
+    path: /reference/divisions/search
     tier: 2
     area: reference
     auth: public
@@ -3954,6 +3995,45 @@ endpoints:
     dependsOn:
       - GET /admin/departments/{id}/members
     settings: []
+  - id: GET /admin/division-packs/
+    method: GET
+    path: /admin/division-packs/
+    tier: 4
+    area: admin-division-packs
+    auth: admin
+    featureFlag: —
+    dependsOn: []
+    settings: []
+  - id: GET /admin/division-packs/{key}
+    method: GET
+    path: /admin/division-packs/{key}
+    tier: 4
+    area: admin-division-packs
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/division-packs/
+    settings: []
+  - id: POST /admin/division-packs/{key}/install
+    method: POST
+    path: /admin/division-packs/{key}/install
+    tier: 4
+    area: admin-division-packs
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/division-packs/
+    settings: []
+  - id: POST /admin/division-packs/{key}/uninstall
+    method: POST
+    path: /admin/division-packs/{key}/uninstall
+    tier: 4
+    area: admin-division-packs
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/division-packs/{key}/install
+    settings: []
   - id: GET /admin/divisions/
     method: GET
     path: /admin/divisions/
@@ -5276,6 +5356,81 @@ endpoints:
     featureFlag: —
     dependsOn:
       - POST /admin/i18n/glossary/
+    settings: []
+  - id: GET /admin/i18n/locales
+    method: GET
+    path: /admin/i18n/locales
+    tier: 4
+    area: admin-locales
+    auth: admin
+    featureFlag: —
+    dependsOn: []
+    settings:
+      - i18n_active_locales
+      - i18n_default_locale
+  - id: PUT /admin/i18n/locales
+    method: PUT
+    path: /admin/i18n/locales
+    tier: 4
+    area: admin-locales
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/i18n/locales
+    settings:
+      - i18n_active_locales
+      - i18n_default_locale
+      - default_locale
+  - id: GET /admin/i18n/locales/impact
+    method: GET
+    path: /admin/i18n/locales/impact
+    tier: 4
+    area: admin-locales
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/i18n/locales
+    settings:
+      - i18n_default_locale
+  - id: GET /admin/i18n/messages
+    method: GET
+    path: /admin/i18n/messages
+    tier: 4
+    area: admin-messages
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/i18n/locales
+    settings: []
+  - id: GET /admin/i18n/messages/{locale}/{key}
+    method: GET
+    path: /admin/i18n/messages/{locale}/{key}
+    tier: 4
+    area: admin-messages
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/i18n/messages
+    settings: []
+  - id: PUT /admin/i18n/messages/{locale}/{key}
+    method: PUT
+    path: /admin/i18n/messages/{locale}/{key}
+    tier: 4
+    area: admin-messages
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/i18n/messages/{locale}/{key}
+    settings: []
+  - id: DELETE /admin/i18n/messages/{locale}/{key}
+    method: DELETE
+    path: /admin/i18n/messages/{locale}/{key}
+    tier: 4
+    area: admin-messages
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - PUT /admin/i18n/messages/{locale}/{key}
     settings: []
   - id: GET /admin/i18n/review/
     method: GET

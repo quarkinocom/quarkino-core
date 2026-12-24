@@ -1,0 +1,28 @@
+meta {
+  name: Queue an install, or an update to the image's version (202)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/admin/division-packs/:key/install
+  body: json
+  auth: none
+}
+
+params:path {
+  key: replace-me-key
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/division-packs/{key}/install
+  Tier: authenticated-write · Auth: admin
+}

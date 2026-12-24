@@ -35,6 +35,9 @@ export const BUNDLES: BundleDef[] = [
     // anything, which is exactly this bundle's subject. Claimed by id, and it
     // lives in its own route file so no lane ends up sharing one with T30.14.
     ids: ["GET /auth/config"],
+    // The place tree below the provinces is its own bundle (T30.236): three
+    // reads with their own scenario class, and this one is at the cap.
+    exclude: ["/reference/divisions"],
     routes: [
       "src/routes/health/health.routes.ts",
       "src/routes/settings/config.routes.ts",
@@ -4187,6 +4190,90 @@ export const BUNDLES: BundleDef[] = [
   },
   {
     id: "T30.234",
+    title: "A person's own private files",
+    lane: "L7",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: ["POST /me/media/{id}/private-link"],
+    routes: ["src/routes/account/me-media.routes.ts"],
+    focus:
+      "A signed link to a private file the caller owns (#178, ADR D-010). The scenario class is " +
+      "OWNERSHIP DECIDED BEFORE ANY OTHER ANSWER: a stranger's file, and one of the caller's " +
+      "attached to somebody else's record, are the 404 of a file that does not exist.",
+    extraAcs: [
+      "Only the uploader, through an upload door, while every record that uses the file is theirs.",
+      "Neither the mint nor the download writes an audit row.",
+      "A link minted before the file was attached to somebody else's record stops opening.",
+    ],
+  },
+  {
+    id: "T30.235",
+    title: "The instance's languages",
+    lane: "L7",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: ["GET /admin/i18n/locales", "PUT /admin/i18n/locales", "GET /admin/i18n/locales/impact"],
+    routes: ["src/routes/admin/i18n.routes.ts"],
+    focus:
+      "Which languages the instance offers and which is the default (#20 D14, ADR D-012 D). The " +
+      "scenario class is A PAIR HALF WRITTEN: an enabled set without its default, or a default " +
+      "outside the set, at either door that writes them.",
+    extraAcs: [
+      "The enabled set and the default change together or not at all, and the settings PATCH refuses what the language write refuses.",
+      "Disabling a language deletes nothing, and the catalogue coverage of fa is complete.",
+      "A company's operator is refused, whatever their role there grants.",
+    ],
+  },
+  {
+    id: "T30.236",
+    title: "The public place tree",
+    lane: "L1",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: [
+      "GET /reference/divisions",
+      "GET /reference/divisions/search",
+      "GET /reference/divisions/{id}",
+    ],
+    routes: ["src/routes/reference/reference.routes.ts"],
+    focus:
+      "The lists an address form walks below the provinces, and the search a customer types " +
+      "into. The scenario class is A PICKER THAT OFFERS ONLY WHAT THE ADDRESS CHECK ACCEPTS: a " +
+      "retired place, and everything under it, is neither listed, found nor served by id.",
+    extraAcs: [
+      "Names, ancestors included, are in the request's language, else the default one, else the base name.",
+      "A search needs a scope (a country or a place), and a place outside the country it names is refused.",
+    ],
+  },
+  {
+    id: "T30.237",
+    title: "The division packs",
+    lane: "L7",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: [
+      "GET /admin/division-packs/",
+      "GET /admin/division-packs/{key}",
+      "POST /admin/division-packs/{key}/install",
+      "POST /admin/division-packs/{key}/uninstall",
+    ],
+    routes: ["src/routes/admin/division-packs.routes.ts"],
+    focus:
+      "A country's places, installed, updated and uninstalled a pack at a time by a job. The " +
+      "scenario class is AN OPERATOR'S EDIT OUTLIVES THE DATA'S NEXT VERSION: a place renamed, " +
+      "translated, moved or deleted in the panel stays so through every update, and an uninstall " +
+      "never deletes a place something still names.",
+    extraAcs: [
+      "The provinces a pack binds by ISO code are never duplicated, and an uninstall leaves them.",
+      "A dry run of an uninstall writes nothing and says what would be deleted and retired, and why.",
+    ],
+  },
+  {
+    id: "T30.238",
     title: "Departments: an organisation's teams, and who is on them",
     lane: "L6",
     phase: 3,
@@ -4203,6 +4290,31 @@ export const BUNDLES: BundleDef[] = [
       "A team still referred to by a row whose key refuses the delete is the documented 409 naming the count, read off the database's own keys.",
       "Only a person whose membership of the organisation is active and unexpired may be added; a suspended or expired membership makes the place inert, and lifting it restores it.",
       "Removing a person from an organisation removes their places on its teams, and only its.",
+    ],
+  },
+  {
+    id: "T30.239",
+    title: "The system's messages, overridden",
+    lane: "L7",
+    phase: 3,
+    effort: "M",
+    areas: [],
+    ids: [
+      "GET /admin/i18n/messages",
+      "GET /admin/i18n/messages/{locale}/{key}",
+      "PUT /admin/i18n/messages/{locale}/{key}",
+      "DELETE /admin/i18n/messages/{locale}/{key}",
+    ],
+    routes: ["src/routes/admin/i18n.routes.ts"],
+    focus:
+      "An operator's replacement for one sentence of the catalogues (#20 D14, ADR D-012 C and E). " +
+      "The scenario class is A SENTENCE THAT LOSES ITS DATA: an override missing a placeholder, " +
+      "carrying markup, or kept after an upgrade changed or removed what it replaced.",
+    extraAcs: [
+      "An override answers in every process: at once in the one that wrote it, within two seconds elsewhere, and within thirty when the stamp is lost.",
+      "A placeholder missing or added, markup the base does not have, a key not in en, or a 5,001st override is refused, and nothing is stored.",
+      "An outdated override still answers; an orphaned or invalid one answers nowhere, and each is counted at the list's head and by quarkino doctor.",
+      "A removal is put back from the history, held to the rules as they stand now, and a company's operator is refused.",
     ],
   },
 ];

@@ -7,12 +7,16 @@ Every kind of stream the first-party units declare, composed from their manifest
 module declares a kind is the `streamKinds` slot in [`extension-points.md`](extension-points.md).
 A project's own module adds its kinds to its own instance, and they are not on this page.
 
+A kind is **logged** (its events are kept, and a reader who comes back is handed what it
+missed) or **live** (said to whoever reads the topic now, with offset 0, and kept nowhere).
+
 ## `kernel.inbox`
 
 A person's in-app notifications as they arrive, and which of them were marked read. The topic's id is the person's.
 
 - **Owner:** kernel · **Since:** 2.0.0
 - **Who may subscribe:** the person whose id the topic carries
+- **Delivery:** logged: kept, and handed to a reader who comes back with its cursor
 - **Kept:** up to 200 events, for 86400 seconds
 - **A reader that cannot keep up:** is disconnected, and resumes from its cursor
 

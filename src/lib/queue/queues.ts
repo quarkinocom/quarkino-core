@@ -545,6 +545,17 @@ export const storageMigrationQueue = defineQueue(QueueName.StorageMigration);
 /** The two steps: the migration itself, and the separate removal of the source's copies. */
 export const STORAGE_MIGRATE_JOB = "migrate";
 export const STORAGE_DELETE_SOURCE_JOB = "delete-source";
+/** The hourly reconciliation of the write journal (#178), on the same queue: never beside a migration. */
+export const STORAGE_RECONCILE_JOB = "reconcile-writes";
+
+/** Install the hourly reconciliation of the write journal (idempotent). */
+export async function scheduleStorageReconcile(everyMs: number): Promise<void> {
+  await storageMigrationQueue.upsertJobScheduler(
+    "storage-write-reconcile",
+    { every: everyMs },
+    { name: "reconcile-writes" },
+  );
+}
 
 /** Queue one step of a migration; one job per step and migration. */
 export async function enqueueStorageMigration(
@@ -565,6 +576,35 @@ export async function enqueueStorageMigration(
       backoff: { type: "exponential", delay: 30_000 },
     },
   );
+}
+
+// --- Division packs -------------------------------------------------------------
+//
+// One job at a time: a pack is applied in one transaction over the place tree,
+// and two beside it would contend for the same rows.
+
+export const divisionPackQueue = defineQueue(QueueName.DivisionPack);
+
+export interface DivisionPackJob {
+  key: string;
+  action: "install" | "uninstall";
+  /** Install only: take over the places a spreadsheet import made (`?adopt=true`). */
+  adopt?: boolean;
+}
+
+/** Queue one pack's install (or update) or uninstall; one job per pack and action. */
+export async function enqueueDivisionPackJob(job: DivisionPackJob): Promise<void> {
+  const jobId = `${job.action}-${job.key}`;
+  // As for a storage migration: an id BullMQ still holds for a failed job would swallow the add.
+  const previous = await divisionPackQueue.getJob(jobId);
+  if (previous && ((await previous.isFailed()) || (await previous.isCompleted()))) {
+    await previous.remove();
+  }
+  await divisionPackQueue.add(job.action, job, {
+    jobId,
+    attempts: 2,
+    backoff: { type: "exponential", delay: 30_000 },
+  });
 }
 
 // --- B8: the postponed erasures ----------------------------------------------

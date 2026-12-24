@@ -87,6 +87,12 @@ export const PUBLIC_SETTING_KEYS: readonly string[] = [
   "seo_default_description",
   "seo_default_og_image",
   "seo_twitter_handle",
+  // How deep the address form goes: the storefront draws one list per level
+  // down to this one, and the address check asks for the same.
+  "address_division_depth",
+  // Whether the form must end on a place: the storefront marks the lists
+  // required, and the address check refuses an address without one.
+  "address_division_required",
   // The consent banner's document version, so the client knows whether the
   // consent it stored is still the current one.
   "consent_doc_version",

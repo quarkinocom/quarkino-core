@@ -42,7 +42,8 @@ sequenceDiagram
    ([privacy](../02-people/privacy-and-retention.md) J1).
 2. The worker collects by the privacy map: every model that is linked to the person by a column, an address or
    a parent, unless it says why not [src/services/privacy/personal-data.ts].
-3. `account.data_export_ready` by mail, the link needs their session too. It is spent before the first byte:
+3. `account.data_export_ready` by mail; the link opens the storefront's `/account/data-export/{token}`, a page the
+   front end owes, which calls the download; it needs their session too. It is spent before the first byte:
    a broken download means asking again. The file dies after 72 hours, by an hourly sweep.
 4. The operator sees the request at `GET /admin/privacy/requests` (J2). It is a list to read: the operator can
    neither make a copy for somebody nor fetch one.
@@ -61,11 +62,11 @@ sequenceDiagram
 | Are they an operator                    | First [take the panel away](operator-leaves.md)                                                                                                                                | [roles](../02-people/roles-of-a-person.md) J3                                    |
 | Helpdesk conversations                  | They stay for the organisation, their name and number cleared and what they wrote blanked; an agent's replies keep their words. Their copy has the public thread, never a note | the helpdesk (#182, no screen yet)                                               |
 | A second account                        | Each is its own erasure                                                                                                                                                        | [merge](../02-people/merge-two-accounts.md)                                      |
-| A guest's orders under the same address | Are in the copy (account or address: src/services/privacy/export-records.ts:53), and **stay, with the address in them**                                                        | [guest](visitor-guest-account.md)                                                |
+| A guest's orders under the same address | Are in the copy only once the account's address is proved (src/services/privacy/export-records.ts:48-53, F-089), and **stay, with the address in them**                        | [guest](visitor-guest-account.md)                                                |
 
 7. `DELETE /admin/users/{id}` → 204 ([close, reopen, erase](../02-people/close-reopen-and-erase-an-account.md) J3).
-   First the stored copies are purged, **before** the refusals are asked
-   [src/services/user/admin-user.service.ts:605-608]: a refused erasure costs the person their finished copy.
+   The stored copies are found first and removed only after the erasure went through
+   [src/services/user/admin-user.service.ts:741-759]: a refused erasure leaves the copy and its row as they were (F-172).
 8. Sessions end at the next request; the address is free for a new account.
 9. Legal documents too young: they keep the person's data until 1 January after the set years; a pending erasure
    waits for that day, the person is told (`privacy.erasure_deferred`), and a six-hourly sweep finishes. A sweep
@@ -120,14 +121,14 @@ A retained row may have columns emptied all the same; each model's declaration s
 
 ## Where it breaks off, and how it is picked up
 
-| Where                                                               | What is left                                     | How to go on                                                                                                                                     |
-| ------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Build failed or the worker is dead                                  | A pending request, and no second one is accepted | Queues; the desk shows its age                                                                                                                   |
-| Link used, expired, or not their session                            | Nothing to fetch                                 | Ask again, within three a day                                                                                                                    |
-| Erasure refused (409 `user.last_admin`, `user.last_instance_admin`) | The account, **without its copies**              | Take the refusal away, try again; the person asks for a new copy                                                                                 |
-| Transaction failed                                                  | 500; nothing erased, copies gone                 | Try again                                                                                                                                        |
-| A backup is restored                                                | **The person is back**                           | Erase again by hand from a list kept outside: the [backup runbook](../../runbooks/backups.md) does not say it, and no command does it (searched) |
-| The sweep is stuck                                                  | `ops.erasure_sweep.stuck`                        | Developer                                                                                                                                        |
+| Where                                                               | What is left                                                                                                           | How to go on                                                                                                                                     |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Build failed or the worker is dead                                  | A failed build's file is removed; a request unfinished after an hour is `FAILED`, and a new one may be made            | Ask again                                                                                                                                        |
+| Link used, expired, or not their session                            | Nothing to fetch; a collected copy stays 410 `account.export_already_collected`, also after the sweep removed the file | Ask again, within three a day                                                                                                                    |
+| Erasure refused (409 `user.last_admin`, `user.last_instance_admin`) | The account, with its copy untouched (F-172)                                                                           | Take the refusal away, try again                                                                                                                 |
+| Transaction failed                                                  | 500; nothing erased, the copies kept                                                                                   | Try again                                                                                                                                        |
+| A backup is restored                                                | **The person is back**                                                                                                 | Erase again by hand from a list kept outside: the [backup runbook](../../runbooks/backups.md) does not say it, and no command does it (searched) |
+| The sweep is stuck                                                  | `ops.erasure_sweep.stuck`                                                                                              | Developer                                                                                                                                        |
 
 ## What others see at the same moment
 
@@ -143,11 +144,12 @@ clock → operations (only when stuck); operator → whoever keeps copies outsid
 ## Seen as a product
 
 1. **The right has no button**, and the operator no checklist: step 6's table should be one read.
-2. **The copy is purged before the refusal is known.** **Found:** `src/services/user/admin-user.service.ts:605`
-   (checked; also in [02](../02-people/close-reopen-and-erase-an-account.md)).
+2. **Fixed (F-172):** the stored copies are read first and their files removed only once the erasure has gone
+   through, so a refused erasure (the last administrator) destroys nothing (`src/services/user/admin-user.service.ts`,
+   `deleteUserForAdmin`).
 3. A restored backup brings back the erased, and nothing on record outside the database says whom.
-4. **An order keeps the buyer's email, delivery address and the recipient's name after the erasure.** checked by the declaration, which names it an owner's decision of 2026-08-26. **Found:** `src/modules/commerce/models.ts:422-434`, model `Order`: `erase: "retain"`, with `email`, `shipTo` and `handedOverTo` among its personal columns; the comment above says the retained rows "stop naming the person", which is true of the account and not of these columns. The invoice needs some of it; who needs the rest, and until when, is the owner's question.
-5. **The copy matches orders by the account's address without asking whether it was proved.** **Found:** `src/services/privacy/export-records.ts:46-53` (the same for paying, `src/services/checkout/order-access.ts:106`). An account made by an operator may hold an unproved address; whether one can be signed in to without proving it is _unverified_.
+4. **Deliberate (F-088):** an order keeps the buyer's email, delivery address and the recipient's name after the erasure. The model `Order` (`src/modules/commerce/models.ts:445-460`) is `erase: "retain"`, owner-confirmed 2026-08-26, and its comment now says so: the account becomes a tombstone, and the order keeps its own contact snapshot because an invoice has to say whom it was for. Who needs the delivery address and the recipient's name, and until when, is still the owner's question.
+5. **Fixed (F-089):** the copy matches guest orders, submissions and download grants by the account's address only once that address is proved (`emailVerifiedAt`), and so does paying a guest order while signed in (`src/services/privacy/export-records.ts:48-53`, `src/services/checkout/order-access.ts:108-111`).
 6. [01](../01-access/signing-in.md) says deleting an account is told in 15; it is in 02.
 7. `docs/retention.md` lists twelve tables and says several purges do not exist; they do
    ([order and time](order-and-time.md)).

@@ -57,7 +57,20 @@ interface MirroredIssue {
  * or that no document holds, fails as stale.
  */
 const CARRIED_ELSEWHERE: Readonly<Record<string, { by: string; reason: string }>> = {
-  "T30.234": {
+  "T30.236": {
+    by: "T54.8",
+    reason:
+      "the public place tree's reads below the provinces continue the provinces route T54.8 " +
+      "built on the division tree; the work was tracked on the new tracker, in the division " +
+      "packs proposal (#193) and its pull requests.",
+  },
+  "T30.237": {
+    by: "T54.8",
+    reason:
+      "the division packs' endpoints continue the division tree T54.8 built; the work was " +
+      "tracked on the new tracker, in the division packs proposal (#193) and its pull requests.",
+  },
+  "T30.238": {
     by: "T30.67",
     reason:
       "the departments' endpoints (ADR D-011) extend an organisation's memberships, which T30.67 " +
@@ -81,11 +94,29 @@ const CARRIED_ELSEWHERE: Readonly<Record<string, { by: string; reason: string }>
       "three reads by id (#129) that the cap of ten endpoints cut out of the customer-group " +
       "bundle's claim; the work is the same resource's, and the new tracker's issue is #129.",
   },
+  "T30.234": {
+    by: "T60.9",
+    reason:
+      "a person's link to their own private file (ADR D-010) continues the signed links of the " +
+      "storage work; it was tracked on the new tracker's issue #178, which carries its checklist.",
+  },
   "T30.233": {
     by: "T30.82",
     reason:
       "the stock locations' list (#172) that the cap of ten endpoints cut out of the stock " +
       "vocabulary bundle's claim; the work is the same resource's, the transfer's locations.",
+  },
+  "T30.235": {
+    by: "T30.63",
+    reason:
+      "the instance's languages (#20 D14, ADR D-012 D): three endpoints of the i18n route file, " +
+      "whose bundle is the translation workbench's; the new tracker's issue is #20.",
+  },
+  "T30.239": {
+    by: "T30.63",
+    reason:
+      "the system's messages, overridden (#20 D14, ADR D-012 C): four endpoints of the i18n " +
+      "route file, whose bundle is the translation workbench's; the new tracker's issue is #20.",
   },
   "T30.230": {
     by: "T30.64",

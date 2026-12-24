@@ -3,6 +3,8 @@ import { ConflictError, ForbiddenError, NotFoundError } from "../../utils/app-er
 import { hasCapability } from "../authz/capabilities.js";
 import type { OrganizationContext } from "../settings/setting-resolution.js";
 import { restoreSettingForAdmin } from "../settings/settings.service.js";
+import { restoreMessageOverrideForAdmin } from "../i18n/message-admin.service.js";
+import { HistoryTargetType } from "./constants.js";
 import { trackedModels, isTrackedType } from "./registry.js";
 import type { HistoryReader } from "./history.service.js";
 
@@ -110,12 +112,19 @@ export async function restoreChange(request: RestoreRequest, reader: HistoryRest
     throw new ConflictError({ messageKey: "history.values_not_recorded" });
   }
 
-  // Only `setting` is restorable today, so this is a switch with one arm rather
-  // than a generic writer. That is deliberate: a generic one would silently
-  // start working for the next model added to `restorable`, without anybody
-  // checking that its invariants survive being rewound. And the write goes
-  // through the settings service (F-035), so a restore is asked what an edit
-  // is asked, and owes what an edit owes.
+  // A switch with one arm per restorable model rather than a generic writer.
+  // That is deliberate: a generic one would silently start working for the
+  // next model added to `restorable`, without anybody checking that its
+  // invariants survive being rewound. And each write goes through its owning
+  // service (F-035), so a restore is asked what an edit is asked, and owes
+  // what an edit owes.
+  if (targetType === HistoryTargetType.MessageOverride) {
+    return restoreMessageOverrideForAdmin(
+      targetId,
+      wanted.map((field) => ({ field: field.field, text: field.oldValue })),
+      reader.organization,
+    );
+  }
   return restoreSettingForAdmin(
     targetId,
     wanted.map((field) => ({ field: field.field, text: field.oldValue })),

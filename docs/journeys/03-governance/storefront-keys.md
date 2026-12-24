@@ -64,17 +64,17 @@ flowchart LR
 | What is different                   | Answer                                          | What they see                              | What next                                                      |
 | ----------------------------------- | ----------------------------------------------- | ------------------------------------------ | -------------------------------------------------------------- |
 | Of another organisation, or no such | 404 `organization.storefront_key_not_found`     | Reload                                     | —                                                              |
-| Revoked already                     | 200                                             | The first moment kept                      | A second audit row is written all the same                     |
+| Revoked already                     | 200                                             | The first moment kept                      | No second audit row                                            |
 | A shopper has the old script open   | 400 `storefront.unknown_key` on their next call | A shop that stops in the middle of a visit | Reload the page: the site must treat this key as "new version" |
 | Revoked the one in use              | 200                                             | The shop is down                           | Issue a new one and deploy: the old cannot be brought back     |
 
-**What else changes.** Audit `storefront_key.revoke`. **Order and time.** Two revokes at once record one moment.
+**What else changes.** Audit `storefront_key.revoke`, only when this call revoked it. **Order and time.** Two revokes at once record one moment.
 **Can it be taken back.** No.
 
 ## Seen as a product
 
-1. **Found (checked):** src/controllers/admin/storefront-key.controller.ts:53 — revoking a revoked key writes another audit row, so
-   the log shows two people closing one door. Service clients do it right.
+1. **Fixed (F-310):** `revokeStorefrontKey` says whether this call revoked the key, and the controller writes the audit row only then
+   (`src/controllers/admin/storefront-key.controller.ts`): revoking a revoked key writes no second row.
 2. No "last seen": nobody can tell which key is safe to revoke (checked: no such field).
 3. A label cannot be corrected after issuing (checked: no `PATCH`).
 4. The list has no filter by status, and revoked keys never leave it (checked).

@@ -489,7 +489,7 @@ describe("POST /admin/media/editor — the same pipeline, a link for an answer",
     // 200, not 201: an editor is asking what to embed, not managing a resource.
     expect(res.statusCode, res.body.slice(0, 200)).toBe(200);
     const body = res.json();
-    expect(Object.keys(body).sort()).toEqual(["assetId", "kind", "url"]);
+    expect(Object.keys(body).sort()).toEqual(["assetId", "isPrivate", "kind", "url"]);
     expect(body.kind).toBe("IMAGE");
     expect(body.url).toBe(`http://localhost:4000/media/${body.assetId}/webp`);
     await expectPersisted(

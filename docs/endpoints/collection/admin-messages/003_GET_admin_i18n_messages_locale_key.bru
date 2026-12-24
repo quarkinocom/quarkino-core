@@ -1,0 +1,25 @@
+meta {
+  name: One message in one language
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/admin/i18n/messages/:locale/:key
+  body: none
+  auth: none
+}
+
+params:path {
+  key: replace-me-key
+  locale: replace-me-locale
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/i18n/messages/{locale}/{key}
+  Tier: authenticated-read · Auth: admin
+}

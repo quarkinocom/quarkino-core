@@ -13,7 +13,8 @@ nobody found, the link check, the short links, and what is told to search engine
   content, forms, media, menus, specs and taxonomy in full.
 - **Writer.** Holds the writing level of content or media: may work with files and links, not delete
   files and not change the rules for them.
-- **Operator of the instance.** Upload policies, the settings behind redirects and quotas.
+- **Operator of the instance.** Upload policies, the settings behind redirects and quotas, the storage
+  locations and the moves between them.
 - **Search engine, feed reader, chat application.** Reads `/seo/*` and `/s/*`.
 - **The storefront.** A separate program. It draws the menu, forwards `/s/…` and `/seo/…` to the API, and
   asks the API what to do with an address it does not know.
@@ -28,7 +29,13 @@ flowchart LR
     pol["Upload policies"] --> up["Uploading files"]
     up --> lib["Media library"]
     lib --> pic["Pictures and video"]
+    lib --> priv["Private files and their links"]
   end
+  subgraph store["Where files are kept"]
+    loc["Storage locations: test, private, fallback, mirror"] --> move["Moving files between locations"]
+  end
+  pol -.->|"a rule's target"| loc
+  up --> loc
   subgraph nav["Finding the way"]
     menu["Menus"] --> item["Menu items"]
     red["Redirects"]
@@ -51,17 +58,19 @@ flowchart LR
 
 ## The states of the records
 
-| Record            | States                                                        | Who moves it                                                                |
-| ----------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Upload grant      | `PENDING` → `CONFIRMED`; or `REJECTED`; or `SWEPT`            | The uploader's confirm; a refusal of the content; the sweep                 |
-| Asset             | Scan `SKIPPED`, or `PENDING` → `CLEAN`, `INFECTED`, `FAILED`  | The scan worker. Only `SKIPPED` and `CLEAN` are ever served                 |
-| Upload policy     | System (cannot be deleted) or custom                          | Operator with `media.config`                                                |
-| Menu, menu item   | Active or not. An inactive parent hides everything below it   | Editor                                                                      |
-| Redirect          | Enabled or not; `MANUAL` or `AUTOMATIC`; `exact` or `pattern` | Editor; a page move; an import                                              |
-| Not-found address | Waiting, dismissed, waiting again; or evicted                 | Visitors make it, an editor dismisses or restores it, the ceiling evicts it |
-| Link-check run    | `PENDING` → `RUNNING` → `COMPLETED` or `FAILED`               | The worker. A worker that dies leaves `RUNNING`                             |
-| Short link        | Enabled or not; live, expired; its key retired after deletion | Editor; the clock                                                           |
-| Sitemap shard     | Stored or absent                                              | Half a minute after an entry is saved, or the first reader                  |
+| Record            | States                                                                                     | Who moves it                                                                |
+| ----------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| Upload grant      | `PENDING` → `CONFIRMED`; or `REJECTED`; or `SWEPT`                                         | The uploader's confirm; a refusal of the content; the sweep                 |
+| Asset             | Scan `SKIPPED`, or `PENDING` → `CLEAN`, `INFECTED`, `FAILED`                               | The scan worker. Only `SKIPPED` and `CLEAN` are ever served                 |
+| Upload policy     | System (cannot be deleted) or custom                                                       | Operator with `media.config`                                                |
+| Menu, menu item   | Active or not. An inactive parent hides everything below it                                | Editor                                                                      |
+| Redirect          | Enabled or not; `MANUAL` or `AUTOMATIC`; `exact` or `pattern`                              | Editor; a page move; an import                                              |
+| Not-found address | Waiting, dismissed, waiting again; or evicted                                              | Visitors make it, an editor dismisses or restores it, the ceiling evicts it |
+| Link-check run    | `PENDING` → `RUNNING` → `COMPLETED` or `FAILED`                                            | The worker. A worker that dies leaves `RUNNING`                             |
+| Short link        | Enabled or not; live, expired; its key retired after deletion                              | Editor; the clock                                                           |
+| Storage location  | From the environment, or made in the panel; active, private, fallback or mirror by setting | Operator with the storage permission; a migration that activates its target |
+| Storage migration | `QUEUED` → `RUNNING` → `COMPLETED`, `FAILED` or `CANCELLED`; then its source cleared once  | The worker; the operator's cancel and delete-source                         |
+| Sitemap shard     | Stored or absent                                                                           | Half a minute after an entry is saved, or the first reader                  |
 
 ## Whose is it
 
@@ -105,16 +114,20 @@ in `details.fields` are technical names and never translated.
 
 ## The files
 
-| File                                           | What it tells                                                          |
-| ---------------------------------------------- | ---------------------------------------------------------------------- |
-| [media-library.md](media-library.md)           | Find, sort, describe, see where a file is used, delete, clean up       |
-| [uploading-files.md](uploading-files.md)       | Through the API, from the text editor, and straight to storage         |
-| [pictures-and-video.md](pictures-and-video.md) | Where the crop looks, the video's cover, and what a visitor is served  |
-| [upload-policies.md](upload-policies.md)       | The rules a file must meet, trying one, rebuilding the sizes           |
-| [menus.md](menus.md)                           | Make a menu, switch it, remove it; what the storefront reads           |
-| [menu-items.md](menu-items.md)                 | Add, change, nest, order and remove the entries of a menu              |
-| [redirects.md](redirects.md)                   | Old address to new: by hand, by pattern, and by itself                 |
-| [broken-addresses.md](broken-addresses.md)     | What visitors asked for and nobody found                               |
-| [link-checks.md](link-checks.md)               | Which links in our own text are dead                                   |
-| [short-links.md](short-links.md)               | Short addresses, printed codes, campaigns, and the visitor who follows |
-| [seo-and-sitemap.md](seo-and-sitemap.md)       | Canonical address, robots, site identity, sitemap                      |
+| File                                                                   | What it tells                                                                               |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| [media-library.md](media-library.md)                                   | Find, sort, describe, see where a file is used, delete, clean up                            |
+| [uploading-files.md](uploading-files.md)                               | Through the API, from the text editor, and straight to storage                              |
+| [pictures-and-video.md](pictures-and-video.md)                         | Where the crop looks, the video's cover, and what a visitor is served                       |
+| [my-private-files.md](my-private-files.md)                             | A person opens a private file they sent, through a short-lived link                         |
+| [upload-policies.md](upload-policies.md)                               | The rules a file must meet, trying one, rebuilding the sizes                                |
+| [menus.md](menus.md)                                                   | Make a menu, switch it, remove it; what the storefront reads                                |
+| [menu-items.md](menu-items.md)                                         | Add, change, nest, order and remove the entries of a menu                                   |
+| [redirects.md](redirects.md)                                           | Old address to new: by hand, by pattern, and by itself                                      |
+| [broken-addresses.md](broken-addresses.md)                             | What visitors asked for and nobody found                                                    |
+| [link-checks.md](link-checks.md)                                       | Which links in our own text are dead                                                        |
+| [short-links.md](short-links.md)                                       | Short addresses, printed codes, campaigns, and the visitor who follows                      |
+| [seo-and-sitemap.md](seo-and-sitemap.md)                               | Canonical address, robots, site identity, sitemap                                           |
+| [private-files.md](private-files.md)                                   | Files nobody reads by address, and the signed links that open one                           |
+| [storage-locations.md](storage-locations.md)                           | Where files are stored: locations, tests, the private location, the fallback and the mirror |
+| [moving-files-between-locations.md](moving-files-between-locations.md) | Moving every file to another location, activating it, and clearing the source               |

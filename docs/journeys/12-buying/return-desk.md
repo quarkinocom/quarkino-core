@@ -34,7 +34,7 @@ flowchart TD
 ### J1. An operator opens the queue in the morning
 
 1. `GET /admin/claims/` (`stateKey`, `reasonKey`, `minAgeDays`, `raisedAt` and `updatedAt` ranges, search in the claim's number and email, sort by raised, resolved or deadline; paged; oldest first).
-2. They open one → `GET /admin/claims/{id}` → the claim with its items; evidence as asset ids, opened through the media routes.
+2. They open one → `GET /admin/claims/{id}` → the claim with its items, the order's `currency` and `customerUserId` (null for a guest); evidence as asset ids, opened through the media routes.
 
 **If, and else.** No claims: empty. No `claims.list`: 403. An unknown state key: an empty list, not an error. Another organisation's id: 404 `claim.not_found`. `GET` does not say which moves are open: the panel knows the five by heart, or learns them from the 409's `allowed`. "Only mine" does not exist: nobody owns a claim.
 
@@ -52,7 +52,7 @@ flowchart TD
 
 1. "Received" → `POST /admin/claims/{id}/transition` `{toStateKey: "received"}` → 200; the time is stamped; `claim.received` to the customer.
 2. For each piece: `POST /admin/claims/{id}/inspect` with `claimItemId`, `inspectedReason` (1000), `damaged`, `condition` (200) → 200. May be repeated; each change is kept in the history.
-3. For each piece: `POST /admin/claims/{id}/decide` with `claimItemId`, `outcome`, and `acceptedQty` (1 or more; all by default) or `rejectedReason` → 200.
+3. For each piece: `POST /admin/claims/{id}/decide` with `claimItemId`, `outcome`, and `acceptedQty` (1 or more; all by default) or `rejectedReason` → 200. `decide` and `transition` take an optional `Idempotency-Key`: a repeat with the same key answers the first answer.
 4. "Inspection complete" → `transition` `{toStateKey: "inspected"}`. Steps 2 and 3 may come after it as well.
 
 **If, and else.**
@@ -77,32 +77,33 @@ flowchart TD
 ### J4. The operator finishes it
 
 1. "Finalise" → `transition` `{toStateKey: "finalised"}`, perhaps `notifyUser: false` and a `note`.
-2. The server: checks that every item is decided; **asks the gateway to refund** the accepted amount, at most what is left of the card part, under the order's lock; then in one transaction takes the claim from `inspected` (or refuses), moves stock, issues a credit note for the accepted lines, credits the store-credit share, stamps the time; then sends `claim.finalised` with the sum [src/services/order/claim/effects.ts].
+2. The server: checks that every item is decided; **asks the gateway to refund** the card's share of the accepted amount (split with store credit in the order's proportion), keyed by the claim, under the order's lock, with the delivery fee once per order when the reason says `refundsShipping`; then in one transaction takes the claim from `inspected` (or refuses), moves stock, issues a credit note for the accepted lines, credits the store-credit share where `wallet_refundable` allows, revokes the download rights and ends the memberships that only the returned lines granted, records as `refundedMinor` what moved, stamps the time; then sends `claim.finalised` with that sum [src/services/order/claim/effects.ts].
 3. 200 with the claim.
 
 **Result.** Money on its way, the piece on a shelf or written off, a paper, a message.
 
 **If, and else.**
 
-| What is different                             | Answer                                                            | What the operator sees | What next                                                                          |
-| --------------------------------------------- | ----------------------------------------------------------------- | ---------------------- | ---------------------------------------------------------------------------------- |
-| An item has no decision                       | 422 `claim.item_undecided` naming the pieces                      | —                      | Decide                                                                             |
-| Every item rejected                           | 200, refunds nothing; the message says "We have refunded 0.00"    | —                      | "Reject" is the right move; it is not forced                                       |
-| The gateway refuses                           | Its error; nothing written; a failed attempt row                  | —                      | Again                                                                              |
-| The gateway does not answer                   | 5xx; the amount stays claimed on the order                        | —                      | [Refund attempts, 11-order-desk](../11-order-desk/README.md) before pressing again |
-| Pressed twice, or by two people               | The money may go twice, one 409                                   | —                      | Seen as a product, 1                                                               |
-| The gateway was asked, the transaction failed | 5xx; refunded, still `inspected`                                  | —                      | Pressing again refunds again, up to what is left                                   |
-| The order was refunded already                | 200, refunds nothing; the claim and the message name the full sum | —                      | Seen as a product, 4                                                               |
-| The order was paid by transfer                | 200, "refunded"                                                   | —                      | A person sends it by hand; nothing lists what is owed but the attempt row          |
-| Card and store credit together                | 200                                                               | —                      | Seen as a product, 2                                                               |
-| Order unpaid                                  | 200, nothing at the gateway                                       | —                      | —                                                                                  |
-| No invoice                                    | 200, a log line, no credit note                                   | —                      | —                                                                                  |
-| The message fails                             | 200; logged                                                       | —                      | —                                                                                  |
-| A claim on an order marked silent             | 200, no message                                                   | —                      | —                                                                                  |
+| What is different                             | Answer                                                                                                                                       | What the operator sees | What next                                                                          |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | ---------------------------------------------------------------------------------- |
+| An item has no decision                       | 422 `claim.item_undecided` naming the pieces                                                                                                 | —                      | Decide                                                                             |
+| Every item rejected                           | 200, refunds nothing; `refundedMinor` 0, and the message says so                                                                             | —                      | "Reject" is the right move; it is not forced                                       |
+| The gateway refuses                           | Its error; nothing written; a failed attempt row                                                                                             | —                      | Again                                                                              |
+| The gateway does not answer                   | 5xx; the amount stays claimed on the order                                                                                                   | —                      | [Refund attempts, 11-order-desk](../11-order-desk/README.md) before pressing again |
+| Pressed twice, or by two people               | The refund is keyed by the claim: a paid one is answered from, one still at the gateway is 409 `refund_resolution.attempt_in_flight` (F-096) | —                      | Wait, then read the claim                                                          |
+| The gateway was asked, the transaction failed | 5xx; refunded, still `inspected`                                                                                                             | —                      | Pressing again answers from the first refund and does not pay again                |
+| The order was refunded already                | 200, refunds nothing; `refundedMinor` 0 and the message names 0 (F-098)                                                                      | —                      | —                                                                                  |
+| The order was paid by transfer                | 200, "refunded"                                                                                                                              | —                      | A person sends it by hand; nothing lists what is owed but the attempt row          |
+| Card and store credit together                | 200; one split in the order's proportion, each part back where it came from (F-097)                                                          | —                      | —                                                                                  |
+| Order unpaid                                  | 200, nothing at the gateway, `refundedMinor` 0                                                                                               | —                      | —                                                                                  |
+| A repeat with the same `Idempotency-Key`      | The first answer, `Idempotent-Replayed: true`; nothing written                                                                               | —                      | —                                                                                  |
+| No invoice                                    | 200, a log line, no credit note                                                                                                              | —                      | —                                                                                  |
+| The message fails                             | 200; logged                                                                                                                                  | —                      | —                                                                                  |
+| A claim on an order marked silent             | 200, no message                                                                                                                              | —                      | —                                                                                  |
 
-**Reject.** `toStateKey: "rejected"` from `raised` or `inspected`: no reason is asked for by the move. The message carries the reasons of rejected items only, so from `raised` it says "We are not able to accept" and then nothing. Accepted items do not stop it. **Call off.** `cancelled` from `raised` with `confirm: true`, else 422 `claim.cancel_must_confirm`; no message.
+**Reject.** `toStateKey: "rejected"` from `raised` or `inspected` needs a reason: the move's `note`, or a rejected item that carries one; otherwise 422 `claim.move_rejection_reason_required` (F-521). The customer's message leads with the note. Accepted items do not stop it. A shop that edited its own rejection moves adds the guard `guard.rejection_reason_given` to them. **Call off.** `cancelled` from `raised` with `confirm: true`, else 422 `claim.cancel_must_confirm`; no message.
 
-**What else changes.** Stock movements `returned_in` or `written_off` with the claim as their document, the serial's state, reports, the credit note ([invoices](invoices.md)), the wallet, refund attempts, the buyer's tracker. No order event and no audit row says who finalised; decisions and inspections do have names.
+**What else changes.** Stock movements: a good piece `returned_in` and back on the shelf, a damaged one `returned_in` then `written_off` (F-095), with the claim as their document; the serial's state, reports, the credit note ([invoices](invoices.md)), the wallet, refund attempts, the buyer's tracker, the returned lines' download rights and memberships. Every move writes an audit row `claim.moved` with the actor, the transition, both states and the note (F-520). No order event says who finalised.
 
 **Order and time.** The refund is before the state on purpose, so stock never returns while the buyer is charged. The message says "a few working days".
 
@@ -113,11 +114,11 @@ flowchart TD
 1. **Fixed (F-096):** `pre.refund_claim` refunds under the key `refund:claim:<id>`, so a second finalisation or a retry answers from the first refund instead of paying again (`src/services/order/claim/effects.ts`).
 2. **Fixed (F-097):** `pre.refund_claim` asks the card only for its share of the split (`claimRefundSplit`), and the store-credit share goes back through `effect.refund_claim_to_wallet` (`src/services/order/claim/effects.ts`).
 3. **Fixed (F-095):** `effect.restock_accepted` always writes the return in, then writes a damaged piece off, and returns a good one to the shelf with `returnUnitToShelf` (`src/services/order/claim/effects.ts`).
-4. **What was refunded is a claim, not a fact.** checked. **Found:** `src/services/order/claim/effects.ts:351` writes the accepted amount as `refundedMinor` when nothing was refunded, on rejection and cancellation too; `:215` writes it even when less was paid; the message uses the same figure, divided by 100 whatever the currency (`:388`).
-5. **The note of a move is accepted and thrown away, and who moved it is not written.** checked. **Found:** `src/models/claim/claim.schemas.ts` has `note`, `src/services/order/claim/claim-types.ts:91` carries it, nothing stores it; `src/services/order/claim/claim-transition.service.ts` writes no event and no audit row.
-6. **Rejecting an unseen return tells the buyer no reason.** checked. **Found:** `src/services/order/claim/default-process.ts` `reject_from_raised` has no guard, and the message is built from rejected items.
+4. **Fixed (F-098):** `refundedMinor` is what the card refund allocated plus what the wallet was credited, 0 where nothing moved, and the message uses it in the currency's own decimals (`src/services/order/claim/effects.ts`).
+5. **Fixed (F-520):** every move writes an audit row `claim.moved` with the actor, the transition, both states and the note (`src/services/order/claim/claim-transition.service.ts` `transitionClaim`).
+6. **Fixed (F-521):** `reject_from_raised` and the rejection from `inspected` carry `guard.rejection_reason_given`, and the message leads with the note (`src/services/order/claim/default-process.ts`, `effects.ts`).
 7. `finalised` mails "to the method you paid with" for store credit and transfers alike.
-8. Delivery is never refunded, though reasons carry a rule for it ([reasons](return-reasons.md)).
+8. Delivery is refunded with the first claim that gives anything back, once per order, when the reason says `refundsShipping` ([reasons](return-reasons.md)).
 9. No "undo" for a decision before finalising.
 10. An exchange (send another) does not exist; a replacement is a new order.
 11. The claim's answer should list the moves this operator may make: `availableClaimTransitions` exists.

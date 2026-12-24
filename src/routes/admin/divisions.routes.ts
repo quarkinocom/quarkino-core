@@ -64,6 +64,8 @@ export default function adminDivisionRoutes(fastify: FastifyInstance) {
       parentId?: string;
       level?: DivisionLevel;
       countryCode?: string;
+      isActive?: boolean;
+      packKey?: string;
     };
   }>(
     "/",
@@ -81,7 +83,7 @@ export default function adminDivisionRoutes(fastify: FastifyInstance) {
     getDivisions,
   );
 
-  fastify.get<{ Querystring: { q: string; level?: DivisionLevel } }>(
+  fastify.get<{ Querystring: { q: string; level?: DivisionLevel; isActive?: boolean } }>(
     "/search",
     {
       onRequest: can_search,
@@ -173,7 +175,7 @@ export default function adminDivisionRoutes(fastify: FastifyInstance) {
       onRequest: can_edit,
       schema: {
         tags: [tag],
-        summary: "Update a place (name, level, coordinates, codes)",
+        summary: "Update a place (name, level, coordinates, codes), or retire and restore it",
         operationId: "updateDivision",
         security: sec,
         params: idParamsSchema,

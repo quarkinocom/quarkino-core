@@ -40,7 +40,7 @@ flowchart TD
 
 **Where they are.** "My account > Notifications": a table, groups down, channels across.
 
-1. `GET /me/notification-preferences` → each group with label and hint in their language, `mandatory` with its reason, `marketing`, and only the channels its events can really take: `enabled`, `cadence` or null, `windowMinutes`, `isDefault`. Beside them `tracking: {enabled}`.
+1. `GET /me/notification-preferences` → each group with label and hint in their language, `mandatory` with its reason, `marketing`, and only the channels its events can really take: `enabled`, `cadence` or null, `windowMinutes`, `isDefault`; a marketing group also carries `consent` (`granted`, `pending`, `none`). Beside them `tracking: {enabled}`.
 2. They switch order SMS off and order mail to "once a day": `PATCH /me/notification-preferences` with **only what changed**: `preferences: [{groupKey, channelKind, enabled: false}, {groupKey, channelKind, enabled: true, cadence: "daily"}]`.
 3. The answer is the whole page again.
 
@@ -48,22 +48,22 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                                      | Answer                                                                                             | What the person sees              | What next                                  |
-| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------- | --------------------------------- | ------------------------------------------ |
-| Nothing set yet                                        | All on, marketing as their newsletter says, `isDefault: true`                                      | —                                 | —                                          |
-| A mandatory group off                                  | 422 `notification.preference_invalid`, `fields["preferences.2.enabled"]` = `…preference_mandatory` | The reason, beside a fixed switch | —                                          |
-| A channel that group never takes                       | 422, `…preference_unknown_channel`                                                                 | —                                 | —                                          |
-| "Daily" on a group that is not gathered                | 422, `…preference_not_digestible`                                                                  | Hide it                           | —                                          |
-| A word that is in no list; an empty body               | 400                                                                                                | —                                 | —                                          |
-| One of ten is wrong                                    | 422 and **none** of the ten is stored                                                              | The wrong one marked              | Correct                                    |
-| …and `tracking` was in the same body                   | 422, and tracking **is** stored                                                                    | "Not saved", half saved           | —                                          |
-| Only `cadence` for a group they had switched **off**   | 200, and the group is **on** again                                                                 | Messages return                   | Always send `enabled` with it              |
-| Only `enabled` for a group on "daily"                  | 200, and it is "at once" again                                                                     | —                                 | Always send `cadence` with it              |
-| "Hourly" on case progress                              | 200, and `windowMinutes` 240: the group's own least                                                | Show the minutes, not the word    | —                                          |
-| Marketing **on**, never subscribed                     | 200, shown on; every message is still skipped for want of consent                                  | A switch that does nothing        | Subscribe to the newsletter                |
-| The older switch "order updates" in the profile is off | This page shows on (`isDefault`), the messages are skipped                                         | A contradiction                   | Set it here: a row wins over the older one |
-| Account closed meanwhile                               | 401                                                                                                | —                                 | —                                          |
-| Two tabs                                               | Each writes its own rows; the same one: last wins                                                  | —                                 | —                                          |
+| What is different                                      | Answer                                                                                                                                           | What the person sees              | What next                                  |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------- | ------------------------------------------ |
+| Nothing set yet                                        | All on, marketing as their newsletter says, `isDefault: true`                                                                                    | —                                 | —                                          |
+| A mandatory group off                                  | 422 `notification.preference_invalid`, `fields["preferences.2.enabled"]` = `…preference_mandatory`                                               | The reason, beside a fixed switch | —                                          |
+| A channel that group never takes                       | 422, `…preference_unknown_channel`                                                                                                               | —                                 | —                                          |
+| "Daily" on a group that is not gathered                | 422, `…preference_not_digestible`                                                                                                                | Hide it                           | —                                          |
+| A word that is in no list; an empty body               | 400                                                                                                                                              | —                                 | —                                          |
+| One of ten is wrong                                    | 422 and **none** of the ten is stored                                                                                                            | The wrong one marked              | Correct                                    |
+| …and `tracking` was in the same body                   | 422, and tracking is **not** stored either: both are saved in one transaction (F-554)                                                            | "Not saved"                       | Correct                                    |
+| Only `cadence` for a group they had switched **off**   | 200; the group stays off, `enabled` is kept from the stored row (F-062)                                                                          | —                                 | —                                          |
+| Only `enabled` for a group on "daily"                  | 200; it stays "daily" (F-062)                                                                                                                    | —                                 | —                                          |
+| "Hourly" on case progress                              | 200, and `windowMinutes` 240: the group's own least                                                                                              | Show the minutes, not the word    | —                                          |
+| Marketing **on**, never subscribed                     | 200, shown on with `consent: "pending"`; the newsletter's confirmation mail is sent, and messages are skipped until its link is followed (F-240) | "Confirm in the mail we sent"     | Follow the link                            |
+| The older switch "order updates" in the profile is off | This page shows it off, as the send reads it (F-556)                                                                                             | —                                 | Set it here: a row wins over the older one |
+| Account closed meanwhile                               | 401                                                                                                                                              | —                                 | —                                          |
+| Two tabs                                               | Each writes its own rows; the same one: last wins                                                                                                | —                                 | —                                          |
 
 **What else changes.** Not audited, not announced. **Order and time.** Read at each sending; a window already open closes at its time, and **what is in it is sent** although the group was switched off since (_unverified_ against a re-check; none was found in closing). **Can it be taken back.** Yes.
 
@@ -87,25 +87,25 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                      | Answer                                                                | What the person sees          | What next                                               |
-| -------------------------------------- | --------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------- |
-| Token false, or account gone           | 302 with `status=invalid`                                             | "This link is not valid"      | Sign in and use the settings                            |
-| Pressed again, years later             | `opted_out`                                                           | Same                          | —                                                       |
-| A mail scanner opens every link        | The same: they are out, and pressed nothing                           | No more marketing             | They may not notice                                     |
-| The mail was forwarded                 | The friend unsubscribes the owner                                     | —                             | Settings                                                |
-| More than 30 a minute from one address | 429                                                                   | A machine text                | A minute                                                |
-| Tracking is on                         | The link goes through the click tracker first, and dies with the row  | The front page, after 90 days | See **Found** 3                                         |
-| They are a newsletter subscriber       | Other mails carry the newsletter's own link, told with the newsletter | —                             | Both switch off what they say; neither undoes the other |
+| What is different                      | Answer                                                                                  | What the person sees     | What next                                               |
+| -------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------ | ------------------------------------------------------- |
+| Token false, or account gone           | 302 with `status=invalid`                                                               | "This link is not valid" | Sign in and use the settings                            |
+| Pressed again, years later             | `opted_out`                                                                             | Same                     | —                                                       |
+| A mail scanner opens every link        | The same: they are out, and pressed nothing                                             | No more marketing        | They may not notice                                     |
+| The mail was forwarded                 | The friend unsubscribes the owner                                                       | —                        | Settings                                                |
+| More than 30 a minute from one address | 429                                                                                     | A machine text           | A minute                                                |
+| Tracking is on                         | The link is not rewritten by the click tracker, so it outlives the delivery row (F-063) | —                        | —                                                       |
+| They are a newsletter subscriber       | Other mails carry the newsletter's own link, told with the newsletter                   | —                        | Both switch off what they say; neither undoes the other |
 
 **What else changes.** Preference rows; the newsletter subscription itself is **not** ended. **Order and time.** At once; messages queued go. **Can it be taken back.** In the settings.
 
 ## Seen as a product
 
 1. **Fixed (F-062):** `updateNotificationPreferences` (account/notification-preferences.service.ts) takes `enabled` and `cadence` from the stored row first and the default only when there is none, so a patch of one does not rewrite the other.
-2. **Found:** `tracking` is stored before the list is checked (src/controllers/account/notification-preferences.controller.ts:35): a 422 leaves half a save.
+2. **Fixed (F-554):** the list is checked first and saved with `tracking` in one transaction; `tracking` alone is stored only when no list is sent (`src/controllers/account/notification-preferences.controller.ts` `patchMyNotificationPreferences`).
 3. **Fixed (F-063):** `isTrackable` (notifications/tracking/rewrite.ts) spares both the newsletter's unsubscribe and the account's `/notifications/opt-out/` link, so neither is rewritten by the tracker.
-4. **Found:** the way out acts on GET. A page with one button, and the one-click header for mail programs, keep scanners from deciding.
-5. **Found:** the page ignores the older preference bag which the send reads (`describeNotificationPreferences` reads rows and consent only, `deliveryDecisionFor` reads the bag third): it may show "on" for what is muted.
+4. **Found (F-555):** the way out acts on GET (`src/routes/notifications/opt-out.routes.ts:16`). A page with one button, and the one-click header for mail programs, keep scanners from deciding.
+5. **Fixed (F-556):** the page reads the older preference bag as the send does (`silencedByBag`, `src/services/account/notification-preferences.service.ts`), so a muted switch no longer reads as on.
 6. **Fixed (F-240):** switching a marketing group on for somebody with no recorded consent starts the newsletter's double opt-in (the same confirmation mail subscribing sends, through the consent record's `requestConsent`), and the answer's `consent` says `pending` until they follow the link (`granted` after, `none` where nothing was asked). The switch stays their decision; the send still honours only the consent, so nothing goes out as marketing before the confirmation. Saving the screen again does not mail them again.
 7. A group that holds nothing on this instance (`membership_reminders`, see [reminders](reminders.md)) need not be shown.
 8. Open: should the rhythm have an hour ("every evening at seven")?

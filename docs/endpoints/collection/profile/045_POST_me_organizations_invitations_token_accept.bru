@@ -1,0 +1,28 @@
+meta {
+  name: Accept an invitation to join an organization
+  type: http
+  seq: 45
+}
+
+post {
+  url: {{baseUrl}}/me/organizations/invitations/:token/accept
+  body: json
+  auth: none
+}
+
+params:path {
+  token: replace-me-token
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /me/organizations/invitations/{token}/accept
+  Tier: authenticated-write · Auth: user
+}

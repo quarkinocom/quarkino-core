@@ -20,6 +20,7 @@ A back-office person takes a list out of the system as a file: the customers, th
 | `commerce.orders`, `commerce.order_lines` | `orders.export`        | the order list        |                               | Saved views of orders; tax columns are per instance                                          |
 | `engagement.form_submissions`             | `submissions.export`   |                       | `submissions.personal.export` | The filter `formId` is required                                                              |
 | `seo.redirects`                           | `links.export`         |                       |                               | [Redirects](../07-site/redirects.md)                                                         |
+| `geo.divisions`                           | `divisions.export`     | `divisions.list`      |                               | [Places](../04-instance/places.md) J8                                                        |
 
 Reports are exported through the same jobs, from their own page: [reading reports](reading-reports.md).
 
@@ -36,6 +37,7 @@ flowchart TD
   W -->|"rows written"| OK["READY, file kept 7 days"]
   W -->|"anything broke"| BAD["FAILED"]
   W -->|"cancel seen between pages"| X["CANCELLED"]
+  W -->|"still RUNNING after two hours, hourly sweep"| BAD
   OK --> D["Download by token"]
   OK -->|"days are over, hourly sweep"| G["File purged, row stays"]
 ```
@@ -51,11 +53,9 @@ flowchart TD
 3. They may have ticked a personal column (email, phone). The screen asks for a reason, 3 to 500 characters.
 4. `POST /admin/exports/` → `202 { job }`, status `QUEUED`, always, even for ten rows.
 5. `GET /admin/exports/jobs/{id}` every few seconds: `progress`, `rowCount`, then `READY` with `fileName`, `sizeBytes`, `expiresAt`. Nothing is pushed and no message is sent; polling is the only way to know.
-6. `GET /admin/exports/jobs/{id}/download` → the file, as an attachment, named like `customers-2026-11-30.csv`. This is how the panel collects what the worker built: the link's token reaches only the runner that built the file, so a queued export is collected by its job instead. Only the operator who requested it may; another operator's job is the `404` an unknown id gets, one not finished is `403 transfer.download_refused` and a file past its days is `404 transfer.download_expired`.
+6. `GET /admin/exports/jobs/{id}/download` → the file, as an attachment, named like `customers-2026-11-30.csv`. This is how the panel collects what the worker built: the link's token reaches only the runner that built the file, so a queued export is collected by its job instead. Only the operator who requested it may; another operator's job, or an import's, is the `404 transfer.not_found` an unknown id gets, one not finished is `403 transfer.download_refused` and a file past its days is `404 transfer.download_expired`.
 
 **Result.** A file of exactly the rows this person may list, in exactly the columns they may see. The audit log holds the request, the personal disclosure with its reason (a separate entry), the completion with the row count, and each download.
-
-**Today step 6 has no token to use** for a job requested here. See Seen as a product, 1.
 
 **If, and else.**
 
@@ -97,23 +97,23 @@ flowchart TD
 **Where they are.** Exports, the "My jobs" list, perhaps days later.
 
 1. `GET /admin/exports/jobs` → own jobs only, newest first, paged, filter `status`. It mixes directions: exports, imports and report files, and each nightly run of a schedule this person created.
-2. `GET /admin/exports/jobs/{id}` → one job. `errorKey` when it failed; `expiresAt`; `filePurgedAt` when the file has been removed.
+2. `GET /admin/exports/jobs/{id}` → one job. `errorKey` when it failed; `expiresAt`; `filePurgedAt` when the file has been removed. An import job read here also carries `importPreview` (its last preview's summary) and `importResult` (what its apply did), which is how a run with `?background=true` is read back ([imports](imports.md) J2); both are null on an export, and neither is on the list.
 3. `GET /admin/exports/jobs/{id}/download` → the file again, as often as wanted until it expires. Each time is an audit entry. (`GET /admin/exports/download/{token}` is the same file by the link a runner returned, which a report schedule mails.)
 
 **Result.** They collect it or ask again.
 
 **If, and else.**
 
-| What is different                                | Answer                                                | What the person sees                                     | What they can do next                                                     |
-| ------------------------------------------------ | ----------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------- |
-| No jobs yet                                      | `200`, empty page                                     | Empty list                                               | J1                                                                        |
-| A colleague's job id, or a wrong one             | `404 transfer.not_found`                              | The same answer for both                                 | Nothing: jobs are private even from an administrator                      |
-| A colleague's download link, or a job not ready  | `403 transfer.download_refused`                       | One answer for unknown, not yours and not ready          | Ask for your own                                                          |
-| The time is over                                 | `404 transfer.download_expired`                       |                                                          | Run the export again                                                      |
-| Time over, but the hourly sweep has not come yet | `404` as well                                         | The file still exists, nobody can reach it               |                                                                           |
-| The job failed                                   | `status: FAILED`, `errorKey: transfer.failed_unknown` | One key for every cause                                  | Try again; **dead end** for a real fault: no detail anywhere in the panel |
-| The job says `RUNNING` for hours                 | as it stands                                          | The worker died in the middle (see Seen as a product, 3) | Ask again                                                                 |
-| Page number past the end                         | `200`, empty                                          |                                                          |                                                                           |
+| What is different                                | Answer                                                            | What the person sees                                                                 | What they can do next                                                     |
+| ------------------------------------------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| No jobs yet                                      | `200`, empty page                                                 | Empty list                                                                           | J1                                                                        |
+| A colleague's job id, or a wrong one             | `404 transfer.not_found`                                          | The same answer for both                                                             | Nothing: jobs are private even from an administrator                      |
+| A colleague's download link, or a job not ready  | `403 transfer.download_refused`                                   | One answer for unknown, not yours and not ready                                      | Ask for your own                                                          |
+| The time is over                                 | `404 transfer.download_expired`                                   |                                                                                      | Run the export again                                                      |
+| Time over, but the hourly sweep has not come yet | `404` as well                                                     | The file still exists, nobody can reach it                                           |                                                                           |
+| The job failed                                   | `status: FAILED`, `errorKey: transfer.failed_unknown`             | One key for every cause but a stalled run                                            | Try again; **dead end** for a real fault: no detail anywhere in the panel |
+| The worker died in the middle                    | `RUNNING`, then `FAILED` with `errorKey: transfer.failed_stalled` | The hourly sweep ends a job `RUNNING` for more than two hours (Seen as a product, 3) | Ask again                                                                 |
+| Page number past the end                         | `200`, empty                                                      |                                                                                      |                                                                           |
 
 **What else changes.** A download writes audit. **Order and time.** Lifetime is the setting `export_file_retention_days` (default 7, at least 1), read when the file is built: changing the setting does not move files already built. The sweep runs hourly, 200 files a run [src/services/export/retention.ts]. **Can it be taken back.** A purged file does not come back; the row stays as history.
 
@@ -128,7 +128,7 @@ flowchart TD
 | ----------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------- |
 | Somebody else's job                       | `404 transfer.not_found` |                                                                                                             |
 | Cancelled after the last page was written | `cancelled: true`        | The job may still end `READY`; `true` means "asked", not "stopped"                                          |
-| A `RUNNING` job with no living worker     | `cancelled: true`        | Nobody reads the flag; it stays `RUNNING`                                                                   |
+| A `RUNNING` job with no living worker     | `cancelled: true`        | Nobody reads the flag; the hourly sweep ends it `FAILED` (`transfer.failed_stalled`) after two hours        |
 | A previewed import                        | `cancelled: true`        | Apply does not read the flag: the import can still be applied [src/controllers/import/import.controller.ts] |
 | Second click                              | `200` again              | Nothing more                                                                                                |
 
@@ -158,10 +158,10 @@ flowchart TD
 
 1. **Fixed (F-249):** a file the worker built is collected by its job id: `GET /admin/exports/jobs/{id}/download` (`downloadExportJob`, src/controllers/export/export.controller.ts) resolves it for the requester through `resolveDownloadByJob` (src/services/export/export.service.ts).
 2. No notice on ready or failed. A person waiting for a long file must keep the page open. Checked: no `notify` call in the run path.
-3. **Found:** a worker killed in the middle leaves the job `RUNNING` for ever; the claim accepts only `QUEUED` and no sweep looks for stuck jobs [src/services/export/run-file.ts, src/lib/queue/workers/transfer-run.worker.ts].
+3. **Fixed (F-567):** the transfer worker's hourly sweep runs `failStuckTransfers`, which ends a job `RUNNING` for more than two hours as `FAILED` with `errorKey` `transfer.failed_stalled`; it does not re-queue it (`src/services/export/stuck-transfers.ts`, `src/lib/queue/workers/transfer-run.worker.ts`). An import's apply does not set `startedAt`, so the sweep does not reach it ([imports](imports.md), Seen as a product 13).
 4. The catalogue does not list late columns (profile fields, form fields, a type's own fields, taxes), although the request accepts them. A screen built from the catalogue alone cannot offer them. Checked [src/services/export/registry.ts].
 5. The catalogue does not say which saved-view resource an exporter accepts; the screen has to know. Checked.
-6. Every failure reads `transfer.failed_unknown`; "your right was withdrawn" and "the store was full" look the same. Checked.
+6. Every failure but a stalled run reads `transfer.failed_unknown`; "your right was withdrawn" and "the store was full" look the same. Checked.
 7. Headers are English labels in every language. Files for people who read right to left get English headers. Checked.
 8. The reason is refused when not needed. A form that always sends its text field is refused for ordinary lists. Checked; deliberate.
 

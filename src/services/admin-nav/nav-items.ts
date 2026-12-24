@@ -302,6 +302,26 @@ export const kernelNavGroups: NavGroupDefinition[] = [
         capability: "instance:manage",
         order: 50,
       },
+      // The instance's languages (D-012 D): developer tier, like the instance.
+      {
+        key: "system.languages",
+        label: "Languages",
+        labelKey: "nav.item.system_languages",
+        icon: "languages",
+        path: "/system/languages",
+        capability: "locales:manage",
+        order: 52,
+      },
+      // The system's messages, overridden (D-012 C): an operator's job.
+      {
+        key: "system.messages",
+        label: "Messages",
+        labelKey: "nav.item.system_messages",
+        icon: "message-square",
+        path: "/system/messages",
+        capability: "messages:manage",
+        order: 53,
+      },
     ],
   }),
 ];

@@ -1,0 +1,186 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import type { FastifyInstance } from "fastify";
+
+/**
+ * The dashboard in the reader's language (#20 D14, D-012 G; backlog 1474).
+ *
+ * A widget names its title, description and fixed row labels as messages of
+ * the unit that contributes it, and a picker heading names its label the same
+ * way. The words are resolved after the widget cache, so the claim with teeth
+ * is L1 of the dashboard: one cached answer, read in two languages, is in each reader's own.
+ */
+
+const { buildApp } = await import("../../../src/app.js");
+const { resetDatabase } = await import("../../helpers/db.js");
+const { asAdmin } = await import("../../helpers/actors.js");
+const { bustFeatureStatesCache } = await import("../../../src/lib/cache/feature-flags-cache.js");
+const { addTestWidgets, removeTestWidgets } =
+  await import("../../../src/services/dashboard/widgets/registry.js");
+
+let app: FastifyInstance;
+beforeAll(async () => {
+  app = await buildApp();
+  await app.ready();
+});
+afterAll(async () => {
+  await resetDatabase();
+  await bustFeatureStatesCache();
+  await app.close();
+});
+beforeEach(async () => {
+  await resetDatabase();
+  await bustFeatureStatesCache();
+});
+
+const PERSIAN = /[\u0600-\u06FF]/;
+
+const get = (url: string, cookie: string, locale: string) =>
+  app.inject({ method: "GET", url, headers: { cookie, "accept-language": locale } });
+
+const putLayout = (cookie: string, widgets: unknown[]) =>
+  app.inject({
+    method: "PUT",
+    url: "/admin/dashboard/layout",
+    headers: { cookie },
+    payload: { widgets },
+  });
+
+interface Tile {
+  key: string;
+  title: string;
+  titleKey: string | null;
+  stale: boolean;
+  data: { kind: string; items?: { label: string; labelKey?: string }[] } | null;
+}
+
+const tile = (body: { widgets: Tile[] }, key: string): Tile => {
+  const found = body.widgets.find((each) => each.key === key);
+  expect(found, `${key} is not on the dashboard`).toBeDefined();
+  return found!;
+};
+
+describe("GET /admin/dashboard/widgets — the picker in the reader's language", () => {
+  it("🔴 L1 (catalogue) — titles, descriptions and the headings are Persian in fa, English in en, with their keys", async () => {
+    const admin = await asAdmin(app, ["users:manage", "content:manage"] as never);
+
+    const fa = await get("/admin/dashboard/widgets", admin.cookie, "fa");
+    expect(fa.statusCode).toBe(200);
+    const signups = fa.json().widgets.find((w: { key: string }) => w.key === "users.signups");
+    expect(signups).toMatchObject({
+      title: "ثبت‌نام‌های تازه",
+      titleKey: "dashboard_widget.users_signups.title",
+      descriptionKey: "dashboard_widget.users_signups.description",
+    });
+    expect(signups.description).toMatch(PERSIAN);
+
+    const headings: { key: string; label: string; labelKey: string | null }[] =
+      fa.json().categories;
+    const offered = new Set(fa.json().widgets.map((w: { category: string }) => w.category));
+    expect(
+      new Set(headings.map((h) => h.key)),
+      "a heading for every category the widgets stand under, and no other",
+    ).toEqual(offered);
+    expect(headings.find((h) => h.key === "users")).toEqual({
+      key: "users",
+      label: "کاربران",
+      labelKey: "dashboard_widget.category.users",
+    });
+    for (const heading of headings) expect(heading.label, heading.key).toMatch(PERSIAN);
+
+    const en = await get("/admin/dashboard/widgets", admin.cookie, "en");
+    expect(en.json().widgets.find((w: { key: string }) => w.key === "users.signups").title).toBe(
+      "New signups",
+    );
+    expect(en.json().categories.find((h: { key: string }) => h.key === "users").label).toBe(
+      "Users",
+    );
+  });
+
+  it("L2 (catalogue) — a widget that names no message answers its literal title, and says so with a null key", async () => {
+    addTestWidgets([
+      {
+        key: "probe.literal",
+        title: "Literal probe",
+        description: "Shown as it is.",
+        icon: "box",
+        category: "users",
+        capability: null,
+        kind: "stat",
+        sizes: ["S"],
+        configurable: false,
+        resolve: async () => ({ kind: "stat", value: 1 }),
+      },
+    ]);
+    try {
+      const admin = await asAdmin(app, ["users:manage"] as never);
+      const fa = await get("/admin/dashboard/widgets", admin.cookie, "fa");
+      expect(
+        fa.json().widgets.find((w: { key: string }) => w.key === "probe.literal"),
+      ).toMatchObject({
+        title: "Literal probe",
+        titleKey: null,
+        description: "Shown as it is.",
+        descriptionKey: null,
+      });
+    } finally {
+      removeTestWidgets(["probe.literal"]);
+    }
+  });
+});
+
+describe("GET /admin/dashboard/ — the tiles in the reader's language", () => {
+  it("🔴 L1 (dashboard) — one cached tile, read in fa and then en, is in each reader's language", async () => {
+    const admin = await asAdmin(app, ["users:manage", "content:manage"] as never);
+    expect(
+      (
+        await putLayout(admin.cookie, [
+          { widgetKey: "users.totals", size: "S" },
+          { widgetKey: "content.by_status", size: "S" },
+        ])
+      ).statusCode,
+    ).toBe(200);
+
+    // A hard read fills the cache in Persian's request; the soft reads after it are hits.
+    const fresh = (await get("/admin/dashboard/?refresh=hard", admin.cookie, "fa")).json();
+    expect(tile(fresh, "users.totals").stale).toBe(false);
+
+    const en = (await get("/admin/dashboard/", admin.cookie, "en")).json();
+    const enTotals = tile(en, "users.totals");
+    expect(enTotals.stale, "the English read must be the cached answer").toBe(true);
+    expect(enTotals.title).toBe("Users at a glance");
+    expect(enTotals.data?.items?.map((item) => item.label)).toEqual(["Total", "Active", "Admins"]);
+    expect(tile(en, "content.by_status").data?.items?.map((item) => item.label)).toEqual([
+      "Draft",
+      "Published",
+      "Scheduled",
+      "Archived",
+    ]);
+
+    const fa = (await get("/admin/dashboard/", admin.cookie, "fa")).json();
+    const faTotals = tile(fa, "users.totals");
+    expect(faTotals.stale).toBe(true);
+    expect(faTotals).toMatchObject({
+      title: "کاربران در یک نگاه",
+      titleKey: "dashboard_widget.users_totals.title",
+    });
+    expect(faTotals.data?.items?.map((item) => item.label)).toEqual(["کل", "فعال", "مدیران"]);
+    expect(faTotals.data?.items?.[0]?.labelKey).toBe("dashboard_widget.users_totals.item.total");
+  });
+
+  it("L2 (dashboard) — a tile's own title is the admin's words in every language, and has no key", async () => {
+    const admin = await asAdmin(app, ["users:manage"] as never);
+    await putLayout(admin.cookie, [{ widgetKey: "users.totals", size: "S", title: "Our people" }]);
+    const fa = (await get("/admin/dashboard/", admin.cookie, "fa")).json();
+    expect(tile(fa, "users.totals")).toMatchObject({ title: "Our people", titleKey: null });
+  });
+
+  it("L1 (one widget) — the card refresh answers in the reader's language", async () => {
+    const admin = await asAdmin(app, ["users:manage"] as never);
+    const res = await get("/admin/dashboard/widgets/users.totals", admin.cookie, "fa");
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({
+      title: "کاربران در یک نگاه",
+      titleKey: "dashboard_widget.users_totals.title",
+    });
+  });
+});

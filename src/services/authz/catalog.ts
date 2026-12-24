@@ -462,7 +462,15 @@ export const RESOURCES: readonly ResourceDef[] = [
   // No `trash`/`restore`: a division has no soft-delete column, and declaring a
   // verb the surface cannot perform is a permission somebody can be granted and
   // can never use.
-  { key: "divisions", group: "system", actions: [...READ, "create", "edit", "destroy"] },
+  //
+  // `export` takes the places an operator loaded from a spreadsheet out as one
+  // (the `geo.divisions` exporter); loading one back is `create`.
+  { key: "divisions", group: "system", actions: [...READ, "create", "edit", "destroy", "export"] },
+  // A division pack: a thousand places or more, installed (`create`, which also
+  // updates it to the image's version) or uninstalled (`destroy`) in one act.
+  // Its own resource rather than verbs on `divisions`: an operator trusted to
+  // add a town by hand is not thereby trusted to load, or delete, a country's.
+  { key: "division_packs", group: "system", actions: [...READ, "create", "destroy"] },
   { key: "saved_views", group: "system", actions: [...CRUD] },
   // Where a scheduled export may send files (M57 T57.10, #370). Its OWN
   // resource rather than an action on `settings`, because a destination holds a
@@ -507,6 +515,9 @@ export const RESOURCES: readonly ResourceDef[] = [
   // is deleting one, and its log with it: a subscription is configuration, and
   // what it sent is the receiver's record as much as ours.
   { key: "webhooks", group: "system", actions: ["view", "list", "create", "edit", "destroy"] },
+  // MESSAGES (#20 D14, ADR D-012 C): an operator's replacement for one sentence
+  // of the catalogues. `edit` sets or replaces one; `destroy` brings the base back.
+  { key: "messages", group: "system", actions: ["view", "list", "edit", "destroy"] },
   // REAL-TIME (M81 T81.4): the operator's view of the live connections. One
   // verb: it is one page of counts, with nothing to list, and nothing here is
   // edited (the ceilings are settings, under `settings`).

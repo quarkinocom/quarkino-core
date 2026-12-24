@@ -9,7 +9,7 @@ settings:
   - realtime_heartbeat_seconds
   - realtime_recheck_seconds
 i18n: n/a
-notes: "A WebSocket handshake: tested with a real client against a listening app. Signed in by the session or by a ticket; a browser's Origin is checked before the upgrade."
+notes: "A WebSocket handshake: tested with a real client against a listening app. Signed in by the session or by a ticket; a browser's Origin is checked before the upgrade (a ticket's after it is spent)."
 perf:
   notBenchable: "an upgrade to a connection that stays open has no latency to measure; what is bounded is a frame (W9) and the queue per connection, which the event stream's S10 asserts on the same hub"
 ---
@@ -48,6 +48,17 @@ Every case is a real handshake with the `ws` client against a listening app
 | W11 | 🔒 a module stops letting a person into one of two topics, the second subscribed later      | `rt.denied` for it at the next recheck; the other is still served                                                                                       | forbidden    |
 | W12 | the route asked without an upgrade; the feature `realtime` off                              | 400 `realtime.websocket_expected`; 404 to the handshake                                                                                                 | feature-gate |
 | W13 | `app.close()` with five sockets open                                                        | it returns, every socket is closed, the hub holds none                                                                                                  | contract     |
+
+**A principal's ticket** (#181 B3: somebody without an account, admitted by a module) is told in
+`test/integration/realtime-principal.test.ts`, P1 to P12: its topics fixed, the `Origin` it was
+issued to and no other, `owner` and `capability` kinds refused, spent once, ended at the recheck
+when it no longer stands, its own ceiling of connections, a cookie riding along ignored.
+
+**A live kind (#181 B4).** A topic of a kind declared `delivery: "live"` is served on a socket as any
+other, with three differences proven in `test/endpoint/realtime/live.test.ts`: its events carry
+offset 0 and leave the connection's cursor where it was (L1, L2: `rt.subscribed` lists it as `:0`
+whatever cursor was sent); a reader who comes back is handed none of them (L4); and a reader whose
+queue waits loses them on arrival and keeps its connection (L5).
 
 **Not applicable:** `round-trip` and `conflict` (nothing is written), `list` (not a collection),
 `locale` (an event's data is the module's, and a frame's `key` is a key, not a sentence), `pii` (no

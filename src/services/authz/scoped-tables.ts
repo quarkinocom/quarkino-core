@@ -194,6 +194,9 @@ export const KERNEL_TABLE_SCOPE: Readonly<Record<string, TableScope>> = {
   ExchangeRate: global_("reference data; a rate is a fact about the world, not about a tenant."),
   DashboardWidget: global_("a per-person dashboard layout."),
   FeatureFlag: global_("which features this INSTALL has, decided by the operator, not per tenant."),
+  DivisionPackInstall: global_(
+    "a division pack installed on the instance's tree, which is reference data on `Division`'s footing: every organisation sees the same places.",
+  ),
   ReferenceDataLedger: global_(
     "the install's record of the reference data it applied (M71 T71.2); a per-organisation row keeps its organisation in the row key.",
   ),
@@ -250,6 +253,11 @@ export const KERNEL_TABLE_SCOPE: Readonly<Record<string, TableScope>> = {
     "rate limiting protects the ACCOUNT; per-organisation counters would let an attacker reset the budget by switching context.",
   ),
   Membership: scoped(),
+  MessageOverride: global_(
+    "the instance's replacement for one catalogue message (#20 D14, ADR D-012 C). Instance " +
+      "scope only: a CHECK holds `organization_id` null, and every route refuses a caller " +
+      "acting inside one organisation.",
+  ),
   IpBlock: global_(
     "the instance's own abuse control (M47 T47.3a). An address is blocked from the SITE, not " +
       "from one tenant — scoping it would mean an attacker blocked by one organisation walks " +
@@ -373,6 +381,10 @@ export const KERNEL_TABLE_SCOPE: Readonly<Record<string, TableScope>> = {
   ),
   StorageMigrationItem: global_(
     "one stored object a migration moved, of any organisation; read only through its migration (#158 C)",
+  ),
+  StorageWrite: global_(
+    "an object about to be written at one of the instance's locations, of any organisation: " +
+      "the write journal the source clearing and the reconciliation read (#178)",
   ),
   StorageLocation: global_(
     "an S3 location an operator configured for the instance: objects of every organisation " +

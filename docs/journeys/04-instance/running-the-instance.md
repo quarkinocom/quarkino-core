@@ -76,18 +76,18 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                                | Answer                                          | What they see               | What next                                                             |
-| ------------------------------------------------ | ----------------------------------------------- | --------------------------- | --------------------------------------------------------------------- |
-| Redis away                                       | List: 503 `system.queues_unavailable` after 3 s | "The queues cannot be read" | The failed list and the retry have no such bound: Found 1             |
-| A queue no worker of this app consumes           | 404 `system.queue_not_found`                    | —                           | A module was removed: its jobs stay where nobody looks                |
-| A job that is not there                          | 404 `system.job_not_found`                      | —                           | It was removed, or worked                                             |
-| Not failed any more, a second click, a colleague | 409 `system.job_not_failed`                     | —                           | Refresh                                                               |
-| Four hundred failed                              | One call each                                   | —                           | No "retry all" (product 2)                                            |
-| `pageSize` over 100, an unknown parameter        | 400                                             | —                           | —                                                                     |
-| Paused                                           | `paused: true`, waiting grows                   | —                           | No operation pauses or resumes                                        |
-| The network is lost after the retry              | 202 unseen                                      | —                           | A second press answers 409 or finds it gone                           |
-| The work is not safe to repeat                   | 202                                             | —                           | The job's own guards decide: a translation job does nothing (Found 2) |
-| Step-up                                          | 403 `STEP_UP_REQUIRED`                          | Confirm                     | —                                                                     |
+| What is different                                | Answer                                    | What they see               | What next                                                                                     |
+| ------------------------------------------------ | ----------------------------------------- | --------------------------- | --------------------------------------------------------------------------------------------- |
+| Redis away                                       | 503 `system.queues_unavailable` after 3 s | "The queues cannot be read" | The list, the failed jobs and the retry alike (Fixed, F-329)                                  |
+| A queue no worker of this app consumes           | 404 `system.queue_not_found`              | —                           | A module was removed: its jobs stay where nobody looks                                        |
+| A job that is not there                          | 404 `system.job_not_found`                | —                           | It was removed, or worked                                                                     |
+| Not failed any more, a second click, a colleague | 409 `system.job_not_failed`               | —                           | Refresh                                                                                       |
+| Four hundred failed                              | One call each                             | —                           | No "retry all" (product 2)                                                                    |
+| `pageSize` over 100, an unknown parameter        | 400                                       | —                           | —                                                                                             |
+| Paused                                           | `paused: true`, waiting grows             | —                           | No operation pauses or resumes                                                                |
+| The network is lost after the retry              | 202 unseen                                | —                           | A second press answers 409 or finds it gone                                                   |
+| The work is not safe to repeat                   | 202                                       | —                           | The job's own guards decide: a translation job that is no longer QUEUED does nothing (item 2) |
+| Step-up                                          | 403 `STEP_UP_REQUIRED`                    | Confirm                     | —                                                                                             |
 
 **What else changes.** Audit `queue.job_retried`: queue, job, attempts, never its data. Whatever the
 job does: a mail, a webhook, an export. **Order and time.** One more attempt each. Failed jobs are kept
@@ -121,11 +121,9 @@ taken back.** Not applicable.
 
 ## Seen as a product
 
-1. **Found:** only the list of queues gives up on a Redis that is away
-   (`src/services/system/queues.service.ts:85`). The failed jobs (`:123`) and the retry wait on the same
-   kind of connection without a bound: a screen that spins for ever.
-2. **Fixed (F-188) for translation:** a translation job that threw now ends FAILED with a notice, and a
-   stalled one is failed by the content sweep. Other jobs: "Failed: 0" is still not "all is well".
+1. **Fixed (F-329):** the list of queues, the failed jobs and the retry all run inside the same 3 s bound and answer 503 `system.queues_unavailable` when Redis does not answer (`withinBound`, `src/services/system/queues.service.ts`).
+2. **Fixed (F-188) for translation:** a translation job that threw now ends FAILED (`job_error`) with a notice, and a
+   stalled one (RUNNING over an hour, QUEUED over a day) is failed by the content sweep (`job_stalled`) (`src/services/content/translate-job.service.ts`). Other jobs: "Failed: 0" is still not "all is well".
 3. Nothing to retry many, discard one, pause or resume, or see a job that is delayed or running.
 4. "Not running" is a conclusion the developer draws from two numbers: the worker's own heartbeat is not
    shown (checked [src/worker/health.ts]).

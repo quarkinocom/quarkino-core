@@ -66,4 +66,7 @@ export const PREFLIGHT_USAGE =
 export const EVENTS_USAGE =
   "events dead [--handler <key>] | retry <deliveryId>… | retry --all [--handler <key>]";
 
+export const DIVISION_PACK_USAGE =
+  "division-pack list | install <key> | uninstall <key> [--dry-run] [--locale <l>]";
+
 export const UPGRADE_USAGE = "upgrade [--backup-file <path>] [--backup-confirmed]";

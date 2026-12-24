@@ -100,6 +100,12 @@ const S = "src/services/";
  * resolves in the caller's favour, or a table nothing writes at runtime.
  */
 const CORE_ANSWERS: Record<string, Row> = {
+  "StorageWrite[location+key]": {
+    answers: "upsert",
+    why:
+      "`journalWrite` upserts under the pair's advisory lock: a second write of one key renews " +
+      "its entry rather than adding one; no caller supplies the key (#178)",
+  },
   "StorageMigrationItem[migrationId+tableName+rowId+key]": {
     answers: "upsert",
     why:
@@ -181,6 +187,13 @@ const CORE_ANSWERS: Record<string, Row> = {
     decidedIn: `${S}membership/plan.service.ts`,
   },
   "Menu[slug]": { answers: "409", decidedIn: `${S}menu/menu-admin.service.ts` },
+  "MessageOverride[organizationId+locale+key]": {
+    answers: "race-resolved",
+    why:
+      "a PUT sets or replaces (#20 D14): two first writes of one key race, and the insert that " +
+      "loses at the index is run again once by `saveInstanceMessageOverride`, finds the winner's " +
+      "row and replaces it; both answer 200 and one row stays. Pinned by messages-write S10.",
+  },
   "NewsletterSubscriber[email]": {
     answers: "upsert",
     why:

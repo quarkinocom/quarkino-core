@@ -49,20 +49,20 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                             | Answer                                   | What they see                                   | What next                                                                         |
-| --------------------------------------------- | ---------------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------- |
-| Never arranged                                | 200, every tile they may see             | A long page                                     | Arrange it (J2). The very first owner was given six tiles by the installation     |
-| A tile's query fails or takes over 4 s        | 200, that tile `error: true, data: null` | "Could not be read" in that tile only           | Refresh hard. The slow query runs on in the database: pressing again adds another |
-| `stale: true`                                 | 200                                      | Served from the cache, at most its lifetime old | Not a warning; show "as of" `cachedAt`                                            |
-| Nothing changed                               | 304                                      | The old `cachedAt` stays                        | The "as of" time is then older than the truth: say "unchanged"                    |
-| `range=60`                                    | 400 `REQUEST_VALIDATION`                 | —                                               | 7, 30 or 90; the description's "clamps to 30" is not what happens (Found 3)       |
-| A module was removed                          | The tile is listed in `unavailable`      | A grey tile with its title                      | It comes back with the module, unless they save (Found 2)                         |
-| A feature was switched off, a right withdrawn | The tile is left out, silently           | One tile fewer                                  | The same                                                                          |
-| They switch organisation                      | Same tiles, other figures                | —                                               | Drop the kept answer                                                              |
-| Revenue in another currency                   | The tile names its currency              | —                                               | Never add two tiles' amounts                                                      |
-| Persian panel                                 | Titles are English                       | English tiles on a right-to-left page           | An operator may type a title of their own (J3)                                    |
-| Session ended                                 | 401                                      | Sign-in                                         | —                                                                                 |
-| Feature off                                   | 404 `feature.not_found`                  | No home page                                    | Open the first menu item instead                                                  |
+| What is different                             | Answer                                                                                                                                                                                                  | What they see                                                | What next                                                                                           |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| Never arranged                                | 200, every tile they may see                                                                                                                                                                            | A long page                                                  | Arrange it (J2). The very first owner was given six tiles by the installation                       |
+| A tile's query fails or takes over 4 s        | 200, that tile `error: true, data: null`                                                                                                                                                                | "Could not be read" in that tile only                        | Refresh hard. The slow query runs on in the database: pressing again adds another                   |
+| `stale: true`                                 | 200                                                                                                                                                                                                     | Served from the cache, at most its lifetime old              | Not a warning; show "as of" `cachedAt`                                                              |
+| Nothing changed                               | 304                                                                                                                                                                                                     | The old `cachedAt` stays                                     | The "as of" time is then older than the truth: say "unchanged"                                      |
+| `range=60`                                    | 400 `REQUEST_VALIDATION`                                                                                                                                                                                | —                                                            | 7, 30 or 90, as the description says (Fixed, F-594)                                                 |
+| A module was removed                          | The tile is listed in `unavailable`                                                                                                                                                                     | A grey tile with its title                                   | It comes back with the module, unless they save first: a save drops it                              |
+| A feature was switched off, a right withdrawn | The tile is left out, silently                                                                                                                                                                          | One tile fewer                                               | A feature's tile comes back when it is on again, saves meanwhile included (F-316)                   |
+| They switch organisation                      | Same tiles, other figures                                                                                                                                                                               | —                                                            | Drop the kept answer                                                                                |
+| Orders in more than one currency              | 200; `sales.revenue` and `sales.timeseries` say `unit: "minor_units"` and `currency`, the instance default, and count only orders in it; with no default set, `currency` is null and every order counts | The tile names its currency; orders in another are not in it | Never add two tiles' amounts. `orders.recent` gives each order's own `currency` beside `totalCents` |
+| Persian panel                                 | 200, titles and fixed row labels Persian                                                                                                                                                                | Tiles in the reader's language                               | `titleKey` says which title is translated; a tile's own title stays as typed                        |
+| Session ended                                 | 401                                                                                                                                                                                                     | Sign-in                                                      | —                                                                                                   |
+| Feature off                                   | 404 `feature.not_found`                                                                                                                                                                                 | No home page                                                 | Open the first menu item instead                                                                    |
 
 **What else changes.** Cached answers are filed for later readers of the same organisation and range.
 
@@ -76,7 +76,8 @@ own lifetime old, 60 s by default. Days are counted in the shop's time zone.
 **Where they are.** Edit mode: the page with handles, a side list of tiles to add.
 
 1. → `GET /admin/dashboard/widgets` → every tile they may place: key, title, description, kind,
-   allowed sizes, options with their defaults, how long its figures are kept.
+   allowed sizes, options with their defaults, how long its figures are kept; and `categories`, the
+   headings to group them under, in order. Every word is in the request's language (#20 D14).
 2. They drop "Revenue" on the page → `GET /admin/dashboard/widgets/{key}?config={"…"}` → that tile
    alone, with data, for a preview.
 3. They set its size and options, give it a name ("Online only") and a colour, take two others away.
@@ -97,18 +98,21 @@ own lifetime old, 60 s by default. Days are counted in the shop's time zone.
 | A title over 80                                      | 400                                                                                                                                               | —                          | —                                                                                           |
 | A colour that is neither a hex nor a name            | 400 `dashboard.widget_invalid_color`                                                                                                              | —                          | —                                                                                           |
 | Options                                              | 400 `dashboard.widget_no_config`, `dashboard.widget_unknown_config_option`, `dashboard.widget_config_invalid`, `dashboard.widget_config_required` | —                          | The preview is lenient where the save is strict: a preview that worked can still be refused |
-| Everything removed                                   | 200, but the default page comes back                                                                                                              | All tiles again            | **Dead end** (Found 1): an empty page cannot be had                                         |
+| Everything removed                                   | 200, an empty layout                                                                                                                              | An empty page              | Kept as empty (Fixed, F-315); add tiles again to leave it                                   |
 | Two tabs                                             | 200, 200                                                                                                                                          | The last save stands whole | Writes wait for each other, they do not merge                                               |
 | Pressed twice                                        | 200, 200                                                                                                                                          | The same                   | Safe                                                                                        |
 | Network lost after the save                          | none                                                                                                                                              | Unknown                    | Read the page again: the save is whole or not at all                                        |
 
 **What else changes.** No audit row, no event. **The save deletes what it does not name**, which
-includes tiles hidden because a feature is off and tiles listed as `unavailable`.
+includes tiles listed as `unavailable` (their module is not installed); a tile hidden because its
+feature is off keeps its stored row (F-316).
 
-**Order and time.** The old list is deleted and the new written in one transaction, under a lock per
-operator [src/repositories/dashboard/dashboard-widget.repository.ts].
+**Order and time.** The old list, less the rows of tiles whose feature is off, is deleted and the new
+written in one transaction, under a lock per operator; an empty save writes a marker row that reads as
+"saved empty" [src/repositories/dashboard/dashboard-widget.repository.ts].
 
-**Can it be taken back.** No history. An operator can put the default back by saving an empty list.
+**Can it be taken back.** No history. Saving an empty list keeps an empty page, not the default
+(F-315); the default comes back only by placing its tiles again.
 
 ### J3. An operator reads one tile again
 
@@ -135,18 +139,15 @@ applicable.
 
 ## Seen as a product
 
-1. **Found:** an empty layout cannot be kept: no rows reads as "nothing saved"
-   (`src/services/dashboard/layout.service.ts:208`).
-2. **Found:** every save deletes all rows first
-   (`src/repositories/dashboard/dashboard-widget.repository.ts:64`), while the comment above
-   `getLayout` says a hidden tile's row "is left alone, so switching the feature back on restores the
-   tile". It is, until the operator moves any other tile; and sending the hidden tile back is refused
-   (422 or 403), so no panel can preserve it.
-3. **Found:** `src/models/dashboard/dashboard.schemas.ts:116` describes the window as "(UTC)" and
-   "clamps to 30"; the value is refused (line 131, an enum) and the days are the shop's.
+1. **Fixed (F-315):** an empty save writes a marker row (`EMPTY_LAYOUT_MARKER`), and `getLayout` reads it as an empty page instead of the role's default (`src/repositories/dashboard/dashboard-widget.repository.ts`, `src/services/dashboard/layout.service.ts`).
+2. **Fixed (F-316):** `replaceLayoutForAdmin` leaves the stored row of a tile whose feature is off, asked inside the save's transaction, so switching the feature back on restores it (`src/repositories/dashboard/dashboard-widget.repository.ts`). A tile whose module is not installed (`unavailable`) is still dropped by the next save.
+3. **Fixed (F-594):** the `range` description says 7, 30 or 90 days in the shop's time zone, any other value refused with 400 (`src/models/dashboard/dashboard.schemas.ts`).
 4. One of each tile only (checked). An owner with two brands wants two revenue tiles.
 5. A slow tile's query is abandoned, not cancelled (checked); ten impatient refreshes are ten queries.
-6. Titles and descriptions are English only (checked).
+6. ~~Titles and descriptions are English only.~~ Closed by #20 D14 (backlog 1474): titles,
+   descriptions, the picker's headings and a tile's fixed row labels answer in the request's
+   language, resolved after the cache. What a resolver reads from the data (a name, an action) is
+   the data and is not translated.
 7. Nothing lets an owner prepare a page for a role ("every shop assistant sees these four").
 
 ## Operations told here

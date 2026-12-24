@@ -1,0 +1,18 @@
+{
+  "$schema": "./recipe.schema.json",
+  "schemaVersion": 1,
+  "id": "divisions-ir-tehran-neighbourhoods",
+  "version": "1.0.0",
+  "title": "Iran: Tehran neighbourhoods",
+  "description": "Installs the division pack ir-tehran-neighbourhoods: the neighbourhoods of the city of Tehran, under the city the pack ir installs. Requires the recipe divisions-ir, which is applied first when it is not yet. A pack installed before the recipe ran is left as it is, and stays installed when the recipe is removed.",
+  "requires": { "recipes": ["divisions-ir"] },
+  "steps": [
+    {
+      "key": "ir-tehran-neighbourhoods",
+      "kind": "divisionPack",
+      "description": "The pack ir-tehran-neighbourhoods, at the version this image carries.",
+      "onConflict": "skip",
+      "data": { "key": "ir-tehran-neighbourhoods" }
+    }
+  ]
+}

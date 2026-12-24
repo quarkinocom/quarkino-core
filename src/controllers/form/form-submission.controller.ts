@@ -70,12 +70,13 @@ export async function postFormFieldUpload(
     userId: request.authUserId,
   });
   const dto = toAssetDto(await withPoster(asset), request.server.config.PUBLIC_APP_URL);
-  // No address for a private file (#158): the public proxy answers it 404.
+  // No address for a private file (#158): the public proxy answers it 404. `null`, as every
+  // answer carrying a private asset says it (#178).
   return reply.code(201).send({
     assetId: dto.id,
     kind: dto.kind,
     isPrivate: asset.isPrivate,
-    ...(asset.isPrivate ? {} : { url: dto.url }),
+    url: asset.isPrivate ? null : dto.url,
   });
 }
 

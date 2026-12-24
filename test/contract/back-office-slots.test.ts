@@ -223,6 +223,8 @@ const SLOTS: readonly {
     slot: "exporters",
     every: inOrder("exporters", [
       "system.audit_logs",
+      // The kernel's places, which an operator loads from a spreadsheet and takes out again.
+      "geo.divisions",
       "content.entries",
       "seo.redirects",
       "catalog.prices",
@@ -238,6 +240,8 @@ const SLOTS: readonly {
   {
     slot: "importers",
     every: inOrder("importers", [
+      // The kernel's: an operator's own places, from a spreadsheet.
+      "geo.divisions",
       "content.entries",
       "seo.redirects",
       "catalog.prices",

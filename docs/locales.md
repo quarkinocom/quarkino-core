@@ -65,14 +65,32 @@ incomplete translation.
 1. Set `QUARKINO_LOCALES_DIR` to the directory, for the API **and** the worker. The worker renders
    notifications, and both must carry the same value.
 2. Restart both. A changed directory also needs a restart.
-3. Enable the language in the `locales` settings group (`i18n_active_locales`), as you would enable
-   Persian. Once it is enabled, `?locale=de` and `Accept-Language: de` are answered in it.
-4. To make it the default, run the reference sync first (`npm run data:sync`; `quarkino upgrade`
-   from M74). The default-locale settings offer every known language after it.
+3. Enable the language on the panel's languages screen (`PUT /admin/i18n/locales`, developer tier),
+   which also shows how much of the system's messages it translates (`GET /admin/i18n/locales`).
+   Once it is enabled, `?locale=de` and `Accept-Language: de` are answered in it.
+4. To make it the default, choose it on the same screen, which first says how many entries have no
+   version in it (`GET /admin/i18n/locales/impact`). The default must be one of the enabled
+   languages. The language selects of the settings screen (`i18n_default_locale`,
+   `default_locale`) list a new language only after the reference sync (`npm run data:sync`;
+   `quarkino upgrade`).
+
+## A regional language, and the operator's own sentences
+
+- **A regional language falls back to its parent first.** A message `pt-br` lacks is answered from
+  `pt` when the build knows `pt`, and only then from English (RFC 4647 lookup, D-012 B). A directory
+  can therefore ship `pt` complete and `pt-br` with only the words that differ.
+- **An operator rewords one sentence on the panel's messages screen**
+  (`PUT /admin/i18n/messages/{locale}/{key}`, `messages:manage`; [the journey](journeys/04-instance/messages.md)).
+  The override is a row, not a file: it survives a deploy, wins over the base in its language, and
+  reaches every API and worker process within two seconds. It must keep the English base's
+  placeholders (or those of the base it replaces in its language) and carries no markup; an instance holds at most 5,000. After an upgrade,
+  `quarkino doctor` names any override whose base changed (`outdated`), whose key is gone
+  (`orphaned`), or whose placeholders no longer match (`invalid`, and the base answers).
 
 ## Limits
 
 - **A directory adds; it does not override.** Replacing one of the core's English or Persian
-  messages is refused as a second catalogue for that unit and locale.
+  messages is refused as a second catalogue for that unit and locale. An operator's override, above,
+  is how one sentence is reworded.
 - The install's `site.defaultLocale` input, and a recipe's `locale` input, know the core's
   languages only for now. The `quarkino` CLI (M74) composes the directory before it validates them.

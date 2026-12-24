@@ -12,7 +12,11 @@ separate panel operation.
   routes did not exist; whatever is already on keeps working and can be turned off
   [src/services/features/platform.features.ts].
 - Making new codes or turning it off needs a proof: a current app code or an unused recovery code,
-  **and** the password when the account has one.
+  **and** the password when the account has one. Wrong answers count toward the sign-in lock (five in
+  the window, by account and address), and while it holds even a right answer is refused.
+- Setting up or enabling an app on an account that already has a second step (an app or a passkey)
+  needs a recent [step-up](password-and-step-up.md), the cookie or `X-Step-Up-Token`; the first second
+  step needs only the session.
 - A role may have the policy `off`, `optional` or `required` (`two_factor_policy`). The policy is shown
   (`admin.twoFactor.policy`) and, when `required`, asks every administrator write for a recent
   [step-up](password-and-step-up.md). It does not force enrolment by itself.
@@ -36,7 +40,8 @@ stateDiagram-v2
 ### J1. Somebody turns the second step on
 
 **Where they are.** My account, security. An administrator may be sent here by the panel, because
-`admin.twoFactor` is `{ enabled: false, policy: "required" }`.
+`admin.twoFactor` is `{ enabled: false, policy: "required" }`. There `enabled` is true for any second
+step, a passkey alone included; on this page `enabled` is the app only.
 
 1. `GET /me/security/2fa` answers `enabled` (the app only), `enabledAt`, `recoveryCodesRemaining`,
    `hasSecondFactor` (app or passkey: the question a sign-in asks) and `passkeys.count`. Everything is
@@ -61,6 +66,7 @@ stateDiagram-v2
 | Page closed between setup and enable     | nothing on                                                          | Still "off"                                                | Set up again; an orphan stays in the app              |
 | Page closed or network lost after enable | it is on, the codes are gone                                        | Comes back to "on", `recoveryCodesRemaining` 10, none kept | Make new codes at once (J3), with the app             |
 | Second click on enable                   | 400 `security.2fa_setup_first`: nothing is pending                  | An error over a page that shows the codes                  | Screen disables the button and keeps the first answer |
+| A passkey is already on, no step-up      | 403 `STEP_UP_REQUIRED` on `setup` and `enable`                      | The step-up prompt                                         | Prove with the passkey or a recovery code, repeat     |
 | Empty code                               | 400 `REQUEST_VALIDATION`                                            | Box marked                                                 | Type                                                  |
 | Session ran out                          | 401 `auth.access_expired` or `auth.missing_or_invalid_access_token` | One refresh, then the same                                 | Nothing is lost                                       |
 | Support visit                            | 403 `auth.a_support_session_may_not_do_this`                        | "Not during a visit"                                       | Leave it                                              |
@@ -78,7 +84,9 @@ already in stays in without a second step.
 
 **Where they are.** Security page, the app is on, both phones in hand.
 
-1. `POST /me/security/2fa/setup` gives a new secret; the old one goes on working until the end.
+1. A [step-up](password-and-step-up.md) with a code from the old phone (or a recovery code, or a
+   passkey), then `POST /me/security/2fa/setup` gives a new secret; the old one goes on working until
+   the end.
 2. They scan it with the new phone and send its code to `POST /me/security/2fa/enable`.
 3. 200 with a **new** set of recovery codes.
 
@@ -86,11 +94,12 @@ already in stays in without a second step.
 
 **If, and else.** As J1, and:
 
-| What is different                                   | Answer                                         | What the person sees          | Next                                     |
-| --------------------------------------------------- | ---------------------------------------------- | ----------------------------- | ---------------------------------------- |
-| The old phone, a code and the password are all away | 200: none of them is asked for (Found 1)       | The change goes through       | Nothing                                  |
-| They stop after the first call                      | nothing changed                                | The old phone goes on working | Delete the orphan in the new phone's app |
-| The feature is off                                  | 404: an existing factor cannot be moved either | The section without "set up"  | Owner                                    |
+| What is different                                  | Answer                                         | What the person sees          | Next                                     |
+| -------------------------------------------------- | ---------------------------------------------- | ----------------------------- | ---------------------------------------- |
+| No step-up                                         | 403 `STEP_UP_REQUIRED` on `setup` and `enable` | The step-up prompt            | Prove, repeat                            |
+| The old phone and the recovery codes are both away | 403 `STEP_UP_REQUIRED`: nothing to prove with  | Cannot move                   | An operator removes it (J5), then J1     |
+| They stop after the first call                     | nothing changed                                | The old phone goes on working | Delete the orphan in the new phone's app |
+| The feature is off                                 | 404: an existing factor cannot be moved either | The section without "set up"  | Owner                                    |
 
 A person who printed the first set must be told that it is void; the notice says only "turned on".
 
@@ -112,17 +121,19 @@ A person who printed the first set must be told that it is void; the notice says
 
 **If, and else.**
 
-| What is different                                   | Answer                             | What the person sees                | Next                                                               |
-| --------------------------------------------------- | ---------------------------------- | ----------------------------------- | ------------------------------------------------------------------ |
-| No second step at all                               | 400 `security.2fa_not_enabled`     | "Turn it on first"                  | J1                                                                 |
-| The account has a password and it is wrong or empty | 400 `security.password_incorrect`  | Password box marked                 | Type it; a forgotten one is another journey                        |
-| Wrong code                                          | 400 `security.code_invalid`        | Code box marked                     | Again                                                              |
-| Passkeys only, all codes used or lost               | 400 `security.code_invalid`        | No box can be filled: **dead end**  | Remove all passkeys and add one again ([passkeys.md](passkeys.md)) |
-| A recovery code used as proof                       | 200                                | It is spent with the rest           | Nothing                                                            |
-| Second click                                        | 400 for an app code (already used) | Codes of the first answer must stay | Screen disables the button                                         |
-| Lost network after success                          | old codes void, new ones not seen  | Thinks nothing happened             | Press again with the next app code                                 |
+| What is different                                   | Answer                                             | What the person sees                | Next                                                                                                                             |
+| --------------------------------------------------- | -------------------------------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| No second step at all                               | 400 `security.2fa_not_enabled`                     | "Turn it on first"                  | J1                                                                                                                               |
+| The account has a password and it is wrong or empty | 400 `security.password_incorrect`                  | Password box marked                 | Type it; a forgotten one is another journey                                                                                      |
+| Wrong code                                          | 400 `security.code_invalid`                        | Code box marked                     | Again                                                                                                                            |
+| Five wrong answers in the window                    | 400 `security.code_invalid`, even for a right code | Code box marked                     | Wait the window: refused tries are not counted                                                                                   |
+| Passkeys only, all codes used or lost               | 400 `security.code_invalid`                        | No box can be filled                | Step up with the key, remove it and add it again for a fresh set ([passkeys.md](passkeys.md)); without the key, an operator (J5) |
+| A recovery code used as proof                       | 200                                                | It is spent with the rest           | Nothing                                                                                                                          |
+| Second click                                        | 400 for an app code (already used)                 | Codes of the first answer must stay | Screen disables the button                                                                                                       |
+| Lost network after success                          | old codes void, new ones not seen                  | Thinks nothing happened             | Press again with the next app code                                                                                               |
 
-**What else changes.** Audit `account.2fa.recovery_regenerate`. No notice is sent.
+**What else changes.** Audit `account.2fa.recovery_regenerate`. No notice is sent. A wrong password or
+code is a failed attempt in the sign-in ledger.
 
 **Order and time.** The password is asked before the code, so a wrong password does not spend one.
 
@@ -137,16 +148,17 @@ A person who printed the first set must be told that it is void; the notice says
 3. `GET /me/security/2fa` again: if `hasSecondFactor` is still true there are passkeys, and the page
    must not say "off".
 
-**Result.** The authenticator is gone, and every recovery code with it.
+**Result.** The authenticator is gone, and every recovery code with it, unless a passkey remains: then
+the codes are kept.
 
 **If, and else.** As J3, and:
 
-| What is different                 | Answer                                       | What the person sees                                       | Next                                                     |
-| --------------------------------- | -------------------------------------------- | ---------------------------------------------------------- | -------------------------------------------------------- |
-| A role whose policy is `required` | 200: a deliberate decision, see the scenario | Off; the panel sends them back to enrol                    | J1                                                       |
-| Passkeys remain                   | 200                                          | "Off" in the notice, yet the next sign-in asks for the key | Keep the key safe: there are no codes any more (Found 3) |
-| An account with passkeys only     | 200, with a recovery code as proof           | The codes are deleted, nothing else changes                | The same                                                 |
-| Already off                       | 400 `security.2fa_not_enabled`               | "Already off"                                              | Read the status again                                    |
+| What is different                 | Answer                                       | What the person sees                                        | Next                                 |
+| --------------------------------- | -------------------------------------------- | ----------------------------------------------------------- | ------------------------------------ |
+| A role whose policy is `required` | 200: a deliberate decision, see the scenario | Off; the panel sends them back to enrol                     | J1                                   |
+| Passkeys remain                   | 200; the recovery codes are kept             | "Off" in the notice, yet the next sign-in asks for the key  | The codes still stand in for the key |
+| An account with passkeys only     | 200, with a recovery code as proof           | That code is spent, the rest are kept; nothing else changes | Nothing                              |
+| Already off                       | 400 `security.2fa_not_enabled`               | "Already off"                                               | Read the status again                |
 
 **What else changes.** Audit `account.2fa.disable`, notice `auth.2fa_disabled`. Remembered browsers,
 sessions and step-ups stay.
@@ -174,6 +186,7 @@ their own means.
 | ----------------------------------------------- | ---------------------------------------------------- | ---------------------------- | -------------------------------- |
 | The operator lacks `second_factor_reset:manage` | 403                                                  | No such button               | Ask an administrator             |
 | The step-up is stale                            | 403 `STEP_UP_REQUIRED`                               | The step-up prompt           | Prove themselves, repeat         |
+| An operator acting for one organisation         | 403 `security.second_factor_is_the_instances`        | No such button               | An operator of the instance      |
 | Their own account                               | 403 `security.second_factor_not_your_own`            | "Use your security settings" | J4                               |
 | The account holds a role they do not outrank    | 403 `role.cannot_act_on_role_at_or_above_your_level` | "Not for your rank"          | A more senior operator           |
 | The account has none                            | 200 `changed: false`                                 | "Nothing to remove"          | Nothing; no notice, no audit row |
@@ -193,17 +206,15 @@ activity. Sessions and remembered browsers stay.
 1. **Fixed (F-006):** `beginTwoFactorSetup` and `enableTwoFactor` call `assertFactorChangeProven` before replacing the secret and the recovery codes (`src/services/security/two-factor.service.ts`).
 2. **Fixed (F-007):** `assertSecondFactor` counts and limits wrong codes and passwords through `proofFor(...).assertNotLockedOut` and `.failed` (`src/services/security/two-factor.service.ts`, `proof-lockout.ts`).
 3. **Fixed (F-008):** `disableTwoFactor` keeps the recovery codes (`clearTwoFactor` with `keepRecoveryCodes`) while the account still has a passkey (`src/services/security/two-factor.service.ts`).
-4. **Found:** src/services/security/two-factor.service.ts:143. For an account with passkeys only the
-   status says `recoveryCodesRemaining: 0` though it was given codes; the page would urge it to make
-   new ones.
+4. **Fixed (F-574):** `getTwoFactorStatus` counts the unused recovery codes whatever the factor, so a
+   passkey-only account sees its true `recoveryCodesRemaining` (`src/services/security/two-factor.service.ts`).
 5. New recovery codes send no notice, though they void the paper somebody kept and are what a thief
    would make first. (checked in code)
 6. Policy `required` changes nothing for an account that never enrolls, except that its writes ask for a
    step-up by password. (checked in code; open question: should the panel be closed until enrolment?)
 
-7. **Found:** docs/endpoints/scenarios/account-security/POST_me_security_2fa_recovery-codes_regenerate.md:10 and
-   docs/endpoints/scenarios/account-security/GET_me_security_2fa.md:11 and :72. They describe a refusal of passkey-only accounts (#856)
-   and an answer of exactly three keys (#857); the code accepts a recovery code there and answers five. Stale.
+7. **Fixed (F-575):** the scenario documents tell the repair of #856 and #857: a passkey-only account
+   regenerates with a recovery code, and the status has five keys.
 
 ## Operations told here
 

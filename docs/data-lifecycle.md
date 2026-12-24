@@ -38,21 +38,23 @@ when done, 1 when something failed, 2 when preflight refused, and 3 on a command
 read, so a deploy that runs it stops there. With `--json`, stdout is one document
 (`src/cli/output.schema.json`) and the text goes to stderr.
 
-| Command                                                                           | Does                                                                                                                                                             |
-| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `quarkino install [--owner-email <e>] [--recipe <id\|file>]… [--allow-demo]`      | Preflight, then migrates, checks the schema, bootstraps, syncs, mints secrets, applies the recipes named                                                         |
-| `quarkino upgrade [--backup-file <path>] [--backup-confirmed]`                    | One at a time: preflight, migrates, syncs, mints missing secrets, records the run and tells ops                                                                  |
-| `quarkino preflight install\|upgrade [--backup-file <path>] [--backup-confirmed]` | The checks alone, read-only: exit 0 with the plan, or 2 naming each refusal and its fix                                                                          |
-| `quarkino data:sync [--only <key>,<key>]`                                         | The reference-data sync alone                                                                                                                                    |
-| `quarkino recipe list`                                                            | The recipes the enabled modules ship                                                                                                                             |
-| `quarkino recipe plan\|apply <id\|file> [--input <name>=<value>]…`                | Plans or applies one recipe                                                                                                                                      |
-| `quarkino recipe remove <id>`                                                     | Takes a recipe back                                                                                                                                              |
-| `quarkino recipe draft (--prompt <text> \| --prompt-file <path>) --out <file>`    | A recipe a model drafts from the request, checked and planned, written to the file; applies nothing ([how](content-automation.md#5-a-recipe-drafted-by-a-model)) |
-| `quarkino doctor`                                                                 | An installed instance, checked where it stands, read-only: exit 1 on what is wrong now, 0 with what to look at ([the checks](#quarkino-doctor))                  |
-| `quarkino events dead [--handler <key>]`                                          | The domain event deliveries that used their last attempt ([what to do with one](runbooks/dead-event-deliveries.md))                                              |
-| `quarkino events retry <deliveryId>… \| --all [--handler <key>]`                  | Puts dead deliveries back on the queue; exit 1 where an id named is not one                                                                                      |
-| `quarkino version`                                                                | The version, commit and build date this build reports at `/admin/system/info`                                                                                    |
-| `quarkino secrets:bootstrap [--rotate <KEY>] [--postgres-password]`               | The environment's secrets, generated into `.env` ([rotating one](runbooks/rotate-secrets.md)); with the flag, the compose bundle's database password too         |
+| Command                                                                           | Does                                                                                                                                                                                                                                                   |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `quarkino install [--owner-email <e>] [--recipe <id\|file>]… [--allow-demo]`      | Preflight, then migrates, checks the schema, bootstraps, syncs, mints secrets, applies the recipes named                                                                                                                                               |
+| `quarkino upgrade [--backup-file <path>] [--backup-confirmed]`                    | One at a time: preflight, migrates, syncs, mints missing secrets, records the run and tells ops                                                                                                                                                        |
+| `quarkino preflight install\|upgrade [--backup-file <path>] [--backup-confirmed]` | The checks alone, read-only: exit 0 with the plan, or 2 naming each refusal and its fix                                                                                                                                                                |
+| `quarkino data:sync [--only <key>,<key>]`                                         | The reference-data sync alone                                                                                                                                                                                                                          |
+| `quarkino recipe list`                                                            | The recipes the enabled modules ship                                                                                                                                                                                                                   |
+| `quarkino recipe plan\|apply <id\|file> [--input <name>=<value>]…`                | Plans or applies one recipe                                                                                                                                                                                                                            |
+| `quarkino recipe remove <id>`                                                     | Takes a recipe back                                                                                                                                                                                                                                    |
+| `quarkino recipe draft (--prompt <text> \| --prompt-file <path>) --out <file>`    | A recipe a model drafts from the request, checked and planned, written to the file; applies nothing ([how](content-automation.md#5-a-recipe-drafted-by-a-model))                                                                                       |
+| `quarkino doctor`                                                                 | An installed instance, checked where it stands, read-only: exit 1 on what is wrong now, 0 with what to look at ([the checks](#quarkino-doctor))                                                                                                        |
+| `quarkino events dead [--handler <key>]`                                          | The domain event deliveries that used their last attempt ([what to do with one](runbooks/dead-event-deliveries.md))                                                                                                                                    |
+| `quarkino events retry <deliveryId>… \| --all [--handler <key>]`                  | Puts dead deliveries back on the queue; exit 1 where an id named is not one                                                                                                                                                                            |
+| `quarkino division-pack list`                                                     | Each division pack the image carries, its version and its install state                                                                                                                                                                                |
+| `quarkino division-pack install\|uninstall <key> [--dry-run]`                     | Installs, updates or uninstalls a pack in this process, refused as the API refuses; `--dry-run` prints an uninstall's counts ([the journey](journeys/04-instance/division-packs.md#j5-an-operator-installs-and-uninstalls-a-pack-at-the-command-line)) |
+| `quarkino version`                                                                | The version, commit and build date this build reports at `/admin/system/info`                                                                                                                                                                          |
+| `quarkino secrets:bootstrap [--rotate <KEY>] [--postgres-password]`               | The environment's secrets, generated into `.env` ([rotating one](runbooks/rotate-secrets.md)); with the flag, the compose bundle's database password too                                                                                               |
 
 `npm run data:install`, `data:upgrade`, `data:sync`, `data:recipe` and `bootstrap:secrets` run the
 same commands.
@@ -242,6 +244,7 @@ blocks it.
 | `product`                                     | a product                                            | commerce   |
 | `shippingZone`, `shippingMethod`, `taxPreset` | a shop's shipping and tax                            | commerce   |
 | `user`                                        | a demonstration account, in a `demo` recipe only     | kernel     |
+| `divisionPack`                                | a division pack the image carries, installed (`key`) | kernel     |
 | `ugcPost`                                     | a demonstration review or comment                    | engagement |
 
 The schema lists every kind's fields, with a description of each.
@@ -364,6 +367,17 @@ application's id.
 
 A domain event a step stated, such as an entry published, stays stated when the recipe is removed:
 the fact happened, and a module that reacted to it is not asked to undo it.
+
+**A division pack** (`divisionPack`, and the recipes `divisions-ir` and
+`divisions-ir-tehran-neighbourhoods`) is installed in the recipe's own process, as
+`quarkino division-pack install` installs it, with the API's refusals; its row in the ledger is the
+pack's install. A pack already installed by somebody else is a conflict, which the first-party
+recipes skip (`onConflict: skip`), so removing them leaves it installed. A pack that requires
+another needs that one installed by an earlier step or a required recipe; the planner reads every
+step before any applies, so the refusal comes when the step runs, and the steps before it stay
+applied. Removing the recipe uninstalls what it installed: a place still named by an address, a
+zone or a promotion is retired rather than deleted, and a pack another installed pack requires is
+kept, `in use`.
 
 ## What never happens on upgrade
 
