@@ -120,7 +120,7 @@ describe("the override classification (#153)", () => {
     // (D-011 O2). An organisation may refuse its members the back office; the
     // reader requires the instance's answer AND the organisation's, so an
     // override can only narrow (`admin-reach.service.ts`).
-    // P0-5 adds `storefront_return_origins`: the other origins a shop's payers
+    // #281 adds `storefront_return_origins`: the other origins a shop's payers
     // may be sent back to, which is the shop's to name as its address is.
     expect(overridable).toEqual([
       "contact_email",

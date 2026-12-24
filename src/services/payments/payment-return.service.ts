@@ -167,7 +167,7 @@ const KIND_STATUS = { confirmed: "paid", failed: "failed", cancelled: "cancelled
 /**
  * Where the browser goes after a return, with `payment` and `status` set over
  * any the page carried. In order: the page the client named when it started
- * the attempt (P0-5), the page the payable kind names for its record, the
+ * the attempt (#281), the page the payable kind names for its record, the
  * storefront's own result page. All on the storefront of the organisation the
  * record belongs to (#242).
  *
@@ -189,7 +189,7 @@ export async function returnDestination(result: GatewayReturn): Promise<string> 
       : null,
   );
   const storefront = await getStorefrontUrl(organization);
-  // The page the client named when it started (P0-5), checked again now: an
+  // The page the client named when it started (#281), checked again now: an
   // origin taken off the list since is not gone to.
   const asked = transaction?.returnUrl
     ? await allowedReturnUrl(transaction.returnUrl, organization)

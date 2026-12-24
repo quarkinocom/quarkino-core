@@ -4,7 +4,7 @@ import { judgeClientKey, refusalError, type AuthenticatedClient } from "./authen
 import { defineClientScope } from "./define.js";
 
 /**
- * A server that reads the public storefront for many people (P0-6): a
+ * A server that reads the public storefront for many people (#286): a
  * storefront's own server rendering pages, a cache filling itself. Every
  * request it makes comes from its one address, so the anonymous limit, keyed
  * by address, counts all of its visitors as one caller.
@@ -41,7 +41,7 @@ export const SERVICE_READ_MAX = 300;
 
 declare module "fastify" {
   interface FastifyRequest {
-    /** The client whose public reads this request is counted against (P0-6). Read by the limiter only. */
+    /** The client whose public reads this request is counted against (#286). Read by the limiter only. */
     serviceReader?: AuthenticatedClient;
     /** A key that was sent and refused: answered after the request was counted by address. */
     serviceKeyRefusal?: AppError;

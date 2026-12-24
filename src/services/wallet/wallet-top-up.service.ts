@@ -469,7 +469,7 @@ export interface StartTopUpInput {
   productKey?: string;
   /** The payment method the buyer chose (M81 T81.9). With a product: buy it by payment, not at its store. */
   methodKey?: string;
-  /** The page the buyer returns to after a gateway (P0-5), checked where the payment starts. */
+  /** The page the buyer returns to after a gateway (#281), checked where the payment starts. */
   returnUrl?: string;
 }
 

@@ -92,7 +92,7 @@ describe("what the composition refuses", () => {
     ).toBeUndefined();
   });
 
-  it("the kernel declares one, its public reads (P0-6), and the first-party modules none", () => {
+  it("the kernel declares one, its public reads (#286), and the first-party modules none", () => {
     // `kernel:public_read` grants no route: it only says whose bucket a
     // storefront server's anonymous reads are counted in. Every scope that
     // reaches a route is still a module's to declare.

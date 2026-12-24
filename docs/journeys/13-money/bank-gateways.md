@@ -106,7 +106,7 @@ step 5) or, for most banks, an auto-submitted form.
 5. Paid, for our amount: settled `CONFIRMED` with the bank's receipt as the attempt's charge id and its
    reference as `bankRef`, in one transaction with the record ([paying for a record](paying-for-a-record.md)).
 6. 303, `Cache-Control: no-store`, with `payment=<id>&status=paid|failed|cancelled` set over the page's own,
-   to the first of: the `returnUrl` the client named when it started the attempt (P0-5); the page the kind
+   to the first of: the `returnUrl` the client named when it started the attempt (#281); the page the kind
    names (none does today); the storefront's `/payments/result`. All on the storefront of the
    organisation the record belongs to (#242). A `returnUrl` is on an origin that organisation allows,
    checked at the start and again here, so an origin taken off the list in between is not gone to. The

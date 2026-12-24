@@ -18,7 +18,7 @@ const { PUBLIC_READ_SCOPE, SERVICE_READ_MAX } =
   await import("../../../src/services/clients/service-reader.js");
 
 /**
- * A storefront's server reading for its visitors (P0-6). Every request comes
+ * A storefront's server reading for its visitors (#286). Every request comes
  * from its one address, so the anonymous limit, keyed by address, counted all
  * its visitors as one caller. With a service client's key in `X-Service-Key`,
  * its anonymous reads are counted against the client, higher, and still
@@ -56,7 +56,7 @@ async function statuses(times: number, send: (n: number) => ReturnType<typeof re
 const reader = (over: Parameters<typeof aServiceClient>[0] = {}) =>
   aServiceClient({ scopes: [PUBLIC_READ_SCOPE.key], ...over });
 
-describe("GET /settings/ — a storefront server's reads, counted against its service client (P0-6)", () => {
+describe("GET /settings/ — a storefront server's reads, counted against its service client (#286)", () => {
   it("K0 without a key, the fourth read from one address is refused (the control)", async () => {
     expect(await statuses(4, () => read(address()))).toEqual([200, 200, 200, 429]);
   });

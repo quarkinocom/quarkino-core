@@ -53,7 +53,7 @@ export const KERNEL_DOMAIN = {
   // and the four upload intents, listed as a module's own are and under the
   // names they are stored with.
   auditActions: KERNEL_AUDIT_ACTIONS,
-  // P0-6: a storefront's server's public reads, counted as the client.
+  // #286: a storefront's server's public reads, counted as the client.
   clientScopes: [PUBLIC_READ_SCOPE],
   uploadPolicies: KERNEL_UPLOAD_POLICIES,
   assetIntents: KERNEL_ASSET_INTENTS,

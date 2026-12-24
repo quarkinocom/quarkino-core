@@ -643,7 +643,7 @@ export function settingSpecs(): SettingSpec[] {
       isPublic: false,
     },
     {
-      // P0-5: the other origins a payer may be sent back to after a gateway,
+      // #281: the other origins a payer may be sent back to after a gateway,
       // beside `storefront_url`'s own, one per line. Empty: only the
       // storefront's. Per organisation, as `storefront_url` is, so each shop
       // names its own. A client's `returnUrl` on another origin is refused.

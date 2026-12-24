@@ -126,7 +126,7 @@ every call appears to come from the proxy.
 **A service client is the instance's, not an organisation's.** Where organisations are in use, a
 scope does not say whose data a route reads: the module's route decides and documents that.
 
-## A storefront's server: public reads counted as the client (P0-6)
+## A storefront's server: public reads counted as the client (#286)
 
 A storefront rendered by its own server reads the public API for every visitor, from the server's
 one address. The anonymous limit is keyed by address, so all of its visitors were one caller, and

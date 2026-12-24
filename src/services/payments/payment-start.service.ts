@@ -64,7 +64,7 @@ export interface StartPaymentInput {
    */
   readonly authorised?: boolean;
   /**
-   * Where the payer's browser goes after the gateway (P0-5): a page of the
+   * Where the payer's browser goes after the gateway (#281): a page of the
    * client's, on an origin the payable's organisation allows (its
    * `storefront_url`, or one in `storefront_return_origins`). Another origin is
    * refused, 422 `payments.return_url_not_allowed`. Absent: the kind's page,

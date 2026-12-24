@@ -157,7 +157,7 @@ describe("POST /checkout/ — turn a cart into an order", () => {
     expect(await ordersForProduct(productId)).toBe(1);
   });
 
-  it("S4 — a repeated checkout on the same cart replaces the first order (#863, P0-4)", async () => {
+  it("S4 — a repeated checkout on the same cart replaces the first order (#863, #275)", async () => {
     await setSetting("checkout_guest_enabled", true);
     const { cookie, productId } = await guestCartWith(app, "double");
 

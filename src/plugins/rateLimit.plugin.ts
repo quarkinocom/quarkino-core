@@ -77,7 +77,7 @@ const sharedOptions = {
  */
 export default fp(async function rateLimitPlugin(fastify: FastifyInstance) {
   // A service key that was sent and refused is answered here, after the route's
-  // limiter has counted the request by address (P0-6): a caller sending junk
+  // limiter has counted the request by address (#286): a caller sending junk
   // keys is limited as any anonymous caller is, and never reaches the handler.
   fastify.addHook("preValidation", function (request): Promise<void> {
     return request.serviceKeyRefusal
@@ -198,7 +198,7 @@ export default fp(async function rateLimitPlugin(fastify: FastifyInstance) {
     const bespoke = bespokeOf(routeOptions.config);
     const limit = effectiveLimit(tier, bespoke, max);
 
-    // A storefront's server reading for its visitors (P0-6): an anonymous read
+    // A storefront's server reading for its visitors (#286): an anonymous read
     // with no limit of its own is counted against a service client that proves
     // itself in `X-Service-Key`, at its higher number, and against the address
     // otherwise, a refused key included (it is answered after it was counted).

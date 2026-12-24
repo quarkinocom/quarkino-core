@@ -101,7 +101,7 @@ describe("a key and a scope", () => {
     });
   });
 
-  it("🔒 a key in `X-Service-Key` opens no `/service` route: that header is the public reads' counter only (P0-6)", async () => {
+  it("🔒 a key in `X-Service-Key` opens no `/service` route: that header is the public reads' counter only (#286)", async () => {
     const client = await aServiceClient({
       scopes: [probeRead.key, "kernel:public_read"],
     });

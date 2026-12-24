@@ -52,7 +52,7 @@ model PaymentTransaction {
   /// `SaleReferenceId`, Saman's `RefNum`), never a card number or a status the
   /// browser claims. Written when a return names a PENDING attempt.
   returnFields     Json?                    @map("return_fields")
-  /// Where the payer's browser goes after the gateway (P0-5): the page the
+  /// Where the payer's browser goes after the gateway (#281): the page the
   /// client named when it started the attempt, checked against the payable's
   /// organisation's allowed origins then and again on the return. Null: the
   /// kind's page, or the storefront's result page.

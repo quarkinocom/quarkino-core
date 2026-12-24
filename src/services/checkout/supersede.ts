@@ -11,7 +11,7 @@ export const SUPERSEDED_REASON = "superseded";
 const SYSTEM = { kind: "system", reason: "checkout:superseded" } as const;
 
 /**
- * A new checkout of a basket replaces the buyer's unpaid order from it (P0-4).
+ * A new checkout of a basket replaces the buyer's unpaid order from it (#275).
  *
  * A buyer who goes back and changes the delivery, the address or a quantity
  * checks out again. The earlier order was holding the pieces, so the new one

@@ -192,7 +192,7 @@ describe("POST /checkout/ — the holds a checkout claims (#1083)", () => {
   it("🔴 non-vacuity — with nothing blocked, the same two checkouts give 201 then 201, one live", async () => {
     // Without this, the scenario above passes against a checkout that refuses
     // everything, and against a gate that never let its caller through at all.
-    // The second checkout supersedes the first (P0-4): it is cancelled and gives
+    // The second checkout supersedes the first (#275): it is cancelled and gives
     // its hold back, and the second claims it, so one order is live for the piece.
     await setSetting("checkout_guest_enabled", true);
     const { cookie, productId } = await guestCartWith(app, "claim-sequential");

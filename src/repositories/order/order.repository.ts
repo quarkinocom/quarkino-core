@@ -545,7 +545,7 @@ export async function assignOrderNumber(
 }
 
 /**
- * The unpaid orders this buyer placed from this basket (P0-4): what a new
+ * The unpaid orders this buyer placed from this basket (#275): what a new
  * checkout of it supersedes. The owner is part of the match, so a basket that
  * changed hands (a merge at sign-in) never cancels somebody else's order.
  * Paid ones are not here; the caller decides by the state's category.

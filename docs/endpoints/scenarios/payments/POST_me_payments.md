@@ -45,12 +45,12 @@ The feature being off is a 404 and so is a record that is not the caller's. Ever
 | S8  | the same `Idempotency-Key` twice                                | the first attempt both times; one row                                                 | idempotency         |
 | S9  | no payable; a stray property; no session; a garbage token       | 400 naming the field; 401                                                             | validation + unauth |
 | S10 | the `payments` feature off                                      | 404; nothing written                                                                  | feature-gate        |
-| R4  | `returnUrl` on an origin the organisation does not allow (P0-5) | 422 `payments.return_url_not_allowed`, `fieldKeys.returnUrl`; no attempt              | validation          |
+| R4  | `returnUrl` on an origin the organisation does not allow (#281) | 422 `payments.return_url_not_allowed`, `fieldKeys.returnUrl`; no attempt              | validation          |
 
 **Not applicable:** `forbidden` (S4 is the refusal: an opaque id is 404), `list`, `locale`,
 `ratelimit` (the `authenticated-write` tier).
 
-## `returnUrl` (P0-5)
+## `returnUrl` (#281)
 
 The page a redirect gateway sends the payer back to, kept on the attempt. Accepted only on an origin
 the organisation of the record allows: its `storefront_url`, or a line of `storefront_return_origins`.

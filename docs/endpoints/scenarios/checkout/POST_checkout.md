@@ -77,7 +77,7 @@ is answered as below: its second checkout supersedes the first order.
 K1 to K6 are held by `test/endpoint/checkout/idempotency.test.ts`; the registration rule and the
 storefront by `test/integration/idempotency-key.test.ts`.
 
-## A new checkout of a basket supersedes its unpaid order (P0-4)
+## A new checkout of a basket supersedes its unpaid order (#275)
 
 A buyer who goes back and changes the delivery, the address or a quantity checks out again. The
 first order was holding the basket's pieces, so the second was refused on the buyer's own piece
@@ -123,7 +123,7 @@ they were:
 A replay of the earlier checkout's `Idempotency-Key` still answers its first `201`, the order now
 cancelled. U1 to U7 are held by `test/endpoint/checkout/supersede.test.ts`.
 
-## The email of an account that has none (P0-7, F-205)
+## The email of an account that has none (#279, F-205)
 
 A signed-in buyer's order takes the account's email. An account made by phone alone has none, and the
 body's `email` was ignored, so such a buyer could not check out (400 `checkout.email_required`). Now:

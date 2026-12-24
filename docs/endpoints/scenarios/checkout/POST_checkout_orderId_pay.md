@@ -100,7 +100,7 @@ is broken". It is the double talking to itself.
 | S7  | an order already settled                                                                           | 409, and no transaction opened                                                | conflict           |
 | S8  | any successful start                                                                               | `cache-control: private, no-store` — it carries a client secret               | pii                |
 | S9  | a successful start                                                                                 | `x-ratelimit-limit: 20` — the bespoke checkout number, not the deployment one | ratelimit          |
-| R4  | `returnUrl` on an origin the organisation does not allow (P0-5)                                    | 422 `payments.return_url_not_allowed`, `fieldKeys.returnUrl`; no attempt      | validation         |
+| R4  | `returnUrl` on an origin the organisation does not allow (#281)                                    | 422 `payments.return_url_not_allowed`, `fieldKeys.returnUrl`; no attempt      | validation         |
 
 **Not applicable:** `validation` (no body; the only input is a path id), `unauth` (public by design —
 a guest must be able to pay), `forbidden` in the capability sense, `list`, `locale`, `feature-gate`
@@ -127,7 +127,7 @@ the payment is being taken throws, and nothing is closed. An intent Stripe has *
 cancelled (a cancel that went through, then a ledger write that did not) counts as cancelled: Stripe
 refuses to cancel it again, and taking that refusal at its word left the order unpayable by card.
 
-## `returnUrl` (P0-5)
+## `returnUrl` (#281)
 
 The page a redirect gateway sends the payer back to, kept on the attempt. Accepted only on an origin
 the organisation of the record allows: its `storefront_url`, or a line of `storefront_return_origins`.

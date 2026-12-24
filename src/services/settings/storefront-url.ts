@@ -106,7 +106,7 @@ export async function getStorefrontUrl(organization?: OrganizationContext | null
 }
 
 /**
- * The other origins a buyer may be sent back to after a gateway (P0-5), one per
+ * The other origins a buyer may be sent back to after a gateway (#281), one per
  * line: a storefront served on a second address (an app's web view, a
  * preview). Read per organisation, as `storefront_url` is.
  */
@@ -129,7 +129,7 @@ export async function allowedReturnOrigins(
 
 /**
  * The address a client asked its buyer to be sent back to, when it is one this
- * organisation allows (P0-5); null when it is not, or is not an address. Only
+ * organisation allows (#281); null when it is not, or is not an address. Only
  * its origin is checked against the list: the path and query are the client's
  * own page. Never an open redirect: an origin nobody listed is refused.
  *

@@ -1059,7 +1059,7 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
   "order.repository.ts → listOrdersForUserPage": "the caller's own orders.",
   "order.repository.ts → hasPaidOrderForUser": "a fact about the caller's own history.",
   "order.repository.ts → findUnpaidOrdersFromCart":
-    "the caller's own unpaid orders from the basket the request holds (P0-4): narrowed by that " +
+    "the caller's own unpaid orders from the basket the request holds (#275): narrowed by that " +
     "basket's id and by its owner (the account, or the hash of the guest's cart token), both " +
     "facts of this request, so nothing of another buyer or another storefront can match.",
   "order-payment-record.service.ts → reconcilePaidCents":

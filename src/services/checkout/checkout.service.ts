@@ -169,7 +169,7 @@ export async function createOrderFromCart(
     throw new BadRequestError({ messageKey: "checkout.terms_required" });
   }
 
-  // The order's email (P0-7). A signed-in buyer's is the account's. An account
+  // The order's email (#279). A signed-in buyer's is the account's. An account
   // with none, one made by phone alone, sends one in the body: it is used for
   // this order and kept on the order only, never written to the account, which
   // stays as its owner made it. An account that has an email keeps it: a body
@@ -237,7 +237,7 @@ export async function createOrderFromCart(
     });
   }
 
-  // --- the earlier unpaid order from this basket gives way (P0-4) ------------
+  // --- the earlier unpaid order from this basket gives way (#275) ------------
   // After the refusals above, which the earlier order does not change, and
   // BEFORE the basket is priced: the earlier order is still holding its pieces
   // and its coupon uses, and a code limited to one use, priced while that use
@@ -630,7 +630,7 @@ export async function createOrderFromCart(
   // gone — it is a fact only this path knows.
   await cancelRemindersFor("cart", cart.id, "the basket was checked out");
 
-  // Each order this one replaced says which (P0-4): an operator who opens the
+  // Each order this one replaced says which (#275): an operator who opens the
   // cancelled one finds the order the buyer placed instead.
   for (const earlierId of superseded) {
     await appendOrderEvent(earlierId, {

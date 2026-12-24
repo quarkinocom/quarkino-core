@@ -17,7 +17,7 @@ export const enCheckout: Readonly<Record<string, string>> = {
   "checkout.shipping_option_unavailable":
     "That shipping option isn't available for your destination.",
   "checkout.piece_unavailable": "A piece in your cart is no longer available.",
-  // A second checkout of a basket whose earlier order is being paid (P0-4).
+  // A second checkout of a basket whose earlier order is being paid (#275).
   "checkout.payment_in_flight":
     "Your earlier order from this cart is being paid. Finish or withdraw that payment first.",
   "checkout.in_progress": "This cart is being checked out right now. Please try again.",

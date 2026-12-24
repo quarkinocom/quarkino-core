@@ -21,14 +21,14 @@ const { STOREFRONT_URL_KEY, STOREFRONT_RETURN_ORIGINS_KEY } =
   await import("../../../src/services/settings/storefront-url.js");
 
 /**
- * A client-named return page (P0-5): `returnUrl` on the start of a payment,
+ * A client-named return page (#281): `returnUrl` on the start of a payment,
  * here a wallet top-up through Zibal (a redirect gateway), the payer back by
  * GET. Accepted only on an origin the organisation allows: its storefront's,
  * or one listed in `storefront_return_origins`. Never an open redirect.
  */
 const TRACK = 3714561234;
 
-describe("POST /me/wallets/{id}/deposits — returnUrl, where a payer returns after a gateway (P0-5)", () => {
+describe("POST /me/wallets/{id}/deposits — returnUrl, where a payer returns after a gateway (#281)", () => {
   let app: FastifyInstance;
 
   beforeAll(async () => {

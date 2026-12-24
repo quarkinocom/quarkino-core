@@ -62,7 +62,7 @@ credential), `list`, `locale`.
 The staged race for S2, with the first settlement held open inside its transaction, is
 `test/integration/payment-settle-once.test.ts`.
 
-## Where the browser is sent: the organisation's storefront, and the client's page (#242, P0-5)
+## Where the browser is sent: the organisation's storefront, and the client's page (#242 and #281)
 
 The 303 goes to the first of these, with `payment` and `status` set over any the page carried:
 

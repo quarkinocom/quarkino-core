@@ -79,7 +79,7 @@ export async function startPaymentForOrder(
    */
   storeCard = false,
   /**
-   * The page the buyer returns to after a redirect gateway (P0-5), checked
+   * The page the buyer returns to after a redirect gateway (#281), checked
    * against the order's organisation's allowed origins where the attempt is
    * started. A resumed attempt returns before that and does not read it: it
    * keeps the page it was started with. Only a client-secret gateway resumes,
