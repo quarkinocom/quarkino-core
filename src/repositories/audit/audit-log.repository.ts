@@ -80,6 +80,7 @@ export interface ListAuditLogsParams {
   actorId?: string;
   action?: string;
   targetType?: string;
+  targetId?: string;
   /** The list contract's date-range predicate (#544 T544.3). */
   filter?: Prisma.AuditLogWhereInput;
   /** The contract's resolved sort. Absent means newest-first. */
@@ -98,6 +99,7 @@ export async function listAuditLogs(
     ...(p.actorId ? { actorId: p.actorId } : {}),
     ...(p.action ? { action: p.action } : {}),
     ...(p.targetType ? { targetType: p.targetType } : {}),
+    ...(p.targetId ? { targetId: p.targetId } : {}),
   };
   const [rows, total] = await prisma.$transaction([
     prisma.auditLog.findMany({

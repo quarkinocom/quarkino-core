@@ -83,6 +83,7 @@ flowchart TD
 | The network drops after the click                                        | The job may exist                                                                         | It is in the jobs list                                                                                     | Look there before asking again                           |
 | Session expired                                                          | `401`                                                                                     | Sign-in; the form is lost unless the client kept it                                                        | Start again                                              |
 | No row matches                                                           | `READY`, `rowCount` 0                                                                     | A file with only a header                                                                                  |                                                          |
+| An export made from a saved view                                         | `savedView` `{id, name}` on the job                                                       | A link back to the view; no name once it is deleted or not shared                                          |                                                          |
 | The person works in Persian, or any right-to-left language               | The catalogue's names, descriptions and columns in Persian; the file's headers in English | The file is the same in every language (#20 D14): an import matches on its header, and `key` joins the two | Rename in the spreadsheet                                |
 | Amounts                                                                  | Minor units beside a currency code                                                        | 1250 for 12.50; a spreadsheet that totals the column mixes currencies                                      | Filter by currency first                                 |
 
@@ -138,7 +139,7 @@ flowchart TD
 
 **Where they are.** The quota line on the exports page, or a supervisor looking at a colleague.
 
-1. `GET /admin/exports/quota` → rows taken in the rolling window, the ceiling, the days. `export_quota_rows` (default 10 000) over `export_quota_period_days` (default 30); both are [settings](../04-instance/settings.md).
+1. `GET /admin/exports/quota` → rows taken in the rolling window, the ceiling, the days. `export_quota_rows` (default 10 000) over `export_quota_period_days` (default 30); both are [settings](../04-instance/settings.md). `requestLimit` is another limit, and it does refuse: how many exports one operator may ask for in an hour, past which the request is 429.
 2. With `ownerId` of another operator: needs `supervision.list`.
 
 **Result.** A number. It **never refuses** an export: the quota is a tripwire. The first export past the ceiling in each fixed period writes an audit entry and tells the administrators (`ops.export_quota.exceeded`), once per operator per period [src/services/export/quota.ts].

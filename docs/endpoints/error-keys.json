@@ -7261,6 +7261,12 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "security.instance_only",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
       "key": "security.invalid_two_factor_challenge",
       "unit": "kernel",
       "statuses": [401],
@@ -7613,6 +7619,12 @@
       "unit": "commerce",
       "statuses": [422],
       "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "shipping.zone_key_exists",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "shipping.zone_not_found",
@@ -9365,6 +9377,12 @@
       "unit": "wallet",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "wallet.instance_only",
+      "unit": "wallet",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
     },
     {
       "key": "wallet.insufficient_funds",

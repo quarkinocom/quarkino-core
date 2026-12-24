@@ -171,6 +171,20 @@ describe("the refund-attempt desk (T30.150, #678)", () => {
       expect(body.attempts.map((a) => a.id)).toEqual([older.id, newer.id]);
     });
 
+    it("🔴 the second page is read, and the total stays the queue's", async () => {
+      const operator = await admin(READER);
+      const order = await paidOrder();
+      const ids: string[] = [];
+      for (const day of ["01", "02", "03"]) {
+        const row = await attempt(order.id, { claimedAt: new Date(`2026-01-${day}T00:00:00Z`) });
+        ids.push(row.id);
+      }
+      const res = await get(operator.cookie, "?page=2&pageSize=2");
+      expect(res.statusCode, res.body).toBe(200);
+      const body = res.json() as { attempts: { id: string }[]; total: number; page: number };
+      expect([body.attempts.map((a) => a.id), body.total, body.page]).toEqual([[ids[2]], 3, 2]);
+    });
+
     it("EXCLUDES a fresh PENDING attempt when no staleness threshold is given", async () => {
       // The case that separates this design from "return everything unanswered".
       // A refund claimed seconds ago is a call still in flight, and offering it

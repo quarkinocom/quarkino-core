@@ -150,10 +150,18 @@ export async function findUserHoldingProfileValue(
 }
 
 export async function countUsersHoldingProfileValue(key: string): Promise<number> {
+  return (await countUsersHoldingProfileValues([key])).get(key) ?? 0;
+}
+
+/** The same count for a page of definitions, in one read of the accounts; none is absent. */
+export async function countUsersHoldingProfileValues(keys: string[]): Promise<Map<string, number>> {
+  if (keys.length === 0) return new Map();
   // `->>` is NULL for a missing key AND for a JSON null, which is how a cleared
   // answer is stored (F-292); a path filter counts the latter as an answer.
-  const rows = await prisma.$queryRaw<{ n: number }[]>`
-    SELECT count(*)::int AS n FROM users
-    WHERE deleted_at IS NULL AND metadata ->> ${key} IS NOT NULL`;
-  return rows[0]?.n ?? 0;
+  const rows = await prisma.$queryRaw<{ key: string; n: number }[]>`
+    SELECT k.key, count(*)::int AS n
+      FROM users CROSS JOIN unnest(${keys}::text[]) AS k(key)
+     WHERE deleted_at IS NULL AND metadata ->> k.key IS NOT NULL
+     GROUP BY k.key`;
+  return new Map(rows.map((row) => [row.key, row.n]));
 }

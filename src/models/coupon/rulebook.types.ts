@@ -1,3 +1,4 @@
+import type { ActorRef } from "../../services/actor/actor.js";
 import type { CouponRuleDTO } from "./coupon.types.js";
 
 /**
@@ -22,6 +23,8 @@ export interface CouponRulebookVersionDTO {
   publishedAt: string;
   /** Null once the operator who published it is gone — the version outlives them. */
   publishedByUserId: string | null;
+  /** The same person, by name (#222). */
+  publishedBy: ActorRef | null;
 }
 
 export interface CouponRulebookDTO {
@@ -33,6 +36,8 @@ export interface CouponRulebookDTO {
   audienceViewId: string | null;
   /** Null before the first publish: a promotion nobody can redeem yet. */
   publishedVersion: CouponRulebookVersionDTO | null;
+  /** Would publishing now change anything? True before the first publish (#222). */
+  hasUnpublishedChanges: boolean;
   createdAt: string;
   updatedAt: string;
 }

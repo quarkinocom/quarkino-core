@@ -179,6 +179,8 @@ export default function adminShippingRoutes(fastify: FastifyInstance) {
           401: errorRef,
           403: errorRef,
           // A zone with no dimension at all to match a destination on (#852).
+          // The `key` is another zone's (#222).
+          409: errorRef,
           422: errorRef,
         },
       },

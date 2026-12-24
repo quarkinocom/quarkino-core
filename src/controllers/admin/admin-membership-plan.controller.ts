@@ -14,6 +14,7 @@ import {
 } from "../../services/membership/plan.service.js";
 import { ENTITLEMENTS } from "../../services/membership/entitlement-registry.js";
 import { orgScopeFor } from "../../services/authz/scope.js";
+import { viewerForAdmin } from "../../services/authz/visibility.js";
 import { ROOT_ORGANIZATION_ID } from "../../services/organization/constants.js";
 
 /** Membership-plan administration (M48 T48.1a). */
@@ -29,6 +30,7 @@ function actor(request: FastifyRequest) {
     // The ORGANISATION reach, not the record scope: an operator holding
     // `membership_plans.view:all_orgs` legitimately reads every tenant's plans.
     orgScope: orgScopeFor(admin.grants, "membership_plans.view"),
+    viewer: viewerForAdmin(admin),
   };
 }
 

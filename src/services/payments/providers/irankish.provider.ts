@@ -97,6 +97,7 @@ export const irankishPaymentProvider = defineIranGateway({
   unit: "IRR",
   minAmount: 1_000,
   maxAmount: 999_999_999_999,
+  registrations: ["server_ip"],
   credentialFields: [
     credential("terminal_id"),
     credential("password"),

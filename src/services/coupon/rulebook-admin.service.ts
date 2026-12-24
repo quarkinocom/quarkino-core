@@ -15,7 +15,8 @@ import { descendantPrefix } from "../tree/materialized-path.js";
 import { usesAudience } from "./rules/gates.js";
 import { validateAudienceQuery } from "./audience.js";
 import { findViewById } from "../../repositories/admin/saved-view.repository.js";
-import { validateCouponRules } from "./registry.js";
+import { resolveAdminActors } from "../actor/actor.js";
+import { couponRulesDetails, findCouponRulesProblem } from "./registry.js";
 import { toRulebookDTO, toRulebookVersionDTO } from "../../models/coupon/rulebook.mappers.js";
 import { toCouponDTO } from "../../models/coupon/coupon.mappers.js";
 import type { CouponDTO } from "../../models/coupon/coupon.types.js";
@@ -25,7 +26,8 @@ import type {
   CouponRulebookVersionDTO,
 } from "../../models/coupon/rulebook.types.js";
 import type { CouponContext, CouponLine, CouponRule } from "./types.js";
-import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
+import { ERROR_CODES } from "../../i18n/error-codes.js";
+import { AppError, BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
 import { pageMeta } from "../../utils/pagination.js";
 import { rulebookListContract } from "../../models/coupon/rulebook.schemas.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
@@ -125,7 +127,8 @@ export async function listRulebooksForAdmin(query: ListQueryInput = {}, organiza
     take: page.take,
     organizationId,
   });
-  return { rulebooks: rows.map(toRulebookDTO), ...pageMeta(total, page) };
+  const actors = await publishersOf(rows);
+  return { rulebooks: rows.map((row) => toRulebookDTO(row, actors)), ...pageMeta(total, page) };
 }
 
 /**
@@ -141,11 +144,22 @@ async function loadRulebook(id: string, organizationId: string) {
   return rulebook;
 }
 
+type LoadedRulebook = Awaited<ReturnType<typeof loadRulebook>>;
+
+/** Who published these rulebooks' live versions, by name and in one query (#222). */
+function publishersOf(rows: readonly Pick<LoadedRulebook, "publishedVersion">[]) {
+  return resolveAdminActors(rows.map((row) => row.publishedVersion?.publishedByUserId));
+}
+
+async function describeRulebook(row: LoadedRulebook): Promise<CouponRulebookDTO> {
+  return toRulebookDTO(row, await publishersOf([row]));
+}
+
 export async function getRulebookForAdmin(
   id: string,
   organizationId: string,
 ): Promise<CouponRulebookDTO> {
-  return toRulebookDTO(await loadRulebook(id, organizationId));
+  return describeRulebook(await loadRulebook(id, organizationId));
 }
 
 export async function createRulebookForAdmin(
@@ -157,7 +171,7 @@ export async function createRulebookForAdmin(
     name: body.name.trim(),
     draftRules: (body.draftRules ?? []) as Prisma.InputJsonValue,
   });
-  return toRulebookDTO(rulebook);
+  return toRulebookDTO(rulebook, new Map());
 }
 
 /**
@@ -183,7 +197,7 @@ export async function updateRulebookDraftForAdmin(
       : {}),
     ...(body.audienceViewId !== undefined ? { draftAudienceViewId: body.audienceViewId } : {}),
   });
-  return toRulebookDTO(await loadRulebook(id, organizationId));
+  return describeRulebook(await loadRulebook(id, organizationId));
 }
 
 /**
@@ -218,20 +232,23 @@ export async function publishRulebookForAdmin(
 ): Promise<PublishResult> {
   const rulebook = await loadRulebook(id, organizationId);
 
-  // The gate the draft did not have. `validateCouponRules` returns a
-  // field-scoped English sentence naming the offending index and type, which is
-  // carried as a parameter rather than thrown as a bare string so the refusal
-  // is one catalogue key in both languages.
+  // The gate the draft did not have. `details` says which setting of which rule
+  // is wrong, by key and in the reader's language (#222); `reason` is the same
+  // in one English sentence, as it has been.
   const published = rulebook.publishedVersion?.rules;
-  const invalid = validateCouponRules(
+  const invalid = findCouponRulesProblem(
     rulebook.draftRules,
     Array.isArray(published) ? published : [],
   );
   if (invalid) {
-    throw new BadRequestError({
-      messageKey: "coupon.rulebook_draft_invalid",
-      params: { reason: invalid },
-    });
+    throw new AppError(
+      400,
+      ERROR_CODES.BAD_REQUEST,
+      invalid.message,
+      couponRulesDetails("draftRules", invalid),
+      "coupon.rulebook_draft_invalid",
+      { reason: invalid.message },
+    );
   }
 
   // The audience is DEREFERENCED here and copied onto the version. After this
@@ -253,8 +270,8 @@ export async function publishRulebookForAdmin(
       ...(frozen ? { audienceQuery: frozen } : {}),
     });
     return {
-      rulebook: toRulebookDTO(await loadRulebook(id, organizationId)),
-      version: toRulebookVersionDTO(version),
+      rulebook: await describeRulebook(await loadRulebook(id, organizationId)),
+      version: toRulebookVersionDTO(version, await resolveAdminActors([version.publishedByUserId])),
     };
   } catch (error) {
     if (!isUniqueViolation(error)) throw error;

@@ -208,6 +208,7 @@ export const zarinpalPaymentProvider: PaymentProvider = {
   labelKey: "payment.provider.zarinpal",
   // What `resolveConfig` reads, declared for the panel (#157). The callback is
   // required here, as `resolveConfig` has always required it.
+  registrations: ["server_ip", "callback_domain"],
   credentialFields: [credential("merchant_id")],
   settingFields: [{ ...CALLBACK_URL_FIELD, required: true }, SANDBOX_FIELD],
 

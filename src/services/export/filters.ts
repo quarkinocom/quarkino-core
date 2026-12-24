@@ -1,6 +1,9 @@
 import { BadRequestError, NotFoundError } from "../../utils/app-error.js";
 import { coerceSchemaValue, schemaDefaults, type TinySchema } from "../../utils/tiny-schema.js";
-import { findVisibleViewById } from "../../repositories/admin/saved-view.repository.js";
+import {
+  findVisibleViewById,
+  findVisibleViewNames,
+} from "../../repositories/admin/saved-view.repository.js";
 import { perViewReach } from "../admin/saved-view-reach.js";
 import type { ExporterDefinition } from "./types.js";
 
@@ -136,6 +139,20 @@ export function applyFilterSchema(
     }
   }
   return out;
+}
+
+/**
+ * The saved view each job took its filters from (#222): its id, and its name
+ * while the reader may still see it. A view deleted, or no longer shared with
+ * them, is a null name: the job still came from one.
+ */
+export async function savedViewsOf(
+  jobs: readonly { savedViewId: string | null }[],
+  reader: { id: string; roleIds: readonly string[] },
+): Promise<(savedViewId: string | null) => { id: string; name: string | null } | null> {
+  const ids = [...new Set(jobs.flatMap((job) => job.savedViewId ?? []))];
+  const names = await findVisibleViewNames(ids, reader.id, reader.roleIds);
+  return (id) => (id === null ? null : { id, name: names.get(id) ?? null });
 }
 
 /**

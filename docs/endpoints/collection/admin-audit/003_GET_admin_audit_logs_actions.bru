@@ -1,0 +1,20 @@
+meta {
+  name: The actions and kinds of record the log can be filtered by
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/admin/audit-logs/actions
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/audit-logs/actions
+  Tier: authenticated-read · Auth: admin
+}

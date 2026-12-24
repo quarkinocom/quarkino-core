@@ -51,6 +51,19 @@ const EXEMPT: Readonly<Record<string, string>> = {
   messageListResponseSchema:
     "a helpdesk conversation's thread: paged by `afterSeq`/`beforeSeq` and `limit` (at most 100), " +
     "answering `lastSeq` and `hasMore`, the one list D-011 §9 takes out of the page contract",
+  // #222: a vocabulary, held in code.
+  auditActionsResponseSchema:
+    "the words the audit log's filters take: every action and kind of record, declared in code and " +
+    "read whole into a picker",
+  // #222: three answers with a short list inside.
+  broadcastDetailResponseSchema:
+    "ONE broadcast, with `skippedByReason`: one row per reason a recipient was passed over, a " +
+    "handful the send path declares",
+  translatableTypesResponseSchema:
+    "the kinds of record the code declares translatable, narrowed to the caller's capabilities: " +
+    "as many as the composed modules register, never a page of rows",
+  ipBlockOverviewResponseSchema:
+    "the block counts, with `daily`: always thirty days, a chart's points and not rows to page",
   // #182 C5b: two answers of a write, each bounded by what was written.
   participantsResponseSchema:
     "who follows one helpdesk conversation, answered by the follow and unfollow that change it: " +
@@ -609,6 +622,9 @@ const EXEMPT: Readonly<Record<string, string>> = {
   // #172: the locations a stock transfer picks from, a handful per organisation.
   stockLocationListResponseSchema:
     "the locations of the operator's organisations, a handful each, read whole by the transfer form's two pickers",
+  // #172: the same locations, with what each holds of one unit.
+  unitLocationListResponseSchema:
+    "the locations of the unit's own organisation, a handful, each with its balance: the transfer form shows them all at once",
   stockReasonListResponseSchema:
     "the reason vocabulary (M38 T38.3a) — a closed list an operator keeps in their head, a " +
     "dozen rows bounded by what they chose to define rather than by data. It is rendered as a " +
@@ -779,6 +795,9 @@ const EXEMPT: Readonly<Record<string, string>> = {
  * envelope is.
  */
 const NOT_A_LIST: Readonly<Record<string, string>> = {
+  broadcastMessageResponseSchema:
+    "ONE rendered message (#222). The envelope is `message`, an object; the array inside it is " +
+    "`buttons`, the ones its author wrote, at most what a chat message holds.",
   methodDetailResponseSchema:
     "ONE shipping method (F-496). The envelope is `method`, an object; the arrays inside it are " +
     "its own `rules` and `rulesPreview`: the method's rule list as stored, and what each rule " +

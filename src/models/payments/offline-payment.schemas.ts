@@ -29,6 +29,14 @@ export const transactionListContract = defineListContract({
   // grid by Persian civil days. The service passes `listDateContext()`.
   calendarAwareDates: [...REPORT_CALENDARS],
   search: ["trackingCode", "providerRef", "bankRef"],
+  situations: {
+    attention: {
+      description:
+        "`flagged`: only transactions marked for an operator, whatever the mark (`opsFlag` " +
+        "names one).",
+      values: { flagged: () => ({ opsFlag: { not: null } }) },
+    },
+  },
 });
 
 export const transactionIdParamsSchema = {

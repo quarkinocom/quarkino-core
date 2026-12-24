@@ -29,8 +29,9 @@ column, and only a whole-body check can see it.
 
 ## Scenarios
 
-| #   | Class      | Expect                                          |
-| --- | ---------- | ----------------------------------------------- |
-| S1  | list · pii | 200 — the reason and the expiry, no raw address |
-| S2  | forbidden  | 403 — an admin without `security:manage`        |
-| S3  | unauth     | 401 — no cookie                                 |
+| #   | Class        | Expect                                                                                                                |
+| --- | ------------ | --------------------------------------------------------------------------------------------------------------------- |
+| S1  | list · pii   | 200 — the reason and the expiry, no raw address                                                                       |
+| S2  | forbidden    | 403 — an admin without `security:manage`                                                                              |
+| S3  | unauth       | 401 — no cookie                                                                                                       |
+| S4  | ownership 🔴 | 403 `security.instance_only` — an operator acting for one organisation (`test/endpoint/admin/security-reach.test.ts`) |

@@ -51,6 +51,20 @@ export interface ChannelConfigField {
   /** The values a `string` field may take, when it is a choice (#135). Enforced on save. */
   options?: readonly string[];
   /**
+   * What a new form starts with (#222), and nothing a save applies: a required
+   * field left out is still refused. On an optional field, declare what the
+   * provider itself uses when the field is absent, from the same constant.
+   * Never on a secret or on a field the system writes.
+   */
+  default?: string | number | boolean;
+  /** A string of several lines, such as a PEM key: a text area, not one line (#222). */
+  multiline?: boolean;
+  /**
+   * The field is an amount in the minor units of a currency, and this names the
+   * field of the same config that holds its code (#222).
+   */
+  currencyKey?: string;
+  /**
    * 🔒 Written by the SYSTEM and by nobody else (M81 review A2).
    *
    * A field the instance makes for itself (the secret it gave a messenger to

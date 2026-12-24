@@ -6,10 +6,11 @@ import {
   listCouponsPage,
   updateCoupon,
 } from "../../repositories/coupon/coupon.repository.js";
-import { validateCouponRules } from "./registry.js";
+import { couponRulesDetails, findCouponRulesProblem } from "./registry.js";
 import { toCouponDTO } from "../../models/coupon/coupon.mappers.js";
 import type { CouponDTO } from "../../models/coupon/coupon.types.js";
-import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
+import { ERROR_CODES } from "../../i18n/error-codes.js";
+import { AppError, ConflictError, NotFoundError } from "../../utils/app-error.js";
 import { pageMeta } from "../../utils/pagination.js";
 import { couponListContract } from "../../models/coupon/coupon.schemas.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
@@ -32,15 +33,24 @@ export interface UpdateCouponBody {
 }
 
 function assertValidRules(rules: unknown, stored: readonly unknown[] = []): void {
-  const error = validateCouponRules(rules, stored);
-  if (error) throw new BadRequestError(error);
+  const problem = findCouponRulesProblem(rules, stored);
+  if (!problem) return;
+  throw new AppError(
+    400,
+    ERROR_CODES.BAD_REQUEST,
+    problem.message,
+    couponRulesDetails("rules", problem),
+  );
 }
 
-export async function listCouponsForAdmin(query: ListQueryInput = {}, organizationId: string) {
+/** The code list's own filter beside the shared ones: one promotion's codes (#222). */
+export type CouponListQuery = ListQueryInput & { rulebookId?: string };
+
+export async function listCouponsForAdmin(query: CouponListQuery = {}, organizationId: string) {
   const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
   const { where, orderBy, page } = couponListContract.resolve(query, dateContext);
   const { rows, total } = await listCouponsPage({
-    filter: where,
+    filter: { ...where, ...(query.rulebookId ? { rulebookId: query.rulebookId } : {}) },
     orderBy,
     skip: page.skip,
     take: page.take,

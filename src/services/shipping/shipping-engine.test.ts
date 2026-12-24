@@ -209,6 +209,87 @@ describe("quoteShipping — rate rules", () => {
     expect(q.rateUsedAt).toEqual(OBSERVED);
   });
 
+  describe("#172 — a threshold may name its currency, and is converted as a fee is", () => {
+    // One unit of XTH is 100 of the order's minor units per minor unit written.
+    const convert = (amountMinor: number, from: string): Conversion =>
+      from === "XTH"
+        ? { amountMinor: amountMinor * 100, approximate: true, rateUsedAt: OBSERVED }
+        : { unconvertible: true, from };
+    const at = (subtotalMinor: number) => ctx({ convert, subtotalMinor });
+    const flat = { type: "flat", config: { amountMinor: 1000 } };
+
+    it("🔴 free_over_threshold: 200 XTH is 20000 here, not 200", () => {
+      const rules = [
+        flat,
+        { type: "free_over_threshold", config: { thresholdMinor: 200, currency: "XTH" } },
+      ];
+      expect(quoteShipping(rules, at(19_999), null).amountMinor).toBe(1000);
+      const free = quoteShipping(rules, at(20_000), null);
+      // The threshold chose the fee and is no part of it: nothing approximate was charged.
+      expect(free).toMatchObject({ available: true, amountMinor: 0, approximate: false });
+    });
+
+    it("🔴 order_value_range: both bounds are converted", () => {
+      const rules = [
+        flat,
+        { type: "order_value_range", config: { minMinor: 50, maxMinor: 200, currency: "XTH" } },
+      ];
+      expect(quoteShipping(rules, at(4_999), null).reasons[0]?.key).toBe("shipping.gate_value_min");
+      expect(quoteShipping(rules, at(5_000), null).available).toBe(true);
+      expect(quoteShipping(rules, at(20_000), null).available).toBe(true);
+      expect(quoteShipping(rules, at(20_001), null).reasons[0]?.key).toBe(
+        "shipping.gate_value_max",
+      );
+    });
+
+    it("🔴 tiered_by_price: `upToCurrency` is the bound's, `currency` stays the fee's", () => {
+      const rules = [
+        {
+          type: "tiered_by_price",
+          config: {
+            tiers: [
+              { upToMinor: 100, upToCurrency: "XTH", amountMinor: 900 },
+              { amountMinor: 3, currency: "XTH" },
+            ],
+          },
+        },
+      ];
+      expect(quoteShipping(rules, at(10_000), null)).toMatchObject({
+        amountMinor: 900,
+        approximate: false,
+      });
+      expect(quoteShipping(rules, at(10_001), null)).toMatchObject({
+        amountMinor: 300,
+        approximate: true,
+      });
+    });
+
+    it("without the key, each is read in the order's currency, as before", () => {
+      const rules = [flat, { type: "free_over_threshold", config: { thresholdMinor: 200 } }];
+      expect(quoteShipping(rules, at(199), null).amountMinor).toBe(1000);
+      expect(quoteShipping(rules, at(200), null).amountMinor).toBe(0);
+    });
+
+    it("🔴 with no rate for it, the method is unavailable, naming the currency", () => {
+      const NOWHERE = "IRR";
+      for (const rule of [
+        { type: "free_over_threshold", config: { thresholdMinor: 1, currency: NOWHERE } },
+        { type: "order_value_range", config: { minMinor: 1, currency: NOWHERE } },
+        { type: "order_value_range", config: { maxMinor: 1, currency: NOWHERE } },
+        {
+          type: "tiered_by_price",
+          config: { tiers: [{ upToMinor: 1, upToCurrency: NOWHERE, amountMinor: 1 }] },
+        },
+      ]) {
+        const q = quoteShipping([flat, rule], at(10_000), null);
+        expect(q.available, rule.type).toBe(false);
+        expect(q.reasons, rule.type).toEqual([
+          { key: "shipping.rate_not_convertible", params: { currency: NOWHERE } },
+        ]);
+      }
+    });
+  });
+
   it("🔴 #1087 — a fee is as current as its stalest input: the OLDEST observation is reported", () => {
     const older = new Date("2020-01-01T00:00:00.000Z");
     const convert = (amountMinor: number, from: string): Conversion =>

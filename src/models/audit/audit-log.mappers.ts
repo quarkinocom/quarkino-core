@@ -11,10 +11,13 @@ export function toAuditLogDTO(
    */
   actors?: ReadonlyMap<string, ActorRef>,
 ): AuditLogDTO {
+  const named = (id: string | null) => (id ? (actors?.get(id) ?? unknownActor(id)) : null);
   return {
     id: row.id,
     actorId: row.actorId,
-    actor: row.actorId ? (actors?.get(row.actorId) ?? unknownActor(row.actorId)) : null,
+    actor: named(row.actorId),
+    impersonatorId: row.impersonatorId,
+    impersonator: named(row.impersonatorId),
     action: row.action,
     targetType: row.targetType,
     targetId: row.targetId,

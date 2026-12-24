@@ -71,6 +71,13 @@ import { knownMergeSteps } from "./registry.js";
  * security notice (`account_security`), so its holder cannot switch it off.
  * It is sent after the commit and outside it: a notice of a merge that rolled
  * back would be a lie, and a failed send must not undo a merge.
+ *
+ * ## A dry run is the merge, rolled back
+ *
+ * `dryRun` runs everything above, refusals included, and then lets the
+ * transaction roll back, as the import preview does. So it cannot say anything
+ * the merge would not do, and it writes nothing whatever a step does. Nobody is
+ * told. It holds the two accounts' locks while it counts, as the merge would.
  */
 
 export interface MergeActor {
@@ -89,6 +96,8 @@ export interface AbsorbInput {
   /** Why, in the words of whoever decided. Kept on the audit entry. */
   readonly reason: string;
   readonly logger?: FastifyBaseLogger;
+  /** Answer what the merge would do, and do none of it. */
+  readonly dryRun?: boolean;
 }
 
 export interface AbsorbResult {
@@ -97,6 +106,29 @@ export interface AbsorbResult {
   readonly intoUserId: string;
   /** False where `from` had already been absorbed into `into`: nothing was written. */
   readonly absorbed: boolean;
+  /** How many rows of each model changed owner: what a dry run would move. */
+  readonly moved: Readonly<Record<string, number>>;
+  /** What each step counted of the models it moves itself: `kernel.contact_details` its addresses. */
+  readonly steps: Readonly<Record<string, Readonly<Record<string, number>>>>;
+}
+
+/** The counts of the steps' notes. A note also names providers and amounts, which are the audit entry's. */
+function countsOf(notes: Readonly<Record<string, object>>): AbsorbResult["steps"] {
+  const out: Record<string, Record<string, number>> = {};
+  for (const [step, note] of Object.entries(notes)) {
+    const counts = Object.entries(note).filter(
+      (entry): entry is [string, number] => typeof entry[1] === "number" && entry[1] > 0,
+    );
+    if (counts.length > 0) out[step] = Object.fromEntries(counts);
+  }
+  return out;
+}
+
+/** Ends a dry run: thrown inside the transaction, so that nothing in it stands. */
+class DryRunDone extends Error {
+  constructor(readonly result: AbsorbResult) {
+    super("dry run");
+  }
 }
 
 /** What a test substitutes: a plan and steps that know a fixture's table. */
@@ -154,7 +186,7 @@ export async function absorbAccounts(
   const context: MergeContext = Object.freeze({ fromUserId, intoUserId });
   // What the kernel's own step reports it moved, for the notice below.
   let identitiesMoved: readonly string[] = [];
-  const result = await prisma.$transaction(async (tx) => {
+  const merge = prisma.$transaction(async (tx): Promise<AbsorbResult> => {
     // Lower id first, whichever is absorbed.
     for (const id of [fromUserId, intoUserId].sort()) {
       await tx.$queryRaw`SELECT 1 FROM "users" WHERE "id" = ${id} FOR UPDATE`;
@@ -164,7 +196,8 @@ export async function absorbAccounts(
     if (!from || !into) throw new NotFoundError({ messageKey: "user.not_found" });
 
     // Asked again: the first call's work stands and nothing is written.
-    if (from.mergedIntoId === into.id) return { fromUserId, intoUserId, absorbed: false };
+    if (from.mergedIntoId === into.id)
+      return { fromUserId, intoUserId, absorbed: false, moved: {}, steps: {} };
     for (const party of [from, into]) {
       if (party.deletedAt !== null || party.status !== "ACTIVE" || party.mergedIntoId !== null) {
         throw mergeRefused("account_closed");
@@ -234,8 +267,17 @@ export async function absorbAccounts(
     await emit(tx, USER_ABSORBED, { fromUserId, intoUserId });
     const gained = notes[IDENTITIES_STEP]?.identitiesMoved;
     identitiesMoved = Array.isArray(gained) ? gained.map(String) : [];
-    return { fromUserId, intoUserId, absorbed: true };
+    const done = { fromUserId, intoUserId, absorbed: true, moved, steps: countsOf(notes) };
+    if (input.dryRun) throw new DryRunDone(done);
+    return done;
   }, TRANSACTION);
+  let result: AbsorbResult;
+  try {
+    result = await merge;
+  } catch (error) {
+    if (error instanceof DryRunDone) return error.result;
+    throw error;
+  }
   if (result.absorbed) await tellTheSurvivor(intoUserId, fromUserId, identitiesMoved);
   return result;
 }

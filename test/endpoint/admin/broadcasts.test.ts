@@ -85,7 +85,7 @@ async function operator(capabilities: readonly Capability[] = ["broadcasts:manag
 }
 
 const call = (
-  method: "GET" | "POST" | "PATCH",
+  method: "GET" | "POST" | "PATCH" | "DELETE",
   url: string,
   cookie: string | undefined,
   payload?: unknown,
@@ -150,27 +150,30 @@ const auditOf = (action: string) =>
 
 interface Route {
   name: string;
-  method: "GET" | "POST" | "PATCH";
+  method: "GET" | "POST" | "PATCH" | "DELETE";
   url: string;
   payload?: unknown;
   headers?: Record<string, string>;
 }
 
-/** The eight routes, each as a request an operator with everything would be served. */
-async function eightRoutes(): Promise<{ open: Route[]; send: Route }> {
+/** The ten routes, each as a request an operator with everything would be served. */
+async function tenRoutes(): Promise<{ open: Route[]; send: Route }> {
   const maker = await operator();
   const draft = await aDraft(maker.fresh);
   const toSend = await aDraft(maker.fresh);
   const toCancel = await aDraft(maker.fresh);
+  const toDelete = await aDraft(maker.fresh);
   await prisma.broadcast.update({ where: { id: toCancel }, data: { status: "QUEUED" } });
   return {
     open: [
       { name: "list", method: "GET", url: BASE },
       { name: "create", method: "POST", url: BASE, payload: draftBody() },
       { name: "read", method: "GET", url: `${BASE}/${draft}` },
+      { name: "message", method: "GET", url: `${BASE}/${draft}/message` },
       { name: "change", method: "PATCH", url: `${BASE}/${draft}`, payload: { title: "Renamed" } },
       { name: "preview", method: "POST", url: `${BASE}/${draft}/preview`, payload: {} },
       { name: "cancel", method: "POST", url: `${BASE}/${toCancel}/cancel` },
+      { name: "delete", method: "DELETE", url: `${BASE}/${toDelete}` },
       { name: "deliveries", method: "GET", url: `${BASE}/${draft}/deliveries` },
     ],
     send: { name: "send", method: "POST", url: `${BASE}/${toSend}/send`, headers: key() },
@@ -178,8 +181,8 @@ async function eightRoutes(): Promise<{ open: Route[]; send: Route }> {
 }
 
 describe("AC8 — who may manage broadcasts", () => {
-  it("nobody signed in is 401 on all eight, and a customer's session is 403; nothing is written or enqueued", async () => {
-    const { open, send } = await eightRoutes();
+  it("nobody signed in is 401 on all ten, and a customer's session is 403; nothing is written or enqueued", async () => {
+    const { open, send } = await tenRoutes();
     const customer = await asUser(app);
     vi.clearAllMocks();
     const before = await snapshot();
@@ -199,8 +202,8 @@ describe("AC8 — who may manage broadcasts", () => {
     expect(queues.notificationDeliveryQueue.add).not.toHaveBeenCalled();
   });
 
-  it("AC8: an operator without `broadcasts:manage` is 403 on all eight, with a fresh step-up, and nothing is written", async () => {
-    const { open, send } = await eightRoutes();
+  it("AC8: an operator without `broadcasts:manage` is 403 on all ten, with a fresh step-up, and nothing is written", async () => {
+    const { open, send } = await tenRoutes();
     const without = await asAdminWithout(app, "broadcasts:manage");
     const stepUp = await mintStepUpToken(app, without.id);
     const cookie = `${without.cookie}; step_up=${stepUp.token}`;
@@ -217,8 +220,8 @@ describe("AC8 — who may manage broadcasts", () => {
     expect(queues.broadcastFanOutQueue.add).not.toHaveBeenCalled();
   });
 
-  it("AC8: with the capability and no fresh step-up, a send is refused and nothing is queued; the other seven are served", async () => {
-    const { open, send } = await eightRoutes();
+  it("AC8: with the capability and no fresh step-up, a send is refused and nothing is queued; the other nine are served", async () => {
+    const { open, send } = await tenRoutes();
     const admin = await operator();
     vi.clearAllMocks();
     const before = await snapshot();
@@ -519,6 +522,37 @@ describe("review Q8 — a broadcast that ended reads the counts kept on its row"
   });
 });
 
+describe("DELETE /admin/broadcasts/{id} — a draft is removed", () => {
+  it("🔴 removes the draft and nothing else, and audits it", async () => {
+    const admin = await operator();
+    const id = await aDraft(admin.stale);
+    const other = await aDraft(admin.stale, { title: "Stays" });
+
+    const res = await call("DELETE", `${BASE}/${id}`, admin.stale);
+
+    expect(res.statusCode, res.body).toBe(204);
+    expect(await prisma.broadcast.findUnique({ where: { id } })).toBeNull();
+    expect((await rowOf(other)).title).toBe("Stays");
+    expect(await auditOf(AuditAction.BroadcastDeleted)).toMatchObject([
+      { actorId: admin.id, targetId: id, metadata: { title: "The spring notice", channelId } },
+    ]);
+    expectError(await call("DELETE", `${BASE}/${id}`, admin.stale), 404);
+    expect(await auditOf(AuditAction.BroadcastDeleted)).toHaveLength(1);
+  });
+
+  it("🔴 refuses one that is not a draft, whatever became of it, and removes nothing", async () => {
+    const admin = await operator();
+    const id = await aDraft(admin.stale);
+    for (const status of ["QUEUED", "SENDING", "SENT", "CANCELLED", "FAILED"]) {
+      await prisma.broadcast.update({ where: { id }, data: { status } });
+      const before = await snapshot();
+      const res = await call("DELETE", `${BASE}/${id}`, admin.stale);
+      expect(expectError(res, 409).key, status).toBe("broadcast.not_a_draft");
+      expect(changedTables(before, await snapshot())).toEqual([]);
+    }
+  });
+});
+
 describe("GET /admin/broadcasts/ — the list", () => {
   it("lists broadcasts newest first with their counts, the audiences that can be named, and filters by status", async () => {
     const admin = await operator();
@@ -545,11 +579,129 @@ describe("GET /admin/broadcasts/ — the list", () => {
         [FIXTURE_AUDIENCE_KEY, true],
       ],
     );
+    // 🔴 #222: what `with_identity` may be given, so a form offers it. Each is accepted.
+    const options = res
+      .json<{ availableAudiences: { key: string; paramOptions: Record<string, unknown[]> }[] }>()
+      .availableAudiences.map((audience) => [audience.key, audience.paramOptions]);
+    expect(options).toEqual([
+      ["all_users", {}],
+      [
+        "with_identity",
+        { provider: expect.arrayContaining([{ value: "google", label: "Google" }]) },
+      ],
+      [FIXTURE_AUDIENCE_KEY, {}],
+    ]);
+    await aDraft(admin.stale, {
+      audience: { key: "with_identity", params: { provider: "google" } },
+    });
     const sent = await call("GET", `${BASE}?status=SENT`, admin.stale);
     expect(sent.json<{ broadcasts: { id: string }[] }>().broadcasts.map((row) => row.id)).toEqual([
       first,
     ]);
     expectValidationError(await call("GET", `${BASE}?status=GONE`, admin.stale), "status");
+  });
+});
+
+describe("GET /admin/broadcasts/{id} — why people were passed over", () => {
+  it("🔴 counts the skipped by reason, and says null once the delivery log is purged", async () => {
+    const admin = await operator();
+    const id = await aDraft(admin.stale);
+    await aDelivery(id, "SENT");
+    await aDelivery(id, "FAILED", { error: "the mailbox does not exist" });
+    await aDelivery(id, "SKIPPED", { error: "no email address for the email kind" });
+    await aDelivery(id, "SKIPPED", { error: "no marketing consent" });
+    await aDelivery(id, "SKIPPED", { error: "no marketing consent" });
+    const other = await aDraft(admin.stale);
+    await aDelivery(other, "SKIPPED", { error: "no marketing consent" });
+    const reasons = async () =>
+      (await call("GET", `${BASE}/${id}`, admin.stale)).json<{ skippedByReason: unknown }>()
+        .skippedByReason;
+    const told = [
+      { reason: "no marketing consent", count: 2 },
+      { reason: "no email address for the email kind", count: 1 },
+    ];
+    expect(await reasons()).toEqual(told);
+
+    await prisma.broadcast.update({
+      where: { id },
+      data: { status: "SENDING", fannedOutAt: new Date() },
+    });
+    expect(await finishBroadcastIfDone(id, new Date())).toBe(true);
+    expect(await reasons()).toEqual(told);
+    // The retention purges by age: one row of the three is enough to make the rest a wrong count.
+    const one = await prisma.notificationDelivery.findFirstOrThrow({
+      where: { broadcastId: id, status: "SKIPPED" },
+    });
+    await prisma.notificationDelivery.delete({ where: { id: one.id } });
+    expect(await reasons()).toBeNull();
+  });
+});
+
+describe("GET /admin/broadcasts/{id}/message — the message, sent to nobody", () => {
+  it("🔴 answers the words a recipient would get, and writes and enqueues nothing", async () => {
+    const admin = await operator();
+    // No verified address: the preview refuses this operator, and looking does not.
+    await prisma.user.update({ where: { id: admin.id }, data: { emailVerifiedAt: null } });
+    const id = await aDraft(admin.stale, { class: "marketing" });
+    vi.clearAllMocks();
+    const before = await snapshot();
+
+    const res = await call("GET", `${BASE}/${id}/message`, admin.stale);
+
+    expect(res.statusCode, res.body).toBe(200);
+    const { message } = res.json<{ message: Record<string, string | null> }>();
+    expect(message).toMatchObject({
+      channelKind: "email",
+      locale: "en",
+      subject: "A notice",
+      buttons: [],
+      assetId: null,
+      refusal: null,
+    });
+    expect(message.text).toContain("We are moving.");
+    expect(message.html).toContain("We are moving.");
+    // The copy's way out is in it: the text alone is not the message.
+    expect(message.html).toMatch(/https?:/);
+    expect(changedTables(before, await snapshot())).toEqual([]);
+    expect(queues.notificationDeliveryQueue.add).not.toHaveBeenCalled();
+  });
+
+  it("answers a locale's own content, the default's for one not written, and refuses one that is off", async () => {
+    const admin = await operator();
+    const id = await aDraft(admin.stale, {
+      content: {
+        en: { subject: "A notice", text: "We are moving." },
+        fa: { subject: "یک خبر", text: "جابه‌جا می‌شویم." },
+      },
+    });
+    const read = (query: string) =>
+      call("GET", `${BASE}/${id}/message${query}`, admin.stale).then((res) => res);
+    expect((await read("?locale=fa")).json()).toMatchObject({
+      message: { locale: "fa", subject: "یک خبر" },
+    });
+    expect(expectError(await read("?locale=zz"), 422).key).toBe("broadcast.locale_not_enabled");
+    expectError(await call("GET", `${BASE}/nobody-has-this/message`, admin.stale), 404);
+
+    const plain = await aDraft(admin.stale);
+    const fallback = await call("GET", `${BASE}/${plain}/message?locale=fa`, admin.stale);
+    expect(fallback.json()).toMatchObject({ message: { locale: "en", subject: "A notice" } });
+  });
+
+  it("says why nobody would be sent it, and reads a broadcast that was sent", async () => {
+    const admin = await operator();
+    const id = await aDraft(admin.stale, { class: "marketing" });
+    await prisma.broadcast.update({ where: { id }, data: { status: "SENT" } });
+    await prisma.notificationTemplate.updateMany({
+      where: { eventKey: "broadcasts.marketing" },
+      data: { body: "{{text}}" },
+    });
+    const { message } = (await call("GET", `${BASE}/${id}/message`, admin.stale)).json<{
+      message: { text: string | null; refusal: string | null };
+    }>();
+    expect(message).toMatchObject({
+      text: null,
+      refusal: "its template renders no unsubscribe link",
+    });
   });
 });
 

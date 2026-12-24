@@ -24,7 +24,7 @@ const { validateWorkflowGraph, loadOrderWorkflow } =
 const { processReservationRelease } =
   await import("../../src/lib/queue/workers/reservation-release.worker.js");
 const { reserveProduct } = await import("../../src/repositories/cart/reservation.repository.js");
-const { ordersByStatus, recentOrders, revenueBetween } =
+const { ordersByStatus, recentOrders, revenueByCurrency } =
   await import("../../src/repositories/dashboard/dashboard-commerce.repository.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
 const { invalidateUser } = await import("../../src/services/authz/capability-resolver.js");
@@ -253,8 +253,8 @@ describe("draft orders (M39 T39.1b)", () => {
     expect(statuses.reduce((sum, row) => sum + row.count, 0)).toBe(0);
     expect(await recentOrders(10, ROOT_ORGANIZATION_ID)).toHaveLength(0);
     expect(
-      await revenueBetween(new Date(0), new Date(Date.now() + 60_000), ROOT_ORGANIZATION_ID, null),
-    ).toBe(0);
+      await revenueByCurrency(new Date(0), new Date(Date.now() + 60_000), ROOT_ORGANIZATION_ID),
+    ).toEqual(new Map());
   });
 
   it("AC3 — abandoning releases every hold and lands in a terminal state", async () => {

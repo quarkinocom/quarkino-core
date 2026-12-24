@@ -26,11 +26,11 @@ async function loadMenu(id: string) {
   return menu;
 }
 
-export async function listMenusForAdmin(query: ListQueryInput = {}) {
+export async function listMenusForAdmin(query: ListQueryInput & { isActive?: boolean } = {}) {
   const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
   const { where, orderBy, page } = defaultAscendingListContract.resolve(query, dateContext);
   const { rows, total } = await listMenusPage({
-    filter: where,
+    filter: { AND: [where, query.isActive === undefined ? {} : { isActive: query.isActive }] },
     orderBy,
     skip: page.skip,
     take: page.take,

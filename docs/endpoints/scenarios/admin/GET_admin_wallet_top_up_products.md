@@ -19,10 +19,11 @@ Every product, switched on or not, including one whose receipt provider no compo
 Sorted by `sortOrder` then `key` unless asked otherwise; `key`, `sortOrder`, `priceMinor`,
 `createdAt` and `updatedAt` are sortable.
 
-| #   | Given / When                                            | Then                                                            | Class              |
-| --- | ------------------------------------------------------- | --------------------------------------------------------------- | ------------------ |
-| S1  | three products, one on an unknown provider; then a page | 200 in the operator's order; `providerAvailable`; the page meta | happy + list       |
-| S2  | an unknown sort; a stray query                          | 400 each                                                        | validation         |
-| S3  | no session; an admin without `settings:manage`          | 401; 403                                                        | unauth + forbidden |
+| #   | Given / When                                                                | Then                                                                                                  | Class              |
+| --- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------ |
+| S1  | three products, one on an unknown provider; then a page                     | 200 in the operator's order; `providerAvailable`; the page meta                                       | happy + list       |
+| S4  | a module that connects a store, beside the core's own that nobody connected | `receiptProviders` names both, `ready` true and false; the wallet's empty provider is left out (#222) | happy              |
+| S2  | an unknown sort; a stray query                                              | 400 each                                                                                              | validation         |
+| S3  | no session; an admin without `settings:manage`                              | 401; 403                                                                                              | unauth + forbidden |
 
 **Not applicable:** `notfound`, `conflict`, `round-trip` (a read), `ownership`, `locale`, `pii`.

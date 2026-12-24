@@ -26,6 +26,10 @@ export const commerceWidgets: DashboardWidgetDefinition[] = [
     icon: "sliders",
     category: "sales",
     capability: "settings:manage",
+    answersFor: {
+      kind: "shared",
+      because: "the sale rules of a content type are the instance's, in its type settings",
+    },
     kind: "list",
     sizes: ["M", "L"],
     configurable: false,
@@ -73,6 +77,7 @@ export const commerceWidgets: DashboardWidgetDefinition[] = [
     icon: "receipt",
     category: "sales",
     capability: "orders:manage",
+    answersFor: { kind: "organization" },
     feature: "checkout",
     kind: "list",
     sizes: ["M", "L"],

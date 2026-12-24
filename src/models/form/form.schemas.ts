@@ -268,7 +268,30 @@ export const formSchema = {
     ackBody: { type: ["string", "null"] },
     honeypotKey: { type: ["string", "null"] },
     notifyEmails: { type: "array", items: { type: "string" } },
+    createdAt: { type: "string", format: "date-time" },
+    updatedAt: { type: "string", format: "date-time" },
     fields: { type: "array", items: formFieldSchema },
+    usedBy: {
+      type: "array",
+      description:
+        "On the single read only: what this instance has stored that asks this form. " +
+        "`content_type_case`: a content type whose enquiries open with it. `helpdesk_intake`: " +
+        "its organisation's setting `helpdesk_intake_forms` names it, so its submissions open " +
+        "tickets (`id` and `name` are null). A page of the " +
+        "storefront that shows the form is in the storefront's code and is not named here, so " +
+        "an empty list is not proof that nobody uses it.",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["kind", "id", "key", "name"],
+        properties: {
+          kind: { type: "string", enum: ["content_type_case", "helpdesk_intake"] },
+          id: { type: ["string", "null"] },
+          key: { type: "string" },
+          name: { type: ["string", "null"] },
+        },
+      },
+    },
   },
 } as const;
 

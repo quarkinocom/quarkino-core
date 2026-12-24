@@ -3,7 +3,7 @@ import {
   defineStrategySlot,
   type Strategy,
 } from "../../../services/strategies/define.js";
-import { strategyFor } from "../../../services/strategies/registry.js";
+import { strategiesOf, strategyFor } from "../../../services/strategies/registry.js";
 
 /**
  * Who says whether a top-up was really bought (M80 T80.5).
@@ -130,6 +130,13 @@ export const NO_RECEIPT_PROVIDER = defineReceiptProvider({
   label: "No store connected",
   verifyReceipt: () => Promise.resolve({ state: "unknown" }),
 });
+
+/** Every store a composed unit declares, the wallet's own empty one left out. */
+export function receiptProviders(): readonly { key: string; label: string }[] {
+  return strategiesOf(WALLET_RECEIPT_PROVIDERS)
+    .filter((one) => one.key !== NO_RECEIPT_PROVIDER_KEY)
+    .map(({ key, label }) => ({ key, label }));
+}
 
 /** The provider a key names, where a composed unit declares it. */
 export function receiptProvider(key: string): ReceiptProvider | undefined {

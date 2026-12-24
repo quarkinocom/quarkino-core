@@ -290,6 +290,21 @@ describe("GET /admin/menus/ — the containers, without their trees", () => {
     expect(page2.json().total).toBe(3);
   });
 
+  it("🔴 S9 keeps the menus that are on, or off, in the rows and in the total (#222)", async () => {
+    const { cookie } = await asAdmin(app);
+    const H = { cookie };
+    const on = await makeMenu(H, { name: "Header" });
+    const off = await makeMenu(H, { name: "Retired", isActive: false });
+    for (const [value, id] of [
+      ["true", on.id],
+      ["false", off.id],
+    ]) {
+      const body = (await get(H, `/admin/menus?isActive=${value}`)).json();
+      expect(body.menus.map((menu: { id: string }) => menu.id)).toEqual([id]);
+      expect(body.total).toBe(1);
+    }
+  });
+
   it("S5/S6/S7/S8 is gated, closed, and leaks nothing", async () => {
     const { cookie } = await asAdmin(app);
     const H = { cookie };

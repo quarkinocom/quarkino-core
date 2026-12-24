@@ -1,4 +1,5 @@
 import fastifyRateLimit from "@fastify/rate-limit";
+import { isInnerRead } from "../lib/inner-read.js";
 import fp from "fastify-plugin";
 import type { FastifyInstance } from "fastify";
 import type { FastifyRequest } from "fastify";
@@ -62,6 +63,9 @@ const sharedOptions = {
   addHeaders: ADD_HEADERS,
   addHeadersOnExceeding: ADD_HEADERS_ON_EXCEEDING,
   errorResponseBuilder: () => new RateLimitedError(),
+  // A count beside a list reads that list again (#222): the operator made one
+  // request, and it is counted once.
+  allowList: () => isInnerRead(),
 } as const;
 
 /**

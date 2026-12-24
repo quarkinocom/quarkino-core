@@ -112,6 +112,9 @@ export function toEntryDTO(
     scheduledUnpublishAt: entry.scheduledUnpublishAt
       ? entry.scheduledUnpublishAt.toISOString()
       : null,
+    pinnedAt: entry.pinnedAt?.toISOString() ?? null,
+    pinnedOrder: entry.pinnedOrder,
+    pinnedUntil: entry.pinnedUntil?.toISOString() ?? null,
     authorId: entry.authorId,
     author: entry.authorId ? (actors.get(entry.authorId) ?? unknownActor(entry.authorId)) : null,
     machineFields: machineFields ? [...machineFields] : [],

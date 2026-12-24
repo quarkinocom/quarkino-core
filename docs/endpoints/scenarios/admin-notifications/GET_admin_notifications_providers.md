@@ -32,7 +32,8 @@ and no secret, is in the response (S6).
 | S3  | every field                          | carries a `labelKey` and `required`/`secret` booleans; `secret` is true exactly when `kind` is `secret` | happy      |
 | S4  | a channel created, then read         | its own `configFields` are the same descriptions, with the same ranges                                  | happy      |
 | S5  | 🔴 a channel created with port 70000 | 422 `VALIDATION_FAILED` with `details.fields.port`                                                      | validation |
-| S6  | the response bytes                   | no `value` or `default` key                                                                             | pii        |
+| S6  | the response bytes                   | no `value` key, and no `default` on a secret                                                            | pii        |
+| S8  | the same read                        | SMTP's port starts at 587; an SMS price is minor units of `currencyCode`; the FCM key is `multiline`    | happy      |
 | S7  | a guest; a customer                  | 401; 403                                                                                                | unauth     |
 
 **Not applicable:** `notfound`, `conflict`, `feature-gate`, `locale` (labels are keys), `list`

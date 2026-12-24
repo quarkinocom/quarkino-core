@@ -51,8 +51,9 @@ scenario is about. The test imports from the definition and says why.
 
 ## Scenarios
 
-| #   | Class                  | Expect                                               |
-| --- | ---------------------- | ---------------------------------------------------- |
-| S1  | validation · ratelimit | 400 then 200 — the page size is refused, not clamped |
-| S2  | forbidden              | 403 — an admin without the capability                |
-| S3  | unauth                 | 401 — no cookie                                      |
+| #   | Class                  | Expect                                                                                                                |
+| --- | ---------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| S1  | validation · ratelimit | 400 then 200 — the page size is refused, not clamped                                                                  |
+| S2  | forbidden              | 403 — an admin without the capability                                                                                 |
+| S3  | unauth                 | 401 — no cookie                                                                                                       |
+| S4  | ownership 🔴           | 403 `security.instance_only` — an operator acting for one organisation (`test/endpoint/admin/security-reach.test.ts`) |

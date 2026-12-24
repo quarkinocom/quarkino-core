@@ -8,6 +8,7 @@ import {
   softDeleteTemplate,
   templateKeyTaken,
   updateTemplateScalars,
+  type TemplateFilters,
   type TemplateRowInput,
   type TemplateWithStructure,
 } from "../../../repositories/content/layout-template.repository.js";
@@ -84,9 +85,9 @@ export async function getTemplate(id: string): Promise<TemplateWithStructure> {
   return template;
 }
 
-export async function listLayoutTemplates(query: ListQueryInput, contentTypeId?: string) {
+export async function listLayoutTemplates(query: ListQueryInput & TemplateFilters) {
   const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
-  return listTemplates(query, contentTypeId, dateContext);
+  return listTemplates(query, query, dateContext);
 }
 
 export interface TemplateRowSpec {

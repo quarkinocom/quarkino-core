@@ -207,6 +207,8 @@ const SMTP_CONFIG_FIELDS: readonly ChannelConfigField[] = [
     required: true,
     min: 1,
     max: 65535,
+    // Submission with STARTTLS. A form's starting value: the port is required.
+    default: 587,
   },
   {
     name: "user",

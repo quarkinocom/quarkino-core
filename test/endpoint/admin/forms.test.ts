@@ -525,6 +525,52 @@ describe("GET /admin/forms/{id} — one form with its fields", () => {
     expect(res.statusCode, res.body.slice(0, 160)).toBe(200);
     expect(res.json().form.fields.map((f: { key: string }) => f.key)).toEqual(["a_one", "a_two"]);
     expect(res.json().form.fields[1]).toMatchObject({ labelOverride: "Second", sortOrder: 1 });
+    // When it was made and last changed (#222), here and on the list's row.
+    const dates = {
+      createdAt: form.createdAt.toISOString(),
+      updatedAt: form.updatedAt.toISOString(),
+    };
+    expect(res.json().form).toMatchObject(dates);
+    const list = await send("GET", BASE, admin.cookie);
+    expect(list.json().forms).toMatchObject([{ id: form.id, ...dates }]);
+  });
+
+  it("🔴 S1b 200 — says which content types open their enquiries with it (#222)", async () => {
+    const admin = await editor();
+    const asked = await makeForm({ slug: "ask-us", title: "Ask us" });
+    const other = await makeForm({ slug: "other", title: "Other" });
+    const type = await prisma.contentType.create({
+      data: {
+        key: "machine",
+        name: "Machine",
+        kind: "COLLECTION",
+        config: { case: { formSlug: "ask-us" } },
+      },
+    });
+    const usedBy = async (id: string) =>
+      (await send("GET", `${BASE}${id}`, admin.cookie)).json().form.usedBy;
+    expect(await usedBy(asked.id)).toEqual([
+      { kind: "content_type_case", id: type.id, key: "machine", name: "Machine" },
+    ]);
+    expect(await usedBy(other.id)).toEqual([]);
+
+    // The helpdesk's intake names forms by id, one per line.
+    const value = `${MISSING}\n${other.id}`;
+    await prisma.setting.upsert({
+      where: { key: "helpdesk_intake_forms" },
+      create: {
+        key: "helpdesk_intake_forms",
+        group: "helpdesk",
+        label: "Intake forms",
+        type: "TEXTAREA",
+        value,
+      },
+      update: { value },
+    });
+    expect(await usedBy(other.id)).toEqual([
+      { kind: "helpdesk_intake", id: null, key: "helpdesk_intake_forms", name: null },
+    ]);
+    expect(await usedBy(asked.id)).toHaveLength(1);
   });
 
   it("S2 200 — a form with no fields is a form, not an error", async () => {

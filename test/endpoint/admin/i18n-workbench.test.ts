@@ -1,6 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
-import { asAdmin, asOperatorIn, giveSystemRole } from "../../helpers/actors.js";
+import {
+  asAdmin,
+  asAdminWithCapability,
+  asOperatorIn,
+  asUser,
+  giveSystemRole,
+} from "../../helpers/actors.js";
 import { expectPersisted, expectRowCount } from "../../helpers/round-trip.js";
 
 /**
@@ -278,6 +284,49 @@ describe("admin i18n workbench (T30.63)", () => {
   });
 
   // ───────────────────────────────────────────────────────────────────────────
+  describe("GET /admin/i18n/translatable — the kinds the caller may translate (#222)", () => {
+    const typesOf = async (cookie?: string) => {
+      const res = await app.inject({
+        method: "GET",
+        url: "/admin/i18n/translatable",
+        headers: cookie ? { cookie } : {},
+      });
+      return { res, types: (res.json().types ?? []) as { entityType: string }[] };
+    };
+
+    it("🔴 S1 200 — answers a kind exactly when the coverage report does not refuse it", async () => {
+      const { types } = await typesOf(await superAdmin());
+      expect(types).toContainEqual({
+        entityType: "term",
+        translatedAs: "fields",
+        fields: [
+          { field: "name", kind: "text" },
+          { field: "description", kind: "text" },
+        ],
+      });
+      expect(types).toContainEqual({ entityType: "entry", translatedAs: "rows", fields: [] });
+      // Translated only by its own service: this surface answers 404 for it.
+      expect(types.map((type) => type.entityType)).not.toContain("division");
+
+      const narrow = await asAdminWithCapability(app, ["taxonomy:manage"]);
+      const mine = (await typesOf(narrow.cookie)).types.map((type) => type.entityType);
+      expect(mine).toEqual(["taxonomy", "term"]);
+      for (const { entityType } of types.filter((type) => type.entityType !== "entry")) {
+        const coverage = await app.inject({
+          method: "GET",
+          url: `/admin/i18n/coverage?entityType=${entityType}&locale=fa`,
+          headers: { cookie: narrow.cookie },
+        });
+        expect(coverage.statusCode, entityType).toBe(mine.includes(entityType) ? 200 : 403);
+      }
+    });
+
+    it("S2 401 — no cookie; 403 — a customer", async () => {
+      expect((await typesOf()).res.statusCode).toBe(401);
+      expect((await typesOf((await asUser(app)).cookie)).res.statusCode).toBe(403);
+    });
+  });
+
   describe("GET /admin/i18n/coverage — what is still untranslated", () => {
     it("S1 200 — the counts match the translation rows, not an earlier API call (AC5)", async () => {
       // AC 5 says the report's counts must match the translation rows. The M28
@@ -302,6 +351,8 @@ describe("admin i18n workbench (T30.63)", () => {
       });
       expect(res.statusCode).toBe(200);
       const body = res.json() as { total: number; translated: number; missing: { id: string }[] };
+      // Named, so a list of gaps is readable without a read per row (#222).
+      expect(body.missing).toMatchObject([{ id: bags.id, name: "Bags", missingFields: ["name"] }]);
       expect(body).toMatchObject({ total: 3, translated: 2 });
       expect(body.missing.map((m) => m.id)).toEqual([bags.id]);
     });

@@ -1,4 +1,4 @@
-import { paginationMetaProperties } from "../common.schemas.js";
+import { paginationMetaProperties, paginationQueryProperties } from "../common.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
 
@@ -37,6 +37,9 @@ export const refundAttemptQueueQuerySchema = {
      */
     stalePendingMinutes: { type: "integer", minimum: 1, maximum: 20_160 },
     ...refundAttemptListContract.queryProperties,
+    // Without these the closed set refused `page`, and nothing past the first
+    // page of the queue could be read.
+    ...paginationQueryProperties,
   },
   additionalProperties: false,
 } as const;

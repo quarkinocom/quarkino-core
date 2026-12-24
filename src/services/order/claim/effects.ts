@@ -60,9 +60,21 @@ function define(definition: ClaimEffectDefinition): ClaimEffectDefinition {
  * that a failed provider call leaves nothing behind.
  */
 
+/** All the money functions below need: the claim. A move passes its whole context. */
+type ClaimMoneyContext = Pick<ClaimEffectContext, "claim">;
+
 /** The items an operator accepted, with something to give back. */
-function acceptedItems(ctx: ClaimEffectContext) {
+function acceptedItems(ctx: ClaimMoneyContext) {
   return ctx.claim.items.filter((item) => item.outcome === "ACCEPTED" && item.acceptedQty > 0);
+}
+
+/** What one accepted item gives back: its frozen line value, for the part accepted. */
+function itemRefundMinor(item: ClaimEffectContext["claim"]["items"][number]): number {
+  const ordered = Math.max(1, item.orderLine.quantity);
+  const accepted = Math.min(item.acceptedQty, ordered);
+  // Integer arithmetic throughout: a claim that refunds a fraction of a line
+  // must still reconcile to the cent against the invoice it credits.
+  return Math.round((item.lineGrossMinor * accepted) / ordered);
 }
 
 /**
@@ -72,16 +84,8 @@ function acceptedItems(ctx: ClaimEffectContext) {
  * of each line was accepted. Frozen at raise time (`lineGrossMinor`), so an
  * edit to the order afterwards cannot move what a finalised claim refunds.
  */
-export function claimRefundMinor(ctx: ClaimEffectContext): number {
-  let total = 0;
-  for (const item of acceptedItems(ctx)) {
-    const ordered = Math.max(1, item.orderLine.quantity);
-    const accepted = Math.min(item.acceptedQty, ordered);
-    // Integer arithmetic throughout: a claim that refunds a fraction of a line
-    // must still reconcile to the cent against the invoice it credits.
-    total += Math.round((item.lineGrossMinor * accepted) / ordered);
-  }
-  return total;
+export function claimRefundMinor(ctx: ClaimMoneyContext): number {
+  return acceptedItems(ctx).reduce((total, item) => total + itemRefundMinor(item), 0);
 }
 
 /** A claim's money, split between the card and the store credit (#9: F-097). */
@@ -110,7 +114,7 @@ export interface ClaimRefundSplit {
  * Both effects that move the money read this one function, so the two halves
  * cannot drift apart.
  */
-export async function claimRefundSplit(ctx: ClaimEffectContext): Promise<ClaimRefundSplit> {
+export async function claimRefundSplit(ctx: ClaimMoneyContext): Promise<ClaimRefundSplit> {
   const shippingMinor = await claimShippingMinor(ctx);
   const totalMinor = claimRefundMinor(ctx) + shippingMinor;
   const order = ctx.claim.order;
@@ -130,6 +134,34 @@ export async function claimRefundSplit(ctx: ClaimEffectContext): Promise<ClaimRe
   return { totalMinor, shippingMinor, cardMinor, walletMinor };
 }
 
+/** What a claim would give back if every item still open were accepted (#172). */
+export interface ClaimRefundIfAccepted extends ClaimRefundSplit {
+  /** The pieces' part of `totalMinor`. */
+  itemsMinor: number;
+}
+
+/**
+ * What the claim gives back if it is accepted as it stands: an item nobody has
+ * decided counts with the whole quantity asked for, an accepted one with the
+ * quantity accepted, a rejected one with nothing.
+ *
+ * The undecided items are marked accepted on a COPY and the split a
+ * finalisation uses is asked, so this figure cannot have a formula of its own.
+ * Like that split, it is what the claim asks to give back: the gateway part is
+ * still bounded, when the money moves, by what is left of the payment.
+ */
+export async function claimRefundIfAccepted(
+  claim: ClaimEffectContext["claim"],
+): Promise<ClaimRefundIfAccepted> {
+  const items = claim.items.map((item) =>
+    item.outcome === "PENDING"
+      ? { ...item, outcome: "ACCEPTED" as const, acceptedQty: item.requestedQty }
+      : item,
+  );
+  const split = await claimRefundSplit({ claim: { ...claim, items } });
+  return { ...split, itemsMinor: split.totalMinor - split.shippingMinor };
+}
+
 /**
  * The delivery fee a claim gives back (#9: F-207): all of it, where the
  * reason says the fee comes back too (the fault was the shop's) and something
@@ -140,7 +172,7 @@ export async function claimRefundSplit(ctx: ClaimEffectContext): Promise<ClaimRe
  * same moment can both find the fee unreturned; the card's part of both is
  * still bounded, under the order's lock, by what the card took.
  */
-async function claimShippingMinor(ctx: ClaimEffectContext): Promise<number> {
+async function claimShippingMinor(ctx: ClaimMoneyContext): Promise<number> {
   const order = ctx.claim.order;
   if (!ctx.claim.reason.refundsShipping || order.shippingCents <= 0) return 0;
   if (claimRefundMinor(ctx) <= 0) return 0;
@@ -194,13 +226,8 @@ async function claimCreditSelection(
   for (const item of acceptedItems(ctx)) {
     const line = invoiceLineOf.get(item.orderLineId);
     if (!line) return byAmount;
-    const ordered = Math.max(1, item.orderLine.quantity);
-    const accepted = Math.min(item.acceptedQty, ordered);
     // The same figure, rounded the same way, as `claimRefundMinor` sums.
-    lines.push({
-      lineId: line.id,
-      grossMinor: Math.round((item.lineGrossMinor * accepted) / ordered),
-    });
+    lines.push({ lineId: line.id, grossMinor: itemRefundMinor(item) });
   }
 
   // What is left on each named line, across every earlier note: the figure

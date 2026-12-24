@@ -1,8 +1,10 @@
 import {
   auditFeed,
+  operatorIdsAmong,
   notificationFailures,
 } from "../../../repositories/dashboard/dashboard-ops.repository.js";
-import { getReadiness } from "../../health/readiness.js";
+import { resolveAdminActors } from "../../actor/actor.js";
+import { measureReadiness } from "../../health/readiness.js";
 import { spendThisMonth } from "../../automation/usage.service.js";
 import { totalConnections } from "../../realtime/overview.js";
 import { defineDashboardWidget } from "./define.js";
@@ -25,18 +27,19 @@ export const systemWidgets: DashboardWidgetDefinition[] = [
     icon: "activity",
     category: "system",
     capability: "settings:manage",
+    answersFor: { kind: "instance", permission: "settings.list" },
     kind: "status",
     sizes: ["S", "M"],
     configurable: false,
     cacheTtlSeconds: 15,
     resolve: async () => {
-      const r = await getReadiness();
+      const r = await measureReadiness();
       return {
         kind: "status",
         state: r.ok ? "ok" : "down",
         checks: [
-          { name: "Database", state: r.db ? "ok" : "down" },
-          { name: "Redis", state: r.redis ? "ok" : "down" },
+          { name: "Database", state: r.db ? "ok" : "down", latencyMs: r.latencyMs.db },
+          { name: "Redis", state: r.redis ? "ok" : "down", latencyMs: r.latencyMs.redis },
         ],
       };
     },
@@ -51,6 +54,7 @@ export const systemWidgets: DashboardWidgetDefinition[] = [
     icon: "alert-triangle",
     category: "system",
     capability: "notifications:manage",
+    answersFor: { kind: "instance", permission: "notifications.list" },
     kind: "stat",
     sizes: ["S", "M"],
     configurable: false,
@@ -84,6 +88,7 @@ export const systemWidgets: DashboardWidgetDefinition[] = [
     icon: "credit-card",
     category: "system",
     capability: "settings:manage",
+    answersFor: { kind: "instance", permission: "settings.list" },
     kind: "stat",
     sizes: ["S", "M"],
     configurable: false,
@@ -106,6 +111,7 @@ export const systemWidgets: DashboardWidgetDefinition[] = [
     icon: "radio",
     category: "system",
     capability: "realtime:view",
+    answersFor: { kind: "instance", permission: "realtime.view" },
     kind: "stat",
     sizes: ["S", "M"],
     configurable: false,
@@ -122,20 +128,32 @@ export const systemWidgets: DashboardWidgetDefinition[] = [
     icon: "list",
     category: "activity",
     capability: "audit:read",
+    answersFor: { kind: "audit", permission: "audit.list" },
     kind: "feed",
     sizes: ["M", "L"],
     configurable: false,
     cacheTtlSeconds: 30,
-    auditPermission: "audit.list",
     resolve: async ({ reach }) => {
       const rows = await auditFeed(AUDIT_LIMIT, reach);
+      // Operators are named to whoever reads the log. A customer is not: that
+      // asks for the right to read customers, which `audit:read` is not.
+      const operators = await operatorIdsAmong(
+        rows.flatMap((r) => (r.targetType === "user" && r.targetId ? [r.targetId] : [])),
+      );
+      const names = await resolveAdminActors([...rows.map((r) => r.actorId), ...operators]);
+      const nameOf = (id: string | null) => {
+        const known = id ? names.get(id) : undefined;
+        return known && !known.deleted ? known.displayName : null;
+      };
       return {
         kind: "feed",
         events: rows.map((r) => ({
           at: r.at.toISOString(),
           actor: r.actorId ?? "system",
+          actorName: nameOf(r.actorId),
           action: r.action,
           target: r.targetId ? `${r.targetType}:${r.targetId}` : r.targetType,
+          targetName: r.targetType === "user" ? nameOf(r.targetId) : null,
         })),
       };
     },

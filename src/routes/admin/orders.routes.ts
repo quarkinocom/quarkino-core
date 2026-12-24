@@ -12,6 +12,7 @@ import {
   getAdminDeskCustomers,
   getAdminDeskPieces,
   getAdminDraftOrder,
+  getAdminDraftOrderShippingOptions,
   postAdminAbandonDraftOrder,
   postAdminDraftOrder,
   deleteAdminOrderLine,
@@ -109,6 +110,7 @@ import type {
 import type { RecordPaymentInput } from "../../services/order/order-payment-record.service.js";
 import type { EditOrderLineInput } from "../../services/order/order-edit.service.js";
 import { errorRef } from "../../models/common.schemas.js";
+import { draftShippingOptionsResponseSchema } from "../../models/shipping/shipping.schemas.js";
 import type { AdminOrderListQuery } from "../../services/order/order-admin.service.js";
 
 /**
@@ -184,6 +186,7 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
       preHandler: fastify.requireSupervisionToNameAnother("GET /admin/orders", {
         freeToNameOthers: ["ownerId"],
       }),
+      config: { listCounts: { needsWork: { needsWork: true }, drafts: { status: "draft" } } },
       schema: {
         tags: [tag],
         summary:
@@ -571,6 +574,37 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
       },
     },
     putAdminDraftOrderAddress,
+  );
+
+  fastify.get<{ Params: { id: string } }>(
+    "/drafts/:id/shipping-options",
+    {
+      onRequest: deskView,
+      schema: {
+        tags: [tag],
+        summary: "The shipping methods a draft order may take",
+        operationId: "listOrderDraftShippingOptions",
+        "x-stability": "experimental",
+        description:
+          "The methods `PUT /admin/orders/drafts/{id}/shipping` accepts for the draft as it is: " +
+          "its lines at their current prices, its customer, its codes and its address, asked of " +
+          "the same composition. Each is at the fee the draft would be charged, in the draft's " +
+          "currency. Send an option's `methodId` and `methodKey` as `shippingMethodId` and " +
+          "`shippingMethodKey`. Without a whole address only the methods that need none are " +
+          "listed. Nothing is written.",
+        security: sec,
+        params: orderIdParamsSchema,
+        response: {
+          200: draftShippingOptionsResponseSchema,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+          409: errorRef,
+          503: errorRef,
+        },
+      },
+    },
+    getAdminDraftOrderShippingOptions,
   );
 
   fastify.put<{ Params: { id: string }; Body: DraftShippingInput }>(

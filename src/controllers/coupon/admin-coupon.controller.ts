@@ -6,6 +6,7 @@ import {
   getCouponForAdmin,
   listCouponsForAdmin,
   updateCouponForAdmin,
+  type CouponListQuery,
   type CreateCouponBody,
   type UpdateCouponBody,
 } from "../../services/coupon/coupon-admin.service.js";
@@ -16,7 +17,6 @@ import {
   recordAudit,
   type AuditActionValue,
 } from "../../services/audit/audit.service.js";
-import type { ListQueryInput } from "../../utils/list-query.js";
 
 function auditCoupon(request: FastifyRequest, action: AuditActionValue, couponId: string) {
   return recordAudit(
@@ -36,7 +36,7 @@ export function getCouponRuleTypes(_request: FastifyRequest, reply: FastifyReply
 }
 
 export async function getCoupons(
-  request: FastifyRequest<{ Querystring: ListQueryInput }>,
+  request: FastifyRequest<{ Querystring: CouponListQuery }>,
   reply: FastifyReply,
 ) {
   const query = await withLabelFilter(request.query, "coupons", request.adminUser!.id);

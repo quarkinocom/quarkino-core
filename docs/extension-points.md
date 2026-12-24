@@ -73,6 +73,7 @@ until M77, it holds the sample's model to every model-keyed guard.
 | `uploadPolicies`               | kernel      | `UploadPolicyDefinition`        | `src/services/media/define.ts`                    | open (M81 T81.19) | `test/contract/upload-slots.test.ts`            | `test/contract/extension-slots.test.ts`      |
 | `assetIntents`                 | kernel      | `AssetIntentDefinition`         | `src/services/media/asset-intent.ts`              | open (M81 T81.19) | `test/contract/upload-slots.test.ts`            | `test/contract/extension-slots.test.ts`      |
 | `accountMergeSteps`            | kernel      | `AccountMergeStep`              | `src/services/account/merge/define.ts`            | open (M81 T81.12) | `test/contract/account-merge-steps.test.ts`     | `test/contract/extension-slots.test.ts`      |
+| `personSummaries`              | kernel      | `PersonSummary`                 | `src/services/user/person-summary.ts`             | open (#222)       | `test/contract/person-summaries.test.ts`        | `test/contract/extension-slots.test.ts`      |
 | `erasureDischargeSteps`        | kernel      | `ErasureDischargeStep`          | `src/services/privacy/discharge-steps.ts`         | open (B8)         | `test/contract/kernel-points.test.ts`           | `test/contract/extension-slots.test.ts`      |
 | `exportSectionBuilders`        | kernel      | `ExportSectionBuilder`          | `src/services/privacy/export-section-builders.ts` | open (#182)       | `test/contract/kernel-points.test.ts`           | `test/contract/extension-slots.test.ts`      |
 | `recipeSchemaDefs`             | kernel      | `RecipeSchemaDef`               | `src/recipes/define.ts`                           | open (M76 T76.2)  | `test/contract/recipe-kind-slots.test.ts`       | `test/contract/extension-slots.test.ts`      |
@@ -172,6 +173,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `kernel.uploadPolicies`               | slot        | kernel     | experimental | 2.0.0 | `test/contract/upload-slots.test.ts`             |
 | `kernel.assetIntents`                 | slot        | kernel     | experimental | 2.0.0 | `test/contract/upload-slots.test.ts`             |
 | `kernel.accountMergeSteps`            | slot        | kernel     | experimental | 2.0.0 | `test/contract/account-merge-steps.test.ts`      |
+| `kernel.personSummaries`              | slot        | kernel     | experimental | 2.0.0 | `test/contract/person-summaries.test.ts`         |
 | `kernel.erasureDischargeSteps`        | slot        | kernel     | experimental | 2.0.0 | `test/contract/kernel-points.test.ts`            |
 | `kernel.exportSectionBuilders`        | slot        | kernel     | experimental | 2.0.0 | `test/contract/kernel-points.test.ts`            |
 | `kernel.recipeSchemaDefs`             | slot        | kernel     | experimental | 1.0.0 | `test/contract/recipe-kind-slots.test.ts`        |
@@ -1560,6 +1562,7 @@ No entries yet.
 | `helpdesk.conversation.intervened`            | kernel |
 | `helpdesk.ticket.created`                     | kernel |
 | `helpdesk.ticket.updated`                     | kernel |
+| `broadcast.deleted`                           | kernel |
 
 ## `clientScopes`
 
@@ -1653,6 +1656,13 @@ No entries yet.
 | `commerce.customer_records`   | commerce   |
 | `engagement.reactions`        | engagement |
 | `engagement.profiles`         | engagement |
+
+## `personSummaries`
+
+| Key               | Owner    |
+| ----------------- | -------- |
+| `wallet.balances` | wallet   |
+| `commerce.orders` | commerce |
 
 ## `erasureDischargeSteps`
 

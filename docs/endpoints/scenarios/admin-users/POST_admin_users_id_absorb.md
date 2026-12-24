@@ -61,22 +61,24 @@ sent again.
 The same pair a second time answers 200 with `absorbed: false` and writes nothing, so a panel that
 retried a request whose answer it lost is told the truth and moves no money twice.
 
-| #   | Given / When                                                             | Then                                                                                                    | Class      |
-| --- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- | ---------- |
-| S1  | `users:merge`, a fresh step-up, a customer absorbing a customer          | 200 `absorbed: true`; read back: balance through two ledger entries, tombstone, sessions, one audit row | happy      |
-| S2  | a **different** input: the absorbed account has no wallet and an address | 200; the address is the survivor's; no ledger entry was written                                         | happy      |
-| S3  | the same request again                                                   | 200 `absorbed: false`; no table changed                                                                 | conflict   |
-| S4  | no `fromUserId`; no `reason`; a reason of 501 characters; an extra field | 400 naming the field; no table changed                                                                  | validation |
-| S5  | no cookie, then a garbage token                                          | 401 both                                                                                                | unauth     |
-| S6  | 🔴 `users:manage` and a fresh step-up, without `users:merge`             | 403; no table changed                                                                                   | forbidden  |
-| S7  | 🔴 `users:merge` and a stale step-up                                     | 403 `STEP_UP_REQUIRED`, the challenge; no table changed                                                 | forbidden  |
-| S8  | 🔴 the operator's own id, in the path and then in the body               | 403 `account.merge_refused`; no table changed                                                           | forbidden  |
-| S9  | 🔴 an administrator absorbed, and an administrator absorbing             | 403 `account.merge_refused`; no table changed                                                           | forbidden  |
-| S10 | an id nobody has, in the path and then in the body                       | 404 `user.not_found` both; no table changed                                                             | notfound   |
-| S11 | 🔴 an active hold on the absorbed account's wallet                       | 409 `account.merge_blocked`; no table changed; released, the same request is 200                        | conflict   |
-| S12 | the 200 body                                                             | exactly `fromUserId`, `intoUserId`, `absorbed`: no email, no name, no balance                           | pii        |
-| S13 | the merge that succeeded                                                 | the survivor's detail (`GET /admin/users/{id}`) holds the moved address; the absorbed account is a 404  | round-trip |
-| S14 | a survivor that has a second factor (M81 review A3)                      | 200: an operator is not refused by it; the survivor is sent `account.absorbed_another`, once            | happy      |
+| #   | Given / When                                                             | Then                                                                                                      | Class      |
+| --- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- | ---------- |
+| S1  | `users:merge`, a fresh step-up, a customer absorbing a customer          | 200 `absorbed: true`; read back: balance through two ledger entries, tombstone, sessions, one audit row   | happy      |
+| S2  | a **different** input: the absorbed account has no wallet and an address | 200; the address is the survivor's; no ledger entry was written                                           | happy      |
+| S3  | the same request again                                                   | 200 `absorbed: false`; no table changed                                                                   | conflict   |
+| S4  | no `fromUserId`; no `reason`; a reason of 501 characters; an extra field | 400 naming the field; no table changed                                                                    | validation |
+| S5  | no cookie, then a garbage token                                          | 401 both                                                                                                  | unauth     |
+| S6  | 🔴 `users:manage` and a fresh step-up, without `users:merge`             | 403; no table changed                                                                                     | forbidden  |
+| S7  | 🔴 `users:merge` and a stale step-up                                     | 403 `STEP_UP_REQUIRED`, the challenge; no table changed                                                   | forbidden  |
+| S8  | 🔴 the operator's own id, in the path and then in the body               | 403 `account.merge_refused`; no table changed                                                             | forbidden  |
+| S9  | 🔴 an administrator absorbed, and an administrator absorbing             | 403 `account.merge_refused`; no table changed                                                             | forbidden  |
+| S10 | an id nobody has, in the path and then in the body                       | 404 `user.not_found` both; no table changed                                                               | notfound   |
+| S11 | 🔴 an active hold on the absorbed account's wallet                       | 409 `account.merge_blocked`; no table changed; released, the same request is 200                          | conflict   |
+| S12 | the 200 body                                                             | exactly `fromUserId`, `intoUserId`, `absorbed`, `moved` (counts), `dryRun`: no email, no name, no balance | pii        |
+| S13 | the merge that succeeded                                                 | the survivor's detail (`GET /admin/users/{id}`) holds the moved address; the absorbed account is a 404    | round-trip |
+| S14 | a survivor that has a second factor (M81 review A3)                      | 200: an operator is not refused by it; the survivor is sent `account.absorbed_another`, once              | happy      |
+| S15 | 🔴 `dryRun: true`, then the same without it                              | 200: `moved` as the merge then answers it; no table changed, no audit entry, nobody told                  | happy      |
+| S16 | `dryRun: true` with a hold on the balance; without a fresh step-up       | 409 `account.merge_blocked` and 403, as the merge                                                         | conflict   |
 
 **Not applicable.** `ownership`: an operator's route over two accounts, neither the caller's (S8 is
 the boundary). `feature-gate`: the kernel's, behind no feature. `locale`: no translatable content;

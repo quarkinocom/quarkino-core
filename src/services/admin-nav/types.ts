@@ -28,6 +28,11 @@ export interface NavBadgeDefinition {
    * organisation, so one key is one count wherever it is shown.
    */
   key: string;
+  /**
+   * The page's permission, for a count of rows that carry no organisation: the
+   * badge is left out for whoever does not speak for the instance under it.
+   */
+  instanceOnly?: string;
   /** The count within the acting organisation. */
   count: (organizationId: string) => Promise<number>;
 }
@@ -68,6 +73,12 @@ export interface NavItemDefinition {
    * (a report, an exporter): whether any of them is this operator's.
    */
   visibleTo?: (access: NavAccess) => boolean;
+  /**
+   * The permission of a screen that is all the instance's: the item is left out
+   * for whoever does not speak for the instance under it, since every read of
+   * the screen refuses them.
+   */
+  instanceOnly?: string;
   /** Optional live-count badge (only resolved for a surviving item). */
   badge?: NavBadgeDefinition;
   /** Optional white-label feature key (M23) — the item hides when the feature is disabled. */
@@ -151,6 +162,8 @@ export interface NavigationResponse {
    * filter dropped (F-228).
    */
   hidden: HiddenNavItem[];
+  /** The order they saved, by group, naming only what they may still reach. */
+  order: Record<string, string[]>;
 }
 
 /**

@@ -608,6 +608,63 @@ describe("GET /admin/payments/methods — listing the methods", () => {
   });
 });
 
+describe("GET /admin/payments/methods — what a method still needs (#172)", () => {
+  it("says which required fields are missing, and agrees with what a payer is offered", async () => {
+    const created = await request("POST", "/admin/payments/methods", {
+      key: "zibal",
+      title: "Zibal",
+      providerKey: "zibal",
+    });
+    expect(created.statusCode, created.body).toBe(201);
+    expect(created.json().method).toMatchObject({
+      configured: false,
+      missingFields: ["credentials.merchant"],
+    });
+    const offered = async () =>
+      (await request("GET", "/checkout/payment-methods?currency=IRR", undefined, GUEST))
+        .json()
+        .methods.map((one: { key: string }) => one.key) as string[];
+    expect(await offered()).not.toContain("zibal");
+
+    const id = created.json().method.id as string;
+    const filled = await request("PATCH", `/admin/payments/methods/${id}`, {
+      credentials: { merchant: "m-1" },
+    });
+    expect(filled.json().method).toMatchObject({ configured: true, missingFields: [] });
+    expect(await offered()).toContain("zibal");
+
+    // A provider this build no longer has is not a missing field.
+    await prisma.paymentMethod.update({ where: { id }, data: { providerKey: "gone" } });
+    const orphan = await request("GET", `/admin/payments/methods/${id}`);
+    expect(orphan.json().method).toMatchObject({ configured: false, missingFields: [] });
+  });
+
+  it("says what is registered with the gateway first, and null where nobody says", async () => {
+    const { providers } = (await request("GET", "/admin/payments/methods")).json() as {
+      providers: { key: string; registrations: string[] | null }[];
+    };
+    const of = (key: string) => providers.find((one) => one.key === key)!.registrations;
+    expect(of("zibal")).toEqual(["server_ip", "callback_domain"]);
+    expect(of("saman")).toEqual(["server_ip"]);
+    expect(of("offline")).toEqual([]);
+    // Its documentation says neither: not known is not "nothing".
+    expect(of("nextpay")).toBeNull();
+    expect(of("stripe")).toBeNull();
+  });
+
+  it("`trashed=true` answers only the trashed ones, and counts them", async () => {
+    const live = (await makeMethod({ key: "live" })).json().method;
+    const binned = (await makeMethod({ key: "binned" })).json().method;
+    await request("DELETE", `/admin/payments/methods/${binned.id}`);
+    const keys = async (query: string) => {
+      const body = (await request("GET", `/admin/payments/methods${query}`)).json();
+      return [body.total, ...body.methods.map((one: { id: string }) => one.id)];
+    };
+    expect(await keys("?trashed=true")).toEqual([1, binned.id]);
+    expect(await keys("")).toEqual([1, live.id]);
+  });
+});
+
 describe("GET /admin/payments/methods/{id} — one method", () => {
   it("returns it, credential fields by name only", async () => {
     const id = (await makeMethod()).json().method.id;

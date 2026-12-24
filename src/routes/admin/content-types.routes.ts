@@ -46,6 +46,7 @@ export default function adminContentTypeRoutes(fastify: FastifyInstance) {
     "/",
     {
       onRequest: can_list,
+      config: { listCounts: { active: { isActive: true }, inactive: { isActive: false } } },
       schema: {
         tags: ["admin-content"],
         summary: "List content types (optionally filtered by kind, paginated)",

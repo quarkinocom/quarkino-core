@@ -791,6 +791,68 @@ describe("POST /admin/coupon-rulebooks/{id}/publish — and the rulebook surface
       });
     });
 
+    it("200 — says whether publishing would change anything, and who published (#222)", async () => {
+      const admin = await asAdmin(app);
+      const rulebook = await makeRulebook();
+      const path = `/admin/coupon-rulebooks/${rulebook.id}`;
+      const read = async () => (await get(admin.cookie, path)).json().rulebook;
+
+      // Nothing is live yet, so everything in the draft is still to be published.
+      expect((await read()).hasUnpublishedChanges).toBe(true);
+
+      const published = (await post(admin.cookie, `${path}/publish`)).json();
+      expect(published.rulebook.hasUnpublishedChanges).toBe(false);
+      expect(published.version.publishedBy).toMatchObject({ id: admin.id, deleted: false });
+      const after = await read();
+      expect(after.hasUnpublishedChanges).toBe(false);
+      expect(after.publishedVersion.publishedBy).toEqual(published.version.publishedBy);
+      expect(after.publishedVersion.publishedBy.displayName).not.toBe("");
+
+      // The same rules with their keys written in another order are the same rules.
+      const same = [{ config: { percent: 10 }, type: "PERCENTAGE" }];
+      expect(
+        (await patch(admin.cookie, path, { draftRules: same })).json().rulebook
+          .hasUnpublishedChanges,
+      ).toBe(false);
+      const changed = [{ type: "PERCENTAGE", config: { percent: 20 } }];
+      expect(
+        (await patch(admin.cookie, path, { draftRules: changed })).json().rulebook
+          .hasUnpublishedChanges,
+      ).toBe(true);
+      const list = (await get(admin.cookie, "/admin/coupon-rulebooks")).json().rulebooks;
+      expect(list).toMatchObject([
+        { hasUnpublishedChanges: true, publishedVersion: { publishedBy: { id: admin.id } } },
+      ]);
+    });
+
+    it("200 — an audience whose saved view was edited is an unpublished change (#222)", async () => {
+      const admin = await asAdmin(app);
+      const rulebook = await makeRulebook("org_root", [{ type: "AUDIENCE", config: {} }]);
+      const path = `/admin/coupon-rulebooks/${rulebook.id}`;
+      const changes = async () =>
+        (await get(admin.cookie, path)).json().rulebook.hasUnpublishedChanges as boolean;
+      const view = await prisma.savedView.create({
+        data: {
+          ownerId: admin.id,
+          resource: "users",
+          name: "Active",
+          query: { status: "ACTIVE" },
+        },
+      });
+      await patch(admin.cookie, path, { audienceViewId: view.id });
+      expect((await post(admin.cookie, `${path}/publish`)).statusCode).toBe(201);
+      expect(await changes()).toBe(false);
+
+      // A new name asks the same question.
+      await prisma.savedView.update({ where: { id: view.id }, data: { name: "Renamed" } });
+      expect(await changes()).toBe(false);
+      await prisma.savedView.update({
+        where: { id: view.id },
+        data: { query: { status: "DISABLED" } },
+      });
+      expect(await changes()).toBe(true);
+    });
+
     it("404 — an id that never existed", async () => {
       const admin = await asAdmin(app);
       expectError(await get(admin.cookie, "/admin/coupon-rulebooks/rb_never"), 404, "NOT_FOUND");

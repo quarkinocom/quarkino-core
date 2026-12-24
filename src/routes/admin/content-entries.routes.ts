@@ -93,6 +93,14 @@ export default function adminContentEntryRoutes(fastify: FastifyInstance) {
       // #560 — naming somebody other than yourself in `?createdBy=` needs the
       // supervisory permission. A preHandler, so it reads the validated query.
       preHandler: fastify.requireSupervisionToNameAnother("GET /admin/entries"),
+      config: {
+        listCounts: {
+          drafts: { status: "DRAFT" },
+          published: { status: "PUBLISHED" },
+          toPublish: { schedule: "publish" },
+          toUnpublish: { schedule: "unpublish" },
+        },
+      },
       schema: {
         tags: ["admin-content"],
         summary: "List content entries (filter by type/status/author, search, paginate)",

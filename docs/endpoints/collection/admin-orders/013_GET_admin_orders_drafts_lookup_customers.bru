@@ -1,0 +1,20 @@
+meta {
+  name: Find a customer, by email, name or phone
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/admin/orders/drafts/lookup/customers
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/orders/drafts/lookup/customers
+  Tier: authenticated-read · Auth: admin
+}

@@ -25,6 +25,7 @@ import {
   recomputeDraft,
   applyDraftCoupon,
   finaliseDraftOrder,
+  listDraftShippingOptions,
   removeDraftCoupon,
   removeDraftLine,
   setDraftAddress,
@@ -45,6 +46,7 @@ import {
   type OrderAdjustmentInput,
   type RecordHandoverInput,
 } from "../../services/order/order-desk.service.js";
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import { sendDraft } from "./draft-answer.js";
 import {
   recordPaymentReturned,
@@ -560,6 +562,22 @@ export async function putAdminDraftOrderShipping(
     expectedVersionOf(request),
   );
   return sendDraft(request, reply, order);
+}
+
+/** The methods the draft may be sent by, at the fee each would charge (#222). */
+export async function getAdminDraftOrderShippingOptions(
+  request: FastifyRequest<{ Params: { id: string } }>,
+  reply: FastifyReply,
+) {
+  return reply
+    .code(200)
+    .send(
+      await listDraftShippingOptions(
+        request.params.id,
+        reach(request, "order_desk.view"),
+        await resolveRequestLocale(request),
+      ),
+    );
 }
 
 export async function postAdminDraftOrderCoupon(

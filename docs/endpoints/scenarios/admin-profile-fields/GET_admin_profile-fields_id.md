@@ -17,11 +17,11 @@ notes: "Readable by a user administrator as well as a configurator — seeing wh
 
 ## Scenarios
 
-| #   | class    | actor             | expectation                           |
-| --- | -------- | ----------------- | ------------------------------------- |
-| S1  | happy    | `settings:manage` | 200; the definition as declared       |
-| S2  | notfound | `settings:manage` | 404 on an id that is not a definition |
-| S3  | unauth   | guest             | 401                                   |
+| #   | class    | actor             | expectation                                                    |
+| --- | -------- | ----------------- | -------------------------------------------------------------- |
+| S1  | happy    | `settings:manage` | 200; the definition as declared, `createdAt` and `answerCount` |
+| S2  | notfound | `settings:manage` | 404 on an id that is not a definition                          |
+| S3  | unauth   | guest             | 401                                                            |
 
 ## Existing coverage, referenced rather than repeated
 

@@ -37,6 +37,9 @@ export const TWILIO_API_BASE = "https://api.twilio.com/2010-04-01";
 // so a hanging vendor fails the job rather than holding a worker slot.
 const REQUEST_TIMEOUT_MS = 15_000;
 
+/** What a price is read in when the channel names no currency. */
+const DEFAULT_CURRENCY = "EUR";
+
 const CONFIG_FIELDS: readonly ChannelConfigField[] = [
   {
     name: "accountSid",
@@ -87,6 +90,8 @@ const CONFIG_FIELDS: readonly ChannelConfigField[] = [
     required: false,
     // Minor units of the stated currency: a price is not negative.
     min: 0,
+    default: 0,
+    currencyKey: "currencyCode",
   },
   {
     name: "currencyCode",
@@ -95,6 +100,7 @@ const CONFIG_FIELDS: readonly ChannelConfigField[] = [
     required: false,
     pattern: /^[A-Z]{3}$/,
     patternMessageKey: "notification.config.pattern.currency_code",
+    default: DEFAULT_CURRENCY,
   },
   {
     // M51 T51.4b — the shared secret the status callback is signed with.
@@ -137,7 +143,8 @@ function parseConfig(config: unknown): TwilioConfig {
     authToken,
     fromNumber,
     pricePerMessageMinor: Number.isFinite(price) && price > 0 ? Math.floor(price) : 0,
-    currencyCode: typeof c.currencyCode === "string" ? c.currencyCode.toUpperCase() : "EUR",
+    currencyCode:
+      typeof c.currencyCode === "string" ? c.currencyCode.toUpperCase() : DEFAULT_CURRENCY,
   };
 }
 

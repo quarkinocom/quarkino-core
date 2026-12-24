@@ -103,6 +103,35 @@ describe("GET /admin/upload-policies/ — the policies an instance declares", ()
     expect(Array.isArray(body.policies ?? body.items ?? body.data)).toBe(true);
   });
 
+  it("🔴 S4 — each row says how many files it accepted, as the single read does", async () => {
+    const { actor, row: used } = await policy();
+    const { row: unused } = await policy();
+    for (let i = 0; i < 2; i += 1) {
+      await prisma.asset.create({
+        data: {
+          kind: "RAW",
+          storageKey: `media/${n()}.pdf`,
+          mimeType: "application/pdf",
+          sizeBytes: 4,
+          originalName: "a.pdf",
+          checksum: `sum-${n()}`,
+          uploadPolicyId: used.id,
+        },
+      });
+    }
+    const get = (url: string) =>
+      app.inject({ method: "GET", url, headers: { cookie: actor.cookie } });
+    const rows = (await get("/admin/upload-policies?pageSize=100")).json().policies as {
+      id: string;
+      assetCount?: number;
+    }[];
+    const countOf = (id: string) => rows.find((row) => row.id === id)?.assetCount;
+    expect(countOf(used.id)).toBe(2);
+    expect(countOf(unused.id)).toBe(0);
+    const single = await get(`/admin/upload-policies/${used.id}`);
+    expect(single.json().policy.assetCount).toBe(countOf(used.id));
+  });
+
   it("S2 403 — an admin whose role really lacks `media:manage`", async () => {
     const stranger = await outsider();
     const response = await app.inject({

@@ -72,6 +72,11 @@ export function defineDashboardWidget(def: DashboardWidgetDefinition): Dashboard
   if (def.cacheTtlSeconds !== undefined && def.cacheTtlSeconds <= 0) {
     throw new Error(`Dashboard widget "${def.key}" cacheTtlSeconds must be a positive number.`);
   }
+  if (def.answersFor && (def.answersFor.kind === "self") !== (def.selfScoped === true)) {
+    throw new Error(
+      `Dashboard widget "${def.key}" answers for "self" exactly when it is selfScoped.`,
+    );
+  }
   return Object.freeze(def);
 }
 
