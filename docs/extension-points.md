@@ -608,6 +608,9 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `profile.rejected`                         | engagement |
 | `ugc.reported.ops`                         | engagement |
 | `helpdesk.ticket_received`                 | helpdesk   |
+| `helpdesk.reply_waiting`                   | helpdesk   |
+| `helpdesk.assigned`                        | helpdesk   |
+| `helpdesk.requester_replied`               | helpdesk   |
 
 ## `fieldTypes`
 
