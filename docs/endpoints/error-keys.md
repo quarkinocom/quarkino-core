@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1566 keys.
+1567 keys.
 
 ## kernel (739)
 
@@ -1526,7 +1526,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `ugc.you_have_already_reviewed_this`            | 409      | `CONFLICT`                |
 | `ugc.you_must_be_signed_in_to`                  | 401      | `UNAUTHORIZED`            |
 
-## payments (29)
+## payments (30)
 
 | Key                                      | Status        | Code                                                    |
 | ---------------------------------------- | ------------- | ------------------------------------------------------- |
@@ -1559,6 +1559,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `payments.payment_not_found`             | 404           | `NOT_FOUND`                                             |
 | `payments.receipt_not_found`             | 404           | `NOT_FOUND`                                             |
 | `payments.reject_reason_required`        | 422           | `VALIDATION_FAILED`                                     |
+| `payments.return_url_not_allowed`        | 422           | `VALIDATION_FAILED`                                     |
 
 ## wallet (45)
 

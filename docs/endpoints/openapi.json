@@ -159687,6 +159687,12 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "returnUrl": {
+                    "description": "The page the payer returns to after a redirect gateway, on an origin the organisation allows (its storefront address, or one listed in `storefront_return_origins`); `payment` and `status` are set on it. Another origin: 422 `payments.return_url_not_allowed`, and no attempt is started. Absent: the storefront's result page.",
+                    "maxLength": 2048,
+                    "minLength": 1,
+                    "type": "string"
+                  },
                   "storeCard": {
                     "type": "boolean"
                   }
@@ -175722,6 +175728,12 @@
                       "id"
                     ],
                     "type": "object"
+                  },
+                  "returnUrl": {
+                    "description": "The page the payer returns to after a redirect gateway, on an origin the organisation allows (its storefront address, or one listed in `storefront_return_origins`); `payment` and `status` are set on it. Another origin: 422 `payments.return_url_not_allowed`, and no attempt is started. Absent: the storefront's result page.",
+                    "maxLength": 2048,
+                    "minLength": 1,
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -184785,6 +184797,12 @@
                     "minLength": 2,
                     "pattern": "^[a-z0-9][a-z0-9_.-]*$",
                     "type": "string"
+                  },
+                  "returnUrl": {
+                    "description": "The page the payer returns to after a redirect gateway, on an origin the organisation allows (its storefront address, or one listed in `storefront_return_origins`); `payment` and `status` are set on it. Another origin: 422 `payments.return_url_not_allowed`, and no attempt is started. Absent: the storefront's result page.",
+                    "maxLength": 2048,
+                    "minLength": 1,
+                    "type": "string"
                   }
                 },
                 "type": "object"
@@ -193639,6 +193657,7 @@
     "payments.payment_not_found",
     "payments.receipt_not_found",
     "payments.reject_reason_required",
+    "payments.return_url_not_allowed",
     "price.list_currency_mismatch",
     "price.not_found",
     "price_list.exists",

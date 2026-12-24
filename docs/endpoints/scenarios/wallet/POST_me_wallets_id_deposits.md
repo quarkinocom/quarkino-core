@@ -159,8 +159,16 @@ counter differs from the sum of its entries.
 | S31 | a free amount through a method that cannot take the wallet's currency | 422 `payments.currency_not_supported`; the deposit `CANCELLED`                                               | validation         |
 | S32 | a module that answers `wallet.topUp.payment` with nothing             | 422 for an amount and for a product; both deposits `CANCELLED`                                               | conflict           |
 | S33 | a product as the upgrade leaves it (AC11)                             | listed with the fields M80 answered, and starts at its store                                                 | happy              |
+| R4  | `returnUrl` on an origin the organisation does not allow (P0-5)       | 422 `payments.return_url_not_allowed`, `fieldKeys.returnUrl`; no attempt; the deposit `CANCELLED`            | validation         |
 
 **Not applicable:** `forbidden` (S3 is the refusal), `list`, `locale`, `pii` in the credential sense
 (no user object in the body; S9 is the cache half), `ratelimit` (the `authenticated-write` tier).
 Note S7's stray `currencyCode` is a security scenario wearing a validation label: a customer who
 could name the currency could open a deposit denominated differently from the wallet it credits.
+
+## `returnUrl` (P0-5)
+
+The page a redirect gateway sends the payer back to, kept on the attempt. Accepted only on an origin
+the instance allows: its `storefront_url`, or a line of `storefront_return_origins`.
+Another is refused before any attempt is written and the deposit is closed `CANCELLED`. What the return does with it:
+[`GET /payments/return/{providerKey}`](../payments/GET_payments_return_providerKey.md).
