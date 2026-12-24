@@ -80,6 +80,9 @@ Not stated: a unit's stock moving between in stock, reserved and sold, and the s
 to be built). The frontend revalidation hook (`revalidate_webhook_url`) still calls on a price saved
 or deleted, as before.
 
+The reference-data sync (`quarkino data:sync`, and the one an install or upgrade runs) states no
+events: a sync comes with an upgrade, and a storefront rebuilds with it.
+
 ## Verifying a request
 
 The secret is `whsec_` and the base64 of 32 random bytes. The key is the bytes, not the string.
