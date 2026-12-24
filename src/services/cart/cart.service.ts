@@ -42,6 +42,7 @@ import { PRODUCT_TYPE_KEY } from "../catalog/catalog-read.service.js";
 import { basketRequiresShipping, requiresReservation } from "../catalog/product-kind.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
 import { CART_LINE_VALIDATE } from "../../modules/commerce/public/filter-points.js";
+import { loadOrderWorkflow } from "../order/workflow/workflow.service.js";
 import { applyValueFilters } from "../value-filters/registry.js";
 
 async function reload(cartId: string): Promise<CartWithLines> {
@@ -321,13 +322,20 @@ export function setCartNote(cart: CartWithLines, note: string | null): Promise<C
   return updateCartFlags(cart.id, { note });
 }
 
-/** Merges a guest bag into the user's on login (lines deduped, holds carried). */
-export function mergeCartsOnLogin(
+/**
+ * Merges a guest bag into the user's on login (lines deduped, holds carried),
+ * and the guest's unpaid orders of it with it (#277): those whose state is of
+ * the workflow's PENDING category.
+ */
+export async function mergeCartsOnLogin(
   guestToken: string,
   userId: string,
   organizationId: string,
 ): Promise<CartWithLines> {
-  return mergeGuestIntoUser(guestToken, userId, organizationId);
+  const pending = (await loadOrderWorkflow()).states
+    .filter((state) => state.category === "PENDING")
+    .map((state) => state.key);
+  return mergeGuestIntoUser(guestToken, userId, organizationId, pending);
 }
 
 // --- read model ------------------------------------------------------------

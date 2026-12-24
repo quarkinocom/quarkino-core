@@ -2,6 +2,9 @@ import { prisma } from "../../database/prisma.js";
 import { ensureImplicitUnit } from "../catalog/product-unit.repository.js";
 import { whereForOrg } from "../../services/authz/scope.js";
 import type { Prisma } from "../../generated/prisma/client.js";
+import { appendOrderEvent } from "../order/order.repository.js";
+import { hashOpaqueToken } from "../../utils/crypto.js";
+import { captureChanges } from "../../services/history/capture.js";
 
 const cartInclude = {
   // Tie-broken by id: a cart MERGE writes several lines in one transaction, and
@@ -287,11 +290,20 @@ export async function takeOrderOutOfCart(
  * gift/note/coupon fill any the user cart hasn't set, and the guest cart is
  * deleted (its remaining lines cascade away). Idempotent when there's no guest
  * cart. Returns the resulting user cart.
+ *
+ * The guest's unpaid orders from that basket come along (#277): those in one
+ * of `claimStateKeys` (the workflow's PENDING states), unpaid or part paid,
+ * that the guest's own cart token proves are theirs, never an email match.
+ * Each is given the account and moved to the account's basket, so its next
+ * checkout finds it and supersedes it under #275's rules. Before this the
+ * order stayed the deleted basket's and nobody's, holding its pieces against
+ * its own buyer. A paid order is not claimed: it is not a basket's to replace.
  */
 export function mergeGuestIntoUser(
   guestToken: string,
   userId: string,
   organizationId: string,
+  claimStateKeys: readonly string[] = [],
 ): Promise<CartWithLines> {
   return prisma.$transaction(async (tx) => {
     let userCart = await tx.cart.findUnique({
@@ -366,6 +378,43 @@ export function mergeGuestIntoUser(
       where: { cartId: guest.id, status: "ACTIVE" },
       data: { cartId: userCart.id },
     });
+
+    // The guest's unpaid orders of this basket, proved by its token (#277).
+    // Same storefront: the guest cart itself was matched by organisation.
+    const claimed = await tx.order.findMany({
+      where: {
+        cartId: guest.id,
+        organizationId,
+        userId: null,
+        guestTokenHash: hashOpaqueToken(guestToken),
+        paymentStatus: { in: ["PENDING", "PARTIALLY_PAID"] },
+        stateKey: { in: [...claimStateKeys] },
+      },
+    });
+    if (claimed.length > 0) {
+      // Recorded as a change of the order: who took a guest's order, and when,
+      // is a question somebody will ask.
+      const changes = [];
+      for (const before of claimed) {
+        const after = await tx.order.update({
+          where: { id: before.id },
+          data: { userId, cartId: userCart.id },
+        });
+        changes.push({ before, after });
+      }
+      await captureChanges(tx, "order", changes);
+      for (const order of claimed) {
+        await appendOrderEvent(
+          order.id,
+          {
+            type: "claimed_by_account",
+            message: "The guest signed in; the order is their account's.",
+            metadata: { userId },
+          },
+          tx,
+        );
+      }
+    }
 
     await tx.cart.delete({ where: { id: guest.id } });
 
