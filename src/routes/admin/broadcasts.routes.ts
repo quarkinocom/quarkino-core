@@ -3,6 +3,7 @@ import {
   deleteBroadcastById,
   getBroadcastById,
   getBroadcastDeliveries,
+  getBroadcastMessage,
   getBroadcasts,
   patchBroadcast,
   postBroadcast,
@@ -13,6 +14,9 @@ import {
 import {
   broadcastCancelResponseSchema,
   broadcastDeliveriesQuerySchema,
+  broadcastDetailResponseSchema,
+  broadcastMessageQuerySchema,
+  broadcastMessageResponseSchema,
   broadcastDeliveriesResponseSchema,
   broadcastIdParamsSchema,
   broadcastListQuerySchema,
@@ -125,7 +129,7 @@ export default function adminBroadcastRoutes(fastify: FastifyInstance) {
         security: sec,
         params: broadcastIdParamsSchema,
         response: {
-          200: broadcastResponseSchema,
+          200: broadcastDetailResponseSchema,
           400: errorRef,
           401: errorRef,
           403: errorRef,
@@ -134,6 +138,38 @@ export default function adminBroadcastRoutes(fastify: FastifyInstance) {
       },
     },
     getBroadcastById,
+  );
+
+  fastify.get<{ Params: { id: string }; Querystring: { locale?: string } }>(
+    "/:id/message",
+    {
+      onRequest: fastify.requirePermission("broadcasts.view", "GET /admin/broadcasts/:id/message"),
+      schema: {
+        tags: [tag],
+        summary: "Read a broadcast's message as a recipient would get it",
+        operationId: "getBroadcastMessage",
+        description:
+          "Rendered through the copy of the broadcast's class for its channel's kind, as the " +
+          "send renders it, and sent to nobody: no address of the operator's is needed and " +
+          "nothing is billed or recorded. The way out in a marketing message is the operator's " +
+          "own. Of a broadcast that was sent, it is what was written through the copy as it " +
+          "stands now. `refusal` says why nobody would be sent it. 422 " +
+          "`broadcast.channel_unusable` where the channel is gone or off.",
+        "x-stability": STABILITY,
+        security: sec,
+        params: broadcastIdParamsSchema,
+        querystring: broadcastMessageQuerySchema,
+        response: {
+          200: broadcastMessageResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+          422: errorRef,
+        },
+      },
+    },
+    getBroadcastMessage,
   );
 
   fastify.patch<{ Params: { id: string }; Body: BroadcastPatch }>(

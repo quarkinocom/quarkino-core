@@ -307,6 +307,89 @@ export const broadcastResponseSchema = {
   required: ["broadcast"],
 } as const;
 
+export const broadcastDetailResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    broadcast: broadcastSchema,
+    skippedByReason: {
+      type: ["array", "null"],
+      description:
+        "The people passed over (`counts.skipped`), counted by the reason their delivery " +
+        "records, most first. Null once the delivery log's retention has purged any of them: " +
+        "the total is kept, the reasons are not.",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        properties: { reason: { type: ["string", "null"] }, count: { type: "integer" } },
+        required: ["reason", "count"],
+      },
+    },
+  },
+  required: ["broadcast", "skippedByReason"],
+} as const;
+
+export const broadcastMessageQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    locale: {
+      type: "string",
+      pattern: localePattern,
+      maxLength: 35,
+      description: "The locale of the message. Omitted: the instance's default.",
+    },
+  },
+} as const;
+
+export const broadcastMessageResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    message: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        channelKind: { type: "string" },
+        locale: {
+          type: "string",
+          description:
+            "Whose content it is: the default locale's where the one asked for has none.",
+        },
+        subject: {
+          type: ["string", "null"],
+          description:
+            "An email's subject, a push's or an inbox row's title. Null for `sms`, `chat`.",
+        },
+        text: {
+          type: ["string", "null"],
+          description:
+            "The message as plain text; for a gateway that holds the words itself, the values " +
+            "it is sent, one to a line. Null when `refusal` is set.",
+        },
+        html: { type: ["string", "null"], description: "An email's HTML. Null for other kinds." },
+        buttons: { type: "array", maxItems: 8, items: buttonSchema },
+        assetId: { type: ["string", "null"] },
+        refusal: {
+          type: ["string", "null"],
+          description: "Why no recipient would be sent this message, as their delivery records it.",
+        },
+      },
+      required: [
+        "channelKind",
+        "locale",
+        "subject",
+        "text",
+        "html",
+        "buttons",
+        "assetId",
+        "refusal",
+      ],
+    },
+  },
+  required: ["message"],
+} as const;
+
 export const broadcastListQuerySchema = {
   type: "object",
   additionalProperties: false,

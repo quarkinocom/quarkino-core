@@ -9,6 +9,7 @@ import {
   listBroadcastDeliveries,
   listBroadcasts,
   previewBroadcast,
+  readBroadcastMessage,
   sendBroadcast,
   updateBroadcast,
   type BroadcastDeliveriesQuery,
@@ -39,6 +40,18 @@ export async function getBroadcasts(
 
 export async function getBroadcastById(request: FastifyRequest<Id>, reply: FastifyReply) {
   return reply.code(200).send(await getBroadcast(request.params.id));
+}
+
+export async function getBroadcastMessage(
+  request: FastifyRequest<Id & { Querystring: { locale?: string } }>,
+  reply: FastifyReply,
+) {
+  const { locale } = request.query;
+  return reply.code(200).send(
+    await readBroadcastMessage(request.params.id, request.adminUser!.id, {
+      ...(locale !== undefined ? { locale } : {}),
+    }),
+  );
 }
 
 export async function getBroadcastDeliveries(

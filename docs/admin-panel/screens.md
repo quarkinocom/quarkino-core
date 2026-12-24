@@ -832,7 +832,10 @@ made public by an operator (409 `ugc.author_kept_private`; the summary carries `
 **Nav** `system.broadcasts`. Draft, audience, schedule, send, deliveries, cancel. An audience's
 parameter with a list of values has them in `availableAudiences[].paramOptions` (`with_identity`: the
 identity providers). **`preview` sends one real message** to the
-operator and may be billed; show its estimate before send. Send needs an `Idempotency-Key` and
+operator and may be billed; show its estimate before send. `GET …/message?locale=` answers the message as a
+recipient would get it and sends nothing: use it for the on-screen preview, with the HTML in a sandboxed
+frame. `skippedByReason` on the detail read counts why people were passed over; null once the delivery log
+is purged. Send needs an `Idempotency-Key` and
 step-up. Experimental. See [broadcasts.md](../broadcasts.md). `class` defaults to `marketing`; a `service`
 broadcast needs `confirmService: true` (422 `broadcast.service_needs_confirmation`): ask the operator to
 confirm that it is not marketing. A broadcast whose fan-out gave up (`FAILED`) can be cancelled. Offer

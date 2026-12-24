@@ -167,6 +167,8 @@ export const EXPERIMENTAL_ENDPOINTS: Readonly<Record<string, string>> = {
   "POST /admin/broadcasts/": BROADCASTS,
   "GET /admin/broadcasts/{id}": BROADCASTS,
   "PATCH /admin/broadcasts/{id}": BROADCASTS,
+  "DELETE /admin/broadcasts/{id}": BROADCASTS,
+  "GET /admin/broadcasts/{id}/message": BROADCASTS,
   "POST /admin/broadcasts/{id}/preview": BROADCASTS,
   "POST /admin/broadcasts/{id}/send": BROADCASTS,
   "POST /admin/broadcasts/{id}/cancel": BROADCASTS,

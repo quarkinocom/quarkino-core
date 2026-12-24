@@ -34,10 +34,10 @@ stateDiagram-v2
 
 1. `GET /admin/broadcasts/` (status, dates, sort) → the past ones. Nobody duplicates one; they copy the text by hand.
 2. `POST /admin/broadcasts/` with channel, audience, class `service` and `confirmService: true`, content per language → 201, `DRAFT`.
-3. They go to lunch. `GET /admin/broadcasts/{id}`; `PATCH /admin/broadcasts/{id}` with the correction.
+3. They go to lunch. `GET /admin/broadcasts/{id}`; `PATCH /admin/broadcasts/{id}` with the correction. `GET /admin/broadcasts/{id}/message` with a language → the message as a recipient would get it (subject, text, HTML, buttons), sent to nobody and free; `refusal` says why nobody would be sent it.
 4. `POST /admin/broadcasts/{id}/preview` with the language → one **real** message to themselves, and `estimate: {recipients, metered, unitCostMinor, unitKind, currencyCode, unitsPerMessage, costMinor}`.
 5. Step-up; `POST /admin/broadcasts/{id}/send` with the key → 202 with `audienceCount`.
-6. `GET /admin/broadcasts/{id}` every few seconds → counts: sent, failed, skipped, pending. Then the mail "your broadcast has finished".
+6. `GET /admin/broadcasts/{id}` every few seconds → counts: sent, failed, skipped, pending, and `skippedByReason`: how many were passed over for each reason. Then the mail "your broadcast has finished".
 
 **Result.** Each account in the audience has one row: sent, failed, or skipped with a reason.
 
@@ -95,13 +95,13 @@ stateDiagram-v2
 
 **If, and else.**
 
-| What is different                      | Answer                                                      | What the person sees         | What next                          |
-| -------------------------------------- | ----------------------------------------------------------- | ---------------------------- | ---------------------------------- |
-| A draft                                | 409 `broadcast.not_cancellable`                             | —                            | Delete it (J1b)                    |
-| Already cancelled                      | 200, the same                                               | —                            | —                                  |
-| Already sent                           | 409                                                         | —                            | A correction is a new broadcast    |
-| `FAILED`                               | 200 `CANCELLED`; the rows it had queued are skipped (F-539) | The rest stops               | —                                  |
-| A row is at the gateway at that moment | It goes                                                     | Counts settle after a moment | —                                  |
+| What is different                      | Answer                                                      | What the person sees         | What next                       |
+| -------------------------------------- | ----------------------------------------------------------- | ---------------------------- | ------------------------------- |
+| A draft                                | 409 `broadcast.not_cancellable`                             | —                            | Delete it (J1b)                 |
+| Already cancelled                      | 200, the same                                               | —                            | —                               |
+| Already sent                           | 409                                                         | —                            | A correction is a new broadcast |
+| `FAILED`                               | 200 `CANCELLED`; the rows it had queued are skipped (F-539) | The rest stops               | —                               |
+| A row is at the gateway at that moment | It goes                                                     | Counts settle after a moment | —                               |
 
 **What else changes.** Audit; the final counts stay. **Order and time.** The row's lock orders cancel and page. **Can it be taken back.** No: it cannot be resumed.
 
@@ -112,7 +112,7 @@ stateDiagram-v2
 
 **Result.** "No phone", "opted out", "no device", or a gateway's class of error.
 
-**If, and else.** No list of those who **got** it here. After 90 days the rows are purged and the counts with them: the broadcast says what was decided, and no longer whom it reached. "Send again to those who failed" does not exist. Empty: everybody got it.
+**If, and else.** No list of those who **got** it here. After 90 days the rows are purged. The counts stay on the broadcast; the reasons go with the rows (`skippedByReason: null`). "Send again to those who failed" does not exist. Empty: everybody got it.
 
 **What else changes.** Nothing. **Order and time.** — **Can it be taken back.** —
 
@@ -134,6 +134,7 @@ stateDiagram-v2
 | `GET /admin/broadcasts/`                | J1      | [scenario](../../endpoints/scenarios/admin-broadcasts/GET_admin_broadcasts.md)               |
 | `POST /admin/broadcasts/`               | J1, J2  | [scenario](../../endpoints/scenarios/admin-broadcasts/POST_admin_broadcasts.md)              |
 | `GET /admin/broadcasts/{id}`            | J1      | [scenario](../../endpoints/scenarios/admin-broadcasts/GET_admin_broadcasts_id.md)            |
+| `GET /admin/broadcasts/{id}/message`    | J1      | [scenario](../../endpoints/scenarios/admin-broadcasts/GET_admin_broadcasts_id_message.md)    |
 | `PATCH /admin/broadcasts/{id}`          | J1      | [scenario](../../endpoints/scenarios/admin-broadcasts/PATCH_admin_broadcasts_id.md)          |
 | `DELETE /admin/broadcasts/{id}`         | J1b     | [scenario](../../endpoints/scenarios/admin-broadcasts/DELETE_admin_broadcasts_id.md)         |
 | `POST /admin/broadcasts/{id}/preview`   | J1, J2  | [scenario](../../endpoints/scenarios/admin-broadcasts/POST_admin_broadcasts_id_preview.md)   |

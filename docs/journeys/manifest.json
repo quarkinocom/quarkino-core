@@ -922,6 +922,7 @@
       "DELETE /admin/broadcasts/{id}",
       "POST /admin/broadcasts/{id}/cancel",
       "GET /admin/broadcasts/{id}/deliveries",
+      "GET /admin/broadcasts/{id}/message",
       "POST /admin/broadcasts/{id}/preview",
       "POST /admin/broadcasts/{id}/send",
       "POST /admin/chat-bots/channels/{channelId}/webhook",

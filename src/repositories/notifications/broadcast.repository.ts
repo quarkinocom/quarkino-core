@@ -327,6 +327,20 @@ export async function countBroadcastDeliveries(broadcastId: string): Promise<Bro
   return { total: counts.sent + counts.failed + counts.skipped + counts.pending, ...counts };
 }
 
+/** The people passed over, counted by the reason their delivery records, most first. */
+export async function countSkippedByReason(
+  broadcastId: string,
+): Promise<{ reason: string | null; count: number }[]> {
+  const groups = await prisma.notificationDelivery.groupBy({
+    by: ["error"],
+    where: { broadcastId, status: "SKIPPED" },
+    _count: { _all: true },
+  });
+  return groups
+    .map((group) => ({ reason: group.error, count: group._count._all }))
+    .sort((a, b) => b.count - a.count || (a.reason ?? "").localeCompare(b.reason ?? ""));
+}
+
 /** The counts of several broadcasts in one read, for a list. */
 export async function countDeliveriesOfBroadcasts(
   ids: readonly string[],
