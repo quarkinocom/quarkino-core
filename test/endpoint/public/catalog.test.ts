@@ -599,6 +599,44 @@ describe("GET /catalog/brands — the houses", () => {
   });
 });
 
+describe("GET /catalog/products?search= — the letters and digits people type for one another", () => {
+  it("S3a 200 — Arabic and Persian letters, their digits, ZWNJ and spaces fold on both sides", async () => {
+    await publishedProduct(ids, { slug: "bag", title: "کیف چرمی ۵۰۰ گرمی" });
+    await publishedProduct(ids, {
+      slug: "lamp",
+      title: "Desk Lamp",
+      data: { reference: "LMP-42" },
+    });
+
+    for (const search of ["كيف", "کیف‌چرمی", "کیفچرمی", "500", "٥٠٠", "چرمی 500"]) {
+      expect(
+        slugs(await get(`/catalog/products?search=${encodeURIComponent(search)}`)),
+        search,
+      ).toEqual(["bag"]);
+    }
+    for (const search of ["lmp42", "LMP 42", "desk-lamp"]) {
+      expect(
+        slugs(await get(`/catalog/products?search=${encodeURIComponent(search)}`)),
+        search,
+      ).toEqual(["lamp"]);
+    }
+  });
+
+  it("S3b 200 — `%` and `_` are characters, not wildcards; nothing but punctuation matches nothing", async () => {
+    await publishedProduct(ids, { slug: "half", title: "50% off", data: { tagline: "a_b" } });
+    await publishedProduct(ids, { slug: "fifty", title: "Fifty" });
+
+    expect(slugs(await get(`/catalog/products?search=${encodeURIComponent("50%")}`))).toEqual([
+      "half",
+    ]);
+    expect(slugs(await get(`/catalog/products?search=${encodeURIComponent("%")}`))).toEqual([]);
+    expect(slugs(await get(`/catalog/products?search=${encodeURIComponent("_")}`))).toEqual([]);
+    const res = await get(`/catalog/products?search=${encodeURIComponent("%%")}`);
+    expect(res.statusCode).toBe(200);
+    expect(page(res).total).toBe(0);
+  });
+});
+
 describe("a card carries the fields its product type names for it", () => {
   async function cardField(key: string, type: string, config: Record<string, unknown> = {}) {
     const field = await prisma.contentFieldDefinition.create({

@@ -136,6 +136,23 @@ describe("#11 — every catalogue sort is read off an index", () => {
     expect(plan).toMatch(/\bSort\b/);
   });
 
+  it("search reads the trigram index on the search text, not every document", async () => {
+    const spy = vi.spyOn(prisma, "$queryRaw");
+    try {
+      await searchProducts({ search: "product 123", pageSize: 24 }, null);
+      const counted = spy.mock.calls
+        .map((call) => call[0] as unknown)
+        .find((arg): arg is Sql => arg instanceof Prisma.Sql && arg.sql.includes("COUNT(*)"));
+      if (!counted) throw new Error("searchProducts sent no COUNT statement");
+      const plan = await unsortedPlanFor(counted);
+      expect(plan, `search did not read the trigram index:\n${plan}`).toContain(
+        "entries_search_text_trgm_idx",
+      );
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it("returns the page in the order it promises", async () => {
     // The plan says where the rows come from; this says they are the right
     // ones, so the index cannot have been matched by changing what "featured

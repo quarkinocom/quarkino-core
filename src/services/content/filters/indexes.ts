@@ -43,4 +43,7 @@ export const KNOWN_ENTRY_INDEXES: ReadonlySet<string> = new Set([
   "entries_compare_at_cents_idx",
   "entries_brand_idx",
   "entries_availability_idx",
+  // The catalogue's search text, a trigram index on an expression
+  // (`20270124100001_entries_search_text_index`).
+  "entries_search_text_trgm_idx",
 ]);

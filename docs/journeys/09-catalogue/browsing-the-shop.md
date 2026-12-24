@@ -56,7 +56,10 @@ shows more than one, and a grid.
    narrow with the grid.
 4. They choose a brand (the brand's entry id, not its slug), a price band, "on sale", "in stock", or type in the
    search box → `brand`, `priceMin`/`priceMax`, `onSale`, `availability`, `search`. The search reads title,
-   reference and tagline, and any part of a word.
+   reference and tagline, and any part of a word. Both sides are compared folded: Arabic and Persian letters typed
+   for one another (ي and ی, ك and ک, ة and ه), Persian and Arabic-Indic digits as ASCII, marks dropped, and spaces,
+   ZWNJ and punctuation removed, so `کیف‌چرمی`, `كيف چرمي` and `کیفچرمی` find the same products and `٥٠٠` finds
+   `500`.
 5. They sort → `sort=newest|price_asc|price_desc|featured`, and page → `page=2`.
 
 **What each price on a card says.** The resolver takes the first of these that exists
@@ -266,8 +269,9 @@ An unknown collection is an ordinary `404`: collections are announced and not wi
    is open when any one unit's is, and a variant carries no window of its own, so a chosen size may be refused as
    closed under an open banner (`resolveSaleWindow` in `src/services/inventory/sale-window.ts`, which says one open
    unit opens the product on purpose).
-9. Search takes `%` and `_` as wildcards [src/services/content/filters/catalog.filters.ts:310]: typing `50%` finds
-   more than it says.
+9. **Fixed:** search no longer takes `%` and `_` as wildcards. Both sides are normalised by `text_search_normalise`
+   (migration `20270124100000_text_search_normalise`), which drops punctuation, so `50%` finds what says 50 and a
+   query of nothing but punctuation finds nothing (`search` in `src/services/content/filters/catalog.filters.ts`).
 10. `{variant: null}` has four meanings and one answer. A reason would let the page say "choose a size too".
 11. A remembered currency the shop has since switched off breaks the whole shop for that visitor with a `404`. Decide
     whether to ignore it and say so instead.
