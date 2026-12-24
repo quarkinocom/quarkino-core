@@ -2,6 +2,7 @@ import { ORDER_STORE, ORDER_STORE_KEY } from "../../modules/kernel/public/order-
 import { NotFoundError } from "../../utils/app-error.js";
 import { defineStrategy } from "../strategies/define.js";
 import { loadMyOrder } from "./order-read.service.js";
+import { paidBuyersOfEntry } from "../../repositories/order/order.repository.js";
 
 /**
  * Commerce's orders, answering the kernel's `kernel.references.orders` (#182
@@ -28,6 +29,9 @@ export const commerceOrderStore = defineStrategy(ORDER_STORE, {
         if (error instanceof NotFoundError) return null;
         throw error;
       }
+    },
+    paidBuyersOf(entryId, userIds) {
+      return paidBuyersOfEntry(entryId, userIds);
     },
   },
 });

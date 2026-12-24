@@ -28,6 +28,13 @@ export interface OrderStore {
    * not shown to its buyer (a draft), alike.
    */
   buyersOrder(orderId: string, userId: string): Promise<BuyersOrder | null>;
+  /**
+   * Which of `userIds` have a paid order holding the product `entryId`, in
+   * any of its languages: the "bought this item" a review may say. It answers
+   * only for the people asked about, and only yes or no: never an order, an
+   * amount, a date or a count.
+   */
+  paidBuyersOf(entryId: string, userIds: readonly string[]): Promise<ReadonlySet<string>>;
 }
 
 /**
@@ -49,5 +56,6 @@ export const ORDER_STORE = defineStrategySlot<OrderStore>({
     "A buyer's own order and the organisation it was placed with, for a module that keeps no orders. Without a store, none resolves.",
   defaultKey: "none",
   implements: (candidate) =>
-    typeof (candidate as Partial<OrderStore> | null)?.buyersOrder === "function",
+    typeof (candidate as Partial<OrderStore> | null)?.buyersOrder === "function" &&
+    typeof (candidate as Partial<OrderStore> | null)?.paidBuyersOf === "function",
 });

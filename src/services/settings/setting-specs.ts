@@ -797,6 +797,26 @@ export function settingSpecs(): SettingSpec[] {
       value: 0,
       isPublic: false,
     },
+    // Reviews: two choices a shop makes, both off until it does.
+    {
+      key: "reviews_verified_purchase",
+      group: "ugc",
+      label:
+        'Mark a review "bought this item" when its author has a paid order holding the product',
+      type: "BOOLEAN",
+      value: false,
+      isPublic: false,
+    },
+    {
+      key: "reviews_rating_only",
+      group: "ugc",
+      label:
+        "Accept a review that is only a rating, from a signed-in customer (a review with text is still moderated)",
+      type: "BOOLEAN",
+      value: false,
+      // The review form reads it, to know whether the text box may stay empty.
+      isPublic: true,
+    },
     // instance — install/root-level identity, gated to the developer/owner tier
     // (M26 T26.3, `instance:manage`). A SUPER_ADMIN never sees or edits this
     // group; M27 registers the `locales` group on the same seam. Never public.

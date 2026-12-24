@@ -18,7 +18,7 @@ import {
   updateUgcPostBody,
   userHasReviewOnEntry,
 } from "../../repositories/ugc/ugc-post.repository.js";
-import { getUgcAntiAbuseConfig } from "../settings/ugc-settings.js";
+import { getReviewSettings, getUgcAntiAbuseConfig } from "../settings/ugc-settings.js";
 import { organizationById } from "../settings/setting-resolution.js";
 import { screenBody } from "./ugc-spam.js";
 import { recordAudit, AuditAction } from "../audit/audit.service.js";
@@ -284,10 +284,28 @@ export async function createPost(ctx: CreateContext, actor: UgcActor, input: Cre
   });
   if (!entry) throw new NotFoundError({ messageKey: "entry.not_found" });
 
-  // Body is mandatory (the matrix guarantees `text` is never "off").
+  // Body is mandatory (the matrix guarantees `text` is never "off"), but for a
+  // rating-only review where the shop accepts one: a signed-in customer's
+  // rating with no title and no text. Signed in, because the one-review-per-
+  // account rule is what keeps a text-free rating from being cast twice, and
+  // a guest has no account for it to hold.
   const bodySource = (input.bodySource ?? "").trim();
-  if (!bodySource)
-    throw new ValidationError({ text: "validation.required" }, { messageKey: "validation.failed" });
+  const ratingOnly =
+    !bodySource &&
+    ctx.kind === "REVIEW" &&
+    typeof input.rating === "number" &&
+    !(input.title ?? "").trim() &&
+    Boolean(actor.userId) &&
+    (await getReviewSettings()).ratingOnly;
+  if (!bodySource && !ratingOnly) {
+    // A review's schema no longer refuses a missing body, so the service names
+    // the field the schema named, and a client reads the same refusal as before.
+    const field = ctx.kind === "REVIEW" ? "bodySource" : "text";
+    throw new ValidationError(
+      { [field]: "validation.required" },
+      { messageKey: "validation.failed" },
+    );
+  }
 
   const { columns, title } = buildIdentity(plan, input);
 
@@ -358,23 +376,30 @@ export async function createPost(ctx: CreateContext, actor: UgcActor, input: Cre
   }
 
   const isPrivate = config.allowPrivate ? input.isPrivate === true : false;
-  const { bodyHtml, bodyFormat } = renderBody(bodySource, input.bodyFormat);
+  const { bodyHtml, bodyFormat } = ratingOnly
+    ? { bodyHtml: "", bodyFormat: "plain" }
+    : renderBody(bodySource, input.bodyFormat);
 
   // Spam screen (Settings-driven): a banned word, too many links, or a recent
   // duplicate quietly lands the post in SPAM — kept out of public, never
   // revealed to the author (no oracle). Otherwise the moderation config decides.
   // The entry's organisation's own banned words and link limit (F-221).
   const antiAbuse = await getUgcAntiAbuseConfig(organizationById(entry.organizationId));
+  // A rating-only review has no words for a moderator to read, so it is
+  // published as it comes; one with text goes to the moderation the type sets.
+  // Nor is it a duplicate of another customer's empty text: its repeat is the
+  // same account's second review, which the one-review rule above refuses.
   const spam =
     screenBody(`${title ?? ""} ${bodySource}`, antiAbuse).spam ||
-    (await hasRecentDuplicate({
-      entryId: entry.id,
-      bodySource,
-      userId: actor.userId ?? null,
-      ip: actor.ip ?? null,
-      since: new Date(Date.now() - DUPLICATE_WINDOW_MS),
-    }));
-  const status = spam ? "SPAM" : initialPostStatus(config);
+    (!ratingOnly &&
+      (await hasRecentDuplicate({
+        entryId: entry.id,
+        bodySource,
+        userId: actor.userId ?? null,
+        ip: actor.ip ?? null,
+        since: new Date(Date.now() - DUPLICATE_WINDOW_MS),
+      })));
+  const status = spam ? "SPAM" : ratingOnly ? "APPROVED" : initialPostStatus(config);
 
   const post = await createUgcPost({
     kind: ctx.kind,

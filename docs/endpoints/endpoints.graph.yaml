@@ -875,7 +875,8 @@ endpoints:
     featureFlag: reviews
     dependsOn:
       - POST /content/{typeKey}/{slug}/reviews
-    settings: []
+    settings:
+      - reviews_verified_purchase
   - id: POST /content/{typeKey}/{slug}/reviews
     method: POST
     path: /content/{typeKey}/{slug}/reviews
@@ -889,6 +890,7 @@ endpoints:
       - ugc_banned_words
       - ugc_max_links
       - ugc_pow_bits
+      - reviews_rating_only
   - id: POST /content/{typeKey}/{slug}/ugc-attachment
     method: POST
     path: /content/{typeKey}/{slug}/ugc-attachment

@@ -171993,8 +171993,15 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "verifiedPurchase": {
+                            "description": "The author has a paid order holding this item, in any of its languages. Always false unless the shop turns on `reviews_verified_purchase`, and for a guest's review. Says only that: never which order, when or for how much.",
+                            "type": "boolean"
                           }
                         },
+                        "required": [
+                          "verifiedPurchase"
+                        ],
                         "type": "object"
                       },
                       "type": "array"
@@ -172111,6 +172118,18 @@
             "application/json": {
               "schema": {
                 "additionalProperties": false,
+                "anyOf": [
+                  {
+                    "required": [
+                      "bodySource"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "rating"
+                    ]
+                  }
+                ],
                 "properties": {
                   "attachmentAssetId": {
                     "type": "string"
@@ -172152,6 +172171,7 @@
                     "type": "string"
                   },
                   "bodySource": {
+                    "description": "The review's text. Required, unless `reviews_rating_only` is on and a signed-in customer sends only a `rating` (no `title`): that review is published without moderation.",
                     "maxLength": 20000,
                     "minLength": 1,
                     "type": "string"
@@ -172175,9 +172195,6 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "bodySource"
-                ],
                 "type": "object"
               }
             }

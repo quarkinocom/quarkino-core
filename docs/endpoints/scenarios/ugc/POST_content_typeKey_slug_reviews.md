@@ -9,6 +9,7 @@ settings:
   - ugc_banned_words
   - ugc_max_links
   - ugc_pow_bits
+  - reviews_rating_only
 i18n: rating errors carry the configured scale as a parameter
 notes: "One review per user per entry — enforced only for a SIGNED-IN author, because a guest has no identity to count."
 perf:
@@ -78,6 +79,22 @@ too. Same gate as the read of the list, which `test/endpoint/public/members-only
 | S12 | The `reviews` feature off, then `comments` off instead                                | 404 here and 200 there, then the reverse                                          | feature-gate |
 | S13 | Eleven posts from one address inside the window                                       | 429                                                                               | ratelimit    |
 | S14 | 🔒 a members-only entry as a non-member; a public entry on another storefront (F-054) | 404, and no review row                                                            | feature-gate |
+
+## A rating with no text (`reviews_rating_only`, off by default)
+
+With the setting on, a signed-in customer may send only a `rating`, with no `bodySource` and no
+`title`. That review is published at once, whatever the type's moderation says, because it has no
+words for a moderator to read; it is counted in the average and the breakdown, and it is one review
+per account as any other. A review with text is moderated as the type says. A guest's rating, a
+rating with a title, and a rating while the setting is off are refused 422 `validation.failed`
+naming `bodySource`. A body with neither text nor rating is the schema's 400, as it always was.
+Held in `test/endpoint/ugc/ugc-reviews-purchase.test.ts`.
+
+| #   | Given / When                                                                                            | Then                                                                                      | Class        |
+| --- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------ |
+| R1  | setting off; a member sends only a rating; then nothing                                                 | 422 naming `bodySource`; 400 `REQUEST_VALIDATION`                                         | `validation` |
+| R2  | setting on, manual moderation; a member sends only a rating, another a rating and text; the first again | the first `APPROVED` with an empty body and counted, the second `PENDING`; the repeat 409 | `happy`      |
+| R3  | setting on; a guest's rating, a member's rating with a title, nothing                                   | 422 naming `bodySource` twice; 400                                                        | `validation` |
 
 **Not applicable:** `ownership` — nothing here is addressed by id; `list` — not a collection;
 `locale` — the locale selects the entry, asserted on the read side.

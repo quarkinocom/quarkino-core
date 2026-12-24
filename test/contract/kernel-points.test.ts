@@ -36,7 +36,8 @@ const { FORM_STORE } = await import("../../src/modules/kernel/public/form-store.
 const { findFormSubmission, findInstanceForm, findInstanceFormBySlug, findStoredInstanceForm } =
   await import("../../src/services/organization/instance-references.js");
 const { ORDER_STORE } = await import("../../src/modules/kernel/public/order-store.js");
-const { findBuyersOrder } = await import("../../src/services/organization/order-references.js");
+const { findBuyersOrder, findPaidBuyers } =
+  await import("../../src/services/organization/order-references.js");
 const { PRIVATE_FILE_DOORS } = await import("../../src/modules/kernel/public/private-files.js");
 const { defineStrategy } = await import("../../src/services/strategies/define.js");
 const { mintDoorLink, mintOwnPrivateLink, redeemPrivateLink } =
@@ -641,6 +642,41 @@ describe("kernel.references.orders (#182 C6)", () => {
     const order = await orderOf(buyer.id, ROOT_ORGANIZATION_ID);
     await runInComposition(withoutCommerce, async () => {
       expect(await findBuyersOrder(order.id, buyer.id)).toBeNull();
+    });
+  });
+
+  it("answers which of the people asked about paid for a product, and only them; with commerce off, none", async () => {
+    const type = await prisma.contentType.create({
+      data: { key: "kp-product-type", name: "Product", kind: "COLLECTION" },
+    });
+    const product = await prisma.entry.create({
+      data: { contentTypeId: type.id, title: "P", slug: "kp-product", locale: "en", data: {} },
+    });
+    const [paid, unpaid, unasked] = await Promise.all(
+      ["kp-paid", "kp-unpaid", "kp-unasked"].map((name) =>
+        prisma.user.create({ data: { email: `${name}@example.test` } }),
+      ),
+    );
+    for (const [user, paymentStatus] of [
+      [paid!, "PAID"],
+      [unpaid!, "PENDING"],
+      [unasked!, "PAID"],
+    ] as const) {
+      const order = await orderOf(user.id, ROOT_ORGANIZATION_ID);
+      await prisma.order.update({
+        where: { id: order.id },
+        data: {
+          paymentStatus,
+          lines: { create: { productEntryId: product.id, title: "P", unitPriceCents: 1 } },
+        },
+      });
+    }
+    await runInComposition(withCommerce, async () => {
+      expect([...(await findPaidBuyers(product.id, [paid!.id, unpaid!.id]))]).toEqual([paid!.id]);
+      expect([...(await findPaidBuyers(product.id, []))]).toEqual([]);
+    });
+    await runInComposition(withoutCommerce, async () => {
+      expect([...(await findPaidBuyers(product.id, [paid!.id]))]).toEqual([]);
     });
   });
 });

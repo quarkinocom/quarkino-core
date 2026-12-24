@@ -599,6 +599,33 @@ export async function hasOrderEventForClaim(
 export async function hasPaidOrderForUser(userId: string): Promise<boolean> {
   return (await prisma.order.count({ where: { userId, paymentStatus: "PAID" } })) > 0;
 }
+
+/**
+ * Which of `userIds` placed a PAID order with a line for the product `entryId`
+ * or any translation of it (an order line names the entry in the language it
+ * was bought in, and a review is read in another). PAID and nothing else: an
+ * unpaid, failed or refunded order is not a purchase the shop vouches for.
+ */
+export async function paidBuyersOfEntry(
+  entryId: string,
+  userIds: readonly string[],
+): Promise<Set<string>> {
+  const entry = await prisma.entry.findUnique({
+    where: { id: entryId },
+    select: { translationGroupId: true },
+  });
+  if (!entry) return new Set();
+  const rows = await prisma.order.findMany({
+    where: {
+      userId: { in: [...userIds] },
+      paymentStatus: "PAID",
+      lines: { some: { productEntry: { translationGroupId: entry.translationGroupId } } },
+    },
+    select: { userId: true },
+    distinct: ["userId"],
+  });
+  return new Set(rows.flatMap((row) => (row.userId ? [row.userId] : [])));
+}
 /* The four coupon-redemption counts that used to live here were deleted in
  * W3.10 (#829). They counted PAID orders carrying the code, which is a count
  * that cannot be CLAIMED: there is no row to lock and no constraint that

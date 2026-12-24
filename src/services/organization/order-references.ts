@@ -21,6 +21,9 @@ export const noOrderStore = defineStrategy(ORDER_STORE, {
     buyersOrder() {
       return Promise.resolve(null);
     },
+    paidBuyersOf() {
+      return Promise.resolve(new Set<string>());
+    },
   },
 });
 
@@ -34,4 +37,17 @@ const orderStore = (): OrderStore =>
  */
 export function findBuyersOrder(orderId: string, userId: string): Promise<BuyersOrder | null> {
   return orderStore().buyersOrder(orderId, userId);
+}
+
+/**
+ * Which of `userIds` have a paid order holding the product `entryId`, in any
+ * of its languages. Empty for no one asked about, and wherever no enabled
+ * module keeps orders.
+ */
+export function findPaidBuyers(
+  entryId: string,
+  userIds: readonly string[],
+): Promise<ReadonlySet<string>> {
+  if (userIds.length === 0) return Promise.resolve(new Set<string>());
+  return orderStore().paidBuyersOf(entryId, userIds);
 }
