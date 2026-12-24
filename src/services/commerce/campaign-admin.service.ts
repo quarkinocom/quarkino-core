@@ -17,9 +17,9 @@ import { patchedValue } from "../../utils/patch.js";
 import { campaignListContract } from "../../models/commerce/campaign.schemas.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
 import { listDateContext } from "../settings/report-settings.js";
-import type { AdminAccess } from "../authz/admin-access.js";
 import {
   resolveRecordNames,
+  type NameReader,
   type NamedRecordType,
   type RecordRef,
 } from "../records/record-names.js";
@@ -93,7 +93,7 @@ const TARGET_TYPE: Partial<Record<CampaignScope, NamedRecordType>> = {
 /** Name the targets of a page of campaigns, in one query a type. */
 export async function withTargetNames(
   campaigns: readonly CampaignDTO[],
-  access: AdminAccess,
+  access: NameReader,
 ): Promise<NamedCampaignDTO[]> {
   const refsOf = (campaign: CampaignDTO): RecordRef[] => {
     const type = TARGET_TYPE[campaign.scope];
@@ -253,7 +253,7 @@ async function validate(body: Partial<CampaignBody>, existing?: Row): Promise<vo
   }
 }
 
-export async function listCampaignsForAdmin(query: ListQueryInput, access: AdminAccess) {
+export async function listCampaignsForAdmin(query: ListQueryInput, access: NameReader) {
   const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
   const { where, orderBy, page } = campaignListContract.resolve(query, dateContext);
   const { rows, total } = await listCampaignsPage({
@@ -271,7 +271,7 @@ export async function listCampaignsForAdmin(query: ListQueryInput, access: Admin
 /** One campaign, as the list shows it (#129): a link to a sale always opens. */
 export async function getCampaignForAdmin(
   id: string,
-  access: AdminAccess,
+  access: NameReader,
 ): Promise<NamedCampaignDTO> {
   const row = await findCampaignById(id);
   if (!row) throw new NotFoundError({ messageKey: "campaign.not_found" });

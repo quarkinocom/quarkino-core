@@ -1,3 +1,4 @@
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import type { FastifyInstance } from "fastify";
 import {
   createCampaignForAdmin,
@@ -61,14 +62,12 @@ export default function adminCampaignRoutes(fastify: FastifyInstance) {
       },
     },
     async (request, reply) =>
-      reply
-        .code(200)
-        .send(
-          await listCampaignsForAdmin(
-            request.query,
-            adminAccess(request.adminUser!, "coupons.list"),
-          ),
-        ),
+      reply.code(200).send(
+        await listCampaignsForAdmin(request.query, {
+          ...adminAccess(request.adminUser!, "coupons.list"),
+          locale: await resolveRequestLocale(request),
+        }),
+      ),
   );
 
   fastify.get<{ Params: { id: string } }>(

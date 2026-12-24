@@ -601,7 +601,8 @@ left or the plan has none), experimental.
 
 **Nav** `content.entries`. The largest screen; build it in this order:
 
-1. list per type with `GET /admin/entries/filters` driving the filters;
+1. list per type with `GET /admin/entries/filters` driving the filters; `schedule=publish` keeps those with a
+   date to go live and `schedule=unpublish` those with a date to be taken down, whatever their status;
 2. create and edit, rendered from field metadata, with `data` errors per field (422);
 3. publish, unpublish, schedule, duplicate, restore, pin (offer "unpin" when `pinnedAt` is set), parent;
 4. terms, specs, prices;

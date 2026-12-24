@@ -106,6 +106,17 @@ export const entryListContract = defineListContract({
   // column the `:own` scope already narrows by, offered as a choice rather
   // than only as a restriction.
   ownership: { createdBy: "authorId" },
+  situations: {
+    schedule: {
+      description:
+        "Only entries with a date still to come: `publish` those that will go live by themselves, " +
+        "`unpublish` those that will be taken down.",
+      values: {
+        publish: () => ({ scheduledPublishAt: { not: null } }),
+        unpublish: () => ({ scheduledUnpublishAt: { not: null } }),
+      },
+    },
+  },
 });
 
 /**

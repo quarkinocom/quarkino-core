@@ -429,27 +429,6 @@ export function findEntryById(
 }
 
 /**
- * The titles of several entries, by id, narrowed by both access axes as
- * {@link findEntryInOrganization} is: one the caller may not read is absent.
- */
-export async function entryTitlesInOrganization(
-  ids: string[],
-  access: { organizationId: string; orgScope: OrgScope; viewer: Viewer },
-): Promise<Map<string, string>> {
-  if (ids.length === 0) return new Map();
-  const rows = await prisma.entry.findMany({
-    where: {
-      id: { in: ids },
-      deletedAt: null,
-      ...whereForOrg(access.orgScope, access.organizationId),
-      ...whereFor(access.viewer),
-    },
-    select: { id: true, title: true },
-  });
-  return new Map(rows.map((row) => [row.id, row.title]));
-}
-
-/**
  * One entry, narrowed by BOTH access axes (M33 T33.5b, M45 T45.1a).
  *
  * A row outside the caller's organisation, or restricted to roles they do not

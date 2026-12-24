@@ -18,7 +18,7 @@ import {
   toCollectionItemDTO,
 } from "../../models/content/collection.mappers.js";
 import type { CollectionItem } from "../../generated/prisma/client.js";
-import { recordNames } from "../../services/content/record-names.js";
+import { resolveRecordNames } from "../../services/records/record-names.js";
 import { permissionGranted } from "../../services/authz/catalog.js";
 import { readPublicCollection } from "../../services/content/collection-read.service.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
@@ -57,7 +57,7 @@ async function itemNames(
   permission: string,
   items: readonly CollectionItem[],
 ): Promise<(item: CollectionItem) => string | null> {
-  const nameOf = await recordNames(items.map(memberOf), {
+  const nameOf = await resolveRecordNames(items.map(memberOf), {
     ...actor(request, permission),
     mayReadUsers: permissionGranted(request.adminUser!.grants, "users.view"),
     locale: await resolveRequestLocale(request),

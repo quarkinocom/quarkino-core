@@ -9038,27 +9038,28 @@ instance with one organisation is not affected.
 
 ### Additive: named counts over a list, and the filters they use (#222)
 
-| Surface                              | Change   | Detail                                                                    |
-| ------------------------------------ | -------- | ------------------------------------------------------------------------- |
-| `GET /admin/campaigns/`              | additive | `counts=` with `running`, `scheduled`, `ended`, `off`; the filter `state` |
-| `GET /admin/commerce/price-lists/`   | additive | `counts=` with `running`, `scheduled`, `ended`, `off`; the filter `state` |
-| `GET /admin/orders/`                 | additive | `counts=` with `needsWork`, `drafts`; the filter `needsWork`              |
-| `GET /admin/claims/`                 | additive | `counts=` with `open`, `closed`; the filter `status`                      |
-| `GET /admin/coupons/`                | additive | `counts=` with `on`, `off`; the filter `isActive`                         |
-| `GET /admin/currencies/`             | additive | `counts=` with `active`, `inactive`; the filter `isActive`                |
-| `GET /admin/payments/transactions/`  | additive | `counts=` with `flagged`, `claimed`, `pending`; the filter `attention`    |
-| `GET /admin/wallet/top-up-products/` | additive | `counts=` with `on`, `off`; the filter `enabled`                          |
-| `GET /admin/content-types/`          | additive | `counts=` with `active`, `inactive`; the filter `isActive`                |
-| `GET /admin/cases/`                  | additive | `counts=` with `waiting`; the filter `waiting`                            |
-| `GET /admin/forms/`                  | additive | `counts=` with `drafts`, `published`, `disabled`; the filter `status`     |
-| `GET /admin/broadcasts/`             | additive | `counts=` with `drafts`, `queued`, `sending`, `sent`, `failed`            |
-| `GET /admin/users/`                  | additive | `counts=` with `customers`, `operators`, `disabled`                       |
-| `GET /admin/roles/`                  | additive | `counts=` with `system`, `custom`; the filter `isSystem`                  |
-| `GET /admin/profile-fields/`         | additive | `counts=` with `active`, `inactive`; the filter `isActive`                |
-| `GET /admin/service-clients/`        | additive | `counts=` with `withLiveKeys`, `withoutLiveKeys`; the filter `keys`       |
-| `GET /admin/report-schedules/`       | additive | `counts=` with `on`, `off`; the filter `enabled`                          |
-| `GET /admin/webhooks/`               | additive | `counts=` with `on`, `off`, `failing`; the filter `enabled`, `state`      |
-| `GET /admin/media/`                  | additive | `withSize=true` answers `totalBytes`                                      |
+| Surface                              | Change   | Detail                                                                                                                                           |
+| ------------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /admin/campaigns/`              | additive | `counts=` with `running`, `scheduled`, `ended`, `off`; the filter `state`                                                                        |
+| `GET /admin/commerce/price-lists/`   | additive | `counts=` with `running`, `scheduled`, `ended`, `off`; the filter `state`                                                                        |
+| `GET /admin/orders/`                 | additive | `counts=` with `needsWork`, `drafts`; the filter `needsWork`                                                                                     |
+| `GET /admin/claims/`                 | additive | `counts=` with `open`, `closed`; the filter `status`                                                                                             |
+| `GET /admin/coupons/`                | additive | `counts=` with `on`, `off`; the filter `isActive`                                                                                                |
+| `GET /admin/currencies/`             | additive | `counts=` with `active`, `inactive`; the filter `isActive`                                                                                       |
+| `GET /admin/payments/transactions/`  | additive | `counts=` with `flagged`, `claimed`, `pending`; the filter `attention`                                                                           |
+| `GET /admin/wallet/top-up-products/` | additive | `counts=` with `on`, `off`; the filter `enabled`                                                                                                 |
+| `GET /admin/content-types/`          | additive | `counts=` with `active`, `inactive`; the filter `isActive`                                                                                       |
+| `GET /admin/entries/`                | additive | `counts=` with `drafts`, `published`, `toPublish`, `toUnpublish`; the filter `schedule` keeps entries with a date to go live or to be taken down |
+| `GET /admin/cases/`                  | additive | `counts=` with `waiting`; the filter `waiting`                                                                                                   |
+| `GET /admin/forms/`                  | additive | `counts=` with `drafts`, `published`, `disabled`; the filter `status`                                                                            |
+| `GET /admin/broadcasts/`             | additive | `counts=` with `drafts`, `queued`, `sending`, `sent`, `failed`                                                                                   |
+| `GET /admin/users/`                  | additive | `counts=` with `customers`, `operators`, `disabled`                                                                                              |
+| `GET /admin/roles/`                  | additive | `counts=` with `system`, `custom`; the filter `isSystem`                                                                                         |
+| `GET /admin/profile-fields/`         | additive | `counts=` with `active`, `inactive`; the filter `isActive`                                                                                       |
+| `GET /admin/service-clients/`        | additive | `counts=` with `withLiveKeys`, `withoutLiveKeys`; the filter `keys`                                                                              |
+| `GET /admin/report-schedules/`       | additive | `counts=` with `on`, `off`; the filter `enabled`                                                                                                 |
+| `GET /admin/webhooks/`               | additive | `counts=` with `on`, `off`, `failing`; the filter `enabled`, `state`                                                                             |
+| `GET /admin/media/`                  | additive | `withSize=true` answers `totalBytes`                                                                                                             |
 
 A count is the list's own `total` for the filters its name stands for, read as the caller. `isActive=false` on
 `GET /admin/profile-fields/` answers the fields that are off, without `includeInactive`.
@@ -9074,6 +9075,154 @@ A count is the list's own `total` for the filters its name stands for, read as t
 | `GET /admin/me`                              | additive | `level`, the rank of the highest role held where the operator acts                                                                                                                                                   |
 | Widget `activity.audit_feed`                 | additive | `actorName`, and `targetName` for an operator                                                                                                                                                                        |
 | Widget `system.readiness`                    | additive | `latencyMs` on each check. `GET /health/ready` does not say it                                                                                                                                                       |
+
+### Additive: what a claim would give back if accepted (#172)
+
+| Surface                  | Change   | Detail                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/claims/{id}` | additive | `claim.refundIfAccepted`: `itemsMinor`, `shippingMinor`, `totalMinor`, `cardMinor`, `walletMinor`, in the claim's `currency`; null once the claim is over. An undecided item counts with its requested quantity, an accepted one with its accepted quantity, a rejected one with nothing. It is the split a finalisation uses, before the limit of what is left to refund on the order. The queue and the customer's reads do not have it |
+
+### Additive: a shipping threshold may name its currency (#172)
+
+| Surface                                                                       | Change   | Detail                                                                                                                                                                                                                                                                                                    |
+| ----------------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/shipping/methods`, `PATCH /admin/shipping/methods/{id}`: `rules` | additive | `free_over_threshold` and `order_value_range` take an optional `currency`, and a tier of `tiered_by_price` an optional `upToCurrency` for its `upToMinor` (its `currency` stays the fee's). They were 422 `shipping.rule_field_unknown`. Without the key the amount is in the order's currency, as before |
+| `GET /cart/shipping-quote`, `GET /shipping/offers`, the checkout and the desk | additive | A threshold with a currency is converted to the order's at the stored rate, as a fee is. No rate: the method is unavailable, `shipping.rate_not_convertible`. A converted threshold does not make the fee approximate                                                                                     |
+| `GET /admin/shipping/descriptors`                                             | additive | `currencyKey` on every field of a rule: the key beside an amount that holds its currency, null elsewhere. `currency: "order"` stays, and is the currency when that key is left out                                                                                                                        |
+
+### Additive: what each stock location holds, and whose a unit is (#172, #222)
+
+| Surface                                                                                                                                     | Change   | Detail                                                                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /admin/inventory/units/{id}/locations`                                                                                                 | new      | Every location of the unit's organisation with the `quantity` the ledger says is there, the figure a transfer checks its source against. `inventory.view`; a unit out of reach is 404 `inventory.unit_not_found`. Experimental |
+| Every answer that carries a product unit: `GET /admin/inventory/products/{entryId}/units`, `GET /admin/inventory/units` and the unit writes | additive | `organizationId` on the unit                                                                                                                                                                                                   |
+
+### Additive: the shipping methods a draft may take (#222)
+
+| Surface                                          | Change | Detail                                                                                                                                                                                                                                                                                                                                               |
+| ------------------------------------------------ | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/orders/drafts/{id}/shipping-options` | new    | `offers` and `pickup` as in `GET /shipping/offers`, asked with the draft's lines, customer, codes and address: the methods `PUT /admin/orders/drafts/{id}/shipping` accepts, each at the fee it would charge. `needsShipping`, `addressMissing` and `unavailableReason` say why a list is short. Nothing is written. `order_desk.view`. Experimental |
+
+### Additive: what an order line is charged (#222)
+
+| Surface                                                | Change   | Detail                                                                                                                                                                                           |
+| ------------------------------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Every operator answer that carries an order or a draft | additive | `lineTotalCents` on each line: the agreed price where there is one, else the catalogue's, times `quantity`; before the order's discount and shipping. The customer's own order does not carry it |
+
+### Additive: what a shipping form and the methods list used to guess (#222)
+
+| Surface                                                                                 | Change   | Detail                                                                                                                                                                                                                                                                                                                                                               |
+| --------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/shipping/descriptors`                                                       | additive | On every field of a rule: `source` (what its values are the keys of: `productKinds`, `entries`, `countries`, `regions`, `customerGroups`, `carriers`, `currencies`, or null), `bound` (`min`, `max`, `up_to`, or null) and `suggested` (a value to start from, or null; today 5000 for `volumetric_weight`'s `divisor`, still required). `list` keeps its two values |
+| `GET /admin/shipping/methods`, `GET /admin/shipping/methods/{id}` and the method writes | additive | `offerable`, `notOfferedReason`, `pricedBy`, `rateCount`, `zoneCount` and `priceFrom` (the lowest usable zone rate in each currency)                                                                                                                                                                                                                                 |
+
+### Additive: a shipping zone has a key (#222)
+
+| Surface                                                                           | Change   | Detail                                                                                                                                                                              |
+| --------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/shipping/zones`, `GET /admin/shipping/zones/{id}` and the zone writes | additive | `key`, unique and fixed. Stored zones got one from their name (`european_union`, `home_country` for the shop recipe's). `q` searches it too                                         |
+| `POST /admin/shipping/zones`                                                      | additive | Takes an optional `key` (lower case, digits, `_` and `-`, up to 64); left out, it is written from the name. A taken one is 409 `shipping.zone_key_exists`. `PATCH` does not take it |
+
+### Additive: what a promotion's rules owe each other, and what is still a draft (#172, #222)
+
+| Surface                                                                                          | Change   | Detail                                                                                                                                                                                                                                                                                                                                      |
+| ------------------------------------------------------------------------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/coupons/rule-types`                                                                  | additive | `atLeastOneOf` (settings of which the rule needs one) and `increasing` (pairs of which the second must be later) on each type; `atLeastOneOf` on a setting that is a list of rows                                                                                                                                                           |
+| `POST /admin/coupons/`, `PATCH /admin/coupons/{id}`, `POST /admin/coupon-rulebooks/{id}/publish` | additive | A 400 for a wrong rule carries `details.fields` and `details.fieldKeys` with one entry: the setting's place (`rules[1].config.maxTotal`, `draftRules[…]` on a publish) and a `coupon.rule_…` or `coupon.rules_…` key, written in the reader's language. The status, the code, `coupon.rulebook_draft_invalid` and the English sentence stay |
+| `GET /admin/coupon-rulebooks/`, `GET /admin/coupon-rulebooks/{id}` and the rulebook writes       | additive | `hasUnpublishedChanges`: the draft's rules, or the question of its audience's saved view, differ from what is live; true before the first publish. `publishedBy` beside `publishedByUserId`                                                                                                                                                 |
+| `GET /admin/coupons/`                                                                            | additive | `?rulebookId=` lists one promotion's codes                                                                                                                                                                                                                                                                                                  |
+
+### Additive: what a payment method still needs (#172, #222)
+
+| Surface                                                                                 | Change   | Detail                                                                                                                                                                                                |
+| --------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/payments/methods`, `GET /admin/payments/methods/{id}` and the method writes | additive | `configured` and `missingFields` (`credentials.<key>`, `settings.<key>`): the rule that already decides whether a payer is offered the method. A half-filled method still saves                       |
+| `GET /admin/payments/methods`                                                           | additive | `registrations` on each provider: `server_ip`, `callback_domain`, an empty list, or null where the gateway's documentation does not say. `trashed` is described: only the trashed methods, never both |
+
+### Additive: browsing wallets, and what a top-up may be sold at (#222)
+
+| Surface                              | Change   | Detail                                                                                                                                                                                                                                                                                                                             |
+| ------------------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/wallets/`                | additive | `userId` may be left out: every wallet of the instance. It was a 400. Same permission, `users.list`, and only for an operator who speaks for the instance (the root organisation, or the permission with `:all_orgs`): anyone else is 403 `wallet.instance_only`. With `userId` nothing changed. Each row says `userId` and `user` |
+| `GET /admin/wallet/deposits/count`   | new      | `count`: how many deposits the list's filters match. The list pages by cursor and answers no total. `wallet_deposits.list`, and only for an operator who speaks for the instance: anyone else is 403 `wallet.instance_only`. Experimental                                                                                          |
+| `GET /admin/wallet/top-up-products/` | additive | `receiptProviders`: the stores `providerKey` may name, each with `key`, `label` and `ready`                                                                                                                                                                                                                                        |
+
+### Additive: names beside ids (#222)
+
+| Surface                                                                                          | Change   | Detail                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/campaigns/`, `GET /admin/campaigns/{id}` and the campaign writes                     | additive | `targetNames`: `{id, name}` for each of `targets`, in their order. `name` is null for a record that is gone, of another organisation, or kept from the reader's roles |
+| `GET /admin/membership-plans/`, `GET /admin/membership-plans/{id}` and the plan writes           | additive | `categoryName` and `productTitle` (null with no product, or one the reader is not shown)                                                                              |
+| `GET /admin/commerce/customers/{userId}/groups`, `PUT /admin/commerce/customers/{userId}/groups` | additive | `effective`: the group in force, `implicit` true when it is the shop's default and the person is in no group. `groups` stays the memberships alone                    |
+| `POST /admin/commerce/groups`, `POST /admin/commerce/price-lists`                                | additive | A taken key is still 409 `customer_group.exists`, `price_list.exists`; `details.fields` and `details.fieldKeys` now name `key`                                        |
+
+### Stable: four tax operations (#222)
+
+| Surface                                                                                                                 | Change | Detail                                                                              |
+| ----------------------------------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------- |
+| `GET /admin/tax/rates/{id}`, `GET /admin/tax/zones/{id}`, `GET /admin/tax/classes/{id}`, `DELETE /admin/tax/zones/{id}` | stable | They were `x-stability: experimental`; the panel's tax screens use them as they are |
+
+### Behaviour and additive: broadcasts (#222)
+
+| Surface                              | Change   | Detail                                                                                                                                                                                                   |
+| ------------------------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DELETE /admin/broadcasts/{id}`      | new      | Deletes a `DRAFT`: 204, audited as `broadcast.deleted`. Any other status is 409 `broadcast.not_a_draft`, and the broadcast is kept. `broadcasts.edit`. Experimental                                      |
+| `GET /admin/broadcasts/{id}/message` | new      | The message as a recipient would get it, in `?locale=`: subject, text, HTML, buttons. Nothing is sent and nothing is billed. `refusal` says why nobody would be sent it. `broadcasts.view`. Experimental |
+| `GET /admin/broadcasts/{id}`         | additive | `skippedByReason`: how many were passed over, by reason. Null once the delivery rows are purged                                                                                                          |
+| `GET /admin/broadcasts/`             | additive | `availableAudiences[].paramOptions`: for a parameter with a list of values, the values and their labels in the request's language. `with_identity` lists its identity providers                          |
+
+### Additive: forms and profile fields say more about themselves (#222)
+
+| Surface                                                        | Change   | Detail                                                                                                                                                                                                                      |
+| -------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every answer that carries a form                               | additive | `createdAt`, `updatedAt`                                                                                                                                                                                                    |
+| `GET /admin/forms/{id}`                                        | additive | `usedBy`: the content types whose enquiries open with the form (`content_type_case`) and the helpdesk's intake (`helpdesk_intake`). Only what this instance stores: a page of a storefront that shows the form is not in it |
+| `GET /admin/profile-fields/`, `GET /admin/profile-fields/{id}` | additive | `createdAt`, and `answerCount`: how many people of the instance hold an answer. A field with answers can be deactivated and not deleted                                                                                     |
+
+### Additive: translation, terms and names (#222)
+
+| Surface                                     | Change   | Detail                                                                                                                                                                                    |
+| ------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/i18n/translatable`              | new      | The kinds of record the caller may translate, with their fields, so a panel asks no coverage that answers 403. Any operator; the list is narrowed to their permissions. Experimental      |
+| `GET /admin/i18n/coverage`                  | additive | `missing[].name`: what the record is called in the language it was written in                                                                                                             |
+| `GET /admin/terms/`                         | new      | The terms of every vocabulary, paged, each with its vocabulary: `q` over name and slug, `ids`, `taxonomyId`, `isActive`. `taxonomy.list`. Experimental                                    |
+| `GET /admin/taxonomies/`                    | additive | `?hierarchical=` keeps the trees, or the flat vocabularies                                                                                                                                |
+| The answers that carry a collection's items | additive | `name` on an item: an entry's title, a term's name in the request's language, a person's name for a caller with `users.view`. Null when the member is gone or is not the caller's to read |
+
+### Additive: content lists (#222)
+
+| Surface                            | Change   | Detail                                                                                                                   |
+| ---------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Every answer that carries an entry | additive | `pinnedAt`, `pinnedOrder`, `pinnedUntil`; null when the piece is not pinned                                              |
+| `GET /admin/menus/`                | additive | `?isActive=`                                                                                                             |
+| `GET /admin/layout-templates/`     | additive | `?isSeeded=` (shipped with the instance, or made by an operator) and `?forAnyType=`. `contentTypeName` on every template |
+| `GET /admin/labels/`               | additive | `?ownerType=` keeps the labels one kind of record may carry. `ownerTypes` in the answer lists the kinds                  |
+| `GET /admin/media/`                | additive | `?missingAltText=true`: pictures with no alt text in the instance's default language                                     |
+
+### Behaviour and additive: bulk actions describe their params (#222)
+
+| Surface                                             | Change    | Detail                                                                                                                                                                                                                                     |
+| --------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /admin/bulk/{resource}/actions`                | additive  | `params` on every action: `key`, `type`, `required`, `description`, and `values`, the only ones accepted, as they are sent. Empty when the action takes none; null for a module's action that checks its params and does not describe them |
+| `POST /admin/bulk/submissions`, action `set_status` | behaviour | A status that is not one is 400 `admin.params_submission_status_invalid`. The key was `admin.params_status_must_be_a_valid_2`. The status and the message are the same                                                                     |
+
+### Behaviour and additive: upload policies and storage (#222)
+
+| Surface                                             | Change   | Detail                                                                                                                     |
+| --------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/upload-policies/`                       | additive | `assetCount` on every row, as the single read has it                                                                       |
+| `GET /admin/storage/status`                         | additive | `locations[].uploadPolicies`: the upload rules that point at the location                                                  |
+| `POST /admin/storage/migrations/{id}/delete-source` | none     | The description now says what the service has always accepted: a migration that ended `COMPLETED`, `FAILED` or `CANCELLED` |
+
+### Additive: places, exports, IP blocks and described fields (#222)
+
+| Surface                                                                                                                        | Change   | Detail                                                                                                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/divisions/`, `GET /admin/divisions/search`, `GET /admin/divisions/{id}`                                            | additive | `displayName`, the name in the request's language, on the place and on each ancestor; `name` stays as it was written. `childCount`: the places directly under it, retired ones included                                                                        |
+| `GET /admin/exports/quota`                                                                                                     | additive | `requestLimit` `{max, timeWindow}`: how many exports one operator may ask for. Past it `POST /admin/exports/` is 429, as before                                                                                                                                |
+| `POST /admin/exports/`, `GET /admin/exports/jobs`, `GET /admin/exports/jobs/{id}`                                              | additive | `savedView` `{id, name}` on a job made from a saved view, null otherwise and on a job older than this. `name` is null once the view is deleted or no longer shared with the reader. Migration `20270126090000_transfer_jobs_saved_view` adds a nullable column |
+| `GET /admin/security/ip-blocks/overview`                                                                                       | additive | `daily`: the blocks made on each of the last 30 days, `automatic` and `manual`, in the instance's time zone (`timeZone`)                                                                                                                                       |
+| `GET /admin/notifications/providers/`, every answer that carries a channel's `configFields`, `GET /admin/shipping/descriptors` | additive | A described field may say `default` (what a new form starts with; a save fills in nothing), `multiline`, and `currencyKey` (the value is in minor units of the currency that field holds)                                                                      |
 
 ## The helpdesk (D-011)
 

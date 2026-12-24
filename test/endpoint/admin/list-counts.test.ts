@@ -69,7 +69,7 @@ describe("GET lists — ?counts= (#222)", () => {
   it("🔴 every name every list declares is counted", async () => {
     const { cookie } = await asAdmin(app);
     const lists = listsWithCounts();
-    expect(lists.length).toBeGreaterThanOrEqual(18);
+    expect(lists.length).toBeGreaterThanOrEqual(19);
     for (const { url, names } of lists) {
       const { counts } = await read(cookie, `${url}?counts=${names.join(",")}`);
       // A null here is a filter the list declares and cannot answer.
@@ -141,6 +141,32 @@ describe("GET lists — ?counts= (#222)", () => {
       published: 2,
       drafts: 0,
     });
+  });
+
+  it("🔴 entries with a date to go live, or to be taken down, beside the state they are in", async () => {
+    const { cookie } = await asAdmin(app);
+    const type = await prisma.contentType.create({ data: { key: next("type"), name: "T" } });
+    const entry = (data: object) =>
+      prisma.entry.create({
+        data: { contentTypeId: type.id, title: "E", slug: next("e"), data: {}, ...data },
+      });
+    const draft = await entry({ scheduledPublishAt: future });
+    await entry({});
+    const live = await entry({ status: "PUBLISHED", scheduledUnpublishAt: future });
+    const names = "drafts,published,toPublish,toUnpublish";
+    expect((await read(cookie, `/admin/entries?counts=${names}`)).counts).toEqual({
+      drafts: 2,
+      published: 1,
+      toPublish: 1,
+      toUnpublish: 1,
+    });
+    const ids = async (query: string) =>
+      (
+        (await read(cookie, `/admin/entries?${query}`)) as unknown as { entries: { id: string }[] }
+      ).entries.map((row) => row.id);
+    expect(await ids("schedule=publish")).toEqual([draft.id]);
+    expect(await ids("schedule=unpublish&status=PUBLISHED")).toEqual([live.id]);
+    expect(await ids("schedule=unpublish&status=DRAFT")).toEqual([]);
   });
 
   it("price lists in force, by their window", async () => {
