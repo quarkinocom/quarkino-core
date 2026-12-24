@@ -85,6 +85,8 @@ say so, rather than "empty". A restore asks what an edit asks: 403, or 409
   take `?label=<key>`. A picker for one kind of record (a bulk action too) asks `GET /admin/labels/?ownerType=orders`;
   `ownerTypes` in the answer lists the kinds. `GET /admin/labels/` lists every label, also one kept for other operators
   (`canApply: false`): show it, disabled, since applying it is 403 `label.not_yours_to_use`.
+  Who may use a label (`/admin/labels/{id}/operators`) is the instance's to see and set: 403
+  `label.operators_instance_only` for an operator of one organisation (#222), so hide it there.
   `PATCH /admin/labels/{id}` renames a label and names it per language (`translations`); the key never
   changes. Experimental.
 - **Timeline.** `POST /admin/timeline/{targetType}/{targetId}/nodes` records a step of a kind the record
@@ -380,6 +382,9 @@ follow.
   export `geo.divisions` (`divisions.export`), which reads back as "nothing to change".
 
 ### `payment-methods`
+
+The instance's only (#222): an operator acting in one organisation of several has no menu item, and a direct
+link answers 403 `payment.methods_instance_only`. Say that it is worked from the instance's own organisation.
 
 **Nav** `commerce.payment_methods`. Offline and gateway methods, with restore after delete. Credentials are write-only.
 
@@ -738,6 +743,10 @@ They are guarded by the orders' own permissions. Experimental.
   and repeat with it after a timeout (`Idempotent-Replayed: true` on the replay).
 
 ### `transactions`
+
+An operator acting in one organisation is given its payments and their counts (#222): draw no organisation column
+for them. For whoever speaks for the instance a row's `organizationId` says whose it is, null for a wallet's top-up;
+a column there tells the desks apart.
 
 **Nav** `commerce.payment_transactions`, `commerce.refund_attempts`. Offline payments with a receipt to confirm or reject; refund attempts to resolve by hand.
 The list filters by `orderId` (one order's payments, for the order page) and `relatedId` with `kind`

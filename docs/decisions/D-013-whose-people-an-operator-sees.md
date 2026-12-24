@@ -43,6 +43,16 @@ What may an operator of one organisation see of a person, and what decides it?
 6. **An instance with one organisation does not change.** Its operators act in the instance's own
    organisation, and speak for it.
 
+7. **A payment is its organisation's too.** The payments queue named the payers of every
+   organisation to any operator who might list the orders of one. `PaymentTransaction` was
+   the instance's ledger, by the record of #703: it points at an order or at a wallet's
+   top-up by two strings, and no one scope fits both. Two things have changed since. A
+   wallet is decided to be the instance's (5, above), so a top-up's answer is known; and a
+   list cannot be narrowed by what a row does not say. So the row carries
+   `organization_id`, written where the payment is made, from what the record's kind
+   answers (`PayableKind.organizationOf`, which no kind may leave out), and null is the
+   instance's. The ways to pay stay the instance's, with the gateway's account behind them.
+
 ## Why not the other ways
 
 - **An organisation on the account.** One person buys from two sellers. Either the second cannot
@@ -51,6 +61,10 @@ What may an operator of one organisation see of a person, and what decides it?
   reads, each with its own rule, and a schema holding every field of the account. The day somebody
   adds a field to it, a seller sees it. A page whose schema never held the account's fields cannot
   show one, and one refusal is proved by walking the routes.
+- **Asking each payment's record at every read.** A payment would never disagree with its order,
+  and a list would join a table per kind, the kinds of modules included, or read a page and throw
+  rows away. An order never changes organisation, so the copy cannot go stale
+  (`test/integration/payment-organization.test.ts` holds that).
 - **A table of people per organisation, kept as they act.** It would make the list a plain read. It
   would also be a second answer to "who is a customer", written by every module on every act, and
   wrong wherever one forgot. What a module declares instead (`personRelations`) is one SELECT over
@@ -76,3 +90,8 @@ A module whose records name a person adds a relation to its `personRelations`, a
 only where the person made it. A list that shows a person's address asks `emailsShownTo`. A new read
 is walked by `test/endpoint/_meta/person-walk.test.ts` the day it exists: it plants two people and
 reads every `GET` under `/admin` as an operator holding every permission in one organisation.
+
+`test/endpoint/_meta/other-organisation-walk.test.ts` is the wider one: a row of every model that
+holds personal data or money, by the privacy registry, stands outside the operator's organisation,
+and every read and every write that takes an id is tried with it. A new model is planted from the
+schema; a new id in a path is named in `other-organisation-slots.ts`, or the test fails.

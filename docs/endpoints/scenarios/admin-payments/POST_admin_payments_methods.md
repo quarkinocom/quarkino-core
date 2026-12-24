@@ -77,3 +77,9 @@ any depth) is refused **422**, every offender named at once, and nothing is writ
 | 3c  | 201 ✅ | `settings: { sandbox, callback_url }`                     | 201, and the blob is stored verbatim — the half that must keep working          |
 | 4   | 409    | a duplicate key                                           | 409                                                                             |
 | 5   | 401    | no cookie                                                 | 401                                                                             |
+
+## Whose it is (#222)
+
+The ways to pay are the instance's, with the gateway's account behind them. An operator of one organisation of
+several, holding the permission there, gets 403 `payment.methods_instance_only`. Test:
+`test/endpoint/admin/payment-review.test.ts`.

@@ -122,8 +122,7 @@ export async function driveOrderToPaid(
  * The argument for failing it was visibility: an attempt left `PENDING` for ever
  * is a dead end nobody can see. That argument is answered somewhere better now.
  * Every attempt is a `PaymentTransaction` row with its own terminal status, and
- * since #703 that ledger is the instance's own record rather than a thing hanging
- * off one order — so "how many times did this customer go to a gateway, and what
+ * the ledger is a record of its own rather than a thing hanging off one order — so "how many times did this customer go to a gateway, and what
  * did each one say" is a query, not an inference from a single column on the
  * order.
  *

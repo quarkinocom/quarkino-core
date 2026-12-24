@@ -9253,6 +9253,20 @@ here. So is every operator of an instance with one organisation. The rows are ab
 | Every `displayName` of an account without a name                                                                                                     | behaviour | "Unnamed account" and a short reference, in the reader's language; before, the first part of the account's email                                         |
 | The dashboard's tiles that count or list accounts                                                                                                    | behaviour | Not offered                                                                                                                                              |
 
+### Behaviour and additive: whose payments an operator sees (#222, D-013)
+
+A payment carries the organisation of the record it pays for, null for the instance's. As above, the rows are about an operator who acts in one
+organisation of several; whoever speaks for the instance is answered as before.
+
+| Surface                                                                          | Change    | Detail                                                                                                                                                                    |
+| -------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/payments/transactions`                                               | behaviour | The acting organisation's payments, and `total` and `counts` of those. Before, every organisation's. A holder of `orders.list@all_orgs` reads the payments of every order |
+| The same                                                                         | additive  | `organizationId` on a row: whose money it is, null for the instance's                                                                                                     |
+| `POST /admin/payments/transactions/{id}/confirm`, `/reject`, `GET /{id}/receipt` | behaviour | 404 `payment.transaction_not_found` for a payment of another organisation or of none (a wallet's top-up). Before, an order's was refused and a top-up was not             |
+| Every operation of `/admin/payments/methods`                                     | behaviour | 403 `payment.methods_instance_only`, and no item in `GET /admin/navigation`                                                                                               |
+| `GET` and `PUT /admin/labels/{id}/operators`                                     | behaviour | 403 `label.operators_instance_only`: the list names the operators of every organisation                                                                                   |
+| A module's payable kind (`payments.payable.kind`, experimental)                  | behaviour | `organizationOf` is required: a kind without it is refused when it is defined                                                                                             |
+
 ## The helpdesk (D-011)
 
 The helpdesk module and the kernel foundations it rests on, step by step. Every row is additive
