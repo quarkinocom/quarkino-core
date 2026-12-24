@@ -248,7 +248,9 @@ async function buildContext(
 
   const couponLines: CouponLine[] = lines.map((l) => ({
     productId: l.productId,
-    unitPriceCents: l.unitPriceMinor,
+    // The whole line, as `CouponLine` defines it: a unit price here made a line
+    // of three count as one in every threshold and percentage (#246).
+    unitPriceCents: l.lineTotalMinor,
     quantity: l.quantity,
     brandId: facts.brandByProduct.get(l.productId) ?? null,
     collectionIds: facts.collectionsByProduct.get(l.productId) ?? [],
@@ -387,12 +389,12 @@ function reduceLines(
   remainingMinor: number,
   currency: MoneyCurrency,
 ): ResolvedCartLine[] {
-  const subtotal = lines.reduce((sum, l) => sum + l.unitPriceMinor, 0);
+  const subtotal = lines.reduce((sum, l) => sum + l.lineTotalMinor, 0);
   if (subtotal === 0 || remainingMinor >= subtotal) return lines;
   const parts = Money.of(Math.max(0, remainingMinor), currency).allocate(
-    lines.map((l) => l.unitPriceMinor),
+    lines.map((l) => l.lineTotalMinor),
   );
-  return lines.map((line, i) => ({ ...line, unitPriceMinor: parts[i]?.amountMinor ?? 0 }));
+  return lines.map((line, i) => ({ ...line, lineTotalMinor: parts[i]?.amountMinor ?? 0 }));
 }
 
 export interface AppliedCoupon {
@@ -483,7 +485,7 @@ export async function resolveCartDiscounts(
   }
 
   const facts = await loadCartFacts(subject, lines, currency.code);
-  const subtotal = lines.reduce((sum, l) => sum + l.unitPriceMinor, 0);
+  const subtotal = lines.reduce((sum, l) => sum + l.lineTotalMinor, 0);
   let remaining = subtotal;
   // The time a basket holds its pieces and so its quoted rules (F-485).
   const holdMs = (await getReservationConfig(PRODUCT_TYPE_KEY)).ttlHours * 60 * 60 * 1000;
@@ -624,7 +626,7 @@ export async function applyCouponToCart(cart: CartWithLines, code: string): Prom
   const { lines } = await resolveActiveLines(cart, priceCtx);
   const existing = await resolveCartDiscounts(cart, lines, priceCtx.currency);
   const facts = await loadCartFacts(cart, lines, priceCtx.currency.code);
-  const subtotal = lines.reduce((sum, l) => sum + l.unitPriceMinor, 0);
+  const subtotal = lines.reduce((sum, l) => sum + l.lineTotalMinor, 0);
   // Resolved ONCE and recorded, so the code is judged now under exactly the
   // version it will keep being judged under (AC1). Reading it here and again at
   // evaluation would be two answers to one question.

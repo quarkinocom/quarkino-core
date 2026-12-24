@@ -194,7 +194,9 @@ export class InsufficientStockError extends AppError {
 export class ConflictError extends AppError {
   constructor(init?: string | AppErrorInit) {
     const o = toInit(init, "The request conflicts with the current state.");
-    super(409, ERROR_CODES.CONFLICT, o.message!, undefined, o.messageKey, o.params);
+    // `details` passed on (#246): a conflict that names the thing it collided
+    // with lets the client act on it without another read.
+    super(409, ERROR_CODES.CONFLICT, o.message!, o.details, o.messageKey, o.params);
   }
 }
 

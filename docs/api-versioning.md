@@ -586,6 +586,17 @@ Checkout never refuses an order for its place: a retired or foreign place only f
 leaves empty. A client that sent a place of another country to the address book was answered 201 and
 is now answered 422.
 
+### A cart line has a quantity, and the basket's money multiplies by it (#246)
+
+| Operation                          | What changed                                                                                                                                                                                                                                                                                                                                                                                       |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| every operation answering a `Cart` | Each line gains `lineKey`, `quantity` and `lineTotalMinor`, all always present. **Change of meaning:** `money.subtotalMinor`, `discountMinor` and `totalMinor` now sum `lineTotalMinor` (`unitPriceMinor × quantity`). Before, a line whose row carried a quantity above 1 (from a merge or a direct write) was counted once in the cart's money and in every coupon rule, and in full at checkout |
+| `POST /cart/lines`                 | An optional `quantity` (1 to 999, default 1). More than 1 only for a counted unit with that many free, else 409 `cart.quantity_unavailable`. A duplicate add is still 409 `cart.piece_already_in_cart`, now with `details.lineKey`                                                                                                                                                                 |
+| `PATCH /cart/lines/{lineKey}`      | New. Sets a line's quantity; 0 removes it; 404 `cart.line_not_found`; a changed quantity releases the line's reserve hold                                                                                                                                                                                                                                                                          |
+| every 409 `CONFLICT`               | May carry `details`. Only the duplicate cart line does today                                                                                                                                                                                                                                                                                                                                       |
+
+A client that only ever added single pieces sees the same numbers it saw: every such line has quantity 1.
+
 ## Breaks that were taken, with the label
 
 The other half of the record. A merge request labelled `breaking-change` exits 0 and prints its
@@ -9072,6 +9083,16 @@ the reason given for the M67 capabilities above. Before 1.0.0 it needs no label.
 | `GET /admin/dashboard/widgets`       | additive  | New `categories`: the headings of the widgets offered, in the picker's order, each `{ key, label, labelKey }` with `label` in the request's language                                                                          |
 | `GET /admin/dashboard/`              | behaviour | A tile's `title`, unless the admin gave it one, and its fixed row labels (`users.totals`, `content.by_status`) are in the request's language, resolved after the widget cache. New `titleKey`, null for the admin's own title |
 | `GET /admin/dashboard/widgets/{key}` | behaviour | The same as one tile of `GET /admin/dashboard/`                                                                                                                                                                               |
+
+### Behaviour and additive: the reports in the reader's language (#20 D14, D-012 G)
+
+| Surface                                  | Change    | Detail                                                                                                                                                                                                   |
+| ---------------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/reports/`                    | behaviour | Each report's `label` and `description`, its columns', series' and drill-through columns' `label` are in the request's language; they were English. New `labelKey`, `descriptionKey`, null for a literal |
+| `GET /admin/reports/`                    | additive  | New `categories`: the headings of the reports listed, in the picker's order, each `{ key, label, labelKey }`                                                                                             |
+| `GET /admin/reports/{key}`               | behaviour | The run's `label`, `columns[].label`, `series[].label` and `comparison.series[].label` in the request's language, resolved after the report cache. New `labelKey` on each                                |
+| `GET /admin/reports/runs/{id}`           | behaviour | A ready `result` as `GET /admin/reports/{key}`                                                                                                                                                           |
+| `GET /admin/reports/{key}/drill-through` | behaviour | `columns[].label` in the request's language, with `labelKey`                                                                                                                                             |
 
 ### Additive: the helpdesk's conversation core (#182 C1)
 

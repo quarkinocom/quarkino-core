@@ -797,7 +797,9 @@ schedule carries `lastRun` (`status`, `finishedAt`, `errorKey`, `reason`, `deliv
 before the first firing): show a skipped or failed firing from it, not from `lastRunAt`. The CSV of a
 report is metered (30 an hour per operator, then 429 `report.csv_too_often` with `Retry-After`). A
 schedule's recipient must be an active member of its organisation (400
-`report_schedule.recipient_not_permitted`).
+`report_schedule.recipient_not_permitted`). Labels, descriptions, columns, series and the catalogue's
+`categories` (the picker's headings, in order) come in the request's language (#20 D14); a `labelKey`
+or `descriptionKey` of null marks a literal.
 
 ### `exports`
 

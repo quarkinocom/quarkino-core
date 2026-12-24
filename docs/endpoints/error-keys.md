@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1566 keys.
+1568 keys.
 
 ## kernel (739)
 
@@ -766,7 +766,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `chat_bots.webhook.not_configured`     | 409    | `CONFLICT`    |
 | `chat_bots.webhook.refused`            | 502    | `BAD_GATEWAY` |
 
-## commerce (338)
+## commerce (340)
 
 | Key                                         | Status        | Code                                                     |
 | ------------------------------------------- | ------------- | -------------------------------------------------------- |
@@ -775,6 +775,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `campaign.percent_too_high`                 | 422           | `VALIDATION_FAILED`                                      |
 | `cart.currency_mismatch`                    | 422           | `VALIDATION_FAILED`                                      |
 | `cart.empty`                                | 400, 409      | `BAD_REQUEST`, `CONFLICT`                                |
+| `cart.line_not_found`                       | 404           | `NOT_FOUND`                                              |
 | `cart.not_found`                            | 404           | `NOT_FOUND`                                              |
 | `cart.piece_already_in_cart`                | 409           | `CONFLICT`                                               |
 | `cart.piece_no_longer_available`            | 409           | `CONFLICT`                                               |
@@ -783,6 +784,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `cart.pieces_unavailable_to_reserve`        | 409           | `CONFLICT`                                               |
 | `cart.pricing_disabled`                     | 422           | `VALIDATION_FAILED`                                      |
 | `cart.product_not_found`                    | 404           | `NOT_FOUND`                                              |
+| `cart.quantity_unavailable`                 | 409           | `CONFLICT`                                               |
 | `cart.reservations_disabled`                | 403           | `FORBIDDEN`                                              |
 | `cart.sale_ended`                           | 409           | `CONFLICT`                                               |
 | `cart.sale_not_started`                     | 409           | `CONFLICT`                                               |

@@ -2,6 +2,7 @@ import { composedMap } from "../../modules/composed.js";
 import { holdsReportPermission } from "./permission.js";
 import type { ReportCatalogItem, ReportDefinition } from "./types.js";
 import { reportCategoryRank } from "./vocabulary.js";
+import { localiseLabelled, reportText } from "./labels.js";
 
 /**
  * The report registry (M43 T43.1a), built as the dashboard widget registry is:
@@ -72,19 +73,21 @@ export function reportsForGrants(
   return definitions.filter((def) => holdsReportPermission(grants, def.permission));
 }
 
-/** Strips a definition to the metadata the list endpoint exposes. */
-export function toCatalogItem(def: ReportDefinition): ReportCatalogItem {
+/**
+ * Strips a definition to the metadata the list endpoint exposes, its words in
+ * the request's language (#20 D14).
+ */
+export function toCatalogItem(def: ReportDefinition, locale: string): ReportCatalogItem {
   return {
     key: def.key,
-    label: def.label,
-    description: def.description,
+    ...reportText(def, locale),
     category: def.category,
     permission: def.permission,
     filterSchema: def.filterSchema,
     defaultRangeDays: def.defaultRangeDays,
     granularities: def.granularities,
-    columns: def.columns,
-    series: def.series ?? [],
+    columns: localiseLabelled(def.columns, locale),
+    series: localiseLabelled(def.series ?? [], locale),
     heavy: def.heavy === true,
     scoped: def.scope.kind === "scoped",
     openPeriodTtlSeconds: def.cachePolicy.openPeriodTtlSeconds,
@@ -98,7 +101,7 @@ export function toCatalogItem(def: ReportDefinition): ReportCatalogItem {
       ? {
           keys: def.drillThrough.keys,
           measures: def.drillThrough.measures,
-          columns: def.drillThrough.columns,
+          columns: localiseLabelled(def.drillThrough.columns, locale),
         }
       : null,
   };

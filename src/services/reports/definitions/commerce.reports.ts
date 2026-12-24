@@ -39,6 +39,7 @@ const REVENUE_TTL = 300;
 const bestSellersSeries: ReportSeriesSpec = {
   key: "measure",
   label: "By product",
+  labelKey: "commerce_report.field.by_product",
   axis: "category",
   unit: "number",
 };
@@ -46,9 +47,11 @@ const bestSellersSeries: ReportSeriesSpec = {
 const bestSellers: ReportDefinition = defineReport({
   key: "commerce.best_sellers",
   label: "Best sellers",
+  labelKey: "commerce_report.commerce_best_sellers.label",
   description:
     "Products ranked by revenue or by units over the window, from the order lines' frozen " +
     "figures. Cancelled orders are excluded. The payload names the basis it was counted on.",
+  descriptionKey: "commerce_report.commerce_best_sellers.description",
   category: "commerce",
   permission: "orders.report",
   filterSchema: {
@@ -78,16 +81,48 @@ const bestSellers: ReportDefinition = defineReport({
   scope: ORDER_SCOPE,
   queuePriority: QUEUE_PRIORITY.Merchandising,
   columns: [
-    { key: "rank", label: "Rank", type: "integer" },
-    { key: "entryId", label: "Product", type: "text" },
-    { key: "title", label: "Title", type: "text" },
-    { key: "currency", label: "Currency", type: "text" },
-    { key: "units", label: "Units (net)", type: "integer" },
-    { key: "unitsGross", label: "Units sold", type: "integer" },
-    { key: "unitsReturned", label: "Units returned", type: "integer" },
-    { key: "netMinor", label: "Net revenue", type: "money", currencyKey: "currency" },
-    { key: "taxMinor", label: "Tax", type: "money", currencyKey: "currency" },
-    { key: "orders", label: "Orders", type: "integer" },
+    { key: "rank", label: "Rank", labelKey: "commerce_report.field.rank", type: "integer" },
+    { key: "entryId", label: "Product", labelKey: "commerce_report.field.product", type: "text" },
+    { key: "title", label: "Title", labelKey: "commerce_report.field.title", type: "text" },
+    {
+      key: "currency",
+      label: "Currency",
+      labelKey: "commerce_report.field.currency",
+      type: "text",
+    },
+    {
+      key: "units",
+      label: "Units (net)",
+      labelKey: "commerce_report.field.units_net",
+      type: "integer",
+    },
+    {
+      key: "unitsGross",
+      label: "Units sold",
+      labelKey: "commerce_report.field.units_sold",
+      type: "integer",
+    },
+    {
+      key: "unitsReturned",
+      label: "Units returned",
+      labelKey: "commerce_report.field.units_returned",
+      type: "integer",
+    },
+    {
+      key: "netMinor",
+      label: "Net revenue",
+      labelKey: "commerce_report.field.net_revenue",
+      type: "money",
+      currencyKey: "currency",
+    },
+    {
+      key: "taxMinor",
+      label: "Tax",
+      labelKey: "commerce_report.field.tax",
+      type: "money",
+      currencyKey: "currency",
+    },
+    { key: "orders", label: "Orders", labelKey: "commerce_report.field.orders", type: "integer" },
   ],
   series: [bestSellersSeries],
   /**
@@ -125,18 +160,30 @@ const bestSellers: ReportDefinition = defineReport({
     // is exactly what is being asked here.
     personalColumnPermission: "users.personal.export",
     columns: [
-      { key: "orderNumber", label: "Order", type: "text" },
+      { key: "orderNumber", label: "Order", labelKey: "commerce_report.field.order", type: "text" },
       {
         key: "email",
         label: "Customer",
+        labelKey: "commerce_report.field.customer",
         type: "text",
         personal: true,
         source: { model: "Order", column: "email" },
       },
-      { key: "paidAt", label: "Paid", type: "date" },
-      { key: "currency", label: "Currency", type: "text" },
-      { key: "units", label: "Units", type: "integer" },
-      { key: "netMinor", label: "Net revenue", type: "money", currencyKey: "currency" },
+      { key: "paidAt", label: "Paid", labelKey: "commerce_report.field.paid", type: "date" },
+      {
+        key: "currency",
+        label: "Currency",
+        labelKey: "commerce_report.field.currency",
+        type: "text",
+      },
+      { key: "units", label: "Units", labelKey: "commerce_report.field.units", type: "integer" },
+      {
+        key: "netMinor",
+        label: "Net revenue",
+        labelKey: "commerce_report.field.net_revenue",
+        type: "money",
+        currencyKey: "currency",
+      },
     ],
     async run(ctx) {
       const page = await loadBestSellerOrders({
@@ -255,10 +302,38 @@ const bestSellers: ReportDefinition = defineReport({
 });
 
 const revenueSeries: ReportSeriesSpec[] = [
-  { key: "gross", label: "Gross", axis: "time", unit: "money", minorUnits: true },
-  { key: "discount", label: "Discount", axis: "time", unit: "money", minorUnits: true },
-  { key: "refunded", label: "Refunded", axis: "time", unit: "money", minorUnits: true },
-  { key: "net", label: "Net", axis: "time", unit: "money", minorUnits: true },
+  {
+    key: "gross",
+    label: "Gross",
+    labelKey: "commerce_report.field.gross",
+    axis: "time",
+    unit: "money",
+    minorUnits: true,
+  },
+  {
+    key: "discount",
+    label: "Discount",
+    labelKey: "commerce_report.field.discount",
+    axis: "time",
+    unit: "money",
+    minorUnits: true,
+  },
+  {
+    key: "refunded",
+    label: "Refunded",
+    labelKey: "commerce_report.field.refunded",
+    axis: "time",
+    unit: "money",
+    minorUnits: true,
+  },
+  {
+    key: "net",
+    label: "Net",
+    labelKey: "commerce_report.field.net",
+    axis: "time",
+    unit: "money",
+    minorUnits: true,
+  },
 ];
 
 interface RevenueBucket {
@@ -276,9 +351,11 @@ interface RevenueBucket {
 const revenueOverTime: ReportDefinition = defineReport({
   key: "commerce.revenue_over_time",
   label: "Revenue over time",
+  labelKey: "commerce_report.commerce_revenue_over_time.label",
   description:
     "Revenue by period with its decomposition — gross, discount, refunds, net — reported per " +
     "transaction currency and never converted. Reconciles with the tax report for the same window.",
+  descriptionKey: "commerce_report.commerce_revenue_over_time.description",
   category: "commerce",
   permission: "orders.report",
   filterSchema: {
@@ -302,26 +379,63 @@ const revenueOverTime: ReportDefinition = defineReport({
   // is not an anomaly, it is a Tuesday.
   alertMetrics: ["windowGrossMinor", "windowNetMinor", "windowOrders"],
   columns: [
-    { key: "period", label: "Period", type: "text" },
-    { key: "currency", label: "Currency", type: "text" },
-    { key: "grossMinor", label: "Gross", type: "money", currencyKey: "currency" },
+    { key: "period", label: "Period", labelKey: "commerce_report.field.period", type: "text" },
+    {
+      key: "currency",
+      label: "Currency",
+      labelKey: "commerce_report.field.currency",
+      type: "text",
+    },
+    {
+      key: "grossMinor",
+      label: "Gross",
+      labelKey: "commerce_report.field.gross",
+      type: "money",
+      currencyKey: "currency",
+    },
     {
       key: "couponDiscountMinor",
       label: "Coupon & campaign discount",
+      labelKey: "commerce_report.field.coupon_campaign_discount",
       type: "money",
       currencyKey: "currency",
     },
     {
       key: "discretionaryDiscountMinor",
       label: "Discretionary discount",
+      labelKey: "commerce_report.field.discretionary_discount",
       type: "money",
       currencyKey: "currency",
     },
-    { key: "refundedMinor", label: "Refunded", type: "money", currencyKey: "currency" },
-    { key: "netMinor", label: "Net", type: "money", currencyKey: "currency" },
-    { key: "chargedMinor", label: "Charged", type: "money", currencyKey: "currency" },
-    { key: "taxMinor", label: "Tax", type: "money", currencyKey: "currency" },
-    { key: "orders", label: "Orders", type: "integer" },
+    {
+      key: "refundedMinor",
+      label: "Refunded",
+      labelKey: "commerce_report.field.refunded",
+      type: "money",
+      currencyKey: "currency",
+    },
+    {
+      key: "netMinor",
+      label: "Net",
+      labelKey: "commerce_report.field.net",
+      type: "money",
+      currencyKey: "currency",
+    },
+    {
+      key: "chargedMinor",
+      label: "Charged",
+      labelKey: "commerce_report.field.charged",
+      type: "money",
+      currencyKey: "currency",
+    },
+    {
+      key: "taxMinor",
+      label: "Tax",
+      labelKey: "commerce_report.field.tax",
+      type: "money",
+      currencyKey: "currency",
+    },
+    { key: "orders", label: "Orders", labelKey: "commerce_report.field.orders", type: "integer" },
   ],
   series: revenueSeries,
   async run(ctx) {

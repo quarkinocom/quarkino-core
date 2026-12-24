@@ -44,10 +44,12 @@ const INVENTORY_SCOPE = {
 const unsoldStock: ReportDefinition = defineReport({
   key: "catalog.unsold_stock",
   label: "Unsold and slow-moving stock",
+  labelKey: "commerce_report.catalog_unsold_stock.label",
   description:
     "Units with no sale inside the window, with days in stock measured from the ledger's latest " +
     "stock-in movement and the acquisition value that movement recorded. A unit that predates " +
     "the ledger reports its age as unknown rather than guessing from an unrelated timestamp.",
+  descriptionKey: "commerce_report.catalog_unsold_stock.description",
   category: "catalog",
   permission: "inventory.report",
   filterSchema: {
@@ -74,16 +76,42 @@ const unsoldStock: ReportDefinition = defineReport({
   scope: INVENTORY_SCOPE,
   queuePriority: QUEUE_PRIORITY.Merchandising,
   columns: [
-    { key: "productUnitId", label: "Unit", type: "text" },
-    { key: "code", label: "Code", type: "text" },
-    { key: "availability", label: "Availability", type: "text" },
-    { key: "quantity", label: "Quantity", type: "integer" },
-    { key: "daysInStock", label: "Days in stock", type: "integer" },
-    { key: "inStockSince", label: "In stock since", type: "date" },
-    { key: "currency", label: "Currency", type: "text" },
+    { key: "productUnitId", label: "Unit", labelKey: "commerce_report.field.unit", type: "text" },
+    { key: "code", label: "Code", labelKey: "commerce_report.field.code", type: "text" },
+    {
+      key: "availability",
+      label: "Availability",
+      labelKey: "commerce_report.field.availability",
+      type: "text",
+    },
+    {
+      key: "quantity",
+      label: "Quantity",
+      labelKey: "commerce_report.field.quantity",
+      type: "integer",
+    },
+    {
+      key: "daysInStock",
+      label: "Days in stock",
+      labelKey: "commerce_report.field.days_in_stock",
+      type: "integer",
+    },
+    {
+      key: "inStockSince",
+      label: "In stock since",
+      labelKey: "commerce_report.field.in_stock_since",
+      type: "date",
+    },
+    {
+      key: "currency",
+      label: "Currency",
+      labelKey: "commerce_report.field.currency",
+      type: "text",
+    },
     {
       key: "acquisitionValueMinor",
       label: "Acquisition value",
+      labelKey: "commerce_report.field.acquisition_value",
       type: "money",
       currencyKey: "currency",
     },
@@ -146,8 +174,20 @@ const unsoldStock: ReportDefinition = defineReport({
 });
 
 const demandSeries: ReportSeriesSpec[] = [
-  { key: "expired_holds", label: "Expired holds", axis: "time", unit: "integer" },
-  { key: "waitlist_joins", label: "Waitlist joins", axis: "time", unit: "integer" },
+  {
+    key: "expired_holds",
+    label: "Expired holds",
+    labelKey: "commerce_report.field.expired_holds",
+    axis: "time",
+    unit: "integer",
+  },
+  {
+    key: "waitlist_joins",
+    label: "Waitlist joins",
+    labelKey: "commerce_report.field.waitlist_joins",
+    axis: "time",
+    unit: "integer",
+  },
 ];
 
 interface DemandRow {
@@ -164,9 +204,11 @@ interface DemandRow {
 const unmetDemand: ReportDefinition = defineReport({
   key: "catalog.unmet_demand",
   label: "Unmet demand",
+  labelKey: "commerce_report.catalog_unmet_demand.label",
   description:
     "Holds that expired and waitlist joins per unit — people who wanted something and could not " +
     "have it. The two signals are reported separately because they are not the same evidence.",
+  descriptionKey: "commerce_report.catalog_unmet_demand.description",
   category: "catalog",
   permission: "inventory.report",
   filterSchema: {
@@ -182,15 +224,55 @@ const unmetDemand: ReportDefinition = defineReport({
   scope: INVENTORY_SCOPE,
   queuePriority: QUEUE_PRIORITY.Merchandising,
   columns: [
-    { key: "productUnitId", label: "Unit", type: "text" },
-    { key: "label", label: "Unit label", type: "text" },
-    { key: "expiredHolds", label: "Expired holds", type: "integer" },
-    { key: "expiredQuantity", label: "Expired quantity", type: "integer" },
-    { key: "releasedHolds", label: "Released early", type: "integer" },
-    { key: "convertedHolds", label: "Converted to a sale", type: "integer" },
-    { key: "waitlistJoins", label: "Waitlist joins", type: "integer" },
-    { key: "waitlistNotified", label: "Waitlist notified", type: "integer" },
-    { key: "waitlistPurchased", label: "Waitlist fulfilled", type: "integer" },
+    { key: "productUnitId", label: "Unit", labelKey: "commerce_report.field.unit", type: "text" },
+    {
+      key: "label",
+      label: "Unit label",
+      labelKey: "commerce_report.field.unit_label",
+      type: "text",
+    },
+    {
+      key: "expiredHolds",
+      label: "Expired holds",
+      labelKey: "commerce_report.field.expired_holds",
+      type: "integer",
+    },
+    {
+      key: "expiredQuantity",
+      label: "Expired quantity",
+      labelKey: "commerce_report.field.expired_quantity",
+      type: "integer",
+    },
+    {
+      key: "releasedHolds",
+      label: "Released early",
+      labelKey: "commerce_report.field.released_early",
+      type: "integer",
+    },
+    {
+      key: "convertedHolds",
+      label: "Converted to a sale",
+      labelKey: "commerce_report.field.converted_to_a_sale",
+      type: "integer",
+    },
+    {
+      key: "waitlistJoins",
+      label: "Waitlist joins",
+      labelKey: "commerce_report.field.waitlist_joins",
+      type: "integer",
+    },
+    {
+      key: "waitlistNotified",
+      label: "Waitlist notified",
+      labelKey: "commerce_report.field.waitlist_notified",
+      type: "integer",
+    },
+    {
+      key: "waitlistPurchased",
+      label: "Waitlist fulfilled",
+      labelKey: "commerce_report.field.waitlist_fulfilled",
+      type: "integer",
+    },
   ],
   series: demandSeries,
   async run(ctx) {
@@ -392,10 +474,12 @@ function rollUp(
 const priceHistory: ReportDefinition = defineReport({
   key: "catalog.price_history",
   label: "Price history",
+  labelKey: "commerce_report.catalog_price_history.label",
   description:
     "What each product cost, per currency, over the window — the authored price and the price " +
     "after campaigns, as open/high/low/close bars. A period with no bar is ABSENT rather than " +
     "zero: it means nothing was observed, never that the product was free.",
+  descriptionKey: "commerce_report.catalog_price_history.description",
   category: "catalog",
   permission: "inventory.report",
   filterSchema: {
@@ -422,34 +506,77 @@ const priceHistory: ReportDefinition = defineReport({
   scope: PRICE_SCOPE,
   queuePriority: QUEUE_PRIORITY.Merchandising,
   columns: [
-    { key: "entryId", label: "Product", type: "text" },
-    { key: "title", label: "Title", type: "text" },
-    { key: "period", label: "Period", type: "text" },
-    { key: "currency", label: "Currency", type: "text" },
-    { key: "listOpenMinor", label: "List open", type: "money", currencyKey: "currency" },
-    { key: "listHighMinor", label: "List high", type: "money", currencyKey: "currency" },
-    { key: "listLowMinor", label: "List low", type: "money", currencyKey: "currency" },
-    { key: "listCloseMinor", label: "List close", type: "money", currencyKey: "currency" },
+    { key: "entryId", label: "Product", labelKey: "commerce_report.field.product", type: "text" },
+    { key: "title", label: "Title", labelKey: "commerce_report.field.title", type: "text" },
+    { key: "period", label: "Period", labelKey: "commerce_report.field.period", type: "text" },
+    {
+      key: "currency",
+      label: "Currency",
+      labelKey: "commerce_report.field.currency",
+      type: "text",
+    },
+    {
+      key: "listOpenMinor",
+      label: "List open",
+      labelKey: "commerce_report.field.list_open",
+      type: "money",
+      currencyKey: "currency",
+    },
+    {
+      key: "listHighMinor",
+      label: "List high",
+      labelKey: "commerce_report.field.list_high",
+      type: "money",
+      currencyKey: "currency",
+    },
+    {
+      key: "listLowMinor",
+      label: "List low",
+      labelKey: "commerce_report.field.list_low",
+      type: "money",
+      currencyKey: "currency",
+    },
+    {
+      key: "listCloseMinor",
+      label: "List close",
+      labelKey: "commerce_report.field.list_close",
+      type: "money",
+      currencyKey: "currency",
+    },
     {
       key: "effectiveOpenMinor",
       label: "Effective open",
+      labelKey: "commerce_report.field.effective_open",
       type: "money",
       currencyKey: "currency",
     },
     {
       key: "effectiveHighMinor",
       label: "Effective high",
+      labelKey: "commerce_report.field.effective_high",
       type: "money",
       currencyKey: "currency",
     },
-    { key: "effectiveLowMinor", label: "Effective low", type: "money", currencyKey: "currency" },
+    {
+      key: "effectiveLowMinor",
+      label: "Effective low",
+      labelKey: "commerce_report.field.effective_low",
+      type: "money",
+      currencyKey: "currency",
+    },
     {
       key: "effectiveCloseMinor",
       label: "Effective close",
+      labelKey: "commerce_report.field.effective_close",
       type: "money",
       currencyKey: "currency",
     },
-    { key: "samples", label: "Observations", type: "integer" },
+    {
+      key: "samples",
+      label: "Observations",
+      labelKey: "commerce_report.field.observations",
+      type: "integer",
+    },
   ],
   async run(ctx) {
     const [rows, capturedSince] = await Promise.all([
@@ -522,6 +649,7 @@ const BLOCK_USAGE_TTL = 60 * 60;
 const blockUsage: ReportDefinition = defineReport({
   key: "catalog.block_usage",
   label: "Block type usage",
+  labelKey: "content_report.catalog_block_usage.label",
   description:
     "Every block type the instance offers, with how many times it is PLACED and how many " +
     "distinct entries it appears in \u2014 including the types placed nowhere, which are the " +
@@ -535,6 +663,7 @@ const blockUsage: ReportDefinition = defineReport({
     "emptied first.\n\n" +
     "The figures describe the composition AS IT STANDS, not the window: a block placed two years " +
     "ago and still on the page still blocks the deletion.",
+  descriptionKey: "content_report.catalog_block_usage.description",
   category: "catalog",
   permission: "content_types.report",
   filterSchema: {
@@ -562,12 +691,27 @@ const blockUsage: ReportDefinition = defineReport({
       "refused rather than widened: a block belongs to the page, not to whoever dragged it there.",
   },
   columns: [
-    { key: "blockTypeKey", label: "Block type", type: "text" },
-    { key: "name", label: "Name", type: "text" },
-    { key: "isActive", label: "Offered", type: "text" },
-    { key: "uses", label: "Placements", type: "integer" },
-    { key: "entries", label: "Entries", type: "integer" },
-    { key: "deletable", label: "Deletable", type: "text" },
+    {
+      key: "blockTypeKey",
+      label: "Block type",
+      labelKey: "content_report.field.block_type",
+      type: "text",
+    },
+    { key: "name", label: "Name", labelKey: "content_report.field.name", type: "text" },
+    { key: "isActive", label: "Offered", labelKey: "content_report.field.offered", type: "text" },
+    {
+      key: "uses",
+      label: "Placements",
+      labelKey: "content_report.field.placements",
+      type: "integer",
+    },
+    { key: "entries", label: "Entries", labelKey: "content_report.field.entries", type: "integer" },
+    {
+      key: "deletable",
+      label: "Deletable",
+      labelKey: "content_report.field.deletable",
+      type: "text",
+    },
   ],
   drillThrough: {
     keys: ["blockTypeKey"],
@@ -578,12 +722,17 @@ const blockUsage: ReportDefinition = defineReport({
     // inventory is a different right.
     recordPermission: "content_types.view",
     columns: [
-      { key: "entryId", label: "Entry", type: "text" },
-      { key: "title", label: "Title", type: "text" },
-      { key: "slug", label: "Slug", type: "text" },
-      { key: "locale", label: "Locale", type: "text" },
-      { key: "status", label: "Status", type: "text" },
-      { key: "blocks", label: "Placements", type: "integer" },
+      { key: "entryId", label: "Entry", labelKey: "content_report.field.entry", type: "text" },
+      { key: "title", label: "Title", labelKey: "content_report.field.title", type: "text" },
+      { key: "slug", label: "Slug", labelKey: "content_report.field.slug", type: "text" },
+      { key: "locale", label: "Locale", labelKey: "content_report.field.locale", type: "text" },
+      { key: "status", label: "Status", labelKey: "content_report.field.status", type: "text" },
+      {
+        key: "blocks",
+        label: "Placements",
+        labelKey: "content_report.field.placements",
+        type: "integer",
+      },
     ],
     async run(ctx) {
       const page = await loadBlockUsageEntries({

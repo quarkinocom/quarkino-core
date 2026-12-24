@@ -37,6 +37,7 @@ const LINES: ResolvedCartLine[] = [
     productId: "product-1",
     quantity: 1,
     unitPriceMinor: 10_000,
+    lineTotalMinor: 10_000,
     kind: "PHYSICAL",
   } as unknown as ResolvedCartLine,
 ];
