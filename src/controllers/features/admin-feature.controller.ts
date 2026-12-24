@@ -6,6 +6,8 @@ import {
   setFeature,
   setFeatures,
 } from "../../services/features/feature-flags.service.js";
+import { featureGroups } from "../../services/features/labels.js";
+import { allFeatures } from "../../services/features/registry.js";
 
 /** The values of a refusal, with the comma-joined lists as arrays. */
 function listed(params: Record<string, string | number>): Record<string, unknown> {
@@ -18,9 +20,12 @@ function listed(params: Record<string, string | number>): Record<string, unknown
 }
 
 /** The feature catalog with live state (features:manage). */
-export async function getAdminFeatures(_request: FastifyRequest, reply: FastifyReply) {
-  const features = await getFeatureCatalog();
-  return reply.header("cache-control", "private, no-store").code(200).send({ features });
+export async function getAdminFeatures(request: FastifyRequest, reply: FastifyReply) {
+  const locale = await resolveRequestLocale(request);
+  const features = await getFeatureCatalog(locale);
+  // The headings of the groups the panel shows them under, in the same language (#20 D14).
+  const groups = featureGroups(allFeatures(), locale);
+  return reply.header("cache-control", "private, no-store").code(200).send({ features, groups });
 }
 
 /** Toggle one feature (features:manage) — 409 on a core / dependency / policy violation. */

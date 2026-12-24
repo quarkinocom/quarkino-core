@@ -55,13 +55,14 @@ The ledger next door is the first case and refuses `?nonsense=1`.
 
 ## Scenarios
 
-| #   | Given / When                                                       | Then                                                                                                                      | Class      |
-| --- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| S1  | The registered importers and exporters, compared                   | Every importer pairs with an exporter, and exporters exist with no importer — the write set is a fraction of the read set | happy      |
-| S2  | An operator holding `content:manage`, and one holding `audit:read` | The first sees the redirect importer; the second sees an empty list — a read capability imports nothing                   | forbidden  |
-| S3  | 🔴 Any successful read                                             | `matchColumns` is the importer's own, and the body names none of `find`, `apply`, `validateRow`, `exporterKey`            | pii        |
-| S4  | No session; a signed-in customer                                   | 401; 403                                                                                                                  | unauth     |
-| S5  | An unknown query parameter                                         | 200 — the route declares no querystring, so nothing is validated. Recorded, not repaired                                  | validation |
+| #   | Given / When                                                                                        | Then                                                                                                                                          | Class      |
+| --- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| S1  | The registered importers and exporters, compared                                                    | Every importer pairs with an exporter, and exporters exist with no importer — the write set is a fraction of the read set                     | happy      |
+| S2  | An operator holding `content:manage`, and one holding `audit:read`                                  | The first sees the redirect importer; the second sees an empty list — a read capability imports nothing                                       | forbidden  |
+| S3  | 🔴 Any successful read                                                                              | `matchColumns` is the importer's own, and the body names none of `find`, `apply`, `validateRow`, `exporterKey`                                | pii        |
+| S4  | No session; a signed-in customer                                                                    | 401; 403                                                                                                                                      | unauth     |
+| S5  | An unknown query parameter                                                                          | 200 — the route declares no querystring, so nothing is validated. Recorded, not repaired                                                      | validation |
+| L1  | 🔴 The catalogue read with `Accept-Language: fa` (in `test/endpoint/admin/transfer-labels.test.ts`) | Each importer's own `label` and `description` in Persian with its keys; each column carries the `labelKey` of the exporter column it inherits | locale     |
 
 **Not applicable.** `notfound` — the route takes no id; an importer the caller may not run is absent
 rather than refused, which is S2. `round-trip` — a read. `conflict` — no write. `feature-gate` — not

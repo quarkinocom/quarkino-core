@@ -13,8 +13,10 @@ export const helpdeskFeatures: FeatureDefinition[] = [
   defineFeature({
     key: HELPDESK_TICKETS_FEATURE,
     label: "Helpdesk tickets",
+    labelKey: "helpdesk_feature.helpdesk_tickets.label",
     description:
       "Requesters open, read and answer their support tickets: signed in, in their account, and as a guest through the link they were emailed.",
+    descriptionKey: "helpdesk_feature.helpdesk_tickets.description",
     group: "engagement",
     // Off by default: an organisation answers tickets once it has people to answer them.
     defaultEnabled: false,

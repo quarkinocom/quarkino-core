@@ -62,7 +62,7 @@ for a report favourite): show it as a badge, and nothing where it is null.
 
 ### `bulk`
 
-`GET /admin/bulk/{resource}/actions`, then `POST` with `dryRun` first: it answers, per id, whether it would succeed and the refusal key, and writes nothing. Resources today include users,
+`GET /admin/bulk/{resource}/actions` (each `label` in the request's language, with `labelKey`, #20 D14), then `POST` with `dryRun` first: it answers, per id, whether it would succeed and the refusal key, and writes nothing. Resources today include users,
 entries, orders, coupons, media (delete, never forced), submissions, cases and case documents, UGC,
 labels and customer groups. Stock is counted in bulk by a stocktake, and a balance is adjusted one
 wallet at a time on purpose.
@@ -137,12 +137,16 @@ phone, image, select). `overridable` and `overridden` describe an organisation's
 `version` read with a change ([foundation.md](foundation.md#writing)). A body naming another `group`
 than the row's is 422 on `group` (`settings.group_cannot_change`), and a declared key filed under a
 group with another guard 422 `settings.key_belongs_to_its_group`; `i18n_active_locales` must be a list of known codes that holds the default.
+The list answers `groups`, the headings to show, in the request's language; a label, an option's label
+and a heading carry `labelKey`, null for the operator's own words (#20 D14). Send `label` only when the
+operator edits it: a label sent back as read is not written.
 
 ### `features`
 
 **Nav** `system.features`. Switches with dependencies (`dependsOn`, `dependents`) and a `core` flag for those that stay on. Warn
 before switching one off: its routes become 404, and navigation must be read again. A refused row of
 `PUT /admin/features/` carries `errorKey` and `details` (`dependents` or `dependencies`): name them.
+Labels, descriptions and `groups` (the headings, in order) come in the request's language (#20 D14).
 
 ### `roles`
 
@@ -152,7 +156,9 @@ role's name and description are editable, its `level`, `sortOrder` and grants ar
 `role.system_role_edit_would_be_undone`): disable those controls. A role still held is deleted with
 `reassignTo`, which moves its members in the same step; each moved grant keeps its end date and a lapsed
 one is not moved. Handing out a role is 403 when it carries a capability the operator lacks, or when
-the operator does not outrank what the account keeps.
+the operator does not outrank what the account keeps. Name a capability by its `label`, in the
+request's language (`GET /admin/roles/capabilities`, #20 D14); `labelKey` null means a module named
+none, and the label is the key.
 
 ### `organizations`
 
@@ -184,6 +190,9 @@ returned: leave it out of the PATCH to keep it, and ask for it again when a fiel
 SMTP's `host`, changes, which is otherwise 422), verify and test; events
 with their channels, order and fallback steps; templates per channel and language with preview, reset
 and test send (the preview's `collapseKey` is declared for a push and never filled: it is set at send); reminders. **Test send delivers for real.**
+An event's `label` comes in the request's language, with `labelKey` (null for a row the code no longer
+declares); every response that returns an event does so, the PATCH and route echoes included. Its
+`description` stays English, and the list's search matches the English label (#20 D14).
 
 - **Build the channel form from `GET /admin/notifications/providers/`**: per channel kind, each provider's
   `configFields` (`kind` text, secret, number, boolean or select; `required`, `min`/`max`, `options`,
@@ -876,7 +885,9 @@ the reason where the API does. Collect a finished file with
 `GET /admin/exports/jobs/{id}/download`: only the requester may, an unfinished job is 403
 `transfer.download_refused`, a file past its seven days 404 `transfer.download_expired`. A job left
 running by a dead worker ends `FAILED` (`transfer.failed_stalled`). A weekly or monthly schedule needs
-`dayOfWeek` or `dayOfMonth`.
+`dayOfWeek` or `dayOfMonth`. The catalogue's names, descriptions and column labels come in the
+request's language, each with its `labelKey` or `descriptionKey` (null for a literal); the file's
+headers stay English, and a column's `key` joins the two (#20 D14).
 
 ### `imports`
 
@@ -885,7 +896,9 @@ A preview once the job started is 409 `transfer.import.preview.not_previewable`.
 refused rows": `GET /admin/imports/jobs/{id}/failures` answers the operator's own file, only the failed
 rows, with a column saying why (XLSX for a spreadsheet, CSV otherwise), to correct and upload again; 404
 when nothing failed. An import writes no status: a customer's block and an entry's publication are
-done on their own screens.
+done on their own screens. The catalogue's words come in the request's language (#20 D14); the template's
+headers and the ones an upload is matched on stay English, so show the column's English label beside
+the translated one where the operator prepares a file.
 
 - **Places** (`geo.divisions`, gate `divisions.create`): the template has one `name_<locale>` column
   per enabled language beyond English, so fetch it again after a language is enabled. A skipped row
@@ -910,5 +923,7 @@ done on their own screens.
 ### `audit`
 
 **Nav** `system.audit`. Read only, with support visits, which are read in the same reach as the entries. One entry is `GET /admin/audit-logs/{id}` (it adds the organisation and the acting
-operator of a support visit). The file is the export `system.audit_logs` (`POST /admin/exports/`): the actor,
+operator of a support visit). Show a row's `actionLabel`, its action named in the request's language
+(`actionLabelKey`, null for an action no unit declares any more); filter by `action`, the code (#20 D14).
+The file is the export `system.audit_logs` (`POST /admin/exports/`): the actor,
 acting operator and metadata are its personal columns, and it reaches what the list does.

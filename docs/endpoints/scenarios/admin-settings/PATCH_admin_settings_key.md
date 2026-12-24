@@ -80,15 +80,16 @@ overlay invisible to anybody reading the log afterwards.
 What a company may _not_ change — the type, the group, `isPublic`, whether the setting exists at all
 — is `test/endpoint/admin/setting-overrides.test.ts`'s subject and is not repeated here.
 
-| #   | Given / When                                                             | Then                                                                              | Class              |
-| --- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------- | ------------------ |
-| S1  | a new value and a new label                                              | 200; both persisted, and the read-back agrees                                     | happy + round-trip |
-| S2  | `type: NUMBER` with a text value, then with `7`                          | 422 then 200 — validated against the type the row will have                       | validation         |
-| S3  | a key that is not in the registry                                        | 404; nothing is created                                                           | notfound           |
-| S4  | `isPublic: true` on an auto-provisioned secret, then the anonymous reads | 422 naming `isPublic`; with the column forced true the public reads still omit it | round-trip         |
-| S5  | a plaintext `value` written over an auto-provisioned secret              | 200; stored as an envelope, and `ensureDbSecret` reads back what was typed        | round-trip         |
-| S6  | the instance edits a key, then a company answers it                      | the log reads `setting.update` then `setting.override`, in that order             | round-trip         |
-| S7  | an admin without `settings:manage`, then no session                      | 403 then 401, and the old value survives both                                     | unauth + forbidden |
+| #   | Given / When                                                                                          | Then                                                                                                                  | Class              |
+| --- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| S1  | a new value and a new label                                                                           | 200; both persisted, and the read-back agrees                                                                         | happy + round-trip |
+| S2  | `type: NUMBER` with a text value, then with `7`                                                       | 422 then 200 — validated against the type the row will have                                                           | validation         |
+| S3  | a key that is not in the registry                                                                     | 404; nothing is created                                                                                               | notfound           |
+| S4  | `isPublic: true` on an auto-provisioned secret, then the anonymous reads                              | 422 naming `isPublic`; with the column forced true the public reads still omit it                                     | round-trip         |
+| S5  | a plaintext `value` written over an auto-provisioned secret                                           | 200; stored as an envelope, and `ensureDbSecret` reads back what was typed                                            | round-trip         |
+| S6  | the instance edits a key, then a company answers it                                                   | the log reads `setting.update` then `setting.override`, in that order                                                 | round-trip         |
+| S7  | an admin without `settings:manage`, then no session                                                   | 403 then 401, and the old value survives both                                                                         | unauth + forbidden |
+| L1  | 🔴 A body that sends back the label read in Persian (in `test/endpoint/admin/setting-labels.test.ts`) | 200; the label is not written: it is the code's own word, not an operator's. A new label of the operator's is written | locale             |
 
 **Not applicable:** `conflict` (the key is the path, not the body), `ownership`, `list`, `locale`
 (labels are translated through the translation store, not through this body), `feature-gate`,

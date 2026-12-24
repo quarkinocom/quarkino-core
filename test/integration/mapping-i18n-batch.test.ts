@@ -256,15 +256,17 @@ describe("mapping i18n — 5 models (M28 T28.8)", () => {
   });
 
   it("a setting label with no translation falls back to base (AC5)", async () => {
+    // An operator's own setting: the code has no word for it, so the stored
+    // label is the base. A code setting answers the code's message (#20 D14).
     await prisma.setting.create({
-      data: { key: "tagline", group: "general", label: "Tagline", type: "TEXT", value: "x" },
+      data: { key: "shop_motto", group: "general", label: "Shop motto", type: "TEXT", value: "x" },
     });
     const { settings } = await listSettingsForAdmin(
       new Set(capabilitiesOfSystemRole("developer")),
       "general",
       "fa",
     );
-    expect(settings.find((s) => s.key === "tagline")?.label).toBe("Tagline");
+    expect(settings.find((s) => s.key === "shop_motto")?.label).toBe("Shop motto");
   });
 
   // --- ContentType (name) --------------------------------------------------

@@ -10,7 +10,9 @@ export const engagementFeatures: FeatureDefinition[] = [
   defineFeature({
     key: "forms",
     label: "Form builder",
+    labelKey: "engagement_feature.forms.label",
     description: "Dynamic forms, submissions inbox and admin reply threads.",
+    descriptionKey: "engagement_feature.forms.description",
     group: "engagement",
     defaultEnabled: true,
     capability: "forms:manage",
@@ -19,7 +21,9 @@ export const engagementFeatures: FeatureDefinition[] = [
   defineFeature({
     key: "newsletter",
     label: "Newsletter",
+    labelKey: "engagement_feature.newsletter.label",
     description: "Double opt-in subscribe, unsubscribe and the subscriber list.",
+    descriptionKey: "engagement_feature.newsletter.description",
     group: "engagement",
     defaultEnabled: true,
     capability: "newsletter:manage",
@@ -28,7 +32,9 @@ export const engagementFeatures: FeatureDefinition[] = [
   defineFeature({
     key: "cases",
     label: "Case engine (پرونده)",
+    labelKey: "engagement_feature.cases.label",
     description: "Per-user records on case-enabled content types, documents and the officer CRM.",
+    descriptionKey: "engagement_feature.cases.description",
     group: "engagement",
     defaultEnabled: true,
     dependsOn: ["forms"],
@@ -41,7 +47,9 @@ export const engagementFeatures: FeatureDefinition[] = [
   defineFeature({
     key: "reviews",
     label: "Reviews & ratings",
+    labelKey: "engagement_feature.reviews.label",
     description: "Star ratings + reviews on content entries, moderated, with an aggregate.",
+    descriptionKey: "engagement_feature.reviews.description",
     group: "engagement",
     defaultEnabled: true,
     capability: "ugc:manage",
@@ -50,7 +58,9 @@ export const engagementFeatures: FeatureDefinition[] = [
   defineFeature({
     key: "comments",
     label: "Comments",
+    labelKey: "engagement_feature.comments.label",
     description: "Threaded, moderated comments on content entries.",
+    descriptionKey: "engagement_feature.comments.description",
     group: "engagement",
     defaultEnabled: true,
     capability: "ugc:manage",
@@ -59,7 +69,9 @@ export const engagementFeatures: FeatureDefinition[] = [
   defineFeature({
     key: "public_profiles",
     label: "Public profiles",
+    labelKey: "engagement_feature.public_profiles.label",
     description: "Opt-in, moderated public identity pages for a user's approved UGC.",
+    descriptionKey: "engagement_feature.public_profiles.description",
     group: "engagement",
     defaultEnabled: true,
     public: true,
