@@ -931,6 +931,9 @@ No entries yet.
 | `WebhookEvent`              | payments   |
 | `Cart`                      | commerce   |
 | `CartCoupon`                | commerce   |
+| `CartGiftPackaging`         | commerce   |
+| `GiftPackagingOption`       | commerce   |
+| `GiftPackagingPrice`        | commerce   |
 | `CartLine`                  | commerce   |
 | `Coupon`                    | commerce   |
 | `CouponRedemption`          | commerce   |
@@ -1381,6 +1384,9 @@ No entries yet.
 | `history.searched`                            | kernel |
 | `membership_plan_category.create`             | kernel |
 | `membership_plan_category.delete`             | kernel |
+| `gift_packaging_option.create`                | kernel |
+| `gift_packaging_option.update`                | kernel |
+| `gift_packaging_option.delete`                | kernel |
 | `collection.create`                           | kernel |
 | `collection.update`                           | kernel |
 | `collection.delete`                           | kernel |

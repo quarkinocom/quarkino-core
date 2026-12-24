@@ -1,0 +1,24 @@
+meta {
+  name: Add a gift packaging option
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/admin/gift-packaging/
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/gift-packaging/
+  Tier: authenticated-write · Auth: admin
+}

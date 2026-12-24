@@ -4434,4 +4434,21 @@ export const BUNDLES: BundleDef[] = [
       "A revoked guest link closes the file links minted through it.",
     ],
   },
+  {
+    // T30.244 is taken on other branches still open; this one follows them.
+    id: "T30.245",
+    title: "Admin gift packaging",
+    lane: "L6",
+    phase: 3,
+    effort: "S",
+    areas: ["admin-gift-packaging"],
+    routes: ["src/routes/admin/gift-packaging.routes.ts"],
+    focus:
+      "The wrappings a basket may choose, each priced per currency. The scenario class is MONEY " +
+      "THAT MUST AGREE: the basket, the preview and the placed order charge the same sum.",
+    extraAcs: [
+      "A list of prices sent on an edit replaces the old one, and the answer says the active currencies the option is offered nowhere in.",
+      "An option switched off or removed leaves the baskets that chose it on their next read; a placed order keeps its packaging line.",
+    ],
+  },
 ];

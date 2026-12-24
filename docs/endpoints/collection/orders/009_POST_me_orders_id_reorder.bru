@@ -1,0 +1,28 @@
+meta {
+  name: Put one of my orders' lines in my basket again
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/me/orders/:id/reorder
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /me/orders/{id}/reorder
+  Tier: authenticated-write · Auth: user
+}

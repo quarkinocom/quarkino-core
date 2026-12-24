@@ -789,6 +789,81 @@
           "giftPackaging": {
             "type": "boolean"
           },
+          "giftPackagingDropped": {
+            "properties": {
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "reason"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "giftPackagingOption": {
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "priceMinor": {
+                "maximum": 2147483647,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "key",
+              "name",
+              "priceMinor"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "giftPackagingOptions": {
+            "items": {
+              "properties": {
+                "image": {
+                  "properties": {
+                    "url": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "key": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "priceMinor": {
+                  "maximum": 2147483647,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "key",
+                "name",
+                "image",
+                "priceMinor"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
           "id": {
             "type": "string"
           },
@@ -1007,6 +1082,9 @@
         "required": [
           "id",
           "giftPackaging",
+          "giftPackagingOptions",
+          "giftPackagingOption",
+          "giftPackagingDropped",
           "requiresShipping",
           "lines",
           "removed",
@@ -57518,6 +57596,1015 @@
         "x-authorization": "permission",
         "x-permission": "submissions.export",
         "x-rate-limit-tier": "metered"
+      }
+    },
+    "/admin/gift-packaging/": {
+      "get": {
+        "description": "Every option, lowest `position` first, with its prices and `missingCurrencies`: the active currencies it has no price in, where a basket is not offered it. A handful per shop, so the list is not paged.",
+        "operationId": "listGiftPackagingOptions",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "options": {
+                      "items": {
+                        "properties": {
+                          "createdAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "imageAssetId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "isActive": {
+                            "type": "boolean"
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "missingCurrencies": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "nameKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "position": {
+                            "type": "integer"
+                          },
+                          "prices": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "amountMinor": {
+                                  "maximum": 100000000,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                "currencyCode": {
+                                  "pattern": "^[A-Z]{3}$",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "currencyCode",
+                                "amountMinor"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "updatedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "key",
+                          "name",
+                          "nameKey",
+                          "imageAssetId",
+                          "isActive",
+                          "position",
+                          "prices",
+                          "missingCurrencies",
+                          "createdAt",
+                          "updatedAt"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "options"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The gift packaging options, with the currencies each has no price in",
+        "tags": [
+          "admin-gift-packaging"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "shipping.list",
+        "x-rate-limit-tier": "authenticated-read"
+      },
+      "post": {
+        "description": "`key` is unique in the organisation (409 `gift_packaging.key_taken`). `prices` holds one exact price per currency: a currency twice is 422 naming `prices`, one the instance does not know is 422 `gift_packaging.currency_unknown`.",
+        "operationId": "createGiftPackagingOption",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "imageAssetId": {
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  },
+                  "key": {
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
+                    "type": "string"
+                  },
+                  "name": {
+                    "maxLength": 160,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "nameKey": {
+                    "maxLength": 128,
+                    "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+$",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "position": {
+                    "maximum": 10000,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "prices": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "amountMinor": {
+                          "maximum": 100000000,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "currencyCode": {
+                          "pattern": "^[A-Z]{3}$",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "currencyCode",
+                        "amountMinor"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 50,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "key",
+                  "name"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "option": {
+                      "properties": {
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "imageAssetId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "missingCurrencies": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "nameKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "position": {
+                          "type": "integer"
+                        },
+                        "prices": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "amountMinor": {
+                                "maximum": 100000000,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "currencyCode": {
+                                "pattern": "^[A-Z]{3}$",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "currencyCode",
+                              "amountMinor"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "key",
+                        "name",
+                        "nameKey",
+                        "imageAssetId",
+                        "isActive",
+                        "position",
+                        "prices",
+                        "missingCurrencies",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "option"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Add a gift packaging option",
+        "tags": [
+          "admin-gift-packaging"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "shipping.create",
+        "x-rate-limit-tier": "authenticated-write"
+      }
+    },
+    "/admin/gift-packaging/{id}": {
+      "delete": {
+        "description": "Answers with the option as it was. Its prices go with it, and so does every basket's choice of it; an order placed with it keeps its own line, name and price.",
+        "operationId": "deleteGiftPackagingOption",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "option": {
+                      "properties": {
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "imageAssetId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "missingCurrencies": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "nameKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "position": {
+                          "type": "integer"
+                        },
+                        "prices": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "amountMinor": {
+                                "maximum": 100000000,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "currencyCode": {
+                                "pattern": "^[A-Z]{3}$",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "currencyCode",
+                              "amountMinor"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "key",
+                        "name",
+                        "nameKey",
+                        "imageAssetId",
+                        "isActive",
+                        "position",
+                        "prices",
+                        "missingCurrencies",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "option"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Remove a gift packaging option",
+        "tags": [
+          "admin-gift-packaging"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "shipping.destroy",
+        "x-rate-limit-tier": "authenticated-write"
+      },
+      "get": {
+        "operationId": "getGiftPackagingOption",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "option": {
+                      "properties": {
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "imageAssetId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "missingCurrencies": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "nameKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "position": {
+                          "type": "integer"
+                        },
+                        "prices": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "amountMinor": {
+                                "maximum": 100000000,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "currencyCode": {
+                                "pattern": "^[A-Z]{3}$",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "currencyCode",
+                              "amountMinor"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "key",
+                        "name",
+                        "nameKey",
+                        "imageAssetId",
+                        "isActive",
+                        "position",
+                        "prices",
+                        "missingCurrencies",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "option"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "One gift packaging option",
+        "tags": [
+          "admin-gift-packaging"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "shipping.view",
+        "x-rate-limit-tier": "authenticated-read"
+      },
+      "patch": {
+        "description": "`prices`, when sent, replaces the whole list. A basket that chose the option and is no longer offered it (switched off, or no price in its currency) loses the choice on its next read, told as `giftPackagingDropped`.",
+        "operationId": "updateGiftPackagingOption",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "minProperties": 1,
+                "properties": {
+                  "imageAssetId": {
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  },
+                  "key": {
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
+                    "type": "string"
+                  },
+                  "name": {
+                    "maxLength": 160,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "nameKey": {
+                    "maxLength": 128,
+                    "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+$",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "position": {
+                    "maximum": 10000,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "prices": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "amountMinor": {
+                          "maximum": 100000000,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "currencyCode": {
+                          "pattern": "^[A-Z]{3}$",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "currencyCode",
+                        "amountMinor"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 50,
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "option": {
+                      "properties": {
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "imageAssetId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "missingCurrencies": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "nameKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "position": {
+                          "type": "integer"
+                        },
+                        "prices": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "amountMinor": {
+                                "maximum": 100000000,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "currencyCode": {
+                                "pattern": "^[A-Z]{3}$",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "currencyCode",
+                              "amountMinor"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "key",
+                        "name",
+                        "nameKey",
+                        "imageAssetId",
+                        "isActive",
+                        "position",
+                        "prices",
+                        "missingCurrencies",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "option"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Change a gift packaging option or its prices",
+        "tags": [
+          "admin-gift-packaging"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "shipping.edit",
+        "x-rate-limit-tier": "authenticated-write"
       }
     },
     "/admin/helpdesk/conversations": {
@@ -164212,6 +165299,7 @@
     },
     "/cart/gift": {
       "post": {
+        "description": "`giftPackagingKey` names one of the basket's `giftPackagingOptions`; one not offered in the basket's currency is 422 `cart.gift_packaging_unavailable`, and `null` takes the packaging off. When it is sent, `giftPackaging` is not read. `giftPackaging` alone works as it did: `true` takes the shop's default option (the first offered), free where none is offered, and `false` takes any choice off. The packaging's price is in `money.chargesMinor`.",
         "operationId": "setCartGift",
         "parameters": [
           {
@@ -164223,9 +165311,34 @@
             "application/json": {
               "schema": {
                 "additionalProperties": false,
+                "anyOf": [
+                  {
+                    "required": [
+                      "giftPackaging"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "giftPackagingKey"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "note"
+                    ]
+                  }
+                ],
                 "properties": {
                   "giftPackaging": {
                     "type": "boolean"
+                  },
+                  "giftPackagingKey": {
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "note": {
                     "maxLength": 500,
@@ -164235,9 +165348,6 @@
                     ]
                   }
                 },
-                "required": [
-                  "giftPackaging"
-                ],
                 "type": "object"
               }
             }
@@ -164273,11 +165383,21 @@
             },
             "description": "Standard error envelope returned by every failing request."
           },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           }
         },
-        "summary": "Toggle gift packaging (and an optional note)",
+        "summary": "Choose gift packaging (and an optional note)",
         "tags": [
           "cart"
         ],
@@ -164427,7 +165547,18 @@
             "application/json": {
               "schema": {
                 "additionalProperties": false,
-                "minProperties": 1,
+                "anyOf": [
+                  {
+                    "required": [
+                      "quantity"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "productUnitId"
+                    ]
+                  }
+                ],
                 "properties": {
                   "productUnitId": {
                     "description": "Another unit of the line's product to swap the line to (a size M becomes an L), with the line's quantity unless `quantity` is sent too.",
@@ -164738,6 +165869,27 @@
                               "null"
                             ]
                           },
+                          "freeShipping": {
+                            "additionalProperties": false,
+                            "description": "The method's “free over” threshold and how much more this basket needs to reach it (0 once reached), measured before or after the basket's discount codes as the shop's `shipping_free_threshold_basis` says. Only on a basket's quote, and absent for a method without such a rule.",
+                            "properties": {
+                              "remainingMinor": {
+                                "maximum": 2147483647,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "thresholdMinor": {
+                                "maximum": 2147483647,
+                                "minimum": 0,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "thresholdMinor",
+                              "remainingMinor"
+                            ],
+                            "type": "object"
+                          },
                           "methodId": {
                             "type": "string"
                           },
@@ -164873,6 +166025,27 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "freeShipping": {
+                            "additionalProperties": false,
+                            "description": "The method's “free over” threshold and how much more this basket needs to reach it (0 once reached), measured before or after the basket's discount codes as the shop's `shipping_free_threshold_basis` says. Only on a basket's quote, and absent for a method without such a rule.",
+                            "properties": {
+                              "remainingMinor": {
+                                "maximum": 2147483647,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "thresholdMinor": {
+                                "maximum": 2147483647,
+                                "minimum": 0,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "thresholdMinor",
+                              "remainingMinor"
+                            ],
+                            "type": "object"
                           },
                           "methodId": {
                             "type": "string"
@@ -167149,6 +168322,345 @@
           "checkout"
         ],
         "x-rate-limit-service-read": true,
+        "x-rate-limit-tier": "public-unauthenticated"
+      }
+    },
+    "/checkout/preview": {
+      "post": {
+        "description": "The body `POST /checkout/` takes, without `consentAccepted`. The basket is priced as checkout prices it, the courier and the tax at the given address included, with the same refusals; nothing is placed, held or redeemed, and an earlier unpaid order is left as it is. With `useWallet`, `wallet` says how much the balance would apply and how much it lacks. Send `expectedTotalMinor` back with `POST /checkout/`.",
+        "operationId": "previewOrder",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "address": {
+                    "additionalProperties": false,
+                    "anyOf": [
+                      {
+                        "required": [
+                          "city"
+                        ]
+                      },
+                      {
+                        "properties": {
+                          "divisionId": {
+                            "maxLength": 64,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "divisionId"
+                        ]
+                      }
+                    ],
+                    "properties": {
+                      "address1": {
+                        "maxLength": 200,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "address2": {
+                        "maxLength": 200,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "city": {
+                        "maxLength": 120,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "company": {
+                        "maxLength": 120,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "countryCode": {
+                        "maxLength": 2,
+                        "minLength": 2,
+                        "type": "string"
+                      },
+                      "divisionId": {
+                        "maxLength": 64,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "firstName": {
+                        "maxLength": 100,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "lastName": {
+                        "maxLength": 100,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "phone": {
+                        "maxLength": 32,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "province": {
+                        "maxLength": 120,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "zip": {
+                        "maxLength": 32,
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "address1",
+                      "zip",
+                      "countryCode"
+                    ],
+                    "type": "object"
+                  },
+                  "billingCountry": {
+                    "maxLength": 2,
+                    "minLength": 2,
+                    "pattern": "^[A-Za-z]{2}$",
+                    "type": "string"
+                  },
+                  "deliveryDate": {
+                    "format": "date",
+                    "type": "string"
+                  },
+                  "deliveryFormAnswers": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "deliveryRequest": {
+                    "maxLength": 1000,
+                    "type": "string"
+                  },
+                  "deliverySlotId": {
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "email": {
+                    "description": "The order's email. A guest's, required. A signed-in buyer whose account has no email (made by phone alone) sends one, kept on this order only and never written to the account; without one, 422 `checkout.account_email_required`. Ignored for an account that has an email: the order uses the account's.",
+                    "format": "email",
+                    "type": "string"
+                  },
+                  "expectedTotalMinor": {
+                    "maximum": 2147483647,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "shippingMethodId": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "shippingMethodKey": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "useWallet": {
+                    "type": "boolean"
+                  },
+                  "walletId": {
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "currencyCode": {
+                      "type": "string"
+                    },
+                    "expectedTotalMinor": {
+                      "description": "The total to send as `expectedTotalMinor` with `POST /checkout/`.",
+                      "maximum": 2147483647,
+                      "type": "integer"
+                    },
+                    "money": {
+                      "additionalProperties": false,
+                      "description": "The order's money, as the order would record it. The gift packaging is a line of the order, so its price is inside `subtotalMinor`; `giftPackagingMinor` says how much of it (0 for none).",
+                      "properties": {
+                        "discountMinor": {
+                          "maximum": 2147483647,
+                          "type": "integer"
+                        },
+                        "giftPackagingMinor": {
+                          "maximum": 2147483647,
+                          "type": "integer"
+                        },
+                        "shippingMinor": {
+                          "maximum": 2147483647,
+                          "type": "integer"
+                        },
+                        "subtotalMinor": {
+                          "maximum": 2147483647,
+                          "type": "integer"
+                        },
+                        "taxMinor": {
+                          "maximum": 2147483647,
+                          "type": "integer"
+                        },
+                        "totalMinor": {
+                          "maximum": 2147483647,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "subtotalMinor",
+                        "giftPackagingMinor",
+                        "discountMinor",
+                        "shippingMinor",
+                        "taxMinor",
+                        "totalMinor"
+                      ],
+                      "type": "object"
+                    },
+                    "payableMinor": {
+                      "description": "What is left to pay by another method: `money.totalMinor` less the wallet's part.",
+                      "maximum": 2147483647,
+                      "type": "integer"
+                    },
+                    "wallet": {
+                      "additionalProperties": false,
+                      "description": "With `useWallet`, the store credit the order would apply and what the balance lacks to pay all of it (0 when it covers the order). Null without `useWallet`, for a guest, with the wallet feature off or not allowed at checkout, or with no wallet in the order's currency.",
+                      "properties": {
+                        "appliedMinor": {
+                          "maximum": 2147483647,
+                          "type": "integer"
+                        },
+                        "shortfallMinor": {
+                          "maximum": 2147483647,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "appliedMinor",
+                        "shortfallMinor"
+                      ],
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "currencyCode",
+                    "money",
+                    "wallet",
+                    "payableMinor",
+                    "expectedTotalMinor"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          }
+        },
+        "summary": "Price the order a checkout of the current cart would place",
+        "tags": [
+          "checkout"
+        ],
+        "x-rate-limit-bespoke": {
+          "max": 20,
+          "timeWindow": "1 minute"
+        },
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -175473,7 +176985,7 @@
         "x-rate-limit-tier": "authenticated-read"
       },
       "post": {
-        "description": "`zip` is free text, bounded only by length: postcode FORMAT is not validated against `countryCode`, because per-country formats are reference data this instance does not carry (#879, wave decision §6.7). A postcode that belongs to another country is therefore accepted here — and since #879 it can no longer pull a shipping zone from that other country, because a zone naming countries only applies inside them.",
+        "description": "`zip` is free text, bounded only by length: postcode FORMAT is not validated against `countryCode`, because per-country formats are reference data this instance does not carry (#879, wave decision §6.7). A postcode that belongs to another country is therefore accepted here — and since #879 it can no longer pull a shipping zone from that other country, because a zone naming countries only applies inside them. The shop's `customer_required_fields` (a family name, a phone, a company) are asked at checkout only: an address saved here without them is 201, and `POST /checkout/` refuses it with 422 naming each missing field. A storefront that wants to ask before the last step reads the rule and asks here.",
         "operationId": "createMyAddress",
         "parameters": [
           {
@@ -175809,7 +177321,7 @@
         "x-rate-limit-tier": "authenticated-write"
       },
       "patch": {
-        "description": "`zip` is free text, bounded only by length — see the create for why (#879).",
+        "description": "`zip` is free text, bounded only by length — see the create for why (#879). The shop's `customer_required_fields` are asked at checkout only, as on the create.",
         "operationId": "updateMyAddress",
         "parameters": [
           {
@@ -185419,6 +186931,147 @@
           "orders"
         ],
         "x-rate-limit-tier": "authenticated-read"
+      }
+    },
+    "/me/orders/{id}/reorder": {
+      "post": {
+        "description": "Each line goes through the checks `POST /cart/lines` makes, one at a time: added at its quantity and today's price, or skipped with the key that add refuses it with (`cart.piece_no_longer_available`, `cart.max_per_order`, …). The others still go in. A line the basket holds already is skipped and left as it is. Not my order, or a draft: 404. The `cart` feature off: 404.",
+        "operationId": "reorderMyOrder",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "added": {
+                      "items": {
+                        "properties": {
+                          "productId": {
+                            "type": "string"
+                          },
+                          "productUnitId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "quantity": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "productId",
+                          "productUnitId",
+                          "quantity"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "cart": {
+                      "$ref": "#/components/schemas/Cart"
+                    },
+                    "skipped": {
+                      "items": {
+                        "properties": {
+                          "productId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "productUnitId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "reasonKey": {
+                            "description": "The key `POST /cart/lines` refuses the line with, e.g. `cart.piece_no_longer_available`.",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "productId",
+                          "productUnitId",
+                          "reasonKey"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "cart",
+                    "added",
+                    "skipped"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Put one of my orders' lines in my basket again",
+        "tags": [
+          "orders"
+        ],
+        "x-rate-limit-tier": "authenticated-write"
       }
     },
     "/me/orders/{id}/tracker": {
@@ -200869,6 +202522,27 @@
                               "null"
                             ]
                           },
+                          "freeShipping": {
+                            "additionalProperties": false,
+                            "description": "The method's “free over” threshold and how much more this basket needs to reach it (0 once reached), measured before or after the basket's discount codes as the shop's `shipping_free_threshold_basis` says. Only on a basket's quote, and absent for a method without such a rule.",
+                            "properties": {
+                              "remainingMinor": {
+                                "maximum": 2147483647,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "thresholdMinor": {
+                                "maximum": 2147483647,
+                                "minimum": 0,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "thresholdMinor",
+                              "remainingMinor"
+                            ],
+                            "type": "object"
+                          },
                           "methodId": {
                             "type": "string"
                           },
@@ -201004,6 +202678,27 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "freeShipping": {
+                            "additionalProperties": false,
+                            "description": "The method's “free over” threshold and how much more this basket needs to reach it (0 once reached), measured before or after the basket's discount codes as the shop's `shipping_free_threshold_basis` says. Only on a basket's quote, and absent for a method without such a rule.",
+                            "properties": {
+                              "remainingMinor": {
+                                "maximum": 2147483647,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "thresholdMinor": {
+                                "maximum": 2147483647,
+                                "minimum": 0,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "thresholdMinor",
+                              "remainingMinor"
+                            ],
+                            "type": "object"
                           },
                           "methodId": {
                             "type": "string"
@@ -202487,6 +204182,10 @@
       "name": "admin-shipping"
     },
     {
+      "description": "The gift wrapping a basket may choose: a few options per shop, each priced per currency.",
+      "name": "admin-gift-packaging"
+    },
+    {
       "description": "Back-office coupon management: rule-based discount codes.",
       "name": "admin-coupons"
     },
@@ -203720,6 +205419,7 @@
     "campaign.percent_too_high",
     "cart.currency_mismatch",
     "cart.empty",
+    "cart.gift_packaging_unavailable",
     "cart.line_not_found",
     "cart.max_per_order",
     "cart.not_found",
@@ -204197,6 +205897,9 @@
     "geo.too_deep",
     "geo.too_shallow",
     "geo.within_outside_country",
+    "gift_packaging.currency_unknown",
+    "gift_packaging.key_taken",
+    "gift_packaging.not_found",
     "glossary.import_too_large",
     "glossary.not_found",
     "glossary.target_locale_not_enabled",

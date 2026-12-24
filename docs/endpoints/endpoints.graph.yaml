@@ -112,6 +112,7 @@ endpoints:
     featureFlag: cart
     dependsOn:
       - GET /cart/
+      - POST /admin/gift-packaging/
     settings: []
   - id: POST /cart/lines
     method: POST
@@ -169,6 +170,7 @@ endpoints:
       - POST /cart/lines
     settings:
       - shipping_active
+      - shipping_free_threshold_basis
   - id: GET /catalog/brands
     method: GET
     path: /catalog/brands
@@ -754,6 +756,7 @@ endpoints:
     settings:
       - checkout_guest_enabled
       - reserve_ttl_hours
+      - shipping_free_threshold_basis
   - id: POST /checkout/{orderId}/offline-payment
     method: POST
     path: /checkout/{orderId}/offline-payment
@@ -814,6 +817,19 @@ endpoints:
     featureFlag: checkout
     dependsOn: []
     settings: []
+  - id: POST /checkout/preview
+    method: POST
+    path: /checkout/preview
+    tier: 2
+    area: checkout
+    auth: public
+    featureFlag: checkout
+    dependsOn:
+      - POST /cart/lines
+      - GET /cart/shipping-quote
+    settings:
+      - checkout_guest_enabled
+      - shipping_free_threshold_basis
   - id: GET /checkout/return/{providerKey}
     method: GET
     path: /checkout/return/{providerKey}
@@ -1661,6 +1677,18 @@ endpoints:
       - legal_name
       - vat_number
       - legal_address
+  - id: POST /me/orders/{id}/reorder
+    method: POST
+    path: /me/orders/{id}/reorder
+    tier: 2
+    area: orders
+    auth: user
+    featureFlag: cart
+    dependsOn:
+      - POST /auth/otp/verify
+      - GET /me/orders/{id}
+    settings:
+      - pricing_enabled
   - id: GET /me/orders/{id}/tracker
     method: GET
     path: /me/orders/{id}/tracker
@@ -5411,6 +5439,55 @@ endpoints:
     dependsOn:
       - POST /admin/forms/
       - POST /forms/{slug}/submissions
+    settings: []
+  - id: GET /admin/gift-packaging/
+    method: GET
+    path: /admin/gift-packaging/
+    tier: 4
+    area: admin-gift-packaging
+    auth: admin
+    featureFlag: cart
+    dependsOn:
+      - POST /admin/gift-packaging/
+    settings: []
+  - id: POST /admin/gift-packaging/
+    method: POST
+    path: /admin/gift-packaging/
+    tier: 4
+    area: admin-gift-packaging
+    auth: admin
+    featureFlag: cart
+    dependsOn: []
+    settings: []
+  - id: GET /admin/gift-packaging/{id}
+    method: GET
+    path: /admin/gift-packaging/{id}
+    tier: 4
+    area: admin-gift-packaging
+    auth: admin
+    featureFlag: cart
+    dependsOn:
+      - POST /admin/gift-packaging/
+    settings: []
+  - id: PATCH /admin/gift-packaging/{id}
+    method: PATCH
+    path: /admin/gift-packaging/{id}
+    tier: 4
+    area: admin-gift-packaging
+    auth: admin
+    featureFlag: cart
+    dependsOn:
+      - POST /admin/gift-packaging/
+    settings: []
+  - id: DELETE /admin/gift-packaging/{id}
+    method: DELETE
+    path: /admin/gift-packaging/{id}
+    tier: 4
+    area: admin-gift-packaging
+    auth: admin
+    featureFlag: cart
+    dependsOn:
+      - POST /admin/gift-packaging/
     settings: []
   - id: GET /admin/helpdesk/conversations
     method: GET

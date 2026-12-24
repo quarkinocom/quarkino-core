@@ -1,0 +1,20 @@
+meta {
+  name: The gift packaging options, with the currencies each has no price in
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/admin/gift-packaging/
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/gift-packaging/
+  Tier: authenticated-read · Auth: admin
+}
