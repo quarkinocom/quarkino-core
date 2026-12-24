@@ -174,7 +174,8 @@ describe("content.taxonomy.changed and content.term.changed", () => {
     const parent = await createTerm({ taxonomyId: taxonomy.id, name: "Parent", slug: "parent" });
     const child = await createTerm({ taxonomyId: taxonomy.id, name: "Child", slug: "child" });
     await updateTerm(child.id, { slug: "kid" });
-    await reparentTerm({ ...child, slug: "kid" }, parent);
+    // The moved term is read back in the move's transaction: its event carries the slug it has now.
+    await reparentTerm(child, parent);
     await updateTaxonomy(taxonomy.id, { name: "Brands" });
     await reorderTerms(taxonomy.id, null, [parent.id]);
     await deleteTerm(parent.id);
