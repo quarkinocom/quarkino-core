@@ -40,6 +40,9 @@ const CORE_CAPTURING: Readonly<Record<string, string>> = {
   "src/services/account/merge/kernel-steps.ts":
     "the same merge: an email or a phone passing from the absorbed account to its survivor, " +
     "captured on both. The survivor's `preferences` is the one write beside it.",
+  "src/repositories/authz/admin-reach.repository.ts":
+    "the back-office door an invitation opens (#181 B2): `User.role` to ADMIN, captured on the " +
+    "acceptance's transaction with its values, as the demotion that closes it is.",
   "src/repositories/user/user.repository.ts":
     "the account: profile edits, status, email and admin-created customers.",
   "src/repositories/account/address.repository.ts":

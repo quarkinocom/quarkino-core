@@ -8,7 +8,7 @@ Object.assign(queues, makeQueueMocks());
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
-const { asAdmin, asAdminWithCapability } = await import("../../helpers/actors.js");
+const { asAdmin, asAdminWithCapability, asBareAdmin } = await import("../../helpers/actors.js");
 const { expectError, expectValidationError } = await import("../../helpers/contract.js");
 const { expectPersisted } = await import("../../helpers/round-trip.js");
 const { bustCurrencyCache } = await import("../../../src/services/currency/currency.service.js");
@@ -515,6 +515,21 @@ describe("PUT /admin/content-types/{key}/sale-rules — writing the rules", () =
     // The row's state agrees with the last diff.
     const type = await prisma.contentType.findUniqueOrThrow({ where: { key: "product" } });
     expect((type.config as { sale?: { enabled: boolean } }).sale?.enabled).toBe(false);
+  });
+
+  it("🔒 #181 O2 — an ADMIN with no role writes nothing, an empty save included", async () => {
+    const type = await makeType();
+    const bare = await asBareAdmin(app);
+    for (const body of [{}, { values: {} }, { enabled: true }]) {
+      expectError(
+        await request("PUT", "/admin/content-types/product/sale-rules", body, bare.cookie),
+        403,
+        "FORBIDDEN",
+      );
+    }
+    const after = await prisma.contentType.findUniqueOrThrow({ where: { key: "product" } });
+    expect(after.updatedAt).toEqual(type.updatedAt);
+    expect(await prisma.auditLog.count({ where: { action: "sale_rules.update" } })).toBe(0);
   });
 
   it("404s for a content type that does not exist", async () => {

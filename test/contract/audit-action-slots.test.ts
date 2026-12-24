@@ -227,8 +227,11 @@ describe("the kernel's registry, through the slot", () => {
     //
     // #20 D14 (D-012 C): + `message_override.set` and `message_override.removed`, appended
     // after the departments'. The 352 before them are held to the digest #181 pinned.
-    expect(values).toHaveLength(354);
-    expect(new Set(values).size).toBe(354);
+    //
+    // #181 B2: + `account.admin_reach_granted` and `account.admin_reach_revoked`, appended
+    // after the overrides'. The 354 before them are held to the digest D14 pinned.
+    expect(values).toHaveLength(356);
+    expect(new Set(values).size).toBe(356);
     expect(createHash("sha256").update(values.slice(0, 243).join("\n")).digest("hex")).toBe(
       "636ae3f11f75421505002eeac3f2517ea193e25e917de1878d693d4e19bf9d53",
     );
@@ -340,8 +343,11 @@ describe("the kernel's registry, through the slot", () => {
     expect(createHash("sha256").update(values.slice(0, 352).join("\n")).digest("hex")).toBe(
       "3243a44f4e7743747b46a129c24b2af8dfdf33977bd77445b90b5460dc0f0707",
     );
-    expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
+    expect(createHash("sha256").update(values.slice(0, 354).join("\n")).digest("hex")).toBe(
       "11745b1f2d0d122f1acf11e6ec760439a41194e08d522acf23f39f77354f3627",
+    );
+    expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
+      "f323e6d9bae280968bc1b187ca3d083ad17bf7a2d8b325d3741966decdae9dc7",
     );
   });
 

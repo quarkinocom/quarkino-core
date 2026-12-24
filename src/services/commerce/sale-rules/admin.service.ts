@@ -162,6 +162,17 @@ export async function saveSaleRulesForAdmin(
 
   const resolved = await resolveSaleRules(typeKey);
   const ctx = await buildContext(actor, resolved.values);
+  // An operator who may write no panel and may not switch the type is refused
+  // here, before the row is touched (#181 O2). Every rule is guarded by its
+  // panel, but an empty save still rewrote the row: an `ADMIN` with no role at
+  // all could move `updatedAt` under every editor's token, and leave an audit
+  // entry, on the strength of the account flag alone.
+  if (
+    !hasCapability(actor.capabilities, "settings:manage") &&
+    visibleSalePanels(ctx).length === 0
+  ) {
+    throw new ForbiddenError({ messageKey: "auth.you_do_not_have_permission_to" });
+  }
 
   const patch = body.values
     ? validateSaleValues({ values: body.values, current: resolved.values, ctx })

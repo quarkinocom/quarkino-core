@@ -43,6 +43,12 @@ const FIXTURES = join(import.meta.dirname, "__fixtures__");
  * than silently carrying the exemption along.
  */
 const DELIBERATELY_UNSCOPED: Record<string, string> = {
+  // --- #181 B2: whether an account should reach the back office at all ------
+  "src/repositories/authz/admin-reach.repository.ts → findReachingMemberships":
+    "one person's memberships across every organisation, read to decide whether their account " +
+    "keeps the `/admin` door (D-011 O2). The question is about the account, not about an " +
+    "organisation, so no acting organisation narrows it; it grants nothing, and what the " +
+    "person may do in each organisation is still read per request from that membership.",
   // --- #20: a tax class is the instance's, and so is what names it -----------
   "src/repositories/commerce/tax.repository.ts → countTaxClassUses":
     "it looks for the products of ALL organisations that pin a tax class, to refuse deleting a class " +

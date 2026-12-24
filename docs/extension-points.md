@@ -1510,6 +1510,8 @@ No entries yet.
 | `department.member_remove`                    | kernel |
 | `message_override.set`                        | kernel |
 | `message_override.removed`                    | kernel |
+| `account.admin_reach_granted`                 | kernel |
+| `account.admin_reach_revoked`                 | kernel |
 
 ## `clientScopes`
 

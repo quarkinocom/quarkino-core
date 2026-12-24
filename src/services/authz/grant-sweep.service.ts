@@ -1,3 +1,5 @@
+import { deleteDepartmentMembershipsIn } from "../../repositories/department/department.repository.js";
+import { reconsiderAdminReach } from "../organization/admin-reach.service.js";
 import { prisma } from "../../database/prisma.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
 import { invalidateUser } from "./capability-resolver.js";
@@ -57,11 +59,16 @@ export async function sweepExpiredGrants(now: Date = new Date()): Promise<SweepR
     });
   }
   if (memberships.length > 0) {
-    await prisma.membership.deleteMany({
-      where: {
-        OR: memberships.map((m) => ({ userId: m.userId, organizationId: m.organizationId })),
-      },
-    });
+    // A person's places on the organisation's teams stand on the membership
+    // (#181), and go with it here as they do when an operator removes it.
+    await prisma.$transaction([
+      ...memberships.map((m) => deleteDepartmentMembershipsIn(m.organizationId, m.userId, prisma)),
+      prisma.membership.deleteMany({
+        where: {
+          OR: memberships.map((m) => ({ userId: m.userId, organizationId: m.organizationId })),
+        },
+      }),
+    ]);
   }
 
   for (const assignment of assignments) {
@@ -101,6 +108,16 @@ export async function sweepExpiredGrants(now: Date = new Date()): Promise<SweepR
     ...memberships.map((m) => m.userId),
   ])) {
     await invalidateUser(userId);
+  }
+  // #181 B2: an account whose last reason to reach `/admin` just ended loses it.
+  // Time is the actor, as for the grants themselves.
+  for (const membership of memberships) {
+    await reconsiderAdminReach(
+      membership.userId,
+      "membership_expired",
+      { organizationId: membership.organizationId, actorId: null },
+      now,
+    );
   }
 
   return { assignments: assignments.length, memberships: memberships.length };

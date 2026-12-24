@@ -115,6 +115,11 @@ describe("the override classification (#153)", () => {
     // #1106 raises it from 42 to 43 with `storefront_url`. It was denied only
     // because no public request could say which shop it was for; one can now,
     // and a shop's links carry its own address.
+    //
+    // #181 B2 raises it from 43 to 44 with `organization_members_reach_admin`
+    // (D-011 O2). An organisation may refuse its members the back office; the
+    // reader requires the instance's answer AND the organisation's, so an
+    // override can only narrow (`admin-reach.service.ts`).
     expect(overridable).toEqual([
       "contact_email",
       "contact_phone",
@@ -139,6 +144,7 @@ describe("the override classification (#153)", () => {
       "logo",
       "og_image",
       "ops_notification_emails",
+      "organization_members_reach_admin",
       "pinterest_url",
       "primary_color",
       "registration_number",

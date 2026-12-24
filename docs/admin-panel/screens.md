@@ -162,6 +162,13 @@ shows leads first and marks a member whose membership has lapsed (`inForce: fals
 offers only active members of the organisation, and removing someone from a team leaves their
 membership. Removing a member from the organisation takes them off its teams.
 
+**Members who reach the back office** (#181): an invitation whose role grants something opens `/admin` to the
+person, for that organisation only. The member list should say so beside the role, and removing, suspending or
+ending the membership warns that it also closes their back office when nothing else reaches.
+`organization_members_reach_admin` (Settings, security, per organisation too) turns it off. An invited operator
+with no `X-Organization` holds nothing: the shell should open on their organisation (`GET /me/organizations`),
+not on root.
+
 ### `notifications`
 
 **Nav** `system.notifications`. Channels (the form comes from `configFields`; a secret is never
@@ -483,6 +490,9 @@ options from a list with `config.optionsFrom`: offer the sources of
   computed input, inheritance, the breadcrumb or a reverse relation names is 409
   `content.field_referenced_by_type`; a type its layout templates use is 409 `content.type_in_use`
   (`templates`). A field answer carries `fieldSetKey`.
+
+The sale rules tab is read-only for an operator whose view has no panels: their save is 403 (#181), so hide the tab or
+its Save button when `panels` is empty.
 
 ### `taxonomies`
 
