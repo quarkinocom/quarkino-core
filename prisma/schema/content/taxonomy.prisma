@@ -23,6 +23,11 @@ model Taxonomy {
 
   isActive Boolean @default(true) @map("is_active")
 
+  // Where this vocabulary's term pages live, over the instance's
+  // `term_path_pattern`: `/brand/{slug}` for brands, `/c/{key}/{slug}` for
+  // categories. Null keeps the instance's. Validated on write as the setting is.
+  pathPattern String? @map("path_pattern")
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 

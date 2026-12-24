@@ -147089,6 +147089,13 @@
                           "name": {
                             "type": "string"
                           },
+                          "pathPattern": {
+                            "description": "Where this vocabulary's term pages live, over the instance's `term_path_pattern`; null keeps the instance's.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "updatedAt": {
                             "format": "date-time",
                             "type": "string"
@@ -147100,7 +147107,8 @@
                           "name",
                           "hierarchical",
                           "contentTypeKeys",
-                          "isActive"
+                          "isActive",
+                          "pathPattern"
                         ],
                         "type": "object"
                       },
@@ -147221,6 +147229,14 @@
                     "maxLength": 160,
                     "minLength": 1,
                     "type": "string"
+                  },
+                  "pathPattern": {
+                    "description": "Where this vocabulary's term pages live, e.g. `/brand/{slug}`: starts with `/`, holds `{slug}`, and may hold `{key}`. Null keeps the instance's `term_path_pattern`.",
+                    "maxLength": 200,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   }
                 },
                 "required": [
@@ -147272,6 +147288,13 @@
                         "name": {
                           "type": "string"
                         },
+                        "pathPattern": {
+                          "description": "Where this vocabulary's term pages live, over the instance's `term_path_pattern`; null keeps the instance's.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "updatedAt": {
                           "format": "date-time",
                           "type": "string"
@@ -147283,7 +147306,8 @@
                         "name",
                         "hierarchical",
                         "contentTypeKeys",
-                        "isActive"
+                        "isActive",
+                        "pathPattern"
                       ],
                       "type": "object"
                     }
@@ -147529,6 +147553,13 @@
                         "name": {
                           "type": "string"
                         },
+                        "pathPattern": {
+                          "description": "Where this vocabulary's term pages live, over the instance's `term_path_pattern`; null keeps the instance's.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "terms": {
                           "items": {
                             "$ref": "#/components/schemas/TermNode"
@@ -147653,6 +147684,14 @@
                     "maxLength": 160,
                     "minLength": 1,
                     "type": "string"
+                  },
+                  "pathPattern": {
+                    "description": "Where this vocabulary's term pages live, e.g. `/brand/{slug}`: starts with `/`, holds `{slug}`, and may hold `{key}`. Null keeps the instance's `term_path_pattern`.",
+                    "maxLength": 200,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   }
                 },
                 "type": "object"
@@ -147700,6 +147739,13 @@
                         "name": {
                           "type": "string"
                         },
+                        "pathPattern": {
+                          "description": "Where this vocabulary's term pages live, over the instance's `term_path_pattern`; null keeps the instance's.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "updatedAt": {
                           "format": "date-time",
                           "type": "string"
@@ -147711,7 +147757,8 @@
                         "name",
                         "hierarchical",
                         "contentTypeKeys",
-                        "isActive"
+                        "isActive",
+                        "pathPattern"
                       ],
                       "type": "object"
                     }
@@ -148046,6 +148093,13 @@
                         },
                         "name": {
                           "type": "string"
+                        },
+                        "pathPattern": {
+                          "description": "Where this vocabulary's term pages live, over the instance's `term_path_pattern`; null keeps the instance's.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "terms": {
                           "items": {

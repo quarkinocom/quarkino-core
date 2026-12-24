@@ -96,7 +96,7 @@ flowchart TD
 4. A storefront that writes its own → `GET /seo/sitemap` → the same as data, by page.
 
 **Result.** The home page, every page that counts (at its composed address where its type composes
-addresses), every active term at the path `term_path_pattern` gives (`/{key}/{slug}` by default), without
+addresses), every active term at the path its vocabulary's `pathPattern` gives, else `term_path_pattern` (`/{key}/{slug}` by default), without
 those marked "no index", those for a role or an entitlement, and those under a closed path. `lastmod` is
 the last save. Every address in `<loc>` and in the alternates is percent-encoded.
 

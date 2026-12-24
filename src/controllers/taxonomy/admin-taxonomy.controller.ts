@@ -58,6 +58,7 @@ interface TaxonomyBody {
   hierarchical?: boolean;
   contentTypeKeys?: string[];
   isActive?: boolean;
+  pathPattern?: string | null;
 }
 
 export async function getTaxonomies(

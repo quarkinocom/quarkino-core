@@ -36,6 +36,7 @@ interface TaxonomyBody {
   hierarchical?: boolean;
   contentTypeKeys?: string[];
   isActive?: boolean;
+  pathPattern?: string | null;
 }
 interface TermBody {
   parentId?: string | null;

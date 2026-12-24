@@ -527,7 +527,9 @@ its Save button when `panels` is empty.
 ### `taxonomies`
 
 **Nav** `content.taxonomy`. Trees of terms, drag to reorder, translation per language. A vocabulary in use
-is 409 `taxonomy.in_use` with the counts of fields and entries. Vocabularies, spec forms, layout
+is 409 `taxonomy.in_use` with the counts of fields and entries. A vocabulary's "Term page address"
+(`pathPattern`, e.g. `/brand/{slug}`) overrides the instance's `term_path_pattern` for its terms; empty
+sends `null`, and a pattern the setting would refuse is a 422 on the field with its key. Vocabularies, spec forms, layout
 templates, sale rules and form questions are the instance's: writing them from one organisation is 403
 with the area's `…_are_the_instances` key.
 

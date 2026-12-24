@@ -17,7 +17,13 @@ import {
 } from "../../models/taxonomy/taxonomy.mappers.js";
 import { bustTaxonomy } from "../../lib/cache/taxonomy-cache.js";
 import { bustPageDependency } from "../content/content-page.service.js";
-import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
+import {
+  BadRequestError,
+  ConflictError,
+  NotFoundError,
+  ValidationError,
+} from "../../utils/app-error.js";
+import { termPathPatternProblem } from "../settings/term-path-setting.js";
 import { pageMeta } from "../../utils/pagination.js";
 import { taxonomyListContract } from "../../models/taxonomy/taxonomy.schemas.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
@@ -51,6 +57,33 @@ async function assertContentTypeKeys(keys: string[] | undefined): Promise<void> 
   }
 }
 
+/**
+ * A vocabulary's own term-page pattern is held to the instance setting's rule
+ * (`term_path_pattern`): a `/`, `{slug}`, `{key}` at most. Null clears it.
+ */
+function assertPathPattern(value: string | null | undefined): void {
+  if (value === undefined || value === null) return;
+  const problem = termPathPatternProblem(value);
+  if (problem === "settings.term_path_not_a_pattern") {
+    throw new ValidationError(
+      { pathPattern: "settings.term_path_not_a_pattern" },
+      { messageKey: "settings.term_path_not_a_pattern" },
+    );
+  }
+  if (problem === "settings.term_path_needs_slug") {
+    throw new ValidationError(
+      { pathPattern: "settings.term_path_needs_slug" },
+      { messageKey: "settings.term_path_needs_slug" },
+    );
+  }
+  if (problem === "settings.term_path_unknown_placeholder") {
+    throw new ValidationError(
+      { pathPattern: "settings.term_path_unknown_placeholder" },
+      { messageKey: "settings.term_path_unknown_placeholder" },
+    );
+  }
+}
+
 export async function listTaxonomiesForAdmin(query: ListQueryInput = {}) {
   const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
   const { where, orderBy, page } = taxonomyListContract.resolve(query, dateContext);
@@ -75,6 +108,7 @@ export async function createTaxonomyForAdmin(
   reach: OrgReach,
 ): Promise<TaxonomySummary> {
   assertSpeaksForTheInstance(reach, VOCABULARIES_ARE_THE_INSTANCES);
+  assertPathPattern(data.pathPattern);
   await assertContentTypeKeys(data.contentTypeKeys);
   try {
     const taxonomy = await createTaxonomy(data);
@@ -93,6 +127,7 @@ export async function updateTaxonomyForAdmin(
 ): Promise<TaxonomySummary> {
   assertSpeaksForTheInstance(reach, VOCABULARIES_ARE_THE_INSTANCES);
   await loadTaxonomy(id);
+  assertPathPattern(data.pathPattern);
   await assertContentTypeKeys(data.contentTypeKeys);
   const taxonomy = await updateTaxonomy(id, data);
   await bustTaxonomy(taxonomy.key);

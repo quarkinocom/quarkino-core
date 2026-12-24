@@ -31,8 +31,9 @@ const { asAdmin, asAdminWithCapability } = await import("../../helpers/actors.js
 const { anAssetIn } = await import("../../helpers/assets.js");
 const { ROOT_ORGANIZATION_ID: INSTANCE } =
   await import("../../../src/services/organization/constants.js");
-const { expectError, expectValidationError, expectNoPii } =
+const { expectError, expectValidationError, expectFieldValidationError, expectNoPii } =
   await import("../../helpers/contract.js");
+const shards = await import("../../../src/services/seo/sitemap/shards.js");
 const { expectPersisted, expectGone, expectRowCount } = await import("../../helpers/round-trip.js");
 const { MAX_TERM_DEPTH } = await import("../../../src/services/taxonomy/term-validation.js");
 
@@ -259,6 +260,25 @@ describe("POST /admin/taxonomies/ — the key is the only field that cannot be c
     const v = await makeTaxonomy({ cookie });
     await expectPersisted("auditLog", { action: "taxonomy.create", targetId: v.id }, {});
   });
+
+  it("S11 takes a path pattern for the vocabulary's term pages, refuses one without {slug}, and defaults to none", async () => {
+    const { cookie } = await asAdmin(app);
+    const H = { cookie };
+    const own = await makeTaxonomy(H, { pathPattern: "/brand/{slug}" });
+    await expectPersisted("taxonomy", { id: own.id }, { pathPattern: "/brand/{slug}" });
+    const plain = await post(H, "/admin/taxonomies", { key: `k-${unique()}`, name: "Plain" });
+    expect(plain.json().taxonomy.pathPattern).toBeNull();
+
+    const refused = await post(H, "/admin/taxonomies", {
+      key: `k-${unique()}`,
+      name: "X",
+      pathPattern: "/brand/",
+    });
+    expect(expectFieldValidationError(refused, "pathPattern").key).toBe(
+      "settings.term_path_needs_slug",
+    );
+    await expectRowCount("taxonomy", {}, 2);
+  });
 });
 
 describe("GET /admin/taxonomies/{id} — the editor's tree, which is not the reader's", () => {
@@ -418,6 +438,83 @@ describe("PATCH /admin/taxonomies/{id} — the key is refused, and the switch re
     expectError(await patch(GARBAGE, `/admin/taxonomies/${v.id}`, { name: "X" }), 401);
     expectError(await patch(await otherAdmin(), `/admin/taxonomies/${v.id}`, { name: "X" }), 403);
     await expectPersisted("taxonomy", { id: v.id }, { name: "Before" });
+  });
+
+  // Where a vocabulary's term pages live, over the instance's term_path_pattern.
+  const termSearchPath = async (name: string): Promise<string | undefined> => {
+    const res = await app.inject({ method: "GET", url: `/search?q=${name}` });
+    const hit = res
+      .json()
+      .results.find((r: { kind: string; title: string }) => r.kind === "term" && r.title === name);
+    return hit ? new URL(hit.url, "http://x.test").pathname : undefined;
+  };
+  const sitemapBody = async (): Promise<string> => {
+    await shards.regenerateSitemap("https://shop.example");
+    return (await app.inject({ method: "GET", url: "/seo/sitemap-site-0.xml" })).body;
+  };
+
+  it("S12 a vocabulary's own path pattern moves its term pages in search and the sitemap, and null hands them back", async () => {
+    const { cookie } = await asAdmin(app);
+    const H = { cookie };
+    const brands = await makeTaxonomy(H, { key: `brand-${unique()}` });
+    const tags = await makeTaxonomy(H, { key: `tag-${unique()}` });
+    const acme = await makeTerm(brands, "Acmewidget", { slug: `acme-${unique()}` });
+    const blue = await makeTerm(tags, "Bluewidget", { slug: `blue-${unique()}` });
+    shards.resetSitemapRebuildStateForTests();
+
+    const res = await patch(H, `/admin/taxonomies/${brands.id}`, { pathPattern: "/brand/{slug}" });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().taxonomy.pathPattern).toBe("/brand/{slug}");
+    await expectPersisted("taxonomy", { id: brands.id }, { pathPattern: "/brand/{slug}" });
+    // Every term page of the vocabulary moved, so the sitemap is rebuilt.
+    expect(shards.sitemapRegenerationPending()).toBe(true);
+
+    expect(await termSearchPath("Acmewidget")).toBe(`/brand/${acme.slug}`);
+    // The other vocabulary keeps the instance's default pattern.
+    expect(await termSearchPath("Bluewidget")).toBe(`/${tags.key}/${blue.slug}`);
+    const xml = await sitemapBody();
+    expect(xml).toContain(`<loc>https://shop.example/brand/${acme.slug}</loc>`);
+    expect(xml).toContain(`<loc>https://shop.example/${tags.key}/${blue.slug}</loc>`);
+
+    // `{key}` is the vocabulary's own key; null hands the pages back to the instance.
+    await patch(H, `/admin/taxonomies/${brands.id}`, { pathPattern: "/c/{key}/{slug}" });
+    expect(await termSearchPath("Acmewidget")).toBe(`/c/${brands.key}/${acme.slug}`);
+    const cleared = await patch(H, `/admin/taxonomies/${brands.id}`, { pathPattern: null });
+    expect(cleared.json().taxonomy.pathPattern).toBeNull();
+    expect(await termSearchPath("Acmewidget")).toBe(`/${brands.key}/${acme.slug}`);
+    expect(await sitemapBody()).toContain(
+      `<loc>https://shop.example/${brands.key}/${acme.slug}</loc>`,
+    );
+  });
+
+  it("S13 refuses a pattern the instance setting would refuse, naming the rule, and changes nothing", async () => {
+    const { cookie } = await asAdmin(app);
+    const H = { cookie };
+    const v = await makeTaxonomy(H, { pathPattern: "/brand/{slug}" });
+
+    const cases: [string, string][] = [
+      ["brand/{slug}", "settings.term_path_not_a_pattern"],
+      ["/a b/{slug}", "settings.term_path_not_a_pattern"],
+      ["/brand/", "settings.term_path_needs_slug"],
+      ["/{locale}/{slug}", "settings.term_path_unknown_placeholder"],
+    ];
+    for (const [value, key] of cases) {
+      const res = await patch(H, `/admin/taxonomies/${v.id}`, {
+        name: "After",
+        pathPattern: value,
+      });
+      const envelope = expectFieldValidationError(res, "pathPattern");
+      expect(envelope.key, value).toBe(key);
+    }
+    expectValidationError(
+      await patch(H, `/admin/taxonomies/${v.id}`, { pathPattern: `/${"a".repeat(200)}/{slug}` }),
+      "pathPattern",
+    );
+    await expectPersisted(
+      "taxonomy",
+      { id: v.id },
+      { name: "Categories", pathPattern: "/brand/{slug}" },
+    );
   });
 });
 

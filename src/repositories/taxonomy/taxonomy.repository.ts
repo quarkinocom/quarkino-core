@@ -28,6 +28,7 @@ export interface TaxonomyScalarData {
   hierarchical?: boolean;
   contentTypeKeys?: string[];
   isActive?: boolean;
+  pathPattern?: string | null;
 }
 
 export interface TermScalarData {
@@ -56,6 +57,7 @@ function toTaxonomyWrite(data: TaxonomyScalarData) {
     ...(data.hierarchical !== undefined ? { hierarchical: data.hierarchical } : {}),
     ...(data.contentTypeKeys !== undefined ? { contentTypeKeys: data.contentTypeKeys } : {}),
     ...(data.isActive !== undefined ? { isActive: data.isActive } : {}),
+    ...(data.pathPattern !== undefined ? { pathPattern: data.pathPattern } : {}),
   };
 }
 
@@ -112,7 +114,9 @@ export function createTaxonomy(data: TaxonomyScalarData & { key: string; name: s
 }
 
 export function updateTaxonomy(id: string, data: TaxonomyScalarData) {
-  return prisma.taxonomy.update({ where: { id }, data: toTaxonomyWrite(data) });
+  const write = prisma.taxonomy.update({ where: { id }, data: toTaxonomyWrite(data) });
+  // A vocabulary's path pattern moves every one of its term pages in the sitemap.
+  return data.pathPattern !== undefined ? thenRebuildSitemap(write) : write;
 }
 
 /**
