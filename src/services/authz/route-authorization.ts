@@ -59,6 +59,9 @@ export const ROUTE_AUTHORIZATION: Readonly<Record<string, Undeclared>> = {
   // bulk its action's verb; each in the handler, then the conversation's scope.
   "/admin/helpdesk/conversations/:id/assign": "target",
   "/admin/helpdesk/conversations/bulk": "target",
+  // #182 C11: one path for a personal reply (`helpdesk:work`) and a shared one
+  // (`helpdesk:configure`); the service decides per reply.
+  "/admin/helpdesk/canned-replies": "target",
 };
 
 /** What the table says of a route's url, or `undefined` where it says nothing. */

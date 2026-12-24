@@ -49,6 +49,7 @@ import {
 import { noticeAppended } from "../notify/dispatcher.js";
 import type { OperatorScope } from "./operator-scope.js";
 import type { BULK_ACTION_NAMES } from "../../../models/helpdesk/admin-conversations.schemas.js";
+import { fillFromCannedReply } from "../canned/canned-reply.service.js";
 
 /**
  * The operator desk's writes on a conversation (#182 C5b, D-011 §9.1).
@@ -182,6 +183,8 @@ export interface PostMessageInput {
   force?: boolean;
   /** The ticket's status to set with it. */
   setStatus?: SettableStatus;
+  /** #182 C11: the canned reply `body` came from; its placeholders are filled from the conversation. */
+  cannedReplyId?: string;
 }
 
 /**
@@ -207,7 +210,9 @@ export async function postMessage(
     kind: "TEXT",
     visibility: input.visibility,
     author: { type: "AGENT", userId: scope.userId },
-    body: input.body,
+    body: input.cannedReplyId
+      ? await fillFromCannedReply(scope, conversation, input.cannedReplyId, input.body)
+      : input.body,
     channel: "panel",
     clientMessageId: input.clientMessageId,
     ...(input.basedOnSeq !== undefined ? { basedOnSeq: input.basedOnSeq } : {}),

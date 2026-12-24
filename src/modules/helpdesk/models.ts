@@ -287,4 +287,28 @@ export const HELPDESK_MODELS: readonly ModelDeclaration[] = Object.freeze([
         "goes with its department, by cascade.",
     ),
   }),
+  defineModel({
+    model: "HelpdeskCannedReply",
+    // #182 C11 (`ticketing-technical.md` §2.10): per organisation, always.
+    scope: scoped(),
+    personalData: {
+      holds: "personal",
+      // A personal reply is its owner's; a shared one names nobody.
+      link: { by: "column", via: "ownerUserId" },
+      export: "none",
+      reason:
+        "an operator's working text for one organisation's helpdesk, kept by the organisation for its desk; it says nothing about the operator beyond that they wrote it.",
+      // Their personal replies go with them; shared ones have no owner to reach.
+      erase: "delete",
+      note: "`createdById` names the operator who wrote a shared reply, who acted for the organisation; it is set null when the account goes.",
+    },
+    merge: "stays",
+    mergeBecause:
+      "a shortcut is unique per operator per organisation, so re-pointing the absorbed account's personal replies would collide with the survivor's own; they are a working tool, and stay with the account that wrote them.",
+    retention: retained(
+      "an organisation's canned replies: configuration of its desk, not a record of anybody. A " +
+        "personal one goes with its owner's account, a team's with the team, all of them with the " +
+        "organisation, by cascade.",
+    ),
+  }),
 ]);

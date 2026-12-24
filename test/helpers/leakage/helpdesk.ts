@@ -75,4 +75,14 @@ export const HELPDESK_ROW_FACTORIES: RowFactoryKit = {
       data: { organizationId, departmentId: department.id, routingStrategy: "round_robin" },
     });
   },
+  // A shared canned reply of the organisation (#182 C11).
+  HelpdeskCannedReply: (organizationId) =>
+    prisma.helpdeskCannedReply.create({
+      data: {
+        organizationId,
+        shortcut: `s${uid()}`.slice(0, 32).toLowerCase(),
+        title: "Leakage",
+        body: { en: "Hi" },
+      },
+    }),
 };

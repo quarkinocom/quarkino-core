@@ -165,6 +165,7 @@ model Organization {
   helpdeskWidgets       HelpdeskWidget[] // #183
   helpdeskVisitors      HelpdeskVisitor[] // #183
   helpdeskAgentProfiles HelpdeskAgentProfile[] // #183
+  helpdeskCannedReplies HelpdeskCannedReply[] // #182 C11
 
   @@index([status])
   @@map("organizations")
