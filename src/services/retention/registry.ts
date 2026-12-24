@@ -79,6 +79,15 @@ export interface PurgeJobDefinition {
    * this job never finds.
    */
   readonly cascadesFrom?: readonly PurgeCascade[];
+  /**
+   * The delete itself, where a `deleteMany` does not finish the job (#182 C12):
+   * rows whose files live in storage, under polymorphic `Attachment` rows no
+   * cascade reaches. It is given the cutoff, deletes EXACTLY the rows
+   * `purgeWhere(job, cutoff)` selects, with what hangs off them, and answers
+   * how many it deleted. The predicate stays the registry's, so the dry-run and
+   * the delete still read one definition; only the executor is the owner's.
+   */
+  readonly execute?: (cutoff: Date) => Promise<number>;
 }
 
 /** One foreign key through which an earlier job's delete reaches this table. */
@@ -511,9 +520,9 @@ export async function runPurgeJob(
 ): Promise<PurgeRunResult> {
   const windowDays = await windowDaysFor(job);
   const cutoff = purgeCutoff(windowDays, now);
-  const { count } = await delegateFor(job.model).deleteMany({
-    where: purgeWhere(job, cutoff),
-  });
+  const count = job.execute
+    ? await job.execute(cutoff)
+    : (await delegateFor(job.model).deleteMany({ where: purgeWhere(job, cutoff) })).count;
 
   const result: PurgeRunResult = {
     key: job.key,

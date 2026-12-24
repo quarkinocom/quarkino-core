@@ -1,6 +1,7 @@
 import type { Prisma } from "../../generated/prisma/client.js";
 import { personalData, type HoldsPersonalData, type PersonLink } from "./personal-data.js";
 import { getLegalDocumentRetentionYears } from "../settings/legal-settings.js";
+import { accountErasureSteps, type ErasureSettle } from "./erasure-steps.js";
 
 /**
  * Erasing a person, from the map rather than from memory (#548, T547.1b).
@@ -47,6 +48,12 @@ export interface ErasureSubject {
   email: string | null;
   /** Only read to keep an address the deferred erasure can still be reported to. */
   phone?: string | null;
+  /**
+   * Whether the account proved `email` (F-089). Read only by a unit's erasure
+   * step (#182 C12), which may reach rows that name the address and no account
+   * only where it was proved. Absent is not proved.
+   */
+  emailVerified?: boolean;
 }
 
 /**
@@ -187,6 +194,12 @@ export interface ErasureReport {
    * here: the person believes they are gone, and they are not.
    */
   readonly deferred: DeferredErasure[];
+  /**
+   * What the units' erasure steps left for after the commit (#182 C12): a
+   * stored file, a realtime event. The caller runs them once its transaction
+   * has committed, and only then.
+   */
+  readonly settle: ErasureSettle[];
 }
 
 /**
@@ -199,6 +212,20 @@ export interface ErasureReport {
  */
 export async function eraseUserData(tx: Client, subject: ErasureSubject): Promise<ErasureReport> {
   const touched: Record<string, number> = {};
+
+  // 0. The units' own steps (#182 C12), BEFORE the map: the map is about to
+  //    null the columns a step finds the person's rows by and tombstone the
+  //    address it may match them on. A step writes through `tx`; what cannot
+  //    be rolled back it hands back, to be settled after the commit.
+  const settle: ErasureSettle[] = [];
+  for (const step of accountErasureSteps()) {
+    const after = await step.run(tx, {
+      id: subject.id,
+      email: subject.email,
+      emailVerified: subject.emailVerified === true && subject.email !== null,
+    });
+    if (after) settle.push(after);
+  }
 
   const personal = Object.entries(personalData()).filter(
     (pair): pair is [string, HoldsPersonalData] => pair[1].holds === "personal",
@@ -301,9 +328,10 @@ export async function eraseUserData(tx: Client, subject: ErasureSubject): Promis
       touched[model] = (touched[model] ?? 0) + count;
     }
     deferred.push(...theirs.deferred);
+    settle.push(...theirs.settle);
   }
 
-  return { touched, deferred };
+  return { touched, deferred, settle };
 }
 
 /**
