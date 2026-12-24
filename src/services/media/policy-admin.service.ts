@@ -1,5 +1,6 @@
 import type { Prisma, UploadPolicy } from "../../generated/prisma/client.js";
 import {
+  countAssetsByPolicy,
   countAssetsForPolicy,
   createUploadPolicy,
   deleteUploadPolicy,
@@ -125,16 +126,19 @@ export async function listUploadPolicyDefs(locale: string, query: ListQueryInput
     skip: page.skip,
     take: page.take,
   });
-  const [bundle, defaultLocale] = await Promise.all([
-    loadEntityTranslations(
-      ENTITY,
-      rows.map((r) => r.id),
-    ),
+  const ids = rows.map((r) => r.id);
+  const [bundle, defaultLocale, assetCounts] = await Promise.all([
+    loadEntityTranslations(ENTITY, ids),
     getDefaultLocale(),
+    countAssetsByPolicy(ids),
   ]);
   return {
     policies: rows.map((row) =>
-      toDTO(row, { locale, defaultLocale, translations: bundle.get(row.id) ?? {} }),
+      toDTO(
+        row,
+        { locale, defaultLocale, translations: bundle.get(row.id) ?? {} },
+        assetCounts.get(row.id) ?? 0,
+      ),
     ),
     ...pageMeta(total, page),
   };
