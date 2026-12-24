@@ -85,7 +85,7 @@ const publicVariantSchema = {
 
 export const productCardSchema = {
   type: "object",
-  required: ["variants"],
+  required: ["variants", "priceFrom", "pricesVary"],
   properties: {
     id: { type: "string" },
     slug: { type: "string" },
@@ -110,6 +110,16 @@ export const productCardSchema = {
         "`price.currency`. Present only where they differ.",
       required: ["minMinor", "maxMinor"],
       properties: { minMinor: { type: "integer" }, maxMinor: { type: "integer" } },
+    },
+    // The cheapest of the variants on sale, priced for this reader as `price`
+    // is, or the product's own price where it has no priced variant; null where
+    // nothing is priced. A `$ref` takes no description beside it.
+    priceFrom: priceSchema,
+    pricesVary: {
+      type: "boolean",
+      description:
+        "True when the variants on sale are sold at more than one price, which is exactly " +
+        "when `priceRange` is present.",
     },
     variants: {
       type: "array",

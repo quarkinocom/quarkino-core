@@ -65,6 +65,14 @@ export interface ProductCard {
    */
   priceRange?: { minMinor: number; maxMinor: number };
   /**
+   * The price a card says "from": the cheapest of the product's variants on
+   * sale, or the product's own price where it has none priced. Null where
+   * nothing is priced, as `price` is.
+   */
+  priceFrom: ProductCardPrice | null;
+  /** Whether the variants on sale are sold at more than one price: `priceRange` is present exactly then. */
+  pricesVary: boolean;
+  /**
    * The product's variants on sale, key for key as its own page lists them
    * (#248): a list can put a size in the cart without opening the product,
    * because `id` is the `productUnitId` the cart takes. Empty for a product
@@ -149,6 +157,7 @@ export function toProductCard(
   price: ResolvedPrice | null = null,
   priceRange: { minMinor: number; maxMinor: number } | null = null,
   variants: ProductCardVariant[] = [],
+  priceFrom: ResolvedPrice | null = price,
 ): ProductCard {
   const d = row.data;
   // Without a resolved price (an unpriced type, or `pricing_enabled = false`)
@@ -165,6 +174,8 @@ export function toProductCard(
     compareAtCents,
     price: price ? toCardPrice(price) : null,
     ...(priceRange ? { priceRange } : {}),
+    priceFrom: priceFrom ? toCardPrice(priceFrom) : null,
+    pricesVary: priceRange !== null,
     variants,
     onSale: price?.onSale === true,
     availability: str(d.availability),

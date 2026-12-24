@@ -88,6 +88,12 @@ const { bustSaleRules } = await import("../../src/services/commerce/sale-rules/r
  * A required key is serialised first, so it heads each product page, and being
  * an instant it takes a `<ts:n>` token of its own: the `publishedAt` tokens
  * after it are renumbered by one each. No other line moved.
+ *
+ * **The product cards re-captured: `priceFrom` and `pricesVary`, nothing else.**
+ * A card now says the price to show "from" and whether its variants' prices
+ * differ. A one-of-one piece has no variants, so its `priceFrom` is its `price`,
+ * key for key, and `pricesVary` is false; the re-capture adds exactly those two
+ * keys to each card.
  */
 
 const FIXTURE = fileURLToPath(

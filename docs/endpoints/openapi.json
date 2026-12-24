@@ -164835,6 +164835,9 @@
                               "null"
                             ]
                           },
+                          "priceFrom": {
+                            "$ref": "#/components/schemas/Price"
+                          },
                           "priceRange": {
                             "description": "The lowest and highest price among the product's variants, in minor units of `price.currency`. Present only where they differ.",
                             "properties": {
@@ -164852,6 +164855,10 @@
                               "maxMinor"
                             ],
                             "type": "object"
+                          },
+                          "pricesVary": {
+                            "description": "True when the variants on sale are sold at more than one price, which is exactly when `priceRange` is present.",
+                            "type": "boolean"
                           },
                           "slug": {
                             "type": "string"
@@ -164898,7 +164905,9 @@
                           }
                         },
                         "required": [
-                          "variants"
+                          "variants",
+                          "priceFrom",
+                          "pricesVary"
                         ],
                         "type": "object"
                       },
@@ -165202,6 +165211,9 @@
                               "null"
                             ]
                           },
+                          "priceFrom": {
+                            "$ref": "#/components/schemas/Price"
+                          },
                           "priceRange": {
                             "description": "The lowest and highest price among the product's variants, in minor units of `price.currency`. Present only where they differ.",
                             "properties": {
@@ -165219,6 +165231,10 @@
                               "maxMinor"
                             ],
                             "type": "object"
+                          },
+                          "pricesVary": {
+                            "description": "True when the variants on sale are sold at more than one price, which is exactly when `priceRange` is present.",
+                            "type": "boolean"
                           },
                           "slug": {
                             "type": "string"
@@ -165265,7 +165281,9 @@
                           }
                         },
                         "required": [
-                          "variants"
+                          "variants",
+                          "priceFrom",
+                          "pricesVary"
                         ],
                         "type": "object"
                       },
@@ -165769,6 +165787,9 @@
                               "null"
                             ]
                           },
+                          "priceFrom": {
+                            "$ref": "#/components/schemas/Price"
+                          },
                           "priceRange": {
                             "description": "The lowest and highest price among the product's variants, in minor units of `price.currency`. Present only where they differ.",
                             "properties": {
@@ -165786,6 +165807,10 @@
                               "maxMinor"
                             ],
                             "type": "object"
+                          },
+                          "pricesVary": {
+                            "description": "True when the variants on sale are sold at more than one price, which is exactly when `priceRange` is present.",
+                            "type": "boolean"
                           },
                           "slug": {
                             "type": "string"
@@ -165832,7 +165857,9 @@
                           }
                         },
                         "required": [
-                          "variants"
+                          "variants",
+                          "priceFrom",
+                          "pricesVary"
                         ],
                         "type": "object"
                       },

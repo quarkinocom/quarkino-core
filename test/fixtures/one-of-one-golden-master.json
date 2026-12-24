@@ -4,6 +4,20 @@
     "body": {
       "products": [
         {
+          "priceFrom": {
+            "amountMinor": 900000,
+            "compareAtMinor": null,
+            "currency": {
+              "code": "EUR",
+              "minorUnit": 2,
+              "symbol": "€",
+              "symbolPosition": "BEFORE"
+            },
+            "source": "base",
+            "transactionCurrency": "EUR",
+            "displayMode": "INCLUSIVE"
+          },
+          "pricesVary": false,
           "variants": [],
           "id": "<id:0>",
           "slug": "kite-28",
@@ -34,6 +48,20 @@
           "bestSeller": false
         },
         {
+          "priceFrom": {
+            "amountMinor": 1500000,
+            "compareAtMinor": 1800000,
+            "currency": {
+              "code": "EUR",
+              "minorUnit": 2,
+              "symbol": "€",
+              "symbolPosition": "BEFORE"
+            },
+            "source": "base",
+            "transactionCurrency": "EUR",
+            "displayMode": "INCLUSIVE"
+          },
+          "pricesVary": false,
           "variants": [],
           "id": "<id:2>",
           "slug": "birch-30",
@@ -77,6 +105,20 @@
     "body": {
       "products": [
         {
+          "priceFrom": {
+            "amountMinor": 900000,
+            "compareAtMinor": null,
+            "currency": {
+              "code": "EUR",
+              "minorUnit": 2,
+              "symbol": "€",
+              "symbolPosition": "BEFORE"
+            },
+            "source": "base",
+            "transactionCurrency": "EUR",
+            "displayMode": "INCLUSIVE"
+          },
+          "pricesVary": false,
           "variants": [],
           "id": "<id:0>",
           "slug": "kite-28",
@@ -107,6 +149,20 @@
           "bestSeller": false
         },
         {
+          "priceFrom": {
+            "amountMinor": 1500000,
+            "compareAtMinor": 1800000,
+            "currency": {
+              "code": "EUR",
+              "minorUnit": 2,
+              "symbol": "€",
+              "symbolPosition": "BEFORE"
+            },
+            "source": "base",
+            "transactionCurrency": "EUR",
+            "displayMode": "INCLUSIVE"
+          },
+          "pricesVary": false,
           "variants": [],
           "id": "<id:2>",
           "slug": "birch-30",
@@ -150,6 +206,20 @@
     "body": {
       "products": [
         {
+          "priceFrom": {
+            "amountMinor": 1500000,
+            "compareAtMinor": 1800000,
+            "currency": {
+              "code": "EUR",
+              "minorUnit": 2,
+              "symbol": "€",
+              "symbolPosition": "BEFORE"
+            },
+            "source": "base",
+            "transactionCurrency": "EUR",
+            "displayMode": "INCLUSIVE"
+          },
+          "pricesVary": false,
           "variants": [],
           "id": "<id:2>",
           "slug": "birch-30",

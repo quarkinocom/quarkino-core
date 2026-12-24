@@ -13,6 +13,7 @@ import { mediaPath } from "../../lib/storage/keys.js";
 import type { PublicEntry } from "../content/content-view.js";
 import { buildPriceContext, resolvePricesFor, toPublicPrice } from "./price.service.js";
 import { inReaderLanguage } from "./campaign-badge.js";
+import type { ResolvedPrice } from "./price-resolver.js";
 import {
   liveVariantsForEntries,
   priceRangeOf,
@@ -75,13 +76,25 @@ export async function listProductCards(
     ),
     locale,
   );
+  const variantPrices = (entryId: string) =>
+    (variantsByEntry.get(entryId) ?? []).flatMap((variant) => {
+      const price = prices.get(variantPriceKey(entryId, variant.id));
+      return price ? [price] : [];
+    });
   const rangeOf = (entryId: string) =>
-    priceRangeOf(
-      (variantsByEntry.get(entryId) ?? []).flatMap((variant) => {
-        const price = prices.get(variantPriceKey(entryId, variant.id));
-        return price ? [price.amountMinor] : [];
-      }),
-    );
+    priceRangeOf(variantPrices(entryId).map((price) => price.amountMinor));
+  // The headline a card says "from": the cheapest of the variants on sale, out
+  // of the same priced list the range is (so `pricesVary` and `priceRange`
+  // cannot disagree), or the product's own price where it has no priced variant.
+  // The first of equal amounts wins, which is the variants' display order.
+  const priceFromOf = (entryId: string) =>
+    variantPrices(entryId).reduce<ResolvedPrice | null>(
+      (cheapest, price) =>
+        cheapest === null || price.amountMinor < cheapest.amountMinor ? price : cheapest,
+      null,
+    ) ??
+    prices.get(entryId) ??
+    null;
 
   // The variants a card offers, priced in the pass above (#248): what the
   // product's page lists, so a list can add a size without another read.
@@ -125,6 +138,7 @@ export async function listProductCards(
       prices.get(row.id) ?? null,
       rangeOf(row.id),
       variantsOf(row.id),
+      priceFromOf(row.id),
     );
   });
   return { products, total, page, pageSize };
