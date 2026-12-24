@@ -578,6 +578,35 @@ export async function enqueueStorageMigration(
   );
 }
 
+// --- Division packs -------------------------------------------------------------
+//
+// One job at a time: a pack is applied in one transaction over the place tree,
+// and two beside it would contend for the same rows.
+
+export const divisionPackQueue = defineQueue(QueueName.DivisionPack);
+
+export interface DivisionPackJob {
+  key: string;
+  action: "install" | "uninstall";
+  /** Install only: take over the places a spreadsheet import made (`?adopt=true`). */
+  adopt?: boolean;
+}
+
+/** Queue one pack's install (or update) or uninstall; one job per pack and action. */
+export async function enqueueDivisionPackJob(job: DivisionPackJob): Promise<void> {
+  const jobId = `${job.action}-${job.key}`;
+  // As for a storage migration: an id BullMQ still holds for a failed job would swallow the add.
+  const previous = await divisionPackQueue.getJob(jobId);
+  if (previous && ((await previous.isFailed()) || (await previous.isCompleted()))) {
+    await previous.remove();
+  }
+  await divisionPackQueue.add(job.action, job, {
+    jobId,
+    attempts: 2,
+    backoff: { type: "exponential", delay: 30_000 },
+  });
+}
+
 // --- B8: the postponed erasures ----------------------------------------------
 //
 // Its own queue: it deletes fiscal documents, the one thing in the system that

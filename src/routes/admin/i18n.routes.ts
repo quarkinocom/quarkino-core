@@ -9,6 +9,31 @@ import {
   translatableEntityResponseSchema,
   translationCoverageResponseSchema,
 } from "../../models/i18n/admin-translate.schemas.js";
+import {
+  getLocaleImpact,
+  getLocales,
+  putLocales,
+} from "../../controllers/i18n/admin-locales.controller.js";
+import {
+  localeImpactQuerySchema,
+  localeImpactResponseSchema,
+  localesResponseSchema,
+  updateLocalesBodySchema,
+} from "../../models/i18n/locales.schemas.js";
+import {
+  deleteMessage,
+  getMessage,
+  getMessages,
+  putMessage,
+} from "../../controllers/i18n/admin-messages.controller.js";
+import {
+  listMessagesQuerySchema,
+  listMessagesResponseSchema,
+  messageParamsSchema,
+  messageResponseSchema,
+  setMessageOverrideBodySchema,
+} from "../../models/i18n/messages.schemas.js";
+import type { ListMessagesQuery } from "../../services/i18n/message-admin.service.js";
 
 interface EntityParams {
   entityType: string;
@@ -124,5 +149,192 @@ export default function adminI18nRoutes(fastify: FastifyInstance) {
       },
     },
     getCoverageReport,
+  );
+
+  // The instance's languages (D-012 D): developer tier, the instance only.
+  const locales = fastify.requireCapability("locales:manage");
+  const localesTag = "admin-locales";
+
+  fastify.get(
+    "/locales",
+    {
+      onRequest: locales,
+      schema: {
+        tags: [localesTag],
+        summary: "The languages this instance knows, which are enabled, and the default",
+        operationId: "listLocales",
+        description:
+          "Every language the build knows (the kernel's, each enabled module's and the operator's " +
+          "directory's), with its direction, where it comes from, whether it is enabled or the " +
+          "default, and how much of the system's messages it translates.",
+        security: sec,
+        response: { 200: localesResponseSchema, 401: errorRef, 403: errorRef },
+      },
+    },
+    getLocales,
+  );
+
+  fastify.put<{ Body: { enabled: string[]; default: string } }>(
+    "/locales",
+    {
+      onRequest: locales,
+      schema: {
+        tags: [localesTag],
+        summary: "Replace the enabled languages and the default together",
+        operationId: "replaceLocales",
+        description:
+          "Both settings change in one transaction, or neither does. The default must be one of " +
+          "the enabled languages. Disabling a language deletes nothing: its content, its people's " +
+          "stored preferences and its translations stay, and come back when it is enabled again.",
+        security: sec,
+        body: updateLocalesBodySchema,
+        response: {
+          200: localesResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          422: errorRef,
+        },
+      },
+    },
+    putLocales,
+  );
+
+  fastify.get<{ Querystring: { default: string } }>(
+    "/locales/impact",
+    {
+      onRequest: locales,
+      schema: {
+        tags: [localesTag],
+        summary: "What making a language the default would leave without a fallback",
+        operationId: "getLocaleDefaultImpact",
+        description:
+          "Per type translated as whole rows, how many translation groups have no record in the " +
+          "language. A content read falls back to the default's record, so those would have none. " +
+          "Advisory: the write does not refuse on it.",
+        security: sec,
+        querystring: localeImpactQuerySchema,
+        response: {
+          200: localeImpactResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          422: errorRef,
+        },
+      },
+    },
+    getLocaleImpact,
+  );
+
+  // The catalogue's sentences, overridden (D-012 C): `messages:manage`, the
+  // instance only.
+  const messages = fastify.requireCapability("messages:manage");
+  const messagesTag = "admin-messages";
+
+  fastify.get<{ Querystring: ListMessagesQuery }>(
+    "/messages",
+    {
+      onRequest: messages,
+      schema: {
+        tags: [messagesTag],
+        summary: "Browse the system's messages in one language, with their overrides",
+        operationId: "listMessages",
+        description:
+          "Every key of the `en` baseline, and every override of the language whose key is gone, " +
+          "by key: the `en` base, the base in the language, the override and what a reader is " +
+          "answered now, with a state. `summary` counts the instance's overrides in every " +
+          "language and how many are outdated, orphaned or invalid.",
+        security: sec,
+        querystring: listMessagesQuerySchema,
+        response: {
+          200: listMessagesResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          422: errorRef,
+        },
+      },
+    },
+    getMessages,
+  );
+
+  fastify.get<{ Params: { locale: string; key: string } }>(
+    "/messages/:locale/:key",
+    {
+      onRequest: messages,
+      schema: {
+        tags: [messagesTag],
+        summary: "One message in one language",
+        operationId: "getMessage",
+        description:
+          "The message as the list shows it. 404 when neither the catalogue nor an override has " +
+          "the key.",
+        security: sec,
+        params: messageParamsSchema,
+        response: {
+          200: messageResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+          422: errorRef,
+        },
+      },
+    },
+    getMessage,
+  );
+
+  fastify.put<{ Params: { locale: string; key: string }; Body: { message: string } }>(
+    "/messages/:locale/:key",
+    {
+      onRequest: messages,
+      schema: {
+        tags: [messagesTag],
+        summary: "Set or replace the override of one message in one language",
+        operationId: "replaceMessageOverride",
+        description:
+          "Idempotent: the same text again changes nothing. The key must be in the `en` baseline " +
+          "and the language known (enabled or not). The text is trimmed, at most 1,000 " +
+          "characters, carries exactly the `en` base's placeholders, and no markup unless the " +
+          "base has it. At most 5,000 overrides per instance. Every process answers with it " +
+          "within two seconds; this one at once.",
+        security: sec,
+        params: messageParamsSchema,
+        body: setMessageOverrideBodySchema,
+        response: {
+          200: messageResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          422: errorRef,
+        },
+      },
+    },
+    putMessage,
+  );
+
+  fastify.delete<{ Params: { locale: string; key: string } }>(
+    "/messages/:locale/:key",
+    {
+      onRequest: messages,
+      schema: {
+        tags: [messagesTag],
+        summary: "Remove the override of one message, bringing the base back",
+        operationId: "deleteMessageOverride",
+        description:
+          "404 when the message has no override in the language. The removed text stays in the " +
+          "history, from which `/admin/history` can put it back.",
+        security: sec,
+        params: messageParamsSchema,
+        response: {
+          200: messageResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+        },
+      },
+    },
+    deleteMessage,
   );
 }

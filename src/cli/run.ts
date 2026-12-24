@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import type { PrismaClient } from "../generated/prisma/client.js";
 import type { ModuleChoice, ModuleSelection } from "../modules/selection.js";
 import {
+  DIVISION_PACK_USAGE,
   EVENTS_USAGE,
   INSTALL_USAGE,
   PREFLIGHT_USAGE,
@@ -51,6 +52,10 @@ const COMMANDS: Readonly<Record<string, Entry>> = {
   upgrade: { load: async () => (await import("./upgrade.js")).upgradeCommand, readsEnvFile: true },
   doctor: { load: async () => (await import("./doctor.js")).doctorCommand, readsEnvFile: true },
   events: { load: async () => (await import("./events.js")).eventsCommand, readsEnvFile: true },
+  "division-pack": {
+    load: async () => (await import("./division-pack.js")).divisionPackCommand,
+    readsEnvFile: true,
+  },
   version: { load: async () => (await import("./version.js")).versionCommand, readsEnvFile: false },
   "secrets:bootstrap": {
     load: async () => (await import("./secrets.js")).secretsCommand,
@@ -70,6 +75,7 @@ export const USAGE = [
   "  data:sync [--only <key>,<key>]",
   `  ${RECIPE_USAGE}`,
   `  ${EVENTS_USAGE}`,
+  `  ${DIVISION_PACK_USAGE}`,
   "  doctor",
   "  version",
   "  secrets:bootstrap [--rotate <KEY>] [--force-encryption-key] [--postgres-password]",

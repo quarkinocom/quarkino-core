@@ -84,6 +84,19 @@ const NO_FILTERS: Readonly<Record<string, string>> = {
     "one department's roster (#181): leads first, then in the order they joined. A team is a " +
     "handful of people on one screen; the person to find is found in the organisation's member " +
     "list, which has the filters, and the date a person joined a team bounds nothing.",
+  "admin/i18n.routes.ts → /messages":
+    "the catalogue's keys in one locale (#20 D14, D-012 C): a set the build decides, in one fixed " +
+    "order, by key, which is how an operator finds the sentence to change. It has the filters " +
+    "that matter (`unit`, `state`, `q`); a message has no date, and an override's is not what " +
+    "anybody looks a sentence up by.",
+  "reference/reference.routes.ts → /divisions":
+    "the places inside one place, for an address form's next select: the operator's order " +
+    "(`sortOrder`, then name) is the order the form shows, and a place has no date a visitor " +
+    "could ask a range of. `parentId` is the one filter, and it is required.",
+  "reference/reference.routes.ts → /divisions/search":
+    "a search: the order is the relevance (a name that starts with the query first, then the " +
+    "shallower place, then the name), and `country`, `within` and `level` are its filters. A " +
+    "place has no date a visitor could ask a range of.",
   "admin/privacy.routes.ts → /requests":
     "the privacy requests (#1470 D10): two small tables merged by one fixed order, newest first, " +
     "because the two kinds share no column an operator could sort by. It has the filters that " +

@@ -8,7 +8,8 @@ missed. The API stays the truth: the stream only tells it sooner. The client's c
 ## Who, and what must be true first
 
 - **A signed-in person** (customer or operator), by cookie, by bearer token or by a ticket. **Nobody**
-  may read a topic of a public kind.
+  may read a topic of a public kind. **Somebody with no account** whom a module vouches for (the
+  helpdesk widget's visitor) connects with a principal's ticket from that module's route (J7).
 - The feature `realtime` (on at first). Off: every `/realtime` address is 404 `feature.not_found`.
 - Redis reachable: the log, the counts of connections and the tickets live there.
 - A **kind** declared by a module. The core's own is `kernel.inbox:<user id>`, for that person alone
@@ -57,24 +58,26 @@ stateDiagram-v2
 
 **If, and else.**
 
-| What is different                                  | Answer                                                               | What they see                       | What next                                                                                                                                     |
-| -------------------------------------------------- | -------------------------------------------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Feature off                                        | 404 `feature.not_found`                                              | Nothing live                        | Ask the list now and then                                                                                                                     |
-| Not signed in, or the session ran out              | 401 `auth.missing_or_invalid_access_token`                           | —                                   | A browser's `EventSource` gives up on any answer that is not 200: the page must refresh and open a new one                                    |
-| Nobody signed in, one public and one private topic | 401 for all                                                          | The public one is not served either | Ask for public topics alone (Found 1)                                                                                                         |
-| Another person's inbox among them                  | `rt.denied` for it, the rest is served                               | —                                   | The same for a topic that does not exist: nothing is told apart                                                                               |
-| None may be read                                   | 403 `realtime.no_topic_allowed`                                      | —                                   | —                                                                                                                                             |
-| A cursor that is not the server's                  | 400 `realtime.invalid_cursor`                                        | The page never becomes live         | Open without it, read the list                                                                                                                |
-| The log has expired or was lost                    | `rt.reset`                                                           | —                                   | Read the list, go on                                                                                                                          |
-| A sixth tab                                        | 429 `realtime.too_many_connections`, `Retry-After`                   | That tab is not live                | Close one; a crashed tab frees its place by itself, a crashed server in 45 s                                                                  |
-| Reconnecting in a loop                             | 429 `error.rate_limited` after 30 a minute (10 for nobody signed in) | —                                   | Wait longer each time                                                                                                                         |
-| The server is full                                 | 503 `realtime.unavailable`, `Retry-After` 1 to 5 s                   | —                                   | Poll (J3) meanwhile                                                                                                                           |
-| The store is away                                  | 503 `realtime.unavailable`                                           | —                                   | Poll the module's own list. If the rate limiter waits on the same store, the call may hang instead ([probes](probes-and-metrics.md), Found 1) |
-| A deployment                                       | `rt.shutdown` with 1 to 5 s                                          | Nothing, if the page obeys          | —                                                                                                                                             |
-| A slow phone                                       | `rt.lagging` and the end                                             | A short gap                         | Reopen with the cursor                                                                                                                        |
-| Their account is blocked while open                | At the next check (60 s at most) `rt.reauth` and the end             | Signed out                          | —                                                                                                                                             |
-| An operator visits as the customer                 | The customer's topics, nothing of the operator's rights              | —                                   | —                                                                                                                                             |
-| The proxy holds responses back                     | 200, and nothing arrives for minutes                                 | Dead page that looks alive          | J5                                                                                                                                            |
+| What is different                                  | Answer                                                                                              | What they see               | What next                                                                                                  |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Feature off                                        | 404 `feature.not_found`                                                                             | Nothing live                | Ask the list now and then                                                                                  |
+| Not signed in, or the session ran out              | 401 `auth.missing_or_invalid_access_token`                                                          | —                           | A browser's `EventSource` gives up on any answer that is not 200: the page must refresh and open a new one |
+| Nobody signed in, one public and one private topic | 200: the public one is served, the private one is told `rt.denied`                                  | The public topic            | 401 only when nothing asked may be read (Fixed, F-327)                                                     |
+| Another person's inbox among them                  | `rt.denied` for it, the rest is served                                                              | —                           | The same for a topic that does not exist: nothing is told apart                                            |
+| None may be read                                   | 403 `realtime.no_topic_allowed`                                                                     | —                           | —                                                                                                          |
+| A cursor that is not the server's                  | 400 `realtime.invalid_cursor`                                                                       | The page never becomes live | Open without it, read the list                                                                             |
+| The log has expired or was lost                    | `rt.reset`                                                                                          | —                           | Read the list, go on                                                                                       |
+| A sixth tab                                        | 429 `realtime.too_many_connections`, `Retry-After`                                                  | That tab is not live        | Close one; a crashed tab frees its place by itself, a crashed server in 45 s                               |
+| Reconnecting in a loop                             | 429 `error.rate_limited` after 30 a minute (10 for nobody signed in)                                | —                           | Wait longer each time                                                                                      |
+| The server is full                                 | 503 `realtime.unavailable`, `Retry-After` 1 to 5 s                                                  | —                           | Poll (J3) meanwhile                                                                                        |
+| The store is away                                  | 503 `realtime.unavailable`, or 503 `common.temporarily_unavailable` from the rate limiter after 1 s | —                           | Poll the module's own list ([probes](probes-and-metrics.md), F-326)                                        |
+| A deployment                                       | `rt.shutdown` with 1 to 5 s                                                                         | Nothing, if the page obeys  | —                                                                                                          |
+| A slow phone                                       | `rt.lagging` and the end                                                                            | A short gap                 | Reopen with the cursor                                                                                     |
+| A topic of a live kind (somebody typing)           | Its events with offset 0; the `id` does not move                                                    | "Typing…" now, never later  | Coming back replays none of it: read the module's API for the state (#181 B4)                              |
+| A slow phone, on a live topic                      | The live events that find its queue waiting are dropped                                             | A missed "typing"           | Nothing: the connection and the logged topics go on                                                        |
+| Their account is blocked while open                | At the next check (60 s at most) `rt.reauth` and the end                                            | Signed out                  | —                                                                                                          |
+| An operator visits as the customer                 | The customer's topics, nothing of the operator's rights                                             | —                           | —                                                                                                          |
+| The proxy holds responses back                     | 200, and nothing arrives for minutes                                                                | Dead page that looks alive  | J5                                                                                                         |
 
 **What else changes.** A place in the person's count (Redis), figures for J6. No audit. **Order and
 time.** Events of one topic are in order; between topics there is no promise. **Can it be taken back.**
@@ -99,10 +102,10 @@ nothing else.
 | What is different                                             | Answer                                                                                          | What they see       | What next                                      |
 | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------- | ---------------------------------------------- |
 | Used, older than 60 s, or invented                            | 401 `realtime.ticket_invalid`                                                                   | —                   | A new one; one per connection                  |
-| The place or the store is refused after the ticket            | 429 or 503, and the ticket is spent                                                             | —                   | A new ticket for the next try (Found 2)        |
+| The place or the store is refused after the ticket            | 429 or 503, and the ticket is spent                                                             | —                   | A new ticket for the next try (Found 2, F-328) |
 | `EventSource` with a ticket reconnects by itself              | 401: the same spent ticket                                                                      | It stops            | Close it, new ticket, `cursor=` in the address |
 | A topic outside the ticket's list                             | `rt.denied`                                                                                     | —                   | —                                              |
-| A page of an origin that is not allowed                       | 403 `auth.origin_not_allowed`                                                                   | —                   | `CORS_ORIGIN`, a deployment setting            |
+| A page of an origin that is not allowed                       | 403 `auth.origin_not_allowed`, after the ticket is spent                                        | —                   | `CORS_ORIGIN`, a deployment setting            |
 | Nobody signed in                                              | 401                                                                                             | —                   | Public topics over J1                          |
 | Asked without an upgrade                                      | 400 `realtime.websocket_expected`                                                               | —                   | The proxy does not pass `Upgrade`              |
 | Not JSON, an unknown `op`                                     | `rt.error` `realtime.unknown_op`, the connection stays                                          | —                   | —                                              |
@@ -136,6 +139,7 @@ answered one at a time in the order sent. **Can it be taken back.** Closing.
 | May not read it, or there is none                                          | 403 `realtime.no_topic_allowed`; 401 to nobody signed in | —              | One answer for both                |
 | A cursor not the server's, `limit` outside 1 to 1000, an unknown parameter | 400 naming the field                                     | —              | —                                  |
 | Store away                                                                 | 503 `realtime.unavailable`                               | —              | The module's list                  |
+| A topic of a live kind, which keeps nothing                                | 400 `realtime.live_kind_not_readable`                    | —              | A stream, or the module's own API  |
 | Feature off                                                                | 404 `feature.not_found`                                  | —              | The module's list                  |
 | Asked too often                                                            | 429 `error.rate_limited`                                 | —              | The ordinary limit for reads       |
 
@@ -213,13 +217,42 @@ is in [real-time](../../realtime.md). **What else changes.** Nothing: it counts 
 answer here. **Order and time.** Changed settings hold for the next connection. **Can it be taken
 back.** Not applicable.
 
+### J7. A visitor with no account follows their conversation live
+
+**Where they are.** A shop's page, on the shop's own origin, with the helpdesk widget open; the visitor
+has no account. The widget's module has decided who the visitor is (its own header, behind its own
+CORS list) and which topics are theirs.
+
+1. → the module's own route (for the helpdesk, `POST /helpdesk/realtime-tickets`) → 200
+   `{ticket, expiresInSeconds: 60, topics}`. The module calls `issuePrincipalTicket` with the
+   request's `Origin`.
+2. At once → `GET /realtime/ws?ticket=…` from the same page → 101; or
+   `GET /realtime/sse?topics=…&ticket=…` → 200 with `Access-Control-Allow-Origin` naming that page.
+3. It subscribes to the ticket's topics → `rt.subscribed`, then events, as J2.
+
+**Result.** The visitor sees replies as they are written, on the one page the ticket was made for.
+
+**If, and else.**
+
+| What is different                                                | Answer                                   | What they see | What next                               |
+| ---------------------------------------------------------------- | ---------------------------------------- | ------------- | --------------------------------------- |
+| Another page presents the ticket, or none where one was named    | 403 `auth.origin_not_allowed`            | —             | —                                       |
+| A topic the ticket does not name, or another visitor's           | `rt.denied`                              | —             | —                                       |
+| A topic of an `owner` or a `capability` kind                     | `rt.denied`: a principal is never let in | —             | —                                       |
+| Used, older than 60 s, invented, or the visitor no longer stands | 401 `realtime.ticket_invalid`            | —             | Ask the module's route again            |
+| The module stops vouching for the visitor while connected        | `rt.reauth` at the next recheck, closed  | —             | Ask the module's route again            |
+| More connections than the visitor's type allows (3 by default)   | 429 `realtime.too_many_connections`      | —             | Close a tab                             |
+| `realtime_max_connection_minutes` passes                         | `rt.reauth`                              | —             | A new ticket, reconnect with the cursor |
+
+**What else changes.** The ticket is kept as a digest for a minute; the visitor's connections are
+counted under their own key, apart from any person's. A cookie of somebody signed in on the same browser
+is not who connects. **Order and time.** As J2. **Can it be taken back.** Closing.
+
 ## Seen as a product
 
-1. **Found:** a visitor who asks for a public topic together with a private one is refused whole
-   (`src/services/realtime/serve.ts:82`, `needsSubject`), while the operation's own description says the
-   others are served. A page that always adds the inbox shows visitors nothing public.
-2. **Found:** a ticket is spent before the checks that can still refuse for a moment (the person's count,
-   a full process): `serve.ts:73` against `:96`, and the same order on the socket. A retry needs a new
+1. **Fixed (F-327):** a visitor who asks for a public topic together with a private one is served the public one and told `rt.denied` for the other; 401 comes only when nothing asked may be read (`serveSse`, `src/services/realtime/serve.ts`).
+2. **Found (F-328):** a ticket is spent before the checks that can still refuse for a moment (the person's count,
+   a full process): `src/services/realtime/serve.ts:73` against `:92` and `:98`, and the same order on the socket (`src/services/realtime/ws.ts:226` against `:241` and `:251`). A retry needs a new
    ticket, which the `Retry-After` does not say.
 3. Five connections a person, over all tabs, devices and both transports (checked): six tabs of the panel
    make one dead. The panel must share one connection between tabs, or the owner must raise the number.
@@ -230,11 +263,11 @@ back.** Not applicable.
 
 ## Operations told here
 
-| Operation                             | Journey | Scenario document                                                                  |
-| ------------------------------------- | ------- | ---------------------------------------------------------------------------------- |
-| `GET /realtime/sse`                   | J1, J4  | [scenario](../../endpoints/scenarios/realtime/GET_realtime_sse.md)                 |
-| `POST /realtime/tickets`              | J2      | [scenario](../../endpoints/scenarios/realtime/POST_realtime_tickets.md)            |
-| `GET /realtime/ws`                    | J2      | [scenario](../../endpoints/scenarios/realtime/GET_realtime_ws.md)                  |
-| `GET /realtime/topics/{topic}/events` | J3      | [scenario](../../endpoints/scenarios/realtime/GET_realtime_topics_topic_events.md) |
-| `GET /realtime/probe`                 | J5      | [scenario](../../endpoints/scenarios/realtime/GET_realtime_probe.md)               |
-| `GET /admin/realtime/`                | J6      | [scenario](../../endpoints/scenarios/admin-realtime/GET_admin_realtime.md)         |
+| Operation                             | Journey    | Scenario document                                                                  |
+| ------------------------------------- | ---------- | ---------------------------------------------------------------------------------- |
+| `GET /realtime/sse`                   | J1, J4, J7 | [scenario](../../endpoints/scenarios/realtime/GET_realtime_sse.md)                 |
+| `POST /realtime/tickets`              | J2         | [scenario](../../endpoints/scenarios/realtime/POST_realtime_tickets.md)            |
+| `GET /realtime/ws`                    | J2, J7     | [scenario](../../endpoints/scenarios/realtime/GET_realtime_ws.md)                  |
+| `GET /realtime/topics/{topic}/events` | J3         | [scenario](../../endpoints/scenarios/realtime/GET_realtime_topics_topic_events.md) |
+| `GET /realtime/probe`                 | J5         | [scenario](../../endpoints/scenarios/realtime/GET_realtime_probe.md)               |
+| `GET /admin/realtime/`                | J6         | [scenario](../../endpoints/scenarios/admin-realtime/GET_admin_realtime.md)         |

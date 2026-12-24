@@ -69,6 +69,14 @@ export interface DoctorDeps {
   recordedSchedulers(): Promise<{ queue: string; key: string; module: string }[]>;
   /** Read the real-time probe at a URL: its status, and when its one event arrived. */
   stream(url: string): Promise<StreamFacts>;
+  /** The message overrides that need an operator, against this build's catalogues (#20 D14). */
+  messageOverrides(): Promise<MessageOverrideFacts>;
+}
+
+/** What `messageOverrides` found: the counts, and the first `<locale>:<key>` of each state. */
+export interface MessageOverrideFacts {
+  summary: { overrides: number; outdated: number; orphaned: number; invalid: number };
+  first: Record<"outdated" | "orphaned" | "invalid", string[]>;
 }
 
 /** What reading `GET /realtime/probe` found. */
@@ -280,7 +288,39 @@ export async function runDoctor(input: DoctorInput, deps: DoctorDeps): Promise<D
     }
   }
 
-  // 6. A stream, read through the address clients use (M81 T81.4). Never a
+  // 6. The operator's message overrides, against this build's catalogues
+  // (#20 D14, ADR D-012 C). An upgrade can change a base an override was
+  // written against, or remove its key. Never a `fail`: the base answers
+  // wherever an override does not, so nothing is broken; somebody should look.
+  if (!facts?.state || !facts.install) {
+    skip("messages", "needs an installed instance (see schema)");
+  } else {
+    try {
+      const { summary, first } = await deps.messageOverrides();
+      const parts = (["outdated", "orphaned", "invalid"] as const)
+        .filter((state) => summary[state] > 0)
+        .map((state) => `${summary[state]} ${state} (${first[state].join(", ")})`);
+      if (parts.length === 0) {
+        ok(
+          "messages",
+          summary.overrides === 0
+            ? "no overrides"
+            : `${summary.overrides} override${summary.overrides === 1 ? "" : "s"}, each written against the base it replaces`,
+        );
+      } else {
+        warn(
+          "messages",
+          `of ${summary.overrides} override${summary.overrides === 1 ? "" : "s"}: ${parts.join("; ")}`,
+          "an outdated one still answers, against a base that changed; an orphaned or invalid " +
+            "one answers nowhere. Review each on the panel's Messages screen, then edit or remove it",
+        );
+      }
+    } catch (error) {
+      warn("messages", `could not be read: ${(error as Error).message}`, "run `quarkino upgrade`");
+    }
+  }
+
+  // 7. A stream, read through the address clients use (M81 T81.4). Never a
   // `fail`: the worker waits on this command's exit code while the API is still
   // starting, and an API that is not up yet is not an instance that is broken.
   const base = (env.PUBLIC_APP_URL || DEFAULT_PUBLIC_APP_URL).replace(/\/+$/, "");
@@ -399,6 +439,19 @@ export const doctorCommand: Command = async (args, context) => {
       migrations: context.migrations ?? MIGRATIONS_DIR,
       queues: readQueues,
       stream: readStream,
+      messageOverrides: async () => {
+        // In the instance's composition, so a key is judged against the
+        // catalogues this instance's processes compose (M76 D76.4).
+        const [{ instanceComposition }, { runInComposition }, { overridesNeedingAttention }] =
+          await Promise.all([
+            import("./instance-composition.js"),
+            import("../modules/composed.js"),
+            import("../services/i18n/message-admin.service.js"),
+          ]);
+        return runInComposition(instanceComposition(context.env).composition, () =>
+          overridesNeedingAttention(),
+        );
+      },
       recordedSchedulers: async () =>
         (await context.client()).installedScheduler.findMany({
           select: { queue: true, key: true, module: true },

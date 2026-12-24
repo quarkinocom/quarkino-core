@@ -49,14 +49,14 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                  | Answer                                                   | What they see                                    | What next                                                                                                 |
-| ---------------------------------- | -------------------------------------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| No right to the group              | Rows absent; the one is 404 `settings.setting_not_found` | Nothing                                          | Ask the developer. The **write** to it answers 403: the asymmetry says it exists                          |
-| Nothing found                      | 200, empty                                               | "No setting"                                     | Clear the search                                                                                          |
-| A key that was never given a value | Not a row at all                                         | Missing from the list although the code reads it | Define it (J5) or restore it by the installation's seed                                                   |
-| Persian panel                      | Labels and option labels in Persian, values as stored    | Mixed                                            | Translate labels in [translating records](translating-records.md)                                         |
-| A secret                           | 200, the stored envelope                                 | A long string                                    | Show "set", never the string; some secrets written before they were encrypted are returned bare (checked) |
-| Session ended                      | 401                                                      | Sign-in                                          | —                                                                                                         |
+| What is different                  | Answer                                                                                                          | What they see                                       | What next                                                                                                 |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| No right to the group              | Rows absent; the one is 404 `settings.setting_not_found`                                                        | Nothing                                             | Ask the developer. The **write** to it answers 403: the asymmetry says it exists                          |
+| Nothing found                      | 200, empty                                                                                                      | "No setting"                                        | Clear the search                                                                                          |
+| A key that was never given a value | A declared key is a row with its default (about seventy were added, F-217); a key no spec declares is not a row | A key the code reads and nobody declared is missing | Define it (J5) or restore it by the installation's seed                                                   |
+| Persian panel                      | Labels and option labels in Persian, values as stored                                                           | Mixed                                               | Translate labels in [translating records](translating-records.md)                                         |
+| A secret                           | 200, the stored envelope                                                                                        | A long string                                       | Show "set", never the string; some secrets written before they were encrypted are returned bare (checked) |
+| Session ended                      | 401                                                                                                             | Sign-in                                             | —                                                                                                         |
 
 **What else changes.** Nothing. Reading is not audited.
 
@@ -70,29 +70,33 @@ flowchart TD
 
 1. Save → one `PATCH /admin/settings/{key}` per changed field; there is no save of many.
    `site_title` first → 200 with the row; then `logo` with an image's id → 200.
-2. The panel marks each field saved as its answer arrives.
+2. The panel marks each field saved as its answer arrives. Each answer carries `version` (of the
+   override where there is one), which the next save of that field may send back.
 3. A visitor sees the new title within a minute ([site bootstrap](site-bootstrap.md)).
 
 **Result.** Two rows, two history entries, two audit rows (with the key and never the value).
 
 **If, and else.**
 
-| What is different                                    | Answer                                              | What they see            | What next                                                              |
-| ---------------------------------------------------- | --------------------------------------------------- | ------------------------ | ---------------------------------------------------------------------- |
-| The second of two fails                              | 200, then a refusal                                 | Half a form saved        | Keep the failed field open; say which were saved                       |
-| Wrong type                                           | 422 `validation.failed`, `fields.value`             | Message on the field     | Correct it                                                             |
-| The image is gone, or another organisation's         | 422 `settings.image_asset_not_found`                | —                        | Choose another                                                         |
-| Number out of its range (codes, sessions, passwords) | 422 `settings.value_out_of_bounds` with the problem | Which bound              | Correct it                                                             |
-| Publishing a secret                                  | 422 `settings.this_setting_holds_a_secret`          | —                        | Not possible, by design                                                |
-| Publishing a key that may not be public              | 422 `settings.this_setting_is_not_on_the_public`    | —                        | A code change: the list is in the source                               |
-| Emptying a secret the instance made for itself       | 422 `settings.a_value_is_required`                  | —                        | Delete it to have a new one made (J6)                                  |
-| The group is gated                                   | 403 `settings.you_do_not_have_permission_to`        | —                        | —                                                                      |
-| Somebody else saved it meanwhile                     | 200                                                 | Theirs is gone, silently | No version is sent (checked); read before saving, and history has both |
-| The row was deleted meanwhile                        | 404 `settings.setting_not_found`                    | —                        | Define it again                                                        |
-| Pressed twice                                        | 200, 200                                            | —                        | Two history entries, same value                                        |
-| Network lost after sending                           | none                                                | Unknown                  | Read the one again                                                     |
-| Step-up needed                                       | 403 `STEP_UP_REQUIRED`                              | Confirm                  | Once per window, not per field                                         |
-| Not signed in from the panel's address               | 403 `auth.origin_not_allowed`                       | —                        | Deployment                                                             |
+| What is different                                    | Answer                                                                                                          | What they see            | What next                                        |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------ | ------------------------------------------------ |
+| The second of two fails                              | 200, then a refusal                                                                                             | Half a form saved        | Keep the failed field open; say which were saved |
+| Wrong type                                           | 422 `validation.failed`, `fields.value`                                                                         | Message on the field     | Correct it                                       |
+| The image is gone, or another organisation's         | 422 `settings.image_asset_not_found`                                                                            | —                        | Choose another                                   |
+| Number out of its range (codes, sessions, passwords) | 422 `settings.value_out_of_bounds` with the problem                                                             | Which bound              | Correct it                                       |
+| Publishing a secret                                  | 422 `settings.this_setting_holds_a_secret`                                                                      | —                        | Not possible, by design                          |
+| Publishing a key that may not be public              | 422 `settings.this_setting_is_not_on_the_public`                                                                | —                        | A code change: the list is in the source         |
+| Emptying a secret the instance made for itself       | 422 `settings.a_value_is_required`                                                                              | —                        | Delete it to have a new one made (J6)            |
+| The group is gated                                   | 403 `settings.you_do_not_have_permission_to`                                                                    | —                        | —                                                |
+| Somebody else saved it meanwhile, `version` sent     | 409 `common.changed_since_read`                                                                                 | Their save is refused    | Read it again and redo the change (#95)          |
+| The same, without `version`                          | 200                                                                                                             | Theirs is gone, silently | The last save wins; history has both             |
+| The row was deleted meanwhile                        | 404 `settings.setting_not_found`                                                                                | —                        | Define it again                                  |
+| Pressed twice                                        | 200, 200                                                                                                        | —                        | Two history entries, same value                  |
+| Network lost after sending                           | none                                                                                                            | Unknown                  | Read the one again                               |
+| Step-up needed                                       | 403 `STEP_UP_REQUIRED`                                                                                          | Confirm                  | Once per window, not per field                   |
+| Another `group` than the row's                       | 422 naming `group`: `settings.key_belongs_to_its_group` for a declared key, else `settings.group_cannot_change` | Nothing saved            | A group is not moved by an edit (F-330)          |
+| A new `type` or `config` without `value`             | 422 naming `value` when the stored value does not fit them; a new type is held to the allowed types             | Nothing saved            | Send a value that fits (F-331)                   |
+| Not signed in from the panel's address               | 403 `auth.origin_not_allowed`                                                                                   | —                        | Deployment                                       |
 
 **What else changes.** The change history of the row, written with it. The audit entry. Caches by
 group: languages (`locales`), sale rules (`commerce`), app versions (`clients`). Every composed page
@@ -133,7 +137,9 @@ the server stays. **Order and time.** Above. **Can it be taken back.** Yes, the 
 
 ### J4. A developer adds a language to the instance
 
-**Where they are.** Group `locales`, seen only with `locales:manage`.
+**Where they are.** Group `locales`, seen only with `locales:manage`. The
+[languages screen](languages.md) writes both settings at once and is the way the panel does it; this
+journey is the same change one setting at a time.
 
 1. They check that the code is known to this build: English, Persian, those a module brings, and those
    in the folder of language files the deployment names. The boot log lists messages a language lacks.
@@ -146,14 +152,16 @@ the server stays. **Order and time.** Above. **Can it be taken back.** Yes, the 
 
 **If, and else.**
 
-| What is different                      | Answer                             | What they see                                | What next                                       |
-| -------------------------------------- | ---------------------------------- | -------------------------------------------- | ----------------------------------------------- |
-| `en,fa` instead of a JSON list         | 200 (Found 4)                      | The whole instance turns English             | Correct the text; nothing told them             |
-| A code this build does not know        | 200, the code is ignored           | The language does not appear                 | Add its files and restart                       |
-| The default is not in the list         | 200, the first of the list is used | Another default than written                 | Read it back from the site's answers            |
-| A language is taken away               | 200                                | Its pages are no longer offered; rows remain | Put back, everything is there again             |
-| A person whose preferred language went | —                                  | The default language                         | Their stored preference is ignored, not changed |
-| No right                               | 404 on reading, 403 on writing     | —                                            | —                                               |
+| What is different                      | Answer                                           | What they see                                | What next                                                             |
+| -------------------------------------- | ------------------------------------------------ | -------------------------------------------- | --------------------------------------------------------------------- |
+| `en,fa` instead of a JSON list         | 422 `settings.locales_not_a_list`                | Nothing saved                                | Write a JSON list (Fixed, F-332)                                      |
+| An empty list                          | 422 `settings.locales_empty`                     | Nothing saved                                | Keep one language                                                     |
+| A code this build does not know        | 422 `settings.locales_unknown`, naming the codes | Nothing saved                                | Add its files and restart first                                       |
+| The list leaves out the default        | 422 `settings.locales_missing_default`           | Nothing saved                                | Change the default first, or use the [languages screen](languages.md) |
+| A default that is not in the list      | 422 `locale.default_not_enabled`                 | "Activate it first"                          | Enable it first, or use the [languages screen](languages.md)          |
+| A language is taken away               | 200                                              | Its pages are no longer offered; rows remain | Put back, everything is there again                                   |
+| A person whose preferred language went | —                                                | The default language                         | Their stored preference is ignored, not changed                       |
+| No right                               | 404 on reading, 403 on writing                   | —                                            | —                                                                     |
 
 **What else changes.** The language cache (60 s, shared) is cleared. E-mails not yet sent are written
 in the language at the moment of sending. **Order and time.** Extend the list before the default.
@@ -170,16 +178,18 @@ in the language at the moment of sending. **Order and time.** Extend the list be
 
 **If, and else.**
 
-| What is different            | Answer                                               | What next                                           |
-| ---------------------------- | ---------------------------------------------------- | --------------------------------------------------- |
-| Inside an organisation       | 403 `settings.only_the_instance_may_define_settings` | Switch to the instance                              |
-| A gated group                | 403 `settings.you_do_not_have_permission_to`         | —                                                   |
-| A bad key, a label over 120  | 400 `REQUEST_VALIDATION`                             | —                                                   |
-| The key exists               | 409 `settings.a_setting_with_that_key_already`       | Open that one (it may be in a group you cannot see) |
-| A type settings may not have | 422                                                  | —                                                   |
-| Value against its type       | 422 `validation.failed`                              | —                                                   |
-| Public, not on the list      | 422 `settings.this_setting_is_not_on_the_public`     | Keep it private                                     |
-| Pressed twice                | 201, then 409                                        | It was made                                         |
+| What is different                                                           | Answer                                                                                                | What next                                           |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Inside an organisation                                                      | 403 `settings.only_the_instance_may_define_settings`                                                  | Switch to the instance                              |
+| A gated group                                                               | 403 `settings.you_do_not_have_permission_to`                                                          | —                                                   |
+| A key the kernel declares, in another group                                 | 422 naming `group`, `settings.key_belongs_to_its_group`; 403 first without the declared group's right | File it in its own group (F-044)                    |
+| A bad key, a label over 120                                                 | 400 `REQUEST_VALIDATION`                                                                              | —                                                   |
+| The key exists                                                              | 409 `settings.a_setting_with_that_key_already`                                                        | Open that one (it may be in a group you cannot see) |
+| A type settings may not have                                                | 422                                                                                                   | —                                                   |
+| Value against its type                                                      | 422 `validation.failed`                                                                               | —                                                   |
+| `i18n_active_locales` that is not a list of known codes holding the default | 422 (the keys of J4)                                                                                  | —                                                   |
+| Public, not on the list                                                     | 422 `settings.this_setting_is_not_on_the_public`                                                      | Keep it private                                     |
+| Pressed twice                                                               | 201, then 409                                                                                         | It was made                                         |
 
 **What else changes.** History, audit, caches of its group. **Order and time.** At once. **Can it be
 taken back.** Delete it (J6).
@@ -241,13 +251,14 @@ back.** Setting and clearing undo each other; the previous override value is not
 3. **Found:** changing `type` or `config` without `value` leaves the stored value unchecked, and the
    write does not repeat the check of allowed types that creation makes
    (`settings.service.ts:536-572` against `:342`).
-4. **Found:** `i18n_active_locales` accepts anything and an unreadable value silently means English
-   only (`src/services/i18n/locale-settings.ts:36`). One comma turns a Persian shop English with a 200.
+4. **Fixed (F-332):** `i18n_active_locales` is refused unless it is a non-empty JSON list of known
+   codes holding the default (`assertLocalesRule` in `src/services/settings/settings.service.ts`), and
+   since D-012 the default is refused unless it is enabled (`src/services/i18n/locale-rules.ts`).
 5. **Found:** the scenario documents of these addresses still say there is no list of keys that may
    be public and that a secret can be wedged; both are fixed in the code
    (`settings.service.ts:459` and `:416` against `docs/endpoints/scenarios/admin-settings/PATCH_admin_settings_key.md:25` and `:50`). Stale.
 6. **Fixed (F-045):** the `setting` translatable asks the group of each row (`allows: canAccessGroup(...)` in `src/services/i18n/kernel.translatables.ts`), so labels of gated groups are not read or written with `settings:manage` alone.
-7. No version travels with a save (checked): two people editing one setting lose one edit silently.
+7. A version travels with a save only if the panel sends it back (#95): without it two people editing one setting still lose one edit silently.
 8. No save of several at once. A screen of twelve fields is twelve calls, twelve audit rows, and may
    end half done.
 9. No "what would change": a setting does not say what reads it, or which pages it will rebuild.

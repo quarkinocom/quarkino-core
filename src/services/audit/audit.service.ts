@@ -766,6 +766,10 @@ export const AuditAction = {
   StorageFallbackSet: "storage.fallback_set",
   /** An operator chose where writes are repeated (#158 B): before and after. */
   StorageMirrorSet: "storage.mirror_set",
+  /** An operator asked for a division pack to be installed, updated or uninstalled: the pack and the version. */
+  DivisionPackRequested: "division_pack.requested",
+  /** A division pack's job ended, in the name of whoever asked: the version, its counts, or why it failed. */
+  DivisionPackFinished: "division_pack.finished",
   /** #181 — an organisation's team was made, changed or deleted: what changed. */
   DepartmentCreate: "department.create",
   DepartmentUpdate: "department.update",
@@ -774,6 +778,9 @@ export const AuditAction = {
   DepartmentMemberAdd: "department.member_add",
   DepartmentMemberUpdate: "department.member_update",
   DepartmentMemberRemove: "department.member_remove",
+  /// #20 D14 (D-012 C) — an operator set or replaced one catalogue message, or removed theirs.
+  MessageOverrideSet: "message_override.set",
+  MessageOverrideRemoved: "message_override.removed",
   /** #181 B2 — accepting an invitation with a role, or a member's change, opened `/admin` to the account. */
   AccountAdminReachGranted: "account.admin_reach_granted",
   /** #181 B2 — the account's last reason to reach `/admin` ended: why. */
@@ -867,6 +874,8 @@ export const AuditTargetType = {
   Department: "department",
   User: "user",
   Setting: "setting",
+  /// #20 D14 (D-012 C) — one catalogue message in one locale, addressed `<locale>:<key>`.
+  MessageOverride: "message_override",
   Coupon: "coupon",
   /// M55 T55.4c — the promotion behind a code, as opposed to the code itself.
   CouponRulebook: "coupon_rulebook",
@@ -990,6 +999,8 @@ export const AuditTargetType = {
   StorageLocation: "storage_location",
   Storage: "storage",
   StorageMigration: "storage_migration",
+  /// Division packs — a pack installed on, or removed from, the place tree, by its key.
+  DivisionPackInstall: "division_pack",
 } as const;
 
 export interface RecordAuditEntry {

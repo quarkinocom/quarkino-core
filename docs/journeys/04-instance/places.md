@@ -6,8 +6,9 @@ it. The installation plants continents, countries and provinces; everything belo
 
 ## Who, and what must be true first
 
-- **Operator**: `divisions.list`, `.search`, `.view`, `.create`, `.edit`, `.destroy` (inside
-  `settings:manage`). Reached under System, Places.
+- **Operator**: `divisions.list`, `.search`, `.view`, `.create`, `.edit`, `.destroy`, `.export`
+  (inside `settings:manage`). Reached under System, Places. Loading a spreadsheet of places (J8) is
+  `.create`; taking them out again is `.export`.
 - One tree for the whole instance, whichever organisation they act in. No feature switch.
 - The countries themselves are fixed reference data; a COUNTRY node names one by its two-letter code.
 
@@ -23,9 +24,11 @@ flowchart TD
   NODE --> MOVE["Move with everything below"]
   NODE --> ORD["Order the siblings"]
   NODE --> TRANS["Name in another language"]
+  NODE --> RET["Retire, restore"]
   NODE --> DEL{"Delete"}
   DEL -->|"has children"| R1["400 geo.has_children"]
   DEL -->|"a published promotion names it"| R2["400 geo.named_by_promotion"]
+  DEL -->|"a shipping zone names it"| R3["409 geo.named_by_shipping_zone"]
   DEL -->|"free"| GONE["Gone: addresses keep their text, lose the link"]
 ```
 
@@ -39,7 +42,10 @@ flowchart TD
 2. They open Iran → `GET /admin/divisions/?parentId=<id>` → provinces. They open one →
    `GET /admin/divisions/{id}` → the place with its ancestors from the root.
 3. They are looking for a town they do not know the province of → `GET /admin/divisions/search?q=...`
-   → hits in any language, each with its ancestors so two places of one name can be told apart.
+   → hits in any language, each with its ancestors so two places of one name can be told apart. Any
+   part of any name matches, and the ways one name is written are folded: Arabic or Persian yeh and
+   kaf, a space or a ZWNJ or neither, Persian or Arabic or ASCII digits, an accent or none
+   (`شاهين شهر` finds `شاهین‌شهر`, `tehran` finds `Tehrān`).
 
 **Result.** The place, and where it is.
 
@@ -47,10 +53,12 @@ flowchart TD
 
 | What is different               | Answer                  | What they see                                  | What next                                                                                |
 | ------------------------------- | ----------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `parentId` left out             | 200, every place, paged | A flat list                                    | Useful with `level` or `countryCode` filters                                             |
+| `parentId` left out             | 200, every place, paged | A flat list                                    | Useful with `level`, `countryCode`, `isActive` or `packKey` filters                      |
 | Nothing below                   | 200, empty              | "Nothing here yet", add                        | J2                                                                                       |
 | Unknown id                      | 404 `geo.not_found`     | —                                              | It was deleted: go up                                                                    |
-| Search of one letter, many hits | 200, paged              | Long list                                      | Add `level`. Translated names are matched among the first 500 only                       |
+| Search of one letter, many hits | 200, paged              | Long list                                      | Add `level`                                                                              |
+| Search of only punctuation      | 200, empty              | Nothing found                                  | `%` and `_` are not wildcards                                                            |
+| Retired places among the hits   | 200, with `isActive`    | Marked retired                                 | `isActive=true` hides them, `false` shows only them (J7)                                 |
 | Persian panel                   | 200, base names         | English names, also for a hit found in Persian | The panel edits the base name; the public provinces are served in Persian (Fixed, F-227) |
 | No right                        | 403                     | —                                              | —                                                                                        |
 
@@ -113,22 +121,24 @@ one. **Order and time.** A day of public cache. **Can it be taken back.** Change
 1. "Move" → `PATCH /admin/divisions/{id}/move` `{parentId}` (or `null` for the root) → 200. Everything
    below moves with it, in one transaction.
 2. In the new place they drag it into order → `PATCH /admin/divisions/reorder` with the parent and
-   **every** sibling's id, once each → 200.
+   the ids they placed, once each (at most 500); those come first and the siblings left out follow in
+   their order → 200 with the whole set.
 
 **Result.** Zones and promotions that name the new city now cover it; those of the old no longer do.
 
 **If, and else.**
 
-| What is different                            | Answer                      | What they see                         | What next                                  |
-| -------------------------------------------- | --------------------------- | ------------------------------------- | ------------------------------------------ |
-| Under itself or below itself                 | 400 `geo.cycle`             | —                                     | —                                          |
-| Level not deeper than the new parent's       | 400 `geo.level_not_deeper`  | —                                     | —                                          |
-| Too deep                                     | 400 `geo.too_deep`          | —                                     | —                                          |
-| The new parent has that name already         | 500 "Something went wrong." | Nothing moved                         | Found 1. Rename first                      |
-| A place is added below while it moves        | 200                         | The new one is left with the old path | Found 5: it is missing from prefix matches |
-| Order: one sibling missing or added since    | 400 `geo.reorder_siblings`  | —                                     | Load the siblings again, all pages         |
-| More than 500 siblings                       | 400                         | Cannot be ordered                     | **Dead end**, Found 2                      |
-| After a move the order is equal to another's | 200                         | Two places at one position, by name   | Reorder                                    |
+| What is different                            | Answer                       | What they see                                  | What next                           |
+| -------------------------------------------- | ---------------------------- | ---------------------------------------------- | ----------------------------------- |
+| Under itself or below itself                 | 400 `geo.cycle`              | —                                              | —                                   |
+| Level not deeper than the new parent's       | 400 `geo.level_not_deeper`   | —                                              | —                                   |
+| Too deep                                     | 400 `geo.too_deep`           | —                                              | —                                   |
+| The new parent has that name already         | 409 `geo.sibling_name_taken` | Nothing moved                                  | Rename first (Fixed, F-321)         |
+| A place is added below while it moves        | 200                          | It waits for the move, then takes the new path | Fixed, F-324: one lock for the tree |
+| Order: an id that is not a sibling           | 400 `geo.reorder_siblings`   | —                                              | Load the siblings again             |
+| Order: only some of the siblings             | 200                          | Those first, the rest after in their order     | Fixed, F-322                        |
+| More than 500 siblings                       | 200, in steps of 500         | —                                              | —                                   |
+| After a move the order is equal to another's | 200                          | Two places at one position, by name            | Reorder                             |
 
 **What else changes.** Audit `DivisionMove`, `DivisionReorder`. Customers' addresses inside now fall
 into other shipping zones at the next quote (10-promotions-tax-shipping, 12-buying); nobody is told. **Order and time.** Orders
@@ -164,43 +174,151 @@ back.** Only by writing another name: a **dead end** for removing it.
 
 **If, and else.**
 
-| What is different              | Answer                       | What they see                        | What next                                                                                                                            |
-| ------------------------------ | ---------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Something below                | 400 `geo.has_children`       | —                                    | Delete or move them first, one by one                                                                                                |
-| A published promotion names it | 400 `geo.named_by_promotion` | No word on which                     | Retire it (10-promotions). **Every** version ever published counts: for a promotion that ran once it may be a **dead end** (checked) |
-| A shipping zone names it       | 204                          | Nothing                              | Found 4: the zone keeps an id that names nothing and silently covers less                                                            |
-| Addresses use it               | 204                          | They keep their words, lose the link | Those addresses match zones by code or postcode only                                                                                 |
-| Pressed twice                  | 204, then 404                | —                                    | —                                                                                                                                    |
-| Two people at the same moment  | 204 and possibly 500         | —                                    | Read, not reproduced                                                                                                                 |
+| What is different              | Answer                           | What they see                        | What next                                                                                                                            |
+| ------------------------------ | -------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Something below                | 400 `geo.has_children`           | —                                    | Delete or move them first, one by one                                                                                                |
+| A published promotion names it | 400 `geo.named_by_promotion`     | No word on which                     | Retire it (10-promotions). **Every** version ever published counts: for a promotion that ran once it may be a **dead end** (checked) |
+| A shipping zone names it       | 409 `geo.named_by_shipping_zone` | The zones, by name                   | Edit the zones first, or retire the place instead (J7). Fixed, F-323                                                                 |
+| Addresses use it               | 204                              | They keep their words, lose the link | Those addresses match zones by code or postcode only                                                                                 |
+| Pressed twice                  | 204, then 404                    | —                                    | —                                                                                                                                    |
+| Two people at the same moment  | 204 and possibly 500             | —                                    | Read, not reproduced                                                                                                                 |
 
 **Result.** It is gone. **What else changes.** Audit `DivisionDelete`; addresses lose the link; its
-translated names stay in the database, belonging to nothing. **Order and time.** The site may offer a
+translated names are deleted with it, in one transaction, and their cache is dropped (F-325). **Order and time.** The site may offer a
 deleted province for a day. **Can it be taken back.** No: adding it again makes another id.
+
+### J7. An operator retires a place and restores it
+
+**Where they are.** A city merged into another, or a name no customer should pick any more, which
+addresses and zones still name.
+
+1. "Retire" → `PATCH /admin/divisions/{id}` `{isActive: false}` → 200 with `isActive: false`.
+2. Later, "Restore" → the same with `{isActive: true}` → 200.
+3. To see what is retired → `GET /admin/divisions/?isActive=false`, or the search with `isActive=false`.
+
+**Result.** The place stays, with its id, names and children. The addresses, orders, shipping zones
+and promotions that name it keep their link. The public reads of the tree leave a retired place out,
+and a new address cannot name it; those two are told with the public routes (site bootstrap, J4).
+
+**If, and else.**
+
+| What is different                    | Answer                   | What next                                          |
+| ------------------------------------ | ------------------------ | -------------------------------------------------- |
+| `isActive` is not a boolean          | 400 `REQUEST_VALIDATION` | —                                                  |
+| `sourceKey` or `packKey` in the body | 400 `REQUEST_VALIDATION` | A pack and the importer write them, never this API |
+| Gone                                 | 404 `geo.not_found`      | —                                                  |
+| Retired already                      | 200                      | Nothing changes                                    |
+
+**What else changes.** Audit `DivisionUpdate`. Its children are not retired with it. **Order and
+time.** At once. **Can it be taken back.** Yes: step 2.
+
+### J8. An operator loads their own places from a spreadsheet
+
+**Where they are.** Moving from an older system, or a country no pack covers: a few hundred cities
+and neighbourhoods in a spreadsheet. Data, Imports, "Places" (`geo.divisions`), told in full by
+[imports](../15-data-support/imports.md) J1 to J3; this is what is particular to places.
+
+1. `GET /admin/imports/geo.divisions/template` → the columns: `key`, `parent`, `level`, `name`,
+   `iso`, `latitude`, `longitude`, then one `name_<locale>` per enabled language other than English
+   (`name_fa` on a default instance). A sample of twelve Iranian places is
+   [`docs/imports/divisions-sample.csv`](../../imports/divisions-sample.csv); an older system's
+   export is mapped in [the migration note](../../imports/divisions-migration.md).
+2. They fill a row per place, parents first:
+   - `key`: theirs, lower-case letters, digits, `.`, `_`, `-`. Stored as `custom:<key>`.
+   - `parent`: an earlier row's key, a place already in the tree by key, a country code (`IR`), a
+     province's ISO code (`IR-23`), or a pack's key (`wd:Q3616`).
+   - `level`: `PROVINCE`, `CITY`, `TOWN` or `NEIGHBOURHOOD`, deeper than the parent's by the packs'
+     ranks (a city and a town are one rank: a town does not sit under a city).
+   - `name`: the English name; `name_fa` and the others are the names in those languages. A place
+     in Iran needs its Persian name.
+   - `iso`: a province's ISO 3166-2 code, under its country. `latitude`, `longitude`: optional.
+   - Every column is in the file; an optional one is a blank cell.
+3. Upload, preview, apply, as for any import.
+
+**Result.** The places are in the tree, with their names in every language given. A province whose
+ISO code is already in the tree (the installation's) is **bound**, not added beside it: it takes the
+row's key so the rows below find it, and the file's other-language names while it has none; its
+English name and coordinates stay the installation's. A place typed into the panel with the row's
+name under the same parent is bound the same way.
+
+**If, and else.** Each refused row is in the failure report with the column at fault.
+
+| What is different                                                    | The row                                                           |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| The key is not one                                                   | refused, `transfer.import.division.key_invalid`                   |
+| The key is on an earlier row                                         | refused, `transfer.import.division.duplicate_key`                 |
+| The parent is not found, or is the row itself                        | refused, `unknown_parent`, `parent_is_self`                       |
+| The level is not deeper than the parent's                            | refused, `level_not_deeper`                                       |
+| A place in Iran with no Persian name                                 | refused, `name_required_in_locale` on `name_fa`                   |
+| An ISO code on a city, or of another country                         | refused, `iso_invalid`                                            |
+| A province another key or a pack already names                       | refused, `iso_taken`                                              |
+| A name a pack's or another key's place has there                     | refused, `name_taken`                                             |
+| A coordinate out of range                                            | refused, `coordinate_out_of_range`                                |
+| The same file again                                                  | every row skipped; nothing written                                |
+| A place the file wrote, untouched since                              | updated to the file, moved with its subtree if its parent changed |
+| A place edited in the panel since (name, names, coordinates, parent) | skipped: the operator's edit stands                               |
+| A place the file wrote, deleted in the panel since                   | skipped: a file does not bring it back                            |
+| A place a pack took over (`?adopt=true`)                             | skipped, `skip.adopted`; the places under it are still found      |
+| A bound province that already has a Persian name                     | keeps it                                                          |
+
+**What else changes.** The import's ledger (`reference_data_ledger`, definitions
+`division-imports.places` and `division-imports.bound`) remembers a hash of what each row wrote,
+which is how an edit is told from the import's own value. The places' cached translations are cleared.
+An export of the places (`geo.divisions`, `divisions.export`) writes the same columns, parents first,
+and imports back as "nothing to change".
+
+**Order and time.** Top to bottom: a parent must be on an earlier row or in the tree. In the request
+a preview or an apply stops at 120 seconds: keep a file there to about 5,000 rows. A bigger one runs
+in the worker with `?background=true`, up to 50,000 rows all-or-nothing (30,000 measured: preview
+332 s, apply 443 s; [the migration note](../../imports/divisions-migration.md)).
+
+**What an apply blocks, and for how long.** All-or-nothing is one transaction, held until its last
+row. While it runs:
+
+- **edits to places wait** (a create, move or delete in the panel, a pack install): they take the
+  tree's lock the apply holds;
+- **a customer saving an address waits** when the address names a place the apply has renamed or
+  given a key, most often a province bound by its ISO code: the save checks the place's row;
+- **nothing else waits**: reading places and addresses, a checkout's reads, and an address in a
+  place the apply only creates or gives coordinates to.
+
+At 2,000 rows that is about 12 seconds; at 30,000, about 7 minutes. So past 2,000 rows an
+all-or-nothing apply is refused, `409 transfer.import.division.blocking_apply`, and the preview is
+kept: apply it with `mode: best_effort`, which commits one row at a time and holds nothing for
+long, or in a quiet window with `?acknowledgeBlocking=true`.
+
+**Can it be taken back.** Not as one act. The places are the operator's (no pack mark), so an
+uninstall of a pack leaves them; they are deleted one by one in the panel.
 
 ## Seen as a product
 
-1. **Found:** moving a place under a parent that has that name at that level is not caught and answers
-   500: `src/services/geo/division-admin.service.ts:291-315` writes through
-   `src/repositories/geo/division.repository.ts:122` with no translation of the unique violation that
-   creation has.
-2. **Found:** ordering demands every sibling and allows 500 (`src/models/geo/division.schemas.ts:136`):
-   a set above that can never be ordered.
+1. **Fixed (F-321):** a move under a parent that has that name at that level answers 409 `geo.sibling_name_taken`, as a creation does (`src/services/geo/division-admin.service.ts`).
+2. **Fixed (F-322):** `orderedIds` may list part of a sibling set, at most 500: the places listed come first and the rest keep their order after them, so a larger set is arranged in steps (`src/models/geo/division.schemas.ts`, `src/services/geo/division-admin.service.ts`).
 3. **Fixed (F-227):** a translated name is read now: `GET /reference/countries/{code}/provinces` answers each
    province in the request's locale (the translation, else the default language's, else the base name; the
    order and the codes stay the base name's), and tells caches it varies by `Accept-Language`. The admin
    reads keep the base name, because that is the one a `PATCH` edits; the search still matches every
    language. `GET /admin/i18n/translatable/division/{id}` stays 404: the type has no surface of its own.
-4. **Found:** deletion ignores shipping zones, which keep places as bare ids
-   (`prisma/schema/commerce/shipping.prisma:47`; the guard at
-   `division-admin.service.ts:363` asks promotions only). A zone that covered one province covers
-   nothing, and its customers are quoted as if it did not exist.
-5. **Found (race):** a move reads the descendants before its transaction
-   (`division.repository.ts:123`), so one added meanwhile keeps the old path (read, not reproduced).
-6. **Found:** deleting leaves translation rows behind (`division-admin.service.ts:353-370`).
-7. No import or export of places: four hundred cities are four hundred forms.
+4. **Fixed (F-323):** deleting a place a shipping zone lists is refused with 409 `geo.named_by_shipping_zone`, naming the zones (`findZoneNamesNamingDivision`, `src/services/geo/division-admin.service.ts`).
+5. **Fixed (F-324):** a move reads the subtree inside its transaction, under the one lock every write that depends on the tree's shape takes (`lockTree`, `src/repositories/geo/division.repository.ts`).
+6. **Fixed (F-325):** a place's translations are deleted with it in one transaction, and their cache is dropped (`deleteDivision`, `src/repositories/geo/division.repository.ts`).
+7. **Fixed:** places come in by the hundred from a spreadsheet (J8) or a division pack
+   ([division packs](division-packs.md)), not four hundred forms.
 8. The refusal "a promotion names it" does not say which promotion (checked).
 9. The whole instance shares one tree; an organisation's settings operator renames a province for
    all (checked: no organisation clause).
+10. **Fixed:** a skipped row says why. The preview's skip sample carries `reason`, and the apply's
+    `skips` lists each skipped row with its number, a `transfer.import.division.skip.*` key (nothing
+    to change, edited in the panel, kept its own names, deleted, deleted with its parent, taken over
+    by a pack) and the column it concerns (src/services/import/definitions/divisions.import.ts).
+11. **Fixed:** a spreadsheet and a pack that name one place: the operator's data wins. A pack
+    installed after a spreadsheet that holds a place of the same name under the same parent is
+    refused, listing every such place in `install.conflicts`, and writes nothing. Installed with
+    `?adopt=true`, it takes them over: the pack's key, the spreadsheet's names kept, only a missing
+    name or coordinates filled, and a later version never overwrites them. A re-import of the
+    spreadsheet skips them (`skip.adopted`) and still finds the places under them, through the
+    import's own record of the key that went (`division-imports.adopted`). A spreadsheet imported
+    after the pack still refuses that row `name_taken`: name the pack's place as `parent` instead.
 
 ## Operations told here
 
@@ -210,7 +328,7 @@ deleted province for a day. **Can it be taken back.** No: adding it again makes 
 | `GET /admin/divisions/search`                     | J1      | [scenario](../../endpoints/scenarios/admin-divisions/GET_admin_divisions_search.md)                 |
 | `GET /admin/divisions/{id}`                       | J1      | [scenario](../../endpoints/scenarios/admin-divisions/GET_admin_divisions_id.md)                     |
 | `POST /admin/divisions/`                          | J2      | [scenario](../../endpoints/scenarios/admin-divisions/POST_admin_divisions.md)                       |
-| `PATCH /admin/divisions/{id}`                     | J3      | [scenario](../../endpoints/scenarios/admin-divisions/PATCH_admin_divisions_id.md)                   |
+| `PATCH /admin/divisions/{id}`                     | J3, J7  | [scenario](../../endpoints/scenarios/admin-divisions/PATCH_admin_divisions_id.md)                   |
 | `PATCH /admin/divisions/{id}/move`                | J4      | [scenario](../../endpoints/scenarios/admin-divisions/PATCH_admin_divisions_id_move.md)              |
 | `PATCH /admin/divisions/reorder`                  | J4      | [scenario](../../endpoints/scenarios/admin-divisions/PATCH_admin_divisions_reorder.md)              |
 | `PUT /admin/divisions/{id}/translations/{locale}` | J5      | [scenario](../../endpoints/scenarios/admin-divisions/PUT_admin_divisions_id_translations_locale.md) |

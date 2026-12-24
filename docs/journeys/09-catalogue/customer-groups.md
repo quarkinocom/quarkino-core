@@ -35,24 +35,28 @@ flowchart TD
 2. New → `POST /admin/commerce/groups` `{key: "wholesale", name: "Wholesale", taxExempt: true,
 priceDisplayMode: "EXCLUSIVE", sortOrder: 20}` → `201`.
 3. Its prices come next ([price lists](price-lists.md)).
+4. One group alone, as the list shows it → `GET /admin/commerce/groups/{id}` → `{ group }` with `memberCount`, or
+   `404` `customer_group.not_found` (experimental).
 
 **Result.** A tier nobody is in yet.
 
 **If, and else.**
 
-| What is different                            | The answer                                | What the person sees                          | What they can do next                                          |
-| -------------------------------------------- | ----------------------------------------- | --------------------------------------------- | -------------------------------------------------------------- |
-| a key with spaces or signs                   | `422` `key`, `customer_group.invalid_key` |                                               | letters, digits, `-`, `_`; capitals are made small             |
-| the key exists                               | `409` `customer_group.exists`             |                                               | edit that one; also the answer to a second click after success |
-| marked default                               | `201`, and the old default is no longer   | every visitor's tax and prices change at once | the screen must say so                                         |
-| no name, an unknown key in the body          | `400`                                     |                                               |                                                                |
-| an order number beyond what the column holds | likely `500`, _unverified_                |                                               |                                                                |
-| the list: nothing found                      | `200`, `total: 0`                         |                                               |                                                                |
+| What is different                                                        | The answer                                           | What the person sees                          | What they can do next                                          |
+| ------------------------------------------------------------------------ | ---------------------------------------------------- | --------------------------------------------- | -------------------------------------------------------------- |
+| a key with spaces or signs                                               | `422` `key`, `customer_group.invalid_key`            |                                               | letters, digits, `-`, `_`; capitals are made small             |
+| the key exists, also for the loser of two at once                        | `409` `customer_group.exists`                        |                                               | edit that one; also the answer to a second click after success |
+| marked default                                                           | `201`, and the old default is no longer              | every visitor's tax and prices change at once | the screen must say so                                         |
+| marked default while another create or edit marks one at the same moment | the loser is `409` `customer_group.default_conflict` |                                               | try again                                                      |
+| no name, an unknown key in the body                                      | `400`                                                |                                               |                                                                |
+| an order number beyond what the column holds                             | likely `500`, _unverified_                           |                                               |                                                                |
+| the list: nothing found                                                  | `200`, `total: 0`                                    |                                               |                                                                |
 
-**What else changes.** Audit `CustomerGroupWrite`.
+**What else changes.** Audit `customer_group.write`, with the key.
 
-**Order and time.** Two people who make one key at the same moment: the second **overwrites** the first, and both are
-told `201`. Two who each mark a default at once may leave two defaults.
+**Order and time.** Two people who make one key at the same moment: the first is `201`, the second `409`
+`customer_group.exists`, and nothing is overwritten. Of two who each mark a default at once, an index keeps one: the
+loser is `409` `customer_group.default_conflict` [prisma/migrations/20261226090000_customer_group_single_default].
 
 **Can it be taken back.** J2.
 
@@ -67,17 +71,18 @@ told `201`. Two who each mark a default at once may leave two defaults.
 
 **If, and else.**
 
-| What is different                  | The answer                                                    | What the person sees                             | What they can do next                                                                                  |
-| ---------------------------------- | ------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| key in the body; an empty body     | `400`                                                         |                                                  |                                                                                                        |
-| taking the default off the default | `409` `customer_group.default_required`                       | "make another the default"                       | do that instead                                                                                        |
-| deleting the default               | `409` `customer_group.default_required`                       |                                                  | the same                                                                                               |
-| deleting one with members or lists | `409` `customer_group.in_use` with `members` and `priceLists` | "3 people, 1 list"                               | move them, one person at a time: there is no list of who they are here, **dead end** for a large group |
-| a membership plan still gives it   | `204` if nobody is in it now                                  | the plan quietly gives no group                  | look at the plans first                                                                                |
-| gone already                       | `404` `customer_group.not_found`                              |                                                  |                                                                                                        |
-| switching tax exemption on         | `200`, no question asked                                      | the next order of everybody in it is without tax | the screen must ask                                                                                    |
+| What is different                                                 | The answer                                                             | What the person sees                             | What they can do next                                                                                                               |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| key in the body; an empty body                                    | `400`                                                                  |                                                  |                                                                                                                                     |
+| taking the default off the default                                | `409` `customer_group.default_required`                                | "make another the default"                       | do that instead                                                                                                                     |
+| made the default while another edit or create does the same       | the loser is `409` `customer_group.default_conflict`                   |                                                  | try again                                                                                                                           |
+| deleting the default                                              | `409` `customer_group.default_required`                                |                                                  | the same                                                                                                                            |
+| deleting one with members, lists or membership plans that give it | `409` `customer_group.in_use` with `members`, `priceLists` and `plans` | "3 people, 1 list, 1 plan"                       | move them, one person at a time: there is no list of who they are here, **dead end** for a large group; change the plans (13-money) |
+| gone already                                                      | `404` `customer_group.not_found`                                       |                                                  |                                                                                                                                     |
+| switching tax exemption on                                        | `200`, no question asked                                               | the next order of everybody in it is without tax | the screen must ask                                                                                                                 |
 
-**What else changes.** Audit with the key and not what was there before. Open carts are priced again when they are read.
+**What else changes.** Audit `customer_group.write`: an edit holds the key and not what was there before; a deletion
+holds only `deleted: true`, not the key. Open carts are priced again when they are read.
 
 **Order and time.** Somebody who joins between the count and the delete leaves with the group, and so does a price
 list made in that instant, prices and all: both rows cascade [prisma/schema/commerce/pricing.prisma]. Frozen orders
@@ -98,17 +103,18 @@ never change.
 
 **If, and else.**
 
-| What is different                              | The answer                                 | What the person sees | What they can do next                               |
-| ---------------------------------------------- | ------------------------------------------ | -------------------- | --------------------------------------------------- |
-| in it already; not in it and unticked; a retry | `200`                                      | the list             | safe to repeat                                      |
-| no such group                                  | `404` `customer_group.not_found`           |                      |                                                     |
-| no such customer, or deleted                   | `404` `user.not_found`                     |                      |                                                     |
-| `member` left out                              | `400`                                      |                      |                                                     |
-| holds `settings:manage` and not `users.edit`   | `403`, nothing written                     |                      |                                                     |
-| in the list because of a membership            | looks the same: the answer has no `source` |                      | unticking takes it away though the membership lasts |
-| added to a group weaker than the one they have | `200`, no price changes                    | "nothing happened"   | show which is in force                              |
+| What is different                                                | The answer                                                                        | What the person sees                               | What they can do next                                                       |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------- |
+| in it already; not in it and unticked; a retry                   | `200`                                                                             | the list                                           | safe to repeat                                                              |
+| no such group                                                    | `404` `customer_group.not_found`                                                  |                                                    |                                                                             |
+| no such customer, or deleted                                     | `404` `user.not_found`                                                            |                                                    |                                                                             |
+| `member` left out                                                | `400`                                                                             |                                                    |                                                                             |
+| holds `settings:manage` and not `users.edit`                     | `403`, nothing written                                                            |                                                    |                                                                             |
+| in the list because of a membership, ticked                      | `200`; the row becomes the operator's own                                         | the list                                           | the membership's end no longer takes them out                               |
+| in the list because of a membership, unticked while it is active | `200`, and they stay in the group: the row is the membership's and leaves with it | the group still listed: the answer has no `source` | revoke the membership (J3 of [granted memberships](granted-memberships.md)) |
+| added to a group weaker than the one they have                   | `200`, no price changes                                                           | "nothing happened"                                 | show which is in force                                                      |
 
-**What else changes.** Audit `CustomerGroupAssign`.
+**What else changes.** Audit `customer_group.assign`.
 
 **Order and time.** Two operators, two groups: both stand. A cached page may show the old price a minute.
 
@@ -116,16 +122,22 @@ never change.
 
 ## Seen as a product
 
-1. **Found:** [src/repositories/commerce/customer-group.repository.ts:103-109] adding by hand a customer whom a
-   membership already put there leaves the row as the membership's, and the membership's end takes them out.
-2. **Found:** [src/repositories/commerce/customer-group.repository.ts:111-113] unticking removes the membership's row
-   too, while the membership lasts, and nothing puts it back.
-3. **Found:** [src/repositories/commerce/customer-group.repository.ts:52-67] the create is an upsert: of two at once
-   the second replaces the first without a word. No index holds the default to one
-   [prisma/schema/commerce/pricing.prisma:93-111].
-4. **Found:** [src/services/commerce/customer-group-admin.service.ts:154-161] what refuses a delete does not count the
-   membership plans that give the group.
+1. **Fixed (F-461):** adding by hand a customer whom a membership already put there makes the row the operator's own
+   (`source: MANUAL`), so the membership's end does not take them out (`addUserToGroup` in
+   `src/repositories/commerce/customer-group.repository.ts`).
+2. **Fixed (F-462):** unticking a person while an active membership gives the group keeps them, the row now the
+   membership's, and it leaves with the membership (`removeUserFromGroup` in
+   `src/repositories/commerce/customer-group.repository.ts`).
+3. **Fixed (F-463):** the create is a plain create: a key that exists, also for the loser of a race, is `409`
+   `customer_group.exists`; a unique index holds the default to one, and the loser of two is `409`
+   `customer_group.default_conflict` (`createCustomerGroup`, `groupWriteConflict` in
+   `src/services/commerce/customer-group-admin.service.ts`;
+   `prisma/migrations/20261226090000_customer_group_single_default`).
+4. **Fixed (F-464):** a delete counts the membership plans that give the group and is refused `409`
+   `customer_group.in_use` with `plans` in `params` (`countCustomerGroupReferences`, `deleteCustomerGroupForAdmin`).
 5. The audit rows hold no before. "Who made us tax-free?" is answered, "what else was changed" is not.
+   **Found:** [src/routes/admin/customer-groups.routes.ts:170] a group's deletion row holds `deleted: true` and no key,
+   so a search by the deleted group's key finds nothing (the same gap F-631 closed for price lists).
 6. Missing: who is in a group; moving many (a customer import may, _unverified_); a date by which somebody leaves; a
    word to the customer.
 7. Groups cross organisations: an operator of one shop edits the tiers of another. Decide before a second shop.

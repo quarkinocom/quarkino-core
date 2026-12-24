@@ -9,6 +9,8 @@ import { KERNEL_CURRENCY_USES } from "../../services/currency/uses/kernel.js";
 import { securitySettings } from "../../services/security/reference-data.js";
 import { kernelSettings } from "../../services/settings/reference-data.js";
 import demoUsers from "../../recipes/demo-users.recipe.json" with { type: "json" };
+import divisionsIr from "../../recipes/divisions-ir.recipe.json" with { type: "json" };
+import divisionsIrTehran from "../../recipes/divisions-ir-tehran-neighbourhoods.recipe.json" with { type: "json" };
 import { KERNEL_BACK_OFFICE } from "./back-office.js";
 import { KERNEL_DOMAIN } from "./domain.js";
 import { KERNEL_PROVIDERS } from "./providers.js";
@@ -41,7 +43,8 @@ export const KERNEL_UNIT = {
       baseCurrency,
     ],
     // T71.9: accounts, which are the kernel's, so they apply with every module disabled.
-    recipes: [demoUsers],
+    // And the division packs, which are the kernel's places (the division packs proposal, §5.4).
+    recipes: [demoUsers, divisionsIr, divisionsIrTehran],
     // M72 T72.2: the back office's own screens, present with every module disabled.
     ...KERNEL_BACK_OFFICE,
     // M72 T72.3: what it notifies about, and the other registries its data names by key.

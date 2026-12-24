@@ -266,13 +266,22 @@ function stringMap(data: Record<string, unknown> | undefined): Record<string, st
 async function sendToToken(
   cfg: FcmConfig,
   token: string,
-  message: { title: string; body: string; data?: Record<string, unknown> },
+  message: { title: string; body: string; data?: Record<string, unknown>; collapseKey?: string },
 ): Promise<void> {
+  const { collapseKey } = message;
   const body = JSON.stringify({
     message: {
       token,
       notification: { title: message.title, body: message.body },
       ...(stringMap(message.data) ? { data: stringMap(message.data) } : {}),
+      // One key, said to both platforms in their own words: Android folds by
+      // `collapse_key`, and APNs by the `apns-collapse-id` header FCM passes on.
+      ...(collapseKey !== undefined
+        ? {
+            android: { collapse_key: collapseKey },
+            apns: { headers: { "apns-collapse-id": collapseKey } },
+          }
+        : {}),
     },
   });
   const url = `${FCM_API_BASE}/projects/${encodeURIComponent(cfg.projectId)}/messages:send`;

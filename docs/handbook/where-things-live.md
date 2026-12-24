@@ -114,6 +114,7 @@ names the routes, jobs and contributions that belong to it, wherever they are.
 | `docs/upgrade-notes/` | core      | One note per change an upgrade must know about. A note of `kind: module` is for you ([the contracts](contracts.md)).                              |
 | `docs/releases/`      | core      | Reviews of a release's surface and security; `docs/releases/1.0-surface-review.md` names which operations are experimental.                       |
 | `docs/runbooks/`      | core      | What an operator does when a named thing goes wrong on an instance.                                                                               |
+| `docs/imports/`       | core      | Sample files for the importers, and notes for migrating from an older system (the places import's, today).                                        |
 | `docs/milestones/`    | core team | One breakdown per milestone of the core: its options, decisions in progress and task lists.                                                       |
 | `docs/mr/`            | core team | The record of each of the core's merge requests, written as the work was done.                                                                    |
 | `docs/proposals/`     | core team | A reviewed design kept beside the ADR that decided it, for the work that builds it; history once built.                                           |

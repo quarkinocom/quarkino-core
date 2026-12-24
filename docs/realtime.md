@@ -16,6 +16,9 @@ decisions behind the layer are
   3… within the topic.
 - A **cursor** is where you are: every topic's last offset, as one opaque string. You never build
   one; you send back the last one you were given.
+- A kind is **logged** (the default: its events are kept, and you are handed what you missed) or
+  **live**: somebody typing, a presence. A live event is said to whoever reads the topic at that
+  moment, carries offset `0`, and is kept nowhere. See [A live kind](#a-live-kind).
 
 **The API stays the source of truth.** The stream tells you sooner; it never tells you something the
 API would not. If the stream is unavailable (404, 503, a network that will not hold a connection),
@@ -132,6 +135,29 @@ GET /realtime/ws?ticket=<ticket>            or  GET /realtime/sse?topics=…&tic
 - `ticket` is the only credential read from the query. A token sent as `?access_token=` is ignored
   (and refused as an unknown parameter once you are signed in some other way).
 
+### A principal's ticket: somebody who is not a user
+
+A module's own route may issue a ticket for somebody who has no account: the helpdesk widget's
+visitor is the first (D-011 K3). Such a ticket is presented exactly as a person's is, over either
+transport, and differs in four things:
+
+- **Its topics are fixed.** It names one to sixteen topics, and the connection reads those and no
+  other. Each is still authorised by its kind: an `owner` or a `capability` kind refuses a
+  principal, a `public` one admits it, and an `authorize` kind is asked by its module.
+- **It is good on one page.** The connecting request's `Origin` must be the one the ticket was
+  issued to, whether or not that origin is on the instance's list; a client that sent none must send
+  none. Another is 403 `auth.origin_not_allowed`. The event stream answers CORS for exactly that
+  origin, without credentials, so `EventSource` works from the widget's page.
+- **It has no session.** A cookie that rides along is not who connects. The connection has no token
+  to outlive, so it ends at `realtime_max_connection_minutes` with `rt.reauth`: ask the module's
+  route for a new ticket and reconnect with your cursor. When the module says the principal no
+  longer stands, the ticket is 401 `realtime.ticket_invalid` and an open connection is ended at
+  the next recheck with `rt.reauth`.
+- **It is counted for itself**, under its type's ceiling (three connections by default), apart
+  from any person.
+
+`POST /realtime/tickets` issues a person's tickets only.
+
 ## Over a WebSocket
 
 ```
@@ -146,6 +172,8 @@ stream where you can: it reconnects by itself and passes every proxy.
 ticket. Nobody signed in is not connected (401): a public topic is read over the event stream. A
 browser's handshake is accepted only from an allowed origin (the instance's `CORS_ORIGIN`, and the
 API's own address): another page's is 403 `auth.origin_not_allowed`, whatever cookie came with it.
+A principal's ticket is the one exception: it is accepted from the page it was issued to, and from
+no other (above).
 A refusal is an HTTP answer to the handshake, in the usual error envelope.
 
 **Frames** are JSON text. The connection opens with no topic and says so; you then send:
@@ -223,6 +251,25 @@ Where pieces of text waited for you (a slow network, a backgrounded tab), a kind
 you receive fewer, longer `delta` events whose text adds up to the same, and the joined event
 carries the offset of the last piece in it.
 
+## A live kind
+
+Some things are only worth knowing now: that somebody is typing, that an agent is looking at the
+same conversation. A kind declared `delivery: "live"` carries them. Its events reach you on the same
+connection and in the same frame as any other, with three differences:
+
+- **Offset `0`, and the cursor does not move.** A live event's `id` (SSE) or `cursor` (WebSocket) is
+  the one the connection already had. `rt.subscribed` lists a live topic with cursor `:0`, whatever
+  cursor you sent for it, and a cursor never names one.
+- **Nothing is replayed.** What was said while you were away was said to the others: coming back
+  with your cursor hands you the logged topics' events, and none of a live one's. Ask the module's
+  API for the state ("who is here"), then let the live events keep it current.
+- **A slow reader loses live events, never its connection for them.** A live event that finds your
+  connection's queue waiting (a slow network, a backgrounded tab) is dropped on arrival. The logged
+  events behind it are kept to their own rule.
+
+A live topic is never closed, and cannot be read without a stream: `GET
+/realtime/topics/{topic}/events` answers it 400 `realtime.live_kind_not_readable`.
+
 ## Without a stream
 
 ```
@@ -233,6 +280,8 @@ GET /realtime/topics/{topic}/events?after=<cursor>&limit=<1..1000>
 The same log, under the same authorisation, for a client that polls. Send the `cursor` you were
 answered as the next `after`. `reset: true` is `rt.reset`. A topic you may not read and one that
 does not exist are the same 403 `realtime.no_topic_allowed`; with nobody signed in, the same 401.
+A live kind's topic, which keeps nothing, is 400 `realtime.live_kind_not_readable` to whoever may
+read it.
 
 ## A route that answers with the stream itself
 
@@ -250,10 +299,24 @@ reference module's `stream.ts`.
 - **Declare a kind** (`defineStreamKind`, contributed in `streamKinds`): keyed `<module>.<subject>`,
   an audience, every event with a closed and bounded schema, the events that end a topic, how much
   is kept. An event the kind does not describe is refused before it reaches the log.
+- **Or declare a live kind** (`delivery: "live"`), for what is only worth knowing now. It declares
+  no `terminal` and no `coalesce`, and `slowConsumer` is omitted (or `"drop_oldest"`): it keeps
+  nothing, so it ends nothing and joins nothing. A `retention` may be omitted, and is ignored. A publish
+  is validated as any other, then said on the topic's channel `rt:live:<topic>` and written nowhere;
+  it resolves with offset 0 whether or not it went out, so only `{ strict: true }` tells you it did
+  not. `read`, `writer` and `requestStop` refuse it (`realtime.live_kind_not_readable`). What a
+  reader must not miss is never live: write it to your table and a logged kind.
 - **Publish from wherever the work is.** `realtimeApi.publish(topic, { name, data })` from a request
   or a job: both processes write one log. It never throws because nobody could be told: with the
   layer off or its store down it resolves with offset 0, and your work goes on. Pass
   `{ strict: true }` only where a lost event is your caller's failure.
+- **Admit somebody who is not a user.** Declare a principal type (`definePrincipalType`,
+  contributed in `realtimePrincipals`): keyed `<module>.<subject>`, `stillStands(id)` (asked at
+  spend and at every recheck; false or a throw ends the connection) and `maxConnections`
+  (default 3). From your own route, after you decided who the principal is and what it may read,
+  call `issuePrincipalTicket({ type, id }, topics, { origin: request.headers.origin ?? null })`
+  and hand the ticket to the page. Your `authorize` audiences read `subject.principal`; the layer
+  never reads your tables. Rate-limit that route yourself: it is the door.
 - **Use a writer for pieces.** `realtimeApi.writer(topic)` joins pieces written within 40 ms into one
   event (by the kind's `coalesce`), resolves each write when it is in the log, and aborts
   `stopRequested` when a reader asked for a stop or the kind's feature went off.
@@ -277,6 +340,7 @@ reference module's `stream.ts`.
 | ------ | -------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | 400    | `realtime.too_many_topics`             | More topics than a connection carries (sixteen, or the setting)                                        |
 | 400    | `realtime.invalid_cursor`              | A cursor this server did not issue. Reconnect without it                                               |
+| 400    | `realtime.live_kind_not_readable`      | `GET /realtime/topics/{topic}/events` for a live kind's topic: nothing of it is kept                   |
 | 401    | `auth.missing_or_invalid_access_token` | Nobody signed in, and none of the topics may be read                                                   |
 | 403    | `realtime.no_topic_allowed`            | Signed in, and none of the topics asked for may be read                                                |
 | 404    | `feature.not_found`                    | The feature `realtime` is off                                                                          |

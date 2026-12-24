@@ -56,7 +56,10 @@
       "AE",
       "TR",
       "IR"
-    ]
+    ],
+    "isoCorrections": {
+      "IR": "renumbered 2020-11-24 (ISO 3166-2 changelog); upstream codes mapped to today's"
+    }
   },
   "continents": [
     {
@@ -2918,103 +2921,111 @@
       "continent": "AS",
       "subdivisions": [
         {
-          "name": "Āz̄arbāyjān-e Sharqī",
-          "isoCode": "IR-01"
-        },
-        {
-          "name": "Āz̄arbāyjān-e Gharbī",
-          "isoCode": "IR-02"
-        },
-        {
-          "name": "Ardabīl",
-          "isoCode": "IR-03"
-        },
-        {
-          "name": "Eşfahān",
-          "isoCode": "IR-04"
-        },
-        {
-          "name": "Īlām",
-          "isoCode": "IR-05"
-        },
-        {
-          "name": "Būshehr",
-          "isoCode": "IR-06"
-        },
-        {
-          "name": "Tehrān",
-          "isoCode": "IR-07"
-        },
-        {
-          "name": "Chahār Maḩāl va Bakhtīārī",
-          "isoCode": "IR-08"
-        },
-        {
-          "name": "Khūzestān",
-          "isoCode": "IR-10"
-        },
-        {
-          "name": "Zanjān",
-          "isoCode": "IR-11"
-        },
-        {
-          "name": "Semnān",
-          "isoCode": "IR-12"
-        },
-        {
-          "name": "Sīstān va Balūchestān",
-          "isoCode": "IR-13"
-        },
-        {
-          "name": "Fārs",
-          "isoCode": "IR-14"
-        },
-        {
-          "name": "Kermān",
-          "isoCode": "IR-15"
-        },
-        {
-          "name": "Kordestān",
-          "isoCode": "IR-16"
-        },
-        {
-          "name": "Kermānshāh",
-          "isoCode": "IR-17"
-        },
-        {
-          "name": "Kohgīlūyeh va Bowyer Aḩmad",
-          "isoCode": "IR-18"
+          "name": "Markazi",
+          "isoCode": "IR-00"
         },
         {
           "name": "Gīlān",
-          "isoCode": "IR-19"
-        },
-        {
-          "name": "Lorestān",
-          "isoCode": "IR-20"
+          "isoCode": "IR-01"
         },
         {
           "name": "Māzandarān",
-          "isoCode": "IR-21"
+          "isoCode": "IR-02"
         },
         {
-          "name": "Markazi",
-          "isoCode": "IR-22"
+          "name": "Āz̄arbāyjān-e Sharqī",
+          "isoCode": "IR-03"
         },
         {
-          "name": "Hormozgān",
-          "isoCode": "IR-23"
+          "name": "Āz̄arbāyjān-e Gharbī",
+          "isoCode": "IR-04"
+        },
+        {
+          "name": "Kermānshāh",
+          "isoCode": "IR-05"
+        },
+        {
+          "name": "Khūzestān",
+          "isoCode": "IR-06"
+        },
+        {
+          "name": "Fārs",
+          "isoCode": "IR-07"
+        },
+        {
+          "name": "Kermān",
+          "isoCode": "IR-08"
+        },
+        {
+          "name": "Khorāsān-e Raẕavī",
+          "isoCode": "IR-09"
+        },
+        {
+          "name": "Eşfahān",
+          "isoCode": "IR-10"
+        },
+        {
+          "name": "Sīstān va Balūchestān",
+          "isoCode": "IR-11"
+        },
+        {
+          "name": "Kordestān",
+          "isoCode": "IR-12"
         },
         {
           "name": "Hamadān",
-          "isoCode": "IR-24"
+          "isoCode": "IR-13"
+        },
+        {
+          "name": "Chahār Maḩāl va Bakhtīārī",
+          "isoCode": "IR-14"
+        },
+        {
+          "name": "Lorestān",
+          "isoCode": "IR-15"
+        },
+        {
+          "name": "Īlām",
+          "isoCode": "IR-16"
+        },
+        {
+          "name": "Kohgīlūyeh va Bowyer Aḩmad",
+          "isoCode": "IR-17"
+        },
+        {
+          "name": "Būshehr",
+          "isoCode": "IR-18"
+        },
+        {
+          "name": "Zanjān",
+          "isoCode": "IR-19"
+        },
+        {
+          "name": "Semnān",
+          "isoCode": "IR-20"
         },
         {
           "name": "Yazd",
-          "isoCode": "IR-25"
+          "isoCode": "IR-21"
+        },
+        {
+          "name": "Hormozgān",
+          "isoCode": "IR-22"
+        },
+        {
+          "name": "Tehrān",
+          "isoCode": "IR-23"
+        },
+        {
+          "name": "Ardabīl",
+          "isoCode": "IR-24"
         },
         {
           "name": "Qom",
+          "isoCode": "IR-25"
+        },
+        {
+          "name": "Qazvīn",
           "isoCode": "IR-26"
         },
         {
@@ -3022,7 +3033,7 @@
           "isoCode": "IR-27"
         },
         {
-          "name": "Qazvīn",
+          "name": "Khorāsān-e Shomālī",
           "isoCode": "IR-28"
         },
         {
@@ -3030,16 +3041,8 @@
           "isoCode": "IR-29"
         },
         {
-          "name": "Khorāsān-e Raẕavī",
-          "isoCode": "IR-30"
-        },
-        {
           "name": "Alborz",
-          "isoCode": "IR-32"
-        },
-        {
-          "name": "Khorāsān-e Shomālī",
-          "isoCode": "IR-61"
+          "isoCode": "IR-30"
         }
       ]
     },

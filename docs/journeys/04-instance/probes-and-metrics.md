@@ -72,7 +72,8 @@ first, as on every route_ [src/app.ts].
 | What is different                      | Answer             | What happens                                 | What next                                                                                             |
 | -------------------------------------- | ------------------ | -------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | The process is shutting down           | Connection refused | Counted as a failure                         | The stop grace must be longer than the process's own ([the live-connection notes](../../realtime.md)) |
-| The probe and people share one address | 429 under load     | The healthcheck fails although all is well   | Probe from inside the network; no route is exempt from the limiter (J3)                               |
+| The probe and people share one address | 429 under load     | The healthcheck fails although all is well   | Probe from inside the network; `/health` is limited like any route (only readiness is exempt, J3)     |
+| Redis, the limiter's store, is away    | 200                | Alive                                        | `/health` skips the limiter when its store fails, so an outage does not become a restart loop (F-326) |
 | An old app version asks                | 200                | The client-version gate exempts this address | —                                                                                                     |
 
 **What else changes.** Nothing. The request is counted in the metrics.
@@ -87,22 +88,25 @@ developer's `GET /admin/system/info` ([running the instance](running-the-instanc
 **Where they are.** A balancer with two API processes behind it, asking each.
 
 1. → `GET /health/ready` → the process asks the database and Redis at the same time, each with one
-   second at most → 200 `{status: "ok", db: "ok", redis: "ok"}`.
-2. Redis is stopped for maintenance → the intended answer is 503
-   `{status: "unavailable", db, redis}` with the failing one named, within about a second.
+   second at most → 200 `{status: "ok", db: "ok", redis: "ok", storage: true}`. `storage` says whether
+   the active and private storage locations answered a cached check (at most a minute old); it does not
+   decide `status` or the code.
+2. Redis is stopped for maintenance → 503 `{status: "unavailable", db, redis}` with the failing one
+   named, within about a second. The route is exempt from the rate limiter.
 3. The balancer takes the process out, and puts it back at the next 200.
 
 **Result.** Requests go only where they can be served.
 
 **If, and else.**
 
-| What is different                      | Answer                            | What the balancer sees | What next                                                                                     |
-| -------------------------------------- | --------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------- |
-| The database hangs rather than refuses | 503 after 1 s                     | Out of rotation        | —                                                                                             |
-| Both are down                          | 503                               | Both marked            | Every process is out at once: the site is down, honestly                                      |
-| Redis refuses connections              | Read from the code: **no answer** | A timeout of its own   | See Found 1. The probe's one second starts after the rate limiter has already waited on Redis |
-| The worker is dead                     | 200                               | Nothing                | Ready says nothing of the worker; its own heartbeat check must be wired                       |
-| Migrations are pending                 | 200                               | Nothing                | The boot's own check decides that (`doctor`)                                                  |
+| What is different                           | Answer                    | What the balancer sees | What next                                                                                       |
+| ------------------------------------------- | ------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------- |
+| The database hangs rather than refuses      | 503 after 1 s             | Out of rotation        | —                                                                                               |
+| Both are down                               | 503                       | Both marked            | Every process is out at once: the site is down, honestly                                        |
+| Redis refuses connections, or never answers | 503 within about a second | Out of rotation        | Fixed (F-326): the probe skips the limiter, and the language header gives up on Redis after 1 s |
+| Object storage does not answer              | 200, `storage: false`     | Still in rotation      | Reported only; look at the storage locations                                                    |
+| The worker is dead                          | 200                       | Nothing                | Ready says nothing of the worker; its own heartbeat check must be wired                         |
+| Migrations are pending                      | 200                       | Nothing                | The boot's own check decides that (`doctor`)                                                    |
 
 **What else changes.** The first call opens one Redis connection, kept for the next.
 
@@ -144,18 +148,8 @@ address: the token is the only key.
 
 ## Seen as a product
 
-1. **Found:** (read, not reproduced) during a Redis outage the readiness answer may never come.
-   The rate limiter is registered on a connection made by `createRedisConnection()` with no
-   `skipOnError` (`src/plugins/rateLimit.plugin.ts:200-204`), and that connection sets
-   `maxRetriesPerRequest: null` (`src/lib/queue/connection.ts:15`), so a command waits for Redis to
-   come back rather than failing. The language header does the same once per answer
-   (`src/plugins/locale.plugin.ts:22` through `src/lib/cache/locale-cache.ts:42`). Every route is
-   affected, readiness first: a balancer then sees a timeout, and the one-second bound inside the
-   probe is never reached. The comments that say the caches "degrade to a no-op" hold for an error,
-   not for a wait.
-2. Liveness and readiness pass through the same per-address ceiling as everybody else (checked: no
-   route opts out). Behind a proxy that hides the client address a busy site could starve its own
-   healthcheck. _Unverified_ how the deployed proxies are set.
+1. **Fixed (F-326):** the limiter and the language header use a Redis connection that gives up on a command after 1 s (`createBoundedRedisConnection`, `src/lib/queue/connection.ts`). The limiter then fails closed: a limited route answers 503 `common.temporarily_unavailable`; `/health/ready` is exempt from it and `/health` skips it when its store fails (`src/plugins/rateLimit.plugin.ts`, `src/routes/health/health.routes.ts`).
+2. Liveness passes through the same per-address ceiling as everybody else; readiness is exempt (checked: `config: { rateLimit: false }` on `/health/ready`). Behind a proxy that hides the client address a busy site could starve its own liveness check. _Unverified_ how the deployed proxies are set.
 3. No figure says how many database connections are in use, and the worker process exposes none of
    its own (checked: the route is registered in the API only).
 4. Nothing tells a customer "the site is under maintenance" from these addresses; that notice is in

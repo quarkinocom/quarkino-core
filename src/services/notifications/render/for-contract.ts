@@ -53,6 +53,8 @@ export interface RenderTarget {
   budget?: number;
   /** Small, non-sensitive context for `push` / `inbox` (ids and flags only). */
   data?: Record<string, unknown>;
+  /** The `push` contract only: what a device folds this notification with (`NotifyOptions.collapseKey`). */
+  collapseKey?: string;
   /** The `email` contract only: the instance brand for the shell (#1275). */
   brand?: EmailBrand;
   /**
@@ -160,6 +162,9 @@ export function renderForContract(
         title,
         body,
         ...(target.data ? { data: target.data } : {}),
+        ...(target.contract === "push" && target.collapseKey !== undefined
+          ? { collapseKey: target.collapseKey }
+          : {}),
       };
     }
 

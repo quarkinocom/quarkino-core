@@ -48,16 +48,16 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                           | Answer                                   | What the person sees                              | Next                                             |
-| ------------------------------------------- | ---------------------------------------- | ------------------------------------------------- | ------------------------------------------------ |
-| Nobody ever failed                          | 200, empty lists, zeros                  | "Quiet"                                           | Nothing                                          |
-| Reads only                                  | 403 on the writes                        | No block button                                   | Ask a colleague                                  |
-| No permission                               | 403 `auth.you_do_not_have_permission_to` | No menu item                                      | 03-governance                                    |
-| Page size or field out of bounds            | 400 `REQUEST_VALIDATION`                 | A screen's bug                                    | Fix                                              |
-| A row's address is wanted in the block list | not possible: the list has hashes        | Two screens that cannot be joined by eye          | Type the address into a block                    |
-| Sign-ins by code                            | not in the list                          | "Nobody signs in"                                 | [signing-in.md](signing-in.md#seen-as-a-product) |
-| `countersDegraded: true`                    | 200                                      | A warning: counts are too low                     | Look at the server                               |
-| Persian panel                               | 200                                      | Right to left; addresses and hashes left to right | Nothing                                          |
+| What is different                           | Answer                                   | What the person sees                              | Next                          |
+| ------------------------------------------- | ---------------------------------------- | ------------------------------------------------- | ----------------------------- |
+| Nobody ever failed                          | 200, empty lists, zeros                  | "Quiet"                                           | Nothing                       |
+| Reads only                                  | 403 on the writes                        | No block button                                   | Ask a colleague               |
+| No permission                               | 403 `auth.you_do_not_have_permission_to` | No menu item                                      | 03-governance                 |
+| Page size or field out of bounds            | 400 `REQUEST_VALIDATION`                 | A screen's bug                                    | Fix                           |
+| A row's address is wanted in the block list | not possible: the list has hashes        | Two screens that cannot be joined by eye          | Type the address into a block |
+| Sign-ins by code                            | 200: in the list, method `otp`           | Right and wrong codes, as for passwords           | Nothing                       |
+| `countersDegraded: true`                    | 200                                      | A warning: counts are too low                     | Look at the server            |
+| Persian panel                               | 200                                      | Right to left; addresses and hashes left to right | Nothing                       |
 
 **What else changes.** Nothing; reading is not audited.
 
@@ -77,8 +77,11 @@ hour and may hold up to two. Attempts older than `security_log_retention_days` a
    author.
 3. The list shows it under "active".
 
-**Result.** For `*`, visitors from there without a session get 429 `RATE_LIMITED` with
-`Retry-After: 60`, the same answer as any rate limit, on every route.
+**Result.** For `*`, visitors from there without a session whose signature verifies get 429
+`RATE_LIMITED` with `Retry-After: 60`, the same answer as any rate limit, on every route. For one
+action, every route that names that action in its `abuseActions` (sign-in, codes, password reset,
+reactions, forms, uploads, payment starts) is refused the same way, signed in or not; other routes
+are served.
 
 **If, and else.**
 
@@ -86,9 +89,9 @@ hour and may hold up to two. Attempts older than `security_log_retention_days` a
 | ---------------------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | -------------------------------------------------- |
 | Both or neither                          | 422 `ip_block.target_exactly_one`                                                      | Boxes marked                                                      | Choose                                             |
 | Bad range                                | 422 `ip_block.cidr_invalid`                                                            | Marked                                                            | Fix                                                |
-| Bad address (`999.1.1.1`, a host name)   | 201, and it matches nothing (Found 4)                                                  | Believes it is blocked                                            | The screen must check the form itself              |
+| Bad address (`999.1.1.1`, a host name)   | 422 `ip_block.address_invalid`                                                         | Marked                                                            | Fix                                                |
 | Unknown action                           | 422 `ip_block.action_unknown`                                                          | Marked                                                            | Choose from `sensitive-actions`                    |
-| An action other than `*`                 | 201, and nothing enforces it (Found 1)                                                 | Believes it is blocked                                            | Use `*`                                            |
+| An action other than `*`                 | 201; the routes of that action are refused, even with a session                        | Blocked for that action only                                      | Nothing                                            |
 | Only spaces as reason                    | 422 `ip_block.reason_required`                                                         | Marked                                                            | Write it                                           |
 | End not a date, or past                  | 422 `ip_block.expiry_invalid`, `ip_block.expiry_in_past` (400 when the shape is wrong) | Marked                                                            | Fix; mind the time zone                            |
 | `0.0.0.0/0`                              | 201: accepted on purpose                                                               | Every visitor without a session is refused, the sign-in page too  | Lift it from an open session; with none open, wait |
@@ -120,19 +123,20 @@ copy of the list. Ends by itself at its time.
 
 **If, and else.**
 
-| What is different                            | Answer                         | What the person sees                            | Next                              |
-| -------------------------------------------- | ------------------------------ | ----------------------------------------------- | --------------------------------- |
-| Unknown id                                   | 404 `ip_block.not_found`       | Read the list again                             | Nothing                           |
-| Already lifted                               | 409 `ip_block.already_lifted`  | Who lifted it and when                          | Nothing                           |
-| Expired                                      | 200: it is marked lifted       | Harmless                                        | Nothing                           |
-| Two operators at once                        | 200 twice                      | The last one's name                             | Nothing                           |
-| A note                                       | replaces the note of the block | The first note is lost (audit keeps the reason) | Write both                        |
-| Another block covers the same address        | 200                            | Still refused                                   | Lift that one too                 |
-| The customer fails once more within the hour | a new automatic block, longer  | Blocked again (Found 3)                         | Wait out the window before trying |
-| The customer has a session                   | was never refused              | The complaint has another cause                 | Rate limits                       |
-| `note` over 1000 characters                  | 400 `REQUEST_VALIDATION`       | Marked                                          | Shorten                           |
+| What is different                       | Answer                                                                                                                                      | What the person sees                                                     | Next                              |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------- |
+| Unknown id                              | 404 `ip_block.not_found`                                                                                                                    | Read the list again                                                      | Nothing                           |
+| Already lifted                          | 409 `ip_block.already_lifted`                                                                                                               | Who lifted it and when                                                   | Nothing                           |
+| Expired                                 | 200: it is marked lifted                                                                                                                    | Harmless                                                                 | Nothing                           |
+| Two operators at once                   | 200 once, 409 `ip_block.already_lifted`                                                                                                     | The first one's name                                                     | Nothing                           |
+| A note                                  | added after the block's note                                                                                                                | Both notes, one per line                                                 | Nothing                           |
+| Another block covers the same address   | 200                                                                                                                                         | Still refused                                                            | Lift that one too                 |
+| The customer fails again after the lift | counted from zero: the lift reset the block's counters; but a second automatic block within 24 hours of the first covers every action (`*`) | Served until they reach the threshold again, then blocked on every route | Wait out the window before trying |
+| The customer has a session              | was never refused                                                                                                                           | The complaint has another cause                                          | Rate limits                       |
+| `note` over 1000 characters             | 400 `REQUEST_VALIDATION`                                                                                                                    | Marked                                                                   | Shorten                           |
 
-**What else changes.** Audit `ip_block.lift`. The customer is not told.
+**What else changes.** Audit `ip_block.lift`. For an address block, the counters of the blocked action
+(every action for `*`) are reset in the same transaction. The customer is not told.
 
 **Order and time.** As J2: ten seconds elsewhere.
 
@@ -141,14 +145,14 @@ copy of the list. Ends by itself at its time.
 ## Seen as a product
 
 1. **Fixed (F-001):** a route names its `abuseActions`, and `buildAbuseGate` in `src/plugins/abuse-gate.ts` refuses it when an active block covers one of them, as well as for a `*` block.
-2. **Found:** src/services/security/ip-block.service.ts:126-136. A `*` block comes only when the total
-   passes 60 and the single action does not pass its own threshold. Sign-in trips at 25, so guessing
-   passwords alone never earns one.
-3. **Found:** src/services/security/ip-block.service.ts:425 (`liftBlock`). The counters are not cleared, so
-   the next failure in the window blocks again for the next, longer time; the update is not conditional on
-   `liftedAt`, and a new note overwrites the old.
-4. **Found:** src/services/security/ip-block.service.ts:363 (`createManualBlock`). `cidr` is checked, `address` is not:
-   any text of 3 to 45 characters is hashed and stored.
+2. **Fixed (F-264):** a second automatic block for one address within 24 hours, or a cross-action trip
+   (60 failures in an hour), is a `*` block; the first single-action block stays on its action
+   (`recordAbuseFailure` in `src/services/security/ip-block.service.ts`).
+3. **Fixed (F-265):** `liftBlock` updates only a block not yet lifted (a second lift is 409), adds the
+   note after the earlier one and resets the counters the block was earned from; earning a block resets
+   them too (`resetCounters` in `src/services/security/ip-block.service.ts`).
+4. **Fixed (F-266):** `createManualBlock` refuses an `address` that is not an IPv4 or IPv6 address with 422
+   `ip_block.address_invalid` (`src/services/security/ip-block.service.ts`).
 5. **Fixed (F-002):** `provesSession` in `src/plugins/abuse-gate.ts` verifies the signature of the presented token, so a made-up cookie or `Bearer` text no longer lifts a `*` block.
 6. **Fixed (F-260):** each of the eight sensitive actions is now counted: routes name `abuseActions` and `abuseFailureStatuses`, and `buildAbuseFailureCounter` in `src/plugins/abuse-gate.ts` records their refusals.
 7. Both halves of J3 hurt: the customer is told "too many requests" by design, and the operator cannot

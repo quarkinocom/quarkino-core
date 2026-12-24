@@ -20,8 +20,8 @@ core adds modules in a fork without editing core files: [`docs/handbook/`](docs/
 | You need                                    | Read                                                                                                                              |
 | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | How to design, code, test, review and ship  | The skills in `.claude/skills/<name>/SKILL.md` (index below). Any agent can read them as plain Markdown.                          |
-| What each endpoint does, for whom, in order | [`docs/journeys/`](docs/journeys/README.md): all 895 operations as user journeys                                                  |
-| What is broken today                        | [`docs/journeys/FINDINGS.md`](docs/journeys/FINDINGS.md): 654 findings, ranked S1–S5, with an order of work                       |
+| What each endpoint does, for whom, in order | [`docs/journeys/`](docs/journeys/README.md): every operation as a user journey (`npm run journeys:check`)                         |
+| What is broken today                        | [`docs/journeys/FINDINGS.md`](docs/journeys/FINDINGS.md): 654 findings, ranked S1–S5; most are fixed, and the journeys mark which |
 | Endpoint scenarios, inventory, performance  | `docs/endpoints/` (generated parts are checked by the gate; never hand-edit a generated file)                                     |
 | Decisions and their reasons                 | `docs/decisions/` (ADRs), and `docs/*.md` per area (authorization, privacy, retention, payments, realtime, upgrade, install, ...) |
 | The admin panel's contract                  | [`docs/admin-panel/`](docs/admin-panel/README.md)                                                                                 |
@@ -50,7 +50,7 @@ them.
 nvm use && docker compose up -d && npm ci
 cp .env.example .env && npm run bootstrap:secrets
 npm run prisma:generate && npm run prisma:deploy && npm run prisma:seed
-npm run gate -- --list        # the 21 commands and where each runs
+npm run gate -- --list        # the 22 commands and where each runs
 npm run gate > /tmp/gate.log 2>&1; tail -5 /tmp/gate.log
 ```
 
@@ -84,6 +84,13 @@ change can affect. CI (`.github/workflows/ci.yml`) runs the static checks on eve
    secret box. Never print a secret, never commit `.env`.
 10. **Research before deciding.** For a design choice, look at how mature systems solve it, cite the
     source in the issue or ADR, state the trade-off, then recommend.
+11. **The journeys and the panel's screens move with the endpoint.** A change that adds an endpoint,
+    or changes one in shape or in meaning (a refusal, a side effect, an order, a time, a setting it
+    reads), updates its user journey in `docs/journeys/` and `manifest.json`, and for an `/admin`
+    operation its screen in `docs/admin-panel/screens.md` and `screens.json`, in the same pull
+    request. It also adds a note to `docs/api-versioning.md`: a `###` section with a row per operation saying what it now does or refuses, a change of meaning `spec:diff` cannot see included. A fix that closes a finding says so in the journey that named it. `journeys:check`
+    fails an operation told nowhere and `gen:admin-panel:check` an admin operation on no screen; a
+    change of meaning passes both, so check the prose yourself.
 
 ## Methods that save days
 

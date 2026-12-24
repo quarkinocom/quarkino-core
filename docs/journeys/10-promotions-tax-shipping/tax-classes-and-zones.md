@@ -4,7 +4,7 @@ A class is a kind of thing as the taxman sees it (standard, reduced); a zone is 
 
 ## Who, and what must be true first
 
-- **Bookkeeper** with `tax.list`, `tax.create`, `tax.edit`. Deleting a zone also needs to speak for the instance, not for one organisation.
+- **Bookkeeper** with `tax.list`, `tax.create`, `tax.edit`. Making, changing or deleting a zone, and deleting a class, also needs to speak for the instance, not for one organisation.
 - No feature switch. The sale rules of a type name the default class, the place of establishment and the behaviour ([sale rules](../05-content-model/sale-rules.md)).
 - **Screen.** `tax` ([screens](../../admin-panel/screens.md)).
 
@@ -41,20 +41,22 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                             | The answer                                                   | What the person sees                                                                          | What they can do next                   |
-| --------------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------- | --------------------------------------- |
-| the key has a capital, a digit first, a space | `422` `key`: `tax.invalid_key` (`^[a-z][a-z0-9_-]*$`)        |                                                                                               | correct                                 |
-| the key exists; a second click                | `409` `tax.class_exists` / `tax.zone_exists`                 |                                                                                               | reload                                  |
-| **two people make the same class at once**    | both `201`: the second overwrites the first's name and kind  | neither knows                                                                                 | reload after saving                     |
-| two people make the same zone at once         | one `201`, one bare `500` (from the code)                    |                                                                                               | reload                                  |
-| a second class with `isDefault: true`         | `201`; the first stops being the default, in one transaction | the star moves                                                                                |                                         |
-| **a second zone with `isDefault: true`**      | `201`, and now there are two                                 | which of them is used is told by priority, then key                                           | make one only                           |
-| no default zone                               | `201`                                                        | addresses in no zone pay no tax; a warning in the log, nothing on a screen                    | make a default zone                     |
-| a country nobody knows                        | `201`: two letters are enough                                |                                                                                               |                                         |
-| a zone without any place and not default      | `201`; it never matches, unlike shipping, which refuses it   | a zone that does nothing                                                                      |                                         |
-| `kind: ZERO` or `EXEMPT`                      | `201`, and read by nothing in the working-out                | a word on a screen: the zero must come from a rate of 0 or from the sale rule of exempt terms | make a rate of 0                        |
-| nobody in the list of zones after searching   | `200`, empty                                                 |                                                                                               | clear the search                        |
-| session gone                                  | `401`                                                        |                                                                                               | sign in; the form is kept by the screen |
+| What is different                             | The answer                                                                                           | What the person sees                                                                                     | What they can do next                   |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| the key has a capital, a digit first, a space | `422` `key`: `tax.invalid_key` (`^[a-z][a-z0-9_-]*$`)                                                |                                                                                                          | correct                                 |
+| the key exists; a second click                | `409` `tax.class_exists` / `tax.zone_exists`                                                         |                                                                                                          | reload                                  |
+| two people make the same class at once        | one `201`, one `409` `tax.class_exists`: the unique key decides (F-500)                              |                                                                                                          | reload                                  |
+| two people make the same zone at once         | one `201`, one `409` `tax.zone_exists`: the unique key decides (F-502)                               |                                                                                                          | reload                                  |
+| a second class with `isDefault: true`         | `201`; the first stops being the default, in one transaction                                         | the star moves                                                                                           |                                         |
+| a second zone with `isDefault: true`          | `201`; the first stops being the default, in one transaction (F-501)                                 | the star moves                                                                                           |                                         |
+| two people make a zone the default at once    | one wins; the other is `409` `tax.default_zone_changed` (F-501)                                      |                                                                                                          | reload                                  |
+| the caller speaks for one organisation only   | zones: `403` `tax.zones_are_the_instances`; classes: `201`                                           |                                                                                                          | ask the owner                           |
+| no default zone                               | `201`                                                                                                | addresses in no zone pay no tax; a warning in the log, nothing on a screen                               | make a default zone                     |
+| a country nobody knows                        | `201`: two letters are enough                                                                        |                                                                                                          |                                         |
+| a zone without any place and not default      | `201`; it never matches, unlike shipping, which refuses it                                           | a zone that does nothing                                                                                 |                                         |
+| `kind: ZERO` or `EXEMPT`                      | `201`; its rates may not charge: one above 0 % is `422` `components`: `tax.class_is_untaxed` (F-212) | the zero still comes from a rate of 0 (or the sale rule of exempt terms): the working-out reads the rate | make a rate of 0                        |
+| nobody in the list of zones after searching   | `200`, empty                                                                                         |                                                                                                          | clear the search                        |
+| session gone                                  | `401`                                                                                                |                                                                                                          | sign in; the form is kept by the screen |
 
 **What else changes.** Audit `tax_class.write`, `tax_zone.write` with the key, no values. Product forms offer the new class.
 
@@ -65,21 +67,26 @@ flowchart TD
 ### J2. Change a class or a zone
 
 1. `GET /admin/tax/classes/{id}` or `GET /admin/tax/zones/{id}` → the form.
-2. `PATCH /admin/tax/classes/{id}` `{name, kind, sortOrder, isDefault}`; `PATCH /admin/tax/zones/{id}` `{name, countryCodes, regionCodes, postcodePrefixes, priority, isDefault}` → `200`, a receipt. Lists replace whole. Keys never change.
+2. `PATCH /admin/tax/classes/{id}` `{name, kind, sortOrder, isDefault, isActive}`; `PATCH /admin/tax/zones/{id}` `{name, countryCodes, regionCodes, postcodePrefixes, priority, isDefault}` → `200`, a receipt. Lists replace whole. Keys never change.
 
 **Result.** Moving a country from one zone to another changes the tax of the next sale there. Orders keep theirs.
 
 **If, and else.**
 
-| What is different                                | The answer                                         | What the person sees                             | What they can do next                    |
-| ------------------------------------------------ | -------------------------------------------------- | ------------------------------------------------ | ---------------------------------------- |
-| `isDefault: false` on the default class          | `409` `tax.default_class_required`                 |                                                  | make another the default: the star moves |
-| **`isDefault: false` on the default zone**       | `200`, and now there is none                       | every address outside the named zones is untaxed | put it back                              |
-| an empty body, the key in it                     | `400`                                              |                                                  |                                          |
-| unknown id                                       | `404` `tax.class_not_found` / `tax.zone_not_found` |                                                  | reload                                   |
-| zone deleted between the look and the write      | a bare `500` (from the code)                       |                                                  | reload                                   |
-| a country taken out of the only zone that had it | `200`                                              | falls to the default zone                        | check with [resolve](tax-rates.md)       |
-| two people                                       | last wins                                          |                                                  |                                          |
+| What is different                                         | The answer                                                                                  | What the person sees                                                                       | What they can do next                    |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------- |
+| `isDefault: false` on the default class                   | `409` `tax.default_class_required`                                                          |                                                                                            | make another the default: the star moves |
+| `isActive: false`: a class retired                        | `200`; it stays on every product, rate and method that names it                             | a product that does not name it yet is refused it: `422` `tax_class`, `tax.class_inactive` | J4 to remove one nothing names           |
+| `isActive: false` on the default class                    | `409` `tax.default_class_required`                                                          |                                                                                            | make another the default first           |
+| `kind` to `ZERO` or `EXEMPT` while an active rate charges | `409` `tax.class_still_charges` with `count` (F-212)                                        |                                                                                            | set those rates to 0 % first             |
+| a zone, the caller speaks for one organisation only       | `403` `tax.zones_are_the_instances`, before the zone is looked up                           |                                                                                            | ask the owner                            |
+| a zone's `isDefault: true`                                | `200`; the previous default is demoted in the same transaction (F-501)                      | the star moves                                                                             |                                          |
+| **`isDefault: false` on the default zone**                | `200`, and now there is none: "at most one" holds, "at least one" does not                  | every address outside the named zones is untaxed                                           | put it back                              |
+| an empty body, the key in it                              | `400`                                                                                       |                                                                                            |                                          |
+| unknown id                                                | `404` `tax.class_not_found` / `tax.zone_not_found`                                          |                                                                                            | reload                                   |
+| zone deleted between the look and the write               | a bare `500` (from the code)                                                                |                                                                                            | reload                                   |
+| a country taken out of the only zone that had it          | `200`                                                                                       | falls to the default zone                                                                  | check with [resolve](tax-rates.md)       |
+| two people                                                | last wins; two at once each making a zone the default: one `409` `tax.default_zone_changed` |                                                                                            |                                          |
 
 **What else changes.** Audit, without what was before. A draft at the desk changes at its next working-out.
 
@@ -91,40 +98,72 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                                        | The answer                                  | What the person sees                    | What they can do next                                 |
-| -------------------------------------------------------- | ------------------------------------------- | --------------------------------------- | ----------------------------------------------------- |
-| the caller speaks for one organisation only              | `403` `tax.zones_are_the_instances`         | (the same refusal on create and change) | ask the owner                                         |
-| it is the default                                        | `409` `tax.default_zone_required`           |                                         | name another first                                    |
-| **any rate names it, also a switched-off or lapsed one** | `409` `tax.still_referenced` with `count`   | "2 rates use it"                        | **dead end**: no route deletes a rate                 |
-| a rate is made at the same moment                        | the key in the database refuses; same `409` |                                         |                                                       |
-| gone                                                     | `404`                                       |                                         |                                                       |
-| a class                                                  | there is no route                           | **dead end**                            | hide it on the screen; products must be moved by hand |
+| What is different                                        | The answer                                  | What the person sees                    | What they can do next                                       |
+| -------------------------------------------------------- | ------------------------------------------- | --------------------------------------- | ----------------------------------------------------------- |
+| the caller speaks for one organisation only              | `403` `tax.zones_are_the_instances`         | (the same refusal on create and change) | ask the owner                                               |
+| it is the default                                        | `409` `tax.default_zone_required`           |                                         | name another first                                          |
+| **any rate names it, also a switched-off or lapsed one** | `409` `tax.still_referenced` with `count`   | "2 rates use it"                        | delete those rates first ([tax rates](tax-rates.md), F-213) |
+| a rate is made at the same moment                        | the key in the database refuses; same `409` |                                         |                                                             |
+| gone                                                     | `404`                                       |                                         |                                                             |
+| a class                                                  | its own route                               |                                         | J4                                                          |
 
 **What else changes.** Audit `tax_zone.delete` with the key.
 
 **Order and time.** Told under J2's race. **Can it be taken back.** Make it again with the same key.
 
+### J4. Remove a class nobody uses, or retire one that is used
+
+**Where they are.** Tax → Classes: a class made by mistake, or one the shop no longer sells under.
+
+1. "Delete" after a confirmation → `DELETE /admin/tax/classes/{id}` → `204`.
+2. Refused because something names it: the message says what and how many (`rates:2, products:14`). They either move those away and press again, or retire the class instead → `PATCH /admin/tax/classes/{id}` `{isActive: false}` (J2).
+
+**Result.** The class is gone; product forms no longer offer it. A retired class stays where it is named and is offered to nothing new.
+
+**If, and else.**
+
+| What is different                                                                                       | The answer                                                                              | What the person sees          | What they can do next                                                                                                                                 |
+| ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| the caller speaks for one organisation only                                                             | `403` `tax.classes_are_the_instances`, before anything is looked up                     |                               | ask the owner                                                                                                                                         |
+| it is the default                                                                                       | `409` `tax.default_class_required`                                                      |                               | name another default first                                                                                                                            |
+| a rate names it (switched off or lapsed too), a shipping method, a product, a content type's sale rules | `409` `tax.class_in_use`, with `key` and `blockers` naming each kind and its count      | "2 rates, 14 products use it" | delete the rates ([tax rates](tax-rates.md)), move the products and methods, change the [sale rules](../05-content-model/sale-rules.md); or retire it |
+| products in the trash name it                                                                           | not counted: `204`                                                                      | deleted                       | see "Seen as a product"                                                                                                                               |
+| unknown id; a second click                                                                              | `404` `tax.class_not_found`                                                             | gone already                  | reload                                                                                                                                                |
+| made the default between the check and the delete                                                       | `409` `tax.default_class_required`: the delete takes only a row that is not the default |                               |                                                                                                                                                       |
+| a rate made for it between the check and the delete                                                     | the database refuses, and the check is run again: `409` `tax.class_in_use`              |                               |                                                                                                                                                       |
+| a product or a method saved with it in that moment                                                      | `204`: a product and a method hold the key, and no key in the database protects it      | nothing                       | see "Seen as a product"                                                                                                                               |
+| no `tax.edit`                                                                                           | `403`                                                                                   | hide the button               |                                                                                                                                                       |
+| session gone                                                                                            | `401`                                                                                   |                               | sign in                                                                                                                                               |
+
+**What else changes.** Audit `tax_class.delete` with the key. Nothing else is written: no product is changed. The route is experimental in the contract.
+
+**Order and time.** The uses are counted, then the row is deleted; only a rate is held by the database in between [src/services/commerce/tax/tax-admin.service.ts:221-247]. Two deletes at once: one `204`, one `404`.
+
+**Can it be taken back.** Make it again with the same key (J1): it is a new row with a new id, its kind, name and order typed again. Products and methods name the key and find it again; rates named the old id, and there were none.
+
 ## Seen as a product
 
-1. **Found (checked):** src/services/commerce/tax/tax-admin.service.ts:167-172 with src/repositories/commerce/tax.repository.ts:93: creating a class is a look and then an upsert; of two at once the later one changes the earlier one's record and both are told it was made.
-2. **Found (checked):** src/repositories/commerce/tax.repository.ts:151-157: zones have no "one default" rule, neither way; classes do (:86-92).
+1. **Fixed (F-500):** creating a class lets the unique key decide: of two at once the second is `409` `tax.class_exists` [src/services/commerce/tax/tax-admin.service.ts:175-186].
+2. **Partly fixed (F-501):** at most one zone is the default: making one the default demotes the previous one in the same transaction, the partial unique index `tax_zones_one_default` holds it, and a race is `409` `tax.default_zone_changed` (`src/repositories/commerce/tax.repository.ts`, `createTaxZone`, `updateTaxZone`). "At least one" is not held, unlike classes: `isDefault: false` on the default zone leaves none.
 3. **Fixed (F-213):** a rate can be deleted (`DELETE /admin/tax/rates/{id}`), so a zone that had one can go.
-4. **Found (checked):** the race of a new zone (:265-271) and of a changed zone (:273-278) reach the caller as `500`.
+4. **Fixed (F-502):** two writes of one zone key let the unique key decide: the loser is `409` `tax.zone_exists` (`src/services/commerce/tax/tax-admin.service.ts`, `zoneWriteError`). A zone deleted between the look and the write of a change is still a bare `500`: only a unique violation is mapped (`src/services/commerce/tax/tax-admin.service.ts:399-409`).
 5. **Fixed (F-212):** a class of kind `ZERO` or `EXEMPT` holds no rate that charges: such a rate is refused (422), and so is changing the kind while an active rate charges (409 `tax.class_still_charges`).
-6. Only deletion asks for the instance's voice; creating, moving a country and unsetting the default do as much and ask for nothing.
+6. A zone asks for the instance's voice on every write (#97); a class only on deletion: making a class or moving the default class asks for nothing.
 7. A shipping zone without a place is refused, a tax zone is not. One rule would be better.
 8. The log's "no tax rate is configured for this destination" is the only sign of an untaxed sale [src/services/commerce/tax/tax-context.service.ts:310]; a bookkeeper never sees it.
+9. **Found:** deleting a class counts only products out of the trash [src/repositories/commerce/tax.repository.ts:150-152], and a product or a method saved with the class while it is being deleted is not caught (only a rate has a key in the database, src/services/commerce/tax/tax-admin.service.ts:232-239). Such a product, restored or saved, names a class that is gone, and working out its tax is then `404` `tax.class_not_found` [src/services/commerce/tax/tax.service.ts:46-51]; what a basket holding it shows is _unverified_.
 
 ## Operations told here
 
-| Operation                       | Where | Scenario                                                                      |
-| ------------------------------- | ----- | ----------------------------------------------------------------------------- |
-| `GET /admin/tax/classes`        | J1    | [scenario](../../endpoints/scenarios/admin-tax/GET_admin_tax_classes.md)      |
-| `POST /admin/tax/classes`       | J1    | [scenario](../../endpoints/scenarios/admin-tax/POST_admin_tax_classes.md)     |
-| `GET /admin/tax/classes/{id}`   | J2    | [scenario](../../endpoints/scenarios/admin-tax/GET_admin_tax_classes_id.md)   |
-| `PATCH /admin/tax/classes/{id}` | J2    | [scenario](../../endpoints/scenarios/admin-tax/PATCH_admin_tax_classes_id.md) |
-| `GET /admin/tax/zones`          | J1    | [scenario](../../endpoints/scenarios/admin-tax/GET_admin_tax_zones.md)        |
-| `POST /admin/tax/zones`         | J1    | [scenario](../../endpoints/scenarios/admin-tax/POST_admin_tax_zones.md)       |
-| `GET /admin/tax/zones/{id}`     | J2    | [scenario](../../endpoints/scenarios/admin-tax/GET_admin_tax_zones_id.md)     |
-| `PATCH /admin/tax/zones/{id}`   | J2    | [scenario](../../endpoints/scenarios/admin-tax/PATCH_admin_tax_zones_id.md)   |
-| `DELETE /admin/tax/zones/{id}`  | J3    | [scenario](../../endpoints/scenarios/admin-tax/DELETE_admin_tax_zones_id.md)  |
+| Operation                        | Where  | Scenario                                                                       |
+| -------------------------------- | ------ | ------------------------------------------------------------------------------ |
+| `GET /admin/tax/classes`         | J1     | [scenario](../../endpoints/scenarios/admin-tax/GET_admin_tax_classes.md)       |
+| `POST /admin/tax/classes`        | J1     | [scenario](../../endpoints/scenarios/admin-tax/POST_admin_tax_classes.md)      |
+| `GET /admin/tax/classes/{id}`    | J2     | [scenario](../../endpoints/scenarios/admin-tax/GET_admin_tax_classes_id.md)    |
+| `PATCH /admin/tax/classes/{id}`  | J2, J4 | [scenario](../../endpoints/scenarios/admin-tax/PATCH_admin_tax_classes_id.md)  |
+| `DELETE /admin/tax/classes/{id}` | J4     | [scenario](../../endpoints/scenarios/admin-tax/DELETE_admin_tax_classes_id.md) |
+| `GET /admin/tax/zones`           | J1     | [scenario](../../endpoints/scenarios/admin-tax/GET_admin_tax_zones.md)         |
+| `POST /admin/tax/zones`          | J1     | [scenario](../../endpoints/scenarios/admin-tax/POST_admin_tax_zones.md)        |
+| `GET /admin/tax/zones/{id}`      | J2     | [scenario](../../endpoints/scenarios/admin-tax/GET_admin_tax_zones_id.md)      |
+| `PATCH /admin/tax/zones/{id}`    | J2     | [scenario](../../endpoints/scenarios/admin-tax/PATCH_admin_tax_zones_id.md)    |
+| `DELETE /admin/tax/zones/{id}`   | J3     | [scenario](../../endpoints/scenarios/admin-tax/DELETE_admin_tax_zones_id.md)   |

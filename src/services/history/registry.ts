@@ -237,6 +237,21 @@ const KERNEL_TRACKED_MODELS = {
     // A credential's value is never kept, in clear or in its envelope (F-038).
     withheldFor: (row) => (isSecretSetting(String(row.key)) ? ["value"] : []),
   },
+  [HistoryTargetType.MessageOverride]: {
+    model: "MessageOverride",
+    capability: "messages:manage",
+    reason:
+      "an operator's words in front of every customer (#20 D14, ADR D-012 C). An override changed by mistake is the case for 'what did it say before', and putting the earlier text back is the history restore.",
+    // A message is a leaf: restoring one breaks no invariant elsewhere, and the
+    // restore goes through the owning service, so the key, the placeholders and
+    // the markup rule are asked again as they stand now.
+    restorable: true,
+    fields: { message: "values" },
+    excluded: {},
+    // Addressed by locale and key, not by id: a revert deletes the row, and the
+    // text written again later is the same message's history, not a new one.
+    identify: (row) => `${String(row.locale)}:${String(row.key)}`,
+  },
   [HistoryTargetType.Address]: {
     model: "Address",
     capability: "users:manage",

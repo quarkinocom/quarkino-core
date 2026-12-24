@@ -204,7 +204,7 @@
       "phase": 4,
       "title": "Divisions (countries, provinces, cities)",
       "navigation": "system.divisions",
-      "match": ["/admin/divisions"]
+      "match": ["/admin/divisions", "/admin/division-packs"]
     },
     {
       "id": "payment-methods",
@@ -226,8 +226,7 @@
       "phase": 4,
       "title": "Tax",
       "navigation": "commerce.tax",
-      "match": ["/admin/tax"],
-      "gaps": ["D7"]
+      "match": ["/admin/tax"]
     },
     {
       "id": "order-workflow",
@@ -263,6 +262,22 @@
       "title": "Instance: version, queues, extension points, retention, connections",
       "navigation": "system.instance, system.retention, system.realtime",
       "match": ["/admin/system", "/admin/retention", "/admin/realtime"]
+    },
+    {
+      "id": "languages",
+      "phase": 4,
+      "title": "Languages: enabled, the default, coverage, what a new default leaves",
+      "navigation": "system.languages",
+      "match": ["/admin/i18n/locales"],
+      "gaps": ["D14"]
+    },
+    {
+      "id": "messages",
+      "phase": 4,
+      "title": "Messages: the system's sentences in one language, overridden, and what an upgrade left",
+      "navigation": "system.messages",
+      "match": ["/admin/i18n/messages"],
+      "gaps": []
     },
     {
       "id": "content-types",
@@ -341,7 +356,7 @@
       "title": "Translation: coverage, bulk, review, glossary, memory",
       "navigation": "content.translation",
       "match": ["/admin/i18n"],
-      "gaps": ["D14"]
+      "gaps": []
     },
     {
       "id": "orders",
@@ -426,8 +441,7 @@
       "phase": 9,
       "title": "Newsletter",
       "navigation": "engagement.newsletter",
-      "match": ["/admin/newsletter"],
-      "gaps": ["D7"]
+      "match": ["/admin/newsletter"]
     },
     {
       "id": "cases",

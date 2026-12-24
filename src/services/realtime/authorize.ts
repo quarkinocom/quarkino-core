@@ -3,8 +3,9 @@ import { sessionIsLive } from "../../repositories/auth/refresh-token.repository.
 import { findUserById } from "../../repositories/user/user.repository.js";
 import { resolveCapabilities } from "../authz/capability-resolver.js";
 import { kindSwitchedOn } from "./api.js";
-import type { StreamKind, StreamSubject } from "./define.js";
+import type { AnyStreamKind, StreamSubject } from "./define.js";
 import { parseTopic } from "./keys.js";
+import { principalStillStands, type StreamPrincipal } from "./principals.js";
 import { declaredKind } from "./registry.js";
 
 /**
@@ -21,7 +22,19 @@ const NOBODY: StreamSubject = Object.freeze({
   sessionId: null,
   isOperator: false,
   can: () => false,
+  principal: null,
 });
+
+/** The subject a principal's ticket makes (D-011 K3): nobody's account, no capability. */
+export function principalSubject(principal: StreamPrincipal): StreamSubject {
+  return Object.freeze({
+    userId: null,
+    sessionId: null,
+    isOperator: false,
+    can: () => false,
+    principal: Object.freeze({ type: principal.type, id: principal.id }),
+  });
+}
 
 /** The subject of a request one of the auth guards has already looked at. */
 export async function subjectOf(request: FastifyRequest): Promise<StreamSubject> {
@@ -53,11 +66,14 @@ export async function subjectFor(
     sessionId,
     isOperator,
     can: (capability: string) => capabilities.has(capability),
+    principal: null,
   });
 }
 
 /** Whether the account and the session a subject was made from still stand. */
 export async function subjectStillStands(subject: StreamSubject): Promise<boolean> {
+  // Before the account: a principal has none, and is asked of its own type.
+  if (subject.principal !== null) return principalStillStands(subject.principal);
   if (subject.userId === null) return true;
   const user = await findUserById(subject.userId);
   if (!user || user.deletedAt || user.status !== "ACTIVE") return false;
@@ -65,7 +81,7 @@ export async function subjectStillStands(subject: StreamSubject): Promise<boolea
 }
 
 export async function mayRead(
-  kind: StreamKind,
+  kind: AnyStreamKind,
   subject: StreamSubject,
   topicId: string,
 ): Promise<boolean> {
@@ -74,10 +90,11 @@ export async function mayRead(
   switch (audience.type) {
     case "public":
       return true;
+    // 🔒 Neither has a principal to compare: a principal is refused by both.
     case "owner":
-      return subject.userId !== null && subject.userId === topicId;
+      return subject.principal === null && subject.userId !== null && subject.userId === topicId;
     case "capability":
-      return subject.isOperator && subject.can(audience.capability);
+      return subject.principal === null && subject.isOperator && subject.can(audience.capability);
     case "authorize":
       try {
         return (await audience.authorize(subject, topicId)) === true;
@@ -90,7 +107,7 @@ export async function mayRead(
 
 export interface Authorised {
   readonly topic: string;
-  readonly kind: StreamKind;
+  readonly kind: AnyStreamKind;
 }
 
 export interface TopicVerdicts {
@@ -116,7 +133,9 @@ export async function authoriseTopics(
       denied.push(topic);
       continue;
     }
-    if (kind.audience.type !== "public" && subject.userId === null) needsSubject = true;
+    if (kind.audience.type !== "public" && subject.userId === null && subject.principal === null) {
+      needsSubject = true;
+    }
     if (await mayRead(kind, subject, parsed.id)) allowed.push({ topic, kind });
     else denied.push(topic);
   }
