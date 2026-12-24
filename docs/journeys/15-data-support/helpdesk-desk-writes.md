@@ -57,7 +57,8 @@ flowchart TD
 commit the open screens are told (C9): the desk's `conversation` (its new owner), `agent.assigned` on
 the new owner's topic and `agent.unassigned` on the old one's, and the conversation's line in its
 team's queue. Best effort: a lost event never undoes the claim, and the internal assignment event on
-the thread reaches the desk at least once.
+the thread reaches the desk at least once. A claim notifies nobody: the claimer is the actor
+(#182 C10).
 
 **Order and time.** Two claims at once: one wins, the other is 409. Nothing is held for later.
 
@@ -89,7 +90,12 @@ operator named by first and last name only; a note never reaches the requester.
 published after commit, at least once (C9): to the desk's topic, and a public reply also to the
 requester's thread; a note never reaches the thread. Then `desk.ticket` carries the ticket's status,
 and `thread.ticket` the status the requester is shown, only when that one changed (a public reply that
-leaves the ticket waiting on them); a note, a claim of a NEW ticket or a priority tells them nothing. `helpdesk.message.posted` in the audit log.
+leaves the ticket waiting on them); a note, a claim of a NEW ticket or a priority tells them nothing. `helpdesk.message.posted` in the audit log. A public reply tells
+the requester (#182 C10): an account's devices at once by push, without the words
+(`helpdesk.reply_waiting`); then one email after `helpdesk_email_delay_seconds` (120 by default)
+quoting up to the three newest answers, and **none if the requester has read them meanwhile**. A
+guest's email is `helpdesk.reply_waiting_guest`, with a new link to the ticket that ends the older
+ones once it is delivered. A note notifies nobody.
 
 **Order and time.** A reply is on the thread before the status event it caused. A SOLVED ticket's
 conversation stays open: a reply to it is taken, and the ticket moves as C4's machine says.
@@ -117,7 +123,9 @@ on the new team. The note is on the thread for the next team, not in the audit l
 
 **What else changes.** `helpdesk.conversation.assigned` in the audit log. Routing (C8) moves
 conversations through the same service, as `system`. As J1, the open screens are told after the
-commit; a move to another team also says `queue.removed` on the team it left.
+commit; a move to another team also says `queue.removed` on the team it left. The new assignee is told
+(`helpdesk.assigned`, inbox and push, #182 C10), unless they assigned it to themselves or have the
+conversation open (a live `hd:attending` field).
 
 **Can it be taken back.** Assign it back.
 
@@ -178,7 +186,8 @@ a missing one. A new ticket: the operator is its creator, not its owner.
 | Ticket: an unknown account                    | 422 `helpdesk.requester_not_found` | "No such account"    | Use the address |
 | Ticket: the same `clientMessageId` again      | 200, the first ticket              | The same ticket      | —               |
 
-**What else changes.** A guest address is stored as given and never matched to an account.
+**What else changes.** A guest address is stored as given and never matched to an account. A
+public opening message is an answer to the requester, told as J2's public reply is (#182 C10).
 
 ## Seen as a product
 

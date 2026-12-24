@@ -108,6 +108,14 @@ export interface NotifyOutcome {
    * sent. Asking again for the same fact, with the same `dedupeKey`, sends it.
    */
   notEnqueued: number;
+  /**
+   * Routes whose dispatch threw, and `notify()` failing as a whole (#182 C10):
+   * the error is logged and swallowed, as ever, and counted here, so a caller
+   * that records "told" can tell a failure from nothing to send. A route that
+   * failed may have written some of its deliveries before it threw; asking
+   * again with the same `dedupeKey` writes only the rest.
+   */
+  failed: number;
 }
 
 const nothingDone = (): NotifyOutcome => ({
@@ -115,6 +123,7 @@ const nothingDone = (): NotifyOutcome => ({
   duplicates: 0,
   skipped: [],
   notEnqueued: 0,
+  failed: 0,
 });
 
 /** `createDelivery`, counting what it writes into `outcome`. */
@@ -1191,6 +1200,7 @@ export async function notify(
         );
       } catch (err) {
         // Isolate per route — a failure on one channel never blocks the others.
+        outcome.failed += 1;
         logger.error(
           { eventKey, audience: group.audience, channelKind: group.kind, err },
           "notify() route dispatch failed",
@@ -1199,6 +1209,7 @@ export async function notify(
     }
   } catch (err) {
     // The fail-safe boundary: nothing about delivery ever reaches the caller.
+    outcome.failed += 1;
     logger.error({ eventKey, err }, "notify() failed");
   }
   return outcome;

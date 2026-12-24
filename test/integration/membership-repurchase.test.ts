@@ -40,7 +40,7 @@ describe("buying a membership again (#11)", () => {
     });
     notify = vi
       .spyOn(notifyModule, "notify")
-      .mockResolvedValue({ accepted: 1, duplicates: 0, skipped: [], notEnqueued: 0 });
+      .mockResolvedValue({ accepted: 1, duplicates: 0, skipped: [], notEnqueued: 0, failed: 0 });
     const type = await prisma.contentType.findFirstOrThrow({ where: { key: "product" } });
     silverProductId = (
       await prisma.entry.create({

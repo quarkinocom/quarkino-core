@@ -96,6 +96,8 @@ const RESOLVED_WRITERS: Readonly<Record<string, string>> = {
     "the realtime publisher (#182 C9), after the write committed: the state of the conversation " +
     "it changed, said only on that conversation's own topics, whose audiences admit a reader " +
     "through the same predicate; it answers no request",
+  "src/repositories/helpdesk/notify.repository.ts::findNoticeConversation":
+    "C10's notices: the conversation the handler resolved and wrote, read after the commit; nothing of it is answered, and each operator told is held to `canSee` on their own scope",
 };
 
 /** Routes that make a conversation rather than name one (rule 3), with why that is not a door. */

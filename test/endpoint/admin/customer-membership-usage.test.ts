@@ -46,7 +46,7 @@ beforeEach(async () => {
   vi.clearAllMocks();
   notify = vi
     .spyOn(notifyModule, "notify")
-    .mockResolvedValue({ accepted: 1, duplicates: 0, skipped: [], notEnqueued: 0 });
+    .mockResolvedValue({ accepted: 1, duplicates: 0, skipped: [], notEnqueued: 0, failed: 0 });
   const owner = { id: "setup", organizationId: ROOT_ORGANIZATION_ID, orgScope: "own_org" as const };
   const category = (await createPlanCategory(owner, { key: "tier", name: "Tier" })).category.id;
   const metered = (

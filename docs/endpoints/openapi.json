@@ -92593,7 +92593,8 @@
                                     "ops_commerce",
                                     "ops_platform",
                                     "ops_collaboration",
-                                    "ops_inbox"
+                                    "ops_inbox",
+                                    "support_desk"
                                   ],
                                   "type": "string"
                                 },
@@ -92682,7 +92683,8 @@
                               "ops_commerce",
                               "ops_platform",
                               "ops_collaboration",
-                              "ops_inbox"
+                              "ops_inbox",
+                              "support_desk"
                             ],
                             "type": "string"
                           },
@@ -92883,7 +92885,8 @@
                         "ops_commerce",
                         "ops_platform",
                         "ops_collaboration",
-                        "ops_inbox"
+                        "ops_inbox",
+                        "support_desk"
                       ],
                       "type": "string"
                     },
@@ -93127,7 +93130,8 @@
                         "ops_commerce",
                         "ops_platform",
                         "ops_collaboration",
-                        "ops_inbox"
+                        "ops_inbox",
+                        "support_desk"
                       ],
                       "type": "string"
                     },
@@ -93421,7 +93425,8 @@
                         "ops_commerce",
                         "ops_platform",
                         "ops_collaboration",
-                        "ops_inbox"
+                        "ops_inbox",
+                        "support_desk"
                       ],
                       "type": "string"
                     },
@@ -93710,7 +93715,8 @@
                         "ops_commerce",
                         "ops_platform",
                         "ops_collaboration",
-                        "ops_inbox"
+                        "ops_inbox",
+                        "support_desk"
                       ],
                       "type": "string"
                     },
@@ -93995,7 +94001,8 @@
                         "ops_commerce",
                         "ops_platform",
                         "ops_collaboration",
-                        "ops_inbox"
+                        "ops_inbox",
+                        "support_desk"
                       ],
                       "type": "string"
                     },
@@ -94243,7 +94250,8 @@
                         "ops_commerce",
                         "ops_platform",
                         "ops_collaboration",
-                        "ops_inbox"
+                        "ops_inbox",
+                        "support_desk"
                       ],
                       "type": "string"
                     },
@@ -181917,7 +181925,8 @@
                               "ops_commerce",
                               "ops_platform",
                               "ops_collaboration",
-                              "ops_inbox"
+                              "ops_inbox",
+                              "support_desk"
                             ],
                             "type": "string"
                           },
@@ -182071,7 +182080,8 @@
                             "ops_commerce",
                             "ops_platform",
                             "ops_collaboration",
-                            "ops_inbox"
+                            "ops_inbox",
+                            "support_desk"
                           ],
                           "type": "string"
                         }
@@ -182209,7 +182219,8 @@
                               "ops_commerce",
                               "ops_platform",
                               "ops_collaboration",
-                              "ops_inbox"
+                              "ops_inbox",
+                              "support_desk"
                             ],
                             "type": "string"
                           },

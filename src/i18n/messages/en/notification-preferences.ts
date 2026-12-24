@@ -77,4 +77,8 @@ export const enNotificationPreferences: Readonly<Record<string, string>> = {
   "notification.group.ops_collaboration": "Mentions from colleagues",
   "notification.group.ops_collaboration_hint":
     "Somebody in the team wrote @you in an internal note on a record.",
+  // #182 C10: the support desk's operator notices, by account.
+  "notification.group.support_desk": "Support desk",
+  "notification.group.support_desk_hint":
+    "Conversations assigned to you on the support desk, and requesters answering them.",
 };
