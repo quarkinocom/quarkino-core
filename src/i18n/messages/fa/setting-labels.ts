@@ -35,6 +35,8 @@ export const faKernelSettingLabels: Readonly<Record<string, string>> = {
     "گذرواژه به یک حرف کوچک، یک حرف بزرگ، یک رقم و یک نماد نیاز دارد",
   "kernel_setting.auth_password_reuse_window.label":
     "گذرواژه‌های پیشین که دوباره به کار نمی‌روند (۰ تا ۲۴؛ ۰ یعنی بی‌بررسی)",
+  "kernel_setting.auth_refresh_reuse_seconds.label":
+    "ثانیه‌هایی که توکن تازه‌سازیِ چرخیده می‌تواند برای همان جانشین دوباره به کار رود (۰ تا ۶۰؛ ۰ یعنی خاموش)",
   "kernel_setting.auth_registration_open.label": "نخستین ورود می‌تواند حساب بسازد",
   "kernel_setting.auth_required_identifiers.label":
     "آنچه هر حساب باید داشته باشد (email، phone؛ با ویرگول)",
