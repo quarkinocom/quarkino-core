@@ -28,7 +28,10 @@ import {
   resolveGiftPackaging,
   type OfferedGiftPackaging,
 } from "./gift-packaging.service.js";
-import { setCartGiftPackagingChoice } from "../../repositories/cart/gift-packaging.repository.js";
+import {
+  findCartGiftPackagingChoice,
+  setCartGiftPackagingChoice,
+} from "../../repositories/cart/gift-packaging.repository.js";
 import {
   readProduct,
   resolveActiveLines,
@@ -408,8 +411,10 @@ export async function removeLineFromCart(
  */
 export async function setCartGift(
   cart: CartWithLines,
-  input: { giftPackaging?: boolean; giftPackagingKey?: string | null },
+  /** The fields of `POST /cart/gift`, or a bare flag as callers set it before keys existed. */
+  choice: boolean | { giftPackaging?: boolean; giftPackagingKey?: string | null },
 ): Promise<CartWithLines> {
+  const input = typeof choice === "boolean" ? { giftPackaging: choice } : choice;
   if (input.giftPackagingKey === null) {
     await setCartGiftPackagingChoice(cart.id, null);
     return updateCartFlags(cart.id, { giftPackaging: false });
@@ -613,11 +618,14 @@ export async function buildCartView(
   // off and told, as a dropped code is; the basket then wants none, rather than
   // being wrapped in another box at another price.
   const offered = await offeredGiftPackaging(cart.organizationId, priceCtx.currency.code, locale);
-  const packaging = resolveGiftPackaging(
-    cart.giftPackaging,
-    cart.giftPackagingChoice[0]?.optionId ?? null,
-    offered,
-  );
+  // A cart loaded without its choice (a caller's own read) has it read here;
+  // one loaded with it pays nothing more.
+  const chosenId = cart.giftPackagingChoice
+    ? (cart.giftPackagingChoice[0]?.optionId ?? null)
+    : cart.giftPackaging
+      ? await findCartGiftPackagingChoice(cart.id)
+      : null;
+  const packaging = resolveGiftPackaging(cart.giftPackaging, chosenId, offered);
   if (packaging.dropped) {
     await setCartGiftPackagingChoice(cart.id, null);
     await updateCartFlags(cart.id, { giftPackaging: false });

@@ -123,6 +123,15 @@ export function listOfferedGiftPackaging(
   });
 }
 
+/** Which option a basket chose, or null when it chose none by key. */
+export async function findCartGiftPackagingChoice(cartId: string): Promise<string | null> {
+  const choice = await prisma.cartGiftPackaging.findUnique({
+    where: { cartId_scope: { cartId, scope: "cart" } },
+    select: { optionId: true },
+  });
+  return choice?.optionId ?? null;
+}
+
 /** Sets which option a basket chose, or clears it with null. */
 export async function setCartGiftPackagingChoice(
   cartId: string,

@@ -18,7 +18,16 @@ const cartInclude = {
   giftPackagingChoice: { select: { optionId: true } },
 } satisfies Prisma.CartInclude;
 
-export type CartWithLines = Prisma.CartGetPayload<{ include: typeof cartInclude }>;
+type LoadedCart = Prisma.CartGetPayload<{ include: typeof cartInclude }>;
+
+/**
+ * A cart with its lines and codes. The packaging choice is optional: every
+ * load here includes it, but a cart loaded elsewhere with only its lines and
+ * codes is still a cart, and a reader that needs the choice reads it then.
+ */
+export type CartWithLines = Omit<LoadedCart, "giftPackagingChoice"> & {
+  giftPackagingChoice?: LoadedCart["giftPackagingChoice"];
+};
 
 /**
  * A guest cart by its cookie token, in ONE organisation (#1106).
@@ -363,7 +372,7 @@ export function mergeGuestIntoUser(
     }
     // The guest's chosen packaging comes with the flag it chose it under; an
     // account that already wanted packaging keeps its own choice.
-    const guestChoice = guest.giftPackagingChoice[0];
+    const guestChoice = guest.giftPackagingChoice?.[0];
     if (carry.giftPackaging && guestChoice) {
       await tx.cartGiftPackaging.create({
         data: { cartId: userCart.id, scope: "cart", optionId: guestChoice.optionId },
