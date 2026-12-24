@@ -108,7 +108,8 @@ flowchart TD
 1. → `GET /admin/search/?q=sara` after a short pause in typing → groups in a fixed order: entries,
    users, orders, coupons, terms, submissions, media, spec forms, cases, posts from users. Each up to
    `limit` (1 to 20, 5 by default) hits `{title, subtitle, adminPath}`.
-2. They choose "orders" to see more → the same call with `types=orders&limit=20`.
+2. They choose "orders" to see more → the same call with `types=orders&limit=20`. A picker of products asks
+   with `contentType=product`: entries of that type alone.
 3. They press Enter on a hit → the panel goes to `adminPath`.
 
 **Result.** They are on the record. The search left no trace.

@@ -115,6 +115,39 @@ describe("admin global search (T30.64)", () => {
       expect(res.body).not.toContain(customer.id);
     });
 
+    it("S6 200 — `?contentType=product` finds products and nothing else (#222)", async () => {
+      const cookie = await superAdmin();
+      await seedCustomer();
+      for (const key of ["product", "article"]) {
+        const type = await prisma.contentType.create({
+          data: { key, name: key, kind: "COLLECTION" },
+        });
+        await prisma.entry.create({
+          data: { contentTypeId: type.id, title: `Zircon ${key}`, slug: `zircon-${key}` },
+        });
+      }
+      const titles = async (query: string) => {
+        const res = await search(cookie, query);
+        expect(res.statusCode, res.body).toBe(200);
+        return (
+          res.json() as { groups: { provider: string; hits: { title: string }[] }[] }
+        ).groups.map((g) => [g.provider, ...g.hits.map((hit) => hit.title).sort()]);
+      };
+      // Without it, both entries and the customer: the filter is what narrows.
+      const all = await titles(`q=${NEEDLE}`);
+      expect(all).toContainEqual(["entries", "Zircon article", "Zircon product"]);
+      expect(all.map(([provider]) => provider)).toContain("users");
+
+      expect(await titles(`q=${NEEDLE}&contentType=product`)).toEqual([
+        ["entries", "Zircon product"],
+      ]);
+      expect(await titles(`q=${NEEDLE}&contentType=no-such-type`)).toEqual([]);
+      // Naming a type is not a way round the capability.
+      const other = await asAdminWithCapability(app, ["media:manage"] as never);
+      const res = await search(other.cookie!, `q=${NEEDLE}&contentType=product`);
+      expect((res.json() as { groups: unknown[] }).groups).toEqual([]);
+    });
+
     it("S4 400 — an empty or whitespace-only query", async () => {
       const cookie = await superAdmin();
       expect((await search(cookie, "q=")).statusCode).toBe(400);

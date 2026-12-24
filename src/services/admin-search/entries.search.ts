@@ -19,6 +19,7 @@ export const entriesSearchProvider = defineAdminSearchProvider({
   label: "Content",
   type: "entry",
   capability: "content:manage",
+  narrowsByContentType: true,
   run: async (query, limit, ctx): Promise<AdminSearchHit[]> => {
     const tsquery = buildSearchQuery(query);
     if (!tsquery) return [];
@@ -37,6 +38,9 @@ export const entriesSearchProvider = defineAdminSearchProvider({
       ),
       " ",
     );
+    const ofType = ctx.contentTypes
+      ? Prisma.sql`AND t.key IN (${Prisma.join([...ctx.contentTypes])})`
+      : Prisma.empty;
     const rows = await prisma.$queryRaw<
       { id: string; title: string; status: string; type_key: string }[]
     >(Prisma.sql`
@@ -44,6 +48,7 @@ export const entriesSearchProvider = defineAdminSearchProvider({
       FROM entries e
       JOIN content_types t ON t.id = e.content_type_id
       WHERE e.deleted_at IS NULL AND (${Prisma.join(matches, " OR ")})
+        ${ofType}
         AND ${sqlFor(ctx.viewer, Prisma.raw('e."visible_to_role_ids"'))}
         AND ${sqlForOrg("own_org", ctx.organizationId, Prisma.raw('e."organization_id"'))}
       ORDER BY CASE ${rank} ELSE 0 END DESC, e.created_at DESC

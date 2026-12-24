@@ -50,6 +50,60 @@ describe("GET /admin/campaigns/{id} — #129: one campaign, as the list shows it
     expect(one.json().campaign).toMatchObject({ key: "summer", percent: 15, active: true });
   });
 
+  it("🔴 #222: names each target, and only what the reader may see", async () => {
+    const admin = await asAdmin(app, ["coupons:manage"]);
+    const type = await prisma.contentType.create({
+      data: { key: "product", name: "Product", kind: "COLLECTION" },
+    });
+    const entry = (title: string, more: object = {}) =>
+      prisma.entry.create({
+        data: { contentTypeId: type.id, title, slug: title.toLowerCase(), ...more },
+      });
+    const role = await prisma.role.create({ data: { key: "vault", name: "Vault" } });
+    const acme = await prisma.organization.create({ data: { key: "acme", name: "Acme" } });
+    const bag = await entry("Bag");
+    const kept = await entry("Kept", { visibleToRoleIds: [role.id] });
+    const theirs = await entry("Theirs", { organizationId: acme.id });
+    const taxonomy = await prisma.taxonomy.create({ data: { key: "brand", name: "Brand" } });
+    const term = await prisma.term.create({
+      data: { taxonomyId: taxonomy.id, name: "Globex", slug: "globex" },
+    });
+
+    const make = async (key: string, scope: string, targets: string[]) => {
+      const res = await app.inject({
+        method: "POST",
+        url: "/admin/campaigns",
+        headers: { cookie: admin.cookie },
+        payload: { key, name: key, discountKind: "PERCENT", value: 1000, scope, targets },
+      });
+      expect(res.statusCode, res.body).toBe(201);
+      return res.json().campaign as { id: string; targetNames: unknown };
+    };
+    const unnamed = (id: string) => ({ id, name: null });
+    const entries = await make("entries", "ENTRY", [kept.id, bag.id, theirs.id, MISSING_ID]);
+    // In the order of `targets`; a record kept from the reader reads like one that is gone.
+    const named = [unnamed(kept.id), { id: bag.id, name: "Bag" }, unnamed(theirs.id)];
+    expect(entries.targetNames).toEqual([...named, unnamed(MISSING_ID)]);
+    expect((await make("terms", "TERM", [term.id])).targetNames).toEqual([
+      { id: term.id, name: "Globex" },
+    ]);
+    expect((await make("types", "CONTENT_TYPE", ["product"])).targetNames).toEqual([
+      { id: "product", name: "Product" },
+    ]);
+
+    // The list and the edit answer the same as the read.
+    const read = (await get(`/admin/campaigns/${entries.id}`, admin.cookie)).json().campaign;
+    expect(read.targetNames).toEqual(entries.targetNames);
+    const listed = (await get("/admin/campaigns", admin.cookie)).json().campaigns as {
+      id: string;
+      targetNames: unknown;
+    }[];
+    expect(listed.find((one) => one.id === entries.id)?.targetNames).toEqual(read.targetNames);
+    // The audit row holds the terms of the sale, not a reader's names.
+    const audit = await prisma.auditLog.findFirstOrThrow({ where: { targetId: entries.id } });
+    expect(JSON.stringify(audit.metadata)).not.toContain("targetNames");
+  });
+
   it("404 for an id that is not a campaign, 403 for who may not list, 401 without a cookie", async () => {
     const admin = await asAdmin(app, ["coupons:manage"]);
     expectError(await get(`/admin/campaigns/${MISSING_ID}`, admin.cookie), 404);

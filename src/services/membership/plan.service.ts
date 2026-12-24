@@ -1,4 +1,6 @@
 import { prisma } from "../../database/prisma.js";
+import { resolveRecordNames } from "../records/record-names.js";
+import type { Viewer } from "../authz/visibility.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import type { MembershipVolumeType, MembershipTermUnit } from "../../generated/prisma/enums.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
@@ -50,6 +52,8 @@ export interface MembershipPlanActor {
    */
   organizationId: string;
   orgScope: OrgScope;
+  /** Who reads the answer, to name a plan's product (#222). Without one it is not named. */
+  viewer?: Viewer;
 }
 
 export interface MembershipPlanCategoryInput {
@@ -290,12 +294,15 @@ export interface PlanView {
   description: string | null;
   categoryId: string;
   categoryKey: string;
+  categoryName: string;
   volumeType: MembershipVolumeType;
   termUnit: MembershipTermUnit | null;
   termCount: number | null;
   quotaAmount: number | null;
   quotaUnit: string | null;
   productEntryId: string | null;
+  /** The product's title; null with no product, or one the reader is not shown. */
+  productTitle: string | null;
   customerGroupId: string | null;
   entitlements: string[];
   visibility: "PUBLIC" | "INVITE_ONLY";
@@ -307,12 +314,38 @@ export interface PlanView {
 }
 
 type PlanRow = Prisma.MembershipPlanGetPayload<{
-  include: { category: { select: { key: true } } };
+  include: { category: { select: { key: true; name: true } } };
 }>;
 
-const PLAN_INCLUDE = { category: { select: { key: true } } } as const;
+const PLAN_INCLUDE = { category: { select: { key: true, name: true } } } as const;
 
-function describePlan(row: PlanRow): PlanView {
+/** Plans as staff read them, their products named in one query (#222). */
+async function describePlans(
+  actor: MembershipPlanActor,
+  rows: readonly PlanRow[],
+): Promise<PlanView[]> {
+  const { viewer } = actor;
+  const refs = rows.flatMap((row) =>
+    row.productEntryId ? [{ type: "entry" as const, id: row.productEntryId }] : [],
+  );
+  const nameOf = viewer
+    ? await resolveRecordNames(refs, {
+        viewer,
+        organizationId: actor.organizationId,
+        orgScope: actor.orgScope,
+      })
+    : () => null;
+  return rows.map((row) =>
+    toPlanView(row, row.productEntryId ? nameOf({ type: "entry", id: row.productEntryId }) : null),
+  );
+}
+
+async function describePlan(actor: MembershipPlanActor, row: PlanRow): Promise<PlanView> {
+  const [plan] = await describePlans(actor, [row]);
+  return plan!;
+}
+
+function toPlanView(row: PlanRow, productTitle: string | null): PlanView {
   return {
     id: row.id,
     key: row.key,
@@ -320,12 +353,14 @@ function describePlan(row: PlanRow): PlanView {
     description: row.description,
     categoryId: row.categoryId,
     categoryKey: row.category.key,
+    categoryName: row.category.name,
     volumeType: row.volumeType,
     termUnit: row.termUnit,
     termCount: row.termCount,
     quotaAmount: row.quotaAmount,
     quotaUnit: row.quotaUnit,
     productEntryId: row.productEntryId,
+    productTitle,
     customerGroupId: row.customerGroupId,
     entitlements: row.entitlements,
     visibility: row.visibility,
@@ -397,7 +432,7 @@ export async function createPlan(
     organizationId: actor.organizationId,
     metadata: { key, volumeType: row.volumeType, entitlements: entitlements.length },
   });
-  return { plan: describePlan(row) };
+  return { plan: await describePlan(actor, row) };
 }
 
 /** The columns of a plan whose change is a decision somebody answers for (F-523). */
@@ -525,7 +560,7 @@ export async function updatePlan(
       changes: planChanges(current, row) as Prisma.InputJsonObject,
     },
   });
-  return { plan: describePlan(row) };
+  return { plan: await describePlan(actor, row) };
 }
 
 export interface PlanListQuery extends ListQueryInput {
@@ -557,11 +592,11 @@ export async function listPlans(
     // — a client must never have to infer the total from the array it got.
     prisma.membershipPlan.count({ where }),
   ]);
-  return { plans: rows.map(describePlan), ...pageMeta(total, page) };
+  return { plans: await describePlans(actor, rows), ...pageMeta(total, page) };
 }
 
 export async function getPlan(actor: MembershipPlanActor, id: string): Promise<{ plan: PlanView }> {
-  return { plan: describePlan(await planOrThrow(actor, id)) };
+  return { plan: await describePlan(actor, await planOrThrow(actor, id)) };
 }
 
 /** Remove a plan, answering with the one that was removed (#895, §6.5). */
@@ -585,7 +620,7 @@ export async function deletePlan(
     organizationId: actor.organizationId,
     metadata: { key: row.key },
   });
-  return { plan: describePlan(row) };
+  return { plan: await describePlan(actor, row) };
 }
 
 /**

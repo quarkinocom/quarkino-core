@@ -34,7 +34,7 @@ flowchart TD
 2. What can be unlocked: `GET /admin/membership-plans/entitlements` → key, surface and description of each: reading members' content, early access, downloads of media and albums, catalogue entries for members, free delivery, priority handling. They are declared in code; nobody adds one here.
 3. In the catalogue they make a service product "Supporter, one month" with its price.
 4. `POST /admin/membership-plans/` with key, name, category, `volumeType: TIME`, `termUnit: MONTH`, `termCount: 1`, the entitlements, the product, perhaps `graceDays`, `visibility` → 201.
-5. `GET /admin/membership-plans/{id}` to look; then as a visitor `GET /membership/plans` (a minute late: the shelf is cached 60 seconds).
+5. `GET /admin/membership-plans/{id}` to look, with `categoryName` and the product's `productTitle`; then as a visitor `GET /membership/plans` (a minute late: the shelf is cached 60 seconds).
 
 **Result.** It can be bought: an order with that product, once paid, makes the membership ([memberships](memberships-and-renewal.md)).
 

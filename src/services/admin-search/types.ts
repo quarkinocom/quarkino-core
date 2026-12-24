@@ -40,6 +40,8 @@ export interface AdminSearchContext {
   viewer: Viewer;
   /** The organisation the search is being run for. */
   organizationId: string;
+  /** Only entries of these content types, by key (#222); every type when absent. */
+  contentTypes?: readonly string[];
 }
 
 /** A code-owned search provider for one resource. */
@@ -67,6 +69,12 @@ export interface AdminSearchProviderDefinition {
   permission?: string;
   /** Optional white-label feature key (M23) — the provider is skipped when it's disabled. */
   feature?: string;
+  /**
+   * Its hits are of content types, so it narrows by `ctx.contentTypes` (#222). A
+   * search for one type runs only the providers that say so: a customer is not
+   * a product.
+   */
+  narrowsByContentType?: boolean;
   /** Bounded, read-only query → up to `limit` hits. */
   run: (query: string, limit: number, ctx: AdminSearchContext) => Promise<AdminSearchHit[]>;
 }

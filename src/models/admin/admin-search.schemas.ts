@@ -11,6 +11,14 @@ export const adminSearchQuerySchema = {
       type: "string",
       description: "Comma-separated provider keys to restrict the search (e.g. `users,orders`).",
     },
+    contentType: {
+      type: "string",
+      minLength: 1,
+      maxLength: 500,
+      description:
+        "Comma-separated content type keys: only their entries are searched, and nothing that is " +
+        "not an entry (`product` finds products alone).",
+    },
     limit: {
       type: "integer",
       minimum: 1,

@@ -12,11 +12,12 @@ const MAX_LIMIT = 20;
 export interface AdminSearchParams {
   q?: string;
   types?: string;
+  contentType?: string;
   limit?: number;
 }
 
-/** Parse `?types=a,b,c` into a clean key set, or null when unset/empty. */
-function parseTypes(types: string | undefined): Set<string> | null {
+/** Parse `a,b,c` into a clean key set, or null when unset/empty. */
+function parseKeys(types: string | undefined): Set<string> | null {
   if (!types) return null;
   const keys = types
     .split(",")
@@ -44,16 +45,22 @@ export async function adminSearch(
     params.limit && params.limit > 0 ? Math.floor(params.limit) : DEFAULT_LIMIT,
     MAX_LIMIT,
   );
-  const typeFilter = parseTypes(params.types);
+  const typeFilter = parseKeys(params.types);
+  const contentTypes = parseKeys(params.contentType);
 
   const states = await getFeatureStates();
   const providers = providersForCapabilities([...capabilities]).filter(
     (provider) =>
       (!typeFilter || typeFilter.has(provider.key)) &&
+      (!contentTypes || provider.narrowsByContentType === true) &&
       (!provider.feature || states[provider.feature] !== false),
   );
 
-  const ctx: AdminSearchContext = { viewer, organizationId };
+  const ctx: AdminSearchContext = {
+    viewer,
+    organizationId,
+    ...(contentTypes ? { contentTypes: [...contentTypes] } : {}),
+  };
   const settled = await Promise.allSettled(providers.map((p) => p.run(query, limit, ctx)));
 
   const groups: AdminSearchGroup[] = [];
