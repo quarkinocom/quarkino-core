@@ -7,7 +7,7 @@ import {
   IMPORTED_KEY_PREFIX,
   nameColumnKey,
 } from "../../export/definitions/divisions.export.js";
-import { moveSubtree } from "../../geo/packs/apply.js";
+import { ADOPTED_LEDGER, moveSubtree } from "../../geo/packs/apply.js";
 import {
   coordinateFits,
   isoFits,
@@ -124,6 +124,28 @@ function text(value: ImportValue | undefined): string {
 
 const storedKey = (key: string) => `${IMPORTED_KEY_PREFIX}${key}`;
 
+/** The pack key a pack's install gave this import's place when it adopted it, if one did. */
+async function adoptedKey(tx: Tx, key: string): Promise<string | null> {
+  const entry = await tx.referenceDataLedger.findUnique({
+    where: { definition_rowKey: { definition: ADOPTED_LEDGER, rowKey: key } },
+    select: { hash: true },
+  });
+  return entry?.hash ?? null;
+}
+
+/** This import's place for a key: by its own key, or by the pack's that adopted it. */
+async function byImportKey(tx: Tx, key: string): Promise<Place | null> {
+  const own = await tx.division.findUnique({
+    where: { sourceKey: storedKey(key) },
+    select: PLACE_SELECT,
+  });
+  if (own) return own;
+  const adopted = await adoptedKey(tx, key);
+  return adopted
+    ? tx.division.findUnique({ where: { sourceKey: adopted }, select: PLACE_SELECT })
+    : null;
+}
+
 function levelOf(values: Record<string, ImportValue>): PackLevel | null {
   const level = text(values.level).toUpperCase();
   return (PACK_LEVELS as readonly string[]).includes(level) ? (level as PackLevel) : null;
@@ -144,8 +166,10 @@ async function findParent(tx: Tx, reference: string): Promise<Place | null> {
       select: PLACE_SELECT,
     });
   }
-  const sourceKey = PACK_ROW_KEY.test(reference) ? reference : storedKey(reference);
-  return tx.division.findUnique({ where: { sourceKey }, select: PLACE_SELECT });
+  if (PACK_ROW_KEY.test(reference)) {
+    return tx.division.findUnique({ where: { sourceKey: reference }, select: PLACE_SELECT });
+  }
+  return byImportKey(tx, reference);
 }
 
 /** The country a place is in: its own code, or its country ancestor's. */
@@ -370,6 +394,47 @@ async function updateCreated(tx: Tx, place: Place, wanted: Wanted): Promise<void
   await writeTranslations(tx, place.id, wanted.locales, fields.translations);
 }
 
+/** The reason keys a skipped row carries, in `division-imports.ts`. */
+export const DIVISION_SKIP = {
+  unchanged: "transfer.import.division.skip.unchanged",
+  edited: "transfer.import.division.skip.edited",
+  ownNames: "transfer.import.division.skip.own_names",
+  deleted: "transfer.import.division.skip.deleted",
+  deletedWithParent: "transfer.import.division.skip.deleted_with_parent",
+  adopted: "transfer.import.division.skip.adopted",
+} as const;
+
+const COLUMN_OF: Record<string, string> = {
+  parentId: "parent",
+  level: "level",
+  name: "name",
+  isoCode: "iso",
+  latitude: "latitude",
+  longitude: "longitude",
+};
+
+/** The first column the place and the row disagree on: what the operator's edit kept. */
+function differingColumn(
+  current: Awaited<ReturnType<typeof stateOf>>,
+  wanted: Wanted["fields"],
+  owned: readonly string[],
+): string {
+  for (const field of owned) {
+    if (field === "translations") {
+      const locale = [
+        ...new Set([...Object.keys(current.translations), ...Object.keys(wanted.translations)]),
+      ]
+        .sort()
+        .find((at) => (current.translations[at] ?? "") !== (wanted.translations[at] ?? ""));
+      if (locale) return nameColumnKey(locale);
+      continue;
+    }
+    const name = field as Exclude<keyof Wanted["fields"], "translations">;
+    if (JSON.stringify(current[name]) !== JSON.stringify(wanted[name])) return COLUMN_OF[field]!;
+  }
+  return "key";
+}
+
 /**
  * A row whose place is there: the engine's decision table, for one row.
  *
@@ -381,6 +446,16 @@ async function updateCreated(tx: Tx, place: Place, wanted: Wanted): Promise<void
  */
 async function applyToExisting(tx: Tx, place: Place, wanted: Wanted) {
   const key = storedKey(wanted.key);
+  if (place.sourceKey !== null && place.sourceKey === (await adoptedKey(tx, wanted.key))) {
+    // A pack's install took the place over: the pack names it now, and the
+    // operator's names it kept are edited in the panel.
+    return {
+      action: "skip" as const,
+      recordId: place.id,
+      model: "Division",
+      reason: { key: DIVISION_SKIP.adopted, column: "key" },
+    };
+  }
   if (place.sourceKey !== null && place.sourceKey !== key) {
     // Found by its ISO code, and another key (or a pack) already names it.
     throw new ImportRowRefusal([ERR("iso", "iso_taken", place.isoCode)]);
@@ -403,16 +478,15 @@ async function applyToExisting(tx: Tx, place: Place, wanted: Wanted) {
   const bind = async () => {
     if (needsKey) await tx.division.update({ where: { id: place.id }, data: { sourceKey: key } });
   };
-  const result = (action: "update" | "skip") => ({
-    action: needsKey ? ("update" as const) : action,
-    recordId: place.id,
-    model: "Division",
-  });
+  const result = (action: "update" | "skip", reason: { key: string; column: string }) =>
+    needsKey
+      ? { action: "update" as const, recordId: place.id, model: "Division" }
+      : { action, recordId: place.id, model: "Division", reason };
 
   if (now === target) {
     await bind();
     if (!entry || entry.hash !== target) await record(tx, definition, wanted.key, target, !!entry);
-    return result("skip");
+    return result("skip", { key: DIVISION_SKIP.unchanged, column: "key" });
   }
   // Untouched since the import wrote it, or bound for the first time with no
   // names in other languages: there is no operator's edit to lose.
@@ -424,7 +498,10 @@ async function applyToExisting(tx: Tx, place: Place, wanted: Wanted) {
     // "not ours" (a null hash) so a later file does not take it for ours.
     await bind();
     if (!entry) await record(tx, definition, wanted.key, null, false);
-    return result("skip");
+    return result("skip", {
+      key: bound ? DIVISION_SKIP.ownNames : DIVISION_SKIP.edited,
+      column: differingColumn(current, wanted.fields, owned),
+    });
   }
 
   if (bound) {
@@ -440,11 +517,7 @@ async function applyToExisting(tx: Tx, place: Place, wanted: Wanted) {
 
 /** Whether the import wrote a place with this key and it is no longer there. */
 async function deletedByOperator(tx: Tx, key: string): Promise<boolean> {
-  const place = await tx.division.findUnique({
-    where: { sourceKey: storedKey(key) },
-    select: { id: true },
-  });
-  if (place) return false;
+  if (await byImportKey(tx, key)) return false;
   const ledger = await readLedgerRow(
     tx,
     [DIVISION_IMPORT_LEDGER.created, DIVISION_IMPORT_LEDGER.bound],
@@ -452,6 +525,9 @@ async function deletedByOperator(tx: Tx, key: string): Promise<boolean> {
   );
   return ledger.size > 0;
 }
+
+/** Past this many rows an all-or-nothing apply of places is refused unless acknowledged. */
+export const DIVISIONS_BLOCKING_APPLY_ROWS = 2_000;
 
 export const divisionsImport = defineImporter(
   {
@@ -470,14 +546,19 @@ export const divisionsImport = defineImporter(
     // add a town by hand may add a spreadsheet of them; a pack is its own right.
     permission: "divisions.create",
     readOnly: [],
+    // An all-or-nothing apply keeps every place it renames or keys locked
+    // until its last row, and an address save checks its place's row: past
+    // this, customers would wait for it. 2,000 rows measured 11.5 s
+    // (scripts/perf/import-divisions.ts), well inside the 30 s it allows.
+    blockingApply: {
+      rows: DIVISIONS_BLOCKING_APPLY_ROWS,
+      messageKey: "transfer.import.division.blocking_apply",
+    },
     match: {
       columns: ["key"],
       find: async (values, context): Promise<MatchResult> => {
         const key = text(values.key);
-        const byKey = await context.tx.division.findUnique({
-          where: { sourceKey: storedKey(key) },
-          select: { id: true },
-        });
+        const byKey = await byImportKey(context.tx, key);
         if (byKey) return { kind: "matched", id: byKey.id };
         const iso = text(values.iso);
         if (iso && levelOf(values) === "PROVINCE") {
@@ -564,11 +645,24 @@ export const divisionsImport = defineImporter(
       const tx = context.tx;
       // The panel's lock for the tree (F-324): a place made or moved here takes
       // the path its parent has once a move in the panel has finished.
-      await lockTree(tx);
+      // Not while previewing: the preview writes nothing that stays, and a long
+      // one would hold every panel edit of the tree until it ended.
+      if (!context.previewing) await lockTree(tx);
       // The import wrote this place and it is gone: an operator deleted it, and
       // a file does not bring it back (the engine's `deletedByOperator`).
       if (!existing && (await deletedByOperator(tx, text(values.key)))) {
-        return { action: "skip", recordId: "", model: "Division" };
+        // Deleted with its parent when the parent is one of this import's
+        // places that is gone too: the operator removed the branch, not the leaf.
+        const parent = text(values.parent);
+        const withParent = KEY.test(parent) && (await deletedByOperator(tx, parent));
+        return {
+          action: "skip",
+          recordId: "",
+          model: "Division",
+          reason: withParent
+            ? { key: DIVISION_SKIP.deletedWithParent, column: "parent" }
+            : { key: DIVISION_SKIP.deleted, column: "key" },
+        };
       }
       const wanted = await wantedFrom(values, tx);
       if (existing) {

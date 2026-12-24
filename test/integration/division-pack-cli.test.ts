@@ -111,6 +111,38 @@ describe("quarkino division-pack install", () => {
     expect(again.result).toMatchObject({ created: 0, updated: 0 });
   });
 
+  it("--adopt takes over the places a spreadsheet import made; without it, they refuse the install", async () => {
+    const city = ir.rows.find((row) => row.level === "CITY" && row.iso === undefined)!;
+    const parentIso = ir.rows.find((row) => row.key === city.parent)!.iso!;
+    const province = await prisma.division.findFirstOrThrow({
+      where: { level: "PROVINCE", isoCode: parentIso },
+    });
+    const own = await prisma.division.create({
+      data: {
+        level: "CITY",
+        name: city.names.en!,
+        sourceKey: "custom:mine",
+        parentId: province.id,
+        path: `${province.path}${province.id}/`,
+        depth: province.depth + 1,
+      },
+    });
+    const refused = await pack("install", "ir");
+    expect(refused.code).toBe(1);
+    expect(refused.result.refused).toEqual({
+      messageKey: "division_packs.conflicts",
+      params: { count: "1" },
+    });
+    expect(await placesOf("ir")).toBe(0);
+
+    const adopted = await pack("install", "ir", "--adopt");
+    expect(adopted.code).toBe(0);
+    expect(await prisma.division.findUniqueOrThrow({ where: { id: own.id } })).toMatchObject({
+      sourceKey: city.key,
+      packKey: null,
+    });
+  });
+
   it("refuses a pack that requires one not installed, in the API's words", async () => {
     const run = await pack("install", "ir-tehran-neighbourhoods");
     expect(run.code).toBe(1);

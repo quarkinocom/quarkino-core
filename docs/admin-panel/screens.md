@@ -320,6 +320,11 @@ follow.
     existing provinces are kept. Then the same call without `dryRun` (202). Refused while a pack that
     requires it is installed (`division_packs.required_by`).
   - `division_packs.busy` (409): a job is already running for the pack; keep polling.
+  - A `FAILED` install with `install.conflicts`: list every place (the pack's row, the place's
+    name and level, and `heldBy`, the key holding it: `custom:…` is a spreadsheet's, say "From a
+    spreadsheet"). Offer **Take them over** (`POST …/{key}/install?adopt=true`) when every one is a
+    spreadsheet's: they keep their names, and later versions leave them as they are. Another pack's
+    place is never taken over.
   - The gate is `division_packs.*`, reached by `settings:manage`.
 - **Import places** (a link to the Imports screen with `geo.divisions` chosen): an operator's own
   places from a spreadsheet, with the template and the [sample](../imports/divisions-sample.csv). A
@@ -804,10 +809,23 @@ done on their own screens.
 
 - **Places** (`geo.divisions`, gate `divisions.create`): the template has one `name_<locale>` column
   per enabled language beyond English, so fetch it again after a language is enabled. A skipped row
-  may be a place the operator edited or deleted in the Divisions screen since the last import: say
-  so beside the skip count ("places edited since are left as they are"), since the row itself says
-  no more. Link the migration note ([`docs/imports/divisions-migration.md`](../imports/divisions-migration.md))
+  says why: the preview's skip sample carries `reason` (`key`, `column`), and the apply's `skips`
+  lists every skipped row with its row number, reason key and column (up to 200 per reason; `skipCounts` gives each reason's whole count). The keys are `transfer.import.division.skip.*`: nothing to change, edited in the panel,
+  kept its own names, deleted, deleted with its parent, taken over by a pack. Localize the key and
+  name the column. Link the migration note ([`docs/imports/divisions-migration.md`](../imports/divisions-migration.md))
   for operators coming from an older system.
+- **A big file** (thousands of rows): preview and apply with `?background=true`. Both answer 202;
+  poll `GET /admin/exports/jobs/{id}` for `status` and `progress`. The preview's 202 carries the
+  token; the summary is the job's `importPreview` once it is `PREVIEWED`. The apply's outcome is
+  the job's `importResult` once it is `READY` (or `FAILED`). Offer it whenever the file has more
+  than a few thousand rows: the request path stops at two minutes.
+- **A big places file, all-or-nothing** (more than 2,000 rows): the apply answers
+  `409 transfer.import.division.blocking_apply` and the preview stays usable. Say what it blocks:
+  while it runs, edits to places wait, and so does a customer saving an address in a place it
+  renames or keys (about 12 s at 2,000 rows, 7 minutes at 30,000); reads and checkout never wait.
+  Offer two ways on: **best-effort** (recommended: one row at a time, nothing held for long) or
+  **all-or-nothing in a quiet window**, which sends the same token with `?acknowledgeBlocking=true`
+  after the operator confirms.
 
 ### `audit`
 

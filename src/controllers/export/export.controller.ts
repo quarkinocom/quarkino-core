@@ -69,6 +69,15 @@ function toJobDto(job: TransferJob) {
   };
 }
 
+/** One job on its own: for an import, its last preview's summary and the apply's outcome. */
+function toJobDetailDto(job: TransferJob) {
+  return {
+    ...toJobDto(job),
+    importPreview: job.direction === "IMPORT" ? (job.previewSummary ?? null) : null,
+    importResult: job.direction === "IMPORT" ? (job.importResult ?? null) : null,
+  };
+}
+
 export function listExporters(request: FastifyRequest, reply: FastifyReply) {
   const grants = request.adminUser!.grants;
   // Exactly the exporters this actor may run, filtered by the SAME check the
@@ -171,7 +180,7 @@ export async function getExportJob(
   reply: FastifyReply,
 ) {
   const job = await requireOwnTransferJob(request.params.id, actorFrom(request));
-  return reply.code(200).send({ job: toJobDto(job) });
+  return reply.code(200).send({ job: toJobDetailDto(job) });
 }
 
 export async function cancelExportJob(
