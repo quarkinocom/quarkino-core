@@ -8908,7 +8908,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-### T30.245 — Admin gift packaging `effort:S` · deps: T30.6
+### T30.244 — Admin gift packaging `effort:S` · deps: T30.6
 
 **Goal / why:** The wrappings a basket may choose, each priced per currency. The scenario class is MONEY THAT MUST AGREE: the basket, the preview and the placed order charge the same sum.
 

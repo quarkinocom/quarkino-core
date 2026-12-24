@@ -4435,8 +4435,9 @@ export const BUNDLES: BundleDef[] = [
     ],
   },
   {
-    // T30.244 is taken on other branches still open; this one follows them.
-    id: "T30.245",
+    // The next id after main's last. Another open branch may take it too;
+    // whichever lands second renumbers.
+    id: "T30.244",
     title: "Admin gift packaging",
     lane: "L6",
     phase: 3,

@@ -100,6 +100,13 @@ const CARRIED_ELSEWHERE: Readonly<Record<string, { by: string; reason: string }>
       "the helpdesk's guest routes (#182 C6, ADR D-011) are a guest's own support case, as the " +
       "cases routes T30.39 are; the work is tracked on the new tracker's epic #182, which carries its checklist.",
   },
+  "T30.244": {
+    by: "T30.41",
+    reason:
+      "the gift packaging options an operator keeps sit on the shipping screen and are priced like " +
+      "its rates, which T30.41 covers; the work is tracked on GitHub with the storefront orders " +
+      "pull request, which carries its checklist.",
+  },
   "T30.231": {
     by: "T60.9",
     reason:
