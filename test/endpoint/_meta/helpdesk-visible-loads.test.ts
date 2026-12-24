@@ -92,6 +92,8 @@ const RESOLVED_WRITERS: Readonly<Record<string, string>> = {
     "makes a conversation; reads none",
   "src/repositories/helpdesk/desk-write.repository.ts::findOnBehalfConversation":
     "the caller's own earlier request, by its key in the acting organisation, for its retry",
+  "src/repositories/helpdesk/notify.repository.ts::findNoticeConversation":
+    "C10's notices: the conversation the handler resolved and wrote, read after the commit; nothing of it is answered, and each operator told is held to `canSee` on their own scope",
 };
 
 /** Routes that make a conversation rather than name one (rule 3), with why that is not a door. */

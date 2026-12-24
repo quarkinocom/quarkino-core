@@ -56,7 +56,10 @@ source, else in the storefront's organisation (the root without a storefront key
 | More than ten openings in ten minutes | 429                                   | "Try again later"          | Wait                           |
 
 **What else changes.** The message is published to the conversation's realtime topics after the
-commit (the republish sweep retries a failed publish). No email goes to a signed-in requester here.
+commit (the republish sweep retries a failed publish). The requester's inbox gets a row
+acknowledging the ticket (`helpdesk.ticket_received`, inbox only: its email is a guest's link,
+#182 C10); no email goes to a signed-in requester here. The team is not told yet: the queue's own
+notice (`helpdesk.queue_new`) is not built.
 
 **Order and time.** Two sends with one key at once open one ticket: the loser meets the unique index
 and is answered the winner's ticket.
@@ -93,7 +96,11 @@ solved is open again (from solved, `reopenCount` goes up and `solvedAt` is clear
 | The same `clientMessageId` again                    | 200, the stored message         | The message once        | Nothing                 |
 
 **What else changes.** The file's upload intent is spent in the reply's transaction. A file not yet
-scanned is listed as `pending`; an infected one is never listed.
+scanned is listed as `pending`; an infected one is never listed. The ticket's assignee is told by
+push (`helpdesk.requester_replied`, #182 C10); while nobody owns it, its team's members who can work
+it are, at most once a minute each. Nobody with the conversation open is pushed. An agent's answer
+reaches the requester by push at once and by email after `helpdesk_email_delay_seconds`, up to
+three answers in one email; a receipt (step 2) that covers them means no email.
 
 **Order and time.** A retried reply is answered before the ticket moves, and if two race, the
 append's unique index rolls the loser back, its ticket event with it: a retry never reopens twice.

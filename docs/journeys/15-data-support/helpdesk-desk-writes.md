@@ -53,7 +53,8 @@ flowchart TD
 | They release one that is not theirs  | 409 `helpdesk.not_assigned_to_you` | "Not yours"          | Ask a lead        |
 | A lead (`assign`) releases another's | 200; the event says `unassign`     | Back in the queue    | —                 |
 
-**What else changes.** `helpdesk.conversation.claimed` or `.released` in the audit log.
+**What else changes.** `helpdesk.conversation.claimed` or `.released` in the audit log. A claim
+tells nobody: the claimer is the actor (#182 C10).
 
 **Order and time.** Two claims at once: one wins, the other is 409. Nothing is held for later.
 
@@ -82,7 +83,11 @@ operator named by first and last name only; a note never reaches the requester.
 | Editing a public reply, or another's note | 409; 403 `helpdesk.not_message_author`  | No edit button               | —                   |
 
 **What else changes.** The first public reply sets the ticket's `firstResponseAt`. The message is
-published to the desk after commit. `helpdesk.message.posted` in the audit log.
+published to the desk after commit. `helpdesk.message.posted` in the audit log. A public reply tells
+the requester (#182 C10): an account's devices at once by push, without the words
+(`helpdesk.reply_waiting`); then one email after `helpdesk_email_delay_seconds` (120 by default)
+quoting up to the three newest answers, and **none if the requester has read them meanwhile**. A
+note tells nobody.
 
 **Order and time.** A reply is on the thread before the status event it caused. A SOLVED ticket's
 conversation stays open: a reply to it is taken, and the ticket moves as C4's machine says.
@@ -108,7 +113,9 @@ on the new team. The note is on the thread for the next team, not in the audit l
 | `work` alone, not their own live chat          | 403 `helpdesk.transfer_not_allowed`   | No assign            | Ask a lead   |
 
 **What else changes.** `helpdesk.conversation.assigned` in the audit log. Routing (C8) moves
-conversations through the same service, as `system`.
+conversations through the same service, as `system`. The new assignee is told
+(`helpdesk.assigned`, inbox and push, #182 C10), unless they assigned it to themselves or have the
+conversation open (a live `hd:attending` field).
 
 **Can it be taken back.** Assign it back.
 
@@ -162,7 +169,8 @@ a missing one. A new ticket: the operator is its creator, not its owner.
 | Ticket: an unknown account                    | 422 `helpdesk.requester_not_found` | "No such account"    | Use the address |
 | Ticket: the same `clientMessageId` again      | 200, the first ticket              | The same ticket      | —               |
 
-**What else changes.** A guest address is stored as given and never matched to an account.
+**What else changes.** A guest address is stored as given and never matched to an account. A
+public opening message is an answer to the requester, told as J2's public reply is (#182 C10).
 
 ## Seen as a product
 

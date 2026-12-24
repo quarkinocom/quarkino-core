@@ -45,7 +45,10 @@ one live link stored as the token's sha256.
 | Not an address                                  | 400                              | The field marked   | Fix it          |
 
 **What else changes.** One email to the address the conversation names (never one taken from a
-later request). The delivery row records the address and the conversation, not the link.
+later request). The delivery row records the address and the conversation, not the link. An
+agent's answer is emailed to the same address after `helpdesk_email_delay_seconds`, up to three
+answers in one email, none for what the guest has read through the link meanwhile; it quotes the
+answers and does not carry the link again, which only the first email holds (#182 C10).
 
 **Order and time.** The token exists in the email the delivery job renders and nowhere stored.
 
