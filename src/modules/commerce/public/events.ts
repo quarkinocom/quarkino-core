@@ -89,7 +89,8 @@ export const CAMPAIGN_CHANGED = defineDomainEvent<CampaignChangedPayload>({
   key: "commerce.campaign.changed",
   since: "1.0.0",
   contractTest: "test/integration/campaign-changed-event.test.ts",
-  description: "An operator made, changed or deleted a campaign; its window is in the payload.",
+  description:
+    "An operator made, changed or deleted a campaign; its window is in the payload. A campaign is the instance's own, so the payload names no organizationId.",
   schema: {
     type: "object",
     required: ["campaignId", "key", "scope", "isActive", "change"],

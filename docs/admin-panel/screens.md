@@ -757,7 +757,9 @@ public media address, which answers 404 for a private file. `formSlug` of anothe
 `contactPhone` set, in the list (which now carries `contactPhone`) and the detail: show the phone where the
 email would be, and a row with no name falls back to the phone. Its reply box is replaced by the phone:
 `POST /admin/submissions/{id}/replies` answers 409 `form.reply_needs_an_email` and keeps nothing. In the
-export its Email cell is empty.
+export its Email cell is empty. Where the form opens helpdesk tickets (`helpdesk_intake_forms`), a guest's
+lead with only a phone opens **no ticket**: it stays here, in the forms inbox, and is answered from here by
+phone. The screen should not offer a link to a ticket for it. A signed-in sender's lead opens one as usual.
 
 ### `forms`
 

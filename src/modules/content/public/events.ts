@@ -184,7 +184,8 @@ export const TAXONOMY_CHANGED = defineDomainEvent<TaxonomyChangedPayload>({
   key: "content.taxonomy.changed",
   since: "1.0.0",
   contractTest: "test/integration/content-webhook-events.test.ts",
-  description: "A taxonomy was made, changed or deleted, or its terms were reordered.",
+  description:
+    "A taxonomy was made, changed or deleted, or its terms were reordered. A taxonomy is the instance's own, so the payload names no organizationId.",
   schema: {
     type: "object",
     required: ["taxonomyId", "key", "change"],
@@ -218,7 +219,7 @@ export const TERM_CHANGED = defineDomainEvent<TermChangedPayload>({
   since: "1.0.0",
   contractTest: "test/integration/content-webhook-events.test.ts",
   description:
-    "A term was made, changed, moved or deleted; previousSlug says when its slug changed.",
+    "A term was made, changed, moved or deleted; previousSlug says when its slug changed. A term is the instance's own, so the payload names no organizationId.",
   schema: {
     type: "object",
     required: ["termId", "taxonomyKey", "slug", "change"],
@@ -246,7 +247,8 @@ export const MENU_CHANGED = defineDomainEvent<MenuChangedPayload>({
   key: "content.menu.changed",
   since: "1.0.0",
   contractTest: "test/integration/content-webhook-events.test.ts",
-  description: "A menu was made, changed or deleted, or one of its links changed.",
+  description:
+    "A menu was made, changed or deleted, or one of its links changed. A menu is the instance's own, so the payload names no organizationId.",
   schema: {
     type: "object",
     required: ["menuId", "slug", "change"],
