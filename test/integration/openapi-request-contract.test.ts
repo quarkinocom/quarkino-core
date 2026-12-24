@@ -113,6 +113,7 @@ describe("the document declares the multipart bodies (#87)", () => {
     "uploadImport",
     "uploadMedia",
     "uploadMyCaseDocument",
+    "uploadMyHelpdeskTicketAttachment",
     "uploadMyOrderClaimEvidence",
     "uploadMyPaymentReceipt",
     "uploadOfflinePaymentReceipt",
