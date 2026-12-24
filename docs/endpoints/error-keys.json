@@ -7309,6 +7309,48 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "security.step_up_phone_changed_recently",
+      "unit": "kernel",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "security.step_up_phone_code_expired",
+      "unit": "kernel",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "security.step_up_phone_code_invalid",
+      "unit": "kernel",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "security.step_up_phone_code_required",
+      "unit": "kernel",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "security.step_up_phone_code_too_often",
+      "unit": "kernel",
+      "statuses": [429],
+      "codes": ["RATE_LIMITED"]
+    },
+    {
+      "key": "security.step_up_phone_not_offered",
+      "unit": "kernel",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "security.step_up_phone_unavailable",
+      "unit": "kernel",
+      "statuses": [503],
+      "codes": ["SERVICE_UNAVAILABLE"]
+    },
+    {
       "key": "security.support_visit_not_found",
       "unit": "kernel",
       "statuses": [404],

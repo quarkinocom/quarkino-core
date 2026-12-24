@@ -19,6 +19,13 @@ export const SECURITY_LOCKOUT_MINUTES_KEY = "security_lockout_minutes";
 export const TWO_FACTOR_ISSUER_KEY = "two_factor_issuer";
 export const TRUSTED_DEVICE_DAYS_KEY = "security_trusted_device_days";
 export const STEP_UP_MAX_AGE_MINUTES_KEY = "security_step_up_max_age_minutes";
+/**
+ * How long after an account's phone number changes a code to that number is
+ * not accepted as a step-up. A number that just moved is the number an
+ * attacker would have moved it to: a bank's cooling-off period after a phone
+ * change is the same rule.
+ */
+export const STEP_UP_PHONE_COOLDOWN_HOURS_KEY = "security_step_up_phone_cooldown_hours";
 export const POW_AFTER_FAILURES_KEY = "security_pow_after_failures";
 export const POW_DIFFICULTY_KEY = "security_pow_difficulty";
 export const CAPTCHA_PROVIDER_KEY = "security_captcha_provider";
@@ -46,6 +53,7 @@ export const DEFAULT_LOCKOUT_MINUTES = 15;
 export const DEFAULT_TWO_FACTOR_ISSUER = NEUTRAL_SITE_NAME;
 export const DEFAULT_TRUSTED_DEVICE_DAYS = 30;
 export const DEFAULT_STEP_UP_MAX_AGE_MINUTES = 10;
+export const DEFAULT_STEP_UP_PHONE_COOLDOWN_HOURS = 24;
 export const DEFAULT_POW_AFTER_FAILURES = 3;
 export const DEFAULT_POW_DIFFICULTY = 16;
 export const DEFAULT_LOG_RETENTION_DAYS = 180;
@@ -102,6 +110,14 @@ export async function getStepUpMaxAgeMinutes(
 ): Promise<number> {
   const value = await resolveSettingValue(STEP_UP_MAX_AGE_MINUTES_KEY, organization);
   return toClampedInt(value, DEFAULT_STEP_UP_MAX_AGE_MINUTES, 1);
+}
+
+/** Hours after a phone change before a code to it counts as a step-up (min 1: never zero). */
+export async function getStepUpPhoneCooldownHours(
+  organization?: OrganizationContext | null,
+): Promise<number> {
+  const value = await resolveSettingValue(STEP_UP_PHONE_COOLDOWN_HOURS_KEY, organization);
+  return toClampedInt(value, DEFAULT_STEP_UP_PHONE_COOLDOWN_HOURS, 1);
 }
 
 /** How many days login-attempt rows are kept before the retention sweep prunes them (min 1, GDPR). */

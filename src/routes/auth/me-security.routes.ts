@@ -16,6 +16,7 @@ import {
   postRevokeOtherSessions,
   postStepUp,
   postStepUpOptions,
+  postStepUpPhoneCode,
   type StepUpBody,
   postTwoFactorDisable,
   postTwoFactorEnable,
@@ -34,6 +35,7 @@ import {
   setOwnPasswordBodySchema,
   setOwnPasswordResponseSchema,
   stepUpBodySchema,
+  stepUpPhoneCodeResponseSchema,
   stepUpResponseSchema,
   trustedDevicesResponseSchema,
   twoFactorEnableBodySchema,
@@ -371,6 +373,36 @@ export default function meSecurityRoutes(fastify: FastifyInstance) {
     postStepUpOptions,
   );
 
+  fastify.post(
+    "/step-up/phone-code",
+    {
+      schema: {
+        tags: ["account-security"],
+        summary: "Send a step-up code to the account's own phone",
+        operationId: "sendMyStepUpPhoneCode",
+        description:
+          "For a customer account with no password and no second step: sends a code to the " +
+          "account's verified login phone, to submit to POST /me/security/step-up as " +
+          "`phoneCode`. 400 `security.step_up_phone_not_offered` for an account with a password " +
+          "or a second step, `security.step_up_nothing_to_prove` with no verified phone, " +
+          "`security.step_up_phone_changed_recently` within " +
+          "`security_step_up_phone_cooldown_hours` of a phone change; 429 " +
+          "`security.step_up_phone_code_too_often` past three in fifteen minutes; 503 " +
+          "`security.step_up_phone_unavailable` where no text can reach the number.",
+        security: [{ cookieAuth: [] }],
+        response: {
+          200: stepUpPhoneCodeResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          429: errorRef,
+          503: errorRef,
+        },
+      },
+      config: { rateLimit: { max: 10, timeWindow: "10 minutes" } },
+    },
+    postStepUpPhoneCode,
+  );
+
   fastify.post<{ Body: StepUpBody }>(
     "/step-up",
     {
@@ -380,7 +412,10 @@ export default function meSecurityRoutes(fastify: FastifyInstance) {
         operationId: "stepUpMySession",
         description:
           "Proves a recent factor (a TOTP/recovery code or a passkey assertion for 2FA users, or the password for a " +
-          "non-2FA admin) and sets a short-lived step-up cookie the admin write-surface guard honors.",
+          "non-2FA admin) and sets a short-lived step-up cookie the admin write-surface guard honors. A customer " +
+          "with no password and no second step proves `phoneCode`, sent by POST /me/security/step-up/phone-code: " +
+          "400 `security.step_up_phone_code_required` without one, `security.step_up_phone_code_invalid` " +
+          "(with `details.attemptsLeft`) or `security.step_up_phone_code_expired`.",
         security: [{ cookieAuth: [] }],
         body: stepUpBodySchema,
         response: { 200: stepUpResponseSchema, 400: errorRef, 401: errorRef },

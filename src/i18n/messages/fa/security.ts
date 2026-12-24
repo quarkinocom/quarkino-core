@@ -6,6 +6,18 @@ export const faSecurity: Readonly<Record<string, string>> = {
   "security.password_incorrect": "رمز عبور شما نادرست است.",
   "security.step_up_nothing_to_prove":
     "این حساب رمز عبور یا مرحلهٔ دوم برای تأیید ندارد. ابتدا یکی را در تنظیمات امنیتی اضافه کنید.",
+  "security.step_up_phone_code_required":
+    "با کدی که به تلفن شما می‌فرستیم تأیید کنید: ابتدا یک کد درخواست کنید.",
+  "security.step_up_phone_code_invalid": "این کد درست نیست. {attemptsLeft} تلاش باقی مانده است.",
+  "security.step_up_phone_code_expired":
+    "این کد منقضی شده یا تلاش‌هایش تمام شده است. کد تازه‌ای بخواهید.",
+  "security.step_up_phone_code_too_often":
+    "کدهای زیادی درخواست شده است. کمی صبر کنید و دوباره تلاش کنید.",
+  "security.step_up_phone_changed_recently":
+    "شماره تلفن شما به‌تازگی تغییر کرده است و هنوز کد به آن نمی‌تواند هویت شما را تأیید کند. به‌جای آن دوباره وارد شوید.",
+  "security.step_up_phone_not_offered":
+    "این حساب با رمز عبور یا مرحلهٔ دوم تأیید می‌شود، نه با کد به تلفن.",
+  "security.step_up_phone_unavailable": "اکنون نمی‌توانیم کدی به تلفن شما بفرستیم.",
   "security.step_up_passkey_only":
     "این حساب با کلید عبور محافظت می‌شود. با یکی از کدهای بازیابی خود تأیید کنید.",
   "security.code_invalid": "این کد نامعتبر است.",

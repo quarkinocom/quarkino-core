@@ -1018,3 +1018,25 @@ export function setMarketingConsent(userId: string, subscribed: boolean) {
     marketingConsentUpdatedAt: new Date(),
   });
 }
+
+/**
+ * Whether this account's login phone number changed (set, moved or removed)
+ * since `since`, read from its change history. Every write of `phone` is
+ * tracked (`writeUserTracked`), and an account's creation is not an UPDATE,
+ * so the number an account was made with is not a change.
+ */
+export async function phoneChangedSince(userId: string, since: Date): Promise<boolean> {
+  const change = await prisma.changeField.findFirst({
+    where: {
+      field: "phone",
+      record: {
+        targetType: "user",
+        targetId: userId,
+        operation: "UPDATE",
+        occurredAt: { gte: since },
+      },
+    },
+    select: { id: true },
+  });
+  return change !== null;
+}

@@ -9,7 +9,11 @@ import { decryptSecret } from "../../lib/crypto/secret-box.js";
 import { verifyTotp } from "../../lib/security/totp.js";
 import { hashRecoveryCode } from "../../lib/security/recovery-codes.js";
 import { verifyPassword } from "../../utils/password.js";
-import { getStepUpMaxAgeMinutes } from "../settings/security-settings.js";
+import {
+  getLockoutPolicy,
+  getStepUpMaxAgeMinutes,
+  getStepUpPhoneCooldownHours,
+} from "../settings/security-settings.js";
 import {
   beginWebAuthnAuthentication,
   verifyWebAuthnAssertion,
@@ -17,7 +21,22 @@ import {
 } from "./webauthn.service.js";
 import type { AuthenticationResponseJSON } from "@simplewebauthn/server";
 import { userRequiresSecondFactor } from "./two-factor-login.service.js";
-import { BadRequestError, UnauthorizedError } from "../../utils/app-error.js";
+import {
+  BadRequestError,
+  LimitReachedError,
+  ServiceUnavailableError,
+  UnauthorizedError,
+} from "../../utils/app-error.js";
+import type { User } from "../../generated/prisma/client.js";
+import { phoneChangedSince } from "../../repositories/user/user.repository.js";
+import { otpPolicy } from "../settings/auth-settings.js";
+import { generateNumericCode, hashOtpCode } from "../../utils/crypto.js";
+import { requireEnv } from "../../config/load-env.js";
+import { countAndRead } from "./degradable-counter.js";
+import { kindStoppedBecause } from "../notifications/limits.js";
+import { channelsForKind } from "../notifications/channels/for-kind.js";
+import { notify } from "../notifications/notify.js";
+import { storeStepUpPhoneCode, tryStepUpPhoneCode } from "./step-up-phone-code.js";
 
 /**
  * Step-up (recent re-authentication) for sensitive actions (M20 T20.11). A
@@ -60,6 +79,8 @@ export function verifyStepUpToken(
 export interface StepUpInput {
   code?: string;
   password?: string;
+  /** The code `requestStepUpPhoneCode` sent to the account's own phone. */
+  phoneCode?: string;
   /** A passkey assertion, with the token `beginStepUpWebAuthn` returned. */
   webauthn?: { authToken: string; response: AuthenticationResponseJSON };
 }
@@ -98,10 +119,14 @@ export async function performStepUp(
   // second factor the door protects.
   const proof = proofFor(user, { ...meta, logger });
   const requiresSecond = await userRequiresSecondFactor(user);
+  // A locked-out proof is answered as a wrong one of the kind the account
+  // gives; for one with no password that is its phone code, not a password.
   await proof.assertNotLockedOut(() =>
     requiresSecond
       ? new BadRequestError({ messageKey: "security.code_invalid" })
-      : new BadRequestError({ messageKey: "security.password_incorrect" }),
+      : user.passwordHash
+        ? new BadRequestError({ messageKey: "security.password_incorrect" })
+        : new BadRequestError({ messageKey: "security.step_up_phone_code_expired" }),
   );
 
   if (input.webauthn) {
@@ -154,7 +179,38 @@ export async function performStepUp(
   // none (a customer who signs in by code) has nothing to give: say so, rather
   // than that a password nobody has is incorrect, and count nothing (F-275).
   if (!user.passwordHash) {
-    throw new BadRequestError({ messageKey: "security.step_up_nothing_to_prove" });
+    // A code to the account's own verified phone is the proof it can give,
+    // where it may give one (see `assertPhoneStepUpAllowed`).
+    await assertPhoneStepUpAllowed(user);
+    const phone = user.phone as string;
+    if (!input.phoneCode) {
+      throw new BadRequestError({ messageKey: "security.step_up_phone_code_required" });
+    }
+    const tried = await tryStepUpPhoneCode(user.id, {
+      codeHash: hashOtpCode(input.phoneCode.trim(), requireEnv("OTP_PEPPER")),
+      phone,
+      maxAttempts: (await otpPolicy()).maxAttempts,
+    });
+    if (tried.kind === "right") return mintStepUpToken(fastify, userId);
+    if (tried.kind === "wrong" && tried.attemptsLeft > 0) {
+      throw await proof.failed(
+        "twofa_failed",
+        "otp",
+        () =>
+          new BadRequestError({
+            messageKey: "security.step_up_phone_code_invalid",
+            params: { attemptsLeft: tried.attemptsLeft },
+            details: { attemptsLeft: tried.attemptsLeft },
+          }),
+      );
+    }
+    // No live code: never sent, expired, or its tries are spent (the last
+    // wrong one included). A new one must be asked for.
+    throw await proof.failed(
+      "twofa_failed",
+      "otp",
+      () => new BadRequestError({ messageKey: "security.step_up_phone_code_expired" }),
+    );
   }
   const ok = await verifyPassword(user.passwordHash, input.password ?? "");
   if (!ok) {
@@ -165,4 +221,113 @@ export async function performStepUp(
     );
   }
   return mintStepUpToken(fastify, userId);
+}
+
+/** How many step-up codes one account may be sent in a window, and the window. */
+const PHONE_CODES_PER_WINDOW = 3;
+const PHONE_CODE_WINDOW_SECONDS = 15 * 60;
+
+/**
+ * Refuse an account that may not step up by a code to its phone.
+ *
+ * Built narrow on purpose. It is the proof of last resort, for the account
+ * that has nothing else to give, and it is only as strong as the number:
+ *
+ * - **Only an account with no password and no second factor.** One with
+ *   either proves that instead, so a stolen session plus a SIM swap is never a
+ *   way around a password the owner set.
+ * - **Only a customer.** A step-up token also opens the back office's write
+ *   wall, and an operator's proof is their password and second factor.
+ * - **Only the account's own verified login number**, never a contact number
+ *   or one typed in the request.
+ * - **Not a number changed recently** (`security_step_up_phone_cooldown_hours`,
+ *   from the account's change history): the number an attacker moved the
+ *   account to is the one they hold. The number the account was made with is
+ *   not a change.
+ */
+async function assertPhoneStepUpAllowed(user: User): Promise<void> {
+  if (user.role !== "CUSTOMER" || !user.phone || !user.phoneVerifiedAt) {
+    throw new BadRequestError({ messageKey: "security.step_up_nothing_to_prove" });
+  }
+  const hours = await getStepUpPhoneCooldownHours();
+  if (await phoneChangedSince(user.id, new Date(Date.now() - hours * 60 * 60 * 1000))) {
+    throw new BadRequestError({ messageKey: "security.step_up_phone_changed_recently" });
+  }
+}
+
+export interface SentStepUpPhoneCode {
+  codeLength: number;
+  expiresInSeconds: number;
+}
+
+/**
+ * Send a step-up code to the account's own verified phone.
+ *
+ * Refused, before anything is paid for, for an account that may not step up
+ * this way (400), past three codes in fifteen minutes (429 with
+ * `Retry-After`), and where no gateway can reach the number or text messages
+ * are switched off (503), as the phone change refuses. The text goes through
+ * `notify()` as the sign-in code does (`auth.otp_code_sms`), so it is metered,
+ * ledgered and stopped by the kill switch like every other text, and a gateway
+ * that sends approved patterns sends the pattern already bound to it.
+ */
+export async function requestStepUpPhoneCode(
+  userId: string,
+  meta: { ipAddress?: string; userAgent?: string } = {},
+  logger?: FastifyBaseLogger,
+): Promise<SentStepUpPhoneCode> {
+  const user = await findUserById(userId);
+  if (!user || user.deletedAt || user.status !== "ACTIVE") {
+    throw new UnauthorizedError({ messageKey: "auth.user_gone" });
+  }
+  if (user.passwordHash || (await userRequiresSecondFactor(user))) {
+    throw new BadRequestError({ messageKey: "security.step_up_phone_not_offered" });
+  }
+  await assertPhoneStepUpAllowed(user);
+  const phone = user.phone as string;
+  // A locked-out step-up accepts no code, so none is paid for: the wait is
+  // said, as for the send cap.
+  const lockout = await getLockoutPolicy();
+  await proofFor(user, { ...meta, logger }).assertNotLockedOut(
+    () =>
+      new LimitReachedError(Math.ceil(lockout.windowMs / 1000), {
+        messageKey: "security.step_up_phone_code_too_often",
+      }),
+  );
+
+  const reachable = (await kindStoppedBecause("sms")) ? [] : await channelsForKind("sms", phone);
+  if (reachable.length === 0) {
+    throw new ServiceUnavailableError({ messageKey: "security.step_up_phone_unavailable" });
+  }
+
+  const budget = await countAndRead(`step-up:phone-send:${user.id}`, {
+    limit: PHONE_CODES_PER_WINDOW,
+    windowSeconds: PHONE_CODE_WINDOW_SECONDS,
+    expectedInstances: 1,
+    failClosed: true,
+  });
+  if (!budget.verdict.allowed) {
+    throw new LimitReachedError(budget.retryAfterSeconds || PHONE_CODE_WINDOW_SECONDS, {
+      messageKey: "security.step_up_phone_code_too_often",
+    });
+  }
+
+  const policy = await otpPolicy();
+  const code = generateNumericCode(policy.codeLength);
+  const codeHash = hashOtpCode(code, requireEnv("OTP_PEPPER"));
+  const stored = await storeStepUpPhoneCode(user.id, {
+    codeHash,
+    phone,
+    ttlSeconds: policy.codeTtlSeconds,
+  });
+  if (!stored) {
+    throw new ServiceUnavailableError({ messageKey: "security.step_up_phone_unavailable" });
+  }
+  const expiresAt = new Date(Date.now() + policy.codeTtlSeconds * 1000);
+  await notify(
+    "auth.otp_code_sms",
+    { code, expiresAt: expiresAt.toISOString() },
+    { user: phone, dedupeKey: `step-up-phone-${user.id}-${codeHash.slice(0, 12)}` },
+  );
+  return { codeLength: policy.codeLength, expiresInSeconds: policy.codeTtlSeconds };
 }

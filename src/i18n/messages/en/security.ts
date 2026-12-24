@@ -6,6 +6,17 @@ export const enSecurity: Readonly<Record<string, string>> = {
   "security.password_incorrect": "Your password is incorrect.",
   "security.step_up_nothing_to_prove":
     "This account has no password or second step to confirm with. Add one in your security settings first.",
+  "security.step_up_phone_code_required":
+    "Confirm with the code we send to your phone: ask for one first.",
+  "security.step_up_phone_code_invalid": "That code is not right. {attemptsLeft} tries left.",
+  "security.step_up_phone_code_expired": "That code has expired or was used up. Ask for a new one.",
+  "security.step_up_phone_code_too_often":
+    "Too many codes asked for. Wait a little, then try again.",
+  "security.step_up_phone_changed_recently":
+    "Your phone number changed recently, so a code to it cannot confirm it is you yet. Sign in again instead.",
+  "security.step_up_phone_not_offered":
+    "This account confirms with its password or second step, not with a code to its phone.",
+  "security.step_up_phone_unavailable": "We cannot send a code to your phone right now.",
   "security.step_up_passkey_only":
     "This account is protected by a passkey. Confirm with one of your recovery codes.",
   "security.code_invalid": "That code is invalid.",

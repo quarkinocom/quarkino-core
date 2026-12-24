@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1596 keys.
+1603 keys.
 
-## kernel (740)
+## kernel (747)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -538,6 +538,13 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `security.session_not_found`                         | 404      | `NOT_FOUND`                               |
 | `security.step_up_nothing_to_prove`                  | 400      | `BAD_REQUEST`                             |
 | `security.step_up_passkey_only`                      | 400      | `BAD_REQUEST`                             |
+| `security.step_up_phone_changed_recently`            | 400      | `BAD_REQUEST`                             |
+| `security.step_up_phone_code_expired`                | 400      | `BAD_REQUEST`                             |
+| `security.step_up_phone_code_invalid`                | 400      | `BAD_REQUEST`                             |
+| `security.step_up_phone_code_required`               | 400      | `BAD_REQUEST`                             |
+| `security.step_up_phone_code_too_often`              | 429      | `RATE_LIMITED`                            |
+| `security.step_up_phone_not_offered`                 | 400      | `BAD_REQUEST`                             |
+| `security.step_up_phone_unavailable`                 | 503      | `SERVICE_UNAVAILABLE`                     |
 | `security.support_visit_not_found`                   | 404      | `NOT_FOUND`                               |
 | `security.trusted_device_not_found`                  | 404      | `NOT_FOUND`                               |
 | `security.webauthn_challenge_expired`                | 400      | `BAD_REQUEST`                             |
