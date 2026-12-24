@@ -495,7 +495,7 @@ describe("admin bulk actions (T30.63)", () => {
         200,
       );
       const lower = await rehearse("submissions", "set_status", { status: "new" });
-      expect(expectError(lower, 400).key).toBe("admin.params_submission_status_invalid");
+      expect(expectError(lower, 400).key).toBe("admin.params_status_must_be_a_valid_2");
       const advance = listed.find(
         ([resource, a]) => resource === "orders" && a.action === "advance",
       );

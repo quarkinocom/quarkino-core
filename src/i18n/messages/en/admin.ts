@@ -16,7 +16,7 @@ export const enAdmin: Readonly<Record<string, string>> = {
   "admin.a_saved_view_with_that_name": "A saved view with that name already exists.",
   "admin.params_status_must_be_a_status": "`params.status` must be a status key.",
   "admin.params_status_must_be_a_valid": "`params.status` must be a valid order status.",
-  "admin.params_submission_status_invalid": "`params.status` must be a valid submission status.",
+  "admin.params_status_must_be_a_valid_2": "`params.status` must be a valid submission status.",
   "admin.unknown_resource": 'Unknown resource: "{resource}"',
   "admin.missing_capability_resource": 'Missing capability for resource "{resource}".',
   "admin.unknown_action": 'Unknown action "{action}" for resource "{resource}".',

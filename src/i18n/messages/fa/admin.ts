@@ -15,7 +15,7 @@ export const faAdmin: Readonly<Record<string, string>> = {
   "admin.a_saved_view_with_that_name": "نمای ذخیره‌شده‌ای با این نام از قبل وجود دارد.",
   "admin.params_status_must_be_a_status": "‏`params.status` باید یک کلید وضعیت باشد.",
   "admin.params_status_must_be_a_valid": "‏`params.status` باید یک وضعیت سفارش معتبر باشد.",
-  "admin.params_submission_status_invalid": "‏`params.status` باید یک وضعیت ارسال معتبر باشد.",
+  "admin.params_status_must_be_a_valid_2": "‏`params.status` باید یک وضعیت ارسال معتبر باشد.",
   "admin.unknown_resource": 'منبع ناشناخته: "{resource}"',
   "admin.missing_capability_resource": 'دسترسی لازم برای منبع "{resource}" وجود ندارد.',
   "admin.unknown_action": 'کنش ناشناخته "{action}" برای منبع "{resource}".',
