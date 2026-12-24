@@ -816,6 +816,30 @@ export async function scheduleHelpdeskRetention(everyMs: number): Promise<void> 
   );
 }
 
+/** #182 C11: a ticket solved long enough ago, closed for good. */
+export const HELPDESK_AUTO_CLOSE_JOB = "helpdesk.auto-close";
+
+/** Install the hourly auto-close sweep (idempotent). */
+export async function scheduleHelpdeskAutoClose(everyMs: number): Promise<void> {
+  await helpdeskQueue.upsertJobScheduler(
+    "helpdesk-auto-close",
+    { every: everyMs },
+    { name: "helpdesk.auto-close" },
+  );
+}
+
+/** #182 C11: a pending ticket whose requester has not answered for long enough, solved. */
+export const HELPDESK_PENDING_AUTO_SOLVE_JOB = "helpdesk.pending-auto-solve";
+
+/** Install the hourly pending auto-solve sweep (idempotent). */
+export async function scheduleHelpdeskPendingAutoSolve(everyMs: number): Promise<void> {
+  await helpdeskQueue.upsertJobScheduler(
+    "helpdesk-pending-auto-solve",
+    { every: everyMs },
+    { name: "helpdesk.pending-auto-solve" },
+  );
+}
+
 /**
  * Remove one job scheduler (M70 T70.5). A scheduler is state in Redis, not in
  * the process that installed it: one installed while a module was enabled keeps

@@ -1265,6 +1265,20 @@
       "type": "NUMBER",
       "value": 20
     },
+    "helpdesk_auto_close_days": {
+      "config": {
+        "integer": true,
+        "max": 365,
+        "min": 1
+      },
+      "group": "helpdesk",
+      "isPublic": false,
+      "key": "helpdesk_auto_close_days",
+      "label": "Days a solved helpdesk ticket stays reopenable before it is closed",
+      "sortOrder": 195,
+      "type": "NUMBER",
+      "value": 4
+    },
     "helpdesk_email_delay_seconds": {
       "config": {
         "integer": true,
@@ -1312,6 +1326,20 @@
       "sortOrder": 191,
       "type": "TEXTAREA",
       "value": ""
+    },
+    "helpdesk_pending_auto_solve_days": {
+      "config": {
+        "integer": true,
+        "max": 365,
+        "min": 0
+      },
+      "group": "helpdesk",
+      "isPublic": false,
+      "key": "helpdesk_pending_auto_solve_days",
+      "label": "Days a pending helpdesk ticket waits for an answer before it is solved (0: never)",
+      "sortOrder": 196,
+      "type": "NUMBER",
+      "value": 7
     },
     "helpdesk_retention_days": {
       "config": {

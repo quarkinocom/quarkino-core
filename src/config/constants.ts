@@ -412,3 +412,10 @@ export const HELPDESK_UNASSIGN_DEPARTED_INTERVAL_MS = 24 * 60 * 60 * 1000;
  * backstop's notices and purge, whose own clock is counted in days.
  */
 export const HELPDESK_RETENTION_INTERVAL_MS = 24 * 60 * 60 * 1000;
+/**
+ * #182 C11 (`ticketing-technical.md` §8): how often `helpdesk.auto-close` and
+ * `helpdesk.pending-auto-solve` look for tickets to move. Hourly: their windows
+ * are counted in days, so a ticket moves within an hour of its due time.
+ */
+export const HELPDESK_AUTO_CLOSE_INTERVAL_MS = 60 * 60 * 1000;
+export const HELPDESK_PENDING_AUTO_SOLVE_INTERVAL_MS = 60 * 60 * 1000;

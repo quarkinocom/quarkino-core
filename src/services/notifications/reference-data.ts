@@ -317,6 +317,21 @@ export function faTemplates(siteName: string): FaTemplate[] {
       subject: "درخواست‌کننده در شمارهٔ {{ticketNumber}} پاسخ داد",
       body: "{{subject}}",
     },
+    // #182 C11: a pending ticket solved for want of an answer.
+    {
+      eventKey: "helpdesk.ticket_auto_solved",
+      channelKind: "email",
+      audience: "USER",
+      subject: "درخواست شمارهٔ {{ticketNumber}} شما را حل‌شده علامت زدیم",
+      body: "<p>دربارهٔ درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong>: {{subject}} پاسخی از شما نگرفتیم، پس آن را حل‌شده علامت زدیم.</p><p>اگر هنوز کمک لازم دارید، درخواست را در حساب خود باز کنید و پاسخ دهید؛ این کار آن را دوباره باز می‌کند.</p>",
+    },
+    {
+      eventKey: "helpdesk.ticket_auto_solved_guest",
+      channelKind: "email",
+      audience: "USER",
+      subject: "درخواست شمارهٔ {{ticketNumber}} شما را حل‌شده علامت زدیم",
+      body: '<p>دربارهٔ درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong>: {{subject}} پاسخی از شما نگرفتیم، پس آن را حل‌شده علامت زدیم.</p><p>اگر هنوز کمک لازم دارید، <a href="{{ticketUrl}}">درخواست خود را باز کنید</a> و پاسخ دهید؛ این کار آن را دوباره باز می‌کند. این پیوند {{linkDays}} روز کار می‌کند و جای پیوندهای پیشین را می‌گیرد؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفت‌وگو را بخواند.</p>',
+    },
     // #182 C12: the ops notice before the guest backstop purges (ops send-locale).
     {
       eventKey: "helpdesk.guest_purge_notice",
