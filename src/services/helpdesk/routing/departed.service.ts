@@ -2,8 +2,9 @@ import type { FastifyBaseLogger } from "fastify";
 import { logger as processLogger } from "../../../lib/logger.js";
 import { MEMBERSHIP_CHANGED } from "../../../modules/kernel/public/events.js";
 import {
+  findEveryOwnedPlace,
   findOwnedConversationIds,
-  findOwnedPlaces,
+  findOwnedPlacesOf,
 } from "../../../repositories/helpdesk/routing.repository.js";
 import { AppError } from "../../../utils/app-error.js";
 import { defineEventHandler } from "../../events/define.js";
@@ -44,7 +45,10 @@ export async function runDepartedSweep(
   options: { logger?: FastifyBaseLogger } = {},
 ): Promise<DepartedOutcome> {
   const log = options.logger ?? processLogger;
-  const places = await findOwnedPlaces(target);
+  const places =
+    target.organizationId !== undefined
+      ? await findOwnedPlacesOf(target.organizationId, target.userId)
+      : await findEveryOwnedPlace();
   let released = 0;
   for (const place of places) {
     if (await canWorkIn(place.assigneeId, place.organizationId, place.departmentId)) continue;

@@ -63519,7 +63519,7 @@
     },
     "/admin/helpdesk/me": {
       "get": {
-        "description": "What the caller declared (ONLINE, AWAY or OFFLINE; OFFLINE until the first declaration), whether a heartbeat keeps them present, whether routing may hand them a conversation (`available`), the heartbeat's cadence, and the active teams they are on. The first call of a desk session: then start the heartbeat. Writes nothing. In the organisation `X-Organization` names: an operator has a status and a presence per organisation. Asks `helpdesk_conversations.process`, which `helpdesk:work` grants.",
+        "description": "What the caller declared (ONLINE, AWAY or OFFLINE; OFFLINE until the first declaration), whether a heartbeat keeps them present, whether routing may hand them a conversation (`available`), the heartbeat's cadence, and the active teams they are on. The first call of a desk session: then start the heartbeat. Writes nothing. An overseer without `helpdesk:work` reads it too, and is never available. In the organisation `X-Organization` names: an operator has a status and a presence per organisation. Asks `helpdesk_conversations.process`, which `helpdesk:work` grants.",
         "operationId": "getHelpdeskMe",
         "parameters": [
           {
@@ -63696,7 +63696,7 @@
           "admin-helpdesk"
         ],
         "x-authorization": "permission",
-        "x-permission": "helpdesk_conversations.process",
+        "x-permission": "helpdesk_conversations.view",
         "x-rate-limit-tier": "authenticated-read",
         "x-stability": "experimental"
       }

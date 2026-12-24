@@ -35,10 +35,9 @@ export type RouteTarget =
   | { conversationId?: undefined; departmentId?: undefined };
 
 /** What one `helpdesk.unassign-departed` job looks at; empty is everybody (nightly). */
-export interface DepartedTarget {
-  organizationId?: string;
-  userId?: string;
-}
+/** One person in one organisation, or (the nightly sweep) everybody everywhere. */
+export type DepartedTarget =
+  { organizationId: string; userId: string } | { organizationId?: undefined; userId?: undefined };
 
 /**
  * A job id per target, so a second request for the same target while one
@@ -72,7 +71,10 @@ export async function requestRouting(target: RouteTarget): Promise<void> {
  * when the queue cannot take it: the kernel's event handler that calls it is
  * then retried, which is what it is for.
  */
-export async function enqueueDepartedSweep(target: Required<DepartedTarget>): Promise<void> {
+export async function enqueueDepartedSweep(target: {
+  organizationId: string;
+  userId: string;
+}): Promise<void> {
   await helpdeskQueue.add(HELPDESK_UNASSIGN_DEPARTED_JOB, target, {
     ...ONE_SHOT,
     jobId: `departed-${target.organizationId}-${target.userId}`,

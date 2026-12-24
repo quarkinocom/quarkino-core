@@ -105,6 +105,11 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "whether a conversation the caller has already resolved through `findVisibleConversation` has " +
     'a chat going: the assignment\'s "own chat" half. Held to the door by ' +
     "`helpdesk-visible-loads.test.ts`.",
+  // --- #182 C8: routing one conversation, in the worker ----------------------
+  "src/repositories/helpdesk/routing.repository.ts → findConversationPlace":
+    "where one conversation is queued, read by the routing worker for a job it enqueued itself " +
+    "on that conversation's create or release (#182 C8): no operator and no acting organisation, " +
+    "and what it answers is the conversation's own organisation, every later read narrowed by it.",
   // --- #181 B2: whether an account should reach the back office at all ------
   "src/repositories/authz/admin-reach.repository.ts → findReachingMemberships":
     "one person's memberships across every organisation, read to decide whether their account " +

@@ -124,9 +124,16 @@ describe("GET /admin/helpdesk/me — the caller's status, presence and teams", (
     );
   });
 
-  it("S6 403 · forbidden — oversee alone is not a desk of one's own", async () => {
+  it("S6 403 · forbidden — no helpdesk grant at all; oversee alone reads it and is never available", async () => {
     const a = await organization();
+    const outsider = await operator(app, a, ["departments:manage"]);
+    expectError(await get(outsider.headers), 403, "FORBIDDEN");
     const overseer = await operator(app, a, ["helpdesk:oversee"]);
-    expectError(await get(overseer.headers), 403, "FORBIDDEN");
+    await prisma.helpdeskAgentProfile.create({
+      data: { organizationId: a.id, userId: overseer.id, status: "ONLINE" },
+    });
+    const res = await get(overseer.headers);
+    expect(res.statusCode).toBe(200);
+    expect(res.json().agent).toMatchObject({ status: "ONLINE", available: false });
   });
 });

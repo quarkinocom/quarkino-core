@@ -1,4 +1,5 @@
 import { prisma } from "../../database/prisma.js";
+import { whereForOrg } from "../../services/authz/scope.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import type { HelpdeskAgentStatus } from "../../generated/prisma/enums.js";
 
@@ -26,8 +27,8 @@ export function findAgentProfile(
   organizationId: string,
   userId: string,
 ): Promise<AgentProfileRow | null> {
-  return prisma.helpdeskAgentProfile.findUnique({
-    where: { organizationId_userId: { organizationId, userId } },
+  return prisma.helpdeskAgentProfile.findFirst({
+    where: { userId, ...whereForOrg("own_org", organizationId) },
     select: PROFILE_SELECT,
   });
 }
@@ -39,7 +40,7 @@ export function findAgentProfiles(
 ): Promise<AgentProfileRow[]> {
   if (userIds.length === 0) return Promise.resolve([]);
   return prisma.helpdeskAgentProfile.findMany({
-    where: { organizationId, userId: { in: [...userIds] } },
+    where: { userId: { in: [...userIds] }, ...whereForOrg("own_org", organizationId) },
     select: PROFILE_SELECT,
   });
 }

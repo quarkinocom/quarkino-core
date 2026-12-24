@@ -30,10 +30,9 @@ export default function adminHelpdeskAgentRoutes(fastify: FastifyInstance) {
   fastify.get(
     "/me",
     {
-      onRequest: fastify.requirePermission(
-        "helpdesk_conversations.process",
-        "GET /admin/helpdesk/me",
-      ),
+      // A read, so the read verb: an overseer reads their own state too, and
+      // is never `available` (routing asks for `helpdesk:work`).
+      onRequest: fastify.requirePermission("helpdesk_conversations.view", "GET /admin/helpdesk/me"),
       schema: {
         tags: [tag],
         summary: "The caller's helpdesk status, presence and teams",
@@ -42,7 +41,8 @@ export default function adminHelpdeskAgentRoutes(fastify: FastifyInstance) {
           "What the caller declared (ONLINE, AWAY or OFFLINE; OFFLINE until the first " +
           "declaration), whether a heartbeat keeps them present, whether routing may hand them " +
           "a conversation (`available`), the heartbeat's cadence, and the active teams they are " +
-          "on. The first call of a desk session: then start the heartbeat. Writes nothing." +
+          "on. The first call of a desk session: then start the heartbeat. Writes nothing. An " +
+          "overseer without `helpdesk:work` reads it too, and is never available." +
           ACTING_NOTE,
         "x-stability": STABILITY,
         security: sec,

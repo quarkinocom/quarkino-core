@@ -26,6 +26,12 @@ await composeFirstParty();
  * departed-member sweep for that one person in that one organisation.
  */
 
+const delivery = {
+  id: "d1",
+  eventKey: "kernel.membership.changed",
+  occurredAt: new Date(),
+  attempt: 1,
+};
 const add = (queues.helpdeskQueue as { add: ReturnType<typeof vi.fn> }).add;
 const unique = () => Math.random().toString(36).slice(2, 10);
 
@@ -90,7 +96,7 @@ describe("kernel.membership.changed", () => {
   });
 
   it("the helpdesk handles it by enqueueing the sweep for that person in that organisation", async () => {
-    await unassignDepartedHandler.handle({ organizationId: "o1", userId: "u1" });
+    await unassignDepartedHandler.handle({ organizationId: "o1", userId: "u1" }, delivery);
     expect(add).toHaveBeenCalledWith(
       "helpdesk.unassign-departed",
       { organizationId: "o1", userId: "u1" },
@@ -101,7 +107,7 @@ describe("kernel.membership.changed", () => {
   it("a queue that cannot take it throws, so the delivery is retried", async () => {
     add.mockRejectedValueOnce(new Error("redis away"));
     await expect(
-      unassignDepartedHandler.handle({ organizationId: "o1", userId: "u1" }),
+      unassignDepartedHandler.handle({ organizationId: "o1", userId: "u1" }, delivery),
     ).rejects.toThrow("redis away");
   });
 });

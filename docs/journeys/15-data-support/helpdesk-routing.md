@@ -9,6 +9,7 @@ anybody claiming by hand (#182 C8, D-011 §5.5). Taking and giving back by hand 
 | Who                                     | What they may do                                                     |
 | --------------------------------------- | -------------------------------------------------------------------- |
 | Agent (`helpdesk:work`)                 | Read their own desk state, beat, declare ONLINE, AWAY or OFFLINE     |
+| Overseer (`helpdesk:oversee`) alone     | Read their own desk state; never available, no beat, no status       |
 | Configurer (`helpdesk:configure`)       | Read and set how each team's queue is routed                         |
 | Organisation operator (`departments:*`) | Deactivate a team, moving its open conversations (`reassignTo`)      |
 | The system                              | Route, every 30 s and on each trigger; give back what nobody may own |

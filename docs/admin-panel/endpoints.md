@@ -1158,7 +1158,7 @@ Screen `helpdesk-agent`.
 
 | Operation                           | `operationId`             | What it does                                     | Access                           | Stability    | Details                                                                                |
 | ----------------------------------- | ------------------------- | ------------------------------------------------ | -------------------------------- | ------------ | -------------------------------------------------------------------------------------- |
-| `GET /admin/helpdesk/me`            | `getHelpdeskMe`           | The caller's helpdesk status, presence and teams | `helpdesk_conversations.process` | experimental | [scenarios](../endpoints/scenarios/admin-helpdesk/GET_admin_helpdesk_me.md)            |
+| `GET /admin/helpdesk/me`            | `getHelpdeskMe`           | The caller's helpdesk status, presence and teams | `helpdesk_conversations.view`    | experimental | [scenarios](../endpoints/scenarios/admin-helpdesk/GET_admin_helpdesk_me.md)            |
 | `POST /admin/helpdesk/me/heartbeat` | `postHelpdeskMeHeartbeat` | Keep the caller present for routing              | `helpdesk_conversations.process` | experimental | [scenarios](../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_me_heartbeat.md) |
 | `PUT /admin/helpdesk/me/status`     | `putHelpdeskMeStatus`     | Declare the caller ONLINE, AWAY or OFFLINE       | `helpdesk_conversations.process` | experimental | [scenarios](../endpoints/scenarios/admin-helpdesk/PUT_admin_helpdesk_me_status.md)     |
 

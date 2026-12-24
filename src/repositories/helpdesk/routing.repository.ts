@@ -1,6 +1,6 @@
 import { prisma } from "../../database/prisma.js";
-import { Prisma } from "../../generated/prisma/client.js";
-import { whereForOrg } from "../../services/authz/scope.js";
+import type { Prisma } from "../../generated/prisma/client.js";
+import { sqlForOrg, whereForOrg } from "../../services/authz/scope.js";
 
 /**
  * What routing reads and writes (#182 C8, `shared-foundations.md` §9): a
@@ -68,8 +68,8 @@ export function findDepartmentSettings(
   organizationId: string,
   departmentId: string,
 ): Promise<DepartmentSettingsRow | null> {
-  return prisma.helpdeskDepartmentSettings.findUnique({
-    where: { organizationId_departmentId: { organizationId, departmentId } },
+  return prisma.helpdeskDepartmentSettings.findFirst({
+    where: { departmentId, ...whereForOrg("own_org", organizationId) },
     select: SETTINGS_SELECT,
   });
 }
@@ -82,8 +82,8 @@ export function writeDepartmentSettings(
 ): Promise<{ before: DepartmentSettingsRow | null; after: DepartmentSettingsRow }> {
   return prisma.$transaction(async (tx) => {
     const key = { organizationId_departmentId: { organizationId, departmentId } };
-    const before = await tx.helpdeskDepartmentSettings.findUnique({
-      where: key,
+    const before = await tx.helpdeskDepartmentSettings.findFirst({
+      where: { departmentId, ...whereForOrg("own_org", organizationId) },
       select: SETTINGS_SELECT,
     });
     const after = await tx.helpdeskDepartmentSettings.upsert({
@@ -116,7 +116,7 @@ export function findQueuedConversations(
 ): Promise<QueuedConversation[]> {
   return prisma.helpdeskConversation.findMany({
     where: {
-      organizationId,
+      ...whereForOrg("own_org", organizationId),
       departmentId,
       isOpen: true,
       isSpam: false,
@@ -182,7 +182,11 @@ export async function countOpenOwned(
   if (userIds.length === 0) return out;
   const rows = await prisma.helpdeskConversation.groupBy({
     by: ["assigneeId"],
-    where: { organizationId, isOpen: true, assigneeId: { in: [...userIds] } },
+    where: {
+      ...whereForOrg("own_org", organizationId),
+      isOpen: true,
+      assigneeId: { in: [...userIds] },
+    },
     _count: { _all: true },
   });
   for (const row of rows) if (row.assigneeId) out.set(row.assigneeId, row._count._all);
@@ -198,21 +202,30 @@ export interface OwnedPlace {
 }
 
 /**
- * Each (organisation, owner, team) that holds open conversations, narrowed to
- * one organisation and one owner when given: what the departed-member sweep
- * asks about, once per place rather than once per conversation.
+ * Each (owner, team) of one organisation where this owner holds open
+ * conversations: what the departed-member sweep asks about for one person,
+ * once per place rather than once per conversation.
  */
-export function findOwnedPlaces(filter: {
-  organizationId?: string;
-  userId?: string;
-}): Promise<OwnedPlace[]> {
+export function findOwnedPlacesOf(organizationId: string, userId: string): Promise<OwnedPlace[]> {
+  return prisma.$queryRaw<OwnedPlace[]>`
+    SELECT DISTINCT organization_id AS "organizationId", assignee_id AS "assigneeId",
+           department_id AS "departmentId"
+      FROM helpdesk_conversations
+     WHERE is_open AND assignee_id = ${userId}
+       AND ${sqlForOrg("own_org", organizationId)}
+     ORDER BY 1, 2, 3`;
+}
+
+/**
+ * Every (organisation, owner, team) that holds open conversations, in every
+ * organisation: the nightly sweep's, which asks the same question of everybody.
+ */
+export function findEveryOwnedPlace(): Promise<OwnedPlace[]> {
   return prisma.$queryRaw<OwnedPlace[]>`
     SELECT DISTINCT organization_id AS "organizationId", assignee_id AS "assigneeId",
            department_id AS "departmentId"
       FROM helpdesk_conversations
      WHERE is_open AND assignee_id IS NOT NULL
-       ${filter.organizationId ? Prisma.sql`AND organization_id = ${filter.organizationId}` : Prisma.empty}
-       ${filter.userId ? Prisma.sql`AND assignee_id = ${filter.userId}` : Prisma.empty}
      ORDER BY 1, 2, 3`;
 }
 
@@ -220,7 +233,7 @@ export function findOwnedPlaces(filter: {
 export async function findOwnedConversationIds(place: OwnedPlace): Promise<string[]> {
   const rows = await prisma.helpdeskConversation.findMany({
     where: {
-      organizationId: place.organizationId,
+      ...whereForOrg("own_org", place.organizationId),
       assigneeId: place.assigneeId,
       departmentId: place.departmentId,
       isOpen: true,
@@ -240,7 +253,7 @@ export async function findOpenInDepartment(
   departmentId: string,
 ): Promise<string[]> {
   const rows = await tx.helpdeskConversation.findMany({
-    where: { organizationId, departmentId, isOpen: true },
+    where: { ...whereForOrg("own_org", organizationId), departmentId, isOpen: true },
     select: { id: true },
     orderBy: { id: "asc" },
   });

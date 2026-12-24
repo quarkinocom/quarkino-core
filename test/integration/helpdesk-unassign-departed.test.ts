@@ -98,7 +98,7 @@ describe("helpdesk.unassign-departed", () => {
       data: { status: "SUSPENDED" },
     });
     await invalidateUser(x.id);
-    await runDepartedSweep({ organizationId: a.id });
+    await runDepartedSweep({});
     expect(await ownerOf(open.id)).toBeNull();
     expect(await ownerOf(ys.id)).toBeNull();
   });
