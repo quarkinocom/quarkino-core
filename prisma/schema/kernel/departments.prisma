@@ -45,6 +45,8 @@ model Department {
   helpdeskConversations HelpdeskConversation[]
   /// The chat sessions queued for it (#183), counted the same way.
   helpdeskChatSessions  HelpdeskChatSession[]
+  /// How the helpdesk routes its queue (#182 C8); goes with the department.
+  helpdeskSettings      HelpdeskDepartmentSettings?
 
   @@unique([organizationId, key])
   /// The composite-key target (D-004 rule 7, #182): a module's row points at

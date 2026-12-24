@@ -15,6 +15,7 @@ import { resolveMemberships } from "../../organization/membership.service.js";
 import { appendMessageInTransaction, type HelpdeskMessageRow } from "../core/message.service.js";
 import { operatorScopeFor, type OperatorScope } from "../core/operator-scope.js";
 import { publishAndMark } from "../realtime/republish.js";
+import { requestRouting } from "./triggers.js";
 
 /**
  * Who owns a conversation, and which team holds it (#182 C5b, D-011 §4.2,
@@ -214,6 +215,13 @@ export async function settleMove(
     },
     logger,
   );
+  // #182 C8: a conversation back in a team's queue is routed again, not to whoever gave it back.
+  if (move.to.assigneeId === null && move.to.departmentId !== null) {
+    await requestRouting({
+      conversationId: move.conversationId,
+      ...(move.from.assigneeId ? { notTo: move.from.assigneeId } : {}),
+    });
+  }
   return { ...move, event };
 }
 

@@ -17,6 +17,7 @@ import { AuditAction, recordAudit } from "../../audit/audit.service.js";
 import { appendMessageInTransaction, type HelpdeskMessageRow } from "../core/message.service.js";
 import type { OperatorScope } from "../core/operator-scope.js";
 import { publishAndMark } from "../realtime/republish.js";
+import { requestRouting } from "../routing/triggers.js";
 import { applyTicketEvent, openTicket } from "./ticket.service.js";
 import type { SettableStatus, TicketEvent, TicketStatus } from "./ticket-status.js";
 
@@ -222,6 +223,8 @@ export async function openTicketOnBehalf(
     },
     logger,
   );
+  // #182 C8: opened on a team, it waits in the team's queue for routing.
+  if (input.departmentId) await requestRouting({ conversationId: written.conversationId });
   return { created: true, conversationId: written.conversationId, ticket };
 }
 

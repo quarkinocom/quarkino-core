@@ -5,6 +5,7 @@ import {
   helpdeskSupportSection,
   helpdeskVisitorsSection,
 } from "../../services/helpdesk/lifecycle/export.js";
+import { BUILT_IN_ROUTING_STRATEGIES } from "../../services/helpdesk/routing/strategies.js";
 import { ticketFromFormHandler } from "../../services/helpdesk/ticket/intake.service.js";
 import { helpdeskRequesterEvents } from "../../services/helpdesk/guest/events.js";
 import {
@@ -48,4 +49,6 @@ export const HELPDESK_DOMAIN = {
   uploadPolicies: [helpdeskAttachmentPolicy],
   assetIntents: [helpdeskMessageIntent],
   strategies: [helpdeskAttachmentDoor],
+  // #182 C8: how a department hands out its queue, in the module's own slot.
+  helpdeskRoutingStrategies: BUILT_IN_ROUTING_STRATEGIES,
 } satisfies Contributions;

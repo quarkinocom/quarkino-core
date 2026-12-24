@@ -5,6 +5,7 @@ import { HELPDESK_DOMAIN } from "./domain.js";
 import { helpdeskFeatures } from "../../services/helpdesk/features.js";
 import { HELPDESK_CATALOGUES } from "./messages/index.js";
 import { HELPDESK_MODELS } from "./models.js";
+import { HELPDESK_SLOTS } from "./slots.js";
 
 /**
  * The `helpdesk` module's light half (D-011, #182): who it is and what it
@@ -35,5 +36,6 @@ export const HELPDESK_UNIT = {
     messages: HELPDESK_CATALOGUES,
     models: HELPDESK_MODELS,
     navItems: [helpdeskDeskNavItem],
+    slots: HELPDESK_SLOTS,
   },
 } satisfies UnitInput;
