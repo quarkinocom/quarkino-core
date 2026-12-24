@@ -61,7 +61,7 @@ const { openTicketOnBehalf } =
   await import("../../src/services/helpdesk/ticket/desk-ticket.service.js");
 const { runRequesterEmail, ANSWERS_QUOTED } =
   await import("../../src/services/helpdesk/notify/requester-email.js");
-const { noticeAppended, requesterEmailJobId } =
+const { noticeAppended, requesterEmailJobId, teamNoticeJobId, TEAM_PUSH_WINDOW_MS } =
   await import("../../src/services/helpdesk/notify/dispatcher.js");
 const { claimEmailedUpTo } = await import("../../src/repositories/helpdesk/notify.repository.js");
 const { processHelpdeskJob } = await import("../../src/lib/queue/workers/helpdesk.worker.js");
@@ -386,19 +386,70 @@ describe("a requester's message (D-011 §7.3)", () => {
     expect(sent("helpdesk.requester_replied"), "the socket is enough").toEqual([]);
   });
 
-  it("tells an unowned ticket's team, only those who can work it, once a minute each", async () => {
+  it("tells an unowned ticket's team from a job, only those who can work it", async () => {
     const { org, t, agent, user, c } = await world();
     const colleague = await operator(app, org, ["helpdesk:work"], [t]);
     const reader = await operator(app, org, ["helpdesk:reports"], [t]);
     const elsewhere = await operator(app, org, ["helpdesk:work"], [await team(org.id)]);
 
-    await requesterWrites(c, user!.id);
+    const { message: written } = await requesterWrites(c, user!.id);
+    // The request only enqueues: no member's scope is read inside it.
+    expect(sent("helpdesk.requester_replied"), "nobody is told inside the request").toEqual([]);
+    const jobs = await jobsOf();
+    expect(jobs.map((j) => [j.name, j.id])).toEqual([
+      ["helpdesk.notify-team", teamNoticeJobId(c.id, written.publicSeq!)],
+    ]);
+    expect(jobs[0]!.opts).toMatchObject({ removeOnComplete: true, removeOnFail: true });
+
+    await processHelpdeskJob(jobs[0]!);
     const [told] = sent("helpdesk.requester_replied");
     const accounts = (told!.options.accounts as string[]).sort();
     expect(accounts).toEqual([agent.id, colleague.id].sort());
     expect(accounts).not.toContain(reader.id);
     expect(accounts).not.toContain(elsewhere.id);
-    expect(told!.options.dedupeKey).toMatch(new RegExp(`^requester-replied:${c.id}:t\\d+$`));
+    expect(told!.options.dedupeKey).toBe(
+      `requester-replied:${c.id}:t${(jobs[0]!.data as { window: number }).window}`,
+    );
+  });
+
+  it("tells the team once a minute: every message of one minute shares one key", async () => {
+    const { user, c } = await world();
+    const minute = Math.floor(Date.UTC(2027, 0, 12, 10, 0, 0) / TEAM_PUSH_WINDOW_MS);
+    const at = (ms: number) => new Date(minute * TEAM_PUSH_WINDOW_MS + ms);
+    // Written through the append (which enqueues at the real clock), then
+    // noticed again at a clock the test sets; a job id is one per message, so
+    // the second enqueue of the same message is a no-op and the jobs are
+    // obliterated between the two.
+    const messages = [];
+    for (let i = 0; i < 3; i += 1) messages.push((await requesterWrites(c, user!.id)).message);
+    await helpdeskQueue.obliterate({ force: true });
+    await noticeAppended(messages[0]!, at(1_000));
+    await noticeAppended(messages[1]!, at(59_000));
+    await noticeAppended(messages[2]!, at(61_000));
+
+    const jobs = (await jobsOf()).sort(
+      (x, y) => (x.data as { seq: number }).seq - (y.data as { seq: number }).seq,
+    );
+    expect(jobs.map((j) => j.id)).toEqual(messages.map((m) => teamNoticeJobId(c.id, m.publicSeq!)));
+    for (const job of jobs) await processHelpdeskJob(job);
+    const keys = sent("helpdesk.requester_replied").map((call) => call.options.dedupeKey);
+    expect(keys).toEqual([
+      `requester-replied:${c.id}:t${minute}`,
+      `requester-replied:${c.id}:t${minute}`,
+      `requester-replied:${c.id}:t${minute + 1}`,
+    ]);
+  });
+
+  it("tells the team of a ticket taken meanwhile nothing, from the job", async () => {
+    const { org, t, user, c } = await world();
+    const taker = await operator(app, org, ["helpdesk:work"], [t]);
+    await requesterWrites(c, user!.id);
+    await prisma.helpdeskConversation.update({
+      where: { id: c.id },
+      data: { assigneeId: taker.id },
+    });
+    for (const job of await jobsOf()) await processHelpdeskJob(job);
+    expect(sent("helpdesk.requester_replied")).toEqual([]);
   });
 
   it("tells the assignee of a reply through the requester's own route", async () => {
@@ -434,7 +485,7 @@ describe("a requester's message (D-011 §7.3)", () => {
   it("enqueues no requester email for the requester's own message", async () => {
     const { user, c } = await world();
     await requesterWrites(c, user!.id);
-    expect(await jobsOf()).toEqual([]);
+    expect((await jobsOf()).filter((j) => j.name === "helpdesk.notify-requester")).toEqual([]);
     expect(sent("helpdesk.reply_waiting")).toEqual([]);
   });
 });
@@ -522,7 +573,8 @@ describe("a new ticket (D-011 §7.3)", () => {
       body: "Where is it?",
       clientMessageId: clientId(),
     });
-    if (opened.kind !== "opened") throw new Error(`the order contact opened nothing: ${opened.kind}`);
+    if (opened.kind !== "opened")
+      throw new Error(`the order contact opened nothing: ${opened.kind}`);
     const [ack] = sent("helpdesk.ticket_received");
     expect(ack!.options).toMatchObject({
       accounts: user.id,

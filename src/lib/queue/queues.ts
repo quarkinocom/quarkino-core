@@ -774,6 +774,8 @@ export const HELPDESK_REPUBLISH_JOB = "helpdesk.republish";
  * §7.3): one job per conversation at a time, its id `nr-<conversationId>`.
  */
 export const HELPDESK_NOTIFY_REQUESTER_JOB = "helpdesk.notify-requester";
+/** An unowned ticket's team told of a requester's message, off the request (#182 C10). */
+export const HELPDESK_NOTIFY_TEAM_JOB = "helpdesk.notify-team";
 
 /** Install the recurring republish sweep (idempotent). */
 export async function scheduleHelpdeskRepublish(everyMs: number): Promise<void> {

@@ -98,7 +98,8 @@ solved is open again (from solved, `reopenCount` goes up and `solvedAt` is clear
 **What else changes.** The file's upload intent is spent in the reply's transaction. A file not yet
 scanned is listed as `pending`; an infected one is never listed. The ticket's assignee is told by
 push (`helpdesk.requester_replied`, #182 C10); while nobody owns it, its team's members who can work
-it are, at most once a minute each. Nobody with the conversation open is pushed. An agent's answer
+it are, at most once a minute each, from the worker (`helpdesk.notify-team`, one job per message,
+read again when it runs: a ticket taken meanwhile tells its team nothing). Nobody with the conversation open is pushed. An agent's answer
 reaches the requester by push at once and by email after `helpdesk_email_delay_seconds`, up to
 three answers in one email; a receipt (step 2) that covers them means no email.
 

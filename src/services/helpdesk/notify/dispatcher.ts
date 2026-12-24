@@ -1,5 +1,9 @@
 import { logger } from "../../../lib/logger.js";
-import { HELPDESK_NOTIFY_REQUESTER_JOB, helpdeskQueue } from "../../../lib/queue/queues.js";
+import {
+  HELPDESK_NOTIFY_REQUESTER_JOB,
+  HELPDESK_NOTIFY_TEAM_JOB,
+  helpdeskQueue,
+} from "../../../lib/queue/queues.js";
 import type { HelpdeskMessageRow } from "../../../repositories/helpdesk/message.repository.js";
 import {
   departmentMemberIds,
@@ -72,6 +76,10 @@ export const collapseKeyOf = (conversationId: string) => `helpdesk.${conversatio
 
 /** The delayed email's job id: one per conversation at a time (BullMQ refuses a `:`). */
 export const requesterEmailJobId = (conversationId: string) => `nr-${conversationId}`;
+
+/** The team notice's job of one requester message: `nt-<conversationId>-<publicSeq>`. */
+export const teamNoticeJobId = (conversationId: string, seq: number) =>
+  `nt-${conversationId}-${seq}`;
 
 /** The setting holding how long an answer waits before the requester is emailed. */
 export const EMAIL_DELAY_SETTING = "helpdesk_email_delay_seconds";
@@ -184,34 +192,86 @@ async function agentAnswered(message: HelpdeskMessageRow): Promise<void> {
 }
 
 /** The window one operator is told of a team's unowned ticket in at most once. */
-const TEAM_PUSH_WINDOW_MS = 60_000;
+export const TEAM_PUSH_WINDOW_MS = 60_000;
+
+/** What the team notice's job carries: the message, and the minute it was written in. */
+export interface TeamNoticeJob {
+  conversationId: string;
+  /** The requester message's `publicSeq`: the job's id. */
+  seq: number;
+  /** Its author's account, never told; null for a guest. */
+  authorUserId: string | null;
+  /**
+   * The window it was written in, `floor(writtenAt / TEAM_PUSH_WINDOW_MS)`,
+   * fixed at the write: a retry in a later minute is still the same notice.
+   */
+  window: number;
+}
 
 /**
  * A requester's message on a ticket (D-011 §7.3, "Requester message on a
  * ticket"): its assignee is told; while nobody owns it, its team's members
  * are, at most once a minute each. An unrouted, unowned ticket is the queue's,
  * and the queue's notice is not built yet.
+ *
+ * The team's fan-out reads every member's scope, so it is not the request's:
+ * the request enqueues `helpdesk.notify-team` and the worker tells them
+ * ({@link runTeamNotice}).
  */
 async function requesterWrote(message: HelpdeskMessageRow, now: Date): Promise<void> {
   const conversation = await ticketConversation(message.conversationId);
   if (!conversation) return;
-  const at = { ...conversation };
-  let candidates: string[];
-  let dedupeKey: string;
   if (conversation.assigneeId) {
-    candidates = [conversation.assigneeId];
-    dedupeKey = `requester-replied:${conversation.id}:${message.publicSeq}`;
-  } else if (conversation.departmentId) {
-    candidates = await departmentMemberIds(conversation.organizationId, conversation.departmentId);
-    dedupeKey = `requester-replied:${conversation.id}:t${Math.floor(now.getTime() / TEAM_PUSH_WINDOW_MS)}`;
-  } else {
+    const accounts = await reachableOperators(
+      [conversation.assigneeId],
+      conversation,
+      message.authorUserId,
+    );
+    if (accounts.length === 0) return;
+    await notify(REQUESTER_REPLIED_EVENT, ticketContext(conversation), {
+      accounts,
+      dedupeKey: `requester-replied:${conversation.id}:${message.publicSeq}`,
+      collapseKey: collapseKeyOf(conversation.id),
+      origin: originOf(conversation),
+    });
     return;
   }
-  const accounts = await reachableOperators(candidates, at, message.authorUserId);
+  if (!conversation.departmentId || message.publicSeq === null) return;
+  const job: TeamNoticeJob = {
+    conversationId: conversation.id,
+    seq: message.publicSeq,
+    authorUserId: message.authorUserId,
+    window: Math.floor(now.getTime() / TEAM_PUSH_WINDOW_MS),
+  };
+  await helpdeskQueue.add(HELPDESK_NOTIFY_TEAM_JOB, job, {
+    jobId: teamNoticeJobId(conversation.id, message.publicSeq),
+    removeOnComplete: true,
+    removeOnFail: true,
+  });
+}
+
+/**
+ * The `helpdesk.notify-team` job: the team of a ticket nobody owns is told of
+ * a requester's message, each member who can work it and is not attending
+ * it. One notice per conversation per window: every message of one minute
+ * carries the same `dedupeKey`, so a member is pushed once for all of them.
+ *
+ * Read again when it runs: a ticket taken or moved meanwhile is told as it is
+ * now. Taken, nobody is told by this job (the taker has it in hand); moved,
+ * the new team is.
+ */
+export async function runTeamNotice(job: TeamNoticeJob): Promise<void> {
+  const conversation = await ticketConversation(job.conversationId);
+  if (!conversation || conversation.assigneeId || !conversation.departmentId) return;
+  const candidates = await departmentMemberIds(
+    conversation.organizationId,
+    conversation.departmentId,
+  );
+  const accounts = await reachableOperators(candidates, conversation, job.authorUserId);
   if (accounts.length === 0) return;
   await notify(REQUESTER_REPLIED_EVENT, ticketContext(conversation), {
     accounts,
-    dedupeKey,
+    dedupeKey: `requester-replied:${conversation.id}:t${job.window}`,
     collapseKey: collapseKeyOf(conversation.id),
     origin: originOf(conversation),
   });
