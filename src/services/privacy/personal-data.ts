@@ -651,6 +651,11 @@ export const KERNEL_PERSONAL_DATA: Readonly<Record<string, PersonalDataEntry>> =
 
   // --- organisations and rights ---------------------------------------------
 
+  MessageOverride: {
+    holds: "none",
+    despiteLookingPersonal:
+      "`createdById` and `updatedById` are the operators who wrote the override, kept as plain references the way other configuration keeps who made it; they say nothing about those people beyond an act the audit log already records, and the row is the instance's configuration, not anybody's data.",
+  },
   Membership: {
     holds: "personal",
     link: { by: "column", via: "userId" },

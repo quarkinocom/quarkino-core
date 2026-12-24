@@ -193,6 +193,7 @@ export const KERNEL_MERGE: Readonly<Record<string, ModelMerge>> = Object.freeze(
   WebhookSubscription: stays(ACTED),
   Broadcast: stays(ACTED),
   FeatureFlag: stays(ACTED),
+  MessageOverride: stays(ACTED),
 
   // --- linked to a person by something that is not an account ---------------
 

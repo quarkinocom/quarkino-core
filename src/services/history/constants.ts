@@ -25,6 +25,8 @@ export const HistoryTargetType = {
   ClaimItem: "claim_item",
   Subscription: "subscription",
   Address: "address",
+  /** #20 D14 (D-012 C): an operator's replacement for one catalogue message. */
+  MessageOverride: "message_override",
 } as const;
 
 export type HistoryTargetTypeValue = (typeof HistoryTargetType)[keyof typeof HistoryTargetType];

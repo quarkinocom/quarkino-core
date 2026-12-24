@@ -450,6 +450,25 @@ does not refuse. Say on the screen that switching a language off deletes nothing
 (`en`) answers every missing message whatever is enabled. Journey:
 [languages](../journeys/04-instance/languages.md).
 
+### `messages`
+
+**Nav** `system.messages` (`messages:manage`, which the developer and the super-admin hold); an
+operator acting inside an organisation is refused (`message_override.instance_only`). A language
+picker, a search box (`q`, over the key and every text), and filters by `unit` and `state`, over
+`GET /admin/i18n/messages?locale=` paged by `page` and `pageSize`. Show `summary` at the head on
+every page: "12 overrides; 1 outdated, 1 orphaned, 1 invalid", each count a link to `state=`. A row
+shows the `en` base, the base in the language (or "falls back" when `base` is null), what readers
+see (`effective`), and who last changed the override (`override.updatedBy`). The editor shows the
+`placeholders` the text must keep, as chips the operator can insert, and saves with
+`PUT /admin/i18n/messages/{locale}/{key}` `{message}`, redrawing the row from the answer; a 422
+names the problem (`message_override.placeholders` lists both sets). "Use the system's" is
+`DELETE` on the same path. Say on an `outdated` row that the base changed since the override was
+written, on an `orphaned` row that it answers nowhere and can be removed, and on an `invalid` row
+that readers are seeing the base until the placeholders are fixed. The record's history is the
+usual history panel (`/admin/history/message_override/{locale}:{key}`), with restore. Say that a
+saved sentence reaches every reader within two seconds. Journey:
+[messages](../journeys/04-instance/messages.md).
+
 ## Phase 5: Content modelling
 
 ### `content-types`
@@ -582,8 +601,7 @@ a run over the hour's allowance is 422 `automation.run_exceeds_hourly_limit` (`d
 send the draft's `version` with an approval (409 `common.changed_since_read` when it was rewritten) and
 offer a `reason` with a rejection (shown as `rejectionReason`). A glossary target's language must be
 enabled (422 `glossary.target_locale_not_enabled`). Which languages exist is the [`languages`](#languages)
-screen. Gap D14: the system's own messages cannot be reworded in the panel yet (D-012 C, a later
-change).
+screen, and the system's own sentences are the [`messages`](#messages) screen.
 
 ## Phase 8: Commerce
 

@@ -29,6 +29,7 @@ export const enNav: Readonly<Record<string, string>> = {
   "nav.item.system_realtime": "Live connections",
   "nav.item.system_instance": "Instance",
   "nav.item.system_languages": "Languages",
+  "nav.item.system_messages": "Messages",
   "nav.item.content_media": "Media",
   "nav.item.system_broadcasts": "Broadcasts",
   "nav.group.pinned": "Pinned",

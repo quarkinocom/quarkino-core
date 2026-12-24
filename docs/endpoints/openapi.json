@@ -4698,6 +4698,7 @@
                               "media:private_link",
                               "broadcasts:manage",
                               "webhooks:manage",
+                              "messages:manage",
                               "users:merge",
                               "content:read",
                               "content:author",
@@ -5080,6 +5081,7 @@
                               "media:private_link",
                               "broadcasts:manage",
                               "webhooks:manage",
+                              "messages:manage",
                               "users:merge",
                               "content:read",
                               "content:author",
@@ -5427,6 +5429,7 @@
                               "media:private_link",
                               "broadcasts:manage",
                               "webhooks:manage",
+                              "messages:manage",
                               "users:merge",
                               "content:read",
                               "content:author",
@@ -59755,6 +59758,948 @@
         "x-rate-limit-tier": "authenticated-read"
       }
     },
+    "/admin/i18n/messages": {
+      "get": {
+        "description": "Every key of the `en` baseline, and every override of the language whose key is gone, by key: the `en` base, the base in the language, the override and what a reader is answered now, with a state. `summary` counts the instance's overrides in every language and how many are outdated, orphaned or invalid.",
+        "operationId": "listMessages",
+        "parameters": [
+          {
+            "description": "1-based page number.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows per page (1–100). Asking for more is refused, not clamped.",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "A locale code this build knows, enabled or not.",
+            "in": "query",
+            "name": "locale",
+            "required": true,
+            "schema": {
+              "maxLength": 35,
+              "minLength": 2,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only the keys whose namespace this unit owns: `kernel` or a module's id.",
+            "in": "query",
+            "name": "unit",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Case-insensitive search over the key, the `en` base, the locale's base and the override.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only the messages in this state.",
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "enum": [
+                "base",
+                "overridden",
+                "outdated",
+                "orphaned",
+                "invalid"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "base": {
+                            "description": "The base in exactly this locale; null when the locale falls back for this key.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "effective": {
+                            "description": "What a reader of this locale is answered now.",
+                            "type": "string"
+                          },
+                          "english": {
+                            "description": "The `en` base; null when the key is no longer in the catalogue.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "locale": {
+                            "type": "string"
+                          },
+                          "override": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "type": "string"
+                              },
+                              "updatedAt": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "updatedBy": {
+                                "$ref": "#/components/schemas/Actor"
+                              },
+                              "updatedById": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "message",
+                              "updatedAt",
+                              "updatedById",
+                              "updatedBy"
+                            ],
+                            "type": [
+                              "object",
+                              "null"
+                            ]
+                          },
+                          "placeholders": {
+                            "description": "The `en` base's placeholder names, which an override must carry exactly.",
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "state": {
+                            "description": "`base`: not overridden. `overridden`: an override answers. `outdated`: it answers, and the base changed since it was written. `orphaned`: its key or locale is not in this build; it answers nowhere. `invalid`: its placeholders no longer match; the base answers.",
+                            "enum": [
+                              "base",
+                              "overridden",
+                              "outdated",
+                              "orphaned",
+                              "invalid"
+                            ],
+                            "type": "string"
+                          },
+                          "unit": {
+                            "description": "The unit whose catalogue owns the key's namespace; null for an orphaned key.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "unit",
+                          "locale",
+                          "english",
+                          "base",
+                          "effective",
+                          "override",
+                          "placeholders",
+                          "state"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "locale": {
+                      "type": "string"
+                    },
+                    "page": {
+                      "description": "The page actually returned.",
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "description": "The page size actually applied.",
+                      "type": "integer"
+                    },
+                    "summary": {
+                      "additionalProperties": false,
+                      "description": "The instance's overrides in every locale, and how many need an operator.",
+                      "properties": {
+                        "invalid": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "orphaned": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "outdated": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "overrides": {
+                          "minimum": 0,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "overrides",
+                        "outdated",
+                        "orphaned",
+                        "invalid"
+                      ],
+                      "type": "object"
+                    },
+                    "total": {
+                      "description": "Total rows matching the query, across all pages — not the length of this page.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "locale",
+                    "summary",
+                    "items",
+                    "total",
+                    "page",
+                    "pageSize"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Browse the system's messages in one language, with their overrides",
+        "tags": [
+          "admin-messages"
+        ],
+        "x-authorization": "capability",
+        "x-capability": "messages:manage",
+        "x-rate-limit-tier": "authenticated-read"
+      }
+    },
+    "/admin/i18n/messages/{locale}/{key}": {
+      "delete": {
+        "description": "404 when the message has no override in the language. The removed text stays in the history, from which `/admin/history` can put it back.",
+        "operationId": "deleteMessageOverride",
+        "parameters": [
+          {
+            "description": "A locale code this build knows, enabled or not.",
+            "in": "path",
+            "name": "locale",
+            "required": true,
+            "schema": {
+              "maxLength": 35,
+              "minLength": 2,
+              "type": "string"
+            }
+          },
+          {
+            "description": "A catalogue key (`domain.reason`).",
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9_.-]+$",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "base": {
+                      "description": "The base in exactly this locale; null when the locale falls back for this key.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "effective": {
+                      "description": "What a reader of this locale is answered now.",
+                      "type": "string"
+                    },
+                    "english": {
+                      "description": "The `en` base; null when the key is no longer in the catalogue.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "key": {
+                      "type": "string"
+                    },
+                    "locale": {
+                      "type": "string"
+                    },
+                    "override": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "message": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "updatedBy": {
+                          "$ref": "#/components/schemas/Actor"
+                        },
+                        "updatedById": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "updatedAt",
+                        "updatedById",
+                        "updatedBy"
+                      ],
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "placeholders": {
+                      "description": "The `en` base's placeholder names, which an override must carry exactly.",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "state": {
+                      "description": "`base`: not overridden. `overridden`: an override answers. `outdated`: it answers, and the base changed since it was written. `orphaned`: its key or locale is not in this build; it answers nowhere. `invalid`: its placeholders no longer match; the base answers.",
+                      "enum": [
+                        "base",
+                        "overridden",
+                        "outdated",
+                        "orphaned",
+                        "invalid"
+                      ],
+                      "type": "string"
+                    },
+                    "unit": {
+                      "description": "The unit whose catalogue owns the key's namespace; null for an orphaned key.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "unit",
+                    "locale",
+                    "english",
+                    "base",
+                    "effective",
+                    "override",
+                    "placeholders",
+                    "state"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Remove the override of one message, bringing the base back",
+        "tags": [
+          "admin-messages"
+        ],
+        "x-authorization": "capability",
+        "x-capability": "messages:manage",
+        "x-rate-limit-tier": "authenticated-write"
+      },
+      "get": {
+        "description": "The message as the list shows it. 404 when neither the catalogue nor an override has the key.",
+        "operationId": "getMessage",
+        "parameters": [
+          {
+            "description": "A locale code this build knows, enabled or not.",
+            "in": "path",
+            "name": "locale",
+            "required": true,
+            "schema": {
+              "maxLength": 35,
+              "minLength": 2,
+              "type": "string"
+            }
+          },
+          {
+            "description": "A catalogue key (`domain.reason`).",
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9_.-]+$",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "base": {
+                      "description": "The base in exactly this locale; null when the locale falls back for this key.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "effective": {
+                      "description": "What a reader of this locale is answered now.",
+                      "type": "string"
+                    },
+                    "english": {
+                      "description": "The `en` base; null when the key is no longer in the catalogue.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "key": {
+                      "type": "string"
+                    },
+                    "locale": {
+                      "type": "string"
+                    },
+                    "override": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "message": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "updatedBy": {
+                          "$ref": "#/components/schemas/Actor"
+                        },
+                        "updatedById": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "updatedAt",
+                        "updatedById",
+                        "updatedBy"
+                      ],
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "placeholders": {
+                      "description": "The `en` base's placeholder names, which an override must carry exactly.",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "state": {
+                      "description": "`base`: not overridden. `overridden`: an override answers. `outdated`: it answers, and the base changed since it was written. `orphaned`: its key or locale is not in this build; it answers nowhere. `invalid`: its placeholders no longer match; the base answers.",
+                      "enum": [
+                        "base",
+                        "overridden",
+                        "outdated",
+                        "orphaned",
+                        "invalid"
+                      ],
+                      "type": "string"
+                    },
+                    "unit": {
+                      "description": "The unit whose catalogue owns the key's namespace; null for an orphaned key.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "unit",
+                    "locale",
+                    "english",
+                    "base",
+                    "effective",
+                    "override",
+                    "placeholders",
+                    "state"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "One message in one language",
+        "tags": [
+          "admin-messages"
+        ],
+        "x-authorization": "capability",
+        "x-capability": "messages:manage",
+        "x-rate-limit-tier": "authenticated-read"
+      },
+      "put": {
+        "description": "Idempotent: the same text again changes nothing. The key must be in the `en` baseline and the language known (enabled or not). The text is trimmed, at most 1,000 characters, carries exactly the `en` base's placeholders, and no markup unless the base has it. At most 5,000 overrides per instance. Every process answers with it within two seconds; this one at once.",
+        "operationId": "replaceMessageOverride",
+        "parameters": [
+          {
+            "description": "A locale code this build knows, enabled or not.",
+            "in": "path",
+            "name": "locale",
+            "required": true,
+            "schema": {
+              "maxLength": 35,
+              "minLength": 2,
+              "type": "string"
+            }
+          },
+          {
+            "description": "A catalogue key (`domain.reason`).",
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9_.-]+$",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "message": {
+                    "description": "The replacement text. Trimmed, then held to at most 1,000 characters, to the `en` base's placeholders exactly, and to no markup unless the base has it.",
+                    "maxLength": 2000,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "message"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "base": {
+                      "description": "The base in exactly this locale; null when the locale falls back for this key.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "effective": {
+                      "description": "What a reader of this locale is answered now.",
+                      "type": "string"
+                    },
+                    "english": {
+                      "description": "The `en` base; null when the key is no longer in the catalogue.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "key": {
+                      "type": "string"
+                    },
+                    "locale": {
+                      "type": "string"
+                    },
+                    "override": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "message": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "updatedBy": {
+                          "$ref": "#/components/schemas/Actor"
+                        },
+                        "updatedById": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "updatedAt",
+                        "updatedById",
+                        "updatedBy"
+                      ],
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "placeholders": {
+                      "description": "The `en` base's placeholder names, which an override must carry exactly.",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "state": {
+                      "description": "`base`: not overridden. `overridden`: an override answers. `outdated`: it answers, and the base changed since it was written. `orphaned`: its key or locale is not in this build; it answers nowhere. `invalid`: its placeholders no longer match; the base answers.",
+                      "enum": [
+                        "base",
+                        "overridden",
+                        "outdated",
+                        "orphaned",
+                        "invalid"
+                      ],
+                      "type": "string"
+                    },
+                    "unit": {
+                      "description": "The unit whose catalogue owns the key's namespace; null for an orphaned key.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "unit",
+                    "locale",
+                    "english",
+                    "base",
+                    "effective",
+                    "override",
+                    "placeholders",
+                    "state"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Set or replace the override of one message in one language",
+        "tags": [
+          "admin-messages"
+        ],
+        "x-authorization": "capability",
+        "x-capability": "messages:manage",
+        "x-rate-limit-tier": "authenticated-write"
+      }
+    },
     "/admin/i18n/review/": {
       "get": {
         "description": "DERIVED from what D45.3 already records — a DRAFT carrying machine-origin rows IS the review state (AC 1). There is no status field to get out of sync with the truth below.",
@@ -113120,6 +114065,7 @@
                         "media:private_link",
                         "broadcasts:manage",
                         "webhooks:manage",
+                        "messages:manage",
                         "users:merge",
                         "content:read",
                         "content:author",
@@ -113191,6 +114137,7 @@
                         "media:private_link@own",
                         "broadcasts:manage@own",
                         "webhooks:manage@own",
+                        "messages:manage@own",
                         "users:merge@own",
                         "content:read@own",
                         "content:author@own",
@@ -113262,6 +114209,7 @@
                         "media:private_link@all_orgs",
                         "broadcasts:manage@all_orgs",
                         "webhooks:manage@all_orgs",
+                        "messages:manage@all_orgs",
                         "users:merge@all_orgs",
                         "content:read@all_orgs",
                         "content:author@all_orgs",
@@ -113280,7 +114228,7 @@
                       ],
                       "type": "string"
                     },
-                    "maxItems": 71,
+                    "maxItems": 72,
                     "type": "array"
                   },
                   "description": {
@@ -114042,6 +114990,7 @@
                         "media:private_link",
                         "broadcasts:manage",
                         "webhooks:manage",
+                        "messages:manage",
                         "users:merge",
                         "content:read",
                         "content:author",
@@ -114113,6 +115062,7 @@
                         "media:private_link@own",
                         "broadcasts:manage@own",
                         "webhooks:manage@own",
+                        "messages:manage@own",
                         "users:merge@own",
                         "content:read@own",
                         "content:author@own",
@@ -114184,6 +115134,7 @@
                         "media:private_link@all_orgs",
                         "broadcasts:manage@all_orgs",
                         "webhooks:manage@all_orgs",
+                        "messages:manage@all_orgs",
                         "users:merge@all_orgs",
                         "content:read@all_orgs",
                         "content:author@all_orgs",
@@ -114202,7 +115153,7 @@
                       ],
                       "type": "string"
                     },
-                    "maxItems": 71,
+                    "maxItems": 72,
                     "type": "array"
                   },
                   "version": {
@@ -192450,6 +193401,15 @@
     "menu.provide_either_iconslug_or_iconassetid_not",
     "menu.too_deep",
     "menu.too_many_slugs",
+    "message_override.blank",
+    "message_override.instance_only",
+    "message_override.limit",
+    "message_override.markup",
+    "message_override.not_found",
+    "message_override.placeholders",
+    "message_override.too_long",
+    "message_override.unknown_key",
+    "message_override.unknown_locale",
     "money.amount_too_large",
     "money.currency_mismatch",
     "money.invalid_allocation",

@@ -29,6 +29,7 @@ export const faNav: Readonly<Record<string, string>> = {
   "nav.item.system_realtime": "اتصال‌های زنده",
   "nav.item.system_instance": "نمونه",
   "nav.item.system_languages": "زبان‌ها",
+  "nav.item.system_messages": "پیام‌ها",
   "nav.item.content_media": "رسانه",
   "nav.item.system_broadcasts": "پیام‌های انبوه",
   "nav.group.pinned": "سنجاق‌شده",

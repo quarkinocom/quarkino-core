@@ -960,7 +960,7 @@ declared frozen for M31.
 
 ## Phases 1–3 — the bundles
 
-**160 bundles · 974 endpoints · 7 lanes.**
+**161 bundles · 978 endpoints · 7 lanes.**
 Every bundle inherits § _The bundle contract_ and § _Parallel execution policy_.
 
 | Lane                    | Phase(s) | Bundles | Endpoints |
@@ -971,7 +971,7 @@ Every bundle inherits § _The bundle contract_ and § _Parallel execution policy
 | L4 member-services      | 2, 3     | 8       | 38        |
 | L5 content-back-office  | 3        | 22      | 148       |
 | L6 commerce-back-office | 3        | 40      | 265       |
-| L7 platform-back-office | 3        | 60      | 353       |
+| L7 platform-back-office | 3        | 61      | 357       |
 
 ---
 
@@ -1992,7 +1992,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-## Phase 3 bundles — 139 bundles, 818 endpoints
+## Phase 3 bundles — 140 bundles, 822 endpoints
 
 ### T30.29 — Admin content fields `effort:S` · deps: T30.6
 
@@ -8657,6 +8657,50 @@ repeated here. On top of it, this bundle must show:
 - [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
 - [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
 - [ ] No file outside lane L6 was touched (§ _Parallel execution policy_ rule 2).
+
+**Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
+(`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.
+
+**Risks / edge cases:** a 2xx is not proof — every write needs its round-trip; a scenario that only
+passes because a fixture happens to be present is worse than no scenario.
+
+---
+
+### T30.239 — The system's messages, overridden `effort:M` · deps: T30.6
+
+**Goal / why:** An operator's replacement for one sentence of the catalogues (#20 D14, ADR D-012 C and E). The scenario class is A SENTENCE THAT LOSES ITS DATA: an override missing a placeholder, carrying markup, or kept after an upgrade changed or removed what it replaced.
+
+**Personas:** 🧪 QA · 🌐 API · 🔒 Security
+
+**Current state:** Phase 3 · lane L7 platform-back-office · 4 endpoints. Every one already has a scenario document. 4 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+
+**Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
+
+**Affected files (likely):** `src/routes/admin/i18n.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
+
+**Sub-tasks:**
+
+- [ ] `GET /admin/i18n/messages`
+- [ ] `GET /admin/i18n/messages/{locale}/{key}`
+- [ ] `PUT /admin/i18n/messages/{locale}/{key}`
+- [ ] `DELETE /admin/i18n/messages/{locale}/{key}`
+
+**Acceptance Criteria (AC):**
+
+The whole of § _The bundle contract_ (B-AC1 … B-AC7) applies to every endpoint above and is not
+repeated here. On top of it, this bundle must show:
+
+1. An override answers in every process: at once in the one that wrote it, within two seconds elsewhere, and within thirty when the stamp is lost.
+2. A placeholder missing or added, markup the base does not have, a key not in en, or a 5,001st override is refused, and nothing is stored.
+3. An outdated override still answers; an orphaned or invalid one answers nowhere, and each is counted at the list's head and by quarkino doctor.
+4. A removal is put back from the history, held to the rules as they stand now, and a company's operator is refused.
+
+**Definition of Done (DoD):**
+
+- [ ] § _The bundle contract_ B-DoD satisfied: full green gate, branch pushed, MR opened with this issue linked.
+- [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
+- [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
+- [ ] No file outside lane L7 was touched (§ _Parallel execution policy_ rule 2).
 
 **Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
 (`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.

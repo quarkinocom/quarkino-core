@@ -38,6 +38,7 @@ flowchart TD
   PLACES["Places"] -->|"provinces, addresses, shipping zones, promotions"| SITE
   PACKS["Division packs"] -->|"a country's cities"| PLACES
   LANG --> TR["Translating records and entries"]
+  LANG -->|"each language's sentences"| MSG["System messages, overridden"]
   GL["Glossary and memory"] --> TR
   TR --> REV["Review of machine translations"]
   REV -->|"approved pairs"| GL
@@ -72,23 +73,24 @@ the shipped default; a **ticket** for a live connection is unused, spent or laps
 
 ## Files
 
-| File                                               | What it tells                                                           |
-| -------------------------------------------------- | ----------------------------------------------------------------------- |
-| [probes-and-metrics.md](probes-and-metrics.md)     | Is it up, is it ready, what is it doing: the platform's four addresses  |
-| [site-bootstrap.md](site-bootstrap.md)             | What a site or app reads before its first screen, and the address form  |
-| [panel-shell.md](panel-shell.md)                   | The menu, its badges, arranging it, and one search over everything      |
-| [dashboard.md](dashboard.md)                       | The operator's home page: reading it, adding and moving tiles           |
-| [settings.md](settings.md)                         | Finding, changing, overriding, defining and deleting a setting          |
-| [features.md](features.md)                         | Switching parts of the product on and off                               |
-| [languages.md](languages.md)                       | Which languages are offered, the default, and what a new default leaves |
-| [places.md](places.md)                             | Countries, provinces, cities: building, moving, deleting, naming        |
-| [division-packs.md](division-packs.md)             | A country's cities, installed, updated and uninstalled a pack at a time |
-| [translating-records.md](translating-records.md)   | Copy in a second language, coverage, and translating fifty entries      |
-| [glossary-and-memory.md](glossary-and-memory.md)   | Words that must not be translated, and translations already paid for    |
-| [translation-review.md](translation-review.md)     | A person between the machine's text and the public                      |
-| [assist.md](assist.md)                             | Asking for a draft, a summary, alt text, search strings, terms          |
-| [realtime.md](realtime.md)                         | Holding a live connection, losing it, and resuming; watching them       |
-| [running-the-instance.md](running-the-instance.md) | What build is this, what is stuck on the queues, what plugs in where    |
+| File                                               | What it tells                                                                 |
+| -------------------------------------------------- | ----------------------------------------------------------------------------- |
+| [probes-and-metrics.md](probes-and-metrics.md)     | Is it up, is it ready, what is it doing: the platform's four addresses        |
+| [site-bootstrap.md](site-bootstrap.md)             | What a site or app reads before its first screen, and the address form        |
+| [panel-shell.md](panel-shell.md)                   | The menu, its badges, arranging it, and one search over everything            |
+| [dashboard.md](dashboard.md)                       | The operator's home page: reading it, adding and moving tiles                 |
+| [settings.md](settings.md)                         | Finding, changing, overriding, defining and deleting a setting                |
+| [features.md](features.md)                         | Switching parts of the product on and off                                     |
+| [languages.md](languages.md)                       | Which languages are offered, the default, and what a new default leaves       |
+| [messages.md](messages.md)                         | The system's sentences, overridden by an operator, and what an upgrade leaves |
+| [places.md](places.md)                             | Countries, provinces, cities: building, moving, deleting, naming              |
+| [division-packs.md](division-packs.md)             | A country's cities, installed, updated and uninstalled a pack at a time       |
+| [translating-records.md](translating-records.md)   | Copy in a second language, coverage, and translating fifty entries            |
+| [glossary-and-memory.md](glossary-and-memory.md)   | Words that must not be translated, and translations already paid for          |
+| [translation-review.md](translation-review.md)     | A person between the machine's text and the public                            |
+| [assist.md](assist.md)                             | Asking for a draft, a summary, alt text, search strings, terms                |
+| [realtime.md](realtime.md)                         | Holding a live connection, losing it, and resuming; watching them             |
+| [running-the-instance.md](running-the-instance.md) | What build is this, what is stuck on the queues, what plugs in where          |
 
 ## Neighbouring folders
 

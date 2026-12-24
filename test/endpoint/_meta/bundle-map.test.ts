@@ -340,6 +340,9 @@ describe("M30 bundle map covers the whole surface", () => {
       // scenario class of their own (an operator's edit outlives the data's next version), and
       // nothing beside them in the place tree's bundle shares it.
       "T30.237",
+      // #20 D14 (D-012 C): the system's messages, overridden. Four endpoints on the same
+      // i18n route file; they ask whether a sentence can lose the data it carries.
+      "T30.239",
       "T30.69",
       "T30.70",
       // M37 T37.1c: one polymorphic history route. Its scenario class is six

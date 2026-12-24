@@ -1,0 +1,29 @@
+meta {
+  name: Set or replace the override of one message in one language
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/admin/i18n/messages/:locale/:key
+  body: json
+  auth: none
+}
+
+params:path {
+  key: replace-me-key
+  locale: replace-me-locale
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PUT /admin/i18n/messages/{locale}/{key}
+  Tier: authenticated-write · Auth: admin
+}
