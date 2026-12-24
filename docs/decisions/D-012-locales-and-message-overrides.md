@@ -425,6 +425,18 @@ were settled in the building:
   read**, so the fingerprint describes exactly the snapshot. Measured: 5,000 rows, a median of 30 ms
   (61 ms through the client's full rows).
 
+Recorded with the registry labels (decision G), from the dashboard and the reports:
+
+- **A cached registry answer holds no language.** Decision G asks for a cached answer keyed by locale
+  and overrides version. The widget and report caches hold the English literals and the keys, and
+  the words are resolved on the way out, after the cache; one cached answer then serves every
+  language and an override applies at once, with no cache to empty. A test per registry reads one
+  cached answer in two languages.
+- **The widgets name `titleKey`**, not `labelKey`, because their field is `title`; a heading, a
+  report, a column and a series name `labelKey`. The key follows the field it translates.
+- **Columns share one vocabulary per unit** (`commerce_report.field.net_revenue`): the same English
+  header is one message, so it has one Persian word in every report.
+
 ## Sources
 
 1. Django, Translation, "How Django discovers translations":

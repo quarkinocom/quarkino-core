@@ -109809,6 +109809,35 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
+                    "categories": {
+                      "description": "The headings of the reports listed, in the picker's order, each in the request's language (#20 D14).",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "key": {
+                            "description": "What a report's `category` names.",
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "labelKey": {
+                            "description": "The message `label` came from; null when it is a literal.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "labelKey"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "reports": {
                       "items": {
                         "additionalProperties": false,
@@ -109835,6 +109864,13 @@
                                 "label": {
                                   "type": "string"
                                 },
+                                "labelKey": {
+                                  "description": "The message `label` came from; null when it is a literal (#20 D14).",
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
                                 "personal": {
                                   "type": "boolean"
                                 },
@@ -109860,6 +109896,13 @@
                           "description": {
                             "type": "string"
                           },
+                          "descriptionKey": {
+                            "description": "The message `description` came from; null when it is a literal.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "drillThrough": {
                             "additionalProperties": false,
                             "properties": {
@@ -109875,6 +109918,13 @@
                                     },
                                     "label": {
                                       "type": "string"
+                                    },
+                                    "labelKey": {
+                                      "description": "The message `label` came from; null when it is a literal (#20 D14).",
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
                                     },
                                     "personal": {
                                       "type": "boolean"
@@ -109949,7 +109999,15 @@
                             "type": "string"
                           },
                           "label": {
+                            "description": "In the request's language (#20 D14).",
                             "type": "string"
+                          },
+                          "labelKey": {
+                            "description": "The message `label` came from; null when it is a literal.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "openPeriodTtlSeconds": {
                             "type": "integer"
@@ -109976,6 +110034,13 @@
                                 },
                                 "label": {
                                   "type": "string"
+                                },
+                                "labelKey": {
+                                  "description": "The message `label` came from; null when it is a literal (#20 D14).",
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
                                 },
                                 "minorUnits": {
                                   "type": "boolean"
@@ -110434,6 +110499,13 @@
                               "label": {
                                 "type": "string"
                               },
+                              "labelKey": {
+                                "description": "The message `label` came from; null when it is a literal (#20 D14).",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
                               "personal": {
                                 "type": "boolean"
                               },
@@ -110506,6 +110578,13 @@
                                   "label": {
                                     "type": "string"
                                   },
+                                  "labelKey": {
+                                    "description": "The message `label` came from; null when it is a literal (#20 D14).",
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
                                   "minorUnits": {
                                     "type": "boolean"
                                   },
@@ -110559,7 +110638,15 @@
                           "type": "string"
                         },
                         "label": {
+                          "description": "In the request's language (#20 D14).",
                           "type": "string"
+                        },
+                        "labelKey": {
+                          "description": "The message `label` came from; null when it is a literal.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "meta": {
                           "additionalProperties": true,
@@ -110604,6 +110691,13 @@
                               },
                               "label": {
                                 "type": "string"
+                              },
+                              "labelKey": {
+                                "description": "The message `label` came from; null when it is a literal (#20 D14).",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               },
                               "minorUnits": {
                                 "type": "boolean"
@@ -111011,6 +111105,13 @@
                           "label": {
                             "type": "string"
                           },
+                          "labelKey": {
+                            "description": "The message `label` came from; null when it is a literal (#20 D14).",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "personal": {
                             "type": "boolean"
                           },
@@ -111083,6 +111184,13 @@
                               "label": {
                                 "type": "string"
                               },
+                              "labelKey": {
+                                "description": "The message `label` came from; null when it is a literal (#20 D14).",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
                               "minorUnits": {
                                 "type": "boolean"
                               },
@@ -111136,7 +111244,15 @@
                       "type": "string"
                     },
                     "label": {
+                      "description": "In the request's language (#20 D14).",
                       "type": "string"
+                    },
+                    "labelKey": {
+                      "description": "The message `label` came from; null when it is a literal.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "meta": {
                       "additionalProperties": true,
@@ -111181,6 +111297,13 @@
                           },
                           "label": {
                             "type": "string"
+                          },
+                          "labelKey": {
+                            "description": "The message `label` came from; null when it is a literal (#20 D14).",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "minorUnits": {
                             "type": "boolean"
@@ -111364,6 +111487,13 @@
                           "label": {
                             "type": "string"
                           },
+                          "labelKey": {
+                            "description": "The message `label` came from; null when it is a literal (#20 D14).",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "personal": {
                             "type": "boolean"
                           },
@@ -111436,6 +111566,13 @@
                               "label": {
                                 "type": "string"
                               },
+                              "labelKey": {
+                                "description": "The message `label` came from; null when it is a literal (#20 D14).",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
                               "minorUnits": {
                                 "type": "boolean"
                               },
@@ -111489,7 +111626,15 @@
                       "type": "string"
                     },
                     "label": {
+                      "description": "In the request's language (#20 D14).",
                       "type": "string"
+                    },
+                    "labelKey": {
+                      "description": "The message `label` came from; null when it is a literal.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "meta": {
                       "additionalProperties": true,
@@ -111534,6 +111679,13 @@
                           },
                           "label": {
                             "type": "string"
+                          },
+                          "labelKey": {
+                            "description": "The message `label` came from; null when it is a literal (#20 D14).",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "minorUnits": {
                             "type": "boolean"
@@ -112176,6 +112328,13 @@
                           },
                           "label": {
                             "type": "string"
+                          },
+                          "labelKey": {
+                            "description": "The message `label` came from; null when it is a literal (#20 D14).",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "personal": {
                             "type": "boolean"
