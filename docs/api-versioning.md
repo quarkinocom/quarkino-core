@@ -9143,3 +9143,9 @@ the reason given for the M67 capabilities above. Before 1.0.0 it needs no label.
 | -------------------------- | -------- | ------------------------------------------------------------------------------------------------------------- |
 | `GET /catalog/collections` | additive | Each card carries `id`, always: the collection's entry id, which `GET /catalog/products?collectionId=` takes. |
 | `GET /catalog/brands`      | additive | Each card carries `id`, always: the brand's entry id, which `GET /catalog/products?brand=` takes.             |
+
+### Additive: a public entry's `updatedAt`
+
+| Surface                                                                                                                                                                                                                                            | Change   | Detail                                                                                                                                                                                          |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every response carrying a `PublicEntry`: `GET /content/{typeKey}`, `GET /content/{typeKey}/{slug}`, `GET /content/{typeKey}/by-url/{urlEncode}`, the composed page, a singleton, `GET /catalog/products/{slug}`, a brand's and a collection's page | additive | `updatedAt` (date-time), always: when the entry's own row was last written. A value inherited from a parent entry does not move it. A required key is serialised first, so it heads the object. |

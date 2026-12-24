@@ -236,6 +236,7 @@
   "catalog.product.in_stock": {
     "status": 200,
     "body": {
+      "updatedAt": "<ts:0>",
       "id": "<id:2>",
       "type": "product",
       "slug": "birch-30",
@@ -327,7 +328,7 @@
           }
         ]
       },
-      "publishedAt": "<ts:0>",
+      "publishedAt": "<ts:1>",
       "price": {
         "amountMinor": 1500000,
         "compareAtMinor": 1800000,
@@ -373,6 +374,7 @@
   "catalog.product.sold": {
     "status": 200,
     "body": {
+      "updatedAt": "<ts:2>",
       "id": "<id:0>",
       "type": "product",
       "slug": "kite-28",
@@ -453,7 +455,7 @@
           }
         ]
       },
-      "publishedAt": "<ts:1>",
+      "publishedAt": "<ts:3>",
       "price": {
         "amountMinor": 900000,
         "compareAtMinor": null,
@@ -499,6 +501,7 @@
   "content.product.in_stock": {
     "status": 200,
     "body": {
+      "updatedAt": "<ts:0>",
       "id": "<id:2>",
       "type": "product",
       "slug": "birch-30",
@@ -590,7 +593,7 @@
           }
         ]
       },
-      "publishedAt": "<ts:0>",
+      "publishedAt": "<ts:1>",
       "price": {
         "amountMinor": 1500000,
         "compareAtMinor": 1800000,
@@ -636,6 +639,7 @@
   "content.product.sold": {
     "status": 200,
     "body": {
+      "updatedAt": "<ts:2>",
       "id": "<id:0>",
       "type": "product",
       "slug": "kite-28",
@@ -716,7 +720,7 @@
           }
         ]
       },
-      "publishedAt": "<ts:1>",
+      "publishedAt": "<ts:3>",
       "price": {
         "amountMinor": 900000,
         "compareAtMinor": null,
@@ -764,6 +768,7 @@
     "body": {
       "entries": [
         {
+          "updatedAt": "<ts:0>",
           "id": "<id:2>",
           "type": "product",
           "slug": "birch-30",
@@ -848,7 +853,7 @@
               }
             ]
           },
-          "publishedAt": "<ts:0>",
+          "publishedAt": "<ts:1>",
           "price": null,
           "engagement": {
             "views": {
@@ -875,6 +880,7 @@
           }
         },
         {
+          "updatedAt": "<ts:2>",
           "id": "<id:0>",
           "type": "product",
           "slug": "kite-28",
@@ -948,7 +954,7 @@
               }
             ]
           },
-          "publishedAt": "<ts:1>",
+          "publishedAt": "<ts:3>",
           "price": null,
           "engagement": {
             "views": {

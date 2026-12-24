@@ -177,6 +177,19 @@ describe("GET /content/{typeKey}/{slug} — one entry", () => {
     expect(body.seo.metaTitle).toBe("one");
   });
 
+  it("S4a 200 — `updatedAt` is the row's last write, on the page and on the list", async () => {
+    const row = await entry("one");
+    const first = (await get("/content/landing/one")).json() as { updatedAt: string };
+    expect(first.updatedAt).toBe(row.updatedAt.toISOString());
+
+    const later = new Date(row.updatedAt.getTime() + 60_000);
+    await prisma.entry.update({ where: { id: row.id }, data: { title: "One", updatedAt: later } });
+    const page = (await get("/content/landing/one")).json() as { updatedAt: string };
+    expect(page.updatedAt).toBe(later.toISOString());
+    const list = (await get("/content/landing")).json() as { entries: { updatedAt: string }[] };
+    expect(list.entries.map((e) => e.updatedAt)).toEqual([later.toISOString()]);
+  });
+
   it("S5 404 — a draft, an unknown slug and an unknown type", async () => {
     await entry("draft-one", { status: "DRAFT" });
     for (const url of [

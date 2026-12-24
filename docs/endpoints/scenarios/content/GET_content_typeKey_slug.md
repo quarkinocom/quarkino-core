@@ -59,16 +59,17 @@ The public entry payload carries the public field view only: a field bound to a 
 absent from `data`, the same rule the list applies. Proved in
 `test/endpoint/public/content-read.test.ts`.
 
-| #   | Given / When                                                 | Then                                                                                      | Class    |
-| --- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------- | -------- |
-| S4  | a published entry                                            | 200 with fields, blocks and SEO falling back to the title                                 | happy    |
-| S5  | a draft, an unknown slug, an unknown type                    | 404 for each                                                                              | notfound |
-| S6  | 🔴 a published entry referencing a draft                     | the reference is `null`, never a 500, and the draft's title is nowhere in the body — AC 4 | pii      |
-| S7  | 🔴 `?locale=fa` with no Persian translation                  | 404, `Content-Language: fa`, translated, listing `en` — AC 1                              | locale   |
-| S8  | 🔴 the same, with a Persian sibling at another slug          | the refusal lists `fa:yek` so the client can go there — AC 1                              | locale   |
-| S9  | 🔴 the Persian entry at its own slug                         | 200, `Content-Language: fa`, Persian field values — AC 1                                  | happy    |
-| S10 | 🔴 `Accept-Language: fa`, then an unknown locale             | the header negotiates; the unknown locale degrades to a 200 in `en` — AC 1                | locale   |
-| S11 | 🔒 an entry carrying a field with a `readPermission` (F-053) | 200; the field is absent from `data`                                                      | pii      |
+| #   | Given / When                                                 | Then                                                                                                  | Class    |
+| --- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- | -------- |
+| S4  | a published entry                                            | 200 with fields, blocks and SEO falling back to the title                                             | happy    |
+| S4a | a published entry, then written again at a later instant     | `updatedAt` is the row's own last write, on the page and on the type's list, and moves with the write | happy    |
+| S5  | a draft, an unknown slug, an unknown type                    | 404 for each                                                                                          | notfound |
+| S6  | 🔴 a published entry referencing a draft                     | the reference is `null`, never a 500, and the draft's title is nowhere in the body — AC 4             | pii      |
+| S7  | 🔴 `?locale=fa` with no Persian translation                  | 404, `Content-Language: fa`, translated, listing `en` — AC 1                                          | locale   |
+| S8  | 🔴 the same, with a Persian sibling at another slug          | the refusal lists `fa:yek` so the client can go there — AC 1                                          | locale   |
+| S9  | 🔴 the Persian entry at its own slug                         | 200, `Content-Language: fa`, Persian field values — AC 1                                              | happy    |
+| S10 | 🔴 `Accept-Language: fa`, then an unknown locale             | the header negotiates; the unknown locale degrades to a 200 in `en` — AC 1                            | locale   |
+| S11 | 🔒 an entry carrying a field with a `readPermission` (F-053) | 200; the field is absent from `data`                                                                  | pii      |
 
 **Not applicable:** `validation` (a type key and a slug; an unmatched one is a 404 rather than a
 malformed input), `round-trip` (read-only), `unauth` and `forbidden` (public — an entitlement gate

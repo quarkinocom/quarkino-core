@@ -82,6 +82,12 @@ const { bustSaleRules } = await import("../../src/services/commerce/sale-rules/r
  * what the payload already meant: the key is the product's own id, the quantity
  * is 1 and the line total is the unit price. The re-capture adds exactly those
  * three lines to the fixture; every other byte is the same.
+ *
+ * **A product's page re-captured: `updatedAt`, and the tokens after it.** A
+ * public entry now carries `updatedAt`, the row's last write, always present.
+ * A required key is serialised first, so it heads each product page, and being
+ * an instant it takes a `<ts:n>` token of its own: the `publishedAt` tokens
+ * after it are renumbered by one each. No other line moved.
  */
 
 const FIXTURE = fileURLToPath(

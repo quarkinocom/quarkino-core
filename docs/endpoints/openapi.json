@@ -2731,6 +2731,11 @@
           "type": {
             "type": "string"
           },
+          "updatedAt": {
+            "description": "When the entry itself was last written: an edit, a publish, a translation saved on it. A value it inherits from a parent entry does not move it.",
+            "format": "date-time",
+            "type": "string"
+          },
           "urlEncode": {
             "type": "string"
           },
@@ -2770,6 +2775,9 @@
             "type": "array"
           }
         },
+        "required": [
+          "updatedAt"
+        ],
         "type": "object"
       },
       "PublicMenuItem": {
