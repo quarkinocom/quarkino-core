@@ -28,6 +28,14 @@ notes: "The visit's own rows, oldest first. An act outside a visit carries no vi
 The third is the one a test can most easily be written to miss, because the natural assertion —
 `actions` is empty — is true under both readings.
 
+## Whose visit it is
+
+A visit belongs to the organisation its start was filed in, and is reached by the audit log's rule: the
+root organisation, and `audit.view` held across organisations, open every visit. Anybody else's is the
+404 of an unknown id. Inside the reach a visit is read whole, because its acts are the person's own
+requests and carry no operator's organisation. Proved in
+`test/endpoint/admin/dashboard-activity-reach.test.ts`.
+
 ## The boundary rows are not acts
 
 `impersonation.start` and `impersonation.stop` bound the visit; counting them would make every visit

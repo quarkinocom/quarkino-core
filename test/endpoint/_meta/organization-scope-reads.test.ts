@@ -1,7 +1,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { scopingColumns, tableScope } from "../../../src/services/authz/scoped-tables.js";
+import {
+  modelsNeedingColumn,
+  scopingColumns,
+  tableScope,
+} from "../../../src/services/authz/scoped-tables.js";
 import { functionBlocks, type Fn } from "./function-blocks.js";
 import {
   basename,
@@ -14,6 +18,7 @@ import {
   sourceFiles,
   withoutComments,
 } from "./org-scope-predicates.js";
+import { schemaModels } from "./parent-scope-links.js";
 import { composeFirstParty } from "../../helpers/composition.js";
 
 // The data registries read the known units' models (M76 D76.4): this file reads them with no app.
@@ -496,14 +501,6 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
   "scanners.ts → cartAbandonedScanner.recipient":
     "reads the account that owns the basket the reminder being sent names, by id, to write to " +
     "it (#1330); the reminder is the bound.",
-  // Found by #1320. The read is narrowed, by `...ROOT`, and `ROOT` is
-  // `whereForOrg("own_org", ROOT_ORGANIZATION_ID)` two lines above the store.
-  // Until a method was a block of its own this read sat in the block named
-  // `ROOT`, which held the helper's name by accident and passed for it.
-  "src/services/media/reference-data.ts → placeholderStore.read":
-    "the placeholder images are the root organisation's, and the read is narrowed to it through " +
-    "the module's `ROOT` constant, which is `whereForOrg` applied once. The scan reads one " +
-    "block and cannot follow the constant.",
   "contributors.ts → urls":
     "the PUBLIC sitemap (M47 T47.4a). There is one sitemap, at one address, and a crawler asks " +
     "the SITE rather than a tenant — so the document has to contain every organisation's " +
@@ -733,14 +730,59 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "returns nothing: one organisation id, used to invalidate a key.",
 
   // --- the instance's own record ------------------------------------------
-  "audit-log.repository.ts → *":
-    "the audit log belongs to the INSTANCE (T33.5a): the ROOT organisation reads every row, " +
-    "whatever its grant's scope, so nobody the log records can filter themselves out of the " +
-    'instance\'s view. 🔴 This used to end there, and it was read as "nobody narrows" — so a ' +
-    "TENANT operator read every other tenant's rows (#1113). `listAuditLogs` takes a required " +
-    "reach now: every row at the root, the `audit.list` grant's reach anywhere else; and a row " +
-    "is filed in the organisation its request acted in, which is what gives a tenant's own log " +
-    "something to hold. The whole-file entry stays for the WRITE side, which is not narrowed.",
+  // --- instance-owned rows that carry an organisation ----------------------
+  "automation.repository.ts → spendByCurrencySince":
+    "the spend alerts are measured against the instance's whole bill with its vendors; a read a " +
+    "tenant could narrow would let one leave the month it contributed to.",
+  "automation.repository.ts → countUsageForActor":
+    "a rate limit protects the vendor arrangement from one PERSON, who is named in the where. " +
+    "Counting per organisation would hand somebody a fresh allowance for each one they act in.",
+  "automation.repository.ts → countUsageSince":
+    "the rate limit and the anomaly alert over the whole instance: a count, compared with a " +
+    "threshold and shown to nobody as an organisation's.",
+  "suggestion-quality.service.ts → ownSuggestionAction":
+    "addressed by the row's id AND the person who asked for the answer: another operator's row " +
+    "answers as an unknown id, in every organisation.",
+  "suggestion-quality.service.ts → recordAnswerVerdict":
+    "addressed by one row's id: with its requester for an operator's own verdict, and taken from " +
+    "a translation job the reviewer was authorised on for a review.",
+  "suggestion-quality.service.ts → suggestionQualityByAction":
+    "what the instance's own vendor arrangement cost and returned. The route refuses whoever " +
+    "does not speak for the instance (`onlyForTheInstance`), as every provider route does.",
+  "src/services/currency/uses/kernel.ts → modelUsageCurrencyUse.find":
+    "whether a currency is still used anywhere, asked before its minor unit may change. A count " +
+    "narrowed to one organisation would let it change under another's rows.",
+  "audit-logs.export.ts → auditLogsExport.count":
+    "narrowed by `auditWhere`, the one `where` the count and the pages share, which applies the " +
+    "job's reach. The scan reads one block and cannot follow the call; " +
+    "`test/endpoint/admin/audit-log-entry.test.ts` S7 reads the file of two organisations.",
+  "audit-logs.export.ts → auditLogsExport.page":
+    "the pages of the count above, through the same `auditWhere`.",
+  "registry.ts → retentionReport":
+    "the newest run of one purge job, a system act named by its job key. A purge deletes for the " +
+    "whole instance and belongs to no organisation.",
+  "activity-feed.service.ts → listSecurityActivity":
+    "one person's own security history: every row is by them or about them. An account is not an " +
+    "organisation's, and a history missing what another one did to it would be a false one.",
+  "session.service.ts → liveSupportSessions":
+    "the support visits running on one account right now, shown among its sessions. The person is " +
+    "owed all of them, whichever organisation's operator is inside.",
+  "support-visit.service.ts → listByVolume":
+    "reads through the `where` that `listSupportVisits`, which it is private to, narrowed to the reach, both " +
+    "times it reads the log.",
+  "support-visit.service.ts → hydrate":
+    "completes a page of visits by their ids, which `listSupportVisits` selected inside the reach. " +
+    "The end and the acts of a visit are read whole: they are the person's own requests and carry " +
+    "no operator's organisation.",
+  // --- the check of the media store (#192), run by `doctor` -----------------
+  "asset.repository.ts → countAssets":
+    "`doctor` on the command line: how many media records the instance has. There is no acting " +
+    "organisation, and the answer is one number.",
+  "asset.repository.ts → listAssetFilesNewestFirst":
+    "`doctor` asks the store whether the newest records still have their files. A lost file is " +
+    "the instance's fault whoever owns the record.",
+  "asset.repository.ts → listUnstampedPlaceholders":
+    "the placeholder rows an earlier install wrote, looked for by `doctor` across the instance.",
 
   "export-records.ts → buildRecordSections":
     "a person's own data export (#547). It is the ONE read in this codebase where an " +
@@ -1685,6 +1727,24 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
  * evidence that they were checked.
  */
 const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
+  "automation.repository.ts → countUsageForActor": [
+    "src/services/automation/start-guard.ts",
+    "src/services/automation/usage.service.ts",
+  ],
+  "automation.repository.ts → countUsageSince": [
+    "src/services/automation/start-guard.ts",
+    "src/services/automation/usage.service.ts",
+  ],
+  "suggestion-quality.service.ts → recordAnswerVerdict": [
+    "src/services/assist/assist.service.ts",
+    "src/services/content/translation-review.service.ts",
+  ],
+  // The person's own read and their own data export. The operator's read of the
+  // same history goes through this one, in the same file.
+  "activity-feed.service.ts → listSecurityActivity": [
+    "src/controllers/auth/account-security.controller.ts",
+    "src/services/privacy/export-bundle.ts",
+  ],
   // Empty since #1093. An empty pin is not a dead one: it asserts the exemption
   // has no members, which is a stronger statement than the prose above and the
   // thing that fails the day a caller comes back.
@@ -2372,6 +2432,43 @@ function endOfLiteral(code: string, start: number): number | null {
 describe("scoped reads take the organisation into account (M33 T33.5b AC5 · T33.5c)", () => {
   const FILES = sourceFiles();
 
+  /**
+   * Every model a read could narrow, not only the ones an organisation owns.
+   *
+   * An instance-owned model that is stamped with an organisation (`AuditLog`,
+   * `ModelUsage`) was outside this list, so no read of it was examined in any
+   * file, and an operator-facing one that ignored the organisation passed as
+   * quietly as one that had a reason to. Being the instance's is a reason, and
+   * a reason is written down beside the read.
+   */
+  const NARROWABLE = modelsNeedingColumn();
+
+  /** Models with an `organizationId` in the schema that no read could narrow by, and why. */
+  const COLUMN_NARROWS_NOTHING: Record<string, string> = {
+    MessageOverride: "a CHECK holds the column null: the table is the instance's wording only.",
+    OrganizationKeyClaim:
+      "the registry of keys across organisations; the column says who claimed the key, and the " +
+      "one question asked of it is whether anybody has.",
+    ShortLinkKeyClaim: "the same registry for retired short-link keys, which are the instance's.",
+  };
+
+  it("examines every model that carries an organisation column", () => {
+    const withColumn = [...schemaModels()]
+      .filter(([, body]) => /^\s+organizationId\s/m.test(body))
+      .map(([model]) => model);
+    expect(withColumn.length).toBeGreaterThan(40);
+    const unexamined = withColumn.filter(
+      (model) => !NARROWABLE.includes(model) && !(model in COLUMN_NARROWS_NOTHING),
+    );
+    expect(
+      unexamined,
+      `these carry an organisation column and no read of them is examined here. Declare the ` +
+        `column in scoped-tables.ts (\`filterColumn\` for an instance-owned model), or say in ` +
+        `COLUMN_NARROWS_NOTHING why it narrows nothing:\n  ` +
+        unexamined.join("\n  "),
+    ).toEqual([]);
+  });
+
   it("scans the whole source tree, so the rule below is not vacuous", () => {
     // T33.5b asserted `> 4` models resolved a repository. Nine did, so it passed
     // while silently skipping six — the assertion was weak enough to hide the
@@ -2408,7 +2505,7 @@ describe("scoped reads take the organisation into account (M33 T33.5b AC5 · T33
   /** Every (file, block, model) triple where a scoped model is read. */
   function scopedReads(): { file: string; block: Fn; model: string }[] {
     const out: { file: string; block: Fn; model: string }[] = [];
-    const delegates = scopingColumns().map((m) => [m, delegateOf(m)] as const);
+    const delegates = NARROWABLE.map((m) => [m, delegateOf(m)] as const);
     for (const file of FILES) {
       const source = readSource(file);
       // The corpus filter is shared with the parent-scoped rule (#688): one
@@ -2532,9 +2629,6 @@ describe("scoped reads take the organisation into account (M33 T33.5b AC5 · T33
       present.add(`${base} → ${block.name}`);
       present.add(`${file} → ${block.name}`);
     }
-    // The audit log is exempt as a whole module and is not a scoped model, so
-    // its wildcard key is legitimate without appearing above.
-    present.add("audit-log.repository.ts → *");
     const stale = Object.keys(DELIBERATELY_UNSCOPED).filter((k) => !present.has(k));
     expect(
       stale,
@@ -2613,11 +2707,15 @@ describe("scoped reads take the organisation into account (M33 T33.5b AC5 · T33
     expect(scopedQueryCalls(fixture("scoped-query-five-arguments.txt"))[0]?.args).toBe(5);
   });
 
-  it("the audit log is exempt for a reason, and is instance-owned", () => {
-    // The exemption and the classification must agree: exempting a read on a
-    // model that IS organisation-owned would be a hole, not a decision.
+  it("the audit log is the instance's, and its reads are examined all the same", () => {
     expect(tableScope().AuditLog?.scope).toBe("instance");
     expect(scopingColumns()).not.toContain("AuditLog");
+    const readers = scopedReads()
+      .filter((read) => read.model === "AuditLog")
+      .map((read) => `${basename(read.file)} → ${read.block.name}`);
+    expect(readers).toContain("audit-log.repository.ts → listAuditLogs");
+    expect(readers).toContain("dashboard-ops.repository.ts → auditFeed");
+    expect(readers).toContain("support-visit.service.ts → listSupportVisits");
   });
 
   // -------------------------------------------------------------------------

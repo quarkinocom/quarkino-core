@@ -121,6 +121,8 @@ be added, `PUT /admin/dashboard/layout` saves order, size (`S M L XL`), title, c
   `orders.recent` items carry their own `currency`. A layout saved with no tiles stays empty.
 
 ## Phase 4: Settings and everything configurable
+- `activity.audit_feed` shows what the audit list shows the same operator: the acting organisation's
+  entries, and every entry at the root.
 
 ### `settings`
 
@@ -877,6 +879,6 @@ done on their own screens.
 
 ### `audit`
 
-**Nav** `system.audit`. Read only, with support visits. One entry is `GET /admin/audit-logs/{id}` (it adds the organisation and the acting
+**Nav** `system.audit`. Read only, with support visits, which are read in the same reach as the entries. One entry is `GET /admin/audit-logs/{id}` (it adds the organisation and the acting
 operator of a support visit). The file is the export `system.audit_logs` (`POST /admin/exports/`): the actor,
 acting operator and metadata are its personal columns, and it reaches what the list does.

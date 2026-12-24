@@ -19,7 +19,13 @@ function ctx(): WidgetResolveContext {
   return {
     config: {},
     range: resolveRange(30, NOW, "UTC"),
-    admin: { id: "a", capabilities: NO_CAPABILITIES, organizationId: ROOT_ORGANIZATION_ID },
+    admin: {
+      id: "a",
+      capabilities: NO_CAPABILITIES,
+      organizationId: ROOT_ORGANIZATION_ID,
+      grants: [],
+    },
+    reach: { organizationId: ROOT_ORGANIZATION_ID, orgScope: "all_orgs" },
     now: NOW,
   };
 }

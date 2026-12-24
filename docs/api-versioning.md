@@ -8980,6 +8980,14 @@ Additive unless a row says fix. A fix changes an answer that was a defect; nothi
 | `quarkino doctor` check `media files`                    | additive  | Warns (exit 0) naming the media records whose files storage does not hold                                                                                                                                                    |
 | `quarkino recipe apply`, `install --recipe`              | behaviour | A recipe that names a placeholder image stores its files, before its first step: without working storage it is refused and nothing of it is applied. `.env.example` names `MEDIA_STORAGE_MODE=in_process` for development    |
 
+### Behaviour: the activity widget and the support visits answer for the acting organisation
+
+| Surface                                                                              | Change    | Detail                                                                                                                                                               |
+| ------------------------------------------------------------------------------------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/dashboard/`, `GET /admin/dashboard/widgets/{key}`: `activity.audit_feed` | behaviour | The entries of the acting organisation, by the rule of `GET /admin/audit-logs/`: the root organisation, and `audit.list` held across organisations, read every entry |
+| `GET /admin/support-visits/`                                                         | behaviour | The visits started in the acting organisation, by the same rule, in every order and in `total`                                                                       |
+| `GET /admin/support-visits/{visitId}`                                                | behaviour | A visit outside that reach is 404 `security.support_visit_not_found`. One inside it is read whole                                                                    |
+
 ## The helpdesk (D-011)
 
 The helpdesk module and the kernel foundations it rests on, step by step. Every row is additive

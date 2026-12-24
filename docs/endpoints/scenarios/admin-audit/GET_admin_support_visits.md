@@ -15,6 +15,13 @@ notes: "One row per visit, and every row carries the recording note — a review
 - **Auth:** admin · **Permission:** `audit.list` (expanded from the `audit:read` capability)
 - **Test:** `test/endpoint/admin/support-visits.test.ts`
 
+## Whose entries
+
+The visits listed and counted are those started in the acting organisation, by the audit log's rule: the
+root organisation, and `audit.list` held across organisations, read every one. The volume orders take
+their own path through the counters and narrow alike. Proved in
+`test/endpoint/admin/dashboard-activity-reach.test.ts`.
+
 ## There is no visits table, and that is the design
 
 A visit **is** its audit rows, grouped by an id minted with the impersonation token. The rows have
