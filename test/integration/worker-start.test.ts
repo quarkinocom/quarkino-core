@@ -102,6 +102,9 @@ const WORKERS_BEFORE = [
   "division-pack",
   // #158 C: migrations between storage locations, and clearing a migration's source.
   "storage-migration",
+  // #182 C3: the helpdesk's one queue, started because this worker is asked
+  // for every module; an instance that does not name the module has none.
+  "helpdesk",
 ];
 
 /**
@@ -135,6 +138,8 @@ const SCHEDULES_BEFORE: Array<[queue: string, key: string, every: string]> = [
   ["webhooks", "webhook-sweep", "WEBHOOK_SWEEP_INTERVAL_MS"],
   // B8: the sweep of postponed erasures.
   ["deferred-erasure", "deferred-erasure", "DEFERRED_ERASURE_INTERVAL_MS"],
+  // #182 C3: the helpdesk's republish sweep.
+  ["helpdesk", "helpdesk-republish", "HELPDESK_REPUBLISH_INTERVAL_MS"],
 ];
 
 /**

@@ -86,6 +86,7 @@ describe("a disabled module's features vanish (M70 T70.6)", () => {
         // M81 T81.8: the payer's own routes, the payments module's.
         "payments",
         "forms",
+        "helpdesk_tickets",
         "newsletter",
         "cases",
         "reviews",

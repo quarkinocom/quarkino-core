@@ -274,6 +274,14 @@ export const INSTANCE_ONLY_KEYS: Readonly<Record<string, string>> = {
     "the slug is the public site's URL shape and there is one public site (M61 T61.5). Switching " +
     "standards mid-life already leaves two vintages of slug — the accepted cost of D61.4 — and a " +
     "per-tenant standard would multiply that by tenant inside one URL namespace.",
+  helpdesk_retention_days:
+    "how long a closed helpdesk conversation is kept (#182, D-011 O4). The purge reads one window " +
+    "for the instance; an organisation's answer would be shown and ignored. A window per " +
+    "organisation is its own change, with a purge that reads it.",
+  helpdesk_guest_link_days:
+    "how long a guest's link to their helpdesk conversation opens it (#182 C6): a credential's " +
+    "lifetime. A tenant lengthening it would be lengthening how long a forwarded or leaked link " +
+    "reads somebody's conversation, which the instance answers for.",
   export_file_retention_days:
     "how long a generated export file stays on the instance's own storage — one person's rows, " +
     "or a whole table's. As `security_data_export_ttl_hours`, a security control on storage the " +

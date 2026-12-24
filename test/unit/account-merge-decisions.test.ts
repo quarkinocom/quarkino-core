@@ -217,6 +217,10 @@ describe("every model that names a user is decided (AC5)", () => {
       // A case's handler, a document's reviewer: staff.
       "Case.assignedToId",
       "CaseDocument.reviewedById",
+      // Who answers a conversation, who opened it for somebody, who redacted a message: staff.
+      "HelpdeskConversation.assigneeId",
+      "HelpdeskConversation.createdById",
+      "HelpdeskMessage.redactedById",
       // Who at the desk took, priced, closed or handed over an order.
       "Order.closedByAdminId",
       "Order.consentRecordedByUserId",

@@ -7,7 +7,7 @@ import type { PreflightDeps, PreflightReport } from "../../src/cli/preflight/run
 import { PROBES } from "../../src/cli/preflight/probes.js";
 import { buildReferenceRegistry } from "../../src/data/reference/registry.js";
 import { shippedMigrations } from "../../src/data/schema-state.js";
-import { selectModules } from "../../src/modules/selection.js";
+import { resolveModuleSelection } from "../../src/modules/selection.js";
 import { cli } from "../helpers/cli.js";
 import { prisma, resetDatabase } from "../helpers/db.js";
 import { fingerprint } from "../helpers/table-fingerprint.js";
@@ -407,9 +407,12 @@ describe("the migration history, and an upgrade's path (AC1–AC3, AC6–AC8)", 
 });
 
 describe("everything met: exit 0, and the plan (AC4)", () => {
-  const referenceData = buildReferenceRegistry(selectModules("all").units).definitions.map(
-    (definition) => definition.key,
-  );
+  // What the CLI itself syncs: the instance's own selection, read from the same
+  // environment. An opt-in module that is not named seeds nothing, so "all" is
+  // not the plan once an opt-in module (the helpdesk) owns reference data.
+  const referenceData = buildReferenceRegistry(
+    resolveModuleSelection(BASE_ENV.QUARKINO_MODULES).units,
+  ).definitions.map((definition) => definition.key);
 
   it("for an install into an empty database: every migration, every definition", async () => {
     const run = await cli(["preflight", "install"], {

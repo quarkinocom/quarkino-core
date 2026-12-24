@@ -111,6 +111,7 @@ describe("catalog parity (en ⇄ fa)", () => {
       "commerce",
       "content",
       "engagement",
+      "helpdesk",
       "kernel",
       "payments",
       "wallet",

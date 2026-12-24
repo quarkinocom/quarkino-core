@@ -1,0 +1,163 @@
+import {
+  findLiveGuestLink,
+  replaceGuestLink,
+  revokeConversationGuestLinks,
+  revokeGuestLinksOfAddress,
+  touchGuestLink,
+} from "../../../repositories/helpdesk/guest-link.repository.js";
+import { findGuestConversationForLink } from "../../../repositories/helpdesk/requester.repository.js";
+import { generateOpaqueToken, hashOpaqueToken } from "../../../utils/crypto.js";
+import { UnauthorizedError } from "../../../utils/app-error.js";
+import { notify } from "../../notifications/notify.js";
+import { organizationById, resolveSettingValue } from "../../settings/setting-resolution.js";
+import { getStorefrontUrl } from "../../settings/storefront-url.js";
+import { TICKET_RECEIVED_EVENT } from "./events.js";
+
+/**
+ * A guest's link to the one conversation they opened (#182 C6,
+ * `ticketing-technical.md` §2.12, after `OrganizationInvitation`).
+ *
+ * ## The token is a credential
+ *
+ * 48 random bytes, base64url. Only its SHA-256 is stored; the token itself
+ * exists in the email that carries it and nowhere else this side. The email's
+ * link puts it in the URL **fragment** (`/support/t#<token>`), which a browser
+ * never sends to a server, so no proxy or access log sees it. The page reads
+ * the fragment and sends it as the `X-Helpdesk-Guest` header, which the request
+ * logger censors (`log-redact.ts`).
+ *
+ * ## One answer for every refusal
+ *
+ * An unknown token, a revoked one and an expired one are the same 401
+ * `helpdesk.guest_link_invalid`, so the route cannot be asked which it was.
+ *
+ * ## Who calls what
+ *
+ * - The guest intake issues the first link (`issueGuestLink`).
+ * - The operator's "send a new link" and "revoke" (C5b, `POST
+ *   /admin/helpdesk/tickets/{id}/guest-link`) call `issueGuestLink` and
+ *   `revokeGuestLinks`: a new link revokes every older one of the conversation.
+ * - A guest's erasure (C12) calls `revokeGuestLinksForAddress`; the model's
+ *   own erasure (`erase: "delete"`, by the address) deletes them as well.
+ */
+
+/** The setting holding a link's lifetime in days. */
+export const GUEST_LINK_DAYS_SETTING = "helpdesk_guest_link_days";
+const GUEST_LINK_DAYS_DEFAULT = 30;
+/** The storefront page that reads the fragment. */
+export const GUEST_TICKET_PATH = "/support/t";
+/** The header a guest presents the token in. */
+export const GUEST_TOKEN_HEADER = "x-helpdesk-guest";
+/** A token is 64 characters; anything far longer is refused before it is hashed. */
+const TOKEN_MAX = 256;
+/** A reading guest stamps `lastUsedAt` at most once a minute. */
+const TOUCH_EVERY_MS = 60_000;
+
+/** How many days a new link opens its conversation, as set, held to 1..365. */
+export async function guestLinkDays(): Promise<number> {
+  const raw = await resolveSettingValue(GUEST_LINK_DAYS_SETTING);
+  const days = typeof raw === "number" && Number.isFinite(raw) ? Math.floor(raw) : NaN;
+  if (Number.isNaN(days)) return GUEST_LINK_DAYS_DEFAULT;
+  return Math.min(365, Math.max(1, days));
+}
+
+export interface IssuedGuestLink {
+  linkId: string;
+  expiresAt: Date;
+}
+
+/**
+ * Issue a new link to a guest's conversation and email it to the guest's
+ * address; every older link of the conversation is revoked in the same
+ * transaction. Null when the conversation is not a guest's ticket (an
+ * account's, or one with no address), which is the caller's 404.
+ *
+ * The token is returned to nobody: it goes in the email and is gone.
+ */
+export async function issueGuestLink(
+  conversationId: string,
+  now: Date = new Date(),
+): Promise<IssuedGuestLink | null> {
+  const conversation = await findGuestConversationForLink(conversationId);
+  if (!conversation?.requesterEmail || !conversation.ticket) return null;
+
+  const token = generateOpaqueToken();
+  const days = await guestLinkDays();
+  const link = await replaceGuestLink(
+    {
+      organizationId: conversation.organizationId,
+      conversationId: conversation.id,
+      tokenHash: hashOpaqueToken(token),
+      email: conversation.requesterEmail,
+      expiresAt: new Date(now.getTime() + days * 86_400_000),
+    },
+    now,
+  );
+
+  const storefront = await getStorefrontUrl(organizationById(conversation.organizationId));
+  await notify(
+    TICKET_RECEIVED_EVENT,
+    {
+      ticketNumber: String(conversation.ticket.number),
+      subject: conversation.ticket.subject,
+      ticketUrl: `${storefront}${GUEST_TICKET_PATH}#${token}`,
+      linkDays: String(days),
+      organizationId: conversation.organizationId,
+    },
+    {
+      // The address is the conversation's, read here: never one a request posted.
+      anonymous: {
+        address: conversation.requesterEmail,
+        originType: "helpdesk_conversation",
+        originId: conversation.id,
+        ...(conversation.requesterLocale ? { locale: conversation.requesterLocale } : {}),
+      },
+    },
+  );
+  return { linkId: link.id, expiresAt: link.expiresAt };
+}
+
+/** What a live link opens. */
+export interface GuestAccess {
+  linkId: string;
+  organizationId: string;
+  conversationId: string;
+}
+
+/** The one answer to a link that opens nothing: unknown, revoked and expired alike. */
+export const guestLinkInvalid = () =>
+  new UnauthorizedError({ messageKey: "helpdesk.guest_link_invalid" });
+const invalid = guestLinkInvalid;
+
+/**
+ * The conversation this token opens, or the one 401 for an unknown, revoked or
+ * expired token alike. Stamps the link's use, at most once a minute.
+ */
+export async function resolveGuestToken(
+  token: string | undefined,
+  now: Date = new Date(),
+): Promise<GuestAccess> {
+  if (typeof token !== "string" || token.length === 0 || token.length > TOKEN_MAX) throw invalid();
+  const link = await findLiveGuestLink(hashOpaqueToken(token), now);
+  if (!link) throw invalid();
+  await touchGuestLink(link.id, now, TOUCH_EVERY_MS);
+  return {
+    linkId: link.id,
+    organizationId: link.organizationId,
+    conversationId: link.conversationId,
+  };
+}
+
+/** Revoke the conversation's live links (an operator's revoke). The number revoked. */
+export function revokeGuestLinks(
+  organizationId: string,
+  conversationId: string,
+  now: Date = new Date(),
+): Promise<number> {
+  return revokeConversationGuestLinks(organizationId, conversationId, now);
+}
+
+/** Revoke every live link sent to an address, in every organisation (a guest's erasure). */
+export function revokeGuestLinksForAddress(email: string, now: Date = new Date()): Promise<number> {
+  return revokeGuestLinksOfAddress(email.trim(), now);
+}

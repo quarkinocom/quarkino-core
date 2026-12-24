@@ -451,6 +451,13 @@
       "match": ["/admin/cases"]
     },
     {
+      "id": "helpdesk-desk",
+      "phase": 9,
+      "title": "The helpdesk desk: queues, a conversation, its thread and the operator's writes",
+      "navigation": "engagement.helpdesk",
+      "match": ["/admin/helpdesk/conversations", "/admin/helpdesk/tickets"]
+    },
+    {
       "id": "ugc",
       "phase": 9,
       "title": "Reviews and comments",

@@ -14,7 +14,8 @@ What each unit owns, read off its manifest. What a module is, and how to add one
 | `commerce`   | `content`, `wallet`, `payments` | 5        | 35           | 6       | 10        |
 | `engagement` | `content`                       | 6        | 19           | 0       | 0         |
 | `chat_bots`  | `payments`                      | 1        | 2            | 1       | 0         |
-| **all**      |                                 | 37       | 181          | 30      | 30        |
+| `helpdesk`   | —                               | 1        | 4            | 1       | 1         |
+| **all**      |                                 | 38       | 185          | 31      | 31        |
 
 ### `kernel` — The kernel
 
@@ -403,3 +404,27 @@ A messenger's bot (Telegram, Bale) as a notification channel, a webhook that rec
 **Schedules (0)**
 
 None.
+
+### `helpdesk` — Helpdesk
+
+Tickets and live chat: conversations between a requester and an organisation's support agents, routed to the organisation's departments, with internal notes beside the public thread.
+
+- **Depends on:** the kernel only
+- **Features (1):** `helpdesk_tickets`
+
+**Route groups (4)**
+
+| Scope  | Mounted at        | Feature gate       | Plugin                            |
+| ------ | ----------------- | ------------------ | --------------------------------- |
+| admin  | `/admin/helpdesk` | —                  | `adminHelpdeskConversationRoutes` |
+| admin  | `/admin/helpdesk` | —                  | `adminHelpdeskTicketRoutes`       |
+| me     | `/me/helpdesk`    | `helpdesk_tickets` | `requesterRoutes`                 |
+| public | `/helpdesk`       | `helpdesk_tickets` | `requesterGuestRoutes`            |
+
+**Workers (1)**
+
+- `helpdesk` (`startHelpdeskWorker`)
+
+**Schedules (1)**
+
+- `helpdesk-republish` on the `helpdesk` queue

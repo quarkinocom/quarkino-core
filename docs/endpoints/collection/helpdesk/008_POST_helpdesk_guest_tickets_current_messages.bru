@@ -1,0 +1,20 @@
+meta {
+  name: Reply on the ticket my guest link opens
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/helpdesk/guest/tickets/current/messages
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /helpdesk/guest/tickets/current/messages
+  Tier: public-unauthenticated · Auth: public
+}

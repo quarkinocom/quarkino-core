@@ -36,10 +36,11 @@ describe("AC12 — the selection", () => {
     expect(defaultModuleIds()).toEqual(["content", "wallet", "payments", "commerce", "engagement"]);
     const unset = resolveModuleSelection(undefined);
     expect(unset.ids).not.toContain("chat_bots");
-    expect(unset.disabled.map((module) => module.id)).toEqual(["chat_bots"]);
-    // It is the only opt-in module: every other one is as it was.
+    expect(unset.disabled.map((module) => module.id)).toEqual(["chat_bots", "helpdesk"]);
+    // The opt-in modules (the helpdesk since #182): every other one is as it was.
     expect(MODULES.modules.filter((module) => module.optIn).map((module) => module.id)).toEqual([
       "chat_bots",
+      "helpdesk",
     ]);
   });
 

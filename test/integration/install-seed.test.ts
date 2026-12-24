@@ -131,7 +131,7 @@ describe("the install, run the way a fresh instance runs it", () => {
     // writing them. These are what it does around them: the reference data
     // before, the secrets after.
     expect(await prisma.country.count()).toBeGreaterThanOrEqual(200);
-    expect(await prisma.role.count()).toBe(5);
+    expect(await prisma.role.count()).toBe(7);
     expect(await prisma.notificationEvent.count()).toBeGreaterThan(0);
     expect(await prisma.setting.count({ where: { key: "content_preview_secret" } })).toBe(1);
   });

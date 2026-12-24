@@ -119,6 +119,16 @@ export {
   type MergeStepNote,
 } from "../../../services/account/merge/define.js";
 export { moveRowsWhereFree, type MoveWhereFree } from "../../../services/account/merge/move.js";
+
+// ---------------------------------------------------------------------
+// A module's section of a person's copy of their data (#182)
+// ---------------------------------------------------------------------
+
+export {
+  defineExportSectionBuilder,
+  type ExportSectionBuilder,
+  type ExportSubject,
+} from "../../../services/privacy/export-section-builders.js";
 export type { AbsorbInput, AbsorbResult, MergeActor };
 
 export interface AccountApi {

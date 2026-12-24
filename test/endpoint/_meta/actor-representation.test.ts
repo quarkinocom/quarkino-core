@@ -37,6 +37,10 @@ const REQUEST_SCHEMA = /(?:Body|Query|Querystring|Params)\w*Schema$/;
  * its reason. Narrow on purpose: "the panel does not need it yet" is not one.
  */
 const NO_ACTOR: Readonly<Record<string, string>> = {
+  requesterSchema:
+    "the requester panel of a helpdesk conversation (#182 C5a). Its `userId` is the PERSON the " +
+    "conversation is with, the subject of the panel and nobody who acted, and the panel already " +
+    "carries their name, email and phone beside it.",
   memberSchema:
     "a member of a department (#181). Its `userId` is the PERSON on the team, the subject of the " +
     "row and nobody who acted, and the row already carries their email and name beside it. Who " +

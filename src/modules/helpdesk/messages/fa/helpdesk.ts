@@ -1,0 +1,45 @@
+/**
+ * Persian catalogue of the `helpdesk` module (#182). A key nothing names is
+ * refused (`message-key-reachability`), so each one here is thrown somewhere.
+ */
+export const faHelpdesk: Readonly<Record<string, string>> = {
+  // #182 C3: appending a message.
+  "helpdesk.conversation_not_found": "گفتگو پیدا نشد.",
+  "helpdesk.closed_read_only": "این گفتگو بسته شده است و چیزی به آن افزوده نمی‌شود.",
+  "helpdesk.stale_reply":
+    "پس از پیامی که به آن پاسخ دادید، کس دیگری پاسخ داده است. پیام‌های تازه را بخوانید و دوباره بفرستید.",
+  "helpdesk.message_id_taken": "این شناسهٔ پیام از قبل برای پیام دیگری به کار رفته است.",
+  // #182 C5a: the presence limit.
+  "helpdesk.rate_limited": "درخواست‌ها برای این گفتگو بیش از حد است. کمی بعد دوباره تلاش کنید.",
+  // #182 C5b: the operator's writes.
+  "helpdesk.already_claimed": "کس دیگری زودتر این گفتگو را برداشت.",
+  "helpdesk.not_assigned_to_you": "این گفتگو به شما واگذار نشده است.",
+  "helpdesk.transfer_not_allowed":
+    "فقط گفتگوی زنده‌ای را که خودتان پاسخ می‌دهید می‌توانید واگذار کنید؛ واگذاری هر چیز دیگر مجوز واگذاری می‌خواهد.",
+  "helpdesk.transfer_note_required": "هنگام انتقال گفتگو به تیم دیگر، دلیلش را بنویسید.",
+  "helpdesk.assignee_not_eligible":
+    "این شخص نمی‌تواند روی این گفتگو کار کند: باید اینجا مجوز کار در میز پشتیبانی داشته باشد و عضو تیم آن باشد.",
+  "helpdesk.department_inactive": "این تیم از تیم‌های فعال این سازمان نیست.",
+  "helpdesk.cross_organization_write":
+    "این گفتگو از آنِ سازمان دیگری است؛ فقط کارکنان خود آن سازمان می‌توانند این کار را بکنند.",
+  "helpdesk.conflict":
+    "این پس از خواندن شما تغییر کرده است. دوباره بخوانید و سپس تغییرتان را بدهید.",
+  "helpdesk.invalid_transition": "تیکت نمی‌تواند از {from} به {to} برود.",
+  "helpdesk.ticket_not_found": "این گفتگو تیکت ندارد.",
+  "helpdesk.message_not_found": "پیام پیدا نشد.",
+  "helpdesk.not_message_author": "فقط نویسندهٔ این یادداشت می‌تواند آن را تغییر دهد.",
+  "helpdesk.note_not_editable": "فقط یادداشت را می‌توان تغییر داد، و فقط تا ده دقیقه پس از نوشتنش.",
+  "helpdesk.message_not_redactable":
+    "این پیام متنی برای حذف ندارد: یک رویداد است، یا پیش‌تر حذف شده است.",
+  "helpdesk.requester_not_found": "حسابی با این شناسه وجود ندارد.",
+  "helpdesk.bulk_params_invalid": "اقدام {action} به این مقدار نیاز دارد.",
+  // #182 C5b: the desk's sidebar entry.
+  "helpdesk.nav.desk": "پشتیبانی",
+
+  // #182 C6: the requester's tickets and guest links.
+  "helpdesk.guest_link_invalid":
+    "این پیوند دیگر درخواستی را باز نمی‌کند. از تیم پشتیبانی پیوند تازه بخواهید.",
+  "helpdesk.guest_tickets_off": "اینجا درخواست بدون حساب کاربری پذیرفته نمی‌شود. لطفاً وارد شوید.",
+  "helpdesk.attachment_not_usable":
+    "فایلی را نمی‌توان با این پیام فرستاد: آن را دوباره برای همین درخواست بارگذاری کنید.",
+};

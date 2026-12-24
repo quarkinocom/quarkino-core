@@ -6,6 +6,7 @@ import { NotFoundError } from "../../utils/app-error.js";
 import { buildRecordSections } from "./export-records.js";
 import { HistoryTargetType } from "../history/constants.js";
 import { GOOGLE_PROVIDER_KEY } from "../identity/google.js";
+import { exportSectionBuilders } from "./export-section-builders.js";
 
 /**
  * What a person is given when they ask for their data (#547, T547.2a).
@@ -885,6 +886,17 @@ export async function buildExportBundle(userId: string): Promise<DataExportBundl
       emailVerifiedAt: user.emailVerifiedAt,
     }),
   );
+
+  // The sections a module renders from its own tables (#182): every known
+  // module's, enabled or not, since a module that is off still holds the
+  // person's rows. Last, so a section the kernel already wrote is refused
+  // rather than overwritten, and two answers to one question are never shipped.
+  for (const builder of exportSectionBuilders()) {
+    if (Object.hasOwn(sections, builder.section)) {
+      throw new Error(`Export section "${builder.section}" is rendered twice.`);
+    }
+    sections[builder.section] = await builder.build({ id: user.id, email: user.email });
+  }
 
   return {
     schemaVersion: EXPORT_SCHEMA_VERSION,
