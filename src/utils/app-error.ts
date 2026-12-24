@@ -107,7 +107,7 @@ export class LimitReachedError extends AppError {
 export class InvalidOtpError extends AppError {
   constructor(init?: string | AppErrorInit) {
     const o = toInit(init, "Invalid or expired verification code.");
-    super(400, ERROR_CODES.OTP_INVALID, o.message!, undefined, o.messageKey, o.params);
+    super(400, ERROR_CODES.OTP_INVALID, o.message!, o.details, o.messageKey, o.params);
   }
 }
 

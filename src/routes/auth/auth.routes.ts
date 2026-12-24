@@ -134,7 +134,8 @@ export default function authRoutes(fastify: FastifyInstance) {
           "`email` it was sent to. Creates the user on first successful verification where the " +
           "instance lets one be made, then starts the session. An account made by a phone sign-in " +
           "has that phone, verified, and no email. With a `challengeId` each failure has its own " +
-          "key: 400 `auth.otp.wrong_code` and `auth.otp.expired`, 429 " +
+          "key: 400 `auth.otp.wrong_code` (with `details.attemptsLeft`, the tries this code " +
+          "has left) and `auth.otp.expired`, 429 " +
           "`auth.otp.too_many_attempts`, 422 `auth.otp.code_length`.",
         headers: sessionTransportHeadersSchema,
         body: otpVerifyBodySchema,

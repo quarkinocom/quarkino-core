@@ -303,6 +303,14 @@ describe("POST /auth/otp/verify — a challenge and its failures (AC4–AC6)", (
     expect(keyOf(replay)).toContain("auth.otp.expired");
   });
 
+  it("tells the email path nothing about tries left: its refusal stays one body", async () => {
+    const email = freshEmail();
+    await request({ email });
+    const bad = await verify({ email, code: wrong(sentCode()) });
+    expect(bad.statusCode).toBe(400);
+    expect(bad.json().error.details).toBeUndefined();
+  });
+
   it("still takes the email and the code, as 1.0 did", async () => {
     const email = freshEmail();
     await request({ email });
@@ -375,6 +383,8 @@ describe("POST /auth/otp/verify — a challenge and its failures (AC4–AC6)", (
     for (const attempt of [1, 2]) {
       const res = await verify({ challengeId, code: wrong(code) });
       expect(keyOf(res), `attempt ${attempt}`).toContain("auth.otp.wrong_code");
+      // The tries this code has left, counted down to the last one.
+      expect(res.json().error.details, `attempt ${attempt}`).toEqual({ attemptsLeft: 3 - attempt });
     }
     const last = await verify({ challengeId, code: wrong(code) });
     expect(last.statusCode).toBe(429);

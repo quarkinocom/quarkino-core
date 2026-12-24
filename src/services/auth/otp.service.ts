@@ -200,7 +200,13 @@ export async function verifyOtpFor(params: VerifyOtpParams): Promise<VerifiedOtp
       if (tried.attempts >= policy.maxAttempts) {
         throw new OtpLockedError({ messageKey: "auth.otp.too_many_attempts" });
       }
-      throw new InvalidOtpError({ messageKey: "auth.otp.wrong_code" });
+      // How many tries are left, so the screen can say so before the last one
+      // burns the code. Told only to the holder of the challenge, who could
+      // count the refusals themselves; the email path below stays uniform.
+      throw new InvalidOtpError({
+        messageKey: "auth.otp.wrong_code",
+        details: { attemptsLeft: policy.maxAttempts - tried.attempts },
+      });
     }
     return { tokenId: token.id, identifier: identifierOf(token) };
   }
