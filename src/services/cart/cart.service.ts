@@ -11,6 +11,7 @@ import {
   mergeGuestIntoUser,
   removeCartCoupons,
   removeCartLine,
+  removeCartLineById,
   setCartLineQuantity,
   updateCartFlags,
   updateCartLinePrice,
@@ -277,6 +278,61 @@ export async function setLineQuantity(
   }
   await releaseCartHolds(cart.id, line.productEntryId, variant?.id ?? null);
   return reload(cart.id);
+}
+
+/**
+ * Swaps a line to another unit of the same product: the size M becomes an L
+ * without the shopper taking the M out and finding the L again.
+ *
+ * The new unit goes through every check `POST /cart/lines` makes (published,
+ * in this storefront, a unit of this product, in stock, the quantity it can
+ * give, on sale, membership, price, currency, the money ceiling, the modules'
+ * refusals), judged against the cart without the line it replaces. Only once
+ * the new line is written is the old one taken out and its hold, if
+ * `POST /cart/reserve` placed one, released: a refused swap leaves the cart and
+ * its hold as they were. The new unit is not held; checkout holds it, as it
+ * holds any line. A unit the cart already has a line for is 409
+ * `cart.piece_already_in_cart` with that line's key, as an add of it is.
+ */
+export async function swapLineUnit(
+  cart: CartWithLines,
+  lineKey: string,
+  productUnitId: string,
+  storefront: string | null,
+  quantity?: number,
+): Promise<CartWithLines> {
+  const line = await lineByKey(cart, lineKey);
+  if (line.productUnitId === productUnitId) {
+    return quantity === undefined ? cart : setLineQuantity(cart, lineKey, quantity);
+  }
+  if (quantity === 0) return setLineQuantity(cart, lineKey, 0);
+  const rest = { ...cart, lines: cart.lines.filter((other) => other.id !== line.id) };
+  await addLineToCart(
+    rest,
+    line.productEntryId,
+    storefront,
+    productUnitId,
+    quantity ?? line.quantity,
+  );
+  await removeCartLineById(cart.id, line.id);
+  await releaseCartHolds(cart.id, line.productEntryId, line.productUnitId);
+  return reload(cart.id);
+}
+
+/** The line a `lineKey` names: its variant's id, else its product's. */
+async function lineByKey(
+  cart: CartWithLines,
+  lineKey: string,
+): Promise<CartWithLines["lines"][number]> {
+  const units = await findUnitsForLines(
+    cart.lines.map((line) => line.productUnitId).filter((id): id is string => id !== null),
+  );
+  const line = cart.lines.find((candidate) => {
+    const unit = candidate.productUnitId ? units.get(candidate.productUnitId) : undefined;
+    return ((unit && !unit.isImplicit ? unit.id : null) ?? candidate.productEntryId) === lineKey;
+  });
+  if (!line) throw new NotFoundError({ messageKey: "cart.line_not_found" });
+  return line;
 }
 
 /**

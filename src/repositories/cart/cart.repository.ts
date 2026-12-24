@@ -183,6 +183,12 @@ export async function removeCartLine(
   return count;
 }
 
+/** Removes one line by its id, scoped to the cart. */
+export async function removeCartLineById(cartId: string, lineId: string): Promise<number> {
+  const { count } = await prisma.cartLine.deleteMany({ where: { id: lineId, cartId } });
+  return count;
+}
+
 /**
  * Re-snapshots a line's price. The cart re-resolves prices on every read
  * (T29.12), so the stored number follows the live one — otherwise the "prices

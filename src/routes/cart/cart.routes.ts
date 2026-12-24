@@ -100,19 +100,26 @@ export default async function cartRoutes(fastify: FastifyInstance) {
     postLine,
   );
 
-  fastify.patch<{ Params: { lineKey: string }; Body: { quantity: number } }>(
+  fastify.patch<{
+    Params: { lineKey: string };
+    Body: { quantity?: number; productUnitId?: string };
+  }>(
     "/lines/:lineKey",
     {
       schema: {
         tags: ["cart"],
-        summary: "Change a line's quantity",
+        summary: "Change a line's quantity, or swap it to another unit of its product",
         operationId: "setCartLineQuantity",
         description:
           "The line is named by the `lineKey` the cart answers with. `0` removes it. More than " +
           "1 needs a counted unit with that many free of other baskets' and orders' holds, " +
           "else 409 `cart.quantity_unavailable`; the answer never says how many are free. A " +
           "changed quantity releases a hold `POST /cart/reserve` placed for the line; checkout " +
-          "holds the new number. An unknown `lineKey` → 404 `cart.line_not_found`.",
+          "holds the new number. An unknown `lineKey` → 404 `cart.line_not_found`. With " +
+          "`productUnitId`, the line becomes that unit of the same product, through every check " +
+          "`POST /cart/lines` makes; a refused swap leaves the line and its hold as they were. A " +
+          "unit of another product → 404 `cart.product_not_found`; one already in the cart → 409 " +
+          "`cart.piece_already_in_cart` with its `lineKey`.",
         params: lineKeyParamsSchema,
         body: setLineQuantityBodySchema,
         response: {

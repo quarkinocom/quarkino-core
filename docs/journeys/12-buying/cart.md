@@ -260,6 +260,22 @@ public routes applies.
 
 **Order and time.** The room is read, not held. Checkout holds under the unit's lock, so two baskets that each read room for the last bag cannot both buy it: the second checkout is refused.
 
+### J7b. A buyer swaps a line to another size
+
+**Where they are.** The basket, with a size M of a shirt; they want the L.
+
+1. They pick "L" on the line → `PATCH /cart/lines/{lineKey}` with `productUnitId` (the L's unit id), and `quantity` if it changes too → 200 with the basket. The line is now the L at the M's quantity, under the L's `lineKey`.
+2. The L passes every check an add of it would (on sale here, a unit of this product, in stock, the quantity it can give, the price and currency, the modules' refusals), judged against the basket without the M. Only then is the M taken out and its early hold (J3), if any, given back. The L is not held; checkout holds it.
+
+**If, and else.**
+
+| What is different                            | Answer                                                                   | What the person sees                 | What next                |
+| -------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------ | ------------------------ |
+| The L is sold out, or not that many are free | 409 `cart.piece_no_longer_available` / `quantity_unavailable`, no number | The M is still there, held as it was | Another size, or fewer   |
+| The L is already a line                      | 409 `cart.piece_already_in_cart` with the L's `lineKey`                  | "Already in your cart"               | Change that line instead |
+| A unit of another product, or one retired    | 404 `cart.product_not_found`                                             | Error                                | Read the product again   |
+| Nothing to change (an empty body)            | 400                                                                      | —                                    | —                        |
+
 **Can it be taken back.** Yes, by setting it again.
 
 ## Seen as a product

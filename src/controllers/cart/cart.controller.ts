@@ -6,6 +6,7 @@ import {
   setCartGift,
   setCartNote,
   setLineQuantity,
+  swapLineUnit,
   type CartView,
 } from "../../services/cart/cart.service.js";
 import { resolveCartForRequest as resolveCart } from "../../services/cart/cart-session.js";
@@ -68,11 +69,23 @@ export async function postLine(
 }
 
 export async function patchLine(
-  request: FastifyRequest<{ Params: { lineKey: string }; Body: { quantity: number } }>,
+  request: FastifyRequest<{
+    Params: { lineKey: string };
+    Body: { quantity?: number; productUnitId?: string };
+  }>,
   reply: FastifyReply,
 ) {
   const cart = await resolveCart(request, reply);
-  const updated = await setLineQuantity(cart, request.params.lineKey, request.body.quantity);
+  const { quantity, productUnitId } = request.body;
+  const updated = productUnitId
+    ? await swapLineUnit(
+        cart,
+        request.params.lineKey,
+        productUnitId,
+        storefrontReadScope(request),
+        quantity,
+      )
+    : await setLineQuantity(cart, request.params.lineKey, quantity!);
   return sendCart(
     request,
     reply,

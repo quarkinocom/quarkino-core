@@ -234,8 +234,17 @@ export const lineKeyParamsSchema = {
 /** A line's new quantity; `0` removes the line (#246). */
 export const setLineQuantityBodySchema = {
   type: "object",
-  required: ["quantity"],
-  properties: { quantity: { type: "integer", minimum: 0, maximum: CART_LINE_MAX_QUANTITY } },
+  minProperties: 1,
+  properties: {
+    quantity: { type: "integer", minimum: 0, maximum: CART_LINE_MAX_QUANTITY },
+    productUnitId: {
+      type: "string",
+      minLength: 1,
+      maxLength: 64,
+      description:
+        "Another unit of the line's product to swap the line to (a size M becomes an L), with the line's quantity unless `quantity` is sent too.",
+    },
+  },
   additionalProperties: false,
 } as const;
 

@@ -164370,7 +164370,7 @@
     },
     "/cart/lines/{lineKey}": {
       "patch": {
-        "description": "The line is named by the `lineKey` the cart answers with. `0` removes it. More than 1 needs a counted unit with that many free of other baskets' and orders' holds, else 409 `cart.quantity_unavailable`; the answer never says how many are free. A changed quantity releases a hold `POST /cart/reserve` placed for the line; checkout holds the new number. An unknown `lineKey` → 404 `cart.line_not_found`.",
+        "description": "The line is named by the `lineKey` the cart answers with. `0` removes it. More than 1 needs a counted unit with that many free of other baskets' and orders' holds, else 409 `cart.quantity_unavailable`; the answer never says how many are free. A changed quantity releases a hold `POST /cart/reserve` placed for the line; checkout holds the new number. An unknown `lineKey` → 404 `cart.line_not_found`. With `productUnitId`, the line becomes that unit of the same product, through every check `POST /cart/lines` makes; a refused swap leaves the line and its hold as they were. A unit of another product → 404 `cart.product_not_found`; one already in the cart → 409 `cart.piece_already_in_cart` with its `lineKey`.",
         "operationId": "setCartLineQuantity",
         "parameters": [
           {
@@ -164392,16 +164392,20 @@
             "application/json": {
               "schema": {
                 "additionalProperties": false,
+                "minProperties": 1,
                 "properties": {
+                  "productUnitId": {
+                    "description": "Another unit of the line's product to swap the line to (a size M becomes an L), with the line's quantity unless `quantity` is sent too.",
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": "string"
+                  },
                   "quantity": {
                     "maximum": 999,
                     "minimum": 0,
                     "type": "integer"
                   }
                 },
-                "required": [
-                  "quantity"
-                ],
                 "type": "object"
               }
             }
@@ -164471,7 +164475,7 @@
             "$ref": "#/components/responses/RateLimited"
           }
         },
-        "summary": "Change a line's quantity",
+        "summary": "Change a line's quantity, or swap it to another unit of its product",
         "tags": [
           "cart"
         ],
