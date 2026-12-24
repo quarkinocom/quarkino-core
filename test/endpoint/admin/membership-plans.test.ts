@@ -723,6 +723,7 @@ describe("GET /admin/membership-plans/{id} — one plan", () => {
           contentTypeId: type.id,
           title,
           slug: title.toLowerCase().replace(" ", "-"),
+          data: {},
           visibleToRoleIds,
         },
       });

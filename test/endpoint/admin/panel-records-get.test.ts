@@ -57,7 +57,7 @@ describe("GET /admin/campaigns/{id} — #129: one campaign, as the list shows it
     });
     const entry = (title: string, more: object = {}) =>
       prisma.entry.create({
-        data: { contentTypeId: type.id, title, slug: title.toLowerCase(), ...more },
+        data: { contentTypeId: type.id, title, slug: title.toLowerCase(), data: {}, ...more },
       });
     const role = await prisma.role.create({ data: { key: "vault", name: "Vault" } });
     const acme = await prisma.organization.create({ data: { key: "acme", name: "Acme" } });

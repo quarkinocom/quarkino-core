@@ -1148,7 +1148,9 @@ describe("POST /admin/coupons/ — a mistyped rule is refused, not obeyed (#828)
         }
       ).details;
       // One wording: the English catalogue says what the message says.
-      expect(error.message.endsWith(Object.values(details?.fields ?? {})[0] ?? "none")).toBe(true);
+      expect(
+        String(error.message).endsWith(Object.values(details?.fields ?? {})[0] ?? "none"),
+      ).toBe(true);
       const [field, key] = Object.entries(details?.fieldKeys ?? {})[0] ?? [];
       expect(field, `${type} ${JSON.stringify(config)}`).toMatch(/^rules\[0\]\.config/);
       expect(key, `${type} ${JSON.stringify(config)}`).toMatch(/^coupon\.rule_/);
