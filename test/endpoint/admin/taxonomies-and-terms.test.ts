@@ -487,6 +487,30 @@ describe("PATCH /admin/taxonomies/{id} — the key is refused, and the switch re
     );
   });
 
+  it("S14 retiring a vocabulary asks for a sitemap rebuild that leaves its terms out, and restoring it puts them back", async () => {
+    const { cookie } = await asAdmin(app);
+    const H = { cookie };
+    const v = await makeTaxonomy(H);
+    const term = await makeTerm(v, "Retiredwidget");
+    const loc = `<loc>https://shop.example/${v.key}/${term.slug}</loc>`;
+    expect(await sitemapBody()).toContain(loc);
+
+    shards.resetSitemapRebuildStateForTests();
+    expect((await patch(H, `/admin/taxonomies/${v.id}`, { isActive: false })).statusCode).toBe(200);
+    expect(shards.sitemapRegenerationPending()).toBe(true);
+    expect(await sitemapBody()).not.toContain(loc);
+
+    shards.resetSitemapRebuildStateForTests();
+    expect((await patch(H, `/admin/taxonomies/${v.id}`, { isActive: true })).statusCode).toBe(200);
+    expect(shards.sitemapRegenerationPending()).toBe(true);
+    expect(await sitemapBody()).toContain(loc);
+
+    // A name change moves no address and asks for nothing.
+    shards.resetSitemapRebuildStateForTests();
+    await patch(H, `/admin/taxonomies/${v.id}`, { name: "Renamed" });
+    expect(shards.sitemapRegenerationPending()).toBe(false);
+  });
+
   it("S13 refuses a pattern the instance setting would refuse, naming the rule, and changes nothing", async () => {
     const { cookie } = await asAdmin(app);
     const H = { cookie };

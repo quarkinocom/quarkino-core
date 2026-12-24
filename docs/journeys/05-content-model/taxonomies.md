@@ -96,7 +96,8 @@ stateDiagram-v2
 
 **What else changes.** Audit `TaxonomyUpdate` (which fields is not said). The cached tree and term
 pages of the vocabulary are dropped in every language, and so are the composed pages that show its
-terms (page dependency `taxonomy`, F-365). A `pathPattern` in the body asks for a sitemap rebuild.
+terms (page dependency `taxonomy`, F-365). A `pathPattern` or an `isActive` in the body asks for a sitemap rebuild: a
+retired vocabulary's term pages leave the sitemap with it, and come back when it is restored.
 
 **Order and time.** Immediate, plus up to five minutes in browsers and shared caches (`public,
 max-age=300`).

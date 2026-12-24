@@ -115,8 +115,11 @@ export function createTaxonomy(data: TaxonomyScalarData & { key: string; name: s
 
 export function updateTaxonomy(id: string, data: TaxonomyScalarData) {
   const write = prisma.taxonomy.update({ where: { id }, data: toTaxonomyWrite(data) });
-  // A vocabulary's path pattern moves every one of its term pages in the sitemap.
-  return data.pathPattern !== undefined ? thenRebuildSitemap(write) : write;
+  // A vocabulary's path pattern moves every one of its term pages in the sitemap,
+  // and retiring (or restoring) it takes them out (or puts them back).
+  return data.pathPattern !== undefined || data.isActive !== undefined
+    ? thenRebuildSitemap(write)
+    : write;
 }
 
 /**
