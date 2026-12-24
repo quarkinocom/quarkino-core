@@ -1042,15 +1042,25 @@ describe("T43.2f — revenue over time", () => {
       seriesCurrency: "EUR",
       windowGrossMinor: 30_000,
       undatedRefundedMinor: null,
-      undatedRefundedByCurrency: [
-        { currency: "EUR", amountMinor: 300 },
-        { currency: "IRR", amountMinor: 500_000 },
-      ],
     });
+    expect(revenue.totalsByCurrency).toEqual([
+      expect.objectContaining({
+        currency: "EUR",
+        grossMinor: 30_000,
+        orders: 2,
+        undatedRefundedMinor: 300,
+      }),
+      expect.objectContaining({
+        currency: "IRR",
+        grossMinor: 9_000_000,
+        orders: 1,
+        undatedRefundedMinor: 500_000,
+      }),
+    ]);
     for (const key of ["tax.vat_by_period", "commerce.sales_by_period"]) {
-      const { meta } = await report(key);
+      const { meta, totalsByCurrency } = await report(key);
       expect(meta, key).toMatchObject({ currency: null, netMinor: null, grossMinor: null });
-      expect(meta.totalsByCurrency, key).toEqual([
+      expect(totalsByCurrency, key).toEqual([
         expect.objectContaining({ currency: "EUR", grossMinor: 30_000 }),
         expect.objectContaining({ currency: "IRR", grossMinor: 9_000_000 }),
       ]);

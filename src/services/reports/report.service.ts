@@ -94,6 +94,7 @@ export interface RunReportOutput {
   columns: ReportDefinition["columns"];
   rows: ReportRow[];
   series: NonNullable<ReportResult["series"]>;
+  totalsByCurrency?: NonNullable<ReportResult["totalsByCurrency"]>;
   meta: NonNullable<ReportResult["meta"]>;
   cache: ReportCacheMeta;
   /** The number of rows the report produced, before paging. */
@@ -505,6 +506,7 @@ function present(
     rows,
     series: result.series ?? [],
     meta: result.meta ?? {},
+    ...(result.totalsByCurrency ? { totalsByCurrency: result.totalsByCurrency } : {}),
     cache: ctx.cache,
     rowCount: rows.length,
   };

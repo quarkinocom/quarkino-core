@@ -535,13 +535,13 @@ const revenueOverTime: ReportDefinition = defineReport({
             (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
           )[0]?.[0];
     const keys = enumeratePeriodKeys(ctx.window, ctx.granularity, ctx.period);
-    /** One column summed over the window, for the charted currency only. */
-    const windowTotal = (column: string): number =>
+    /** One column summed over the window, for one currency. */
+    const totalIn = (currency: string | undefined, column: string): number =>
       rows.reduce(
-        (sum, row) =>
-          row.currency === seriesCurrency ? sum + ((row[column] as number) ?? 0) : sum,
+        (sum, row) => (row.currency === currency ? sum + ((row[column] as number) ?? 0) : sum),
         0,
       );
+    const windowTotal = (column: string): number => totalIn(seriesCurrency, column);
     const pick = (column: keyof RevenueBucket | "netMinor"): Map<string, number> => {
       const out = new Map<string, number>();
       for (const row of rows) {
@@ -561,6 +561,14 @@ const revenueOverTime: ReportDefinition = defineReport({
             buildPeriodSeries(revenueSeries[3]!, pick("netMinor"), keys, seriesCurrency),
           ]
         : [],
+      totalsByCurrency: [...orderCounts.keys()].sort().map((currency) => ({
+        currency,
+        grossMinor: totalIn(currency, "grossMinor"),
+        netMinor: totalIn(currency, "netMinor"),
+        refundedMinor: totalIn(currency, "refundedMinor"),
+        orders: orderCounts.get(currency)!,
+        undatedRefundedMinor: undated.get(currency) ?? 0,
+      })),
       meta: {
         seriesCurrency: seriesCurrency ?? null,
         currencies: orderCounts.size,
@@ -575,11 +583,8 @@ const revenueOverTime: ReportDefinition = defineReport({
         windowOrders: windowTotal("orders"),
         // 🔴 #963 AC5. Of every currency, not only the charted one: it is a
         // bookkeeping defect, and leaving one out would be a second way to lose
-        // it. One figure per currency, and a single one only when there is one.
+        // it. `totalsByCurrency` has it for each; a single one only when there is one.
         undatedRefundedMinor: undated.size > 1 ? null : ([...undated.values()][0] ?? 0),
-        undatedRefundedByCurrency: [...undated]
-          .sort(([a], [b]) => a.localeCompare(b))
-          .map(([currency, amountMinor]) => ({ currency, amountMinor })),
         ...(orderCounts.size > 1
           ? {
               seriesCurrencyNote:

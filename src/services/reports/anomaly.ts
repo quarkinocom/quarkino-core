@@ -1,6 +1,5 @@
-import { comparableMeta } from "./series.js";
 import { BadRequestError } from "../../utils/app-error.js";
-import { comparisonWindow } from "./series.js";
+import { comparableMeta, comparisonWindow } from "./series.js";
 import { runReport } from "./report.service.js";
 import type { PeriodOptions } from "./period.js";
 import type { ReportActor, ReportDefinition, ReportWindow } from "./types.js";

@@ -251,8 +251,8 @@ export interface TaxReportGroup {
   creditedComponents: ReportComponent[];
 }
 
-/** What one currency came to over the whole report. */
-export interface ReportCurrencyTotals {
+/** What one currency came to over the whole report. A type, so that it is a row of `meta` too. */
+export type ReportCurrencyTotals = {
   currency: string;
   netMinor: number;
   taxMinor: number;
@@ -264,7 +264,7 @@ export interface ReportCurrencyTotals {
    * a number an accountant can act on.
    */
   undatedRefundedMinor: number;
-}
+};
 
 type TotalFigure = Exclude<keyof ReportCurrencyTotals, "currency">;
 

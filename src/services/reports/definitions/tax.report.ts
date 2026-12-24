@@ -21,9 +21,9 @@ import type { ReportDefinition, ReportRow, ReportRunContext } from "../types.js"
  * component. The engine's row contract is flat, so a group with three
  * components becomes three rows repeating the group totals — which is exactly
  * what `taxReportToCsv` already emitted, so the CSV is unchanged and the JSON
- * now says the same thing the file always did. `totals` moves to `meta` (one
- * total per currency there, and a single one only when a single currency
- * settled), where
+ * now says the same thing the file always did. `totals` moves to `meta` (a
+ * single one only when a single currency settled; `totalsByCurrency` has each),
+ * where
  * a report-level fact belongs.
  *
  * ## Scope
@@ -178,7 +178,7 @@ const taxReportDefinition: ReportDefinition = defineReport({
         g.components,
       ),
     );
-    return { rows, meta: { ...report.totals, totalsByCurrency: report.totalsByCurrency } };
+    return { rows, meta: { ...report.totals }, totalsByCurrency: report.totalsByCurrency };
   },
 });
 
@@ -252,7 +252,8 @@ const salesReportDefinition: ReportDefinition = defineReport({
     const report = await salesReport(queryFrom(ctx));
     return {
       rows: report.rows.map((r) => ({ ...r })),
-      meta: { ...report.totals, totalsByCurrency: report.totalsByCurrency },
+      meta: { ...report.totals },
+      totalsByCurrency: report.totalsByCurrency,
     };
   },
 });

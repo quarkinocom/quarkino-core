@@ -110,7 +110,9 @@ describe("buildTaxReport (T29.19)", () => {
   it("returns an empty, well-formed report for no orders", () => {
     expect(buildTaxReport([], "month", UTC_GREGORIAN)).toEqual({
       groups: [],
+      totalsByCurrency: [],
       totals: {
+        currency: null,
         netMinor: 0,
         taxMinor: 0,
         grossMinor: 0,
