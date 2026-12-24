@@ -107,3 +107,21 @@ export async function applyTicketEvent(
       : await tickets.findTicket(tx, conversationId);
   return { ...outcome, ticket, from: current.status };
 }
+
+/**
+ * Close a conversation whose requester is erased (#182 C12, D-011 §4.8), in
+ * the erasure's transaction: its ticket moves to CLOSED from wherever it stands
+ * (`requester_erased`), which closes the conversation with it; a conversation
+ * with no ticket (a chat whose sessions the caller has ended) is closed here.
+ * The caller passes only an open conversation, so `closedAt`, the retention
+ * clock, is written once. Null where there is no ticket.
+ */
+export async function closeOnRequesterErasure(
+  tx: Prisma.TransactionClient,
+  conversationId: string,
+  now: Date = new Date(),
+): Promise<TicketEventResult | null> {
+  const result = await applyTicketEvent(tx, conversationId, { type: "requester_erased" }, now);
+  if (result === null) await tickets.closeConversation(tx, conversationId, now);
+  return result;
+}

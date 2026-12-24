@@ -176,6 +176,13 @@
       "since": "1.0.0"
     },
     {
+      "id": "kernel.accountErasureSteps",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "2.0.0"
+    },
+    {
       "id": "kernel.accountMergeSteps",
       "kind": "slot",
       "owner": "kernel",

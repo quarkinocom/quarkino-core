@@ -25,6 +25,7 @@ const { dischargeDueErasures } =
   await import("../../src/services/privacy/deferred-erasure.service.js");
 const { makePendingErasure } = await import("../helpers/fiscal.js");
 const { buildExportBundle } = await import("../../src/services/privacy/export-bundle.js");
+const { softDeleteUserIfAllowed } = await import("../../src/repositories/user/user.repository.js");
 const { defineSharedSchema, sharedSchemasOf } = await import("../../src/models/shared.schemas.js");
 const { MARKETING_CONSENT } = await import("../../src/modules/kernel/public/marketing-consent.js");
 const { hasMarketingConsent, mergeConsentOnRegistration, recordedConsentFor, unsubscribeUrlFor } =
@@ -282,6 +283,96 @@ describe("exportSectionBuilders (#182)", () => {
         buildExportBundle(person.id),
       ),
     ).rejects.toThrow(/Export section "profile" is rendered twice/);
+  });
+});
+
+describe("accountErasureSteps (#182 C12)", () => {
+  beforeEach(async () => resetDatabase());
+
+  it("runs the helpdesk's step with the helpdesk known and off", async () => {
+    // As an instance that does not name the opt-in helpdesk composes it.
+    const withoutHelpdesk = composeSelection(selectModules([bare]), undefined);
+    expect(withoutHelpdesk.slot("accountErasureSteps").entries).toEqual([]);
+
+    const person = await prisma.user.create({ data: { email: "erased@example.com" } });
+    const org = await prisma.organization.create({ data: { key: "erase-org", name: "Erase" } });
+    const conversation = await prisma.helpdeskConversation.create({
+      data: { organizationId: org.id, channel: "portal", requesterUserId: person.id },
+    });
+    await prisma.helpdeskTicket.create({
+      data: { conversationId: conversation.id, organizationId: org.id, number: 1, subject: "Help" },
+    });
+    expect(await runInComposition(withoutHelpdesk, () => softDeleteUserIfAllowed(person.id))).toBe(
+      "ok",
+    );
+    expect(
+      await prisma.helpdeskTicket.findUniqueOrThrow({ where: { conversationId: conversation.id } }),
+    ).toMatchObject({ status: "CLOSED", subject: "" });
+  });
+
+  // Composed as an instance is, every module known, so the erasure's history
+  // capture knows every module's vocabulary.
+  /** A module whose step leaves `settled` for after the commit, and one whose step may throw. */
+  function stepping(settled: string[], throws: "step" | "settle" | null) {
+    return defineModule({
+      id: "erasure_probe",
+      label: "Probe",
+      description: "Contributes an erasure step that settles, or throws.",
+      contributes: {
+        accountErasureSteps: [
+          {
+            key: "erasure_probe.settles",
+            description: "Settles after the commit.",
+            run: async (_tx, subject) => async () => {
+              if (throws === "settle") throw new Error("the store is down");
+              settled.push(subject.id);
+            },
+          },
+          {
+            key: "erasure_probe.throws",
+            description: "Throws inside the erasure, or not.",
+            run: () =>
+              throws === "step" ? Promise.reject(new Error("refused")) : Promise.resolve(),
+          },
+        ],
+      },
+    });
+  }
+
+  it("settles after the commit, and a step that throws undoes the erasure and settles nothing", async () => {
+    const settled: string[] = [];
+    const kept = await prisma.user.create({ data: { email: "kept@example.com" } });
+    await expect(
+      runInComposition(
+        composeSelection(selectModules([stepping(settled, "step")]), undefined),
+        () => softDeleteUserIfAllowed(kept.id),
+      ),
+    ).rejects.toThrow(/refused/);
+    expect(settled).toEqual([]);
+    expect(await prisma.user.findUniqueOrThrow({ where: { id: kept.id } })).toMatchObject({
+      email: "kept@example.com",
+      deletedAt: null,
+    });
+
+    const gone = await prisma.user.create({ data: { email: "gone@example.com" } });
+    await runInComposition(
+      composeSelection(selectModules([stepping(settled, null)]), undefined),
+      () => softDeleteUserIfAllowed(gone.id),
+    );
+    expect(settled).toEqual([gone.id]);
+  });
+
+  it("keeps the erasure when a settle fails after the commit", async () => {
+    const person = await prisma.user.create({ data: { email: "settle@example.com" } });
+    expect(
+      await runInComposition(
+        composeSelection(selectModules([stepping([], "settle")]), undefined),
+        () => softDeleteUserIfAllowed(person.id),
+      ),
+    ).toBe("ok");
+    const after = await prisma.user.findUniqueOrThrow({ where: { id: person.id } });
+    expect(after.deletedAt).not.toBeNull();
+    expect(after.email).not.toBe("settle@example.com");
   });
 });
 

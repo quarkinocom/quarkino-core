@@ -499,6 +499,7 @@ describe("a requester's chat sessions", () => {
     await prisma.$transaction((tx) => eraseUserData(tx, { id: sara.id, email: sara.email }));
     const after = await prisma.helpdeskChatSession.findUniqueOrThrow({ where: { id: live.id } });
     expect(after.pageUrl).toBeNull();
-    expect(after.state).toBe("QUEUED");
+    // Nobody is left to serve: the chat ends with the erasure (#182 C12).
+    expect(after).toMatchObject({ state: "ENDED", endedBy: "system" });
   });
 });

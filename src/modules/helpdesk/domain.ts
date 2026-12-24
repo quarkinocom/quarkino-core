@@ -11,6 +11,10 @@ import { BUILT_IN_ROUTING_STRATEGIES } from "../../services/helpdesk/routing/str
 import { ticketFromFormHandler } from "../../services/helpdesk/ticket/intake.service.js";
 import { helpdeskRequesterEvents } from "../../services/helpdesk/guest/events.js";
 import { HELPDESK_STREAM_KINDS } from "../../services/helpdesk/realtime/kinds.js";
+import { helpdeskRequesterErased } from "../../services/helpdesk/lifecycle/erasure.js";
+import { helpdeskRetentionEvents } from "../../services/helpdesk/lifecycle/events.js";
+import { HELPDESK_MERGE_STEPS } from "../../services/helpdesk/lifecycle/merge.js";
+import { helpdeskFilesRemoved } from "../../services/helpdesk/lifecycle/organization-delete.js";
 import { helpdeskThreadEvents } from "../../services/helpdesk/notify/events.js";
 import {
   helpdeskAttachmentDoor,
@@ -51,8 +55,13 @@ export const HELPDESK_DOMAIN = {
   // policy they are accepted under, what an upload is for, and the door that
   // decides who reads one.
   // #182 C10: an agent's answer to the requester, and the operator's notices
-  // (assigned to them, the requester answered).
-  notificationEvents: [...helpdeskRequesterEvents, ...helpdeskThreadEvents],
+  // (assigned to them, the requester answered). #182 C12: the notice
+  // before the guest backstop purges.
+  notificationEvents: [
+    ...helpdeskRequesterEvents,
+    ...helpdeskThreadEvents,
+    ...helpdeskRetentionEvents,
+  ],
   uploadPolicies: [helpdeskAttachmentPolicy],
   assetIntents: [helpdeskMessageIntent],
   // #182 C8: a team's open conversations, which its deactivation counts and can move.
@@ -62,4 +71,11 @@ export const HELPDESK_DOMAIN = {
   // #182 C9: what the open screens are told (D-011 §5.3): the requester's
   // thread, the desk's conversation, an operator's own list, and the queues.
   streamKinds: [...HELPDESK_STREAM_KINDS],
+  // #182 C12 (D-011 §4.8, §4.9): the data lifecycle. What an erasure does
+  // beyond the map, what a merge cannot do in one statement, the files an
+  // organisation's delete would leave behind, and the notice before the guest
+  // backstop purges.
+  accountErasureSteps: [helpdeskRequesterErased],
+  accountMergeSteps: HELPDESK_MERGE_STEPS,
+  organizationDeleteSteps: [helpdeskFilesRemoved],
 } satisfies Contributions;

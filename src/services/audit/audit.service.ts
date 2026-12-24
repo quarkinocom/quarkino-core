@@ -812,6 +812,8 @@ export const AuditAction = {
   HelpdeskTicketUpdated: "helpdesk.ticket.updated",
   /** #182 C8 — how a department routes its helpdesk queue changed: the strategy before and after. */
   HelpdeskDepartmentSettingsUpdated: "helpdesk.department_settings.updated",
+  /** #182 C12 — the retention backstop purged an organisation's open guest conversations, silent past the window: how many. */
+  HelpdeskGuestBackstopPurged: "helpdesk.conversations.backstop_purged",
 } as const;
 
 /**

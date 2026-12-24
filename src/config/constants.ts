@@ -405,3 +405,10 @@ export const HELPDESK_REPUBLISH_INTERVAL_MS = 30 * 1000;
 export const HELPDESK_ROUTE_INTERVAL_MS = 30 * 1000;
 /** #182 C8: the departed-owner sweep, once a day beside the membership event. */
 export const HELPDESK_UNASSIGN_DEPARTED_INTERVAL_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * #182 C12 (D-011 §4.8): how often `helpdesk.retention` runs, nightly: the
+ * purge of closed conversations past `helpdesk_retention_days`, and the guest
+ * backstop's notices and purge, whose own clock is counted in days.
+ */
+export const HELPDESK_RETENTION_INTERVAL_MS = 24 * 60 * 60 * 1000;

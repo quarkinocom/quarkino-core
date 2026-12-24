@@ -103,8 +103,20 @@ organisation's record, not a link. No column of a kept reply, or of its conversa
 at the erased account (`test/integration/helpdesk-core.test.ts`). An internal note is kept the same
 way and was never in the person's copy. A ticket's subject line is usually the requester's own words, so it is in
 their copy with the conversation and is blanked on erasure; its number, status and times stay as
-the organisation's record of the case. A guest's conversation, held by an address with no account,
-is not reached yet by either right: a known gap, to close before `1.0.0-rc.3` (#182, C12).
+the organisation's record of the case. The conversation's preview (`lastPreview`, the first 140
+characters of its last public message) is blanked with it. An erasure also **closes** what the
+person still had open (#182 C12): its ticket moves to CLOSED (`requester_erased`), a live chat on it
+ends (`endedBy: system`), and the screens are told after the commit. The files the person sent go,
+rows and stored objects; their place in each conversation (`requester`) goes; a widget visitor of
+theirs is revoked, its token replaced by one nobody holds.
+
+A guest's conversation, held by an address with no account, is the account's **only where the
+account proved that address** (`emailVerifiedAt`), as a guest's orders are (F-089): a typed address
+proves nothing, and a stranger who registers with somebody's address must not read or erase their
+tickets. With a proved address, the copy holds every guest conversation opened with it (by the
+portal or by a form, matched case-blind), and the erasure names the account on each inside its
+transaction so the map blanks it as it blanks the account's own. A file of a guest's conversation
+is named in the copy and not linked: it opens by the guest's link, not by the account.
 
 A ticket a signed-in person opens through `/me/helpdesk` (#182 C6) always names their account, so
 it is in their copy and reached by their erasure: the requester routes do not widen the guest gap.
@@ -114,14 +126,21 @@ writes a conversation with that name and address, its first message, its ticket,
 link** (`helpdesk_guest_links`): the sha256 of the token, the conversation, the address the link was
 sent to, when it expires, was revoked and was last used. A guest link is personal (linked by the
 address), not in any copy (a revocable credential, not the person's data), deleted by an erasure,
-and purged 30 days after it expires and with its conversation. **C12's guest erasure must revoke the
-address's links** (`revokeGuestLinksForAddress`) as well as blank the conversation. The token is
+and purged 30 days after it expires and with its conversation. An erasure of an account whose address
+is proved also revokes, after its commit, every link sent to that address however it was written
+(`revokeGuestLinksForAddress`), so a link issued before is refused with the one 401. The token is
 never stored or logged: it is in the email, in the link's fragment, and comes back in the redacted
 `X-Helpdesk-Guest` header. The rendered email holding it rides in the notification delivery job
 until the job is removed, as an email-verification link does.
 
 A file sent on a helpdesk message is a private asset filed under the message (`helpdesk_message`),
-read only through the helpdesk's door. **Not wired yet:** when a conversation is purged or its requester erased, its messages' `Attachment` rows (polymorphic, with no foreign key) and their assets stay, and the orphan report counts such an asset as referenced. C12 owns deleting them with the conversation.
+read only through the helpdesk's door. Its `Attachment` row is polymorphic, with no foreign key, so
+nothing cascades to it: every path that ends a conversation or what a person wrote deletes the rows
+and the assets, **stored objects included**, through the media layer (#182 C12). The purge of a
+closed conversation and the guest backstop take every file of the conversation, sent or only
+uploaded for it; an erasure takes the files the person sent; an organisation's delete takes all of
+its helpdesk files, keeping an object another organisation's asset holds the same bytes of. With
+the rows gone, the orphan report counts none of them.
 
 The live chat's tables (#183) follow the conversation. A **chat session** is kept with it and loses
 the page the chat started on; who served it is an operator who acted, and stays. A **widget
@@ -129,8 +148,9 @@ visitor** linked to an account is that account's: in its copy (`supportVisitors`
 hash or its address digest), and detached and blanked by its erasure rather than deleted, because a
 conversation may name the visitor and nobody else, and a conversation with no requester is refused
 by the database. A visitor is deleted 30 days after no conversation names it. An unlinked visitor
-names no account and widens the guest gap above by nothing new: a conversation held only through a
-visitor is reached by neither right until the visitor's conversations are linked to the account. An
+names no account: a conversation held only through a visitor is reached by neither right until
+linking the visitor stamps the account on its conversations, which is the visitor's sign-in's
+(#182 D2), not the erasure's. An
 operator's **agent profile** (what visitors see them as, their declared status) is in their copy
 as a summary (`supportAgentProfiles`) and deleted by their erasure; it stays with the absorbed
 account in a merge, as the membership it stands on does.

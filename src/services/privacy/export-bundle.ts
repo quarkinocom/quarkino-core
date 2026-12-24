@@ -895,7 +895,11 @@ export async function buildExportBundle(userId: string): Promise<DataExportBundl
     if (Object.hasOwn(sections, builder.section)) {
       throw new Error(`Export section "${builder.section}" is rendered twice.`);
     }
-    sections[builder.section] = await builder.build({ id: user.id, email: user.email });
+    sections[builder.section] = await builder.build({
+      id: user.id,
+      email: user.email,
+      emailVerified: user.emailVerifiedAt !== null,
+    });
   }
 
   return {

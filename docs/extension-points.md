@@ -74,6 +74,7 @@ until M77, it holds the sample's model to every model-keyed guard.
 | `assetIntents`                 | kernel      | `AssetIntentDefinition`         | `src/services/media/asset-intent.ts`              | open (M81 T81.19) | `test/contract/upload-slots.test.ts`                | `test/contract/extension-slots.test.ts`             |
 | `accountMergeSteps`            | kernel      | `AccountMergeStep`              | `src/services/account/merge/define.ts`            | open (M81 T81.12) | `test/contract/account-merge-steps.test.ts`         | `test/contract/extension-slots.test.ts`             |
 | `erasureDischargeSteps`        | kernel      | `ErasureDischargeStep`          | `src/services/privacy/discharge-steps.ts`         | open (B8)         | `test/contract/kernel-points.test.ts`               | `test/contract/extension-slots.test.ts`             |
+| `accountErasureSteps`          | kernel      | `AccountErasureStep`            | `src/services/privacy/erasure-steps.ts`           | open (#182 C12)   | `test/contract/kernel-points.test.ts`               | `test/contract/extension-slots.test.ts`             |
 | `exportSectionBuilders`        | kernel      | `ExportSectionBuilder`          | `src/services/privacy/export-section-builders.ts` | open (#182)       | `test/contract/kernel-points.test.ts`               | `test/contract/extension-slots.test.ts`             |
 | `recipeSchemaDefs`             | kernel      | `RecipeSchemaDef`               | `src/recipes/define.ts`                           | open (M76 T76.2)  | `test/contract/recipe-kind-slots.test.ts`           | `test/contract/extension-slots.test.ts`             |
 | `recipeRecords`                | kernel      | `RecordSpec`                    | `src/recipes/define.ts`                           | open (M76 T76.2)  | `test/contract/recipe-kind-slots.test.ts`           | `test/contract/recipe-record-slots.test.ts`         |
@@ -174,6 +175,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `kernel.assetIntents`                 | slot        | kernel     | experimental | 2.0.0 | `test/contract/upload-slots.test.ts`                |
 | `kernel.accountMergeSteps`            | slot        | kernel     | experimental | 2.0.0 | `test/contract/account-merge-steps.test.ts`         |
 | `kernel.erasureDischargeSteps`        | slot        | kernel     | experimental | 2.0.0 | `test/contract/kernel-points.test.ts`               |
+| `kernel.accountErasureSteps`          | slot        | kernel     | experimental | 2.0.0 | `test/contract/kernel-points.test.ts`               |
 | `kernel.exportSectionBuilders`        | slot        | kernel     | experimental | 2.0.0 | `test/contract/kernel-points.test.ts`               |
 | `kernel.recipeSchemaDefs`             | slot        | kernel     | experimental | 1.0.0 | `test/contract/recipe-kind-slots.test.ts`           |
 | `kernel.recipeRecords`                | slot        | kernel     | experimental | 1.0.0 | `test/contract/recipe-kind-slots.test.ts`           |
@@ -616,6 +618,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `helpdesk.reply_waiting_guest`             | helpdesk   |
 | `helpdesk.assigned`                        | helpdesk   |
 | `helpdesk.requester_replied`               | helpdesk   |
+| `helpdesk.guest_purge_notice`              | helpdesk   |
 
 ## `fieldTypes`
 
@@ -1058,9 +1061,10 @@ No entries yet.
 
 ## `organizationDeleteSteps`
 
-| Key                       | Owner   |
-| ------------------------- | ------- |
-| `content.short_link_keys` | content |
+| Key                       | Owner    |
+| ------------------------- | -------- |
+| `content.short_link_keys` | content  |
+| `helpdesk.files`          | helpdesk |
 
 ## `sharedSchemas`
 
@@ -1581,6 +1585,7 @@ No entries yet.
 | `helpdesk.ticket.created`                     | kernel |
 | `helpdesk.ticket.updated`                     | kernel |
 | `helpdesk.department_settings.updated`        | kernel |
+| `helpdesk.conversations.backstop_purged`      | kernel |
 
 ## `clientScopes`
 
@@ -1672,12 +1677,19 @@ No entries yet.
 | `commerce.customer_records`   | commerce   |
 | `engagement.reactions`        | engagement |
 | `engagement.profiles`         | engagement |
+| `helpdesk.requester_messages` | helpdesk   |
 
 ## `erasureDischargeSteps`
 
 | Key                         | Owner    |
 | --------------------------- | -------- |
 | `commerce.document_renders` | commerce |
+
+## `accountErasureSteps`
+
+| Key                  | Owner    |
+| -------------------- | -------- |
+| `helpdesk.requester` | helpdesk |
 
 ## `exportSectionBuilders`
 

@@ -84,8 +84,15 @@ published to the desk after the commit, as a signed-in requester's is; a guest r
 thread topic is a signed-in requester's), and follows the answer by reading the messages.
 
 **Can it be taken back.** The team revokes or re-sends the link (C5b calls `revokeGuestLinks` /
-`issueGuestLink`); erasing the address (C12) revokes every link to it. A revoked link also closes the
-file links minted through it.
+`issueGuestLink`). Erasing an account whose address is **proved** (#182 C12) reaches the guest's
+conversations by that address, whatever its case: they are blanked and closed as the account's own,
+and after the commit every link to the address is revoked, so a link issued before answers the one 401. An unproved address reaches nothing. A revoked link also closes the file links minted through it.
+
+**How long it lasts.** A guest's ticket that is closed follows `helpdesk_retention_days` from its
+close. One left open, answered or not, is purged by the backstop once its last public message is that
+old, after the organisation's ops inbox was told 30 days before; any message, the guest's or an
+agent's, restarts its clock, and only a close moves it to the closed clock. An answer alone does not
+(#182 C12 asked that it would): a ticket answered and never closed would keep the guest's data for ever.
 
 ## Seen as a product
 

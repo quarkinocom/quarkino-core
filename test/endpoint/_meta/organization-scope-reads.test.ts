@@ -63,6 +63,30 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "the helpdesk's file door asking again whether a guest link is still live (#182 C6), by the " +
     "id a signed file link carries; the door compares the link's organisation and conversation " +
     "with the file's message itself.",
+  // --- #182 C12: the data lifecycle -----------------------------------------
+  "src/repositories/helpdesk/lifecycle.repository.ts → openConversationsOfRequester":
+    "an erased person's open conversations in every organisation, by their own id, inside the " +
+    "erasure (#182 C12): a requester's conversations are theirs wherever they were held, and " +
+    "an erasure has no acting organisation.",
+  "src/repositories/helpdesk/lifecycle.repository.ts → liveSessionsOf":
+    "the live sessions of one conversation the erasure has already resolved by the person's own " +
+    "id (#182 C12); narrowing again would add nothing.",
+  "src/repositories/helpdesk/lifecycle.repository.ts → visitorIdsOfUser":
+    "the widget visitors linked to an erased account, in every organisation, by its own id " +
+    "(#182 C12), as their copy reads them (`findVisitorsOfUser`).",
+  "src/repositories/helpdesk/lifecycle.repository.ts → closedConversationIds":
+    "the retention sweep over every organisation (#182 C12): one instance window " +
+    "(`helpdesk_retention_days`), as the registry's own purge reads every row.",
+  "src/repositories/helpdesk/lifecycle.repository.ts → deleteConversationsWithFiles":
+    "the files of conversations a retention purge has already chosen (#182 C12), read by the " +
+    "conversations' own upload intent; the purge is the instance's, across organisations.",
+  "src/repositories/helpdesk/lifecycle.repository.ts → helpdeskFilesOfOrganization":
+    "the files of the organisation being deleted (#182 C12): narrowed by that organisation's " +
+    "id in its own where, which is the delete's subject rather than an acting organisation.",
+  "src/repositories/helpdesk/lifecycle.repository.ts → bytesSharedOutside":
+    "whether ANY other asset, in whichever organisation, still holds the same bytes at the same " +
+    "location (#182 C12): an organisation's delete must not remove a stored object another " +
+    "organisation's asset points at, so it must look across organisations.",
   // --- #182: a person's copy of their data -----------------------------------
   "src/repositories/helpdesk/ticket.repository.ts → findTicket":
     "a conversation's ticket, keyed by the conversation (#182 C4). Its callers have resolved the " +

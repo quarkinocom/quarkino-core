@@ -60,6 +60,7 @@ import { defineDecoratable, defineDecorator } from "../../../../src/services/dec
 import { defineOrganizationDeleteStep } from "../../../../src/services/organization/delete-steps.js";
 import { defineErasureDischargeStep } from "../../../../src/services/privacy/discharge-steps.js";
 import { defineExportSectionBuilder } from "../../../../src/services/privacy/export-section-builders.js";
+import { defineAccountErasureStep } from "../../../../src/services/privacy/erasure-steps.js";
 import { defineSharedSchema } from "../../../../src/models/shared.schemas.js";
 import { defineTranslatable } from "../../../../src/services/i18n/translatable-define.js";
 import { defineCurrencyUse } from "../../../../src/services/currency/uses/define.js";
@@ -812,6 +813,29 @@ export const sampleDischargeStep = defineErasureDischargeStep({
   },
 });
 
+/** The accounts the sample's erasure step saw, and the ones it settled after the commit (#182 C12). */
+export const SAMPLE_ERASED_ACCOUNTS: { seen: string[]; settled: string[] } = {
+  seen: [],
+  settled: [],
+};
+
+/** A step of a person's erasure: it sees the account before the map scrubs it, and settles after. */
+export const sampleErasureStep = defineAccountErasureStep({
+  key: "sample.erased_accounts",
+  description:
+    "Remembers each account erased, read before the map scrubs it, and once more after the commit.",
+  async run(tx, subject) {
+    const standing = await tx.user.findFirst({
+      where: { id: subject.id, email: subject.email },
+      select: { id: true },
+    });
+    if (standing) SAMPLE_ERASED_ACCOUNTS.seen.push(subject.id);
+    return async () => {
+      SAMPLE_ERASED_ACCOUNTS.settled.push(subject.id);
+    };
+  },
+});
+
 /** A section of a person's copy the sample renders from its own records (#182). */
 export const sampleExportSection = defineExportSectionBuilder({
   section: "sampleProbes",
@@ -947,6 +971,7 @@ export const SAMPLE_CONTRIBUTIONS: Contributions = {
   slots: [sampleProbeKinds],
   organizationDeleteSteps: [sampleOrganizationStep],
   erasureDischargeSteps: [sampleDischargeStep],
+  accountErasureSteps: [sampleErasureStep],
   exportSectionBuilders: [sampleExportSection],
   sharedSchemas: [SAMPLE_PROBE_SCHEMA],
   translatables: [sampleTranslatable],

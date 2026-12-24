@@ -5,11 +5,13 @@ import {
   HELPDESK_NOTIFY_REQUESTER_JOB,
   HELPDESK_NOTIFY_TEAM_JOB,
   HELPDESK_REPUBLISH_JOB,
+  HELPDESK_RETENTION_JOB,
 } from "../queues.js";
 import { logger } from "../../logger.js";
 import { runRequesterEmail } from "../../../services/helpdesk/notify/requester-email.js";
 import { runTeamNotice } from "../../../services/helpdesk/notify/dispatcher.js";
 import { runHelpdeskRepublish } from "../../../services/helpdesk/realtime/republish.js";
+import { runHelpdeskRetention } from "../../../services/helpdesk/lifecycle/retention.js";
 import { runDepartedSweep } from "../../../services/helpdesk/routing/departed.service.js";
 import { runRouteJob } from "../../../services/helpdesk/routing/routing.service.js";
 import {
@@ -31,7 +33,9 @@ import {
  *   nobody owns: its team told, once a minute (#182 C10, §7.3);
  * - `helpdesk.route` (#182 C8), which hands a team's queue out;
  * - `helpdesk.unassign-departed` (#182 C8), which gives back what somebody who
- *   may no longer work it still owns.
+ *   may no longer work it still owns;
+ * - `helpdesk.retention`, nightly: the closed purge and the guest backstop
+ *   (#182 C12).
  *
  * `concurrency: 1`: a sweep that overlapped itself would publish one row
  * twice. Harmless, since a client de-duplicates by id and `rev`, but noise.
@@ -68,6 +72,10 @@ export async function processHelpdeskJob(job: Job): Promise<void> {
   }
   if (job.name === HELPDESK_UNASSIGN_DEPARTED_JOB) {
     await runDepartedSweep((job.data ?? {}) as DepartedTarget);
+    return;
+  }
+  if (job.name === HELPDESK_RETENTION_JOB) {
+    await runHelpdeskRetention();
     return;
   }
   throw new Error(`helpdesk worker: no handler for job "${job.name}"`);
