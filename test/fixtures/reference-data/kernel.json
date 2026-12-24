@@ -734,7 +734,7 @@
     "helpdesk.guest_purge_notice": {
       "audienceAdmin": true,
       "audienceUser": false,
-      "description": "Tells an organisation's ops inbox how many open helpdesk conversations of guests, never answered, will be purged in 30 days, and when. Answering or closing one keeps it.",
+      "description": "Tells an organisation's ops inbox how many open helpdesk conversations of guests, silent for the retention window, will be purged in 30 days, and when. A message or a close keeps one.",
       "isEnabled": true,
       "key": "helpdesk.guest_purge_notice",
       "label": "Open guest conversations to be purged (ops)",
@@ -4085,7 +4085,7 @@
     },
     "helpdesk.guest_purge_notice:email:ADMIN:en": {
       "audience": "ADMIN",
-      "body": "<p><strong>{{count}}</strong> open helpdesk conversations of guests have had no message for close to {{windowDays}} days and were never answered. They will be purged, with their messages and files, on <strong>{{purgeOn}}</strong>.</p><p>To keep one, answer it or close it before then: an answered or closed conversation is kept for the retention window from its close.</p>",
+      "body": "<p><strong>{{count}}</strong> open helpdesk conversations of guests have had no message for close to {{windowDays}} days. They will be purged, with their messages and files, on <strong>{{purgeOn}}</strong>.</p><p>To keep one, answer it or close it before then: an answer starts its window again, and a closed conversation is kept for the retention window from its close.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "helpdesk.guest_purge_notice",
@@ -4094,6 +4094,18 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "{{count}} open guest conversations will be purged on {{purgeOn}} — {{siteName}}"
+    },
+    "helpdesk.guest_purge_notice:email:ADMIN:fa": {
+      "audience": "ADMIN",
+      "body": "<p><strong>{{count}}</strong> گفت‌وگوی باز پشتیبانی با مهمانان نزدیک به {{windowDays}} روز است که پیامی نداشته‌اند. این گفت‌وگوها با پیام‌ها و پرونده‌هایشان در <strong>{{purgeOn}}</strong> پاک می‌شوند.</p><p>برای نگه داشتن هر یک، پیش از آن به آن پاسخ دهید یا آن را ببندید: پاسخ، مهلت آن را از نو آغاز می‌کند و گفت‌وگوی بسته تا پایان مهلت نگه‌داری از زمان بستن می‌ماند.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "helpdesk.guest_purge_notice",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "{{count}} گفت‌وگوی باز مهمان در Quarkino Demo در {{purgeOn}} پاک می‌شود"
     },
     "helpdesk.reply_waiting:email:USER:en": {
       "audience": "USER",
