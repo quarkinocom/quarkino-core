@@ -137,7 +137,7 @@ describe("helpdesk.unassign-departed", () => {
     expect(await ownerOf(open.id)).toBe(y.id);
     expect(outcome.released).toBe(0);
     const how = (await eventsOf(open.id, "assignment")).map(
-      (e) => (e as { event: { how: string } }).event.how,
+      (e) => (e.event as { how: string }).how,
     );
     expect(how).toEqual(["assign"]);
   });
