@@ -15,7 +15,7 @@
 > from the operation's `x-permission`. An empty Permission on an `/admin` row means the route still
 > uses the coarse capability gate — a fact worth seeing, not a gap to fill in by hand.
 >
-> **1013 endpoints** · 1013 with a scenario document.
+> **1014 endpoints** · 1014 with a scenario document.
 
 | ID | Method | Path | Area | Auth | Permission | Feature | Tier | DependsOn | Settings | Scenarios | Test | Status | p95 | Target | Cycles | Perf | i18n | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -42,6 +42,7 @@
 | GET /catalog/products | GET | /catalog/products | catalog | public |  | — | 1 | GET /catalog/facets |  | 29 | test/endpoint/public/catalog.test.ts | ☑ scen · ☑ tests · ☑ green · — rt | 27ms | ≤50ms |  | ✅ great | n/a | The highest-traffic surface in the product. A price follows the caller's session and can never be asked for. |
 | GET /catalog/products/{slug} | GET | /catalog/products/{slug} | catalog | public |  | — | 1 | GET /catalog/products |  | 14 | test/endpoint/public/catalog.test.ts | ☑ scen · ☑ tests · ☑ green · — rt | 40ms | ≤50ms |  | ✅ pass | n/a | 🔴 An unpublished slug answers byte-identically to one that never existed — the whole value of an embargo. |
 | GET /catalog/products/{slug}/variant | GET | /catalog/products/{slug}/variant | catalog | public |  | — | 1 | GET /catalog/products/{slug} |  | 7 | test/endpoint/public/product-variants.test.ts | ☑ scen · ☑ tests · ☑ green · — rt | 50ms | ≤50ms |  | ✅ pass | n/a | Null and never a substitute: the nearest size on sale is not the size that was chosen. |
+| GET /catalog/suggest | GET | /catalog/suggest | catalog | public |  | — | 1 | GET /catalog/products |  | 6 | test/endpoint/public/catalog-suggest.test.ts | ☑ scen · ☑ tests · ☑ green · — rt |  |  |  |  | n/a | A suggestion is the grid's own answer, cut short: the same search, the same cards, the same bound. |
 | GET /content/{typeKey} | GET | /content/{typeKey} | content | public |  | — | 1 |  |  | 6 | test/endpoint/public/content-read.test.ts | ☑ scen · ☑ tests · ☑ green · — rt | 28ms | ≤50ms |  | ✅ great | per-locale | A type with nothing published is an empty list, not a 404 — the state every new instance is in. |
 | GET /content/{typeKey}/{slug} | GET | /content/{typeKey}/{slug} | content | public |  | — | 1 | GET /content/{typeKey} |  | 9 | test/endpoint/public/content-read.test.ts | ☑ scen · ☑ tests · ☑ green · — rt | 28ms | ≤50ms |  | ✅ great | per-locale | 🔴 The no-fallback rule (M28 T28.5) lives here, and it is the one most easily broken by being helpful. |
 | GET /content/{typeKey}/{slug}/albums/{fieldKey}/{index}/download | GET | /content/{typeKey}/{slug}/albums/{fieldKey}/{index}/download | content | public |  | albums | 1 | GET /content/{typeKey}/{slug}, POST /content/{typeKey}/{slug}/albums/{fieldKey}/lead | gated_download_ttl_hours, gated_download_bind_ip | 16 | test/endpoint/public/content-satellites.test.ts | ☑ scen · ☑ tests · ☑ green · — rt |  |  |  | ⏳ streams one album item through the same object proxy `GET /media/{assetId}` is measured on, behind an access gate that is one entry read; the perf seed carries no album to open | n/a | Entry-scoped by construction: the caller names (type, slug, field, index) and never an asset id, which is the whole no-IDOR claim. |

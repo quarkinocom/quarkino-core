@@ -166212,6 +166212,266 @@
         "x-stability": "experimental"
       }
     },
+    "/catalog/suggest": {
+      "get": {
+        "operationId": "suggestCatalog",
+        "parameters": [
+          {
+            "description": "What has been typed so far. Compared as the product list's `search` is: folded (Arabic and Persian letters typed for one another, Persian and Arabic-Indic digits, marks, spaces, ZWNJ and punctuation). One or two letters are answered.",
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "How many collections, and how many products, at most. 5 when omitted.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "maximum": 10,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Display the products' prices in this currency, as on the product list.",
+            "in": "query",
+            "name": "currency",
+            "required": false,
+            "schema": {
+              "maxLength": 3,
+              "minLength": 3,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "collections": {
+                      "description": "Published collections every visitor may read whose title holds the query, by title. `id` is what the product list's `collectionId` takes; `slug` opens its page.",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "slug",
+                          "title"
+                        ],
+                        "type": "object"
+                      },
+                      "maxItems": 10,
+                      "type": "array"
+                    },
+                    "products": {
+                      "description": "The first products `GET /catalog/products?search=<q>` lists, newest first, as the same cards: gated, priced and narrowed to the shop as the grid is.",
+                      "items": {
+                        "properties": {
+                          "availability": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "bestSeller": {
+                            "type": "boolean"
+                          },
+                          "brand": {
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "type": [
+                              "object",
+                              "null"
+                            ]
+                          },
+                          "compareAtCents": {
+                            "description": "Deprecated (M29 T29.9) — use `price.compareAtMinor`.",
+                            "maximum": 2147483647,
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "featured": {
+                            "type": "boolean"
+                          },
+                          "fields": {
+                            "additionalProperties": true,
+                            "description": "Open by design — the fields a product type puts on its cards are named by its `config.card.fields`, which operators define at runtime: each is the field's value, null where the product holds none, and a REFERENCE the published entry's `{id, type, slug, title}` or null",
+                            "type": "object"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "image": {
+                            "properties": {
+                              "alt": {
+                                "type": "string"
+                              },
+                              "url": {
+                                "type": "string"
+                              }
+                            },
+                            "type": [
+                              "object",
+                              "null"
+                            ]
+                          },
+                          "onSale": {
+                            "type": "boolean"
+                          },
+                          "price": {
+                            "$ref": "#/components/schemas/Price"
+                          },
+                          "priceCents": {
+                            "description": "Deprecated (M29 T29.9) — minor units of `price.currency`. Use `price`.",
+                            "maximum": 2147483647,
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "priceFrom": {
+                            "$ref": "#/components/schemas/Price"
+                          },
+                          "priceRange": {
+                            "description": "The lowest and highest price among the product's variants, in minor units of `price.currency`. Present only where they differ.",
+                            "properties": {
+                              "maxMinor": {
+                                "maximum": 2147483647,
+                                "type": "integer"
+                              },
+                              "minMinor": {
+                                "maximum": 2147483647,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "minMinor",
+                              "maxMinor"
+                            ],
+                            "type": "object"
+                          },
+                          "pricesVary": {
+                            "description": "True when the variants on sale are sold at more than one price, which is exactly when `priceRange` is present.",
+                            "type": "boolean"
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "variants": {
+                            "description": "The product's variants on sale, as its own page lists them: `id` is the `productUnitId` `POST /cart/lines` takes. Empty for a product without variants, which is added by its id. At most 100: a product has no more on sale at once.",
+                            "items": {
+                              "properties": {
+                                "availability": {
+                                  "type": "string"
+                                },
+                                "code": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "options": {
+                                  "additionalProperties": true,
+                                  "description": "Open by design — a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
+                                  "type": "object"
+                                },
+                                "price": {
+                                  "$ref": "#/components/schemas/Price"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "code",
+                                "options",
+                                "price",
+                                "availability"
+                              ],
+                              "type": "object"
+                            },
+                            "maxItems": 100,
+                            "type": "array"
+                          }
+                        },
+                        "required": [
+                          "variants",
+                          "priceFrom",
+                          "pricesVary",
+                          "fields"
+                        ],
+                        "type": "object"
+                      },
+                      "maxItems": 10,
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "collections",
+                    "products"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "summary": "Suggest collections and products for what is being typed into the shop's search",
+        "tags": [
+          "catalog"
+        ],
+        "x-rate-limit-service-read": true,
+        "x-rate-limit-tier": "public-unauthenticated"
+      }
+    },
     "/checkout/": {
       "post": {
         "description": "Requires a valid shipping option and (for home delivery) an address, plus accepted consent. A guest without `checkout_guest_enabled` → 403; an empty cart or missing address/consent → 400; a piece no longer available → 409.",

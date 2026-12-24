@@ -430,6 +430,55 @@ export async function facetCollections(filters: ProductQueryFilters): Promise<Fa
   `);
 }
 
+export interface SuggestedCollection {
+  id: string;
+  slug: string;
+  title: string;
+}
+
+/**
+ * The published collections whose title (or reference, or tagline) holds the
+ * query, compared by the registry's own `search` filter: folded on both sides,
+ * off the trigram index from three letters, so a collection and a product match
+ * a query the same way.
+ *
+ * Only a collection every visitor may read: not restricted to a role, not
+ * behind an entitlement, not a template. A members-only collection is absent
+ * for everybody rather than a suggestion that leads a guest to a refusal, the
+ * fail-closed direction for a box anyone can type into.
+ */
+export async function suggestCollections(
+  query: string,
+  limit: number,
+  /** The storefront's organisation, or null for the whole instance (#1106). */
+  storefront: string | null,
+): Promise<SuggestedCollection[]> {
+  const search = compileFilters(
+    { search: query.trim() || undefined },
+    {
+      surface: "catalog_list",
+      contentTypeKey: "product",
+      fieldKeys: new Set<string>(),
+      variantFieldKeys: new Set<string>(),
+    },
+  );
+  if (!search) return [];
+  return prisma.$queryRaw<SuggestedCollection[]>(Prisma.sql`
+    SELECT id, slug, title
+    FROM entries
+    WHERE content_type_id = (SELECT id FROM content_types WHERE key = 'collection')
+      AND status = 'PUBLISHED'
+      AND deleted_at IS NULL
+      AND is_template = false
+      AND cardinality(visible_to_role_ids) = 0
+      AND requires_entitlement IS NULL
+      ${storefront ? Prisma.sql`AND organization_id = ${storefront}` : Prisma.empty}
+      AND ${search}
+    ORDER BY title ASC, id ASC
+    LIMIT ${limit}
+  `);
+}
+
 /** How many products match: the list's own `total` for the same filters. */
 export async function countProducts(filters: ProductQueryFilters): Promise<number> {
   const rows = await prisma.$queryRaw<{ count: number }[]>(Prisma.sql`

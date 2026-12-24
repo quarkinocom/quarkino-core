@@ -9,7 +9,7 @@
 
 ## What was wrong
 
-Before M49, limits were added where somebody had thought of them: **1013 endpoints, every
+Before M49, limits were added where somebody had thought of them: **1014 endpoints, every
 one keyed by IP, 68 with a limit of their own, and no per-actor
 limiting anywhere.**
 Per-IP-only is simultaneously too strict and too loose — an office behind one NAT shares a bucket, so
@@ -22,7 +22,7 @@ instance's quota from a handful of addresses.
 
 | Tier | Limit | Keyed by | Endpoints | Why |
 | --- | --- | --- | --- | --- |
-| `public-unauthenticated` | `RATE_LIMIT_MAX` / 1 minute | ip | 123 | No identity to key against, so the address is all there is. 100/minute is today's ceiling, unchanged. |
+| `public-unauthenticated` | `RATE_LIMIT_MAX` / 1 minute | ip | 124 | No identity to key against, so the address is all there is. 100/minute is today's ceiling, unchanged. |
 | `authenticated-read` | `RATE_LIMIT_MAX` / 1 minute | actor | 354 | Enumeration is the risk and the actor is the right unit for it. Same number as today, keyed per account instead of per address. |
 | `authenticated-write` | `RATE_LIMIT_MAX` / 1 minute | actor | 507 | Deliberately equal to the read tier for now: this milestone changes keys, not numbers. Separate so a future tightening is one line here. |
 | `metered` | 30 / 1 hour | actor | 23 | Each call spends money or a provider quota. Strict by design: the cost of being wrong here is a bill, not a slow page. |
@@ -113,7 +113,7 @@ already thought hardest about.
 
 ## Dispositions
 
-**None.** The pass over all 1013 endpoints found no unprotected endpoint. The tier is
+**None.** The pass over all 1014 endpoints found no unprotected endpoint. The tier is
 derived rather than declared, so an endpoint cannot arrive without one; the only routes not tiered are
 the ones below, which run a stricter limiter of their own.
 
@@ -165,6 +165,7 @@ rather than derived, because nothing in a route's shape says it calls Stripe.
 | `GET /catalog/products` | public | `public-unauthenticated` | ip | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `GET /catalog/products/{slug}` | public | `public-unauthenticated` | ip | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `GET /catalog/products/{slug}/variant` | public | `public-unauthenticated` | ip | `RATE_LIMIT_MAX` / 1 minute | yes |  |
+| `GET /catalog/suggest` | public | `public-unauthenticated` | ip | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `GET /content/{typeKey}` | public | `public-unauthenticated` | ip | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `GET /content/{typeKey}/{slug}` | public | `public-unauthenticated` | ip | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `GET /content/{typeKey}/{slug}/albums/{fieldKey}/{index}/download` | public | `public-unauthenticated` | ip | 60 / 1 minute (bespoke) | yes |  |

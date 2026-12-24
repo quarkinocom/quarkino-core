@@ -632,6 +632,7 @@
       "GET /catalog/products",
       "GET /catalog/products/{slug}",
       "GET /catalog/products/{slug}/variant",
+      "GET /catalog/suggest",
       "GET /inventory/verify/{serial}",
       "POST /inventory/waitlist",
       "GET /inventory/waitlist/unsubscribe/{token}",

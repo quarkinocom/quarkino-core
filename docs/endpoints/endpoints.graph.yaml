@@ -247,6 +247,16 @@ endpoints:
     dependsOn:
       - GET /catalog/products/{slug}
     settings: []
+  - id: GET /catalog/suggest
+    method: GET
+    path: /catalog/suggest
+    tier: 1
+    area: catalog
+    auth: public
+    featureFlag: —
+    dependsOn:
+      - GET /catalog/products
+    settings: []
   - id: GET /content/{typeKey}
     method: GET
     path: /content/{typeKey}

@@ -68,7 +68,11 @@ count}` with `id` what `collectionId` takes, and `total`, the products every fil
    `500`. A query of one or two letters is a real search and is answered, folded the same way; it is read without
    the trigram index, which holds nothing for it, and so carries the unindexed bound: on a catalogue of more than
    50 000 entries it is a `400 content.filter_surface_too_large` naming `search`, and the page asks for one more
-   letter.
+   letter. While they type, the box asks → `GET /catalog/suggest?q=<typed>&limit=5` and opens a dropdown: the
+   collections whose name holds it (`id`, `slug`, `title`, by title) and the first products the grid's own search
+   lists, as the same cards. It is the grid's search cut short, so the products under the dropdown are the first
+   ones the grid shows when they press enter, and one or two letters carry the same bound. A collection only some
+   people may read is never offered.
 5. They sort → `sort=newest|price_asc|price_desc|featured`, and page → `page=2`. "What I can buy first" →
    `inStockFirst=true` beside any sort: the products whose `availability` is `in_stock` come first, then the rest,
    each part in the sort's order. A product with no availability is with the rest. Without it the order is the
@@ -303,6 +307,7 @@ An unknown collection is an ordinary `404`: collections are announced and not wi
 | -------------------------------------- | ------- | ---------------------------------------------------------------------------------- |
 | `GET /catalog/products`                | J1      | [scenario](../../endpoints/scenarios/catalog/GET_catalog_products.md)              |
 | `GET /catalog/facets`                  | J1      | [scenario](../../endpoints/scenarios/catalog/GET_catalog_facets.md)                |
+| `GET /catalog/suggest`                 | J1      | [scenario](../../endpoints/scenarios/catalog/GET_catalog_suggest.md)               |
 | `GET /catalog/products/{slug}`         | J2      | [scenario](../../endpoints/scenarios/catalog/GET_catalog_products_slug.md)         |
 | `GET /catalog/products/{slug}/variant` | J3      | [scenario](../../endpoints/scenarios/catalog/GET_catalog_products_slug_variant.md) |
 | `GET /catalog/brands`                  | J4      | [scenario](../../endpoints/scenarios/catalog/GET_catalog_brands.md)                |
