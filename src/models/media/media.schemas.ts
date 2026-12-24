@@ -328,6 +328,12 @@ export const listMediaQuerySchema = {
       type: "string",
       enum: ["image", "video", "audio", "application", "text", "font"],
     },
+    missingAltText: {
+      type: "boolean",
+      description:
+        "Only pictures (`IMAGE`, `SVG`) with no alt text in the instance's default language, " +
+        "which is what a reader of any language without one is given.",
+    },
     page: { type: "integer", minimum: 1, default: 1 },
     pageSize: { type: "integer", minimum: 1, maximum: 100, default: 20 },
   },

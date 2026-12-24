@@ -592,7 +592,8 @@ not enabled (422 `locale.not_enabled`), scheduling a published entry (409
 poster, usages (show them before a delete), orphans. Build the picker as a component: many screens use
 it. A public file can be shown from the panel's own origin (#192). Its record may have lost its file: the
 address is then 404, so give every image a fallback. Alt text, title and caption (a map per locale) and the folder are edited with `PATCH /admin/media/{id}`;
-the library is searched with `q`, `folder`, `unfiled` and `mimeFamily`, and `GET /admin/media/folders`
+the library is searched with `q`, `folder`, `unfiled` and `mimeFamily`, its "missing alt text" tab is
+`missingAltText=true`, and `GET /admin/media/folders`
 feeds a folder picker. Experimental. Every asset carries `isPrivate`; a private one answers `url` null,
 and so do each size and the video's cover (#178). Branch on `isPrivate`, never build an `<img>` from a
 private asset, and draw an icon by kind in the library and the picker. A private file has no public address: to open one, `POST /admin/media/{id}/private-link`

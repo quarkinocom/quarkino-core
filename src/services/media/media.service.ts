@@ -10,7 +10,7 @@
  * database by key. The code below chooses the STORAGE treatment for a kind; it
  * no longer decides whether the file is acceptable.
  */
-import type { Asset, Prisma } from "../../generated/prisma/client.js";
+import { Prisma, type Asset } from "../../generated/prisma/client.js";
 import type { AssetKind } from "../../generated/prisma/enums.js";
 import {
   countOtherAssetsWithChecksum,
@@ -46,7 +46,7 @@ import {
   ValidationError,
 } from "../../utils/app-error.js";
 import { escapeLikePattern } from "../../utils/like-pattern.js";
-import { getEnabledLocales } from "../i18n/locale-settings.js";
+import { getDefaultLocale, getEnabledLocales } from "../i18n/locale-settings.js";
 import { processImage } from "./image-pipeline.js";
 import { isSvgMime, sanitizeSvg } from "./svg.js";
 import { POLICY_KEY } from "./policy-defaults.js";
@@ -458,10 +458,26 @@ export interface ListMediaParams extends ListQueryInput {
   /** Only assets in no folder. Not meaningful with `folder`. */
   unfiled?: boolean;
   mimeFamily?: MimeFamily;
+  /** Only pictures nobody has described in the instance's default language. */
+  missingAltText?: boolean;
   page?: number;
   pageSize?: number;
   /** The acting organisation (M33 T33.5b). */
   organizationId: string;
+}
+
+/**
+ * A picture with no alt text in the default language: the one every reader falls
+ * back to, so without it somebody hears nothing whatever other text there is.
+ * A video or a document takes none.
+ */
+async function withoutAltText(): Promise<Prisma.AssetWhereInput> {
+  const path = [await getDefaultLocale()];
+  return {
+    kind: { in: ["IMAGE", "SVG"] },
+    // No key for the language, or an empty text under it.
+    OR: [{ altText: { path, equals: Prisma.DbNull } }, { altText: { path, equals: "" } }],
+  };
 }
 
 export async function listMedia({
@@ -471,6 +487,7 @@ export async function listMedia({
   folder,
   unfiled,
   mimeFamily,
+  missingAltText,
   ...query
 }: ListMediaParams) {
   if (folder !== undefined && unfiled === true) {
@@ -488,7 +505,9 @@ export async function listMedia({
   const [assets, total] = await listAssets({
     kind,
     filter: {
-      ...where,
+      // Under one AND: the contract's own conditions and the alt text's are an
+      // AND and an OR of their own, which a spread would replace.
+      AND: [where, missingAltText === true ? await withoutAltText() : {}],
       ...(folder !== undefined ? { folder } : {}),
       ...(unfiled === true ? { folder: null } : {}),
       ...(mimeFamily ? { mimeType: { startsWith: `${mimeFamily}/` } } : {}),
