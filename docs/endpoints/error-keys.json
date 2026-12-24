@@ -997,6 +997,12 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "cart.max_per_order",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "cart.not_found",
       "unit": "commerce",
       "statuses": [404],

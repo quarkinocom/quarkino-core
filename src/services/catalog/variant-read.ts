@@ -47,6 +47,7 @@ export interface LiveVariant {
   code: string | null;
   optionValues: Record<string, unknown>;
   availability: string;
+  maxPerOrder: number | null;
 }
 
 /**
@@ -62,7 +63,7 @@ export async function liveVariantsForEntries(
   const rows = await prisma.$queryRaw<LiveVariant[]>`
     SELECT entry."id" AS "entryId", unit."id", unit."organization_id" AS "organizationId",
            unit."translation_group_id" AS "translationGroupId", unit."code",
-           unit."option_values" AS "optionValues",
+           unit."option_values" AS "optionValues", unit."max_per_order" AS "maxPerOrder",
            CASE WHEN unit."availability" = 'in_stock'
                  AND unit."stop_sell_threshold" IS NOT NULL
                  AND unit."quantity" <= unit."stop_sell_threshold"
@@ -158,7 +159,27 @@ export async function readProductVariants(
   input: EntryVariantsQuery,
 ): Promise<EntryVariants | null> {
   const variants = (await liveVariantsForEntries([input.entry.id])).get(input.entry.id) ?? [];
-  if (variants.length === 0) return null;
+  if (variants.length === 0) {
+    // A product without variants is sold as its own unit, whose cap is the
+    // product's. No other key, so an uncapped one serves as it did.
+    const entry = await prisma.entry.findUnique({
+      where: { id: input.entry.id },
+      select: { translationGroupId: true },
+    });
+    const own = entry
+      ? await prisma.productUnit.findFirst({
+          where: {
+            translationGroupId: entry.translationGroupId,
+            isImplicit: true,
+            retiredAt: null,
+          },
+          select: { maxPerOrder: true },
+        })
+      : null;
+    return own?.maxPerOrder != null
+      ? { options: [], variants: [], maxPerOrder: own.maxPerOrder }
+      : null;
+  }
 
   const ctx = await buildPriceContext({
     typeKey: input.type.key,
@@ -184,6 +205,7 @@ export async function readProductVariants(
         options: variant.optionValues,
         price: price ? toPublicPrice(price) : null,
         availability: variant.availability,
+        maxPerOrder: variant.maxPerOrder,
       };
     }),
   };

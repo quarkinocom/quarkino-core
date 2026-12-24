@@ -168,6 +168,7 @@ export const ERROR_KEYS: readonly string[] = [
   "cart.currency_mismatch",
   "cart.empty",
   "cart.line_not_found",
+  "cart.max_per_order",
   "cart.not_found",
   "cart.piece_already_in_cart",
   "cart.piece_no_longer_available",

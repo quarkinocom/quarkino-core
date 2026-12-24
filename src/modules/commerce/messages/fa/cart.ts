@@ -7,6 +7,7 @@ export const faCart: Readonly<Record<string, string>> = {
   "cart.piece_already_in_cart": "این قطعه از قبل در سبد خرید شماست.",
   "cart.variant_required": "مشخص کنید کدام گونه از این کالا را می‌خواهید.",
   // تعداد (#246). هیچ‌کدام عدد موجودی را نمی‌گوید.
+  "cart.max_per_order": "از این کالا در هر سفارش حداکثر {max} عدد می‌شود خرید.",
   "cart.quantity_unavailable": "این تعداد از این کالا را نمی‌شود به سبد اضافه کرد.",
   "cart.line_not_found": "این کالا در سبد خرید شما نیست.",
   "cart.variant_retired":

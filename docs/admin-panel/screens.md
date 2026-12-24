@@ -690,6 +690,8 @@ still at the gateway is 409 `refund_resolution.attempt_in_flight`.
 ### `inventory`
 
 **Nav** `commerce.inventory`. Per product: units, movements, thresholds, reasons; find an item by serial. Retire rather than delete.
+Beside a unit's thresholds, "at most per order" (`maxPerOrder`, 1–999, empty for none) on the same
+`PATCH …/units/{id}/thresholds`; each unit row reads it back.
 Stock across every product, and stocktakes: open, count, close, abandon.
 
 - **A unit's ledger**: `GET /admin/inventory/units/{id}/movements` (experimental), newest first, each

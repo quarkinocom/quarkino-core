@@ -71,7 +71,7 @@ const imageSchema = {
 /** One variant, key for key as a product's page lists it under `variants`. */
 const publicVariantSchema = {
   type: "object",
-  required: ["id", "code", "options", "price", "availability"],
+  required: ["id", "code", "options", "price", "availability", "maxPerOrder"],
   properties: {
     id: { type: "string" },
     code: { type: ["string", "null"] },
@@ -80,6 +80,11 @@ const publicVariantSchema = {
     ),
     price: priceSchema,
     availability: { type: "string" },
+    maxPerOrder: {
+      type: ["integer", "null"],
+      description:
+        "The most one order may take of this variant; null is no cap. More is refused with 422 `cart.max_per_order`. Never a stock figure.",
+    },
   },
 } as const;
 

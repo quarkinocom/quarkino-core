@@ -375,4 +375,6 @@ export interface PublicVariant {
   options: Record<string, unknown>;
   price: PublicEntryPrice | null;
   availability: string;
+  /** The most one order may take of it; null is no cap. */
+  maxPerOrder: number | null;
 }

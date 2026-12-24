@@ -277,6 +277,7 @@ export const adminUnitSchema = {
     "tracksQuantity",
     "lowStockThreshold",
     "stopSellThreshold",
+    "maxPerOrder",
     "retiredAt",
     "optionValues",
     "saleFrom",
@@ -300,6 +301,8 @@ export const adminUnitSchema = {
     lowStockThreshold: { type: ["integer", "null"] },
     /** Stop selling at or below this; null never stops. */
     stopSellThreshold: { type: ["integer", "null"] },
+    /** The most one order may take of it; null is no cap. */
+    maxPerOrder: { type: ["integer", "null"] },
     /** When the unit was retired (M79): kept for what was sold under it, offered to nobody. */
     retiredAt: { type: ["string", "null"], format: "date-time" },
     /** The combination a variant is, by option field key; empty on a product's own unit. */
@@ -462,6 +465,13 @@ export const unitThresholdsBodySchema = {
   properties: {
     lowStockThreshold: { type: ["integer", "null"], minimum: 0, maximum: 1_000_000_000 },
     stopSellThreshold: { type: ["integer", "null"], minimum: 0, maximum: 1_000_000_000 },
+    maxPerOrder: {
+      type: ["integer", "null"],
+      minimum: 1,
+      maximum: 999,
+      description:
+        "The most one order may take of the unit, said to the buyer as `maxPerOrder`; null clears it.",
+    },
   },
 } as const;
 

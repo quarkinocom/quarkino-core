@@ -100,6 +100,7 @@ describe("GET /admin/inventory/products/{entryId}/units", () => {
           tracksQuantity: false,
           lowStockThreshold: null,
           stopSellThreshold: null,
+          maxPerOrder: null,
           retiredAt: null,
           optionValues: {},
           saleFrom: null,
@@ -149,8 +150,8 @@ describe("PATCH /admin/inventory/units/{id}/thresholds", () => {
     });
     expect(audit).toMatchObject({ action: "product_unit.thresholds", actorId: admin.id });
     expect(audit.metadata).toEqual({
-      before: { lowStockThreshold: null, stopSellThreshold: null },
-      after: { lowStockThreshold: 3, stopSellThreshold: 1 },
+      before: { lowStockThreshold: null, stopSellThreshold: null, maxPerOrder: null },
+      after: { lowStockThreshold: 3, stopSellThreshold: 1, maxPerOrder: null },
     });
 
     // What it is for: with the alert on, a counted unit holding one piece is at or

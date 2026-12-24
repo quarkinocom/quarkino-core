@@ -4,12 +4,7 @@ import {
   type ProductFacets,
   type ProductSearchInput,
 } from "./product-query.service.js";
-import {
-  firstImage,
-  toProductCard,
-  type ProductCard,
-  type ProductImage,
-} from "./catalog-view.js";
+import { firstImage, toProductCard, type ProductCard, type ProductImage } from "./catalog-view.js";
 import { PRODUCT_TYPE_KEY } from "./product-type-key.js";
 import { getPublishedEntry, listPublishedEntries } from "../content/content-read.service.js";
 import { findPublishedEntrySummaries } from "../../repositories/content/entry.repository.js";
@@ -127,6 +122,7 @@ export async function listProductCards(
         options: variant.optionValues,
         price: price ? toPublicPrice(price) : null,
         availability: variant.availability,
+        maxPerOrder: variant.maxPerOrder,
       };
     });
 

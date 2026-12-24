@@ -73,9 +73,9 @@ shows more than one, and a grid.
 
 A campaign then changes the figure and names itself in the reader's language. A product whose variants differ has
 `priceRange` as well. Every card carries `variants`, the same list the product's page has (`id`, `code`, `options`,
-`price`, `availability`), empty for a product without variants: a grid can show the sizes and put one in the basket
+`price`, `availability`, `maxPerOrder`, the most one order may take of it or null), empty for a product without variants: a grid can show the sizes and put one in the basket
 with `POST /cart/lines {productId, productUnitId: variants[n].id}` without opening the product. Option labels are
-the page's alone. A unit's own typed price beats its product's. A group may be shown prices without tax
+the page's alone. A product without variants whose shop capped it says `maxPerOrder` on its page, and nothing when uncapped. A unit's own typed price beats its product's. A group may be shown prices without tax
 (`displayMode: EXCLUSIVE`); the card says which.
 
 **Result.** The grid shows published products of this shop that this person may see. Nothing is recorded by these

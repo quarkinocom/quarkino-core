@@ -74,24 +74,25 @@ admit what an add would refuse. Only once the new line is written is the old one
 hold released; a refused swap leaves both as they were. The new unit is not held: a hold of one size
 is not a hold of another, and checkout holds every line anyway. Tested in `unit-swap.test.ts`.
 
-| #   | Given / When                                                   | Then                                                                                            | Class              |
-| --- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------ |
-| S1  | a counted line of 1 set to 6                                   | 200; `quantity: 6`, `lineTotalMinor` six units; the next read says the same                     | happy              |
-| S2  | a counted line of 2 set to 0                                   | 200; the line is gone, from the answer and from the table                                       | happy              |
-| S3  | a line of 3 written on the row, then a cart read               | subtotal, total and `lineTotalMinor` are three units                                            | round-trip         |
-| S4  | a coupon with a minimum only the quantity reaches              | the code applies and its percentage is of the whole line                                        | happy              |
-| S5  | a quantity of 1000                                             | 400 `REQUEST_VALIDATION` naming `quantity`; nothing read                                        | validation         |
-| S6  | a line of 2 asked for 4 when 3 are on the shelf                | 409 `cart.quantity_unavailable`, no number; the row still says 2                                | conflict           |
-| S7  | a key this basket does not hold, while another basket holds it | 404 `cart.line_not_found`; the other basket's row is untouched                                  | ownership          |
-| S8  | a reserved line of 2 set to 5                                  | the line's ACTIVE hold is released                                                              | round-trip         |
-| S9  | the `cart` feature switched off                                | 404, and the row keeps its quantity                                                             | feature-gate       |
-| S10 | 🔴 a held line of 2 of the M swapped to the L                  | 200; one line, the L's key, quantity 2; the M's row and its hold are gone (`unit-swap.test.ts`) | happy + round-trip |
-| S11 | a swap with `quantity: 3`                                      | the L at 3                                                                                      | happy              |
-| S12 | 🔴 the L sold out                                              | 409 `cart.piece_no_longer_available`; the M and its hold stay                                   | conflict           |
-| S13 | more of the L than it has free                                 | 409 `cart.quantity_unavailable`, no number; the M stays at its quantity                         | conflict           |
-| S14 | the L already a line                                           | 409 `cart.piece_already_in_cart`, `details.lineKey` the L's; two lines still                    | conflict           |
-| S15 | a unit of another product; a retired unit                      | 404 both; the M stays                                                                           | notfound           |
-| S16 | an empty body; an unknown `lineKey` with a unit                | 400; 404 `cart.line_not_found`                                                                  | validation         |
+| #   | Given / When                                                   | Then                                                                                                                                | Class              |
+| --- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| S1  | a counted line of 1 set to 6                                   | 200; `quantity: 6`, `lineTotalMinor` six units; the next read says the same                                                         | happy              |
+| S2  | a counted line of 2 set to 0                                   | 200; the line is gone, from the answer and from the table                                                                           | happy              |
+| S3  | a line of 3 written on the row, then a cart read               | subtotal, total and `lineTotalMinor` are three units                                                                                | round-trip         |
+| S4  | a coupon with a minimum only the quantity reaches              | the code applies and its percentage is of the whole line                                                                            | happy              |
+| S5  | a quantity of 1000                                             | 400 `REQUEST_VALIDATION` naming `quantity`; nothing read                                                                            | validation         |
+| S6  | a line of 2 asked for 4 when 3 are on the shelf                | 409 `cart.quantity_unavailable`, no number; the row still says 2                                                                    | conflict           |
+| S7  | a key this basket does not hold, while another basket holds it | 404 `cart.line_not_found`; the other basket's row is untouched                                                                      | ownership          |
+| S8  | a reserved line of 2 set to 5                                  | the line's ACTIVE hold is released                                                                                                  | round-trip         |
+| S9  | the `cart` feature switched off                                | 404, and the row keeps its quantity                                                                                                 | feature-gate       |
+| S10 | 🔴 a held line of 2 of the M swapped to the L                  | 200; one line, the L's key, quantity 2; the M's row and its hold are gone (`unit-swap.test.ts`)                                     | happy + round-trip |
+| S11 | a swap with `quantity: 3`                                      | the L at 3                                                                                                                          | happy              |
+| S12 | 🔴 the L sold out                                              | 409 `cart.piece_no_longer_available`; the M and its hold stay                                                                       | conflict           |
+| S13 | more of the L than it has free                                 | 409 `cart.quantity_unavailable`, no number; the M stays at its quantity                                                             | conflict           |
+| S14 | the L already a line                                           | 409 `cart.piece_already_in_cart`, `details.lineKey` the L's; two lines still                                                        | conflict           |
+| S15 | a unit of another product; a retired unit                      | 404 both; the M stays                                                                                                               | notfound           |
+| S16 | an empty body; an unknown `lineKey` with a unit                | 400; 404 `cart.line_not_found`                                                                                                      | validation         |
+| S17 | a line of 2 under a cap of 3 set to 4                          | 422 `cart.max_per_order`; the row keeps 2 (`order-cap.test.ts` S3); a swap to a capped unit is refused the same, by the add's check | validation         |
 
 **Not applicable:** `unauth` and `forbidden` (public; the cookie is the credential, see
 `GET_cart.md`), `list`, `locale`, `pii` (the answer is a cart, covered by `GET_cart.md` S11/S12),

@@ -140,6 +140,7 @@ export interface ProductCardVariant {
   options: Record<string, unknown>;
   price: ReturnType<typeof toPublicPrice> | null;
   availability: string;
+  maxPerOrder: number | null;
 }
 
 export function toProductCard(

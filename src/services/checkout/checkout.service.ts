@@ -237,6 +237,26 @@ export async function createOrderFromCart(
     });
   }
 
+  // A cap lowered while the line sat in the cart: the line is refused with its
+  // title and the cap, before anything is held or priced.
+  const overCap = cart.lines.find((line) => {
+    const max = line.productUnitId ? units.get(line.productUnitId)?.maxPerOrder : null;
+    return max != null && line.quantity > max;
+  });
+  if (overCap) {
+    const [row] = await findProductEntriesByIds([overCap.productEntryId]);
+    throw new ValidationError(
+      { lines: "cart.max_per_order" },
+      {
+        messageKey: "cart.max_per_order",
+        params: {
+          max: units.get(overCap.productUnitId!)!.maxPerOrder!,
+          title: row?.title ?? overCap.productEntryId,
+        },
+      },
+    );
+  }
+
   // --- the earlier unpaid order from this basket gives way (#275) ------------
   // After the refusals above, which the earlier order does not change, and
   // BEFORE the basket is priced: the earlier order is still holding its pieces

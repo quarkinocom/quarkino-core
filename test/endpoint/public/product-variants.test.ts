@@ -156,6 +156,7 @@ describe("GET /catalog/products/{slug} — a product's options and variants", ()
         options: { size: "s" },
         price: expect.objectContaining({ amountMinor: 1000 }),
         availability: "in_stock",
+        maxPerOrder: null,
       },
       {
         id: l,
@@ -163,6 +164,7 @@ describe("GET /catalog/products/{slug} — a product's options and variants", ()
         options: { size: "l" },
         price: expect.objectContaining({ amountMinor: 1200 }),
         availability: "in_stock",
+        maxPerOrder: null,
       },
     ]);
     expect(body.options).toEqual([

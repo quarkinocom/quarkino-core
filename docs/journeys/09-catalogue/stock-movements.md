@@ -135,6 +135,10 @@ counted and before the close is kept on top of the close's own correction ([stoc
 
 1. Two numbers: warn me at (`lowStockThreshold`), stop selling at (`stopSellThreshold`) →
    `PATCH /admin/inventory/units/{id}/thresholds`; `null` clears one → `200`.
+2. A third, "at most per order" (`maxPerOrder`, 1 to 999), in the same save: the most one order may take of the
+   unit. `null` clears it; none is the default. The shop's page says it (`maxPerOrder` on the variant, or on a
+   product without variants), and the basket refuses more with `422 cart.max_per_order` naming the cap. It is a
+   rule, not a stock figure: the shelf's count is never said.
 
 **Result.** At or under the first, the unit is in the low list and, where the alert is on, in an alert. At or under the
 second, nobody can hold or buy it, and the shop's pages read it `sold` (F-458): the shop keeps the last ones.
@@ -144,6 +148,8 @@ second, nobody can hold or buy it, and the shop's pages read it `sold` (F-458): 
 | What is different                          | The answer                                                       | What the person sees                                                 | What they can do next            |
 | ------------------------------------------ | ---------------------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------- |
 | stop above low, against what is stored too | `422` `stopSellThreshold`, `inventory.stop_sell_above_low_stock` |                                                                      | raise the other in the same save |
+| a cap of 0 or over 999                     | `400`                                                            |                                                                      |                                  |
+| a cap lowered below what a basket holds    | `200`                                                            | that basket's checkout is `422 cart.max_per_order`                   | the buyer lowers the line        |
 | neither in the body, a minus, a fraction   | `400`                                                            |                                                                      |                                  |
 | unknown unit                               | `404` `inventory.unit_not_found`                                 |                                                                      |                                  |
 | a retired unit                             | `200`                                                            | has no effect                                                        |                                  |

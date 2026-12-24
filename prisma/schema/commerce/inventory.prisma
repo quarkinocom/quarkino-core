@@ -205,6 +205,11 @@ model ProductUnit {
   /// a shop may want telling at 5 and want selling to continue to 0.
   stopSellThreshold Int? @map("stop_sell_threshold")
 
+  /// The most one order may take of this unit. Null = no cap, the default:
+  /// a shop that sets none sells as it did. A rule, not a stock figure, so it
+  /// is said to the buyer; how much is on the shelf never is.
+  maxPerOrder Int? @map("max_per_order")
+
   /// Ordering among a product's units, so a size list reads 38, 39, 40.
   position Int @default(0)
 

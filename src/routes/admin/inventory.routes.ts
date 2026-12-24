@@ -330,7 +330,9 @@ export default function adminInventoryRoutes(fastify: FastifyInstance) {
           "At or below `lowStockThreshold` the operations alert warns; at or below " +
           "`stopSellThreshold` the unit is not sold. `null` clears either. A stop-sell threshold " +
           "above the low-stock one is refused: the sale would stop before anybody was told stock " +
-          "was low. Audited with both sides of the change.",
+          "was low. `maxPerOrder` caps how many one order may take of the unit (null clears " +
+          "it): the cart refuses more with 422 `cart.max_per_order`, and the storefront says it. " +
+          "Audited with both sides of the change.",
         security: sec,
         params: productUnitIdParamsSchema,
         body: unitThresholdsBodySchema,

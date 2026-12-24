@@ -102,6 +102,7 @@ export async function addLineToCart(
   const availability = variant?.availability ?? productAvailability;
   if (requiresReservation(kind) && availability !== "in_stock")
     throw new ConflictError({ messageKey: "cart.piece_no_longer_available" });
+  assertWithinOrderCap(chosen.unit, quantity);
   await assertQuantityAllowed(chosen.unit?.id ?? null, cart.id, quantity);
 
   // The sale window (M55 T55.8). Unlike availability this applies to EVERY
@@ -214,6 +215,25 @@ export async function addLineToCart(
 }
 
 /**
+ * Refuses more of a unit than one order may take (`ProductUnit.maxPerOrder`).
+ * Asked before the stock question, and answered with the cap, which is the
+ * shop's rule and on the product's page; how many are free is never said.
+ */
+export function assertWithinOrderCap(
+  unit: { maxPerOrder: number | null } | null | undefined,
+  quantity: number,
+  field = "quantity",
+): void {
+  const max = unit?.maxPerOrder ?? null;
+  if (max !== null && quantity > max) {
+    throw new ValidationError(
+      { [field]: "cart.max_per_order" },
+      { messageKey: "cart.max_per_order", params: { max } },
+    );
+  }
+}
+
+/**
  * Refuses a quantity the unit cannot give this cart (#246).
  *
  * One is always a question for the availability check, not this one. More than
@@ -264,6 +284,7 @@ export async function setLineQuantity(
   if (quantity === 0) return removeLineFromCart(cart, line.productEntryId, variant?.id ?? null);
   if (quantity === line.quantity) return cart;
 
+  assertWithinOrderCap(line.productUnitId ? units.get(line.productUnitId) : null, quantity);
   await assertQuantityAllowed(line.productUnitId, cart.id, quantity);
   assertMoneyFits(
     cart.lines.reduce(

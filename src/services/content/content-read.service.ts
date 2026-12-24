@@ -434,7 +434,9 @@ async function buildPublicEntry(
     webUrl,
     siteName: seoDefaults.defaultTitle,
     ...(price ? { price: toPublicPrice(price) } : {}),
-    ...(variants ? { variants: variants.variants, variesBy: variants.options } : {}),
+    ...(variants && variants.variants.length > 0
+      ? { variants: variants.variants, variesBy: variants.options }
+      : {}),
   });
 
   return {
@@ -467,7 +469,11 @@ async function buildPublicEntry(
         }
       : {}),
     // ABSENT for a product without variants, for the same reason.
-    ...(variants ? { options: variants.options, variants: variants.variants } : {}),
+    ...(variants && variants.variants.length > 0
+      ? { options: variants.options, variants: variants.variants }
+      : {}),
+    // ABSENT unless a cap is set, so an uncapped product serves as it did.
+    ...(variants?.maxPerOrder != null ? { maxPerOrder: variants.maxPerOrder } : {}),
     engagement,
   };
 }

@@ -2859,6 +2859,12 @@
               "null"
             ]
           },
+          "maxPerOrder": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "optionValues": {
             "additionalProperties": true,
             "description": "Open by design — a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
@@ -2921,6 +2927,7 @@
           "tracksQuantity",
           "lowStockThreshold",
           "stopSellThreshold",
+          "maxPerOrder",
           "retiredAt",
           "optionValues",
           "saleFrom",
@@ -3066,6 +3073,10 @@
           },
           "locale": {
             "type": "string"
+          },
+          "maxPerOrder": {
+            "description": "The most one order may take of a product without variants, present only when the shop set a cap; a product with variants says it on each variant.",
+            "type": "integer"
           },
           "options": {
             "items": {
@@ -3258,6 +3269,13 @@
                 "id": {
                   "type": "string"
                 },
+                "maxPerOrder": {
+                  "description": "The most one order may take of this variant; null is no cap. More is refused with 422 `cart.max_per_order`. Never a stock figure.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
                 "options": {
                   "additionalProperties": true,
                   "description": "Open by design — a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
@@ -3272,7 +3290,8 @@
                 "code",
                 "options",
                 "price",
-                "availability"
+                "availability",
+                "maxPerOrder"
               ],
               "type": "object"
             },
@@ -74815,6 +74834,12 @@
                               "null"
                             ]
                           },
+                          "maxPerOrder": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
                           "optionValues": {
                             "additionalProperties": true,
                             "description": "Open by design — a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
@@ -74896,6 +74921,7 @@
                           "tracksQuantity",
                           "lowStockThreshold",
                           "stopSellThreshold",
+                          "maxPerOrder",
                           "retiredAt",
                           "optionValues",
                           "saleFrom",
@@ -75803,7 +75829,7 @@
     },
     "/admin/inventory/units/{id}/thresholds": {
       "patch": {
-        "description": "At or below `lowStockThreshold` the operations alert warns; at or below `stopSellThreshold` the unit is not sold. `null` clears either. A stop-sell threshold above the low-stock one is refused: the sale would stop before anybody was told stock was low. Audited with both sides of the change.",
+        "description": "At or below `lowStockThreshold` the operations alert warns; at or below `stopSellThreshold` the unit is not sold. `null` clears either. A stop-sell threshold above the low-stock one is refused: the sale would stop before anybody was told stock was low. `maxPerOrder` caps how many one order may take of the unit (null clears it): the cart refuses more with 422 `cart.max_per_order`, and the storefront says it. Audited with both sides of the change.",
         "operationId": "setProductUnitThresholds",
         "parameters": [
           {
@@ -75833,6 +75859,15 @@
                   "lowStockThreshold": {
                     "maximum": 1000000000,
                     "minimum": 0,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "maxPerOrder": {
+                    "description": "The most one order may take of the unit, said to the buyer as `maxPerOrder`; null clears it.",
+                    "maximum": 999,
+                    "minimum": 1,
                     "type": [
                       "integer",
                       "null"
@@ -165392,6 +165427,13 @@
                                 "id": {
                                   "type": "string"
                                 },
+                                "maxPerOrder": {
+                                  "description": "The most one order may take of this variant; null is no cap. More is refused with 422 `cart.max_per_order`. Never a stock figure.",
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
+                                },
                                 "options": {
                                   "additionalProperties": true,
                                   "description": "Open by design — a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
@@ -165406,7 +165448,8 @@
                                 "code",
                                 "options",
                                 "price",
-                                "availability"
+                                "availability",
+                                "maxPerOrder"
                               ],
                               "type": "object"
                             },
@@ -165752,6 +165795,13 @@
                                 "id": {
                                   "type": "string"
                                 },
+                                "maxPerOrder": {
+                                  "description": "The most one order may take of this variant; null is no cap. More is refused with 422 `cart.max_per_order`. Never a stock figure.",
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
+                                },
                                 "options": {
                                   "additionalProperties": true,
                                   "description": "Open by design — a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
@@ -165766,7 +165816,8 @@
                                 "code",
                                 "options",
                                 "price",
-                                "availability"
+                                "availability",
+                                "maxPerOrder"
                               ],
                               "type": "object"
                             },
@@ -166319,6 +166370,13 @@
                                 "id": {
                                   "type": "string"
                                 },
+                                "maxPerOrder": {
+                                  "description": "The most one order may take of this variant; null is no cap. More is refused with 422 `cart.max_per_order`. Never a stock figure.",
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
+                                },
                                 "options": {
                                   "additionalProperties": true,
                                   "description": "Open by design — a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
@@ -166333,7 +166391,8 @@
                                 "code",
                                 "options",
                                 "price",
-                                "availability"
+                                "availability",
+                                "maxPerOrder"
                               ],
                               "type": "object"
                             },
@@ -166529,6 +166588,13 @@
                             "id": {
                               "type": "string"
                             },
+                            "maxPerOrder": {
+                              "description": "The most one order may take of this variant; null is no cap. More is refused with 422 `cart.max_per_order`. Never a stock figure.",
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
                             "options": {
                               "additionalProperties": true,
                               "description": "Open by design — a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
@@ -166543,7 +166609,8 @@
                             "code",
                             "options",
                             "price",
-                            "availability"
+                            "availability",
+                            "maxPerOrder"
                           ],
                           "type": "object"
                         },
@@ -203654,6 +203721,7 @@
     "cart.currency_mismatch",
     "cart.empty",
     "cart.line_not_found",
+    "cart.max_per_order",
     "cart.not_found",
     "cart.piece_already_in_cart",
     "cart.piece_no_longer_available",
