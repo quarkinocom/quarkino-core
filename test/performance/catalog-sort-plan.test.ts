@@ -164,6 +164,24 @@ describe("#11 — every catalogue sort is read off an index", () => {
     }
   });
 
+  it("in stock first is a sort over the matching rows, as its repository note says, not an index read", async () => {
+    // No index serves the availability key ahead of a sort's own, by design
+    // (`IN_STOCK_FIRST` in product-query.repository.ts). Held here so that an
+    // index added for it is noticed, and a claim that one serves it is checked.
+    const spy = vi.spyOn(prisma, "$queryRaw");
+    try {
+      await searchProducts({ inStockFirst: true, pageSize: 24 }, null);
+      const listing = spy.mock.calls
+        .map((call) => call[0] as unknown)
+        .find((arg): arg is Sql => arg instanceof Prisma.Sql && arg.sql.includes("ORDER BY"));
+      if (!listing) throw new Error("searchProducts sent no ORDER BY statement");
+      expect(listing.sql).toContain("CASE data->>'availability' WHEN 'in_stock' THEN 0 ELSE 1 END");
+      expect(await unsortedPlanFor(listing)).toMatch(/\bSort\b/);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it("search reads the trigram index on the search text, not every document", async () => {
     const spy = vi.spyOn(prisma, "$queryRaw");
     try {

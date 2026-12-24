@@ -28,6 +28,8 @@ export interface ProductSearchInput extends ProductQueryFilters {
   sort?: string;
   /** Comma-separated product ids: these, in the order given (`parseIdSet`). The list only. */
   ids?: string;
+  /** The products in stock before the rest, each part in the sort's order. The list only. */
+  inStockFirst?: boolean;
   page?: number;
   pageSize?: number;
 }
@@ -95,11 +97,16 @@ export async function searchProducts(
   const ids = parseIdSet(input.ids, "ids");
   // The ids set the order, so a sort beside them would be ignored: refused, as
   // a filter the caller asked for and did not get is.
-  if (ids && input.sort !== undefined) {
-    throw new BadRequestError({
-      messageKey: "content.filter_ids_take_no_sort",
-      params: { param: "sort" },
-    });
+  for (const [param, given] of [
+    ["sort", input.sort !== undefined],
+    ["inStockFirst", input.inStockFirst === true],
+  ] as const) {
+    if (ids && given) {
+      throw new BadRequestError({
+        messageKey: "content.filter_ids_take_no_sort",
+        params: { param },
+      });
+    }
   }
   const entitlements = await resolveEntitlements(userId);
   const filters = pickFilters(input);
@@ -112,6 +119,7 @@ export async function searchProducts(
     entitlementSql: entitlementSql(entitlements),
     storefront,
     sort: normalizeSort(input.sort),
+    ...(input.inStockFirst === true ? { inStockFirst: true } : {}),
     skip: (page - 1) * pageSize,
     take: pageSize,
   });

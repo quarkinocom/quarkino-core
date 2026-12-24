@@ -59,6 +59,8 @@ export interface ProductQueryParams extends ProductQueryFilters {
    * published product, is absent rather than refused, as on every list.
    */
   ids?: readonly string[];
+  /** The products in stock before the rest, each part in `sort`'s order. */
+  inStockFirst?: boolean;
   skip?: number;
   take?: number;
 }
@@ -196,6 +198,22 @@ const SORTS: Record<ProductSort, Prisma.Sql> = {
   featured: Prisma.sql`(CASE data->>'featured' WHEN 'true' THEN true WHEN 'false' THEN false END) DESC NULLS LAST, published_at DESC NULLS LAST, id DESC`,
 };
 
+/**
+ * In stock first (`?inStockFirst=true`): the product's own `availability`, the
+ * one its card shows, `in_stock` before anything else, then the sort. A `CASE`
+ * that is never null, so a product with no availability sorts with the rest
+ * rather than first or last by accident.
+ *
+ * No index of its own, deliberately. Each sort's index cannot serve this key
+ * ahead of it, so the page is a top-N sort of the matching rows: the cost #11
+ * measured before those indexes (about 21 ms on 2 000 products), paid only by
+ * the reader who asks. An index per sort with this key in front is four more
+ * on `entries`, written on every product save; `catalog-sort-plan.test.ts`
+ * says which plan this gets, so the day it is the slow request the evidence
+ * is there.
+ */
+const IN_STOCK_FIRST = Prisma.sql`(CASE data->>'availability' WHEN 'in_stock' THEN 0 ELSE 1 END)`;
+
 export async function queryProducts(
   params: ProductQueryParams,
 ): Promise<{ rows: ProductRow[]; total: number }> {
@@ -209,7 +227,9 @@ export async function queryProducts(
   // each id is listed once; the set is at most a page, read off the primary key.
   const orderBy = params.ids
     ? Prisma.sql`array_position(${[...params.ids]}::text[], id)`
-    : SORTS[params.sort ?? "newest"];
+    : params.inStockFirst
+      ? Prisma.sql`${IN_STOCK_FIRST} ASC, ${SORTS[params.sort ?? "newest"]}`
+      : SORTS[params.sort ?? "newest"];
   const take = params.take ?? 24;
   const skip = params.skip ?? 0;
 

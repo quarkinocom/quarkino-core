@@ -718,6 +718,54 @@ describe("GET /catalog/products?ids= — these products, in the order given", ()
   });
 });
 
+describe("GET /catalog/products?inStockFirst=true — what can be bought, first", () => {
+  it("S3g 200 — in stock before the rest, each part in the sort's order; off, the sort alone", async () => {
+    const at = (minutes: number) => new Date(Date.now() - minutes * 60_000);
+    // Newest first: sold-new, stock-mid, none-older, stock-old.
+    const make = async (slug: string, minutes: number, data: Record<string, unknown>) => {
+      const row = await publishedProduct(ids, { slug, data });
+      await prisma.entry.update({ where: { id: row.id }, data: { publishedAt: at(minutes) } });
+    };
+    await make("sold-new", 1, { availability: "sold", price_cents: 300 });
+    await make("stock-mid", 2, { availability: "in_stock", price_cents: 200 });
+    await make("none-older", 3, { availability: null, price_cents: 100 });
+    await make("stock-old", 4, { availability: "in_stock", price_cents: 400 });
+
+    expect(slugs(await get(`/catalog/products`))).toEqual([
+      "sold-new",
+      "stock-mid",
+      "none-older",
+      "stock-old",
+    ]);
+    expect(slugs(await get(`/catalog/products?inStockFirst=true`))).toEqual([
+      "stock-mid",
+      "stock-old",
+      "sold-new",
+      "none-older",
+    ]);
+    expect(slugs(await get(`/catalog/products?inStockFirst=true&sort=price_asc`))).toEqual([
+      "stock-mid",
+      "stock-old",
+      "none-older",
+      "sold-new",
+    ]);
+    expect(slugs(await get(`/catalog/products?inStockFirst=false`))).toEqual([
+      "sold-new",
+      "stock-mid",
+      "none-older",
+      "stock-old",
+    ]);
+  });
+
+  it("S3h 400 — beside ids, which set the order; not a facets parameter", async () => {
+    const a = await publishedProduct(ids, { slug: "a" });
+    const res = await get(`/catalog/products?ids=${a.id}&inStockFirst=true`);
+    expectError(res, 400, "BAD_REQUEST");
+    expect(res.json().error.message).toContain("inStockFirst");
+    expect((await get(`/catalog/facets?inStockFirst=true`)).statusCode).toBe(400);
+  });
+});
+
 describe("a card carries the fields its product type names for it", () => {
   async function cardField(key: string, type: string, config: Record<string, unknown> = {}) {
     const field = await prisma.contentFieldDefinition.create({

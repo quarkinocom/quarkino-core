@@ -60,7 +60,14 @@ export const productListQuerySchema = {
         "given: a saved list, a hand-picked row. Each comes once. An id naming no published " +
         "product this reader may see is absent and not counted, never refused. The other " +
         "filters still narrow and `page`/`pageSize` still page. The order is the ids', so " +
-        "`sort` beside them is a 400 `content.filter_ids_take_no_sort`.",
+        "`sort` or `inStockFirst` beside them is a 400 `content.filter_ids_take_no_sort`.",
+    },
+    inStockFirst: {
+      type: "boolean",
+      description:
+        "The products whose `availability` is `in_stock` first, then the rest, each part in " +
+        "`sort`'s order (newest when none is given). Off by default: without it the order is " +
+        "the sort's alone, as before.",
     },
   },
 } as const;

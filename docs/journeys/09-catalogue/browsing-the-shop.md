@@ -63,13 +63,16 @@ shows more than one, and a grid.
    the trigram index, which holds nothing for it, and so carries the unindexed bound: on a catalogue of more than
    50 000 entries it is a `400 content.filter_surface_too_large` naming `search`, and the page asks for one more
    letter.
-5. They sort → `sort=newest|price_asc|price_desc|featured`, and page → `page=2`.
+5. They sort → `sort=newest|price_asc|price_desc|featured`, and page → `page=2`. "What I can buy first" →
+   `inStockFirst=true` beside any sort: the products whose `availability` is `in_stock` come first, then the rest,
+   each part in the sort's order. A product with no availability is with the rest. Without it the order is the
+   sort's alone.
 6. A row of chosen products (a saved list, the products an article names, what was looked at last) →
    `GET /catalog/products?ids=<id>,<id>,…`, at most 100 product entry ids. The cards come back in the order the ids
    were given, each once, read and priced as on the grid. An id that names no published product this person may
    see is absent rather than refused, and `total` counts only what came back. The order is the ids', so `sort`
-   beside them is a `400 content.filter_ids_take_no_sort` naming it; the other filters still narrow, and the page
-   size still pages.
+   or `inStockFirst` beside them is a `400 content.filter_ids_take_no_sort` naming the one given; the other filters
+   still narrow, and the page size still pages.
 
 **What each price on a card says.** The resolver takes the first of these that exists
 [src/services/catalog/price-resolver.ts]:
