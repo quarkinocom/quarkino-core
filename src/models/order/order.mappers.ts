@@ -1,6 +1,7 @@
 import type { OrderWithDetail } from "../../repositories/order/order.repository.js";
 import type { AdminOrderDTO, CustomerOrderDTO, OrderDTO } from "./order.types.js";
 import { providerSupportsRefund } from "../../modules/payments/public/index.js";
+import { chargedCents } from "../../services/order/order-recompose.js";
 import { lineKindFor } from "../../services/catalog/product-kind.js";
 import {
   CUSTOMER_ORDER_FIELDS,
@@ -86,6 +87,7 @@ export function toOrderDTO(order: OrderWithDetail): OrderDTO {
       reference: l.reference,
       unitPriceCents: l.unitPriceCents,
       quantity: l.quantity,
+      lineTotalMinor: chargedCents(l),
       unavailableAt: l.unavailableAt?.toISOString() ?? null,
       origin: l.origin,
       description: l.description,

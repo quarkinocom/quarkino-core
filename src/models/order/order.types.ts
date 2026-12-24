@@ -7,6 +7,8 @@ export interface OrderLineDTO {
   reference: string | null;
   unitPriceCents: number;
   quantity: number;
+  /** What the line is charged: the agreed price where there is one, times `quantity`. */
+  lineTotalMinor: number;
   /** When this line's piece was noticed to be gone (M39 T39.1c). */
   unavailableAt: string | null;
   /** `catalogue`, or `free` for a line an operator typed in (M39 T39.2a). */

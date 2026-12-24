@@ -655,6 +655,8 @@ They are guarded by the orders' own permissions. Experimental.
 - **Refunds.** While a refund attempt is left unanswered, a move that refunds is 409
   `refund_resolution.attempt_unanswered`: link to the attempt ([transactions](#transactions)) to resolve
   it.
+- **Lines.** Show `lineTotalMinor` in the total column, on an order and on a draft: a line with an agreed price is not
+  `unitPriceCents` times `quantity`.
 - **The desk.** A draft records who opened it: `?status=draft&createdBy=<me>` lists "my open drafts".
   Its `problems` (`key`, `fields`, `message`) say why it could not be priced again; the draft is still
   answered 200 so that shipping can be changed: show them above the totals. Every draft answer carries
