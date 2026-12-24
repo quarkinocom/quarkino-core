@@ -9093,3 +9093,11 @@ the reason given for the M67 capabilities above. Before 1.0.0 it needs no label.
 | `GET /admin/reports/{key}`               | behaviour | The run's `label`, `columns[].label`, `series[].label` and `comparison.series[].label` in the request's language, resolved after the report cache. New `labelKey` on each                                |
 | `GET /admin/reports/runs/{id}`           | behaviour | A ready `result` as `GET /admin/reports/{key}`                                                                                                                                                           |
 | `GET /admin/reports/{key}/drill-through` | behaviour | `columns[].label` in the request's language, with `labelKey`                                                                                                                                             |
+
+### Behaviour and additive: the export and import catalogues in the reader's language (#20 D14, D-012 G)
+
+| Surface                             | Change    | Detail                                                                                                                                                                                       |
+| ----------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/exports/`               | behaviour | Each exporter's `label`, `description` and `columns[].label` are in the request's language; they were English. New `labelKey`, `descriptionKey` and `columns[].labelKey`, null for a literal |
+| `GET /admin/imports/`               | behaviour | As `GET /admin/exports/`, for each importer's own words; a column's `labelKey` is the one of the exporter column it inherits                                                                 |
+| `GET /admin/imports/{key}/template` | unchanged | The header row stays the English labels in every language: an upload is matched on them                                                                                                      |

@@ -808,7 +808,9 @@ the reason where the API does. Collect a finished file with
 `GET /admin/exports/jobs/{id}/download`: only the requester may, an unfinished job is 403
 `transfer.download_refused`, a file past its seven days 404 `transfer.download_expired`. A job left
 running by a dead worker ends `FAILED` (`transfer.failed_stalled`). A weekly or monthly schedule needs
-`dayOfWeek` or `dayOfMonth`.
+`dayOfWeek` or `dayOfMonth`. The catalogue's names, descriptions and column labels come in the
+request's language, each with its `labelKey` or `descriptionKey` (null for a literal); the file's
+headers stay English, and a column's `key` joins the two (#20 D14).
 
 ### `imports`
 
@@ -817,7 +819,9 @@ A preview once the job started is 409 `transfer.import.preview.not_previewable`.
 refused rows": `GET /admin/imports/jobs/{id}/failures` answers the operator's own file, only the failed
 rows, with a column saying why (XLSX for a spreadsheet, CSV otherwise), to correct and upload again; 404
 when nothing failed. An import writes no status: a customer's block and an entry's publication are
-done on their own screens.
+done on their own screens. The catalogue's words come in the request's language (#20 D14); the template's
+headers and the ones an upload is matched on stay English, so show the column's English label beside
+the translated one where the operator prepares a file.
 
 - **Places** (`geo.divisions`, gate `divisions.create`): the template has one `name_<locale>` column
   per enabled language beyond English, so fetch it again after a language is enabled. A skipped row

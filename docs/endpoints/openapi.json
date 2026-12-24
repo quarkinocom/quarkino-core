@@ -47547,6 +47547,13 @@
                                 "label": {
                                   "type": "string"
                                 },
+                                "labelKey": {
+                                  "description": "The message `label` came from; null when it is a literal (#20 D14).",
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
                                 "personal": {
                                   "type": "boolean"
                                 },
@@ -47568,6 +47575,12 @@
                           },
                           "description": {
                             "type": "string"
+                          },
+                          "descriptionKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "filterSchema": {
                             "additionalProperties": true,
@@ -47609,6 +47622,12 @@
                           },
                           "label": {
                             "type": "string"
+                          },
+                          "labelKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "mayIncludePersonal": {
                             "type": "boolean"
@@ -62140,6 +62159,12 @@
                                 "label": {
                                   "type": "string"
                                 },
+                                "labelKey": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
                                 "readOnly": {
                                   "type": "boolean"
                                 },
@@ -62154,11 +62179,23 @@
                           "description": {
                             "type": "string"
                           },
+                          "descriptionKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "key": {
                             "type": "string"
                           },
                           "label": {
                             "type": "string"
+                          },
+                          "labelKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "matchColumns": {
                             "items": {

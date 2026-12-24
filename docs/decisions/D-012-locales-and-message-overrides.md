@@ -436,6 +436,12 @@ Recorded with the registry labels (decision G), from the dashboard and the repor
   report, a column and a series name `labelKey`. The key follows the field it translates.
 - **Columns share one vocabulary per unit** (`commerce_report.field.net_revenue`): the same English
   header is one message, so it has one Persian word in every report.
+- **A file keeps the literal.** The export and import catalogues answer in the reader's language,
+  but a column's label is also the header an export writes, the header an import template writes and
+  the header an upload is matched on. A file exported in Persian would then be refused by an import
+  run in English, so a file's headers stay the English literal and the column's `key` joins the
+  panel's word to the file's. The same holds for a report's CSV. An importer's columns inherit their
+  exporter's keys, so one column has one word on both screens.
 
 ## Sources
 
