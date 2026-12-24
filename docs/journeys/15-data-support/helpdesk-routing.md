@@ -24,8 +24,8 @@ anybody claiming by hand (#182 C8, D-011 §5.5). Taking and giving back by hand 
 ```mermaid
 flowchart TD
   OFF["OFFLINE or AWAY"] -->|"PUT /me/status ONLINE"| ON["ONLINE"]
-  ON -->|"POST /me/heartbeat every 15 s"| AV["Available: ONLINE and present"]
-  AV -->|"30 s without a beat"| ON
+  ON -->|"POST /me/heartbeat every 30 s"| AV["Available: ONLINE and present"]
+  AV -->|"75 s without a beat"| ON
   Q["Unassigned in a team's queue"] -->|"helpdesk.route: strategy picks an available member"| O["Owned"]
   O -->|"membership or team place ends; nightly"| Q
 ```
@@ -37,9 +37,9 @@ flowchart TD
 **Where they are.** The panel, signed in, acting in their organisation.
 
 1. The panel reads their state → `GET /admin/helpdesk/me` → `status`, `present`, `available`,
-   their teams, and the heartbeat's cadence (every 15 s, lives 30 s).
+   their teams, and the heartbeat's cadence (every 30 s, lives 75 s, which outlives a hidden tab's throttled timer).
 2. They switch on → `PUT /admin/helpdesk/me/status` with `ONLINE` → the same view.
-3. While the tab is open the panel beats → `POST /admin/helpdesk/me/heartbeat` → 204, every 15 s.
+3. While the tab is open the panel beats → `POST /admin/helpdesk/me/heartbeat` → 204, every 30 s.
 
 **Result.** Available: routing may hand them conversations from each of their teams' queues. The
 beat that makes them present, while `ONLINE`, routes those queues at once.
@@ -51,11 +51,11 @@ beat that makes them present, while `ONLINE`, routes those queues at once.
 | They beat again within 10 s        | 429 `helpdesk.heartbeat_too_frequent` | Nothing: the client waits | Beat after `Retry-After`   |
 | `ONLINE` before any beat           | 200, `available: false`               | "Connecting"              | The first beat             |
 | They switch to `AWAY` or `OFFLINE` | 200; out of routing at once           | Their switch              | What they own stays theirs |
-| The tab closes                     | No beat; absent 30 s later            | —                         | —                          |
+| The tab closes                     | No beat; absent 75 s later            | —                         | —                          |
 | No `helpdesk:work`                 | 403                                   | No desk                   | Ask for it                 |
 
 **What else changes.** The status is stored per organisation, not audited. Presence is a Redis key
-with a 30 s life, never a database row.
+with a 75 s life, never a database row.
 
 **Order and time.** At most one beat per 10 s counts; a lost beat does not make them absent.
 

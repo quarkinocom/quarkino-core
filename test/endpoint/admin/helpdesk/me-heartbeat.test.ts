@@ -16,7 +16,7 @@ const { HEARTBEAT_TTL_SECONDS, presenceKey, presenceStore, presentAmong } =
 
 /**
  * The heartbeat (#182 C8, D-011 §5.5): `hd:presence:<orgId>:<userId>` in
- * Redis for 30 s, never the database; one per 10 s; the first one of a
+ * Redis for 75 s, never the database; one per 10 s; the first one of a
  * stretch while ONLINE asks routing to pass over the caller's teams.
  */
 
@@ -39,7 +39,7 @@ const URL = "/admin/helpdesk/me/heartbeat";
 const post = (headers: Record<string, string>) => app.inject({ method: "POST", url: URL, headers });
 
 describe("POST /admin/helpdesk/me/heartbeat — keep the caller present", () => {
-  it("S1 204 · round-trip — present at once, in Redis with a 30 s life, and nothing in the database", async () => {
+  it("S1 204 · round-trip — present at once, in Redis with a 75 s life, and nothing in the database", async () => {
     const a = await organization();
     const agent = await operator(app, a, ["helpdesk:work"]);
     const res = await post(agent.headers);
@@ -51,8 +51,10 @@ describe("POST /admin/helpdesk/me/heartbeat — keep the caller present", () => 
     expect(me.agent.present).toBe(true);
     expect(await prisma.helpdeskAgentProfile.count()).toBe(0);
     const ttl = await presenceStore()!.ttl(presenceKey(a.id, agent.id));
-    expect(ttl).toBeGreaterThan(HEARTBEAT_TTL_SECONDS - 5);
-    expect(ttl).toBeLessThanOrEqual(HEARTBEAT_TTL_SECONDS);
+    // The design's figure, pinned as a number: 75 s outlives a hidden tab's throttled timer.
+    expect(HEARTBEAT_TTL_SECONDS).toBe(75);
+    expect(ttl).toBeGreaterThan(70);
+    expect(ttl).toBeLessThanOrEqual(75);
   });
 
   it("S2 204 · happy — the first beat while ONLINE routes each of the caller's teams; one while AWAY does not", async () => {

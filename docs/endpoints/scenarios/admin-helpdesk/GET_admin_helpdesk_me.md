@@ -14,7 +14,7 @@ notes: "The caller's own desk state in the acting organisation: status, presence
 - **Auth:** admin; `helpdesk_conversations.view` (`helpdesk:work` or `helpdesk:oversee`), in the organisation `X-Organization` names
 - **Test:** `test/endpoint/admin/helpdesk/me-get.test.ts`
 
-→ `{ agent: { userId, organizationId, status, statusChangedAt, displayName, present, lastHeartbeatAt, available, heartbeat: { intervalSeconds, ttlSeconds }, departments: [{ id, key, name, isLead }] } }` (#182 C8, D-011 §5.5). What the panel shows in its status switch, and what it needs to keep the caller present: how often to beat (`heartbeat.intervalSeconds`, 15) and how long a beat lasts (`ttlSeconds`, 30).
+→ `{ agent: { userId, organizationId, status, statusChangedAt, displayName, present, lastHeartbeatAt, available, heartbeat: { intervalSeconds, ttlSeconds }, departments: [{ id, key, name, isLead }] } }` (#182 C8, D-011 §5.5). What the panel shows in its status switch, and what it needs to keep the caller present: how often to beat (`heartbeat.intervalSeconds`, 30) and how long a beat lasts (`ttlSeconds`, 75).
 
 ## What the answer means
 

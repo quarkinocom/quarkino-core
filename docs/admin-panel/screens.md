@@ -813,7 +813,7 @@ priority, subject }`, each with `If-Match` (the conversation's `version`, the ti
 **Nav** the panel's header, wherever the `helpdesk` module runs and the operator holds
 `helpdesk:work` (#182 C8). A status switch (`ONLINE`, `AWAY`, `OFFLINE`) and a presence dot, from
 `GET /admin/helpdesk/me`; `PUT /admin/helpdesk/me/status { status }` on a switch. While any panel tab
-is open, `POST /admin/helpdesk/me/heartbeat` every `heartbeat.intervalSeconds` (15): a 429 means a
+is open, `POST /admin/helpdesk/me/heartbeat` every `heartbeat.intervalSeconds` (30; a beat lasts 75 s, so a hidden tab's throttled timer keeps the operator present): a 429 means a
 second tab beat first; wait `Retry-After`. Show "connecting" while `status` is `ONLINE` and
 `available` is false. Going `AWAY` keeps what the operator owns: say so beside the switch.
 

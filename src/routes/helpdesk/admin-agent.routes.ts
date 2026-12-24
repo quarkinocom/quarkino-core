@@ -64,8 +64,8 @@ export default function adminHelpdeskAgentRoutes(fastify: FastifyInstance) {
         summary: "Keep the caller present for routing",
         operationId: "postHelpdeskMeHeartbeat",
         description:
-          "Keeps the caller present for `heartbeat.ttlSeconds` (30 s); post it every " +
-          "`heartbeat.intervalSeconds` (15 s) while the desk is open, from any client. Held in " +
+          "Keeps the caller present for `heartbeat.ttlSeconds` (75 s); post it every " +
+          "`heartbeat.intervalSeconds` (30 s) while the desk is open, from any client. Held in " +
           "Redis only, never in the database; nothing is written when it lapses. At most one per " +
           "10 s per caller and organisation (429 `helpdesk.heartbeat_too_frequent`, with `Retry-After`). " +
           "The first heartbeat of a stretch, while ONLINE, asks routing to pass over the caller's " +

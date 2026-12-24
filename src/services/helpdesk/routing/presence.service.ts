@@ -20,19 +20,24 @@ import { LimitReachedError } from "../../../utils/app-error.js";
  * conversations stay in their teams' queues.
  */
 
-/** How long one heartbeat keeps an operator present. */
-export const HEARTBEAT_TTL_SECONDS = 30;
+/**
+ * How long one heartbeat keeps an operator present: 75 s, two and a half
+ * intervals (D-011 §5.5). A browser throttles the timers of a tab in the
+ * background to about one a minute, so a shorter life drops a present
+ * operator whose desk tab is merely hidden.
+ */
+export const HEARTBEAT_TTL_SECONDS = 75;
 
 /**
  * At most one heartbeat per operator and organisation in this window (429
- * `helpdesk.heartbeat_too_frequent`). Half the lifetime less a margin, so a client
- * beating every {@link HEARTBEAT_INTERVAL_SECONDS} is never refused across the
- * edge of a fixed window and two beats fit in one lifetime.
+ * `helpdesk.heartbeat_too_frequent`). Well under the interval, so a client
+ * beating every {@link HEARTBEAT_INTERVAL_SECONDS}, or two tabs, or a throttled
+ * timer catching up, is never refused across the edge of a fixed window.
  */
 export const HEARTBEAT_LIMIT = { limit: 1, windowSeconds: 10 } as const;
 
-/** The cadence a client is told to keep: two beats per lifetime, one may be lost. */
-export const HEARTBEAT_INTERVAL_SECONDS = 15;
+/** The cadence a client is told to keep: a beat may be lost, or late by a throttled minute. */
+export const HEARTBEAT_INTERVAL_SECONDS = 30;
 
 export const presenceKey = (organizationId: string, userId: string) =>
   `hd:presence:${organizationId}:${userId}`;

@@ -51,7 +51,7 @@ describe("GET /admin/helpdesk/me — the caller's status, presence and teams", (
       present: false,
       lastHeartbeatAt: null,
       available: false,
-      heartbeat: { intervalSeconds: 15, ttlSeconds: 30 },
+      heartbeat: { intervalSeconds: 30, ttlSeconds: 75 },
       departments: [{ id: t.id, key: "support", name: { en: "Team" }, isLead: false }],
     });
     expect(await prisma.helpdeskAgentProfile.count()).toBe(0);
