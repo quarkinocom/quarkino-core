@@ -26,7 +26,7 @@ import {
   walletStatementSummaryResponseSchema,
   walletHistoryQuerySchema,
   walletIdParamsSchema,
-  walletListResponseSchema,
+  staffWalletListResponseSchema,
   walletSingleResponseSchema,
 } from "../../models/wallet/wallet.schemas.js";
 import { errorRef } from "../../models/common.schemas.js";
@@ -62,17 +62,26 @@ export default function adminWalletRoutes(fastify: FastifyInstance) {
 
   const secured = { cookieAuth: [] };
 
-  fastify.get<{ Querystring: { userId: string } & PageRequest }>(
+  fastify.get<{ Querystring: { userId?: string } & PageRequest }>(
     "/",
     {
       onRequest: can_list,
       schema: {
         tags: ["admin"],
-        summary: "List a customer's wallets",
+        summary: "List a customer's wallets, or everybody's",
         operationId: "listWallets",
+        description:
+          "With `userId`, one person's wallets; without it, every wallet of the instance, each with " +
+          "whose it is. The wallet is instance-wide, so the list is not narrowed by an " +
+          "organisation. Reading opens no wallet.",
         security: [secured],
         querystring: adminUserWalletsQuerySchema,
-        response: { 200: walletListResponseSchema, 400: errorRef, 401: errorRef, 403: errorRef },
+        response: {
+          200: staffWalletListResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+        },
       },
     },
     adminGetUserWallets,

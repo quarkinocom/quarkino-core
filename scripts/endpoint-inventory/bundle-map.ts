@@ -3682,6 +3682,7 @@ export const BUNDLES: BundleDef[] = [
       "GET /me/wallets/{id}/deposits",
       "GET /me/wallets/{id}/deposits/{depositId}",
       "GET /admin/wallet/deposits/",
+      "GET /admin/wallet/deposits/count",
       "GET /admin/wallet/deposits/{id}",
     ],
     // `wallet.routes.ts` holds the person's two reads and is T30.19's file, in

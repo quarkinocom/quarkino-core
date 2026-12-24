@@ -9,14 +9,15 @@ import {
   findWalletById,
   getWalletSummary,
   listWalletEntriesPage,
-  listWalletsForUserPage,
+  listWalletsPage,
   listWalletsForUser,
   setWalletStatus,
-  summariseWallet,
+  summariseWallets,
   type WalletSummary,
 } from "../../repositories/wallet/wallet.repository.js";
 import { findUserById, listAllUserIds } from "../../repositories/user/user.repository.js";
 import { notifyWalletBalanceChange } from "./wallet-notify.js";
+import { resolveAdminActors, unknownActor, type ActorRef } from "../actor/actor.js";
 import { decorated } from "../decoration/registry.js";
 import { WALLET_PROVISION_PLAN, type WalletPlan } from "../../modules/wallet/public/points.js";
 import { isFeatureEnabled } from "../features/feature-flags.service.js";
@@ -189,23 +190,54 @@ export async function listWalletsForCustomer(
   userId: string,
   query: ListQueryInput = {},
   logger?: FastifyBaseLogger,
-  options: { provision?: boolean } = {},
 ) {
-  if (options.provision !== false) await provisionWalletsForUser(userId);
+  await provisionWalletsForUser(userId);
+  return pageOfWallets(userId, query, logger);
+}
+
+async function pageOfWallets(
+  userId: string | undefined,
+  query: ListQueryInput,
+  logger?: FastifyBaseLogger,
+) {
   const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
   const { where, orderBy, page } = walletListContract.resolve(query, dateContext);
-  const { rows, total } = await listWalletsForUserPage(userId, {
+  const { rows, total } = await listWalletsPage(userId, {
     filter: where,
     orderBy,
     skip: page.skip,
     take: page.take,
   });
-  // The page's rows are already in hand, so each summary is two statements and
-  // not three — and the `null` a by-id re-read could return, for a row that was
-  // just read, cannot arise at all.
-  const wallets = await Promise.all(rows.map((w) => summariseWallet(w)));
+  const wallets = await summariseWallets(rows);
   noteDrift(wallets, logger);
   return { wallets, ...pageMeta(total, page) };
+}
+
+/** What staff are answered: a wallet's figures, and whose it is. */
+export interface StaffWalletSummary extends WalletSummary {
+  /** The owner as the back office names a person; null for a wallet nobody owns. */
+  user: ActorRef | null;
+}
+
+/**
+ * `GET /admin/wallets/`: one person's wallets, or without `userId` every wallet
+ * of the instance (#222). The wallet is instance-wide by the owner's decision
+ * of 2026-08-24, as `listDepositsForStaff` says, so no organisation narrows
+ * it: who may read it is who holds `users.list`. Reading provisions nothing
+ * (F-536).
+ */
+export async function listWalletsForStaff(
+  query: ListQueryInput & { userId?: string } = {},
+  logger?: FastifyBaseLogger,
+) {
+  const { userId, ...rest } = query;
+  const answered = await pageOfWallets(userId, rest, logger);
+  const actors = await resolveAdminActors(answered.wallets.map((one) => one.wallet.ownerUserId));
+  const wallets: StaffWalletSummary[] = answered.wallets.map((one) => {
+    const owner = one.wallet.ownerUserId;
+    return { ...one, user: owner ? (actors.get(owner) ?? unknownActor(owner)) : null };
+  });
+  return { ...answered, wallets };
 }
 
 export interface WalletDetail extends WalletSummary {

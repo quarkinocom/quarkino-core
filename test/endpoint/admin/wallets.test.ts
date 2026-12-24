@@ -260,8 +260,41 @@ describe("GET /admin/wallets/ — a customer's wallets", () => {
     await expectRowCount("wallet", { ownerUserId: customer.id }, 0);
   });
 
-  it("S3 requires the userId it is keyed on", async () => {
-    expectValidationError(await get("/admin/wallets/"), "userId");
+  it("S3 without a userId, every wallet of the instance, each with whose it is (#222)", async () => {
+    const one = await asUser(app);
+    const two = await asUser(app);
+    const nobody = await asUser(app);
+    const mine = await openWallet(one.id);
+    const theirs = await openWallet(two.id);
+    await post(`/admin/wallets/${mine.id}/adjust`, {
+      direction: "CREDIT",
+      amountMinor: 5000,
+      reason: "goodwill",
+    });
+    await prisma.walletHold.create({
+      data: { walletId: mine.id, amountMinor: 1200, status: "ACTIVE" },
+    });
+
+    const res = await get("/admin/wallets/");
+    expect(res.statusCode).toBe(200);
+    const body = res.json() as { wallets: Record<string, unknown>[]; total: number };
+    expect(body.total).toBe(2);
+    const row = (id: string) => body.wallets.find((w) => w.id === id);
+    expect(row(mine.id)).toMatchObject({
+      userId: one.id,
+      user: { id: one.id, deleted: false },
+      settledMinor: 5000,
+      heldMinor: 1200,
+      availableMinor: 3800,
+      drifted: false,
+    });
+    expect(row(theirs.id)).toMatchObject({ userId: two.id, settledMinor: 0, heldMinor: 0 });
+    // The page's figures are the detail's: one rule, read in one batch and one by one.
+    const detail = (await get(`/admin/wallets/${mine.id}`)).json().wallet;
+    expect(row(mine.id)).toMatchObject(detail);
+    // Reading everybody opens nobody's wallet.
+    await expectRowCount("wallet", { ownerUserId: nobody.id }, 0);
+    expect((await get("/admin/wallets/?pageSize=1&page=2")).json()).toMatchObject({ total: 2 });
   });
 
   it("S4 🔴 the list reports the drift the detail reports (AC2, #943)", async () => {

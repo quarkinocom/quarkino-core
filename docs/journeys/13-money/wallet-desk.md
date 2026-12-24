@@ -31,7 +31,7 @@ flowchart TD
 
 **Where they are.** The customer's page or "Wallets" with the customer picked.
 
-1. `GET /admin/wallets/?userId=…` → their wallets with balance, held, available, drift. No `userId`: 400. If they had none the list is empty: a staff read makes no wallet (F-536); the customer's own `GET /me/wallets` still makes the default one.
+1. `GET /admin/wallets/?userId=…` → their wallets with balance, held, available, drift. Without `userId`: every wallet of the instance, each with whose it is (`user`), for a desk that browses. If they had none the list is empty: a staff read makes no wallet (F-536); the customer's own `GET /me/wallets` still makes the default one.
 2. `GET /admin/wallets/{id}` → numbers and the latest entries.
 3. `GET /admin/wallets/{id}/summary?from&to` for the month, `GET /admin/wallets/{id}/entries?kind=…`, and `GET /admin/wallets/{id}/entries/{entryId}` for the line: which order, which operator.
 4. They read the entry's code to the customer, who sees the same code in [their own history](own-wallets.md).

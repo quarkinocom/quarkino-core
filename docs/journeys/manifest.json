@@ -860,6 +860,7 @@
       "GET /admin/payments/transactions/{id}/receipt",
       "POST /admin/payments/transactions/{id}/reject",
       "GET /admin/wallet/deposits/",
+      "GET /admin/wallet/deposits/count",
       "GET /admin/wallet/deposits/{id}",
       "GET /admin/wallet/top-up-products/",
       "POST /admin/wallet/top-up-products/",

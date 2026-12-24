@@ -765,7 +765,10 @@ balance is its own capability and is audited. Deposits (experimental) and top-up
 [wallet.md](../wallet.md). An adjustment takes an `Idempotency-Key` header or the body's
 `idempotencyKey`; both, differing, are 422 `wallet.idempotency_key_mismatch`. Creating a wallet that
 exists answers 200 with it (201 is a new one), or 409 `wallet.code_taken_other_currency`. A customer's
-wallets list is empty until one is made.
+wallets list is empty until one is made. `GET /admin/wallets/` without `userId` browses every wallet, each
+with its owner in `user`. `GET /admin/wallet/deposits/count` is the deposits' number for the list's filters
+(experimental). Offer a top-up product's `providerKey` from `receiptProviders` in the products list, with
+`ready` false shown as "not connected".
 
 ## Phase 9: Engagement
 

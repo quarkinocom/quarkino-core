@@ -13,11 +13,13 @@ import {
   type TopUpProductPatch,
 } from "../../services/wallet/wallet-top-up.service.js";
 import {
+  countDepositsForStaff,
   getDepositForStaff,
   getDepositHistoryForCustomer,
   listDepositsForCustomer,
   listDepositsForStaff,
   type MyDepositsQuery,
+  type StaffDepositFilter,
   type StaffDepositsQuery,
 } from "../../services/wallet/wallet-deposit-history.service.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
@@ -169,6 +171,16 @@ export async function adminGetWalletDeposits(
   reply: FastifyReply,
 ) {
   return reply.header("cache-control", "no-store").send(await listDepositsForStaff(request.query));
+}
+
+/** GET /admin/wallet/deposits/count — how many deposits the list's filters match. */
+export async function adminCountWalletDeposits(
+  request: FastifyRequest<{ Querystring: StaffDepositFilter }>,
+  reply: FastifyReply,
+) {
+  return reply
+    .header("cache-control", "no-store")
+    .send({ count: await countDepositsForStaff(request.query) });
 }
 
 /** GET /admin/wallet/deposits/:id — one deposit of any wallet, for staff. */

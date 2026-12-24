@@ -1,16 +1,22 @@
 import type { FastifyInstance } from "fastify";
 import {
+  adminCountWalletDeposits,
   adminGetWalletDeposit,
   adminGetWalletDeposits,
 } from "../../controllers/wallet/wallet-top-up.controller.js";
 import { errorRef } from "../../models/common.schemas.js";
 import {
+  adminWalletDepositCountQuerySchema,
+  adminWalletDepositCountResponseSchema,
   adminWalletDepositListQuerySchema,
   adminWalletDepositListResponseSchema,
   adminWalletDepositParamsSchema,
   adminWalletDepositResponseSchema,
 } from "../../models/wallet/wallet-deposit.schemas.js";
-import type { StaffDepositsQuery } from "../../services/wallet/wallet-deposit-history.service.js";
+import type {
+  StaffDepositFilter,
+  StaffDepositsQuery,
+} from "../../services/wallet/wallet-deposit-history.service.js";
 
 /**
  * The deposits of every wallet, for staff (M81 T81.10; registered under
@@ -63,6 +69,32 @@ export default function adminWalletDepositRoutes(fastify: FastifyInstance) {
       },
     },
     adminGetWalletDeposits,
+  );
+
+  fastify.get<{ Querystring: StaffDepositFilter }>(
+    "/count",
+    {
+      onRequest: can_list,
+      schema: {
+        tags: ["admin"],
+        summary: "How many top-ups (deposits) the list's filters match",
+        operationId: "countWalletDeposits",
+        "x-stability": "experimental",
+        description:
+          "The number behind `GET /admin/wallet/deposits/` with the same `status`, `userId`, " +
+          "`productKey`, `method`, `from` and `to`. The list pages by cursor and answers no total; " +
+          "ask here when a screen shows one.",
+        security: [secured],
+        querystring: adminWalletDepositCountQuerySchema,
+        response: {
+          200: adminWalletDepositCountResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+        },
+      },
+    },
+    adminCountWalletDeposits,
   );
 
   fastify.get<{ Params: { id: string } }>(

@@ -92,6 +92,8 @@ export const EXPERIMENTAL_ENDPOINTS: Readonly<Record<string, string>> = {
   "DELETE /admin/tax/classes/{id}": PANEL_GAPS,
   "GET /admin/newsletter/subscribers/{id}": PANEL_GAPS,
   "GET /admin/inventory/locations": PANEL_GAPS,
+  "GET /admin/inventory/units/{id}/locations": PANEL_GAPS,
+  "GET /admin/orders/drafts/{id}/shipping-options": PANEL_GAPS,
   "GET /admin/fiscal-documents/": PANEL_GAPS,
   "GET /admin/fiscal-documents/{id}": PANEL_GAPS,
   "GET /admin/fiscal-documents/{id}/pdf": PANEL_GAPS,
@@ -160,6 +162,7 @@ export const EXPERIMENTAL_ENDPOINTS: Readonly<Record<string, string>> = {
   "GET /me/wallets/{id}/deposits": DEPOSIT_HISTORY,
   "GET /me/wallets/{id}/deposits/{depositId}": DEPOSIT_HISTORY,
   "GET /admin/wallet/deposits/": DEPOSIT_HISTORY,
+  "GET /admin/wallet/deposits/count": DEPOSIT_HISTORY,
   "GET /admin/wallet/deposits/{id}": DEPOSIT_HISTORY,
   "POST /admin/users/{id}/absorb":
     "shipped with M81 and no panel calls it yet; what is refused, and what a merge leaves with the absorbed account, may change with the owner's answers to the questions the task put",

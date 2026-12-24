@@ -32,7 +32,7 @@ flowchart TD
 
 **Where they are.** The screen, empty.
 
-1. `GET /admin/wallet/top-up-products/` → none yet. Each row would show `providerAvailable` and `paymentAvailable`: does each way work **now**.
+1. `GET /admin/wallet/top-up-products/` → none yet. Each row would show `providerAvailable` and `paymentAvailable`: does each way work **now**. `receiptProviders` beside them is what `providerKey` may be: each composed store with its `label` and `ready` (is it connected).
 2. "New": key `credit-20`, title, credit and its currency, price and its currency (left out: the credit's), "sold by payment". `POST /admin/wallet/top-up-products/` → 201, **disabled**, listed. No title: the key is used.
 3. They look at it: `GET /admin/wallet/top-up-products/{key}`.
 4. `PATCH /admin/wallet/top-up-products/{key}` `enabled: true` → 200. Now the site's list has it ([topping up](topping-up.md) J1).
