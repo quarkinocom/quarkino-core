@@ -17,6 +17,11 @@ import {
 } from "../../services/order/order-invoice.service.js";
 import type { PageRequest } from "../../utils/pagination.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
+import { reorderIntoCart } from "../../services/order/reorder.service.js";
+import { resolveCartForRequest } from "../../services/cart/cart-session.js";
+import { storefrontReadScope } from "../../services/organization/storefront-key.service.js";
+import { buildCartView } from "../../services/cart/cart.service.js";
+import { cartPayload } from "../cart/cart.controller.js";
 
 /** The reader a customer's order is rendered for: their language, and the API's address for images. */
 async function readerOf(request: FastifyRequest) {
@@ -163,4 +168,29 @@ export async function getMyOrderDocumentPdf(
   // Not finished, or failed. Asking again re-queues, so 202 + the state is
   // the whole retry contract (the D42.2 export shape).
   return noStore(reply).code(202).send({ render: result.render });
+}
+
+/** "Buy again": an order's lines into the reader's basket, each as an add of it would be. */
+export async function postReorderMyOrder(
+  request: FastifyRequest<{ Params: { id: string } }>,
+  reply: FastifyReply,
+) {
+  // The person's own basket. A `/me` route is behind `authenticate`, which
+  // leaves `authUserId` unset, so the user is named here: without it every
+  // reorder went into a new guest basket.
+  const cart = await resolveCartForRequest(request, reply, request.user.userId);
+  const {
+    cart: updated,
+    added,
+    skipped,
+  } = await reorderIntoCart(
+    request.user.userId,
+    request.params.id,
+    cart,
+    storefrontReadScope(request),
+  );
+  const view = await buildCartView(updated, await resolveRequestLocale(request));
+  return noStore(reply)
+    .code(200)
+    .send({ cart: await cartPayload(request, view), added, skipped });
 }

@@ -818,6 +818,7 @@
       "POST /me/downloads/{id}/link",
       "GET /me/orders/",
       "GET /me/orders/counts",
+      "POST /me/orders/{id}/reorder",
       "GET /me/orders/{id}",
       "POST /me/orders/{id}/cancel",
       "GET /me/orders/{id}/claims",

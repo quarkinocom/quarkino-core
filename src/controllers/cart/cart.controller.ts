@@ -27,6 +27,14 @@ import { resolveMessage } from "../../i18n/message-catalog.js";
  * T27.8).
  */
 async function sendCart(request: FastifyRequest, reply: FastifyReply, view: CartView, code = 200) {
+  return reply
+    .header("cache-control", "private, no-store")
+    .code(code)
+    .send({ cart: await cartPayload(request, view) });
+}
+
+/** The cart as every cart answer carries it, its dropped codes' reasons in the reader's language. */
+export async function cartPayload(request: FastifyRequest, view: CartView) {
   const locale = await resolveRequestLocale(request);
   const couponsDropped = view.couponsDropped.map((drop) => ({
     code: drop.code,
@@ -35,10 +43,7 @@ async function sendCart(request: FastifyRequest, reply: FastifyReply, view: Cart
       fallback: drop.reasonKey,
     }),
   }));
-  return reply
-    .header("cache-control", "private, no-store")
-    .code(code)
-    .send({ cart: { ...view, couponsDropped } });
+  return { ...view, couponsDropped };
 }
 
 export async function getCart(request: FastifyRequest, reply: FastifyReply) {

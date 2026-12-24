@@ -1717,3 +1717,40 @@ export const couponReleaseResponseSchema = {
     restoredCents: { type: "integer" },
   },
 } as const;
+
+/** What a reorder put in the basket, and what it could not, each with the add's own refusal. */
+export const reorderResponseSchema = {
+  type: "object",
+  required: ["cart", "added", "skipped"],
+  properties: {
+    cart: { $ref: "Cart#" },
+    added: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["productId", "productUnitId", "quantity"],
+        properties: {
+          productId: { type: "string" },
+          productUnitId: { type: ["string", "null"] },
+          quantity: { type: "integer" },
+        },
+      },
+    },
+    skipped: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["productId", "productUnitId", "reasonKey"],
+        properties: {
+          productId: { type: ["string", "null"] },
+          productUnitId: { type: ["string", "null"] },
+          reasonKey: {
+            type: "string",
+            description:
+              "The key `POST /cart/lines` refuses the line with, e.g. `cart.piece_no_longer_available`.",
+          },
+        },
+      },
+    },
+  },
+} as const;

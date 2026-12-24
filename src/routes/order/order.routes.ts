@@ -7,6 +7,7 @@ import {
   postCancelMyOrder,
   postOrderLookup,
   postWithdrawMyOrder,
+  postReorderMyOrder,
   getMyOrderDocumentList,
   getMyOrderDocumentPdf,
   getMyOrderTrackerById,
@@ -24,12 +25,14 @@ import {
   orderTrackerResponseSchema,
   orderWithdrawBodySchema,
   orderWithdrawalResponseSchema,
+  reorderResponseSchema,
   orderDocumentListResponseSchema,
   orderDocumentPdfParamsSchema,
   orderDocumentRenderPendingSchema,
 } from "../../models/order/order.schemas.js";
 import { errorRef, fileResponse } from "../../models/common.schemas.js";
 import type { PageRequest } from "../../utils/pagination.js";
+import { requireFeature } from "../../plugins/require-feature.js";
 
 /**
  * A signed-in customer's own orders. Every route is authenticated and scoped to
@@ -113,6 +116,33 @@ export function myOrderRoutes(fastify: FastifyInstance) {
       },
     },
     postCancelMyOrder,
+  );
+
+  fastify.post<{ Params: { id: string } }>(
+    "/:id/reorder",
+    {
+      onRequest: requireFeature("cart"),
+      schema: {
+        tags: ["orders"],
+        summary: "Put one of my orders' lines in my basket again",
+        operationId: "reorderMyOrder",
+        description:
+          "Each line goes through the checks `POST /cart/lines` makes, one at a time: added at " +
+          "its quantity and today's price, or skipped with the key that add refuses it with " +
+          "(`cart.piece_no_longer_available`, `cart.max_per_order`, …). The others still go in. A " +
+          "line the basket holds already is skipped and left as it is. Not my order, or a " +
+          "draft: 404. The `cart` feature off: 404.",
+        security: [{ cookieAuth: [] }],
+        params: orderIdParamsSchema,
+        response: {
+          200: reorderResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          404: errorRef,
+        },
+      },
+    },
+    postReorderMyOrder,
   );
 
   fastify.post<{ Params: { id: string }; Body: { reason?: string } }>(
