@@ -27,20 +27,22 @@ describe("syncNotificationEvents (M10 T10.4)", () => {
     const events = await prisma.notificationEvent.count();
     expect(events).toBe(everyNotificationEvent().length);
 
-    // A user-audience event gets a USER email route + template.
+    // A user-audience event gets a USER route + template per kind it declares:
+    // the email and the inbox on, the metered text off.
     const conf = await prisma.notificationEvent.findUnique({
       where: { key: "order.confirmation" },
-      include: { channels: true, templates: true },
+      include: { channels: { orderBy: { channelKind: "asc" } }, templates: true },
     });
     expect(conf?.audienceUser).toBe(true);
-    expect(conf?.channels).toHaveLength(1);
-    expect(conf?.channels[0]).toMatchObject({
-      channelKind: "email",
-      audience: "USER",
-      position: 0,
-    });
-    expect(conf?.templates[0]).toMatchObject({ audience: "USER", isCustomized: false });
-    expect(conf?.templates[0]?.subject).toContain("confirmed");
+    const routes = conf?.channels.map((c) => [c.channelKind, c.audience, c.position, c.isEnabled]);
+    expect(routes).toEqual([
+      ["email", "USER", 0, true],
+      ["inbox", "USER", 0, true],
+      ["sms", "USER", 0, false],
+    ]);
+    const email = conf?.templates.find((t) => t.channelKind === "email");
+    expect(email).toMatchObject({ audience: "USER", isCustomized: false });
+    expect(email?.subject).toContain("confirmed");
   });
 
   it("routes the lead notification to the ADMIN audience", async () => {

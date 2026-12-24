@@ -112,6 +112,8 @@ async function theAuditRow(): Promise<{
   action: string;
   targetId: string | null;
   routes: RouteStepAudit[];
+  /** The USER email route these tests move; the event's inbox and text routes are recorded too. */
+  emailRoutes: RouteStepAudit[];
 }> {
   const rows = await prisma.auditLog.findMany({ where: { targetType: "notification_event" } });
   expect(rows, "exactly one mutation should have been audited").toHaveLength(1);
@@ -122,6 +124,9 @@ async function theAuditRow(): Promise<{
     action: row.action,
     targetId: row.targetId,
     routes: metadata.routes ?? [],
+    emailRoutes: (metadata.routes ?? []).filter(
+      (route) => route.channelKind === "email" && route.audience === "USER",
+    ),
   };
 }
 
@@ -281,11 +286,11 @@ describe("POST /admin/notifications/events/{key}/channels/{channelKind}/steps �
     // database rather than inspected at the call, and compared against the
     // route as the database actually holds it.
     const steps = await routeSteps();
-    expect(row.routes.map((r) => r.stepId)).toEqual(steps.map((step) => step.id));
-    expect(row.routes.map((r) => r.position)).toEqual([0, 1]);
+    expect(row.emailRoutes.map((r) => r.stepId)).toEqual(steps.map((step) => step.id));
+    expect(row.emailRoutes.map((r) => r.position)).toEqual([0, 1]);
     // The appended step names the gateway it was bound to. An order of
     // anonymous ids would not tell an auditor which provider was added.
-    expect(row.routes.at(-1)).toMatchObject({
+    expect(row.emailRoutes.at(-1)).toMatchObject({
       channelId: channel.id,
       channelKind: "email",
       audience: "USER",
@@ -391,9 +396,11 @@ describe("DELETE /admin/notifications/events/{key}/route-steps/{stepId} — remo
     // 🔴 The RESULTING order, which for a removal is the one thing a "what
     // changed" record cannot reconstruct: the removed row is gone, so a log
     // naming only the step id leaves an auditor unable to say what is left.
-    expect(row.routes.map((r) => r.stepId)).toEqual(before.slice(0, 2).map((step) => step.id));
-    expect(row.routes.map((r) => r.stepId)).not.toContain(before[2]!.id);
-    expect(row.routes.map((r) => r.stepId)).toEqual((await routeSteps()).map((step) => step.id));
+    expect(row.emailRoutes.map((r) => r.stepId)).toEqual(before.slice(0, 2).map((step) => step.id));
+    expect(row.emailRoutes.map((r) => r.stepId)).not.toContain(before[2]!.id);
+    expect(row.emailRoutes.map((r) => r.stepId)).toEqual(
+      (await routeSteps()).map((step) => step.id),
+    );
   });
 });
 
@@ -524,9 +531,9 @@ describe("PUT /admin/notifications/events/{key}/channels/{channelKind}/order —
     // correctly but staler by one write would satisfy "contains an order" and
     // answer the auditor's question wrongly — so the assertion is the
     // permutation, compared against the one that was replaced.
-    expect(row.routes.map((r) => r.stepId)).toEqual(reversed);
-    expect(row.routes.map((r) => r.stepId)).not.toEqual(steps.map((step) => step.id));
-    expect(row.routes.map((r) => r.position)).toEqual([0, 1]);
+    expect(row.emailRoutes.map((r) => r.stepId)).toEqual(reversed);
+    expect(row.emailRoutes.map((r) => r.stepId)).not.toEqual(steps.map((step) => step.id));
+    expect(row.emailRoutes.map((r) => r.position)).toEqual([0, 1]);
 
     // And it agrees with the database, so neither is evidence for the other
     // alone.
