@@ -125,6 +125,28 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
+describe("an internal event is never sent (#182 C7)", () => {
+  it("writes no delivery for it, even to a stored subscription that names it", async () => {
+    await setFeature("webhooks", true);
+    // Written past the subscription service, which refuses the key.
+    await subscribe({ events: ["kernel.form.submitted", "engagement.form.submitted"] });
+    const payload = { submissionId: "s1", formId: "f1", organizationId: "org_root" };
+    const at = new Date("2026-10-14T10:00:00.000Z");
+    await prisma.domainEventOutbox.createMany({
+      data: [
+        { id: "evt-kernel", eventKey: "kernel.form.submitted", payload, occurredAt: at },
+        { id: "evt-public", eventKey: "engagement.form.submitted", payload, occurredAt: at },
+      ],
+    });
+
+    await dispatchPending();
+
+    const rows = await prisma.webhookDelivery.findMany();
+    expect(rows.map((row) => row.eventKey)).toEqual(["engagement.form.submitted"]);
+    expect(sends()).toHaveLength(1);
+  });
+});
+
 describe("a delivery is made where the outbox is dispatched (W4)", () => {
   it("one row per enabled subscription to the event, with the payload copied, and its send after the commit", async () => {
     await setFeature("webhooks", true);

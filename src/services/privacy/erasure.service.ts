@@ -244,11 +244,24 @@ export async function eraseUserData(tx: Client, subject: ErasureSubject): Promis
   const toDetach = new Map(personal.filter(([, e]) => e.erase === "detach"));
   for (const model of deletionOrder([...toDetach.keys()])) {
     const entry = toDetach.get(model)!;
+    const where = whereForSubject(model, subject);
+    // `eraseOnly` narrows a detach as it narrows a delete (#182): the rows it
+    // names lose their columns, and the rest lose only the link. A helpdesk
+    // message the person wrote as the requester goes blank; a reply they wrote
+    // as an agent is the organisation's answer, and keeps its words.
+    const only = entry.eraseOnly?.where;
     const result = await delegate(tx, model).updateMany({
-      where: whereForSubject(model, subject),
+      where: only ? { AND: [where, only] } : where,
       data: erasureDataFor(entry, subject),
     });
     touched[model] = result.count;
+    if (only && entry.link.by === "column") {
+      const detached = await delegate(tx, model).updateMany({
+        where,
+        data: { [entry.link.via]: null },
+      });
+      touched[model] = (touched[model] ?? 0) + detached.count;
+    }
   }
 
   // 3. Scrub the account row itself, last — every `where` above reads its id

@@ -1,0 +1,49 @@
+import { HELPDESK_REPUBLISH_INTERVAL_MS } from "../../config/constants.js";
+import { QueueName } from "../../lib/queue/queue-names.js";
+import { scheduleHelpdeskRepublish } from "../../lib/queue/queues.js";
+import { startHelpdeskWorker } from "../../lib/queue/workers/helpdesk.worker.js";
+import adminHelpdeskConversationRoutes from "../../routes/helpdesk/admin-conversations.routes.js";
+import adminHelpdeskTicketRoutes from "../../routes/helpdesk/admin-tickets.routes.js";
+import { defineModule } from "../define.js";
+import requesterRoutes from "../../routes/helpdesk/requester.routes.js";
+import requesterGuestRoutes from "../../routes/helpdesk/requester-guest.routes.js";
+import { HELPDESK_UNIT } from "./unit.js";
+
+/**
+ * The `helpdesk` module (D-011, #182). C1 composes its tables, capabilities
+ * and setting; C3 its queue, its worker and the republish sweep; C5a the
+ * operator's reads. Its features arrive with the steps that use them.
+ *
+ * Opt-in (`unit.ts`): an instance that does not name it has none of them.
+ */
+export const helpdeskModule = defineModule({
+  ...HELPDESK_UNIT,
+  routes: [
+    // #182 C5a: the operator's reads, under `/admin/helpdesk`. No feature: the
+    // module being composed is the switch, as the opt-in module's whole surface.
+    { scope: "admin", prefix: "/helpdesk", plugin: adminHelpdeskConversationRoutes },
+    // #182 C5b: the operator's ticket writes, beside the conversation's.
+    { scope: "admin", prefix: "/helpdesk", plugin: adminHelpdeskTicketRoutes },
+
+    // #182 C6: a requester's own tickets, signed in and as a guest.
+    { scope: "me", prefix: "/me/helpdesk", feature: "helpdesk_tickets", plugin: requesterRoutes },
+    {
+      scope: "public",
+      prefix: "/helpdesk",
+      feature: "helpdesk_tickets",
+      plugin: requesterGuestRoutes,
+    },
+  ],
+  workers: [{ queue: QueueName.Helpdesk, start: startHelpdeskWorker }],
+  schedules: [
+    // #182 C3 (D-011 §5.6): what the append committed and could not publish.
+    {
+      key: "helpdesk-republish",
+      queue: QueueName.Helpdesk,
+      install: () => scheduleHelpdeskRepublish(HELPDESK_REPUBLISH_INTERVAL_MS),
+      alwaysRuns:
+        "a message already written is owed its publish whatever the switches say; the publisher " +
+        "itself answers `skipped` for a kind whose feature is off, and the sweep stamps it so.",
+    },
+  ],
+});

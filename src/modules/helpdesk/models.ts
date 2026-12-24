@@ -1,0 +1,268 @@
+import { NO, purgeable, retained, scoped } from "../../data/models/classify.js";
+import { defineModel, type ModelDeclaration } from "../../data/models/define.js";
+
+/**
+ * The tables the `helpdesk` module owns (D-011 §4.9, #182 C1; the chat's, #183 D1), each classified
+ * in every registry that governs data. The registries read these whether or
+ * not the module is composed: the tables exist either way.
+ */
+export const HELPDESK_MODELS: readonly ModelDeclaration[] = Object.freeze([
+  defineModel({
+    model: "HelpdeskConversation",
+    scope: scoped(),
+    personalData: {
+      holds: "personal",
+      link: { by: "column", via: "requesterUserId" },
+      export: "full",
+      // The conversation is the organisation's record of what it was asked and
+      // what it answered; the person stops being named in it.
+      erase: "detach",
+      columns: ["requesterName", "requesterPhone", "requesterLocale"],
+      // NOT NULL in effect: a CHECK wants a requester, so the address becomes
+      // the account row's own non-routable tombstone rather than null.
+      replace: { requesterEmail: "@tombstone" },
+      note: "a guest's conversation names an address and no account; it is not reached by an account's erasure. `assigneeId` and `createdById` name operators, who acted.",
+    },
+    merge: "moves",
+    mergeColumns: ["requesterUserId"],
+    retention: purgeable(
+      "a requester's conversation with an organisation: what they asked, what they were told, and " +
+        "the notes operators kept about it. Kept so a returning requester and the operator who " +
+        "answers them have the history, and no longer than that is worth. Aged from when it last " +
+        "closed, so an open conversation is never purged (a null `closedAt` is never before a " +
+        "cutoff).",
+      { by: "age", days: 730, settingKey: "helpdesk_retention_days", floorDays: 30 },
+    ),
+    exportSection: "support",
+    purge: {
+      key: "helpdesk_conversations",
+      model: "HelpdeskConversation",
+      column: "closedAt",
+      description:
+        "Helpdesk conversations closed longer ago than the retention window, with their messages, " +
+        "read states and participants. An open conversation has no `closedAt` and is never taken.",
+      settingKey: "helpdesk_retention_days",
+    },
+  }),
+  defineModel({
+    model: "HelpdeskMessage",
+    scope: scoped("HelpdeskConversation"),
+    personalData: {
+      holds: "personal",
+      link: { by: "column", via: "authorUserId" },
+      // The public ones; an internal note is the organisation's working note
+      // about the person, and is left out (D-011, maintainer's decision).
+      export: "full",
+      erase: "detach",
+      columns: ["body", "bodyLanguage"],
+      eraseOnly: {
+        where: { authorType: "REQUESTER" },
+        because:
+          "a reply the person wrote as an AGENT is the organisation's answer to somebody else, and keeps its words; it stops naming them. What they wrote as the requester goes blank.",
+      },
+      note: "what the person wrote as the requester becomes empty and stops naming them; the row and both sequence numbers stay, so the thread keeps its shape. Internal notes are not exported.",
+    },
+    merge: "moves",
+    mergeColumns: ["authorUserId"],
+    retention: retained(
+      "a message of a conversation. It has no lifetime of its own: it cascades with the " +
+        "conversation, which is what retention ages.",
+    ),
+    exportSection: "support",
+  }),
+  defineModel({
+    model: "HelpdeskReadState",
+    scope: scoped("HelpdeskConversation"),
+    personalData: {
+      holds: "personal",
+      link: { by: "column", via: "userId" },
+      export: "none",
+      reason:
+        "how far an operator has read a conversation: two counters that drive an unread badge. It says nothing about the person a copy of their data would be for.",
+      erase: "delete",
+    },
+    merge: "stays",
+    mergeBecause:
+      "a reader's place is keyed by the account in `readerKey`; the survivor's own place is the one that counts, and the absorbed account's is left with it.",
+    retention: retained(
+      "a reader's place in a conversation. It cascades with the conversation, and with the " +
+        "operator's account.",
+    ),
+  }),
+  defineModel({
+    model: "HelpdeskParticipant",
+    scope: scoped("HelpdeskConversation"),
+    personalData: {
+      holds: "personal",
+      link: { by: "column", via: "userId" },
+      export: "none",
+      reason:
+        "that an operator follows or was mentioned in a conversation: a working marker of the organisation's, which grants nothing.",
+      erase: "delete",
+    },
+    merge: "stays",
+    mergeBecause:
+      "one row per operator per conversation, and an operator's working marker: the survivor follows what it follows already, and the absorbed account's markers stay with it.",
+    retention: retained(
+      "an operator's place among a conversation's followers. It cascades with the conversation.",
+    ),
+  }),
+  defineModel({
+    model: "HelpdeskTicket",
+    scope: scoped(),
+    // Reached through its conversation, which names the requester. The subject
+    // line is usually what the requester wrote, so it is in their copy and goes
+    // blank with what else they wrote; the number, status and times are the
+    // organisation's record of the case and stay (#182 C4).
+    personalData: {
+      holds: "personal",
+      link: { by: "parent", via: "HelpdeskConversation", through: "conversation" },
+      export: "full",
+      erase: "detach",
+      // NOT NULL: blanked rather than nulled, and the panel says it was removed.
+      replace: { subject: "" },
+      note:
+        "the ticket aspect of a person's conversation: its subject is usually their own words, so " +
+        "it is exported with the conversation and blanked on erasure, as their messages are. The " +
+        "number, status, priority and times are the organisation's record of the case and survive; " +
+        "the conversation's own detach is what stops the ticket naming them.",
+    },
+    exportSection: "support",
+    // No merge decision: it names no account, and the merge plan refuses a
+    // decision on a model that names nobody. The conversation's `moves` carries
+    // the requester.
+    retention: retained(
+      "the ticket aspect of a conversation. It has no lifetime of its own: it cascades with the " +
+        "conversation, which is what retention ages.",
+    ),
+  }),
+  defineModel({
+    model: "HelpdeskCounter",
+    scope: scoped(),
+    personalData: NO,
+    retention: retained(
+      "an organisation's next ticket number. Deleting it would hand out numbers already given; it " +
+        "goes only with its organisation, by cascade.",
+    ),
+  }),
+  defineModel({
+    model: "HelpdeskChatSession",
+    // Its own `organization_id`, held to its conversation's by the two-column key.
+    scope: scoped(),
+    personalData: {
+      holds: "personal",
+      link: { by: "parent", via: "HelpdeskConversation", through: "conversation" },
+      // Its states and times, beside the conversation it belongs to.
+      export: "summary",
+      // The session stays, as the conversation does: its times are the
+      // organisation's metrics. Where the person was browsing goes.
+      erase: "detach",
+      columns: ["pageUrl"],
+      note: "`agentId` names the operator who served the chat, who acted; it stays, as the conversation's assignee does.",
+    },
+    merge: "stays",
+    mergeBecause:
+      "its one account column is the operator who served the chat, who acted; the requester is reached through the conversation, which moves.",
+    retention: retained(
+      "a live episode of a conversation. It has no lifetime of its own: it cascades with the " +
+        "conversation, which is what retention ages.",
+    ),
+    exportSection: "support",
+  }),
+  defineModel({
+    model: "HelpdeskWidget",
+    scope: scoped(),
+    personalData: {
+      ...NO,
+      because:
+        "an organisation's configuration of its chat: a name, its appearance, the sites that embed it. The signing secret is a credential, sealed by the secret box, and names nobody.",
+    },
+    retention: retained(
+      "an organisation's chat configuration, for as long as the organisation keeps it. A key is " +
+        "revoked, never deleted, so a visitor it brought keeps its widget; it goes with the organisation.",
+    ),
+  }),
+  defineModel({
+    model: "HelpdeskVisitor",
+    scope: scoped(),
+    personalData: {
+      holds: "personal",
+      // An anonymous visitor names no account and is reached by none; once
+      // linked by a sign-in it is the account's.
+      link: { by: "column", via: "userId" },
+      export: "full",
+      // Detached and blanked rather than deleted: a conversation names its
+      // visitor, and a conversation with nobody else on it would be left with
+      // no requester at all, which the database refuses.
+      erase: "detach",
+      columns: ["externalId", "name", "email", "phone", "locale", "ipHash", "userAgent"],
+      note: "the row stays as a nameless browser until retention takes it, 30 days after no conversation names it. Its token hash is a random value's and identifies nobody. A conversation held only through the visitor names no account and is not reached by an account's erasure or export (the guest gap, #182 C12).",
+    },
+    merge: "moves",
+    retention: purgeable(
+      "a browser that opened an organisation's chat. Kept while a conversation names it, so the " +
+        "requester's thread keeps its requester, and 30 days after the last one went (by its own " +
+        "retention or never having had one), so a returning browser finds its place. A null " +
+        "`noConversationSince` is never before a cutoff.",
+      { by: "age", days: 30 },
+    ),
+    exportSection: "supportVisitors",
+    purge: {
+      key: "helpdesk_visitors",
+      model: "HelpdeskVisitor",
+      column: "noConversationSince",
+      description:
+        "Widget visitors no conversation has named for 30 days. A visitor a conversation names has no `noConversationSince` and is never taken.",
+    },
+  }),
+  defineModel({
+    model: "HelpdeskAgentProfile",
+    scope: scoped(),
+    personalData: {
+      holds: "personal",
+      link: { by: "column", via: "userId" },
+      // What they are called to visitors and what they declared, per organisation.
+      export: "summary",
+      erase: "delete",
+    },
+    merge: "stays",
+    mergeBecause:
+      "an operator's place in an organisation's live chat stands on the membership that organisation gave, and travels with no merge, as the membership and the team do; one row per operator per organisation.",
+    retention: retained(
+      "an operator's live-chat settings in one organisation. Deleted by their erasure, and with " +
+        "the account or the organisation.",
+    ),
+    exportSection: "supportAgentProfiles",
+  }),
+  defineModel({
+    model: "HelpdeskGuestLink",
+    // Its own `organization_id`, held to its conversation's by the two-column key.
+    scope: scoped(),
+    personalData: {
+      holds: "personal",
+      // A guest has an address and no account (#182 C6): an erasure for that
+      // address reaches the link by it, and deletes it, which is what revokes it.
+      link: { by: "email", via: "email" },
+      export: "none",
+      reason:
+        "a credential for one conversation: an address and the digest of a token. The conversation it opens is the record of what the guest asked and was told; a copy of the link itself would hand a person a digest that opens nothing.",
+      erase: "delete",
+      note: "the token is never stored, only its SHA-256. A guest's conversation names an address and no account, and is not reached by an account's erasure or export (the guest gap, #182 C12); its links are, by the address.",
+    },
+    retention: purgeable(
+      "a guest's credential for one conversation. It opens nothing after it expires, so it is kept " +
+        "only so an operator can see a link was sent and when, and deleted 30 days after its expiry. " +
+        "It goes with its conversation, by cascade.",
+      { by: "age", days: 30 },
+    ),
+    purge: {
+      key: "helpdesk_guest_links",
+      model: "HelpdeskGuestLink",
+      column: "expiresAt",
+      description:
+        "Helpdesk guest links expired more than 30 days ago. A link opens nothing after its expiry; the conversation it opened is aged by its own retention.",
+      // A purged conversation takes its links with it.
+      cascadesFrom: [{ job: "helpdesk_conversations", relation: "conversation" }],
+    },
+  }),
+]);

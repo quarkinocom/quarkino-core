@@ -32,13 +32,16 @@ async function grantsSynced(): Promise<Map<string, Set<string>>> {
 }
 
 describe("the system roles (M33 T33.1a)", () => {
-  it("has five roles with distinct keys and ids", () => {
+  it("has seven roles with distinct keys and ids", () => {
     expect(SYSTEM_ROLES.map((r) => r.key).sort()).toEqual([
       "developer",
       "editor",
       "fulfillment",
       "super_admin",
       "support",
+      // The helpdesk's two (#182).
+      "support_agent",
+      "support_lead",
     ]);
     expect(new Set(SYSTEM_ROLES.map((r) => r.key)).size).toBe(SYSTEM_ROLES.length);
     expect(new Set(SYSTEM_ROLES.map((r) => r.id)).size).toBe(SYSTEM_ROLES.length);
@@ -93,6 +96,14 @@ describe("the system roles (M33 T33.1a)", () => {
       "newsletter:manage",
       "submissions:manage",
       "ugc:manage",
+    ]);
+    expect(byKey["support_agent"]).toEqual(["helpdesk:work"]);
+    expect(byKey["support_lead"]).toEqual([
+      "helpdesk:assign",
+      "helpdesk:moderate",
+      "helpdesk:oversee",
+      "helpdesk:reports",
+      "helpdesk:work",
     ]);
     // The two top roles were pinned by COUNT until M50 T50.5a — 20/18 at #537,
     // then 28/26 after five milestones had each added one. Both numbers are now

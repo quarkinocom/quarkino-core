@@ -107,9 +107,9 @@ describe("the reads a service client's key counts against it (#286)", () => {
     ).toEqual([...SERVICE_READ_ROUTES].sort());
   });
 
-  it("🔒 hold no browser's link: a gateway's return, a token, a preview, a sign-in, a probe", () => {
+  it("🔒 hold no browser's link: a gateway's return, a token, a preview, a sign-in, a guest's ticket, a probe", () => {
     const links = marked.filter((path) =>
-      /^\/auth\/|^\/payments\/(return|redirect)\/|^\/checkout\/return\/|^\/newsletter\/|^\/media\/private\/|\{token\}|\/preview$|^\/(health|metrics)$/.test(
+      /^\/auth\/|^\/payments\/(return|redirect)\/|^\/checkout\/return\/|^\/newsletter\/|^\/helpdesk\/guest\/|^\/media\/private\/|\{token\}|\/preview$|^\/(health|metrics)$/.test(
         path,
       ),
     );

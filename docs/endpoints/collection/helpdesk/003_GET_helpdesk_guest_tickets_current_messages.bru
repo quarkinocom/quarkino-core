@@ -1,0 +1,16 @@
+meta {
+  name: Read the thread my guest link opens
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/helpdesk/guest/tickets/current/messages
+  body: none
+  auth: none
+}
+
+docs {
+  GET /helpdesk/guest/tickets/current/messages
+  Tier: public-unauthenticated · Auth: public
+}

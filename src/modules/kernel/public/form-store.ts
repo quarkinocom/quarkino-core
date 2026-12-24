@@ -21,6 +21,37 @@ export type ReferencedForm = Prisma.FormGetPayload<{
 /** Which caller is asking, and therefore whether a draft is visible (#926). */
 export type FormAudience = "public" | "admin";
 
+/** One answer of a submission, as it was asked when it was submitted. */
+export interface SubmittedAnswer {
+  readonly label: string;
+  /** What was answered: text, a number, a choice's value, a list of them. */
+  readonly value: unknown;
+}
+
+/**
+ * A form's submission as a module reacting to `kernel.form.submitted` reads it
+ * (#182 C7): who sent it, how to answer them, and what they said. 🔒 Personal
+ * data: the reader keeps only what it needs, and classifies what it keeps.
+ */
+export interface ReferencedSubmission {
+  readonly id: string;
+  readonly formId: string;
+  /** The form's organisation, which is the submission's. */
+  readonly organizationId: string;
+  /** The form's title, as it is now. */
+  readonly formTitle: string;
+  /** The submitter's account, when they were signed in; null for a guest. */
+  readonly userId: string | null;
+  readonly contactName: string | null;
+  /** For a signed-in submitter, their account's address, never one they typed. */
+  readonly contactEmail: string;
+  readonly contactPhone: string | null;
+  /** The language they wrote in. */
+  readonly locale: string | null;
+  /** In the form's order. */
+  readonly answers: readonly SubmittedAnswer[];
+}
+
 export interface FormStore {
   /** The form with this id that the organisation owns, or null. */
   byId(id: string, organizationId: string): Promise<ReferencedForm | null>;
@@ -30,6 +61,12 @@ export interface FormStore {
     organizationId: string,
     audience: FormAudience,
   ): Promise<ReferencedForm | null>;
+  /**
+   * The submission with this id to a form the organisation owns, or null
+   * (#182 C7). Optional, so a store written before it still composes; where it
+   * is absent no submission resolves.
+   */
+  submissionById?(id: string, organizationId: string): Promise<ReferencedSubmission | null>;
 }
 
 /**

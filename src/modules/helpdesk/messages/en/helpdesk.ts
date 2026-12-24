@@ -1,0 +1,44 @@
+/**
+ * English catalogue of the `helpdesk` module (#182). A key nothing names is
+ * refused (`message-key-reachability`), so each one here is thrown somewhere.
+ */
+export const enHelpdesk: Readonly<Record<string, string>> = {
+  // #182 C3: appending a message.
+  "helpdesk.conversation_not_found": "Conversation not found.",
+  "helpdesk.closed_read_only": "This conversation is closed; nothing more can be added to it.",
+  "helpdesk.stale_reply":
+    "Somebody else replied after the message you answered. Read what is new, then send again.",
+  "helpdesk.message_id_taken": "This message id is already used by another message.",
+  // #182 C5a: the presence limit.
+  "helpdesk.rate_limited": "Too many requests for this conversation. Try again in a moment.",
+  // #182 C5b: the operator's writes.
+  "helpdesk.already_claimed": "Somebody else took this conversation first.",
+  "helpdesk.not_assigned_to_you": "This conversation is not assigned to you.",
+  "helpdesk.transfer_not_allowed":
+    "You may hand over only a chat you are serving; assigning anything else needs the assign permission.",
+  "helpdesk.transfer_note_required": "Say why when you move a conversation to another team.",
+  "helpdesk.assignee_not_eligible":
+    "This person cannot work this conversation: they need the helpdesk work permission here and a place on its team.",
+  "helpdesk.department_inactive": "This team is not one of the organisation's active teams.",
+  "helpdesk.cross_organization_write":
+    "This conversation belongs to another organisation; only its own operators can do that.",
+  "helpdesk.conflict": "This was changed after you read it. Read it again, then make your change.",
+  "helpdesk.invalid_transition": "A ticket cannot move from {from} to {to}.",
+  "helpdesk.ticket_not_found": "This conversation has no ticket.",
+  "helpdesk.message_not_found": "Message not found.",
+  "helpdesk.not_message_author": "Only the person who wrote this note can change it.",
+  "helpdesk.note_not_editable":
+    "Only a note can be changed, and only for ten minutes after it was written.",
+  "helpdesk.message_not_redactable":
+    "This message has no text to redact: it is an event, or already redacted.",
+  "helpdesk.requester_not_found": "There is no account with this id.",
+  "helpdesk.bulk_params_invalid": "The {action} action needs this value.",
+  // #182 C5b: the desk's sidebar entry.
+  "helpdesk.nav.desk": "Helpdesk",
+
+  // #182 C6: the requester's tickets and guest links.
+  "helpdesk.guest_link_invalid": "This link no longer opens a request. Ask the team for a new one.",
+  "helpdesk.guest_tickets_off": "Requests without an account are not taken here. Please sign in.",
+  "helpdesk.attachment_not_usable":
+    "A file cannot be sent with this message: upload it to this request again.",
+};

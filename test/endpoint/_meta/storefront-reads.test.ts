@@ -105,6 +105,46 @@ const MODEL_EXEMPT: Record<string, string> = {
  * storefront, each with the reason that is correct. Keyed `VERB <full url>`.
  */
 const NOT_NARROWED: Record<string, Row> = {
+  "GET /helpdesk/guest/tickets/current": {
+    control: "addressed-by-secret",
+    reason:
+      "the guest's helpdesk link (#182 C6): a 48-byte token, stored as its sha256, that names " +
+      "one conversation in its own organisation; the route reads that conversation and nothing " +
+      "else, and answers one 401 for a token never issued, revoked or expired. A storefront " +
+      "does not make the ticket more or less the guest's.",
+  },
+  "GET /helpdesk/guest/tickets/current/messages": {
+    control: "addressed-by-secret",
+    reason:
+      "the guest's helpdesk link (#182 C6): a 48-byte token, stored as its sha256, that names " +
+      "one conversation in its own organisation; the route reads that conversation and nothing " +
+      "else, and answers one 401 for a token never issued, revoked or expired. A storefront " +
+      "does not make the ticket more or less the guest's.",
+  },
+  "POST /helpdesk/guest/tickets/current/messages": {
+    control: "addressed-by-secret",
+    reason:
+      "the guest's helpdesk link (#182 C6): a 48-byte token, stored as its sha256, that names " +
+      "one conversation in its own organisation; the route reads that conversation and nothing " +
+      "else, and answers one 401 for a token never issued, revoked or expired. A storefront " +
+      "does not make the ticket more or less the guest's.",
+  },
+  "POST /helpdesk/guest/tickets/current/receipts": {
+    control: "addressed-by-secret",
+    reason:
+      "the guest's helpdesk link (#182 C6): a 48-byte token, stored as its sha256, that names " +
+      "one conversation in its own organisation; the route reads that conversation and nothing " +
+      "else, and answers one 401 for a token never issued, revoked or expired. A storefront " +
+      "does not make the ticket more or less the guest's.",
+  },
+  "GET /helpdesk/guest/attachments/:id/link": {
+    control: "addressed-by-secret",
+    reason:
+      "the guest's helpdesk link (#182 C6): a 48-byte token, stored as its sha256, that names " +
+      "one conversation in its own organisation; the route reads that conversation and nothing " +
+      "else, and answers one 401 for a token never issued, revoked or expired. A storefront " +
+      "does not make the ticket more or less the guest's.",
+  },
   "GET /inventory/waitlist/unsubscribe/:token": {
     control: "addressed-by-secret",
     reason:

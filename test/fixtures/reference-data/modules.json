@@ -1265,6 +1265,74 @@
       "type": "NUMBER",
       "value": 20
     },
+    "helpdesk_guest_link_days": {
+      "config": {
+        "integer": true,
+        "max": 365,
+        "min": 1
+      },
+      "group": "helpdesk",
+      "isPublic": false,
+      "key": "helpdesk_guest_link_days",
+      "label": "Days a helpdesk guest link opens its conversation",
+      "sortOrder": 192,
+      "type": "NUMBER",
+      "value": 30
+    },
+    "helpdesk_guest_tickets_enabled": {
+      "config": null,
+      "group": "helpdesk",
+      "isPublic": false,
+      "key": "helpdesk_guest_tickets_enabled",
+      "label": "Visitors without an account can open a helpdesk ticket",
+      "sortOrder": 193,
+      "type": "BOOLEAN",
+      "value": true
+    },
+    "helpdesk_intake_forms": {
+      "config": null,
+      "group": "helpdesk",
+      "isPublic": false,
+      "key": "helpdesk_intake_forms",
+      "label": "Forms whose submissions open a helpdesk ticket (form ids, one per line)",
+      "sortOrder": 191,
+      "type": "TEXTAREA",
+      "value": ""
+    },
+    "helpdesk_retention_days": {
+      "config": {
+        "integer": true,
+        "min": 30
+      },
+      "group": "helpdesk",
+      "isPublic": false,
+      "key": "helpdesk_retention_days",
+      "label": "Days a closed helpdesk conversation is kept (30 or more)",
+      "sortOrder": 189,
+      "type": "NUMBER",
+      "value": 730
+    },
+    "helpdesk_unrouted_visible_to": {
+      "config": {
+        "options": [
+          {
+            "label": "Every agent",
+            "value": "agents"
+          },
+          {
+            "label": "Department leads only",
+            "value": "leads"
+          }
+        ]
+      },
+      "group": "helpdesk",
+      "isPublic": false,
+      "key": "helpdesk_unrouted_visible_to",
+      "label": "Who sees helpdesk conversations routed to no department",
+      "sortOrder": 190,
+      "type": "SELECT",
+      "value": "agents"
+    },
     "inventory_serial_verification_enabled": {
       "config": null,
       "group": "commerce",

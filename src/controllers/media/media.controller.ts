@@ -124,8 +124,9 @@ export async function streamPrivateAsset(
     (link.variant === "original"
       ? asset.mimeType
       : `image/${(asset.variants as unknown as Record<string, ImageVariant>)[link.variant]?.format ?? "webp"}`);
-  // A person opening their own file is not audited (#178, decision 3).
-  if (!link.ownFile) {
+  // A person opening their own file is not audited (#178, decision 3), nor is
+  // a reader a module's door let in (#182 C6): the module's record says who.
+  if (!link.ownFile && !link.throughDoor) {
     await recordAudit(
       {
         actorId: link.mintedBy,

@@ -28,6 +28,7 @@ export const MODULE_IDS = [
   "commerce",
   "engagement",
   "chat_bots",
+  "helpdesk",
 ] as const;
 export type ModuleId = (typeof MODULE_IDS)[number];
 export type Owner = ModuleId | "kernel";
@@ -88,6 +89,8 @@ export const MODULE_DOMAINS: Readonly<Record<ModuleId, readonly string[]>> = {
   // M81 T81.16: the dialects, the client, the provider, the updates and the
   // in-chat invoice. What a bot says is the module's that declares a handler.
   chat_bots: ["chat-bots"],
+  // #182: its services and repositories.
+  helpdesk: ["helpdesk"],
 };
 
 /**
@@ -103,6 +106,7 @@ export const MODULE_DEPENDS_ON: Readonly<Record<ModuleId, readonly ModuleId[]>> 
   commerce: ["content", "wallet", "payments"],
   engagement: ["content"],
   chat_bots: ["payments"],
+  helpdesk: [],
 };
 
 /** Folders that hold every unit's files: ownership here is per file (step 3). */
@@ -150,4 +154,4 @@ export const isEntryPoint = (file: string): boolean =>
 
 /** The manifest files of a unit: `src/modules/<id>/<file>.ts`, not its subfolders. */
 export const MANIFEST_FILE =
-  /^src\/modules\/(kernel|content|wallet|payments|commerce|engagement|chat_bots)\/[^/]+\.ts$/;
+  /^src\/modules\/(kernel|content|wallet|payments|commerce|engagement|chat_bots|helpdesk)\/[^/]+\.ts$/;

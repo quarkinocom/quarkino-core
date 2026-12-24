@@ -2,6 +2,7 @@ import { chatBotsModule } from "./chat_bots/module.js";
 import { commerceModule } from "./commerce/module.js";
 import { contentModule } from "./content/module.js";
 import { engagementModule } from "./engagement/module.js";
+import { helpdeskModule } from "./helpdesk/module.js";
 import { KERNEL } from "./kernel/module.js";
 import { paymentsModule } from "./payments/module.js";
 import { PROJECT_MODULES } from "../projects/index.js";
@@ -24,6 +25,8 @@ export const FIRST_PARTY_MODULES = Object.freeze([
   engagementModule,
   // Opt-in (M81 T81.16): known here, composed only where an instance names it.
   chatBotsModule,
+  // Opt-in (D-011, #182).
+  helpdeskModule,
 ]);
 
 /**

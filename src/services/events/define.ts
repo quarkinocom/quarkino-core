@@ -36,6 +36,15 @@ export interface DomainEvent<P = unknown> extends PointLifecycle {
    * a breaking change once the event is `stable`.
    */
   readonly schema: SchemaNode;
+  /**
+   * On the domain bus only, never sent to a webhook (#182 C7): no subscription
+   * may name it, no delivery is written for it, and the API document's
+   * `webhooks` leaves it out. For a fact another event already publishes, so
+   * each fact has one public event: `kernel.form.submitted` is the kernel's
+   * copy of `engagement.form.submitted`, for a module that reacts to a form
+   * without depending on engagement.
+   */
+  readonly internal?: true;
   /** Carries the payload's type to `emit` and `defineEventHandler`; never set. */
   readonly __payload?: P;
 }
@@ -146,6 +155,10 @@ export function assertDomainEvent(event: DomainEvent): void {
   }
   assertLifecycle(name, event);
 }
+
+/** Whether a webhook may be sent the event: every event but an internal one. */
+export const isPublishedEvent = (event: Pick<DomainEvent, "internal">): boolean =>
+  event.internal !== true;
 
 /** An event, checked where it is written. */
 export function defineDomainEvent<P>(event: DomainEvent<P>): DomainEvent<P> {

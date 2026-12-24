@@ -13,6 +13,11 @@ const { prisma, resetDatabase } = await import("../helpers/db.js");
 const { collectDataExport, runDataExport, requestDataExport } =
   await import("../../src/services/privacy/data-export.service.js");
 const { hashOpaqueToken } = await import("../../src/utils/crypto.js");
+const { composeFirstParty } = await import("../helpers/composition.js");
+
+// The bundle asks every known module for its section (`exportSectionBuilders`),
+// as the worker that builds it does after composing them.
+await composeFirstParty();
 
 /**
  * #1081 — a personal-data export is built once and collected once.

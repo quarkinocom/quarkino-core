@@ -223,4 +223,8 @@ export const faNotificationVariable: Readonly<Record<string, string>> = {
   "notification.variable.wallets": "کیف پول‌ها",
   "notification.variable.windowMinutes": "بازه به دقیقه",
   "notification.variable.zone": "منطقه",
+  // #182 C6: the variables of the guest's link email.
+  "notification.variable.ticketNumber": "شمارهٔ درخواست",
+  "notification.variable.ticketUrl": "پیوند درخواست",
+  "notification.variable.linkDays": "روزهای اعتبار پیوند",
 };

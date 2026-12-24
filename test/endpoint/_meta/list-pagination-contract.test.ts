@@ -47,6 +47,18 @@ const REQUEST_SCHEMA = /(?:Body|Query|Querystring|Params)\w*Schema$/;
  * an exemption from a MISCLASSIFICATION belongs in `NOT_A_LIST` instead.
  */
 const EXEMPT: Readonly<Record<string, string>> = {
+  // #182 C5a (D-011 §9): a thread is read from a point, by `seq`, not by page.
+  messageListResponseSchema:
+    "a helpdesk conversation's thread: paged by `afterSeq`/`beforeSeq` and `limit` (at most 100), " +
+    "answering `lastSeq` and `hasMore`, the one list D-011 §9 takes out of the page contract",
+  // #182 C5b: two answers of a write, each bounded by what was written.
+  participantsResponseSchema:
+    "who follows one helpdesk conversation, answered by the follow and unfollow that change it: " +
+    "a handful of operators on one record, never a list view",
+  bulkResponseSchema:
+    "one result per id a helpdesk bulk was sent (at most 100), in the order sent: the request's " +
+    "own outcome, as `runBulkAction`'s is, never a page of rows",
+
   applyImportResponseSchema:
     "one apply's outcome; `skips` is a bounded report inside it (a number of rows per reason, the counts whole), not a list to page",
   // #248: a card's `variants` is not a list view; the CARDS are, and they are paginated.
@@ -63,6 +75,14 @@ const EXEMPT: Readonly<Record<string, string>> = {
   divisionPackDetailResponseSchema:
     "ONE division pack, answered bare: its top-level arrays are its own `levels`, `requires` and " +
     "`sources`, a handful each, fixed by the pack's file and read whole.",
+  // #182 C6: a ticket's thread is read by its gapless `seq`, not by page.
+  requesterThreadSchema:
+    "a ticket's thread, paged by `afterSeq`/`beforeSeq` and `limit` (at most 100) over a gapless " +
+    "`seq`, with `lastSeq` beside it: the cursor a chat client already keeps, and a page number " +
+    "would move under it as messages arrive",
+  requesterMessageSchema:
+    "one message; its `attachments` are the files on it, at most five (the reply's own bound), " +
+    "read whole with the message",
   // #144, #146: registries the code declares, read whole by a form builder.
   couponRuleTypeListResponseSchema:
     "the rule types the code registers: a fixed, small set a form is built from, never a page",

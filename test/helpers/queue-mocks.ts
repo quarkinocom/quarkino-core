@@ -107,6 +107,9 @@ export function makeQueueMocks() {
     STORAGE_DELETE_SOURCE_JOB: "delete-source",
     STORAGE_RECONCILE_JOB: "reconcile-writes",
     scheduleRelatedEntries: vi.fn(),
+    helpdeskQueue: { add: vi.fn(), upsertJobScheduler: vi.fn() },
+    scheduleHelpdeskRepublish: vi.fn(),
+    HELPDESK_REPUBLISH_JOB: "helpdesk.republish",
     unscheduleJob: vi.fn(),
   };
 }

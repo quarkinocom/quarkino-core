@@ -253,6 +253,7 @@ describe("the direction between modules (#1392)", () => {
       commerce: [],
       engagement: ["payments"],
       chat_bots: [],
+      helpdesk: [],
     } as const;
     expect(measure(chain, undefined, undefined, dependsOn).undeclaredDependencies).toEqual([
       "engagement does not depend on commerce: src/services/form/form.service.ts -> src/modules/commerce/public/index.ts",
@@ -267,6 +268,7 @@ describe("the direction between modules (#1392)", () => {
       commerce: [],
       engagement: ["content"],
       chat_bots: [],
+      helpdesk: [],
     } as const;
     const edges = measure(graph, undefined, undefined, turned).undeclaredDependencies;
     expect(edges.filter((edge) => edge.startsWith("payments does not depend on commerce"))).toEqual(

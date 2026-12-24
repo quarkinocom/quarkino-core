@@ -763,6 +763,23 @@ export async function scheduleDomainEventDispatch(everyMs: number): Promise<void
 }
 
 /**
+ * The helpdesk's queue (#182 C3, D-011 §10): one queue for all its jobs, run
+ * by name. The first is `helpdesk.republish`.
+ */
+export const helpdeskQueue = defineQueue(QueueName.Helpdesk);
+/** The job that publishes again what the append could not publish (D-011 §5.6). */
+export const HELPDESK_REPUBLISH_JOB = "helpdesk.republish";
+
+/** Install the recurring republish sweep (idempotent). */
+export async function scheduleHelpdeskRepublish(everyMs: number): Promise<void> {
+  await helpdeskQueue.upsertJobScheduler(
+    "helpdesk-republish",
+    { every: everyMs },
+    { name: "helpdesk.republish" },
+  );
+}
+
+/**
  * Remove one job scheduler (M70 T70.5). A scheduler is state in Redis, not in
  * the process that installed it: one installed while a module was enabled keeps
  * enqueuing after the module is switched off, onto a queue no worker consumes

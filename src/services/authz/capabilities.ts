@@ -451,6 +451,21 @@ export const CAPABILITIES = [
   "content:report",
   "subscriptions:report",
 
+  // --- The helpdesk module's (D-011 §8.1, #182) ---
+  // Work the queues of one's departments and what is assigned to one: read,
+  // reply, note, claim, release, a ticket's status and priority.
+  "helpdesk:work",
+  // Give or take a conversation to or from somebody else, within what one sees.
+  "helpdesk:assign",
+  // See every conversation of the acting organisation (`@all_orgs`: of every one).
+  "helpdesk:oversee",
+  // Widgets, the departments' helpdesk settings, categories, shared replies.
+  "helpdesk:configure",
+  // Redact a message, mark spam, block and unblock a requester.
+  "helpdesk:moderate",
+  // Metrics over what one sees.
+  "helpdesk:reports",
+
   // --- Developer/Owner tier ONLY (M26) — a SUPER_ADMIN does NOT hold these ---
   "instance:manage", // root/install settings + provisioning (the install tier)
   "locales:manage", // enable/disable languages (consumed by M27 language activation)
