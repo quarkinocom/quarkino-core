@@ -806,6 +806,7 @@
       "POST /checkout/",
       "POST /checkout/pay-link",
       "GET /checkout/payment-methods",
+      "POST /checkout/preview",
       "GET /checkout/return/{providerKey}",
       "POST /checkout/{orderId}/offline-payment",
       "POST /checkout/{orderId}/offline-payment/receipt",

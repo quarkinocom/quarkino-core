@@ -181,3 +181,58 @@ export const checkoutBodySchema = {
   },
   additionalProperties: false,
 } as const;
+
+const { consentAccepted: _consent, ...previewProperties } = checkoutBodySchema.properties;
+
+/**
+ * `POST /checkout/preview`'s body: the checkout's own, without
+ * `consentAccepted`, as nothing is agreed to. `expectedTotalMinor` is accepted
+ * and not compared: the preview is where that figure comes from.
+ */
+export const checkoutPreviewBodySchema = {
+  type: "object",
+  properties: previewProperties,
+  additionalProperties: false,
+} as const;
+
+const minor = { type: "integer" } as const;
+
+/** What a checkout of the basket would charge, and what the wallet would cover. */
+export const checkoutPreviewResponseSchema = {
+  type: "object",
+  required: ["currencyCode", "money", "wallet", "payableMinor", "expectedTotalMinor"],
+  additionalProperties: false,
+  properties: {
+    currencyCode: { type: "string" },
+    money: {
+      type: "object",
+      required: ["subtotalMinor", "discountMinor", "shippingMinor", "taxMinor", "totalMinor"],
+      additionalProperties: false,
+      description: "The order's money, as the order would record it.",
+      properties: {
+        subtotalMinor: minor,
+        discountMinor: minor,
+        shippingMinor: minor,
+        taxMinor: minor,
+        totalMinor: minor,
+      },
+    },
+    wallet: {
+      type: ["object", "null"],
+      required: ["appliedMinor", "shortfallMinor"],
+      additionalProperties: false,
+      description:
+        "With `useWallet`, the store credit the order would apply and what the balance lacks to pay all of it (0 when it covers the order). Null without `useWallet`, for a guest, with the wallet feature off or not allowed at checkout, or with no wallet in the order's currency.",
+      properties: { appliedMinor: minor, shortfallMinor: minor },
+    },
+    payableMinor: {
+      type: "integer",
+      description:
+        "What is left to pay by another method: `money.totalMinor` less the wallet's part.",
+    },
+    expectedTotalMinor: {
+      type: "integer",
+      description: "The total to send as `expectedTotalMinor` with `POST /checkout/`.",
+    },
+  },
+} as const;
