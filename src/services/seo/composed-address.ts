@@ -27,6 +27,16 @@ export function composedPath(ancestorSlugs: readonly string[], slug: string): st
 }
 
 /**
+ * An entry's address under its type's path pattern, or null when the type has
+ * none: the pattern half of {@link withComposedPaths}, for a caller that holds
+ * the type's key and config already and must read no other row.
+ */
+export function patternPathOf(type: { key: string; config: unknown }, slug: string): string | null {
+  const pattern = readContentTypeConfig(type.config).pathPattern;
+  return pattern ? normalisePath(typePathOf(pattern, type.key, slug)) : null;
+}
+
+/**
  * The composed address of entries whose type composes its URLs (F-419).
  *
  * A type that opts into `hierarchy.composedUrls` addresses a child as

@@ -1754,13 +1754,10 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
   // thing that fails the day a caller comes back.
   "form.repository.ts → findFormById": [],
   // The sitemap's contributor and the canonical answer both compose an address
-  // from a row's own ancestors; neither reads on behalf of a tenant. The
-  // sitemap's coverage check composes its sample rows' addresses the same way,
-  // over the same instance-wide sitemap, to ask whether a contributor lists them.
+  // from a row's own ancestors; neither reads on behalf of a tenant.
   "composed-address.ts → withComposedPaths": [
     "src/services/seo/canonical.service.ts",
     "src/services/seo/sitemap/contributors.ts",
-    "src/services/seo/sitemap/registry.ts",
   ],
   // Found by the rule below rather than by the audit: its reason counts callers
   // and it had no pin. The count is right; the other half of its claim — that

@@ -6,7 +6,7 @@ import {
   taxonomyContributor,
 } from "./contributors.js";
 import { canonicalPathOf } from "../canonical-url.js";
-import { withComposedPaths } from "../composed-address.js";
+import { patternPathOf } from "../composed-address.js";
 import type { Prisma } from "../../../generated/prisma/client.js";
 import type { SitemapContributor } from "./types.js";
 
@@ -115,27 +115,25 @@ export async function routableTypesWithoutContributor(
     where: { isRoutable: true, isActive: true },
     select: {
       key: true,
+      config: true,
       entries: {
         where: { status: "PUBLISHED", deletedAt: null },
-        select: { id: true, slug: true, seo: true, path: true, contentTypeId: true },
+        select: { slug: true, seo: true },
         take: 1,
       },
     },
   });
 
-  // The sample's address as the entries contributor states it: the composed one
-  // where the type has one (its hierarchy or its path pattern), or this guard
-  // would report a covered type as missing.
-  const samples = await withComposedPaths(routable.flatMap((type) => type.entries.slice(0, 1)));
-  const sampleOf = new Map(samples.map((sample) => [sample.contentTypeId, sample]));
-
   const missing: string[] = [];
   for (const type of routable) {
-    const sample = type.entries[0] ? sampleOf.get(type.entries[0].contentTypeId) : undefined;
+    const sample = type.entries[0];
     // A routable type with NOTHING published is not a gap — there is nothing to
     // publish yet, and reporting it would train an operator to ignore this.
     if (!sample) continue;
-    const path = entryPathOf(sample.slug, sample.seo, sample.composedPath);
+    // The sample's address as the entries contributor states it under the
+    // type's path pattern, or this guard would report a covered type missing.
+    // Read from the type's own config: no other row is read for it.
+    const path = entryPathOf(sample.slug, sample.seo, patternPathOf(type, sample.slug));
     if (path && !publishedPaths.has(path)) missing.push(type.key);
   }
   return missing;
