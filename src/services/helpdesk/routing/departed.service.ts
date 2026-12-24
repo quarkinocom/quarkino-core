@@ -42,7 +42,11 @@ export interface DepartedOutcome {
 
 export async function runDepartedSweep(
   target: DepartedTarget,
-  options: { logger?: FastifyBaseLogger } = {},
+  options: {
+    logger?: FastifyBaseLogger;
+    /** A seam for the race test: between reading a conversation's owner and releasing it. */
+    hooks?: { beforeRelease?: (conversationId: string) => Promise<void> };
+  } = {},
 ): Promise<DepartedOutcome> {
   const log = options.logger ?? processLogger;
   const places =
@@ -54,7 +58,14 @@ export async function runDepartedSweep(
     if (await canWorkIn(place.assigneeId, place.organizationId, place.departmentId)) continue;
     for (const id of await findOwnedConversationIds(place)) {
       try {
-        const move = await unassign(undefined, id, { by: "system" }, log);
+        await options.hooks?.beforeRelease?.(id);
+        // Only from the owner read above: one reassigned since is left alone.
+        const move = await unassign(
+          undefined,
+          id,
+          { by: "system", onlyIfAssigneeIs: place.assigneeId },
+          log,
+        );
         if (move.changed) released += 1;
       } catch (error) {
         // Gone, or moved since it was read: the next pass decides on what is there.

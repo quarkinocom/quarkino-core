@@ -332,28 +332,10 @@ export function release(
 export function unassign(
   tx: Tx | undefined,
   conversationId: string,
-  input: { by: AssignmentActor; note?: string },
-  logger?: FastifyBaseLogger,
-): Promise<AssignmentMove> {
-  return inMove(
-    tx,
-    async (t) => {
-      const conversation = await locked(t, conversationId);
-      assertMovable(conversation, input.by);
-      return writeMove(
-        t,
-        conversation,
-        "unassign",
-        input.by,
-        { assigneeId: null, departmentId: conversation.departmentId },
-        input.note,
-      );
-    },
-    logger,
-  );
-}
-
-/**
+  input: {
+    by: AssignmentActor;
+    note?: string;
+    /**
      * #182 C8: release only from this owner, read under the row lock. Somebody
      * else's by then (reassigned since the caller read it) is left alone, and
      * the move says it changed nothing.

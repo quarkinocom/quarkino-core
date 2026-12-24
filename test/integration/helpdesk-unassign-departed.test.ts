@@ -10,6 +10,7 @@ const { buildApp } = await import("../../src/app.js");
 const { prisma, resetDatabase } = await import("../helpers/db.js");
 const { runDepartedSweep } =
   await import("../../src/services/helpdesk/routing/departed.service.js");
+const { assign } = await import("../../src/services/helpdesk/routing/assignment.service.js");
 const { invalidateUser } = await import("../../src/services/authz/capability-resolver.js");
 const { DESK_MODULES, auditOf, conversation, eventsOf, operator, organization, stored, team } =
   await import("../helpers/helpdesk-desk.js");
@@ -113,5 +114,31 @@ describe("helpdesk.unassign-departed", () => {
     await runDepartedSweep({ organizationId: b.id, userId: z.id });
     expect(await ownerOf(theirs.id)).toBeNull();
     expect(await ownerOf(open.id)).toBe(x.id);
+  });
+
+  it("a conversation reassigned between the sweep's read and its release is left with its new owner", async () => {
+    const { a, t, x, open } = await world();
+    const y = await operator(app, a, ["helpdesk:work"], [t]);
+    await prisma.departmentMember.delete({
+      where: { departmentId_userId: { departmentId: t.id, userId: x.id } },
+    });
+    // The rendezvous: the sweep has read x as the owner and decided x may not
+    // work it; before its release, a lead hands the conversation to y.
+    const outcome = await runDepartedSweep(
+      { organizationId: a.id, userId: x.id },
+      {
+        hooks: {
+          beforeRelease: async (id) => {
+            if (id === open.id) await assign(undefined, id, { assigneeId: y.id, by: "system" });
+          },
+        },
+      },
+    );
+    expect(await ownerOf(open.id)).toBe(y.id);
+    expect(outcome.released).toBe(0);
+    const how = (await eventsOf(open.id, "assignment")).map(
+      (e) => (e as { event: { how: string } }).event.how,
+    );
+    expect(how).toEqual(["assign"]);
   });
 });
