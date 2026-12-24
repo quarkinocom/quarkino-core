@@ -1,10 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
-import {
-  expectError,
-  expectFieldValidationError,
-  expectValidationError,
-} from "../../../helpers/contract.js";
+import { expectError, expectValidationError } from "../../../helpers/contract.js";
 import { makeQueueMocks } from "../../../helpers/queue-mocks.js";
 
 const queues = vi.hoisted(() => ({}) as Record<string, unknown>);
@@ -13,22 +9,8 @@ Object.assign(queues, makeQueueMocks());
 
 const { buildApp } = await import("../../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../../helpers/db.js");
-const {
-  DESK,
-  DESK_MODULES,
-  TICKETS,
-  auditOf,
-  clientId,
-  conversation,
-  eventsOf,
-  liveChat,
-  operator,
-  organization,
-  team,
-  thread,
-  ticketOn,
-  unroutedToLeads,
-} = await import("../../../helpers/helpdesk-desk.js");
+const { DESK, DESK_MODULES, auditOf, conversation, operator, organization, team, thread } =
+  await import("../../../helpers/helpdesk-desk.js");
 
 let app: FastifyInstance;
 

@@ -13,23 +13,8 @@ Object.assign(queues, makeQueueMocks());
 
 const { buildApp } = await import("../../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../../helpers/db.js");
-const {
-  DESK,
-  DESK_MODULES,
-  TICKETS,
-  auditOf,
-  clientId,
-  conversation,
-  eventsOf,
-  liveChat,
-  operator,
-  organization,
-  stored,
-  team,
-  thread,
-  ticketOn,
-  unroutedToLeads,
-} = await import("../../../helpers/helpdesk-desk.js");
+const { DESK, DESK_MODULES, TICKETS, auditOf, clientId, operator, organization, stored, team } =
+  await import("../../../helpers/helpdesk-desk.js");
 
 let app: FastifyInstance;
 
