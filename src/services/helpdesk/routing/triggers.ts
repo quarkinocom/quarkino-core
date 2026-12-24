@@ -67,19 +67,16 @@ export async function requestRouting(target: RouteTarget): Promise<void> {
   }
 }
 
-/** Ask the departed-member sweep to look at one person in one organisation. Never throws. */
-export async function requestDepartedSweep(target: Required<DepartedTarget>): Promise<void> {
-  try {
-    await helpdeskQueue.add(HELPDESK_UNASSIGN_DEPARTED_JOB, target, {
-      ...ONE_SHOT,
-      jobId: `departed-${target.organizationId}-${target.userId}`,
-    });
-  } catch (error) {
-    logger.warn(
-      { err: error, organizationId: target.organizationId },
-      "helpdesk departed-member sweep not requested; the nightly one will pass",
-    );
-  }
+/**
+ * Enqueue the departed-member sweep for one person in one organisation. Throws
+ * when the queue cannot take it: the kernel's event handler that calls it is
+ * then retried, which is what it is for.
+ */
+export async function enqueueDepartedSweep(target: Required<DepartedTarget>): Promise<void> {
+  await helpdeskQueue.add(HELPDESK_UNASSIGN_DEPARTED_JOB, target, {
+    ...ONE_SHOT,
+    jobId: `departed-${target.organizationId}-${target.userId}`,
+  });
 }
 
 /** Install the 30 s routing sweep (idempotent). */

@@ -5,16 +5,19 @@ import { pageMeta, resolvePage, type PageRequest } from "../../utils/pagination.
 import type { ListQueryInput } from "../../utils/list-query.js";
 import { departmentListContract } from "../../models/department/department.schemas.js";
 import { effectiveStatus, type EffectiveStatus } from "../organization/membership.service.js";
+import { moveOpenWork, openWorkIn } from "./department-work.js";
 import {
   createDepartment as insertDepartment,
   createDepartmentMember,
   deleteUnreferencedDepartment,
-  deleteDepartmentMember,
+  removeDepartmentMember,
   findDepartment,
   findDepartmentIdsOf,
   findDepartmentMember,
   findOrganizationMembership,
   findOrganizationMemberships,
+  inDepartmentTransaction,
+  lockDepartment,
   listDepartmentMembers,
   listDepartments as readDepartments,
   updateDepartment as writeDepartment,
@@ -182,25 +185,86 @@ export async function createDepartment(organizationId: string, input: CreateDepa
   }
 }
 
-export type UpdateDepartmentInput = Partial<CreateDepartmentInput>;
+export type UpdateDepartmentInput = Partial<CreateDepartmentInput> & {
+  /**
+   * With `isActive: false`: the department of the same organisation its open
+   * work moves to (#182 C8). Read only by a deactivation.
+   */
+  reassignTo?: string;
+};
 
+const reassignInvalid = () =>
+  new ValidationError(
+    { reassignTo: "department.reassign_target_invalid" },
+    { messageKey: "department.reassign_target_invalid" },
+  );
+
+/**
+ * Change a department.
+ *
+ * **Deactivating one that still holds open work** (a helpdesk conversation
+ * routed to it, #182 C8) is refused, 409 `department.has_open_work` naming how
+ * many, unless the same request names `reassignTo`: another active department
+ * of the organisation, to which that work is then moved, in the same
+ * transaction, by the module that holds it. Refused before, a deactivated team
+ * would hold conversations nobody on it is shown any more (its members' scope
+ * leaves inactive teams out). The department's row is locked for the length of
+ * it, so work routed to it meanwhile waits and is counted.
+ *
+ * `reassignTo` without a deactivation, naming this same department, or one that
+ * is not the organisation's active department is 422
+ * `department.reassign_target_invalid`.
+ */
 export async function updateDepartment(
   organizationId: string,
   id: string,
   input: UpdateDepartmentInput,
 ) {
+  const { reassignTo, ...fields } = input;
   const before = await requireDepartment(organizationId, id);
+  const deactivating = fields.isActive === false && before.isActive;
+  if (reassignTo !== undefined && (!deactivating || reassignTo === id)) throw reassignInvalid();
+  const data = {
+    ...(fields.key !== undefined ? { key: fields.key } : {}),
+    ...(fields.name !== undefined ? { name: fields.name } : {}),
+    ...(fields.description !== undefined ? { description: fields.description } : {}),
+    ...(fields.isActive !== undefined ? { isActive: fields.isActive } : {}),
+    ...(fields.sortOrder !== undefined ? { sortOrder: fields.sortOrder } : {}),
+  };
   try {
-    const row = await writeDepartment(id, {
-      ...(input.key !== undefined ? { key: input.key } : {}),
-      ...(input.name !== undefined ? { name: input.name } : {}),
-      ...(input.description !== undefined ? { description: input.description } : {}),
-      ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
-      ...(input.sortOrder !== undefined ? { sortOrder: input.sortOrder } : {}),
+    if (!deactivating) {
+      const row = await writeDepartment(id, data);
+      return { before: toView(before), department: toView(row), reassigned: null };
+    }
+    const outcome = await inDepartmentTransaction(async (tx) => {
+      if (!(await lockDepartment(tx, organizationId, id))) throw notFound();
+      if (reassignTo !== undefined) {
+        const target = await lockDepartment(tx, organizationId, reassignTo, "share");
+        if (!target?.isActive) throw reassignInvalid();
+      }
+      const open = await openWorkIn(tx, organizationId, id);
+      if (open > 0 && reassignTo === undefined) {
+        throw new ConflictError({
+          messageKey: "department.has_open_work",
+          params: { count: open },
+        });
+      }
+      const move =
+        reassignTo !== undefined && open > 0
+          ? await moveOpenWork(tx, organizationId, id, reassignTo)
+          : null;
+      const row = await writeDepartment(id, data, tx);
+      return { row, move };
     });
-    return { before: toView(before), department: toView(row) };
+    await outcome.move?.settle();
+    return {
+      before: toView(before),
+      department: toView(outcome.row),
+      reassigned:
+        reassignTo !== undefined ? { to: reassignTo, moved: outcome.move?.moved ?? 0 } : null,
+    };
   } catch (error) {
-    if (input.key !== undefined) keyTaken(error, input.key);
+    if (fields.key !== undefined) keyTaken(error, fields.key);
     throw error;
   }
 }
@@ -290,7 +354,7 @@ export async function updateMember(
 
 export async function removeMember(organizationId: string, id: string, userId: string) {
   await requireDepartment(organizationId, id);
-  const { count } = await deleteDepartmentMember(id, userId);
+  const { count } = await removeDepartmentMember(organizationId, id, userId);
   if (count === 0) throw memberNotFound();
 }
 

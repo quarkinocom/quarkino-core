@@ -2,6 +2,8 @@ import { prisma } from "../../database/prisma.js";
 import { Prisma, type PrismaClient } from "../../generated/prisma/client.js";
 import { liveGrantFilter } from "../../services/authz/grant-expiry.js";
 import { whereForOrg } from "../../services/authz/scope.js";
+import { MEMBERSHIP_CHANGED } from "../../modules/kernel/public/events.js";
+import { emit } from "../../services/events/emit.js";
 
 /**
  * An organisation's departments and their members (#181, D-011): the only
@@ -101,6 +103,35 @@ export function updateDepartment(
     },
     select: { ...DEPARTMENT_SELECT, _count: { select: { members: true } } },
   });
+}
+
+/** Run `work` in one transaction: a deactivation, and what it moves (#182 C8). */
+export function inDepartmentTransaction<T>(
+  work: (tx: Prisma.TransactionClient) => Promise<T>,
+): Promise<T> {
+  return prisma.$transaction(work, { maxWait: 10_000, timeout: 30_000 });
+}
+
+/**
+ * Lock the organisation's department `FOR UPDATE` in `tx` and say whether it is
+ * active, or null when it is not the organisation's. A row routed to it
+ * meanwhile waits on the lock (its foreign key takes a share of the row).
+ */
+export async function lockDepartment(
+  tx: Pick<Prisma.TransactionClient, "$queryRaw">,
+  organizationId: string,
+  id: string,
+  mode: "update" | "share" = "update",
+): Promise<{ isActive: boolean } | null> {
+  const rows =
+    mode === "update"
+      ? await tx.$queryRaw<{ isActive: boolean }[]>`
+          SELECT is_active AS "isActive" FROM departments
+           WHERE id = ${id} AND organization_id = ${organizationId} FOR UPDATE`
+      : await tx.$queryRaw<{ isActive: boolean }[]>`
+          SELECT is_active AS "isActive" FROM departments
+           WHERE id = ${id} AND organization_id = ${organizationId} FOR SHARE`;
+  return rows[0] ?? null;
 }
 
 /**
@@ -231,12 +262,20 @@ export function updateDepartmentMember(
   });
 }
 
-export function deleteDepartmentMember(
+/**
+ * Take a person off a team, and state it (`kernel.membership.changed`, #182
+ * C8) in the same transaction: the event exists exactly when the row is gone.
+ */
+export function removeDepartmentMember(
+  organizationId: string,
   departmentId: string,
   userId: string,
-  client: Client = prisma,
-) {
-  return client.departmentMember.deleteMany({ where: { departmentId, userId } });
+): Promise<{ count: number }> {
+  return prisma.$transaction(async (tx) => {
+    const removed = await tx.departmentMember.deleteMany({ where: { departmentId, userId } });
+    if (removed.count > 0) await emit(tx, MEMBERSHIP_CHANGED, { organizationId, userId });
+    return removed;
+  });
 }
 
 /** Every department membership a person holds in one organisation, removed. */

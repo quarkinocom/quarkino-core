@@ -1,12 +1,14 @@
 import type { FastifyBaseLogger } from "fastify";
 import { logger as processLogger } from "../../../lib/logger.js";
+import { MEMBERSHIP_CHANGED } from "../../../modules/kernel/public/events.js";
 import {
   findOwnedConversationIds,
   findOwnedPlaces,
 } from "../../../repositories/helpdesk/routing.repository.js";
 import { AppError } from "../../../utils/app-error.js";
+import { defineEventHandler } from "../../events/define.js";
 import { canWorkIn, unassign } from "./assignment.service.js";
-import type { DepartedTarget } from "./triggers.js";
+import { enqueueDepartedSweep, type DepartedTarget } from "./triggers.js";
 
 /**
  * `helpdesk.unassign-departed` (#182 C8, D-011 §10): give back to their
@@ -59,3 +61,18 @@ export async function runDepartedSweep(
   }
   return { checked: places.length, released };
 }
+
+/**
+ * The handler of `kernel.membership.changed`: delivered after the change
+ * committed, by the worker, at least once. It enqueues the sweep for that one
+ * person in that one organisation; a queue that cannot take it throws, and the
+ * delivery is retried. The sweep itself decides on what is there when it runs.
+ */
+export const unassignDepartedHandler = defineEventHandler(MEMBERSHIP_CHANGED, {
+  key: "helpdesk.unassignDeparted",
+  description:
+    "Gives back to their team's queue the open conversations of somebody whose membership or place on a team changed, if they may no longer work them.",
+  handle: async (payload) => {
+    await enqueueDepartedSweep({ organizationId: payload.organizationId, userId: payload.userId });
+  },
+});
