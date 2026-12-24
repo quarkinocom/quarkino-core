@@ -293,7 +293,7 @@ export async function patchTicket(
 
   await publishAll([result.applied.event]);
   if (result.applied.moved || Object.keys(result.fields).length > 0)
-    await publishTicketChanged(conversationId);
+    await publishTicketChanged(conversationId, result.applied.moved);
   const { before, fields, applied } = result;
   const changed = [
     ...Object.keys(fields),

@@ -32,7 +32,11 @@ import {
   type AssignmentMove,
 } from "../routing/assignment.service.js";
 import { publishAll, applyDeskTicketEvent, patchTicket } from "../ticket/desk-ticket.service.js";
-import { publishConversationChanged, publishTicketChanged } from "../realtime/state-events.js";
+import {
+  moveOf,
+  publishConversationChanged,
+  publishTicketChanged,
+} from "../realtime/state-events.js";
 import type { SettableStatus, TicketEvent } from "../ticket/ticket-status.js";
 import { getConversation, visibleConversationOrThrow } from "./conversation.service.js";
 import {
@@ -234,7 +238,7 @@ export async function postMessage(
 
   if (written.created) {
     await publishAll([written.message, written.status]);
-    await publishTicketChanged(conversation.id);
+    await publishTicketChanged(conversation.id, moveOf(written.status));
     await recordAudit(
       {
         actorId: scope.userId,
@@ -376,7 +380,7 @@ async function moveAndAct(
   });
   await settleMove(moved, logger);
   await publishAll([acted]);
-  if (acted) await publishTicketChanged(conversationId);
+  if (acted) await publishTicketChanged(conversationId, moveOf(acted));
   return moved;
 }
 

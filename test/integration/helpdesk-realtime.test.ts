@@ -383,6 +383,17 @@ describe("what the publisher answers (D-011 §5.6)", () => {
       expect(body.startsWith(data.body)).toBe(true);
       expect(Buffer.byteLength(JSON.stringify(data), "utf8")).toBeLessThan(MAX_EVENT_BYTES);
     }
+    // Measured as the event carries it: a newline is two bytes of JSON, so
+    // 10 000 of them are cut too, and the event still fits.
+    const lines = "\n".repeat(10_000);
+    const { message: tall } = await fromRequester(c.id, requester.id, lines);
+    expect(tall.publishedAt).not.toBeNull();
+    const [cut] = (await logOf(deskTopic(c.id))).filter(
+      (e) => e.name === "message" && (e.data as { id: string }).id === tall.id,
+    );
+    expect(cut, "10 000 newlines: refused by the layer, not cut").toBeDefined();
+    expect((cut!.data as { truncated: boolean }).truncated).toBe(true);
+    expect(Buffer.byteLength(JSON.stringify(cut!.data), "utf8")).toBeLessThan(MAX_EVENT_BYTES);
     // A short one is whole, and says it is not cut.
     const short = await fromRequester(c.id, requester.id, "short");
     await publishAndMark(short.message);
@@ -460,6 +471,91 @@ describe("what the desk's writes tell the open screens (D-011 §5.4)", () => {
     ]);
   });
 
+  it("🔒 the team's own work says nothing on the requester's topic: a note, a priority, a claim of a NEW ticket", async () => {
+    const { a, agent1, c } = await world();
+    await ticketOn(c, "OPEN", 7);
+    const noted = await app.inject({
+      method: "POST",
+      url: `${DESK}/${c.id}/messages`,
+      headers: agent1.headers,
+      payload: { body: "VIP, careful", visibility: "INTERNAL", clientMessageId: clientId() },
+    });
+    expect(noted.statusCode, noted.body).toBe(201);
+    await patchTicket(
+      c.id,
+      { priority: "HIGH" },
+      { userId: agent1.id, organizationId: a.id },
+      null,
+    );
+
+    const fresh = await conversation(a.id, { departmentId: c.departmentId! });
+    await ticketOn(fresh, "NEW", 8);
+    const claimed = await app.inject({
+      method: "POST",
+      url: `${DESK}/${fresh.id}/claim`,
+      headers: agent1.headers,
+    });
+    expect(claimed.statusCode, claimed.body).toBe(200);
+
+    // The desk was told each of them; the requester was told nothing.
+    expect((await logOf(deskTopic(c.id))).filter((e) => e.name === "ticket")).toEqual([
+      { name: "ticket", data: { number: 7, status: "OPEN", priority: "NORMAL" } },
+      { name: "ticket", data: { number: 7, status: "OPEN", priority: "HIGH" } },
+    ]);
+    expect((await logOf(deskTopic(fresh.id))).filter((e) => e.name === "ticket")).toEqual([
+      { name: "ticket", data: { number: 8, status: "OPEN", priority: "NORMAL" } },
+    ]);
+    expect(await logOf(threadTopic(c.id)), "a note or a priority reached the thread").toEqual([]);
+    expect(await logOf(threadTopic(fresh.id)), "NEW to OPEN reached the thread").toEqual([]);
+  });
+
+  it("the team's public reply that hands the ticket back to the requester tells them it waits on them", async () => {
+    const { agent1, c } = await world();
+    await ticketOn(c, "OPEN", 7);
+    const res = await app.inject({
+      method: "POST",
+      url: `${DESK}/${c.id}/messages`,
+      headers: agent1.headers,
+      payload: {
+        body: "Could you send the receipt?",
+        visibility: "PUBLIC",
+        setStatus: "PENDING",
+        clientMessageId: clientId(),
+      },
+    });
+    expect(res.statusCode, res.body).toBe(201);
+    const thread = await logOf(threadTopic(c.id));
+    expect(thread.map((e) => e.name)).toEqual(["message", "ticket"]);
+    expect(thread[1]!.data).toEqual({ number: 7, statusCategory: "awaiting_reply" });
+  });
+
+  it("the requester's own reply and solve: the desk and the requester's other screens are told", async () => {
+    const { requester, c } = await world();
+    await ticketOn(c, "PENDING", 7);
+    const replied = await app.inject({
+      method: "POST",
+      url: `/me/helpdesk/tickets/${c.id}/messages`,
+      headers: { cookie: requester.cookie },
+      payload: { body: "Here it is", clientMessageId: clientId() },
+    });
+    expect(replied.statusCode, replied.body).toBe(201);
+    const solved = await app.inject({
+      method: "POST",
+      url: `/me/helpdesk/tickets/${c.id}/solve`,
+      headers: { cookie: requester.cookie },
+    });
+    expect(solved.statusCode, solved.body).toBe(200);
+
+    expect((await logOf(deskTopic(c.id))).filter((e) => e.name === "ticket")).toEqual([
+      { name: "ticket", data: { number: 7, status: "OPEN", priority: "NORMAL" } },
+      { name: "ticket", data: { number: 7, status: "SOLVED", priority: "NORMAL" } },
+    ]);
+    expect((await logOf(threadTopic(c.id))).filter((e) => e.name === "ticket")).toEqual([
+      { name: "ticket", data: { number: 7, statusCategory: "open" } },
+      { name: "ticket", data: { number: 7, statusCategory: "solved" } },
+    ]);
+  });
+
   it("the conversation's tags: the desk's conversation event", async () => {
     const { agent1, c } = await world();
     const res = await app.inject({
@@ -475,6 +571,26 @@ describe("what the desk's writes tell the open screens (D-011 §5.4)", () => {
         data: { assigneeId: null, departmentId: c.departmentId, isOpen: true, tags: ["vip"] },
       },
     ]);
+  });
+
+  it("a bulk tag: each conversation's desk is told its tags", async () => {
+    const { a, agent1, c } = await world();
+    const other = await conversation(a.id, { departmentId: c.departmentId! });
+    const res = await app.inject({
+      method: "POST",
+      url: `${DESK}/bulk`,
+      headers: agent1.headers,
+      payload: { ids: [c.id, other.id], action: "tag", params: { add: ["vip"] } },
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    for (const id of [c.id, other.id]) {
+      expect((await logOf(deskTopic(id))).filter((e) => e.name === "conversation")).toEqual([
+        {
+          name: "conversation",
+          data: { assigneeId: null, departmentId: c.departmentId, isOpen: true, tags: ["vip"] },
+        },
+      ]);
+    }
   });
 });
 

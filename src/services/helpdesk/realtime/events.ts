@@ -9,6 +9,7 @@ import {
   agentNamesIn,
   findPublicMessage,
 } from "../../../repositories/helpdesk/requester.repository.js";
+import type { HelpdeskTicketStatus as TicketStatus } from "../../../generated/prisma/enums.js";
 import { AppError } from "../../../utils/app-error.js";
 import { kindSwitchedOn } from "../../realtime/api.js";
 import { attachmentsOfMessages } from "../requester/attachments.service.js";
@@ -44,20 +45,26 @@ export interface Said {
 export type Delivered = "published" | "skipped" | "failed";
 
 /**
- * A body larger than this many UTF-8 bytes is cut (§5.6). An event is capped
- * at 16 KB and Persian text is two bytes a character, so the 10 000 characters
- * a message may hold do not fit; the event then says `truncated: true` and the
- * client reads the message by REST.
+ * A body larger than this many bytes, as the event carries it, is cut (§5.6).
+ * An event is capped at 16 KB of JSON and Persian text is two bytes a
+ * character, so the 10 000 characters a message may hold do not fit; the
+ * event then says `truncated: true` and the client reads the message by REST.
  */
 export const EVENT_BODY_BYTES = 8 * 1024;
 
-/** `text` cut to at most `maxBytes` of UTF-8, at a character boundary. */
+/** The bytes one string takes inside the event's JSON: its UTF-8, with `"`, `\` and controls escaped. */
+const encodedBytes = (text: string) => Buffer.byteLength(JSON.stringify(text), "utf8") - 2;
+
+/**
+ * `text` cut so that it takes at most `maxBytes` inside the event's JSON, at a
+ * character boundary. Measured encoded, not raw: a newline is two bytes there.
+ */
 export function cutToBytes(text: string, maxBytes: number): { text: string; cut: boolean } {
-  if (Buffer.byteLength(text, "utf8") <= maxBytes) return { text, cut: false };
+  if (encodedBytes(text) <= maxBytes) return { text, cut: false };
   let bytes = 0;
   let out = "";
   for (const char of text) {
-    const size = Buffer.byteLength(char, "utf8");
+    const size = encodedBytes(char);
     if (bytes + size > maxBytes) break;
     bytes += size;
     out += char;
@@ -232,8 +239,8 @@ export function summaries(s: ConversationSnapshot): Said[] {
   return [queueConversation(s), ...(s.assigneeId ? [agentConversation(s, s.assigneeId)] : [])];
 }
 
-/** `desk.ticket` and `thread.ticket`: its status as each side is shown it. */
-export function ticketEvents(s: ConversationSnapshot): Said[] {
+/** `desk.ticket`: its status and priority, as the desk is shown them. */
+export function deskTicket(s: ConversationSnapshot): Said[] {
   if (!s.ticket) return [];
   return [
     {
@@ -242,6 +249,13 @@ export function ticketEvents(s: ConversationSnapshot): Said[] {
       name: "ticket",
       data: { number: s.ticket.number, status: s.ticket.status, priority: s.ticket.priority },
     },
+  ];
+}
+
+/** `thread.ticket`: the status as the requester is shown it (`ticket-view.ts`). */
+export function threadTicket(s: ConversationSnapshot): Said[] {
+  if (!s.ticket) return [];
+  return [
     {
       kind: HELPDESK_THREAD_STREAM,
       topic: threadTopic(s.id),
@@ -250,6 +264,15 @@ export function ticketEvents(s: ConversationSnapshot): Said[] {
     },
   ];
 }
+
+/**
+ * Whether a status move is one the requester is shown: the category they see
+ * changed (`requesterStatus`). PENDING to ON_HOLD, NEW to OPEN, a priority, a
+ * note: none of it is theirs to be told, and an event on their topic for it
+ * would tell them that the team did something.
+ */
+export const requesterSeesMove = (moved: { from: TicketStatus; to: TicketStatus }) =>
+  requesterStatus(moved.from) !== requesterStatus(moved.to);
 
 /** `agent.assigned` / `agent.unassigned`, on that operator's topic. */
 export function agentMoved(

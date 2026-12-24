@@ -130,7 +130,7 @@ export async function replyAsRequester(
 
   // After the commit, as every append publishes; a failed publish is the sweep's.
   await publishAndMark(appended);
-  await publishTicketChanged(conversation.id);
+  await publishTicketChanged(conversation.id, "requester");
   const visible = await findPublicMessage(conversation.id, appended.id);
   const [message] = await viewsOf(conversation, [visible!]);
   return { message: message!, created: true };
@@ -153,7 +153,7 @@ export async function solveAsRequester(
       throw new ConflictError({ messageKey: "helpdesk.closed_read_only" });
     }
   });
-  await publishTicketChanged(conversation.id);
+  await publishTicketChanged(conversation.id, "requester");
 }
 
 /** Raise the requester's read place, held to what exists. The place after it. */

@@ -1,3 +1,4 @@
+import type { HelpdeskTicketStatus } from "../../../generated/prisma/enums.js";
 import { findConversationSnapshot } from "../../../repositories/helpdesk/realtime.repository.js";
 import { forgetConversationAccess } from "./audiences.js";
 import {
@@ -5,8 +6,10 @@ import {
   deliverBestEffort,
   deskConversation,
   queueRemoved,
+  deskTicket,
+  requesterSeesMove,
   summaries,
-  ticketEvents,
+  threadTicket,
   type Said,
 } from "./events.js";
 
@@ -64,16 +67,45 @@ export async function publishAssignmentMoved(move: MovedConversation): Promise<v
   });
 }
 
+/** A ticket's status move, as the write that made it knows it. */
+export interface TicketMove {
+  from: HelpdeskTicketStatus;
+  to: HelpdeskTicketStatus;
+}
+
+/**
+ * Why the ticket may have changed: an operator's write, with the status move
+ * it made (or null: a priority, a subject, a note that moved nothing), or the
+ * requester's own act (a reply, a solve).
+ */
+export type TicketChange = TicketMove | null | "requester";
+
+/**
+ * The status move an operator's write recorded on the thread, read from its
+ * internal `ticket_status` EVENT message; null when there is none.
+ */
+export function moveOf(message: { event: unknown } | null): TicketMove | null {
+  const event = message?.event as { type?: unknown; from?: unknown; to?: unknown } | null;
+  if (event?.type !== "ticket_status") return null;
+  return { from: event.from as HelpdeskTicketStatus, to: event.to as HelpdeskTicketStatus };
+}
+
 /**
  * The ticket's status or priority may have moved (after C4's `applyTicketEvent`
- * committed in the caller's transaction): `desk.ticket` and `thread.ticket`,
- * and the conversation's lines in its queue and its assignee's list.
+ * committed in the caller's transaction): `desk.ticket`, the conversation's
+ * lines in its queue and its assignee's list, and, only when the requester is
+ * shown the change, `thread.ticket`. 🔒 An operator's work that leaves the
+ * requester's category where it was says nothing on their topic.
  */
-export async function publishTicketChanged(conversationId: string): Promise<void> {
+export async function publishTicketChanged(
+  conversationId: string,
+  change: TicketChange,
+): Promise<void> {
   await deliverBestEffort("ticket", async () => {
     const s = await findConversationSnapshot(conversationId);
     if (!s?.ticket) return [];
-    return [...ticketEvents(s), ...summaries(s)];
+    const toRequester = change === "requester" || (change !== null && requesterSeesMove(change));
+    return [...deskTicket(s), ...(toRequester ? threadTicket(s) : []), ...summaries(s)];
   });
 }
 
