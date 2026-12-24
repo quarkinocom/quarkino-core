@@ -127,7 +127,7 @@ flowchart TD
    still frozen beside it. See [terms documents](terms-documents.md).
 6. A 409 that names no piece, and is the same for one's own open order.
 7. **Fixed:** `POST /checkout/` takes `Idempotency-Key`. A repeat after a lost answer, with the same key and body, is answered with the order the first press placed and places none; a guest's record is named by a hash of the cart token. A client that sends no key is answered as before: a second press without one supersedes the first order (item 8), and does not answer it again ([the repeat](#j1-a-customer-checks-out-a-piece-to-be-delivered)).
-8. **Fixed:** a buyer who changes the basket's delivery or address and checks out again was refused on their own piece; the unpaid order is now superseded by the new checkout. A guest who signed in in between is not reached, and is refused on the guest order's pieces until it is paid, cancelled or expires.
+8. **Fixed:** a buyer who changes the basket's delivery or address and checks out again was refused on their own piece; the unpaid order is now superseded by the new checkout. **Fixed (#277):** a guest who signed in in between is reached too: the sign-in's merge gives the account the guest's unpaid order of that basket, proved by its token, and the account's checkout supersedes it.
 9. A buyer gets nothing in writing until the order is paid, and a guest gets no link back to it.
 10. `price_changed` carries bare numbers; the currency is not beside them.
 11. `expectedTotalMinor` is optional; a client that forgets it charges what it never showed.
