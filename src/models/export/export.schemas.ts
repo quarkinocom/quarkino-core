@@ -40,6 +40,10 @@ const exporterColumnSchema = {
   properties: {
     key: { type: "string" },
     label: { type: "string" },
+    labelKey: {
+      type: ["string", "null"],
+      description: "The message `label` came from; null when it is a literal (#20 D14).",
+    },
     type: {
       type: "string",
       enum: ["text", "integer", "number", "money", "boolean", "date"],
@@ -66,7 +70,9 @@ export const exporterCatalogResponseSchema = {
         properties: {
           key: { type: "string" },
           label: { type: "string" },
+          labelKey: { type: ["string", "null"] },
           description: { type: "string" },
+          descriptionKey: { type: ["string", "null"] },
           columns: { type: "array", items: exporterColumnSchema },
           /** Whether THIS caller may include the personal columns (D42.4). */
           mayIncludePersonal: { type: "boolean" },

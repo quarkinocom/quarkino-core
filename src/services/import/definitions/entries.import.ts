@@ -449,12 +449,14 @@ export const entriesImport = defineImporter(
   {
     key: "content.entries",
     label: "Content entries",
+    labelKey: "content_transfer.import.content_entries.label",
     description:
       "Entries of ONE content type, matched on type, locale and slug. The identity tuple and the " +
       "public URL key are read-only, and so are the status and the publish date (publish in the panel); the type's own fields are writable, with taxonomy and " +
       "reference cells carrying slugs rather than ids. It never creates a content type, a term or " +
       "a field, and it cannot reach specs, prices, blocks or assets — the paired export emits no " +
       "column for any of them.",
+    descriptionKey: "content_transfer.import.content_entries.description",
     exporterKey: "content.entries",
     // A WRITE permission, never the exporter's read one: being allowed to take a
     // file of entries out is not being allowed to put one back.

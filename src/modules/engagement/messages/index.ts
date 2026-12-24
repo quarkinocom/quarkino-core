@@ -1,5 +1,7 @@
 import { defineCatalogue, type MessageCatalogue } from "../../../i18n/catalogue.js";
 import { mergeCatalog } from "../../../i18n/merge-catalog.js";
+import { faEngagementTransfer } from "./fa/transfer.js";
+import { enEngagementTransfer } from "./en/transfer.js";
 import { enCase } from "./en/case.js";
 import { enUgc } from "./en/ugc.js";
 import { enForm } from "./en/form.js";
@@ -20,11 +22,25 @@ export const ENGAGEMENT_CATALOGUES: readonly MessageCatalogue[] = Object.freeze(
   defineCatalogue({
     unit: "engagement",
     locale: "en",
-    messages: mergeCatalog([enEngagementNav, enEngagementWidgets, enCase, enUgc, enForm]),
+    messages: mergeCatalog([
+      enEngagementTransfer,
+      enEngagementNav,
+      enEngagementWidgets,
+      enCase,
+      enUgc,
+      enForm,
+    ]),
   }),
   defineCatalogue({
     unit: "engagement",
     locale: "fa",
-    messages: mergeCatalog([faEngagementNav, faEngagementWidgets, faCase, faUgc, faForm]),
+    messages: mergeCatalog([
+      faEngagementTransfer,
+      faEngagementNav,
+      faEngagementWidgets,
+      faCase,
+      faUgc,
+      faForm,
+    ]),
   }),
 ]);

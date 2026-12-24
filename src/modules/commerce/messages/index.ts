@@ -1,5 +1,7 @@
 import { defineCatalogue, type MessageCatalogue } from "../../../i18n/catalogue.js";
 import { mergeCatalog } from "../../../i18n/merge-catalog.js";
+import { faCommerceTransfer } from "./fa/transfer.js";
+import { enCommerceTransfer } from "./en/transfer.js";
 import { enCart } from "./en/cart.js";
 import { enCoupon } from "./en/coupon.js";
 import { enCheckout } from "./en/checkout.js";
@@ -51,6 +53,7 @@ export const COMMERCE_CATALOGUES: readonly MessageCatalogue[] = Object.freeze([
     unit: "commerce",
     locale: "en",
     messages: mergeCatalog([
+      enCommerceTransfer,
       enCommerceNav,
       enCommerceWidgets,
       enCommerceReports,
@@ -77,6 +80,7 @@ export const COMMERCE_CATALOGUES: readonly MessageCatalogue[] = Object.freeze([
     unit: "commerce",
     locale: "fa",
     messages: mergeCatalog([
+      faCommerceTransfer,
       faCommerceNav,
       faCommerceWidgets,
       faCommerceReports,

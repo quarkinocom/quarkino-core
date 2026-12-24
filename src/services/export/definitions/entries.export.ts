@@ -115,28 +115,56 @@ const STATIC_COLUMNS: ExportColumn[] = [
   {
     key: "typeKey",
     label: "Content type",
+    labelKey: "content_transfer.field.content_type",
     type: "text",
     source: { model: "Entry", column: "contentTypeId" },
   },
-  { key: "slug", label: "Slug", type: "text", source: { model: "Entry", column: "slug" } },
-  { key: "locale", label: "Locale", type: "text", source: { model: "Entry", column: "locale" } },
-  { key: "title", label: "Title", type: "text", source: { model: "Entry", column: "title" } },
-  { key: "status", label: "Status", type: "text", source: { model: "Entry", column: "status" } },
+  {
+    key: "slug",
+    label: "Slug",
+    labelKey: "content_transfer.field.slug",
+    type: "text",
+    source: { model: "Entry", column: "slug" },
+  },
+  {
+    key: "locale",
+    label: "Locale",
+    labelKey: "content_transfer.field.locale",
+    type: "text",
+    source: { model: "Entry", column: "locale" },
+  },
+  {
+    key: "title",
+    label: "Title",
+    labelKey: "content_transfer.field.title",
+    type: "text",
+    source: { model: "Entry", column: "title" },
+  },
+  {
+    key: "status",
+    label: "Status",
+    labelKey: "content_transfer.field.status",
+    type: "text",
+    source: { model: "Entry", column: "status" },
+  },
   {
     key: "publishedAt",
     label: "Published at",
+    labelKey: "content_transfer.field.published_at",
     type: "date",
     source: { model: "Entry", column: "publishedAt" },
   },
   {
     key: "sortOrder",
     label: "Sort order",
+    labelKey: "content_transfer.field.sort_order",
     type: "integer",
     source: { model: "Entry", column: "sortOrder" },
   },
   {
     key: "parentSlug",
     label: "Parent slug",
+    labelKey: "content_transfer.field.parent_slug",
     type: "text",
     // Sourced on `parentId`, which is what it is derived FROM — the slug is a
     // rendering of that column rather than a computation about the row, so it
@@ -146,6 +174,7 @@ const STATIC_COLUMNS: ExportColumn[] = [
   {
     key: "urlEncode",
     label: "URL key",
+    labelKey: "content_transfer.field.url_key",
     type: "text",
     source: { model: "Entry", column: "urlEncode" },
   },
@@ -363,6 +392,7 @@ function entryWhere(filters: Record<string, unknown>, scopeWhere: Record<string,
 export const entriesExport = defineExporter({
   key: "content.entries",
   label: "Content entries",
+  labelKey: "content_transfer.export.content_entries.label",
   description:
     "Entries of ONE content type, with that type's own fields as columns. `typeKey` is required — " +
     "an entry's columns are its type's, so the union of every type would be a file whose header " +
@@ -370,6 +400,7 @@ export const entriesExport = defineExporter({
     "are deliberately absent: a spreadsheet cannot carry them and an asset id means nothing in " +
     "another instance. Taxonomy, reference and multi-select fields are written as slugs and " +
     "values joined by “; ”.",
+  descriptionKey: "content_transfer.export.content_entries.description",
   permission: "content_types.export",
   fileStem: "entries",
   // The grid this exporter is the file version of (T57.8): a saved view may
