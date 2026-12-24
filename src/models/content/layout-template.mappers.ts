@@ -8,6 +8,7 @@ export function toLayoutTemplateDTO(template: TemplateWithStructure) {
     name: template.name,
     description: template.description,
     contentTypeId: template.contentTypeId,
+    contentTypeName: template.contentType?.name ?? null,
     isSeeded: template.isSeeded,
     rows: template.rows.map((row) => ({
       id: row.id,

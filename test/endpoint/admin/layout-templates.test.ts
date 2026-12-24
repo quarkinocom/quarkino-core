@@ -249,6 +249,43 @@ describe("GET /admin/layout-templates/ — the picker's source, instance-wide by
     expect(body.templates[0]!.name).toBe("Mine");
   });
 
+  it("🔴 keeps the ones for any type, or by origin, and names the type of each (#222)", async () => {
+    const type = await laidOutType();
+    const make = (name: string, contentTypeId?: string) =>
+      createTemplate({
+        key: `k${uid()}`,
+        name,
+        ...(contentTypeId ? { contentTypeId } : {}),
+        rows: [{ shape: "12" }],
+      });
+    await make("Mine", type.id);
+    await make("Anywhere");
+    const shipped = templateOf(await make("Shipped"));
+    await prisma.layoutTemplate.update({ where: { id: shipped.id }, data: { isSeeded: true } });
+    const names = async (query: string) => {
+      const body = (await listTemplates(query)).json() as { templates: Template[]; total: number };
+      expect(body.total).toBe(body.templates.length);
+      return body.templates.map((template) => template.name);
+    };
+    expect(await names("?forAnyType=true")).toEqual(["Anywhere", "Shipped"]);
+    expect(await names("?forAnyType=false")).toEqual(["Mine"]);
+    expect(await names("?isSeeded=true")).toEqual(["Shipped"]);
+    expect(await names("?isSeeded=false")).toEqual(["Anywhere", "Mine"]);
+    // Together with the type and the search, each keeps narrowing.
+    expect(await names(`?contentTypeId=${type.id}&forAnyType=false`)).toEqual(["Mine"]);
+    expect(await names(`?contentTypeId=${type.id}&q=any`)).toEqual(["Anywhere"]);
+
+    const rows = (await listTemplates()).json().templates as {
+      name: string;
+      contentTypeName: string | null;
+    }[];
+    expect(rows.map((row) => [row.name, row.contentTypeName])).toEqual([
+      ["Anywhere", null],
+      ["Mine", "Landing"],
+      ["Shipped", null],
+    ]);
+  });
+
   it("refuses an out-of-range page and an undeclared filter", async () => {
     expectValidationError(await listTemplates("?page=0"), "page");
     expectValidationError(await listTemplates("?nope=1"), "nope");

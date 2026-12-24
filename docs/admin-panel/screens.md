@@ -526,7 +526,8 @@ key needs a member (400 `spec.group_requires_subfield`); a key takes `fieldSetKe
 
 ### `layout-templates`
 
-**Nav** `content.layout_templates`. Reusable page layouts; `capture` makes one from an entry. A taken key is
+**Nav** `content.layout_templates`. Reusable page layouts, filtered by origin (`isSeeded`) and by "any type"
+(`forAnyType`), each with `contentTypeName`; `capture` makes one from an entry. A taken key is
 409 `layout.template_key_taken`, a template for a type with layouts off 422 `layout.not_enabled`.
 
 ## Phase 6: People
@@ -607,7 +608,7 @@ its `format`.
 
 ### `menus`
 
-**Nav** `content.menus`. A tree of items, drag to reorder.
+**Nav** `content.menus`. A tree of items, drag to reorder. The list's tabs are `?isActive=true` and `false`.
 
 ### `collections`
 
