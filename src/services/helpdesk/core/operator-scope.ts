@@ -2,6 +2,7 @@ import {
   parseScopedCapability,
   resolveScopedCapabilities,
 } from "../../authz/capability-resolver.js";
+import { speaksForTheInstance } from "../../authz/org-reach.js";
 import { departmentsOf } from "../../department/department.service.js";
 import {
   pickActingOrganization,
@@ -123,4 +124,19 @@ export async function operatorScopeIn(
   if (!membership) return null;
   const acting = pickActingOrganization(membership.organizationKey, memberships);
   return operatorScopeFor(userId, acting, globalScoped);
+}
+
+/**
+ * Whether this operator speaks for the whole instance: the kernel's own rule
+ * (`speaksForTheInstance`: acting at the root, or holding the grant
+ * `:all_orgs`), read over the helpdesk's reach. Only such an operator sees a
+ * requester's account as the instance holds it, and may open a ticket for any
+ * account (#182 T1); an organisation's operator sees what the organisation's
+ * own records hold.
+ */
+export function speaksForInstance(scope: OperatorScope): boolean {
+  return speaksForTheInstance({
+    organizationId: scope.orgId,
+    orgScope: scope.allOrgs ? "all_orgs" : "own_org",
+  });
 }

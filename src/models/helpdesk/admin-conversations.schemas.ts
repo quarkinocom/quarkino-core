@@ -206,8 +206,11 @@ const requesterSchema = {
   type: "object",
   additionalProperties: false,
   description:
-    "Who the conversation is with: the snapshot it was opened with, and the account where there " +
-    "is one. `previousCount` counts only conversations the caller may see.",
+    "Who the conversation is with: the snapshot it was opened with. For an operator of the " +
+    "instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills " +
+    "what the snapshot lacks: its name, email, phone and language. An organisation's operator " +
+    "sees only the snapshot, which holds what the requester gave that organisation. " +
+    "`previousCount` counts only conversations the caller may see.",
   properties: {
     userId: { type: ["string", "null"] },
     visitorId: { type: ["string", "null"] },

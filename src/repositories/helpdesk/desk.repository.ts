@@ -200,7 +200,7 @@ export function findOperatorName(userId: string) {
   return prisma.user.findUnique({ where: { id: userId }, ...OPERATOR });
 }
 
-/** The requester's account, for the panel's fallbacks. */
+/** The requester's account, for the panel's fallbacks: read only for an operator of the instance (#182 T1). */
 export function findRequesterAccount(userId: string) {
   return prisma.user.findUnique({
     where: { id: userId },
