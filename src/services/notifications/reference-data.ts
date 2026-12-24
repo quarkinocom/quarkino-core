@@ -197,13 +197,16 @@ export const notificationTemplates = defineReferenceData({
 interface FaTemplate {
   eventKey: string;
   /** The kind this copy is for. Email, unless it says otherwise. */
-  channelKind?: "email" | "sms";
+  channelKind?: "email" | "sms" | "inbox";
   audience: "USER" | "ADMIN";
   subject: string;
   body: string;
 }
 
-/** The Persian copy the core ships for its account and ops events, naming the instance. */
+/**
+ * The Persian copy the core ships for its account and ops events, naming the
+ * instance, and for the order and stock notices' text and inbox row.
+ */
 export function faTemplates(siteName: string): FaTemplate[] {
   return [
     {
@@ -261,13 +264,132 @@ export function faTemplates(siteName: string): FaTemplate[] {
       subject: "انتشار بدون نسخهٔ زبان پیش‌فرض",
       body: "<p><strong>{{entryTitle}}</strong> ({{entryType}}) در زبان <strong>{{locale}}</strong> منتشر شد، اما نسخهٔ <strong>{{defaultLocale}}</strong> (زبان اصلی) موجود یا منتشر نیست.</p><p>لطفاً نسخهٔ {{defaultLocale}} را منتشر کنید تا موتورهای جست‌وجو و کاربران زبان اصلی را ببینند.</p>",
     },
+    ...FA_ORDER_AND_STOCK_NOTICES.flatMap(([eventKey, sms, inbox]) => [
+      { eventKey, channelKind: "sms" as const, audience: "USER" as const, ...sms },
+      { eventKey, channelKind: "inbox" as const, audience: "USER" as const, ...inbox },
+    ]),
   ];
 }
+
+/**
+ * The Persian text and inbox copy of the order and stock notices, beside the
+ * English `defaultsByKind` of each (`order.events.ts`, `commerce.events.ts`,
+ * `inventory.events.ts`), with the same placeholders. The text is kept short:
+ * Persian is 70 characters to a segment. A commerce event's row is written only
+ * where its English base exists, so an instance without the module gets none.
+ */
+type FaCopy = { subject: string; body: string };
+const FA_ORDER_AND_STOCK_NOTICES: ReadonlyArray<readonly [string, FaCopy, FaCopy]> = [
+  [
+    "order.edited",
+    {
+      subject: "سفارش {{orderNumber}} به‌روزرسانی شد",
+      body: "{{siteName}}: سفارش {{orderNumber}} شما به‌روزرسانی شد: {{summary}}.",
+    },
+    { subject: "سفارش {{orderNumber}} به‌روزرسانی شد", body: "{{summary}}." },
+  ],
+  [
+    "order.confirmation",
+    {
+      subject: "سفارش {{orderNumber}} تأیید شد",
+      body: "{{siteName}}: سفارش {{orderNumber}} شما تأیید شد. مبلغ کل {{formattedTotal}}.",
+    },
+    { subject: "سفارش {{orderNumber}} تأیید شد", body: "مبلغ کل: {{formattedTotal}}." },
+  ],
+  [
+    "order.handed_to_courier",
+    {
+      subject: "سفارش {{orderNumber}} در راه است",
+      body: "{{siteName}}: سفارش {{orderNumber}} شما به {{courier}} سپرده شد.",
+    },
+    { subject: "سفارش {{orderNumber}} در راه است", body: "به {{courier}} سپرده شد." },
+  ],
+  [
+    "order.shipped",
+    {
+      subject: "سفارش {{orderNumber}} ارسال شد",
+      body: "{{siteName}}: سفارش {{orderNumber}} شما ارسال شد. کد رهگیری: {{trackingCode}}.",
+    },
+    {
+      subject: "سفارش {{orderNumber}} ارسال شد",
+      body: "کد رهگیری {{trackingCode}}، با {{courier}}.",
+    },
+  ],
+  [
+    "order.out_for_delivery",
+    {
+      subject: "سفارش {{orderNumber}} در راه تحویل است",
+      body: "{{siteName}}: سفارش {{orderNumber}} شما امروز در راه تحویل است.",
+    },
+    { subject: "سفارش {{orderNumber}} در راه تحویل است", body: "کد رهگیری {{trackingCode}}." },
+  ],
+  [
+    "order.delivered",
+    {
+      subject: "سفارش {{orderNumber}} تحویل شد",
+      body: "{{siteName}}: سفارش {{orderNumber}} شما تحویل داده شد.",
+    },
+    { subject: "سفارش {{orderNumber}} تحویل شد", body: "سفارش شما تحویل داده شد." },
+  ],
+  [
+    "order.cancelled",
+    {
+      subject: "سفارش {{orderNumber}} لغو شد",
+      body: "{{siteName}}: سفارش {{orderNumber}} شما لغو شد. {{refundNote}}",
+    },
+    { subject: "سفارش {{orderNumber}} لغو شد", body: "{{refundNote}}" },
+  ],
+  [
+    "order.state_changed",
+    {
+      subject: "سفارش {{orderNumber}}: {{stateName}}",
+      body: "{{siteName}}: سفارش {{orderNumber}} شما اکنون در وضعیت «{{stateName}}» است.",
+    },
+    {
+      subject: "سفارش {{orderNumber}}: {{stateName}}",
+      body: "سفارش شما اکنون در وضعیت «{{stateName}}» است.",
+    },
+  ],
+  [
+    "order.withdrawal",
+    {
+      subject: "درخواست انصراف دریافت شد",
+      body: "{{siteName}}: درخواست انصراف شما برای سفارش {{orderNumber}} دریافت شد.",
+    },
+    {
+      subject: "درخواست انصراف دریافت شد",
+      body: "برای سفارش {{orderNumber}}. برای مراحل بعدی با شما تماس می‌گیریم.",
+    },
+  ],
+  [
+    "reservation.expiring",
+    {
+      subject: "{{title}} تا {{expiresAt}} برای شما نگه داشته شده است",
+      body: "{{siteName}}: {{title}} ({{reference}}) تا {{expiresAt}} برای شما نگه داشته شده است.",
+    },
+    {
+      subject: "{{title}} تا {{expiresAt}} برای شما نگه داشته شده است",
+      body: "{{title}} ({{reference}}) را {{hoursLeft}} ساعت دیگر برای شما نگه می‌داریم.",
+    },
+  ],
+  [
+    "inventory.back_in_stock",
+    {
+      subject: "{{product}} دوباره موجود شد",
+      body: "{{siteName}}: {{product}} دوباره موجود شد. {{shopUrl}}",
+    },
+    {
+      subject: "{{product}} دوباره موجود شد",
+      body: "{{product}} دوباره در دسترس است. موجودی محدود است.",
+    },
+  ],
+];
 
 export const notificationTranslations = defineReferenceData({
   key: "notifications.translations",
   owner: "kernel",
-  description: "The Persian copy of the account and ops messages, where the English one exists.",
+  description:
+    "The Persian copy of the account and ops messages, and of the order and stock notices' text and inbox row, where the English one exists.",
   dependsOn: ["notifications.templates"],
   since: SINCE,
   converge: [],
