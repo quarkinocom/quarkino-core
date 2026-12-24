@@ -1,4 +1,5 @@
 import { prisma } from "../../database/prisma.js";
+import type { OrgReach } from "../../services/authz/org-reach.js";
 import { whereForOrg } from "../../services/authz/scope.js";
 
 /**
@@ -7,11 +8,9 @@ import { whereForOrg } from "../../services/authz/scope.js";
  * from a future `scheduled_publish_at` (there is no SCHEDULED status). The audit
  * feed exposes only the non-sensitive AuditLog fields (ids/flags), never secrets.
  *
- * The entry counts narrow by the acting organisation (M33 T33.5c). The two ops
- * readings do NOT, and for the same reason `audit-log.repository.ts` is exempt
- * as a whole module: notification deliveries and the audit feed are the
- * INSTANCE's operational record. Narrowing either by the acting context would
- * let a tenant filter itself out of the log kept about it.
+ * The entry counts narrow by the acting organisation (M33 T33.5c). The audit
+ * feed is read in the reach the audit list has (#1113). Notification deliveries
+ * are the instance's outbox and carry no organisation to narrow by.
  */
 
 export interface ContentStatusCounts {
@@ -77,9 +76,10 @@ export interface AuditEvent {
   targetId: string | null;
 }
 
-/** The most recent admin audit entries, capped, newest-first. */
-export async function auditFeed(limit: number): Promise<AuditEvent[]> {
+/** The most recent audit entries inside the reach, capped, newest-first. */
+export async function auditFeed(limit: number, reach: OrgReach): Promise<AuditEvent[]> {
   const rows = await prisma.auditLog.findMany({
+    where: whereForOrg(reach.orgScope, reach.organizationId),
     orderBy: { createdAt: "desc" },
     take: limit,
     select: { createdAt: true, actorId: true, action: true, targetType: true, targetId: true },

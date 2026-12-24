@@ -28,8 +28,9 @@ which is the state in which an operator most needs the screen.
 
 ## Scenarios
 
-| #   | Class     | Expect                                                  |
-| --- | --------- | ------------------------------------------------------- |
-| S1  | happy     | 200 — every declared feature, with no flag rows written |
-| S2  | forbidden | 403 — an admin without `features:manage`                |
-| S3  | unauth    | 401 — no cookie                                         |
+| #   | Class     | Expect                                                                                                                                                                                                                  |
+| --- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S1  | happy     | 200 — every declared feature, with no flag rows written                                                                                                                                                                 |
+| S2  | forbidden | 403 — an admin without `features:manage`                                                                                                                                                                                |
+| S3  | unauth    | 401 — no cookie                                                                                                                                                                                                         |
+| L1  | locale    | 🔴 200 with `Accept-Language: fa`, then `en` — labels, descriptions and the new `groups` headings in Persian, then English, each with its `labelKey` or `descriptionKey` (`test/endpoint/admin/feature-labels.test.ts`) |

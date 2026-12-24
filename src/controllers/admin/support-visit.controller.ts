@@ -1,4 +1,6 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { auditReachOf } from "../../services/authz/admin-access.js";
+import type { OrgReach } from "../../services/authz/org-reach.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import {
   listSupportVisits,
@@ -18,6 +20,12 @@ import {
  * audit table through a differently-shaped window.
  */
 
+/** A visit is audit rows, so it is reached exactly as the audit log is (#1113). */
+function visitReach(request: FastifyRequest, permission: "audit.list" | "audit.view"): OrgReach {
+  const admin = request.adminUser!;
+  return auditReachOf({ organizationId: admin.organization.id, grants: admin.grants }, permission);
+}
+
 export async function getSupportVisits(
   request: FastifyRequest<{ Querystring: ListSupportVisitsQuery }>,
   reply: FastifyReply,
@@ -27,7 +35,13 @@ export async function getSupportVisits(
   // advertise both and honour neither.
   return reply
     .code(200)
-    .send(await listSupportVisits(request.query, await resolveRequestLocale(request)));
+    .send(
+      await listSupportVisits(
+        request.query,
+        visitReach(request, "audit.list"),
+        await resolveRequestLocale(request),
+      ),
+    );
 }
 
 export async function getSupportVisit(
@@ -42,6 +56,7 @@ export async function getSupportVisit(
     .send(
       await supportVisit(
         request.params.visitId,
+        visitReach(request, "audit.view"),
         request.query,
         await resolveRequestLocale(request),
       ),

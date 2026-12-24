@@ -1,5 +1,15 @@
 import { defineCatalogue, type MessageCatalogue } from "../../../i18n/catalogue.js";
 import { mergeCatalog } from "../../../i18n/merge-catalog.js";
+import { faContentEventLabels } from "./fa/event-labels.js";
+import { enContentEventLabels } from "./en/event-labels.js";
+import { faContentCapabilityLabels } from "./fa/capability-labels.js";
+import { enContentCapabilityLabels } from "./en/capability-labels.js";
+import { faContentFeatureLabels } from "./fa/feature-labels.js";
+import { enContentFeatureLabels } from "./en/feature-labels.js";
+import { faContentSettingLabels } from "./fa/setting-labels.js";
+import { enContentSettingLabels } from "./en/setting-labels.js";
+import { faContentTransfer } from "./fa/transfer.js";
+import { enContentTransfer } from "./en/transfer.js";
 import { enContent } from "./en/content.js";
 import { enTaxonomy } from "./en/taxonomy.js";
 import { enSpec } from "./en/spec.js";
@@ -37,6 +47,11 @@ export const CONTENT_CATALOGUES: readonly MessageCatalogue[] = Object.freeze([
     unit: "content",
     locale: "en",
     messages: mergeCatalog([
+      enContentEventLabels,
+      enContentCapabilityLabels,
+      enContentFeatureLabels,
+      enContentSettingLabels,
+      enContentTransfer,
       enContentNav,
       enContentWidgets,
       enContentReports,
@@ -56,6 +71,11 @@ export const CONTENT_CATALOGUES: readonly MessageCatalogue[] = Object.freeze([
     unit: "content",
     locale: "fa",
     messages: mergeCatalog([
+      faContentEventLabels,
+      faContentCapabilityLabels,
+      faContentFeatureLabels,
+      faContentSettingLabels,
+      faContentTransfer,
       faContentNav,
       faContentWidgets,
       faContentReports,

@@ -38,7 +38,9 @@ export default function adminSupportVisitRoutes(fastify: FastifyInstance) {
           "One row per support session that was started, with who went in, whose account it " +
           "was, which KIND of visit it was, and how many audited actions it produced. Every " +
           "row carries `recording`, which states what is and is not recorded: an action count " +
-          "of zero means no action was recorded, never that nothing happened.",
+          "of zero means no action was recorded, never that nothing happened. The visits are those " +
+          "started in the acting organisation, as the audit log's rows are; the root organisation, " +
+          "and the permission held across organisations, read every one.",
         security: [{ cookieAuth: [] }],
         querystring: listSupportVisitsQuerySchema,
         response: {
@@ -63,7 +65,8 @@ export default function adminSupportVisitRoutes(fastify: FastifyInstance) {
         description:
           "The visit's own audit rows, oldest first, bounded by the visit rather than by time — " +
           "two sessions five minutes apart do not merge. An act taken by the same operator " +
-          "OUTSIDE any visit carries no visit id and cannot appear here.",
+          "OUTSIDE any visit carries no visit id and cannot appear here. A visit outside the reach " +
+          "the list has is the 404 of an unknown one.",
         security: [{ cookieAuth: [] }],
         params: visitIdParamsSchema,
         querystring: supportVisitPageQuerySchema,

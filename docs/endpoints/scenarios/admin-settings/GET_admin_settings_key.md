@@ -43,12 +43,13 @@ in the override classification. **The classification therefore knows this row is
 publish path does not consult it** — which is the whole of #810, and is measured under
 `PATCH /admin/settings/{key}` S4.
 
-| #   | Given / When                                        | Then                                                                           | Class              |
-| --- | --------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------ |
-| S1  | a registered key                                    | 200 with the same DTO the list serves, for one row                             | happy              |
-| S2  | a key that is not in the registry                   | 404 `NOT_FOUND`                                                                | notfound           |
-| S3  | 🔴 an auto-provisioned secret's key                 | 200; `isPublic: false`, `overridable: false`, and the `v1:` ciphertext in full | happy              |
-| S4  | an admin without `settings:manage`, then no session | 403 then 401                                                                   | unauth + forbidden |
+| #   | Given / When                                                                         | Then                                                                           | Class              |
+| --- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ | ------------------ |
+| S1  | a registered key                                                                     | 200 with the same DTO the list serves, for one row                             | happy              |
+| S2  | a key that is not in the registry                                                    | 404 `NOT_FOUND`                                                                | notfound           |
+| S3  | 🔴 an auto-provisioned secret's key                                                  | 200; `isPublic: false`, `overridable: false`, and the `v1:` ciphertext in full | happy              |
+| S4  | an admin without `settings:manage`, then no session                                  | 403 then 401                                                                   | unauth + forbidden |
+| L1  | 🔴 Read with `Accept-Language: fa` (in `test/endpoint/admin/setting-labels.test.ts`) | The label in Persian with its `labelKey`, as the list answers it               | locale             |
 
 **Not applicable:** `validation`, `round-trip`, `conflict` (read-only), `ownership`, `list`,
 `feature-gate`, `ratelimit`. `locale` is covered once, on the list, because both surfaces go through

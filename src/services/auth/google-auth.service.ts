@@ -1,3 +1,4 @@
+import { firstNameOf } from "../user/addressee.js";
 import { acceptancesForRegistration, type AcceptedDocument } from "../documents/terms.service.js";
 import { registrationOpen } from "../settings/auth-settings.js";
 import { assertDoorMayCreateBy } from "./required-identifiers.js";
@@ -285,7 +286,7 @@ export async function loginWithGoogle(
   if (isNewUser) {
     await notify(
       "account.welcome",
-      { firstName: updatedUser.firstName ?? "there" },
+      { firstName: firstNameOf(updatedUser) },
       {
         user: contactAddressOf(updatedUser),
         dedupeKey: `welcome-${updatedUser.id}`,

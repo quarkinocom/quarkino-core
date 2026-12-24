@@ -22,7 +22,9 @@ export const platformFeatures: FeatureDefinition[] = [
   defineFeature({
     key: "two_factor",
     label: "Two-factor authentication",
+    labelKey: "kernel_feature.two_factor.label",
     description: "TOTP + passkeys, recovery codes, trusted devices and step-up re-auth.",
+    descriptionKey: "kernel_feature.two_factor.description",
     group: "security",
     defaultEnabled: true,
     capability: null,
@@ -31,7 +33,9 @@ export const platformFeatures: FeatureDefinition[] = [
   defineFeature({
     key: "admin_search",
     label: "Global admin search",
+    labelKey: "kernel_feature.admin_search.label",
     description: "The cross-resource back-office search (distinct from public search).",
+    descriptionKey: "kernel_feature.admin_search.description",
     group: "platform",
     defaultEnabled: true,
     capability: null,
@@ -39,7 +43,9 @@ export const platformFeatures: FeatureDefinition[] = [
   defineFeature({
     key: "saved_views",
     label: "Saved views",
+    labelKey: "kernel_feature.saved_views.label",
     description: "Per-admin, per-resource list presets with sharing.",
+    descriptionKey: "kernel_feature.saved_views.description",
     group: "platform",
     defaultEnabled: true,
     capability: null,
@@ -47,7 +53,9 @@ export const platformFeatures: FeatureDefinition[] = [
   defineFeature({
     key: "bulk_actions",
     label: "Bulk actions",
+    labelKey: "kernel_feature.bulk_actions.label",
     description: "Batch a capability-gated action across records.",
+    descriptionKey: "kernel_feature.bulk_actions.description",
     group: "platform",
     defaultEnabled: true,
     capability: null,
@@ -55,7 +63,9 @@ export const platformFeatures: FeatureDefinition[] = [
   defineFeature({
     key: "dashboard_widgets",
     label: "Admin dashboard",
+    labelKey: "kernel_feature.dashboard_widgets.label",
     description: "The customizable per-admin widget dashboard.",
+    descriptionKey: "kernel_feature.dashboard_widgets.description",
     group: "platform",
     defaultEnabled: true,
     capability: null,
@@ -73,9 +83,11 @@ export const platformFeatures: FeatureDefinition[] = [
   defineFeature({
     key: "scheduled_exports",
     label: "Scheduled exports to an external destination",
+    labelKey: "kernel_feature.scheduled_exports.label",
     description:
       "Recurring exports delivered to S3-compatible storage outside this system. Off until " +
       "somebody decides otherwise: it is the largest disclosure surface here.",
+    descriptionKey: "kernel_feature.scheduled_exports.description",
     group: "platform",
     defaultEnabled: false,
     capability: null,
@@ -89,8 +101,10 @@ export const platformFeatures: FeatureDefinition[] = [
   defineFeature({
     key: "sms_notifications",
     label: "SMS notifications",
+    labelKey: "kernel_feature.sms_notifications.label",
     description:
       "Deliver notifications by SMS through a configured gateway. Metered: every message costs, and the usage ledger and rate alerts apply.",
+    descriptionKey: "kernel_feature.sms_notifications.description",
     group: "notifications",
     defaultEnabled: false,
     capability: null,
@@ -98,8 +112,10 @@ export const platformFeatures: FeatureDefinition[] = [
   defineFeature({
     key: "web_push_notifications",
     label: "Push notifications (browsers and phone apps)",
+    labelKey: "kernel_feature.web_push_notifications.label",
     description:
       "Deliver notifications to a person's registered browsers and phone apps. Adds a device-registration surface to the account API.",
+    descriptionKey: "kernel_feature.web_push_notifications.description",
     group: "notifications",
     defaultEnabled: false,
     capability: null,
@@ -110,8 +126,10 @@ export const platformFeatures: FeatureDefinition[] = [
   defineFeature({
     key: "chat_notifications",
     label: "Chat notifications",
+    labelKey: "kernel_feature.chat_notifications.label",
     description:
       "Deliver notifications as messages in a chat with a bot, to a person the messenger's provider knows. Needs a module that brings a chat provider.",
+    descriptionKey: "kernel_feature.chat_notifications.description",
     group: "notifications",
     defaultEnabled: false,
     capability: null,
@@ -123,8 +141,10 @@ export const platformFeatures: FeatureDefinition[] = [
   defineFeature({
     key: "realtime",
     label: "Live updates",
+    labelKey: "kernel_feature.realtime.label",
     description:
       "Push events to connected clients as they happen (Server-Sent Events and WebSocket), and let a client resume what it missed. Off, clients read the API instead.",
+    descriptionKey: "kernel_feature.realtime.description",
     group: "platform",
     defaultEnabled: true,
     capability: null,
@@ -136,8 +156,10 @@ export const platformFeatures: FeatureDefinition[] = [
   defineFeature({
     key: "webhooks",
     label: "Outbound webhooks",
+    labelKey: "kernel_feature.webhooks.label",
     description:
       "Tell outside systems of the instance's events: a URL subscribed to domain events is sent each one, signed, and retried for about three days.",
+    descriptionKey: "kernel_feature.webhooks.description",
     group: "platform",
     defaultEnabled: false,
     capability: null,

@@ -6,6 +6,8 @@ import { effectiveCacheTtl } from "./widgets/define.js";
 import { resolveConfig } from "./widgets/config-schema.js";
 import { getFeatureStates } from "../features/feature-flags.service.js";
 import { getWidget, widgetFeatureOn } from "./widgets/registry.js";
+import { auditReachOf } from "../authz/admin-access.js";
+import type { OrgReach } from "../authz/org-reach.js";
 import type { ActingAdmin, ResolvedPlacement, UnavailablePlacement } from "./layout.service.js";
 import { readLayout } from "./layout.service.js";
 import { localiseWidgetData, widgetTitle } from "./widgets/labels.js";
@@ -62,15 +64,19 @@ function hashConfig(config: Record<string, unknown>): string {
  * declaring anything, because "does this resolver touch a scoped model" is
  * exactly the question a widget author should not have to answer correctly for
  * the cache to be safe.
+ *
+ * The REACH is in it for the same reason, one step further: two operators in one
+ * organisation can hold the same permission, one of them for every organisation,
+ * and the wider answer must not be what the other one is served.
  */
 function cacheKeyFor(
   def: DashboardWidgetDefinition,
   config: Record<string, unknown>,
   range: DashboardRange,
   adminId: string,
-  organizationId: string,
+  reach: OrgReach,
 ): string {
-  const base = `${def.key}:${hashConfig(config)}:${range.days}:${organizationId}`;
+  const base = `${def.key}:${hashConfig(config)}:${range.days}:${reach.organizationId}:${reach.orgScope}`;
   return widgetCacheKey(def.selfScoped ? `${base}:${adminId}` : base);
 }
 
@@ -108,7 +114,10 @@ async function resolveWidgetData(
   refresh: RefreshMode,
   now: Date,
 ): Promise<ResolvedData> {
-  const key = cacheKeyFor(def, config, range, admin.id, admin.organizationId);
+  const reach: OrgReach = def.auditPermission
+    ? auditReachOf(admin, def.auditPermission)
+    : { organizationId: admin.organizationId, orgScope: "own_org" };
+  const key = cacheKeyFor(def, config, range, admin.id, reach);
 
   if (refresh === "soft") {
     const cached = await getCachedWidget(key);
@@ -123,7 +132,10 @@ async function resolveWidgetData(
   }
 
   try {
-    const data = await withTimeout(def.resolve({ config, range, admin, now }), RESOLVE_TIMEOUT_MS);
+    const data = await withTimeout(
+      def.resolve({ config, range, admin, reach, now }),
+      RESOLVE_TIMEOUT_MS,
+    );
     const cachedAt = now.toISOString();
     await setCachedWidget(key, { data, cachedAt }, effectiveCacheTtl(def));
     return { data, error: false, cachedAt, stale: false };

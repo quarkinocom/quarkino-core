@@ -738,7 +738,8 @@ endpoints:
     featureFlag: —
     dependsOn:
       - POST /me/profile/email
-    settings: []
+    settings:
+      - storefront_url
   - id: POST /cases/track
     method: POST
     path: /cases/track

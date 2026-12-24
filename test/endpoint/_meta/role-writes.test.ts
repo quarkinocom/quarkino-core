@@ -56,8 +56,10 @@ const WRITERS: Readonly<Record<string, string>> = {
  * writers. It was a hole with nothing in it, which is the only kind worth
  * closing quietly.
  */
+// A call, not a mention: a message key such as `kernel_audit.role.create` names
+// the audit action and writes nothing (#20 D14).
 const WRITE_CALL =
-  /\b\w+\.(role|roleCapability|roleAssignment)\.(create|createMany|update|updateMany|upsert|delete|deleteMany)\b/g;
+  /\b\w+\.(role|roleCapability|roleAssignment)\.(create|createMany|update|updateMany|upsert|delete|deleteMany)\s*\(/g;
 
 /** A capability-cache bust, as a call rather than as a mention. */
 const BUST_CALL = /\b(invalidateUser|invalidateRole)\(/;

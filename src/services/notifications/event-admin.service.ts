@@ -1,4 +1,5 @@
 import { describeVariables, type VariableMeta } from "./events/variable-meta.js";
+import { contextForReader, readerFormat } from "./render/reader.js";
 import { DEFAULT_SMS_FORM, isSmsForm, type SmsForm } from "./render/contracts.js";
 import type { NotificationAudience } from "../../generated/prisma/enums.js";
 import {
@@ -513,7 +514,11 @@ export async function testEventForAdmin(
   const to = await testRecipientFor(provider, channel.config, recipient, operatorId);
 
   // Sample context: fill each declared variable with a visible placeholder.
-  const context = Object.fromEntries(def.variables.map((v) => [v, `[${v}]`]));
+  const context = contextForReader(
+    Object.fromEntries(def.variables.map((v) => [v, `[${v}]`])),
+    template.locale,
+    await readerFormat(),
+  );
   try {
     const message = renderForContract(template, context, {
       contract: provider.renderContract,

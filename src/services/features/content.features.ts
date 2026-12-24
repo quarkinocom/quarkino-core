@@ -10,7 +10,9 @@ export const contentFeatures: FeatureDefinition[] = [
   defineFeature({
     key: "search",
     label: "Full-text search",
+    labelKey: "content_feature.search.label",
     description: "The unified public /search across entries and taxonomy terms.",
+    descriptionKey: "content_feature.search.description",
     group: "content",
     defaultEnabled: true,
     capability: null,
@@ -19,7 +21,9 @@ export const contentFeatures: FeatureDefinition[] = [
   defineFeature({
     key: "menus",
     label: "Navigation menus",
+    labelKey: "content_feature.menus.label",
     description: "Storefront menus (header/footer/mega) and public fetch-by-slug.",
+    descriptionKey: "content_feature.menus.description",
     group: "content",
     defaultEnabled: true,
     capability: "menus:manage",
@@ -28,7 +32,9 @@ export const contentFeatures: FeatureDefinition[] = [
   defineFeature({
     key: "specs",
     label: "Spec sheets",
+    labelKey: "content_feature.specs.label",
     description: "Structured spec forms + per-entry values and comparison.",
+    descriptionKey: "content_feature.specs.description",
     group: "content",
     defaultEnabled: true,
     capability: "specs:manage",
@@ -45,8 +51,10 @@ export const contentFeatures: FeatureDefinition[] = [
   defineFeature({
     key: "content_automation",
     label: "Content automation & AI",
+    labelKey: "content_feature.content_automation.label",
     description:
       "Machine translation into sister locales and the back-office assist actions. Off stops every model invocation immediately.",
+    descriptionKey: "content_feature.content_automation.description",
     group: "content",
     defaultEnabled: false,
     capability: "content:manage",
@@ -61,10 +69,12 @@ export const contentFeatures: FeatureDefinition[] = [
   defineFeature({
     key: "image_description",
     label: "Alt text from the image itself",
+    labelKey: "content_feature.image_description.label",
     description:
       "Sends the IMAGE to the configured vision vendor to draft alt text — every image sent is a " +
       "disclosure to that vendor, recorded in the usage ledger. Private assets are never sent. " +
       "Off by default.",
+    descriptionKey: "content_feature.image_description.description",
     group: "content",
     defaultEnabled: false,
     dependsOn: ["content_automation"],
@@ -74,7 +84,9 @@ export const contentFeatures: FeatureDefinition[] = [
   defineFeature({
     key: "albums",
     label: "Media albums & gated downloads",
+    labelKey: "content_feature.albums.label",
     description: "Album content fields with public / members / lead-gated downloads.",
+    descriptionKey: "content_feature.albums.description",
     group: "content",
     defaultEnabled: true,
     capability: "media:manage",

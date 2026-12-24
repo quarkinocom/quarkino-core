@@ -931,7 +931,7 @@ export function settingSpecs(): SettingSpec[] {
       key: "wallet_top_up_min_price",
       group: "wallet",
       label:
-        'Lowest price of a top-up product, by currency, in minor units (JSON, e.g. {"IRT": 50000})',
+        "Lowest price of a top-up product, by currency, in minor units (a JSON object of currency codes to amounts)",
       type: "TEXT",
       value: "{}",
       isPublic: false,

@@ -35,19 +35,28 @@ export const REDIRECT_COLUMNS: ExportColumn[] = [
   {
     key: "sourcePath",
     label: "Source path",
+    labelKey: "content_transfer.field.source_path",
     type: "text",
     source: { model: "Redirect", column: "sourcePath" },
   },
-  { key: "target", label: "Target", type: "text", source: { model: "Redirect", column: "target" } },
+  {
+    key: "target",
+    label: "Target",
+    labelKey: "content_transfer.field.target",
+    type: "text",
+    source: { model: "Redirect", column: "target" },
+  },
   {
     key: "statusCode",
     label: "Status code",
+    labelKey: "content_transfer.field.status_code",
     type: "integer",
     source: { model: "Redirect", column: "statusCode" },
   },
   {
     key: "enabled",
     label: "Enabled",
+    labelKey: "content_transfer.field.enabled",
     type: "boolean",
     source: { model: "Redirect", column: "enabled" },
   },
@@ -63,31 +72,42 @@ export const REDIRECT_COLUMNS: ExportColumn[] = [
   {
     key: "matchKind",
     label: "Match kind",
+    labelKey: "content_transfer.field.match_kind",
     type: "text",
     source: { model: "Redirect", column: "matchKind" },
   },
   {
     key: "sortOrder",
     label: "Order",
+    labelKey: "content_transfer.field.order",
     type: "integer",
     source: { model: "Redirect", column: "sortOrder" },
   },
   {
     key: "provenance",
     label: "Provenance",
+    labelKey: "content_transfer.field.provenance",
     type: "text",
     source: { model: "Redirect", column: "provenance" },
   },
-  { key: "note", label: "Note", type: "text", source: { model: "Redirect", column: "note" } },
+  {
+    key: "note",
+    label: "Note",
+    labelKey: "content_transfer.field.note",
+    type: "text",
+    source: { model: "Redirect", column: "note" },
+  },
   {
     key: "targetKind",
     label: "Target kind",
+    labelKey: "content_transfer.field.target_kind",
     type: "text",
     computed: "derived from the target by the open-redirect validator, never stated independently",
   },
   {
     key: "hitCount",
     label: "Hits",
+    labelKey: "content_transfer.field.hits",
     type: "integer",
     computed: "how many times the resolver has served this redirect",
   },
@@ -96,10 +116,12 @@ export const REDIRECT_COLUMNS: ExportColumn[] = [
 export const redirectsExport = defineExporter({
   key: "seo.redirects",
   label: "Redirects",
+  labelKey: "content_transfer.export.seo_redirects.label",
   description:
     "Every redirect rule, with the target kind and the hit count as read-only context. Re-import " +
     "the file to bulk-edit them: the source path is the key, and a row that would close a " +
     "redirect loop is refused with the chain named.",
+  descriptionKey: "content_transfer.export.seo_redirects.description",
   // `links.export`, added to the catalogue for this definition. A redirect
   // table is a map of an instance's old URL space, which is worth its own
   // permission rather than arriving free with the right to edit one.

@@ -1,6 +1,10 @@
 import { createHash } from "node:crypto";
 import { Readable } from "node:stream";
-import type { MediaStorage, PutStreamInput } from "../../src/lib/storage/media-storage.js";
+import {
+  StoredObjectMissingError,
+  type MediaStorage,
+  type PutStreamInput,
+} from "../../src/lib/storage/media-storage.js";
 
 /**
  * The `putStream` half of a `MediaStorage` fake (M42 T42.1b).
@@ -78,10 +82,8 @@ export function memoryStorage(
     async getObject(key) {
       const bytes = objects.get(key);
       if (!bytes) {
-        throw Object.assign(new Error(`NoSuchKey: ${key}`), {
-          name: "NoSuchKey",
-          $metadata: { httpStatusCode: 404 },
-        });
+        // What both real drivers reject with (#192).
+        throw new StoredObjectMissingError(key, new Error(`NoSuchKey: ${key}`));
       }
       return { body: Readable.from([bytes]), contentLength: bytes.length };
     },

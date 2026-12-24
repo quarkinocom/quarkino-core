@@ -153,6 +153,9 @@ export default defineConfig({
       SMTP_USER: "test-user",
       SMTP_PASS: "test-pass",
       EMAIL_FROM: "no-reply@test",
+      // The shape is the suite's, never the checkout's `.env`; a suite that
+      // needs real files says so (`test/helpers/local-media.ts`).
+      MEDIA_STORAGE_MODE: "direct",
       // Dummy object-storage config so the storage layer builds; the AWS SDK is
       // mocked in the media tests, so nothing hits a real bucket.
       S3_ENDPOINT: "https://s3.test",

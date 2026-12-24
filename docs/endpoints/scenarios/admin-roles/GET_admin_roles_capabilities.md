@@ -31,12 +31,13 @@ contract and is held by `test/contract/capability-slots.test.ts`. What is here i
 Sorted by key, every capability once, and nothing else in the body: no `meta`, no page (S1). It is
 bounded by what the code declares, which an operator cannot add to.
 
-| #   | Given / When                  | Then                                                                                                  | Class     |
-| --- | ----------------------------- | ----------------------------------------------------------------------------------------------------- | --------- |
-| S1  | an operator who manages roles | 200; `capabilities` only, sorted by key, no key twice; the kernel's and a module's under their owners | happy     |
-| S2  | the same list                 | nothing `developerOnly` is granted to `super_admin`; a listed key is accepted by the grant route      | happy     |
-| S3  | a guest                       | 401                                                                                                   | unauth    |
-| S4  | an admin holding nothing      | 403                                                                                                   | forbidden |
+| #   | Given / When                                                                                       | Then                                                                                                                                                                         | Class     |
+| --- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| S1  | an operator who manages roles                                                                      | 200; `capabilities` only, sorted by key, no key twice; the kernel's and a module's under their owners                                                                        | happy     |
+| S2  | the same list                                                                                      | nothing `developerOnly` is granted to `super_admin`; a listed key is accepted by the grant route                                                                             | happy     |
+| S3  | a guest                                                                                            | 401                                                                                                                                                                          | unauth    |
+| S4  | an admin holding nothing                                                                           | 403                                                                                                                                                                          | forbidden |
+| L1  | 🔴 read with `Accept-Language: fa`, then `en` (in `test/endpoint/roles/capability-labels.test.ts`) | every capability carries `label`, its name in Persian, then English, and its `labelKey`; one from a module outside the core that names none answers its key, `labelKey` null | locale    |
 
 **Not applicable:** `notfound`, `validation` (no parameter, no query, no body), `conflict`,
 `feature-gate` (it is how a disabled module's capabilities are seen to be absent), `locale` (keys and

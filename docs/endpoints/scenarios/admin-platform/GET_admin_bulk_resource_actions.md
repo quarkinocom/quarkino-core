@@ -30,9 +30,10 @@ alone. Neither covers the other.
 
 ## Scenarios
 
-| #   | Class        | Expect                                                 |
-| --- | ------------ | ------------------------------------------------------ |
-| S1  | feature-gate | 200 — the listing drops an action whose feature is off |
-| S2  | validation   | 400 — a resource nobody declares                       |
-| S3  | forbidden    | 403 — without the resource capability                  |
-| S4  | unauth       | 401 — no cookie                                        |
+| #   | Class        | Expect                                                                                                                                                                                                                                                                                                                     |
+| --- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S1  | feature-gate | 200 — the listing drops an action whose feature is off                                                                                                                                                                                                                                                                     |
+| S2  | validation   | 400 — a resource nobody declares                                                                                                                                                                                                                                                                                           |
+| S3  | forbidden    | 403 — without the resource capability                                                                                                                                                                                                                                                                                      |
+| S4  | unauth       | 401 — no cookie                                                                                                                                                                                                                                                                                                            |
+| L1  | locale       | 🔴 200 with `Accept-Language: fa`, then `en` — each `label` in Persian, then English (F-588), now with its `labelKey`; a module's own action may name one of its catalogue, and one with none answers its declared label, `labelKey` null (`test/endpoint/admin/bulk.test.ts`, `test/contract/bulk-action-labels.test.ts`) |

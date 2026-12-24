@@ -1,6 +1,8 @@
 import { prisma } from "../../database/prisma.js";
 import { NotFoundError } from "../../utils/app-error.js";
 import { resolveMessage } from "../../i18n/message-catalog.js";
+import type { OrgReach } from "../authz/org-reach.js";
+import { whereForOrg } from "../authz/scope.js";
 import { AuditAction } from "../audit/audit.service.js";
 import type { ActorRef } from "../actor/actor.js";
 import { actorFromUser } from "../actor/actor.js";
@@ -256,9 +258,24 @@ function summarise(
  */
 export async function supportVisit(
   visitId: string,
+  reach: OrgReach,
   page: PageRequest = {},
   locale = "en",
 ): Promise<SupportVisitDetail> {
+  // A visit belongs to the organisation its START was filed in, and is reached
+  // by the audit log's own rule. One outside the reach is the 404 an unknown id
+  // is. What happened inside is then read whole: the acts are the person's own
+  // requests, which carry no operator's organisation to narrow by.
+  const reached = await prisma.auditLog.findFirst({
+    where: {
+      impersonationVisitId: visitId,
+      action: OPENS,
+      ...whereForOrg(reach.orgScope, reach.organizationId),
+    },
+    select: { id: true },
+  });
+  if (!reached) throw new NotFoundError({ messageKey: "security.support_visit_not_found" });
+
   // The visit's own boundary markers, read whole: there are at most two of them
   // and the summary needs both.
   const bounds = (await prisma.auditLog.findMany({
@@ -315,6 +332,7 @@ export async function supportVisit(
  */
 export async function listSupportVisits(
   query: ListSupportVisitsQuery,
+  reach: OrgReach,
   locale = "en",
 ): Promise<{ visits: SupportVisitSummary[]; total: number; page: number; pageSize: number }> {
   // The WHOLE query reaches the contract, never a subset the handler chose:
@@ -336,6 +354,7 @@ export async function listSupportVisits(
   } = supportVisitListContract.resolve(query, dateContext);
   const where = {
     ...contractWhere,
+    ...whereForOrg(reach.orgScope, reach.organizationId),
     action: OPENS,
     impersonationVisitId: { not: null },
     ...(query.operatorId ? { actorId: query.operatorId } : {}),

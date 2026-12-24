@@ -2974,6 +2974,13 @@
           "label": {
             "type": "string"
           },
+          "labelKey": {
+            "description": "The message `label` came from; null for an operator's own label or translation (#20 D14). Set on a read.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "overridable": {
             "type": "boolean"
           },
@@ -4333,6 +4340,21 @@
                           "action": {
                             "type": "string"
                           },
+                          "actionLabel": {
+                            "examples": [
+                              "User deactivate"
+                            ],
+                            "type": "string"
+                          },
+                          "actionLabelKey": {
+                            "examples": [
+                              "kernel_audit.user.deactivate"
+                            ],
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "actor": {
                             "$ref": "#/components/schemas/Actor"
                           },
@@ -4365,6 +4387,8 @@
                         "required": [
                           "id",
                           "action",
+                          "actionLabel",
+                          "actionLabelKey",
                           "targetType",
                           "createdAt"
                         ],
@@ -4478,6 +4502,21 @@
                         "action": {
                           "type": "string"
                         },
+                        "actionLabel": {
+                          "examples": [
+                            "User deactivate"
+                          ],
+                          "type": "string"
+                        },
+                        "actionLabelKey": {
+                          "examples": [
+                            "kernel_audit.user.deactivate"
+                          ],
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "actor": {
                           "$ref": "#/components/schemas/Actor"
                         },
@@ -4520,6 +4559,8 @@
                       "required": [
                         "id",
                         "action",
+                        "actionLabel",
+                        "actionLabelKey",
                         "targetType",
                         "createdAt",
                         "organizationId",
@@ -10098,11 +10139,19 @@
                           },
                           "label": {
                             "type": "string"
+                          },
+                          "labelKey": {
+                            "description": "The message `label` came from; null when it is the declared literal (#20 D14).",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
                           "action",
-                          "label"
+                          "label",
+                          "labelKey"
                         ],
                         "type": "object"
                       },
@@ -47599,6 +47648,13 @@
                                 "label": {
                                   "type": "string"
                                 },
+                                "labelKey": {
+                                  "description": "The message `label` came from; null when it is a literal (#20 D14).",
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
                                 "personal": {
                                   "type": "boolean"
                                 },
@@ -47620,6 +47676,12 @@
                           },
                           "description": {
                             "type": "string"
+                          },
+                          "descriptionKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "filterSchema": {
                             "additionalProperties": true,
@@ -47661,6 +47723,12 @@
                           },
                           "label": {
                             "type": "string"
+                          },
+                          "labelKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "mayIncludePersonal": {
                             "type": "boolean"
@@ -49382,6 +49450,12 @@
                           "description": {
                             "type": "string"
                           },
+                          "descriptionKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "enabled": {
                             "type": "boolean"
                           },
@@ -49393,6 +49467,13 @@
                           },
                           "label": {
                             "type": "string"
+                          },
+                          "labelKey": {
+                            "description": "The message `label` came from; null when it is a literal (#20 D14).",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "public": {
                             "type": "boolean"
@@ -49407,10 +49488,37 @@
                         "type": "object"
                       },
                       "type": "array"
+                    },
+                    "groups": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "labelKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "labelKey"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     }
                   },
                   "required": [
-                    "features"
+                    "features",
+                    "groups"
                   ],
                   "type": "object"
                 }
@@ -69062,6 +69170,12 @@
                                 "label": {
                                   "type": "string"
                                 },
+                                "labelKey": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
                                 "readOnly": {
                                   "type": "boolean"
                                 },
@@ -69076,11 +69190,23 @@
                           "description": {
                             "type": "string"
                           },
+                          "descriptionKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "key": {
                             "type": "string"
                           },
                           "label": {
                             "type": "string"
+                          },
+                          "labelKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "matchColumns": {
                             "items": {
@@ -92640,6 +92766,12 @@
                                 "label": {
                                   "type": "string"
                                 },
+                                "labelKey": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
                                 "smsForm": {
                                   "enum": [
                                     "pattern",
@@ -92930,6 +93062,12 @@
                     "label": {
                       "type": "string"
                     },
+                    "labelKey": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "smsForm": {
                       "enum": [
                         "pattern",
@@ -93173,6 +93311,12 @@
                     },
                     "label": {
                       "type": "string"
+                    },
+                    "labelKey": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "smsForm": {
                       "enum": [
@@ -93468,6 +93612,12 @@
                     "label": {
                       "type": "string"
                     },
+                    "labelKey": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "smsForm": {
                       "enum": [
                         "pattern",
@@ -93757,6 +93907,12 @@
                     "label": {
                       "type": "string"
                     },
+                    "labelKey": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "smsForm": {
                       "enum": [
                         "pattern",
@@ -94042,6 +94198,12 @@
                     "label": {
                       "type": "string"
                     },
+                    "labelKey": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "smsForm": {
                       "enum": [
                         "pattern",
@@ -94289,6 +94451,12 @@
                     },
                     "label": {
                       "type": "string"
+                    },
+                    "labelKey": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "smsForm": {
                       "enum": [
@@ -121594,6 +121762,22 @@
                             ],
                             "type": "string"
                           },
+                          "label": {
+                            "description": "Its name in the request's language, or the key where its unit names none (#20 D14).",
+                            "examples": [
+                              "Manage orders"
+                            ],
+                            "type": "string"
+                          },
+                          "labelKey": {
+                            "examples": [
+                              "commerce_capability.orders.manage"
+                            ],
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "owner": {
                             "description": "The unit that declares it: `kernel`, or the module's id.",
                             "examples": [
@@ -121604,6 +121788,8 @@
                         },
                         "required": [
                           "key",
+                          "label",
+                          "labelKey",
                           "owner",
                           "grantedTo",
                           "developerOnly"
@@ -126370,6 +126556,32 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "groups": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "labelKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "labelKey"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "page": {
                       "description": "The page actually returned.",
                       "type": "integer"
@@ -126390,6 +126602,7 @@
                     }
                   },
                   "required": [
+                    "groups",
                     "settings",
                     "total",
                     "page",
@@ -141262,7 +141475,7 @@
     },
     "/admin/support-visits/": {
       "get": {
-        "description": "One row per support session that was started, with who went in, whose account it was, which KIND of visit it was, and how many audited actions it produced. Every row carries `recording`, which states what is and is not recorded: an action count of zero means no action was recorded, never that nothing happened.",
+        "description": "One row per support session that was started, with who went in, whose account it was, which KIND of visit it was, and how many audited actions it produced. Every row carries `recording`, which states what is and is not recorded: an action count of zero means no action was recorded, never that nothing happened. The visits are those started in the acting organisation, as the audit log's rows are; the root organisation, and the permission held across organisations, read every one.",
         "operationId": "listSupportVisits",
         "parameters": [
           {
@@ -141567,7 +141780,7 @@
     },
     "/admin/support-visits/{visitId}": {
       "get": {
-        "description": "The visit's own audit rows, oldest first, bounded by the visit rather than by time — two sessions five minutes apart do not merge. An act taken by the same operator OUTSIDE any visit carries no visit id and cannot appear here.",
+        "description": "The visit's own audit rows, oldest first, bounded by the visit rather than by time — two sessions five minutes apart do not merge. An act taken by the same operator OUTSIDE any visit carries no visit id and cannot appear here. A visit outside the reach the list has is the 404 of an unknown one.",
         "operationId": "getSupportVisit",
         "parameters": [
           {
@@ -163426,7 +163639,7 @@
     },
     "/auth/verify-email/{token}": {
       "get": {
-        "description": "Opened from the emailed link. Processes the single-use token and 302-redirects to `{PUBLIC_WEB_URL}/email-verified?status=verified|changed|unavailable|invalid|expired`: `verified` an address confirmed, `changed` the account now signs in with its new address, `unavailable` the address asked for was taken in the meantime, `invalid` the link is not one (or was already used), `expired` the link ran out.",
+        "description": "Opened from the emailed link. Processes the single-use token and 302-redirects to a page that says what happened. The account the link belongs to decides which: an operator's is `{ADMIN_APP_URL}/account?emailStatus=…`, the panel's account page, when that is configured, and anybody else's `{storefront}/email-verified?status=verified|changed|unavailable|invalid|expired`, on the storefront of the one organisation they belong to or of the instance. A token nobody holds goes to the instance's storefront. The request cannot choose. Both carry the same values: `verified` an address confirmed, `changed` the account now signs in with its new address, `unavailable` the address asked for was taken in the meantime, `invalid` the link is not one (or was already used), `expired` the link ran out.",
         "operationId": "verifyEmail",
         "parameters": [
           {
@@ -163449,7 +163662,7 @@
             "$ref": "#/components/responses/RateLimited"
           }
         },
-        "summary": "Verify an email address from an admin-issued link (redirects to the storefront)",
+        "summary": "Follow an emailed address link (redirects to a page of the panel or the storefront)",
         "tags": [
           "auth"
         ],

@@ -54,7 +54,7 @@ export const authEvents: NotificationEventDefinition[] = [
     defaults: {
       subject: "Reset your {{siteName}} administrator password",
       body:
-        "<p>Dear {{firstName}},</p><p>Somebody asked to reset the password on your {{siteName}} " +
+        "<p>{{greeting}}</p><p>Somebody asked to reset the password on your {{siteName}} " +
         "administrator account. Follow this link to choose a new one: " +
         '<a href="{{resetUrl}}">{{resetUrl}}</a></p>' +
         "<p>The link stops working at {{expiresAt}} and can be used once. Every device signed in " +

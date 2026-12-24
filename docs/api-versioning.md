@@ -8969,6 +8969,35 @@ Additive unless a row says fix. A fix changes an answer that was a defect; nothi
 | Nav item `system.languages`                 | additive  | `locales:manage`, in the `system` group                                                                                                                                                                                                 |
 | Translatable surface `countWithout`         | additive  | An optional method of a type translated as rows, so its owner counts what a new default leaves without a sister; content's `entry` contributes it                                                                                       |
 
+### Behaviour and additive: pictures from any origin, and lost files (#192)
+
+| Surface                                                  | Change    | Detail                                                                                                                                                                                                                       |
+| -------------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /media/{assetId}`, `GET /media/{assetId}/{variant}` | behaviour | A public file answers `Cross-Origin-Resource-Policy: cross-origin`, on a 304 too, so a panel or a storefront on another origin can show it. It said `same-origin`, and the browser dropped the picture                       |
+| `GET /media/private/{token}`                             | none      | Keeps `same-origin`. Open the link as a page or a download, as before: the header restricts embedding only                                                                                                                   |
+| The same three, and every download of a stored file      | behaviour | A file storage does not hold is 404 `media.media_not_found`, on the disk and on S3. It was 500. A store that does not answer is still 500                                                                                    |
+| `GET /config/`                                           | behaviour | On a fresh install `logo` and `favicon` are null until an operator sets them. The `corporate-site` recipe pointed them at a record with no file. An instance installed before keeps its value: choose a logo in the settings |
+| `quarkino doctor` check `media files`                    | additive  | Warns (exit 0) naming the media records whose files storage does not hold                                                                                                                                                    |
+| `quarkino recipe apply`, `install --recipe`              | behaviour | A recipe that names a placeholder image stores its files, before its first step: without working storage it is refused and nothing of it is applied. `.env.example` names `MEDIA_STORAGE_MODE=in_process` for development    |
+
+### Behaviour and additive: where an address link lands, and the account's emails (#214)
+
+| Surface                                                                                                     | Change    | Detail                                                                                                                                                                                                                                                                                                    |
+| ----------------------------------------------------------------------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /auth/verify-email/{token}`                                                                            | behaviour | An operator lands on the panel's account page, `{ADMIN_APP_URL}/account?emailStatus=…`, when `ADMIN_APP_URL` is set. A customer lands on the storefront of the one organisation they belong to; one in none or several, and a token nobody holds, on the instance's, as before. The request cannot choose |
+| `PATCH /admin/auth/me`, `POST /me/profile/email`, `POST /me/profile/phone`, `PATCH /admin/users/{id}/email` | behaviour | The message to an address or a number the account does not hold (the new one, or the one it left) is in the account's language. It was in the instance's default                                                                                                                                          |
+| Every notification                                                                                          | behaviour | An instant in a message is written as a date in the language of the copy, in the instance's `reports_timezone` with the zone named, and in its `instance_calendar`. It was an ISO timestamp. An inbox row's `data` keeps the ISO value                                                                    |
+| Template variable `greeting`                                                                                | additive  | On every event: "Dear Sara," or, for an account with no first name, "Hello,". The account and sign-in messages use it. A template with `firstName` still gets a word. The names the installer gives ("Instance Owner") are greeted as no name                                                             |
+| Account and sign-in messages                                                                                | additive  | Persian copy for each. A template an operator has changed is left as it is                                                                                                                                                                                                                                |
+
+### Behaviour: the activity widget and the support visits answer for the acting organisation
+
+| Surface                                                                              | Change    | Detail                                                                                                                                                               |
+| ------------------------------------------------------------------------------------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/dashboard/`, `GET /admin/dashboard/widgets/{key}`: `activity.audit_feed` | behaviour | The entries of the acting organisation, by the rule of `GET /admin/audit-logs/`: the root organisation, and `audit.list` held across organisations, read every entry |
+| `GET /admin/support-visits/`                                                         | behaviour | The visits started in the acting organisation, by the same rule, in every order and in `total`                                                                       |
+| `GET /admin/support-visits/{visitId}`                                                | behaviour | A visit outside that reach is 404 `security.support_visit_not_found`. One inside it is read whole                                                                    |
+
 ## The helpdesk (D-011)
 
 The helpdesk module and the kernel foundations it rests on, step by step. Every row is additive
@@ -9100,6 +9129,58 @@ the reason given for the M67 capabilities above. Before 1.0.0 it needs no label.
 | `GET /admin/reports/{key}`               | behaviour | The run's `label`, `columns[].label`, `series[].label` and `comparison.series[].label` in the request's language, resolved after the report cache. New `labelKey` on each                                |
 | `GET /admin/reports/runs/{id}`           | behaviour | A ready `result` as `GET /admin/reports/{key}`                                                                                                                                                           |
 | `GET /admin/reports/{key}/drill-through` | behaviour | `columns[].label` in the request's language, with `labelKey`                                                                                                                                             |
+
+### Behaviour and additive: the export and import catalogues in the reader's language (#20 D14, D-012 G)
+
+| Surface                             | Change    | Detail                                                                                                                                                                                       |
+| ----------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/exports/`               | behaviour | Each exporter's `label`, `description` and `columns[].label` are in the request's language; they were English. New `labelKey`, `descriptionKey` and `columns[].labelKey`, null for a literal |
+| `GET /admin/imports/`               | behaviour | As `GET /admin/exports/`, for each importer's own words; a column's `labelKey` is the one of the exporter column it inherits                                                                 |
+| `GET /admin/imports/{key}/template` | unchanged | The header row stays the English labels in every language: an upload is matched on them                                                                                                      |
+
+### Behaviour and additive: the settings in the reader's language (#20 D14, D-012 G)
+
+| Surface                       | Change    | Detail                                                                                                                                                                                                              |
+| ----------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/settings/`        | behaviour | A declared setting's `label` and its options' labels are in the request's language where the instance has no translation of its own; they were the stored English. New `labelKey`, null for an operator's own words |
+| `GET /admin/settings/`        | additive  | New `groups`: the headings of the groups this admin may open, each `{ key, label, labelKey }`                                                                                                                       |
+| `GET /admin/settings/{key}`   | behaviour | As the list, for one setting                                                                                                                                                                                        |
+| `PATCH /admin/settings/{key}` | behaviour | A `label` that is the code's own word in some language is not written, so a panel sending back what it read does not store the Persian word; an organisation's such write is no longer refused                      |
+
+### Behaviour and additive: the feature catalogue in the reader's language (#20 D14, D-012 G)
+
+| Surface                | Change    | Detail                                                                                                                                         |
+| ---------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/features/` | behaviour | Each feature's `label` and `description` in the request's language; they were English. New `labelKey` and `descriptionKey`, null for a literal |
+| `GET /admin/features/` | additive  | New `groups`: the headings of the features' groups, in their order, each `{ key, label, labelKey }`                                            |
+
+### Additive: the capabilities by name (#20 D14, D-012 G)
+
+| Surface                         | Change   | Detail                                                                                                                                                    |
+| ------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/roles/capabilities` | additive | Each capability gains `label`, its name in the request's language, and `labelKey`; a module's capability that names none answers its key, `labelKey` null |
+
+### Behaviour and additive: the notification events by name (#20 D14, D-012 G)
+
+| Surface                                                                                 | Change    | Detail                                                                                                                                     |
+| --------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /admin/notifications/events/`, `GET .../events/{key}`                              | behaviour | Each event's `label` in the request's language; it was the stored English word. New `labelKey`, null for a row the code no longer declares |
+| `PATCH .../events/{key}`, `.../channels/{channelKind}`, the route steps and their order | behaviour | The event they answer is named the same way; the stored label and the audit keep the English word                                          |
+| The list's `search`                                                                     | unchanged | Still matches the stored English label                                                                                                     |
+
+### Additive: the bulk actions' message keys (#20 D14, D-012 G)
+
+| Surface                              | Change   | Detail                                                                                                                                  |
+| ------------------------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/bulk/{resource}/actions` | additive | Each action gains `labelKey`, the message its `label` came from (already in the request's language, F-588); null for a declared literal |
+| A module's bulk action               | additive | It may name its own message with `labelKey`, from its catalogue; the core's stay `admin.bulk_label.<resource>.<action>`                 |
+
+### Additive: the audit log's actions by name (#20 D14, D-012 G)
+
+| Surface                                                | Change   | Detail                                                                                                                                                                                                          |
+| ------------------------------------------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/audit-logs/`, `GET /admin/audit-logs/{id}` | additive | Each entry gains `actionLabel`, its action's name in the request's language, and `actionLabelKey`; `bulk.<resource>.<action>` is named by its bulk action; an action nothing declares answers its key, null key |
+| A module's audit action                                | additive | Named from its own catalogue, `<unit>_audit.<subject>.<verb>`; with none it answers the label it declared                                                                                                       |
 
 ### Additive: the helpdesk's conversation core (#182 C1)
 

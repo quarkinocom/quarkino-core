@@ -7,12 +7,14 @@ import {
 } from "../../repositories/user/user.repository.js";
 import { generateOpaqueToken, hashOpaqueToken } from "../../utils/crypto.js";
 import { confirmEmailChange } from "./email-change.service.js";
+import type { LinkAccount } from "./email-link-landing.js";
 import { linkVerifiedAddressHistory } from "../notifications/history-linking.js";
 
 export interface IssueEmailVerificationParams {
   userId: string;
   email: string;
-  firstName?: string | null;
+  /** "" when the account holds none (`addresseeOf`). */
+  firstName: string;
   /** Base URL of THIS API — the verify link points back at us (config.PUBLIC_APP_URL). */
   baseUrl: string;
 }
@@ -31,7 +33,7 @@ export async function issueEmailVerification(params: IssueEmailVerificationParam
   const verifyUrl = `${params.baseUrl}/auth/verify-email/${rawToken}`;
   await notify(
     "account.email_verify",
-    { verifyUrl, firstName: params.firstName ?? "there" },
+    { verifyUrl, firstName: params.firstName },
     { user: params.email, dedupeKey: `email-verify-${params.userId}` },
   );
 }
@@ -65,22 +67,26 @@ export type VerifyEmailOutcome = (typeof VERIFY_EMAIL_OUTCOMES)[number];
  * CHANGED — and nothing in the URL says which, so both are tried. They live in
  * different columns precisely so that an account can have one of each open at
  * once.
+ *
+ * `account` is whose link it was, or null for a token nobody holds.
  */
-export async function verifyEmailToken(rawToken: string): Promise<{ status: VerifyEmailOutcome }> {
+export async function verifyEmailToken(
+  rawToken: string,
+): Promise<{ status: VerifyEmailOutcome; account: LinkAccount | null }> {
   const tokenHash = hashOpaqueToken(rawToken);
 
   const change = await confirmEmailChange(tokenHash);
-  if (change) return { status: change };
+  if (change) return change;
 
   const user = await findUserByEmailVerificationToken(tokenHash);
-  if (!user) return { status: "invalid" };
+  if (!user) return { status: "invalid", account: null };
   if (user.emailVerificationExpiresAt && user.emailVerificationExpiresAt.getTime() < Date.now()) {
-    return { status: "expired" };
+    return { status: "expired", account: user };
   }
   await markEmailVerified(user.id);
   // The address is now PROVED, which is the only moment a guest's history may
   // be attached to it (M41 T41.4c). Doing it anywhere earlier would let anybody
   // claim another person's order history by registering with their email.
   if (user.email) await linkVerifiedAddressHistory(user.id, user.email);
-  return { status: "verified" };
+  return { status: "verified", account: user };
 }

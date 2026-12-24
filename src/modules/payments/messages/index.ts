@@ -1,5 +1,13 @@
 import { defineCatalogue, type MessageCatalogue } from "../../../i18n/catalogue.js";
 import { mergeCatalog } from "../../../i18n/merge-catalog.js";
+import { faPaymentsEventLabels } from "./fa/event-labels.js";
+import { enPaymentsEventLabels } from "./en/event-labels.js";
+import { faPaymentsCapabilityLabels } from "./fa/capability-labels.js";
+import { enPaymentsCapabilityLabels } from "./en/capability-labels.js";
+import { faPaymentsFeatureLabels } from "./fa/feature-labels.js";
+import { enPaymentsFeatureLabels } from "./en/feature-labels.js";
+import { faPaymentsSettingLabels } from "./fa/setting-labels.js";
+import { enPaymentsSettingLabels } from "./en/setting-labels.js";
 import { enPayment } from "./en/payment.js";
 import { enPaymentGateway } from "./en/payment-gateway.js";
 import { enPaymentDescriptors } from "./en/payment-descriptors.js";
@@ -23,6 +31,10 @@ export const PAYMENTS_CATALOGUES: readonly MessageCatalogue[] = Object.freeze([
     unit: "payments",
     locale: "en",
     messages: mergeCatalog([
+      enPaymentsEventLabels,
+      enPaymentsCapabilityLabels,
+      enPaymentsFeatureLabels,
+      enPaymentsSettingLabels,
       enPaymentsNav,
       enPayment,
       enPaymentGateway,
@@ -34,6 +46,10 @@ export const PAYMENTS_CATALOGUES: readonly MessageCatalogue[] = Object.freeze([
     unit: "payments",
     locale: "fa",
     messages: mergeCatalog([
+      faPaymentsEventLabels,
+      faPaymentsCapabilityLabels,
+      faPaymentsFeatureLabels,
+      faPaymentsSettingLabels,
       faPaymentsNav,
       faPayment,
       faPaymentGateway,
