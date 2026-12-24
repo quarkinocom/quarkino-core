@@ -280,7 +280,14 @@ export function faTemplates(siteName: string): FaTemplate[] {
       eventKey: "helpdesk.reply_waiting",
       audience: "USER",
       subject: "پاسخ تازه به درخواست شمارهٔ {{ticketNumber}} شما",
-      body: "<p>به درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong> پاسخ دادیم: {{subject}}.</p><blockquote>{{replyBody}}</blockquote><p>برای پاسخ دادن، درخواست را در حساب خود باز کنید، یا از پیوندی که در ایمیل تأیید آن آمده است.</p>",
+      body: "<p>به درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong> پاسخ دادیم: {{subject}}.</p><blockquote>{{replyBody}}</blockquote><p>برای پاسخ دادن، درخواست را در حساب خود باز کنید.</p>",
+    },
+    {
+      eventKey: "helpdesk.reply_waiting_guest",
+      channelKind: "email",
+      audience: "USER",
+      subject: "پاسخ تازه به درخواست شمارهٔ {{ticketNumber}} شما",
+      body: '<p>به درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong> پاسخ دادیم: {{subject}}.</p><blockquote>{{replyBody}}</blockquote><p>برای خواندن و پاسخ دادن، <a href="{{ticketUrl}}">درخواست خود را باز کنید</a>. این پیوند {{linkDays}} روز کار می‌کند و جای پیوندهای پیشین را می‌گیرد؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفت‌وگو را بخواند.</p>',
     },
     {
       eventKey: "helpdesk.reply_waiting",

@@ -32,6 +32,42 @@ export function replaceGuestLink(data: GuestLinkData, now: Date) {
 }
 
 /**
+ * Insert a link and revoke nothing: the first half of the two-step form a
+ * reply email uses (#182 C10). The email is sent between the halves, and
+ * {@link revokeOtherGuestLinks} or {@link revokeGuestLink} settles it.
+ */
+export function insertGuestLink(data: GuestLinkData) {
+  return prisma.helpdeskGuestLink.create({ data, select: { id: true, expiresAt: true } });
+}
+
+/** Revoke the conversation's live links but `keepId`. The number revoked. */
+export async function revokeOtherGuestLinks(
+  organizationId: string,
+  conversationId: string,
+  keepId: string,
+  now: Date,
+): Promise<number> {
+  const { count } = await prisma.helpdeskGuestLink.updateMany({
+    where: { organizationId, conversationId, revokedAt: null, id: { not: keepId } },
+    data: { revokedAt: now },
+  });
+  return count;
+}
+
+/** Revoke one link of the conversation, if it is still live. */
+export async function revokeGuestLink(
+  organizationId: string,
+  conversationId: string,
+  id: string,
+  now: Date,
+): Promise<void> {
+  await prisma.helpdeskGuestLink.updateMany({
+    where: { id, organizationId, conversationId, revokedAt: null },
+    data: { revokedAt: now },
+  });
+}
+
+/**
  * The link this digest names, if it still opens its conversation: not
  * revoked, not expired. Deliberately unscoped: the token is the guest's whole
  * authority, and the conversation it names carries its organisation.

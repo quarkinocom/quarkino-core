@@ -87,7 +87,8 @@ published to the desk after commit. `helpdesk.message.posted` in the audit log. 
 the requester (#182 C10): an account's devices at once by push, without the words
 (`helpdesk.reply_waiting`); then one email after `helpdesk_email_delay_seconds` (120 by default)
 quoting up to the three newest answers, and **none if the requester has read them meanwhile**. A
-note tells nobody.
+guest's email is `helpdesk.reply_waiting_guest`, with a new link to the ticket that ends the older
+ones once it is delivered. A note tells nobody.
 
 **Order and time.** A reply is on the thread before the status event it caused. A SOLVED ticket's
 conversation stays open: a reply to it is taken, and the ticket moves as C4's machine says.

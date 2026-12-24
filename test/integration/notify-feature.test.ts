@@ -134,6 +134,7 @@ describe("which events a switch silences", () => {
       // without that feature.
       "helpdesk.ticket_received": "helpdesk_tickets",
       "helpdesk.reply_waiting": "helpdesk_tickets",
+      "helpdesk.reply_waiting_guest": "helpdesk_tickets",
       "case.submitted": "cases",
       "case.status_changed": "cases",
       "case.document_reviewed": "cases",

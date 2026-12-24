@@ -47,8 +47,14 @@ one live link stored as the token's sha256.
 **What else changes.** One email to the address the conversation names (never one taken from a
 later request). The delivery row records the address and the conversation, not the link. An
 agent's answer is emailed to the same address after `helpdesk_email_delay_seconds`, up to three
-answers in one email, none for what the guest has read through the link meanwhile; it quotes the
-answers and does not carry the link again, which only the first email holds (#182 C10).
+answers in one email, none for what the guest has read through the link meanwhile. It is its own
+event, `helpdesk.reply_waiting_guest` (an account's is `helpdesk.reply_waiting`, with no link), and
+it carries a **new link** and its `linkDays` (#182 C10). The new link is inserted before the send
+and settled after it: a delivered email's link ends every older one, so after a reply email the
+link in the acknowledgement answers 401; an email that went nowhere (a rerun's duplicate of one
+already delivered, a skip, a failure) ends only its own link, and the guest's last link keeps
+working. This departs from `ticketing-technical.md` line 474, which puts `ticketUrl` on one reply
+event for every requester: the core has no account ticket path, and a template has no conditionals.
 
 **Order and time.** The token exists in the email the delivery job renders and nowhere stored.
 
@@ -65,12 +71,13 @@ answers and does not carry the link again, which only the first email holds (#18
 
 **If, and else.**
 
-| What is different                    | Answer                                      | What they see                         | Next                        |
-| ------------------------------------ | ------------------------------------------- | ------------------------------------- | --------------------------- |
-| No token, unknown, revoked, expired  | 401 `helpdesk.guest_link_invalid`, one body | "This link no longer opens a request" | Ask the team for a new link |
-| A newer link was sent                | 401 on the old one                          | The same                              | Use the new email           |
-| The conversation became an account's | 401                                         | The same                              | Sign in                     |
-| A closed ticket                      | 409                                         | "Closed"                              | Open a new one              |
+| What is different                    | Answer                                         | What they see                         | Next                        |
+| ------------------------------------ | ---------------------------------------------- | ------------------------------------- | --------------------------- |
+| No token, unknown, revoked, expired  | 401 `helpdesk.guest_link_invalid`, one body    | "This link no longer opens a request" | Ask the team for a new link |
+| A newer link was sent                | 401 on the old one                             | The same                              | Use the new email           |
+| A reply email was delivered since    | 401 on the older links: its link replaced them | The same                              | Use the reply email's link  |
+| The conversation became an account's | 401                                            | The same                              | Sign in                     |
+| A closed ticket                      | 409                                            | "Closed"                              | Open a new one              |
 
 **What else changes.** Each use stamps the link's `lastUsedAt`, at most once a minute.
 

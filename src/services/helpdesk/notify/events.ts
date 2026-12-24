@@ -31,6 +31,7 @@ import { HELPDESK_TICKETS_FEATURE } from "../features.js";
  */
 
 export const REPLY_WAITING_EVENT = "helpdesk.reply_waiting";
+export const REPLY_WAITING_GUEST_EVENT = "helpdesk.reply_waiting_guest";
 export const ASSIGNED_EVENT = "helpdesk.assigned";
 export const REQUESTER_REPLIED_EVENT = "helpdesk.requester_replied";
 
@@ -39,18 +40,16 @@ export const helpdeskThreadEvents: NotificationEventDefinition[] = [
     key: REPLY_WAITING_EVENT,
     label: "Helpdesk answer waiting",
     description:
-      "An agent answered the requester's ticket. Emailed after a short delay with up to three answers, unless the requester has already read them; an account's devices are told at once, without the words.",
+      "An agent answered an account's ticket. Emailed after a short delay with up to three answers, unless the requester has already read them; their devices are told at once, without the words. A guest is told by `helpdesk.reply_waiting_guest`.",
     audience: { user: true },
     group: "enquiries",
     transactional: true,
-    // A guest is emailed at the conversation's address, read server-side.
-    guestCapable: true,
     feature: HELPDESK_TICKETS_FEATURE,
     channels: ["EMAIL_SMTP", "push"],
     variables: ["ticketNumber", "subject", "replyBody", "conversationId"],
     defaults: {
       subject: "New answer to your request #{{ticketNumber}}",
-      body: "<p>We answered your request <strong>#{{ticketNumber}}</strong>: {{subject}}.</p><blockquote>{{replyBody}}</blockquote><p>To reply, open the request in your account, or through the link in the email that confirmed it.</p>",
+      body: "<p>We answered your request <strong>#{{ticketNumber}}</strong>: {{subject}}.</p><blockquote>{{replyBody}}</blockquote><p>To reply, open the request in your account.</p>",
     },
     defaultsByKind: {
       // No message body in a push.
@@ -58,6 +57,31 @@ export const helpdeskThreadEvents: NotificationEventDefinition[] = [
         subject: "New answer to your request #{{ticketNumber}}",
         body: "{{subject}}",
       },
+    },
+  }),
+  /**
+   * A guest's copy of the answer email, with a fresh link to the ticket
+   * (#182 C10). A departure from `ticketing-technical.md` line 474, which puts
+   * `ticketUrl` on one reply event for every requester: an account has no
+   * ticket path in the core, the copy carries a link only a guest has, and a
+   * template has no conditionals, so the guest's email is its own event.
+   */
+  defineNotificationEvent({
+    key: REPLY_WAITING_GUEST_EVENT,
+    label: "Helpdesk answer waiting (guest)",
+    description:
+      "An agent answered a guest's ticket. Emailed after a short delay with up to three answers and a new link to the ticket, which ends the older ones, unless the guest has already read them.",
+    audience: { user: true },
+    group: "enquiries",
+    transactional: true,
+    // Emailed at the conversation's address, read server-side.
+    guestCapable: true,
+    feature: HELPDESK_TICKETS_FEATURE,
+    channels: ["EMAIL_SMTP"],
+    variables: ["ticketNumber", "subject", "replyBody", "ticketUrl", "linkDays", "conversationId"],
+    defaults: {
+      subject: "New answer to your request #{{ticketNumber}}",
+      body: '<p>We answered your request <strong>#{{ticketNumber}}</strong>: {{subject}}.</p><blockquote>{{replyBody}}</blockquote><p>To read it and reply, <a href="{{ticketUrl}}">open your request</a>. This link works for {{linkDays}} days and replaces the ones we sent before; don\'t share it, because anyone who has it can read the conversation.</p>',
     },
   }),
   defineNotificationEvent({

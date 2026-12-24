@@ -27,7 +27,7 @@ vi.mock("../../src/services/notifications/notify.js", async (importOriginal) => 
     async (event: string, context: Record<string, string>, options: Record<string, unknown>) => {
       notifyCalls.push({ event, context, options });
       if (onNotify.hook) await onNotify.hook(event);
-      return { accepted: 1, duplicates: 0, skipped: [], notEnqueued: 0 };
+      return { accepted: 1, duplicates: 0, skipped: [], notEnqueued: 0, failed: 0 };
     },
   ),
 }));
@@ -248,12 +248,15 @@ describe("an agent's public answer (D-011 §7.3)", () => {
     await answer(agent, c, "It ships tomorrow.");
     expect(sent("helpdesk.reply_waiting"), "a guest has no devices").toEqual([]);
     await runRequesterEmail(c.id);
-    const [email] = sent("helpdesk.reply_waiting");
+    expect(sent("helpdesk.reply_waiting"), "the account's event is not a guest's").toEqual([]);
+    const [email] = sent("helpdesk.reply_waiting_guest");
     expect(email!.options).toMatchObject({
       onlyKinds: ["email"],
       anonymous: { address: c.requesterEmail, locale: "fa", originId: c.id },
     });
     expect(email!.options).not.toHaveProperty("accounts");
+    expect(email!.context.ticketUrl).toMatch(/\/support\/t#[A-Za-z0-9_-]{40,}$/);
+    expect(email!.context.linkDays).toBe("30");
   });
 
   it("tells a requester who answered as the agent nothing, now or later", async () => {

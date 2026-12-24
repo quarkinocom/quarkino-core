@@ -6,9 +6,10 @@ import {
   findNoticeConversation,
   requesterDeliveredSeq,
 } from "../../../repositories/helpdesk/notify.repository.js";
-import { notify } from "../../notifications/notify.js";
+import { notify, type NotifyOutcome } from "../../notifications/notify.js";
+import { mintPendingGuestLink, settleGuestLink } from "../guest/guest-link.service.js";
 import { emailDelaySeconds, requesterEmailJobId } from "./dispatcher.js";
-import { REPLY_WAITING_EVENT } from "./events.js";
+import { REPLY_WAITING_EVENT, REPLY_WAITING_GUEST_EVENT } from "./events.js";
 
 /**
  * The delayed email to a requester about an agent's answers (#182 C10, D-011
@@ -23,14 +24,15 @@ import { REPLY_WAITING_EVENT } from "./events.js";
  *    `publicSeq` above both the requester's delivered receipt and
  *    `lastEmailedPublicSeq`. None (the requester read them meanwhile, or an
  *    earlier run sent them) sends nothing;
- * 2. it sends one `helpdesk.reply_waiting` email quoting the newest
+ * 2. it sends one `helpdesk.reply_waiting` email (a guest's:
+ *    `helpdesk.reply_waiting_guest`, with a new link to the ticket) quoting the newest
  *    {@link ANSWERS_QUOTED} answers, oldest first, with
  *    `dedupeKey = reply:<conversationId>:<newest publicSeq>`. That key is what
  *    makes the job safe to run twice: a second send over the same answers,
  *    concurrent or replayed, writes no second delivery;
  * 3. only then does it record them as told, raising `lastEmailedPublicSeq` to
- *    the newest when nobody raised it as far already. A send the queue refused
- *    records nothing and fails the run, so BullMQ's retry sends it; a record
+ *    the newest when nobody raised it as far already. A send the queue refused,
+ *    or a route that failed inside `notify`, records nothing and fails the run, so BullMQ's retry sends it; a record
  *    that fails after a send is retried too, and the retry's send is a
  *    duplicate of the first;
  * 4. an answer written while it ran, after its read, is past what it claimed
@@ -79,36 +81,51 @@ export async function runRequesterEmail(
     .reverse()
     .map((answer) => answer.body ?? "")
     .join("\n\n");
-  const outcome = await notify(
-    REPLY_WAITING_EVENT,
-    {
-      ticketNumber: String(conversation.ticket.number),
-      subject: conversation.ticket.subject,
-      replyBody,
-      conversationId: conversation.id,
-      organizationId: conversation.organizationId,
-    },
-    {
-      onlyKinds: ["email"],
-      dedupeKey: `reply:${conversation.id}:${upTo}`,
-      origin: { type: "helpdesk_conversation", id: conversation.id },
-      ...(conversation.requesterUserId
-        ? { accounts: conversation.requesterUserId }
-        : {
-            // A guest's address is the conversation's, read here.
-            anonymous: {
-              address: conversation.requesterEmail!,
-              originType: "helpdesk_conversation",
-              originId: conversation.id,
-              ...(conversation.requesterLocale ? { locale: conversation.requesterLocale } : {}),
-            },
-          }),
-    },
-  );
+  const ticket = {
+    ticketNumber: String(conversation.ticket.number),
+    subject: conversation.ticket.subject,
+    replyBody,
+    conversationId: conversation.id,
+    organizationId: conversation.organizationId,
+  };
+  const keyed = {
+    onlyKinds: ["email" as const],
+    dedupeKey: `reply:${conversation.id}:${upTo}`,
+    origin: { type: "helpdesk_conversation", id: conversation.id },
+  };
+  let outcome: NotifyOutcome;
+  if (conversation.requesterUserId) {
+    outcome = await notify(REPLY_WAITING_EVENT, ticket, {
+      ...keyed,
+      accounts: conversation.requesterUserId,
+    });
+  } else {
+    // A guest's email carries a new link to the ticket. It is settled after
+    // the send: a delivered email's link ends the older ones; one that went
+    // nowhere (a duplicate of a delivered one, a skip, a failure) ends only
+    // itself, so the link the guest last received keeps working.
+    const link = await mintPendingGuestLink(conversation.id, now);
+    if (!link) return { sent: false, reason: "no_address" };
+    outcome = await notify(
+      REPLY_WAITING_GUEST_EVENT,
+      { ...ticket, ticketUrl: link.ticketUrl, linkDays: String(link.linkDays) },
+      {
+        ...keyed,
+        // A guest's address is the conversation's, read here.
+        anonymous: {
+          address: conversation.requesterEmail!,
+          originType: "helpdesk_conversation",
+          originId: conversation.id,
+          ...(conversation.requesterLocale ? { locale: conversation.requesterLocale } : {}),
+        },
+      },
+    );
+    await settleGuestLink(link, outcome.accepted > 0, now);
+  }
 
-  if (outcome.notEnqueued > 0) {
+  if (outcome.notEnqueued > 0 || outcome.failed > 0) {
     // Nothing is recorded as told: the run fails, and its retry sends again.
-    throw new Error(`helpdesk.notify-requester: the email of ${conversation.id} was not enqueued`);
+    throw new Error(`helpdesk.notify-requester: the email of ${conversation.id} was not sent`);
   }
   // Told, or told already by a run over the same answers (a duplicate), or
   // deliberately not (a preference, the feature off): recorded either way.
