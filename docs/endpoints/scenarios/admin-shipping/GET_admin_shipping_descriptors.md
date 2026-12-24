@@ -23,6 +23,7 @@ The answer is `{ ruleTypes, carrierProviders }`, in the order the registries hol
 | --- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | --------- |
 | S1  | any admin who may view shipping                           | 200; every shipped rule and provider in registry order, with `atLeastOneOf`, the tier fields and the divisor's `minimum` | happy 200 |
 | S2  | a rule and a provider that declare nothing                | `fields: null`, `atLeastOneOf: []`, `credentialFields: null`; the label is the key                                       | happy 200 |
+| S5  | a provider that declares settings                         | each with `default`, `multiline` and `currencyKey` where it declares them (`shipping-carrier-settings.test.ts`)          | happy 200 |
 | S3  | `Accept-Language: en`, then `fa`                          | the same keys, the labels in each language                                                                               | locale    |
 | S4  | no cookie; a customer; an admin without `shipping:manage` | 401; 403; 403                                                                                                            | 🔒 authz  |
 

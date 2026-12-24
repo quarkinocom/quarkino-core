@@ -884,6 +884,22 @@ const carrierSettingFieldSchema = {
     options: { type: "array", items: { type: "string" } },
     pattern: { type: "string" },
     patternMessageKey: { type: "string" },
+    default: {
+      type: ["string", "number", "boolean"],
+      description:
+        "What a new form starts with. A save does not fill it in: a required field left out is " +
+        "refused. Absent where there is none; never on a secret.",
+    },
+    multiline: {
+      type: "boolean",
+      description: "Text of several lines (a PEM key), a secret included. Present only when true.",
+    },
+    currencyKey: {
+      type: "string",
+      description:
+        "The value is an amount in minor units, of the currency whose code this field of the " +
+        "same form holds.",
+    },
   },
 } as const;
 

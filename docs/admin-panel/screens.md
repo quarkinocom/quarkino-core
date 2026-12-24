@@ -196,7 +196,9 @@ and test send (the preview's `collapseKey` is declared for a push and never fill
 - **Build the channel form from `GET /admin/notifications/providers/`**: per channel kind, each provider's
   `configFields` (`kind` text, secret, number, boolean or select; `required`, `min`/`max`, `options`,
   `pattern` with `patternMessageKey` for the sentence to show, `labelKey`, `scopesSecret` for a field
-  that decides where a stored secret is sent). A value outside them is 422 on that field. An optional
+  that decides where a stored secret is sent). Start a new form with `default`, draw a text area for
+  `multiline` (a secret's too), and draw a field with `currencyKey` as money of the currency that
+  field holds. A value outside them is 422 on that field. An optional
   field is cleared with `null` (or `""` for text). Each kind's `limits` (`bodyMaxChars`, `smsParts`,
   `buttonsMax`, `buttonDataMaxBytes`, null where nothing is enforced) drive a counter in the template
   editor. `health.lastError` is a message key, not the provider's text.
