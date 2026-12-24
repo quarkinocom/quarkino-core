@@ -87,8 +87,9 @@ operator named by first and last name only; a note never reaches the requester.
 
 **What else changes.** The first public reply sets the ticket's `firstResponseAt`. The message is
 published after commit, at least once (C9): to the desk's topic, and a public reply also to the
-requester's thread; a note never reaches the thread. Then `desk.ticket` and `thread.ticket` carry the
-ticket's status as each side is shown it. `helpdesk.message.posted` in the audit log.
+requester's thread; a note never reaches the thread. Then `desk.ticket` carries the ticket's status,
+and `thread.ticket` the status the requester is shown, only when that one changed (a public reply that
+leaves the ticket waiting on them); a note, a claim of a NEW ticket or a priority tells them nothing. `helpdesk.message.posted` in the audit log.
 
 **Order and time.** A reply is on the thread before the status event it caused. A SOLVED ticket's
 conversation stays open: a reply to it is taken, and the ticket moves as C4's machine says.
@@ -139,8 +140,9 @@ commit; a move to another team also says `queue.removed` on the team it left.
 
 **What else changes.** One audit entry per change; tags before and after, the subject never.
 Following never widens what the operator may see. New tags reach the open desk as its
-`conversation` event, and a ticket's status or priority as `desk.ticket` (and the requester's
-`thread.ticket`), after the commit.
+`conversation` event, and a ticket's status or priority as `desk.ticket`, after the commit; the
+requester's `thread.ticket` only when the status they are shown moved (OPEN to PENDING, never a
+priority or ON_HOLD).
 
 **Can it be taken back.** Each by its opposite write, except CLOSED.
 
