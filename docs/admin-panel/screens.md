@@ -613,7 +613,8 @@ its `format`.
 
 ### `translation`
 
-**Nav** `content.translation`. Coverage, translate a record, bulk with an **estimate first** (it costs money), review queue, glossary
+**Nav** `content.translation`. Ask `GET /admin/i18n/translatable` first: it lists the kinds this operator may
+translate, so no column answers 403. Coverage names each missing record (`missing[].name`). Coverage, translate a record, bulk with an **estimate first** (it costs money), review queue, glossary
 with import, memory. Partly experimental. The estimate carries `calls`, the vendor calls the run needs;
 a run over the hour's allowance is 422 `automation.run_exceeds_hourly_limit` (`details.needed`,
 `details.remaining`), and with automation off a start is 400 `automation.disabled`. In the review queue,

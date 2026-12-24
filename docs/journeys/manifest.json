@@ -245,6 +245,7 @@
       "GET /admin/i18n/review/{id}",
       "POST /admin/i18n/review/{id}/approve",
       "POST /admin/i18n/review/{id}/reject",
+      "GET /admin/i18n/translatable",
       "GET /admin/i18n/translatable/{entityType}/{id}",
       "PUT /admin/i18n/translatable/{entityType}/{id}",
       "GET /admin/i18n/translation-memory/",

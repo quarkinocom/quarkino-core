@@ -83,6 +83,45 @@ export const translatableEntityResponseSchema = {
   },
 } as const;
 
+/** The types the caller may translate (#222). */
+export const translatableTypesResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["types"],
+  properties: {
+    types: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["entityType", "translatedAs", "fields"],
+        properties: {
+          entityType: { type: "string" },
+          translatedAs: {
+            type: "string",
+            enum: ["fields", "rows"],
+            description:
+              "`fields`: read, written and counted by this surface. `rows`: a record per " +
+              "language (an entry), read here, written by its own operations, and 404 on coverage.",
+          },
+          fields: {
+            type: "array",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              required: ["field", "kind"],
+              properties: {
+                field: { type: "string" },
+                kind: { type: "string", enum: ["text", "json-labels"] },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+} as const;
+
 /** Coverage for one entity type in one locale, with the gaps it found. */
 export const translationCoverageResponseSchema = {
   type: "object",

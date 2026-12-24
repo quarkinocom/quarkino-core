@@ -79,6 +79,8 @@ taken back.** Write the old words; audit does not keep them.
 
 **Where they are.** Content, Translation: a table, kinds down, languages across.
 
+0. Which kinds → `GET /admin/i18n/translatable` → the kinds this operator may translate, with their
+   fields. A kind translated as `rows` (an entry) has no coverage here.
 1. For each cell → `GET /admin/i18n/coverage?entityType=form&locale=fa` → `total`, `translated`,
    `missing: [{id, name, missingFields}]` up to 1000. `name` is what the record is called in the language it
    was written in.
@@ -229,6 +231,7 @@ and time.** As J4. **Can it be taken back.** Delete the draft.
 | ------------------------------------------------ | ------- | ----------------------------------------------------------------------------------------------------- |
 | `GET /admin/i18n/translatable/{entityType}/{id}` | J1      | [scenario](../../endpoints/scenarios/admin-platform/GET_admin_i18n_translatable_entityType_id.md)     |
 | `PUT /admin/i18n/translatable/{entityType}/{id}` | J1      | [scenario](../../endpoints/scenarios/admin-platform/PUT_admin_i18n_translatable_entityType_id.md)     |
+| `GET /admin/i18n/translatable`                   | J2      | [scenario](../../endpoints/scenarios/admin-platform/GET_admin_i18n_translatable.md)                   |
 | `GET /admin/i18n/coverage`                       | J2      | [scenario](../../endpoints/scenarios/admin-platform/GET_admin_i18n_coverage.md)                       |
 | `POST /admin/i18n/bulk-translate/estimate`       | J3      | [scenario](../../endpoints/scenarios/admin-bulk-translate/POST_admin_i18n_bulk-translate_estimate.md) |
 | `POST /admin/i18n/bulk-translate/`               | J3      | [scenario](../../endpoints/scenarios/admin-bulk-translate/POST_admin_i18n_bulk-translate.md)          |

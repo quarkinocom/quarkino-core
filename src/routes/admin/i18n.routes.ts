@@ -2,11 +2,13 @@ import type { FastifyInstance } from "fastify";
 import {
   getCoverageReport,
   getTranslatable,
+  getTranslatableTypes,
   putTranslatable,
 } from "../../controllers/i18n/admin-i18n.controller.js";
 import { errorRef } from "../../models/common.schemas.js";
 import {
   translatableEntityResponseSchema,
+  translatableTypesResponseSchema,
   translationCoverageResponseSchema,
 } from "../../models/i18n/admin-translate.schemas.js";
 import {
@@ -68,6 +70,25 @@ export default function adminI18nRoutes(fastify: FastifyInstance) {
       id: { type: "string", minLength: 1 },
     },
   } as const;
+
+  fastify.get(
+    "/translatable",
+    {
+      schema: {
+        tags: [tag],
+        summary: "The kinds of record the caller may translate",
+        operationId: "listTranslatableTypes",
+        description:
+          "Every kind the translation surface opens for this operator, with its fields. A kind " +
+          "left out is one they lack the capability for (403 on every other operation here) or " +
+          "one of a module that is off (404). Any operator may ask: with no such capability the " +
+          "list is empty.",
+        security: sec,
+        response: { 200: translatableTypesResponseSchema, 401: errorRef, 403: errorRef },
+      },
+    },
+    getTranslatableTypes,
+  );
 
   fastify.get<{ Params: EntityParams }>(
     "/translatable/:entityType/:id",
