@@ -161,10 +161,12 @@ describe("Users & Security widgets (M19 T19.3)", () => {
     await seed();
     const data = await resolve("users.totals", ctx());
     if (data.kind !== "list") throw new Error("expected list");
+    // The resolver's rows carry the message of each label (#20 D14); the cache holds them so,
+    // and the label is put in the reader's language when the tile is answered.
     expect(data.items).toEqual([
-      { label: "Total", value: 6 },
-      { label: "Active", value: 6 },
-      { label: "Admins", value: 2 },
+      { label: "Total", labelKey: "dashboard_widget.users_totals.item.total", value: 6 },
+      { label: "Active", labelKey: "dashboard_widget.users_totals.item.active", value: 6 },
+      { label: "Admins", labelKey: "dashboard_widget.users_totals.item.admins", value: 2 },
     ]);
   });
 
