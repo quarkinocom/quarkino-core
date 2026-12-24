@@ -50,6 +50,7 @@ export const productQuerySchema = {
  */
 export const productListQuerySchema = {
   ...productQuerySchema,
+  additionalProperties: false,
   properties: {
     ...productQuerySchema.properties,
     ids: {
@@ -75,6 +76,7 @@ export const productListQuerySchema = {
 /** The facets' query: the shared filters, and how the counts are counted. */
 export const facetsQuerySchema = {
   ...productQuerySchema,
+  additionalProperties: false,
   properties: {
     ...productQuerySchema.properties,
     facetMode: {
