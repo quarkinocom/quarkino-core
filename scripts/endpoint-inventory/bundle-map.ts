@@ -3428,7 +3428,8 @@ export const BUNDLES: BundleDef[] = [
     ],
     // Moving stock, and the list of what moved it (#93), are T30.220's: with the
     // count, they are what explains a figure, and here they would make eleven.
-    exclude: ["/admin/inventory/units/{id}/movements"],
+    // What each location holds of a unit (#172) is T30.233's, with the locations.
+    exclude: ["/admin/inventory/units/{id}/movements", "/admin/inventory/units/{id}/locations"],
     // The confirmation of the waitlist's leave link (F-454) is claimed here by id:
     // T30.82 sits at the ten-endpoint cap, and a leave is a write to a
     // person's own place on a list, which is what a unit's policy arms for others.
@@ -4178,7 +4179,7 @@ export const BUNDLES: BundleDef[] = [
     phase: 3,
     effort: "S",
     areas: [],
-    ids: ["GET /admin/inventory/locations"],
+    ids: ["GET /admin/inventory/locations", "GET /admin/inventory/units/{id}/locations"],
     routes: ["src/routes/admin/inventory.routes.ts"],
     focus:
       "The list a stock transfer picks its two locations from (#172). The scenario class is A " +
@@ -4187,6 +4188,7 @@ export const BUNDLES: BundleDef[] = [
     extraAcs: [
       "The default location is first, and every location of the operator's organisations is listed.",
       "A company's operator is shown that company's locations only.",
+      "What a location holds of a unit is the figure a transfer checks its source against.",
     ],
   },
   {
