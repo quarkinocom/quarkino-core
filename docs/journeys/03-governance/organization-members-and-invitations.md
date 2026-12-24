@@ -160,20 +160,21 @@ again. Two acceptances racing on one account open the door once.
 
 **If, and else.**
 
-| What is different                                                 | Answer                                                             | What they see                                             | What next                                              |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------- | ------------------------------------------------------ |
-| Not a member                                                      | 404 `organization.member_not_found`                                | Reload                                                    | —                                                      |
-| The role is gone                                                  | 404 `role.not_found`                                               | The choice marked                                         | —                                                      |
-| The new role, **or the one they have**, is at or above the actor  | 403 `role.cannot_act_on_role_at_or_above_your_level`               | Read only                                                 | Somebody of higher rank                                |
-| The new role carries a capability the actor does not hold (F-026) | 403 `role.cannot_grant_capability_you_lack`, `params.capabilities` | The capabilities named                                    | A role within what they hold, or somebody who holds it |
-| The last person who administers it: demoting, suspending, dating  | 409 `organization.would_leave_no_administrator`                    | "This would leave the organization with no administrator" | Make another first                                     |
-| It has no administrator at all                                    | 200                                                                | —                                                         | The rule protects what exists                          |
-| Several fields in one body, one of them refused                   | 403, 404 or 409, **nothing written**, no audit row                 | An error; the member as before                            | Correct the refused field and send again               |
-| Their own end date                                                | 403 `role.cannot_act_on_role_at_or_above_your_level`               | Read only                                                 | Somebody of higher rank                                |
-| `status: INVITED` sent                                            | 200                                                                | A member put back to a state no invitation made           | Do not offer it                                        |
-| Themselves                                                        | 200, if not the last                                               | Locked out at the next click                              | Ask before                                             |
-| A superior, suspended, dated or removed by a junior               | 403 `role.cannot_act_on_role_at_or_above_your_level`               | Read only                                                 | Somebody of higher rank (Fixed 1)                      |
-| Already past date                                                 | 200                                                                | Expired at once                                           | Extend it before the sweep takes the row               |
+| What is different                                                              | Answer                                                             | What they see                                             | What next                                              |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------ | --------------------------------------------------------- | ------------------------------------------------------ |
+| Not a member                                                                   | 404 `organization.member_not_found`                                | Reload                                                    | —                                                      |
+| The role is gone                                                               | 404 `role.not_found`                                               | The choice marked                                         | —                                                      |
+| The new role, **or the one they have**, is at or above the actor               | 403 `role.cannot_act_on_role_at_or_above_your_level`               | Read only                                                 | Somebody of higher rank                                |
+| The new role carries a capability the actor does not hold (F-026)              | 403 `role.cannot_grant_capability_you_lack`, `params.capabilities` | The capabilities named                                    | A role within what they hold, or somebody who holds it |
+| The last person who administers it: demoting, suspending, dating               | 409 `organization.would_leave_no_administrator`                    | "This would leave the organization with no administrator" | Make another first                                     |
+| The last **undated** administrator, while another holds it until a date (#250) | 409 `organization.would_leave_no_administrator`                    | The same                                                  | Make another undated first                             |
+| It has no administrator at all                                                 | 200                                                                | —                                                         | The rule protects what exists                          |
+| Several fields in one body, one of them refused                                | 403, 404 or 409, **nothing written**, no audit row                 | An error; the member as before                            | Correct the refused field and send again               |
+| Their own end date                                                             | 403 `role.cannot_act_on_role_at_or_above_your_level`               | Read only                                                 | Somebody of higher rank                                |
+| `status: INVITED` sent                                                         | 200                                                                | A member put back to a state no invitation made           | Do not offer it                                        |
+| Themselves                                                                     | 200, if not the last                                               | Locked out at the next click                              | Ask before                                             |
+| A superior, suspended, dated or removed by a junior                            | 403 `role.cannot_act_on_role_at_or_above_your_level`               | Read only                                                 | Somebody of higher rank (Fixed 1)                      |
+| Already past date                                                              | 200                                                                | Expired at once                                           | Extend it before the sweep takes the row               |
 
 **What else changes.** Letters: `organization.role_changed` (carries the role's **key**, "—" for none) and
 `organization.membership_suspended`. None for reactivating, none for a date. Audit: `membership.expiry` for a date,
@@ -203,7 +204,7 @@ check, which is not under a lock (checked by reading).
 | ----------------------------------------------------------------------- | ---------------------------------------------------- | ---------------------- | ----------------------- |
 | Root                                                                    | 409 `organization.cannot_leave_root`                 | "Suspend them instead" | J4                      |
 | A member whose role here (in root, any role) is at or above the actor's | 403 `role.cannot_act_on_role_at_or_above_your_level` | Read only              | Somebody of higher rank |
-| The last administrator                                                  | 409 `organization.would_leave_no_administrator`      | —                      | Make another first      |
+| The last administrator, counting only undated memberships (#250)        | 409 `organization.would_leave_no_administrator`      | —                      | Make another first      |
 | Not a member, or second click                                           | 404 `organization.member_not_found`                  | Gone already           | Reload                  |
 
 **What else changes.** Letter `organization.membership_removed`. Their work stays under their name. Audit: `organization.member_remove`. Their places on the organisation's teams go in the same transaction ([departments](departments.md)); the grant sweep does the same for a membership that expires. A back-office door an invitation opened closes when no other membership reaches (`account.admin_reach_revoked`); the sweep closes it for an expired one, with no actor.
@@ -238,10 +239,11 @@ check, which is not under a lock (checked by reading).
 ## Seen as a product
 
 1. **Fixed (F-028):** suspending, dating and removing a member run `assertMayActOnMember` (`src/services/organization/membership-admin.service.ts`), which asks the rank, and in root every role the person holds.
-2. **Partly fixed (F-029):** `countOrganizationAdmins` (`src/services/organization/membership-admin.service.ts:149`) now leaves out
-   a membership already past its end date (`liveGrantFilter`). One with an end date still to come still counts, so dating the
-   other administrator passes when the first holds until Friday too, and the organisation can still run out of administrators by
-   the clock. Counting only undated ones, as the instance's own lock-out floor does (`UNBOUNDED_GRANT`), would close it.
+2. **Fixed (F-029, #250):** `countOrganizationAdmins` (`src/services/organization/membership-admin.service.ts`) counts only an
+   undated membership (`UNBOUNDED_GRANT`), as the instance's own lock-out floor does: one with an end date still to come is not
+   an administrator the organisation can rely on, so removing, suspending, demoting or dating the last undated one is 409 even
+   while another holds the role until Friday. The count and the write are one transaction under the organisation's own lock, so
+   two requests each taking one of the last two away cannot both pass.
 3. **Fixed (F-026, #249):** changing a member's role (`updateMember`) and the role an invitation names (`assertRoleGrantable`) ask `assertMayHandOutRole` beside the rank: the actor must hold every capability the role carries, globally or through their own role in that organisation (`resolveActorAuthorityIn`). What the guard reads is that union, not the acting organisation's set alone: an operator whose global role carries a capability their membership role here does not can still hand it out here, while acting here they could not use it themselves (`scopedCapabilitiesForContext`). Reading the acting set needs it passed from the route; a follow-up.
 4. **Fixed (F-299):** `updateMember` (`src/services/organization/membership-admin.service.ts`) decides every refusal of status, date
    and role first and writes the three in one statement, so a refusal of any leaves none written and no audit row.

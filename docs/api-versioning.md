@@ -9254,3 +9254,10 @@ and the note audited as `helpdesk.conversation.intervened`); any other write the
 | --------------------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `PATCH /admin/organizations/{id}/members/{userId}` `{ roleId }` | behaviour | Now also 403 `role.cannot_grant_capability_you_lack` when the role carries a capability the actor does not hold; the rank alone let it through |
 | `POST /admin/organizations/{id}/invitations` `{ roleId }`       | behaviour | The same refusal at the mint; no invitation is created                                                                                         |
+
+### Behaviour: an organisation's last administrator is counted without the dated ones (#250, F-029)
+
+| Surface                                             | Change    | Detail                                                                                                                                                   |
+| --------------------------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PATCH /admin/organizations/{id}/members/{userId}`  | behaviour | 409 `organization.would_leave_no_administrator` now also when the other administrators all have an end date; the count and the write are one locked step |
+| `DELETE /admin/organizations/{id}/members/{userId}` | behaviour | The same                                                                                                                                                 |

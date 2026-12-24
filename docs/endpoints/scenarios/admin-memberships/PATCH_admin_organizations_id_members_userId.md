@@ -28,6 +28,8 @@ notes: "A role given here is checked for rank (#978) and for every capability it
 | S8  | 🔴 forbidden         | platform admin     | 403 on suspending, in root, a member who holds a higher instance role (F-028)                                                         |
 | S9  | 🔴 forbidden         | time-boxed member  | 403 on moving their **own** `expiresAt`, **and the date is unchanged** (F-028)                                                        |
 | S10 | forbidden            | organisation admin | 403 `role.cannot_grant_capability_you_lack` — a role below them carrying a capability they lack, **and the role is unchanged** (#249) |
+| S11 | 🔴 conflict          | platform admin     | 409 on dating the last undated administrator while the other's membership ends on a date (#250)                                       |
+| S12 | 🔴 race              | platform admin     | two requests each dating one of the last two undated administrators: one 200, one 409 (#250)                                          |
 
 ## S1 ends at a request, not at a row
 
@@ -66,3 +68,11 @@ Tests: `test/endpoint/admin/organizations.test.ts`.
 `test/endpoint/admin/organizations.test.ts` is 791 lines and meets all six acceptance criteria of
 T30.67, including every lock-out refusal on this surface. None of it is restated here. What this
 document adds is the per-endpoint contract around it.
+
+## S11 and S12 — the last administrator is an undated one
+
+Demoting, suspending or dating the organisation's last **undated** administrator is 409
+`organization.would_leave_no_administrator`: one whose membership ends on a date still to come does
+not count (#250), as the instance's floor counts only undated grants. The count and the write are one
+transaction under the organisation's own advisory lock, so two requests each dating one of the last two
+cannot both pass (S12). Tests: `test/endpoint/admin/organizations.test.ts`.

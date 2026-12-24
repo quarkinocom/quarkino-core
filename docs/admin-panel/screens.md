@@ -155,6 +155,9 @@ role there. An organisation's `key` and `status` are changed by a platform admin
 `status`, `expiresAt` and `roleId` of a member are written together or not at all. Giving a member a role,
 or inviting into one, is also 403 `role.cannot_grant_capability_you_lack` when the role carries a capability
 the operator does not hold (`params.capabilities` names them): offer only roles within what they hold (#249).
+Removing, suspending, demoting or dating the organisation's last **undated** administrator is 409
+`organization.would_leave_no_administrator`, even while another holds the role until a date: an administrator
+with an end date does not count (#250). Say so beside an end date set on an administrator.
 
 **Teams** (`/admin/departments`, `departments:manage`, experimental) is a tab of the acting
 organisation: its departments by order, each with its member count; create (a lower snake case key,
