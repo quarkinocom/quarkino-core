@@ -1,0 +1,28 @@
+meta {
+  name: Stop a broadcast that has not finished
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/admin/broadcasts/:id/cancel
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/broadcasts/{id}/cancel
+  Tier: authenticated-write · Auth: admin
+}

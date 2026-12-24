@@ -7621,6 +7621,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "shipping.zone_key_exists",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "shipping.zone_not_found",
       "unit": "commerce",
       "statuses": [404],
@@ -9371,6 +9377,12 @@
       "unit": "wallet",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "wallet.instance_only",
+      "unit": "wallet",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
     },
     {
       "key": "wallet.insufficient_funds",

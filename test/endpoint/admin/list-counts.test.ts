@@ -145,7 +145,9 @@ describe("GET lists — ?counts= (#222)", () => {
 
   it("🔴 entries with a date to go live, or to be taken down, beside the state they are in", async () => {
     const { cookie } = await asAdmin(app);
-    const type = await prisma.contentType.create({ data: { key: next("type"), name: "T" } });
+    const type = await prisma.contentType.create({
+      data: { key: next("type"), name: "T", kind: "COLLECTION" },
+    });
     const entry = (data: object) =>
       prisma.entry.create({
         data: { contentTypeId: type.id, title: "E", slug: next("e"), data: {}, ...data },

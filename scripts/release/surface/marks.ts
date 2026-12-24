@@ -162,8 +162,8 @@ export const EXPERIMENTAL_ENDPOINTS: Readonly<Record<string, string>> = {
   "GET /admin/wallet/deposits/": DEPOSIT_HISTORY,
   "GET /admin/wallet/deposits/count": DEPOSIT_HISTORY,
   "GET /admin/wallet/deposits/{id}": DEPOSIT_HISTORY,
-  "POST /admin/users/{id}/absorb":
-    "shipped with M81 and no panel calls it yet; what is refused, and what a merge leaves with the absorbed account, may change with the owner's answers to the questions the task put",
+  "GET /admin/audit-logs/actions":
+    "new with #222 and no panel calls it yet; how the actions are grouped may change with the log's filter",
   "GET /admin/broadcasts/": BROADCASTS,
   "POST /admin/broadcasts/": BROADCASTS,
   "GET /admin/broadcasts/{id}": BROADCASTS,

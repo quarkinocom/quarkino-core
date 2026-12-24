@@ -341,6 +341,9 @@ describe("M30 bundle map covers the whole surface", () => {
       // #222: the terms of every vocabulary. One endpoint: T30.34, the
       // vocabularies' own bundle, is at the ten-endpoint cap.
       "T30.244",
+      // #222: the actions the audit log can hold. One endpoint: T30.64, the log's own
+      // bundle, is at the ten-endpoint cap.
+      "T30.245",
       "T30.69",
       "T30.70",
       // M37 T37.1c: one polymorphic history route. Its scenario class is six

@@ -173,6 +173,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `kernel.uploadPolicies`               | slot        | kernel     | experimental | 2.0.0 | `test/contract/upload-slots.test.ts`             |
 | `kernel.assetIntents`                 | slot        | kernel     | experimental | 2.0.0 | `test/contract/upload-slots.test.ts`             |
 | `kernel.accountMergeSteps`            | slot        | kernel     | experimental | 2.0.0 | `test/contract/account-merge-steps.test.ts`      |
+| `kernel.personSummaries`              | slot        | kernel     | experimental | 2.0.0 | `test/contract/person-summaries.test.ts`         |
 | `kernel.erasureDischargeSteps`        | slot        | kernel     | experimental | 2.0.0 | `test/contract/kernel-points.test.ts`            |
 | `kernel.exportSectionBuilders`        | slot        | kernel     | experimental | 2.0.0 | `test/contract/kernel-points.test.ts`            |
 | `kernel.recipeSchemaDefs`             | slot        | kernel     | experimental | 1.0.0 | `test/contract/recipe-kind-slots.test.ts`        |
@@ -1561,6 +1562,7 @@ No entries yet.
 | `helpdesk.conversation.intervened`            | kernel |
 | `helpdesk.ticket.created`                     | kernel |
 | `helpdesk.ticket.updated`                     | kernel |
+| `broadcast.deleted`                           | kernel |
 
 ## `clientScopes`
 
@@ -1654,6 +1656,13 @@ No entries yet.
 | `commerce.customer_records`   | commerce   |
 | `engagement.reactions`        | engagement |
 | `engagement.profiles`         | engagement |
+
+## `personSummaries`
+
+| Key               | Owner    |
+| ----------------- | -------- |
+| `wallet.balances` | wallet   |
+| `commerce.orders` | commerce |
 
 ## `erasureDischargeSteps`
 

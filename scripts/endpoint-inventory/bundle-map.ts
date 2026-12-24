@@ -1309,6 +1309,8 @@ export const BUNDLES: BundleDef[] = [
       "src/modules/engagement/newsletter/routes/admin-newsletter.routes.ts",
       "src/routes/admin/search.routes.ts",
     ],
+    // The actions the log can hold (#222) are T30.245's: here they would be the eleventh.
+    exclude: ["/admin/audit-logs/actions"],
     focus:
       "The back office's read-only observability surfaces: the audit trail, the login-attempt log, the newsletter subscriber list with its export, and cross-resource global search.",
     extraAcs: [
@@ -4451,6 +4453,22 @@ export const BUNDLES: BundleDef[] = [
     extraAcs: [
       "`isActive=true` keeps a term only while its vocabulary is in use too.",
       "`displayName` is in the reader's language and `name` as it was written; only the second is searched.",
+    ],
+  },
+  {
+    id: "T30.245",
+    title: "The actions the audit log can hold",
+    lane: "L7",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: ["GET /admin/audit-logs/actions"],
+    routes: ["src/routes/admin/audit-logs.routes.ts"],
+    focus:
+      "What a filter of the log offers (#222): every action a composed module declares, named in the reader's language.",
+    extraAcs: [
+      "An action of a module that is not composed is not offered.",
+      "It answers what the log itself is readable by, and nothing about what was done.",
     ],
   },
 ];

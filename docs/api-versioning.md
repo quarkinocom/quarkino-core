@@ -9199,12 +9199,11 @@ A count is the list's own `total` for the filters its name stands for, read as t
 | `GET /admin/labels/`               | additive | `?ownerType=` keeps the labels one kind of record may carry. `ownerTypes` in the answer lists the kinds                  |
 | `GET /admin/media/`                | additive | `?missingAltText=true`: pictures with no alt text in the instance's default language                                     |
 
-### Behaviour and additive: bulk actions describe their params (#222)
+### Additive: bulk actions describe their params (#222)
 
-| Surface                                             | Change    | Detail                                                                                                                                                                                                                                     |
-| --------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET /admin/bulk/{resource}/actions`                | additive  | `params` on every action: `key`, `type`, `required`, `description`, and `values`, the only ones accepted, as they are sent. Empty when the action takes none; null for a module's action that checks its params and does not describe them |
-| `POST /admin/bulk/submissions`, action `set_status` | behaviour | A status that is not one is 400 `admin.params_submission_status_invalid`. The key was `admin.params_status_must_be_a_valid_2`. The status and the message are the same                                                                     |
+| Surface                              | Change   | Detail                                                                                                                                                                                                                                     |
+| ------------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /admin/bulk/{resource}/actions` | additive | `params` on every action: `key`, `type`, `required`, `description`, and `values`, the only ones accepted, as they are sent. Empty when the action takes none; null for a module's action that checks its params and does not describe them |
 
 ### Behaviour and additive: upload policies and storage (#222)
 
