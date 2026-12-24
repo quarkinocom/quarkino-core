@@ -9123,3 +9123,11 @@ the reason given for the M67 capabilities above. Before 1.0.0 it needs no label.
 | Surface                         | Change   | Detail                                                                                                                                                    |
 | ------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /admin/roles/capabilities` | additive | Each capability gains `label`, its name in the request's language, and `labelKey`; a module's capability that names none answers its key, `labelKey` null |
+
+### Behaviour and additive: the notification events by name (#20 D14, D-012 G)
+
+| Surface                                                                                 | Change    | Detail                                                                                                                                     |
+| --------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /admin/notifications/events/`, `GET .../events/{key}`                              | behaviour | Each event's `label` in the request's language; it was the stored English word. New `labelKey`, null for a row the code no longer declares |
+| `PATCH .../events/{key}`, `.../channels/{channelKind}`, the route steps and their order | behaviour | The event they answer is named the same way; the stored label and the audit keep the English word                                          |
+| The list's `search`                                                                     | unchanged | Still matches the stored English label                                                                                                     |

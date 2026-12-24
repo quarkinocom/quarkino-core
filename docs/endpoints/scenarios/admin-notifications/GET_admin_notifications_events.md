@@ -54,10 +54,11 @@ guessing at them.
 
 ## Scenarios
 
-| #   | Class     | Expect                                                               |
-| --- | --------- | -------------------------------------------------------------------- |
-| S1  | list      | 200 — the page unit is the group and `total` counts groups           |
-| S2  | list      | 200 — an event whose definition is gone arrives under `ops_platform` |
-| S3  | list      | 200 — a stale row declares no variables                              |
-| S4  | unauth    | 401 — no cookie                                                      |
-| S5  | forbidden | 403 — an admin without `notifications:manage`                        |
+| #   | Class     | Expect                                                                                                                                                                                                                                                                                 |
+| --- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S1  | list      | 200 — the page unit is the group and `total` counts groups                                                                                                                                                                                                                             |
+| S2  | list      | 200 — an event whose definition is gone arrives under `ops_platform`                                                                                                                                                                                                                   |
+| S3  | list      | 200 — a stale row declares no variables                                                                                                                                                                                                                                                |
+| S4  | unauth    | 401 — no cookie                                                                                                                                                                                                                                                                        |
+| S5  | forbidden | 403 — an admin without `notifications:manage`                                                                                                                                                                                                                                          |
+| L1  | locale    | 🔴 200 with `Accept-Language: fa`, then `en` — every event's `label` in Persian, then English, with its `labelKey`; a row whose event is no longer declared keeps its stored label, `labelKey` null; descriptions as written (`test/endpoint/admin/notification-event-labels.test.ts`) |

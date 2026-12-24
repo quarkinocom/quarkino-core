@@ -182,6 +182,9 @@ returned: leave it out of the PATCH to keep it, and ask for it again when a fiel
 SMTP's `host`, changes, which is otherwise 422), verify and test; events
 with their channels, order and fallback steps; templates per channel and language with preview, reset
 and test send (the preview's `collapseKey` is declared for a push and never filled: it is set at send); reminders. **Test send delivers for real.**
+An event's `label` comes in the request's language, with `labelKey` (null for a row the code no longer
+declares); every response that returns an event does so, the PATCH and route echoes included. Its
+`description` stays English, and the list's search matches the English label (#20 D14).
 
 - **Build the channel form from `GET /admin/notifications/providers/`**: per channel kind, each provider's
   `configFields` (`kind` text, secret, number, boolean or select; `required`, `min`/`max`, `options`,

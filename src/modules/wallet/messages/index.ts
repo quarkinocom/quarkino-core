@@ -1,5 +1,7 @@
 import { defineCatalogue, type MessageCatalogue } from "../../../i18n/catalogue.js";
 import { enWallet } from "./en/wallet.js";
+import { enWalletEventLabels } from "./en/event-labels.js";
+import { faWalletEventLabels } from "./fa/event-labels.js";
 import { enWalletCapabilityLabels } from "./en/capability-labels.js";
 import { faWalletCapabilityLabels } from "./fa/capability-labels.js";
 import { enWalletFeatureLabels } from "./en/feature-labels.js";
@@ -28,6 +30,7 @@ export const WALLET_CATALOGUES: readonly MessageCatalogue[] = Object.freeze([
       ...enWalletSettingLabels,
       ...enWalletFeatureLabels,
       ...enWalletCapabilityLabels,
+      ...enWalletEventLabels,
     },
   }),
   defineCatalogue({
@@ -40,6 +43,7 @@ export const WALLET_CATALOGUES: readonly MessageCatalogue[] = Object.freeze([
       ...faWalletSettingLabels,
       ...faWalletFeatureLabels,
       ...faWalletCapabilityLabels,
+      ...faWalletEventLabels,
     },
   }),
 ]);
