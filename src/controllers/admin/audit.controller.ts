@@ -1,22 +1,14 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { getAuditLogForAdmin, listAuditLogsForAdmin } from "../../services/audit/audit.service.js";
-import { adminAccess } from "../../services/authz/admin-access.js";
+import { auditReachOf } from "../../services/authz/admin-access.js";
 import type { OrgReach } from "../../services/authz/org-reach.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import { withActionLabel } from "../../services/audit/labels.js";
 
-/**
- * How far this operator's audit list reaches (#1113): every row at the root
- * organisation — the instance's own view (T33.5a) — and the `audit.list`
- * grant's reach anywhere else, which is the acting organisation unless the
- * grant says `@all_orgs`.
- */
+/** This operator's reach over the log with the route's permission (#1113). */
 function auditReach(request: FastifyRequest, permission = "audit.list"): OrgReach {
   const admin = request.adminUser!;
-  const access = adminAccess(admin, permission);
-  return admin.organization.isRoot
-    ? { organizationId: access.organizationId, orgScope: "all_orgs" }
-    : { organizationId: access.organizationId, orgScope: access.orgScope };
+  return auditReachOf({ organizationId: admin.organization.id, grants: admin.grants }, permission);
 }
 
 export async function getAuditLogs(

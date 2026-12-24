@@ -182,4 +182,9 @@ export const enNotification: Readonly<Record<string, string>> = {
     "The event {event} is not sent to the {audience} audience, so a text for it would never be read.",
   "notification.template_needs_unsubscribe":
     "This message needs consent, so its text must carry the way out: put the variable {variable}, in double curly braces, in the body.",
+  // The opening line of a message to a person, and the word a template written
+  // with `firstName` gets for an account that holds no name (#214).
+  "notification.greeting.named": "Dear {name},",
+  "notification.greeting.unnamed": "Hello,",
+  "notification.greeting.someone": "there",
 };

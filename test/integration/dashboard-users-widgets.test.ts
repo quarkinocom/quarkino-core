@@ -19,6 +19,7 @@ const NOW = new Date("2026-08-12T12:00:00Z");
 function ctx(overrides: Partial<WidgetResolveContext> = {}): WidgetResolveContext {
   return {
     config: {},
+    reach: { organizationId: ROOT_ORGANIZATION_ID, orgScope: "all_orgs" },
     range: resolveRange(30, NOW, "UTC"),
     admin: {
       id: "admin-self",

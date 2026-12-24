@@ -10,9 +10,13 @@ import { prisma, resetDatabase } from "../helpers/db.js";
 import { seedStructure } from "../helpers/seed-structure.js";
 import { catalogFacetFields } from "../../src/services/catalog/facet-fields.js";
 import { composeFirstParty } from "../helpers/composition.js";
+import { useLocalMedia } from "../helpers/local-media.js";
 
 // The features are the units' (M76 D76.4): this file reads them with no app.
 await composeFirstParty();
+
+// The recipes here name placeholder images, which are stored when they are (#192).
+useLocalMedia();
 
 vi.mock("../../src/services/notifications/notify.js", () => ({ notify: vi.fn() }));
 

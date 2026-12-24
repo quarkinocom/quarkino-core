@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
 import { composeFirstParty } from "../helpers/composition.js";
+import { useLocalMedia } from "../helpers/local-media.js";
 
 /**
  * A demo instance somebody can open (M62b T62.6, #28).
@@ -315,6 +316,9 @@ describe("the demo instance (T62.6)", () => {
   let app: FastifyInstance;
   let cookie: string;
   let adminPassword: string;
+
+  // The demo recipe names placeholder images, and stores them (#192).
+  useLocalMedia();
 
   beforeAll(async () => {
     await resetDatabase();

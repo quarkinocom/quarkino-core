@@ -196,7 +196,7 @@ export const notificationTemplates = defineReferenceData({
 interface FaTemplate {
   eventKey: string;
   /** The kind this copy is for. Email, unless it says otherwise. */
-  channelKind?: "email" | "sms";
+  channelKind?: "email" | "sms" | "inbox";
   audience: "USER" | "ADMIN";
   subject: string;
   body: string;
@@ -223,19 +223,156 @@ export function faTemplates(siteName: string): FaTemplate[] {
       eventKey: "account.welcome",
       audience: "USER",
       subject: `به ${siteName} خوش آمدید`,
-      body: `<p>{{firstName}} عزیز،</p><p>به ${siteName} خوش آمدید. حساب شما آماده است.</p>`,
+      body: `<p>{{greeting}}</p><p>به ${siteName} خوش آمدید. حساب شما آماده است.</p>`,
     },
     {
       eventKey: "account.second_factor_removed_by_support",
       audience: "USER",
       subject: `مرحلهٔ دوم ورود به حساب ${siteName} شما حذف شد`,
-      body: `<p>{{firstName}} عزیز،</p><p>یکی از اعضای تیم ما در {{at}} مرحلهٔ دوم ورود (برنامهٔ احرازگر، کلیدهای عبور و کدهای بازیابی) را از حساب ${siteName} شما حذف کرد. تا زمانی که مرحلهٔ دوم جدیدی تنظیم نکنید، ورود فقط با رمز عبور انجام می‌شود.</p><p>اگر این درخواست از طرف شما نبوده است، همین حالا رمز عبور خود را تغییر دهید و با ما تماس بگیرید.</p>`,
+      body: `<p>{{greeting}}</p><p>یکی از اعضای تیم ما در {{at}} مرحلهٔ دوم ورود (برنامهٔ احرازگر، کلیدهای عبور و کدهای بازیابی) را از حساب ${siteName} شما حذف کرد. تا زمانی که مرحلهٔ دوم جدیدی تنظیم نکنید، ورود فقط با رمز عبور انجام می‌شود.</p><p>اگر این درخواست از طرف شما نبوده است، همین حالا رمز عبور خود را تغییر دهید و با ما تماس بگیرید.</p>`,
     },
     {
       eventKey: "account.email_verify",
       audience: "USER",
       subject: `نشانی ایمیل ${siteName} خود را تأیید کنید`,
-      body: '<p>{{firstName}} عزیز،</p><p>لطفاً نشانی ایمیل خود را با مراجعه به <a href="{{verifyUrl}}">این پیوند</a> تأیید کنید.</p>',
+      body: '<p>{{greeting}}</p><p>لطفاً نشانی ایمیل خود را با مراجعه به <a href="{{verifyUrl}}">این پیوند</a> تأیید کنید.</p>',
+    },
+    // #214 — every other message about an account, so an operator or a customer
+    // who reads Persian is not written to in English about their own sign-in.
+    {
+      eventKey: "account.support_access",
+      audience: "USER",
+      subject: "پشتیبانی وارد حساب {{siteName}} شما شد",
+      body: "<p>{{greeting}}</p><p>یکی از اعضای تیم پشتیبانی برای رسیدگی به یک درخواست وارد حساب {{siteName}} شما شد. زمان ورود: {{at}}.</p><p>پشتیبانی نمی‌تواند رمز عبور، مرحلهٔ دوم ورود یا نشانی ایمیل شما را تغییر دهد.</p><p>اگر انتظار این ورود را نداشتید، با ما تماس بگیرید.</p>",
+    },
+    {
+      eventKey: "account.password_changed",
+      audience: "USER",
+      subject: "رمز عبور {{siteName}} شما تغییر کرد",
+      body: "<p>{{greeting}}</p><p>رمز عبور حساب {{siteName}} شما تغییر کرد. زمان تغییر: {{at}}. نشست‌های دیگر این حساب پایان یافتند و دستگاه‌های دیگر برای ورود به رمز جدید نیاز دارند.</p><p>اگر این تغییر کار شما نبوده است، همین حالا با ما تماس بگیرید: کسی که آن را انجام داده هنوز به حساب شما دسترسی دارد.</p>",
+    },
+    {
+      eventKey: "account.password_removed",
+      audience: "USER",
+      subject: "رمز عبور حساب {{siteName}} شما حذف شد",
+      body: "<p>{{greeting}}</p><p>رمز عبور حساب {{siteName}} شما حذف شد. زمان حذف: {{at}}. از این پس ورود به این حساب فقط با کد یک‌بارمصرف انجام می‌شود. هیچ دستگاهی از حساب خارج نشده است.</p><p>اگر این کار شما نبوده است، وارد حساب شوید، نشست‌هایی را که نمی‌شناسید پایان دهید و با ما تماس بگیرید: کس دیگری وارد حساب شماست.</p>",
+    },
+    {
+      eventKey: "account.password_removed",
+      channelKind: "inbox",
+      audience: "USER",
+      subject: "رمز عبور شما حذف شد",
+      body: "رمز عبور حساب شما حذف شد. زمان حذف: {{at}}. ورود از این پس فقط با کد یک‌بارمصرف است و هیچ دستگاهی از حساب خارج نشده است. اگر کار شما نبوده است، نشست‌هایی را که نمی‌شناسید پایان دهید و با ما تماس بگیرید.",
+    },
+    {
+      eventKey: "account.email_changed_by_support",
+      audience: "USER",
+      subject: "نشانی ورود حساب {{siteName}} شما تغییر کرد",
+      body: "<p>{{greeting}}</p><p>یکی از اعضای تیم ما نشانی ایمیل حساب {{siteName}} شما را به {{newEmail}} تغییر داد. زمان تغییر: {{at}}. از این پس ورود با آن نشانی انجام می‌شود، نه با این نشانی.</p><p>اگر شما این را نخواسته‌اید، همین حالا از همین نشانی با ما تماس بگیرید؛ این نشانی را از آنِ شما می‌شناسیم.</p>",
+    },
+    {
+      eventKey: "account.phone_changed_by_support",
+      audience: "USER",
+      subject: "شمارهٔ تلفن حساب {{siteName}} شما تغییر کرد",
+      body: "<p>{{greeting}}</p><p>یکی از اعضای تیم ما شمارهٔ موبایل حساب {{siteName}} شما را تغییر داد. زمان تغییر: {{at}}. شمارهٔ کنونی: <strong>{{newPhone}}</strong> (اگر حذف شده باشد، خالی است).</p><p>اگر شما این را نخواسته‌اید، همین حالا با ما تماس بگیرید.</p>",
+    },
+    {
+      eventKey: "account.session_revoked",
+      audience: "USER",
+      subject: "یک نشست حساب {{siteName}} شما پایان یافت",
+      body: "<p>{{greeting}}</p><p>یکی از اعضای تیم ما به یک نشست حساب {{siteName}} شما پایان داد. زمان: {{at}}. شاید لازم باشد دوباره وارد شوید.</p><p>اگر انتظارش را نداشتید، با ما تماس بگیرید.</p>",
+    },
+    {
+      eventKey: "account.absorbed_another",
+      audience: "USER",
+      subject: "حساب دیگری در حساب {{siteName}} شما ادغام شد",
+      body: "<p>{{greeting}}</p><p>حساب دیگری در حساب {{siteName}} شما ادغام شد. زمان ادغام: {{at}}. هر چه در آن حساب بود اکنون در حساب شماست و راه‌های ورودش اکنون به حساب شما وارد می‌شوند: {{identities}}.</p><p>اگر آن حساب از آنِ شما نبوده است، همین حالا با ما تماس بگیرید: شاید کس دیگری بتواند به جای شما وارد شود.</p>",
+    },
+    {
+      eventKey: "account.absorbed_another",
+      channelKind: "inbox",
+      audience: "USER",
+      subject: "حساب دیگری در حساب شما ادغام شد",
+      body: "حساب دیگری در حساب شما ادغام شد. زمان ادغام: {{at}}. راه‌های ورود اضافه‌شده: {{identities}}. اگر آن حساب از آنِ شما نبوده است، با ما تماس بگیرید.",
+    },
+    {
+      eventKey: "account.email_change_requested",
+      audience: "USER",
+      subject: "درخواست تغییر نشانی ایمیل حساب {{siteName}} شما",
+      body: "<p>{{greeting}}</p><p>درخواست شده است که نشانی ایمیل حساب {{siteName}} شما به <strong>{{newEmail}}</strong> تغییر کند. مهلت تأیید این درخواست: {{expiresAt}}.</p><p><strong>هنوز چیزی تغییر نکرده است.</strong> تا زمانی که نشانی جدید تأیید نشود، ورود و پیام‌های شما با همین نشانی است.</p><p>اگر شما این را نخواسته‌اید، وارد حساب شوید، درخواست را لغو کنید و روش ورود خود را تغییر دهید.</p>",
+    },
+    {
+      eventKey: "account.email_change_confirm",
+      audience: "USER",
+      subject: "نشانی ایمیل جدید {{siteName}} خود را تأیید کنید",
+      body: '<p>{{greeting}}</p><p>لطفاً با باز کردن <a href="{{verifyUrl}}">این پیوند</a> نشانی ایمیل جدید خود را تأیید کنید. مهلت تأیید: {{expiresAt}}. تا آن زمان حساب شما نشانی کنونی را نگه می‌دارد.</p><p>اگر شما این را نخواسته‌اید، این پیام را نادیده بگیرید؛ چیزی تغییر نمی‌کند.</p>',
+    },
+    {
+      eventKey: "account.phone_change_requested",
+      audience: "USER",
+      subject: "درخواست تغییر شمارهٔ تلفن حساب {{siteName}} شما",
+      body: "<p>{{greeting}}</p><p>درخواست شده است که شمارهٔ موبایل حساب {{siteName}} شما به <strong>{{newPhone}}</strong> تغییر کند. کدی به آن شماره فرستاده شده است. مهلت این درخواست: {{expiresAt}}.</p><p><strong>هنوز چیزی تغییر نکرده است.</strong> تا زمانی که آن کد وارد نشود، حساب شما شمارهٔ کنونی را نگه می‌دارد.</p><p>اگر شما این را نخواسته‌اید، وارد حساب شوید، درخواست را لغو کنید و رمز عبور خود را تغییر دهید.</p>",
+    },
+    {
+      eventKey: "account.phone_change_confirm",
+      channelKind: "sms",
+      audience: "USER",
+      subject: "شمارهٔ تلفن جدید {{siteName}} خود را تأیید کنید",
+      body: "کد تأیید شمارهٔ جدید شما در {{siteName}}: {{code}}",
+    },
+    {
+      eventKey: "account.data_export_ready",
+      audience: "USER",
+      subject: "داده‌های {{siteName}} شما آمادهٔ دریافت است",
+      body: '<p>{{greeting}}</p><p>نسخه‌ای از داده‌های شما که خواسته بودید آماده است. می‌توانید آن را پس از ورود به حساب از <a href="{{downloadUrl}}">این پیوند</a> دریافت کنید. مهلت دریافت: {{expiresAt}}.</p><p>این پیوند فقط یک بار کار می‌کند. اگر شما این را نخواسته‌اید، با ما تماس بگیرید: کسی که به حساب شما دسترسی دارد آن را خواسته است.</p>',
+    },
+    {
+      eventKey: "auth.admin_password_reset",
+      audience: "USER",
+      subject: "بازنشانی رمز عبور مدیریت {{siteName}}",
+      body: '<p>{{greeting}}</p><p>درخواست شده است که رمز عبور حساب مدیریت شما در {{siteName}} بازنشانی شود. برای انتخاب رمز جدید این پیوند را باز کنید: <a href="{{resetUrl}}">{{resetUrl}}</a></p><p>مهلت استفاده از پیوند: {{expiresAt}}. پیوند فقط یک بار کار می‌کند و با استفاده از آن همهٔ دستگاه‌ها از حساب خارج می‌شوند.</p><p>اگر شما این را نخواسته‌اید، هنوز چیزی تغییر نکرده است و می‌توانید این پیام را نادیده بگیرید.</p>',
+    },
+    {
+      eventKey: "auth.2fa_enabled",
+      audience: "USER",
+      subject: "ورود دومرحله‌ای فعال شد",
+      body: "<p>ورود دومرحله‌ای برای حساب شما فعال شد. زمان: {{at}}.</p><p>اگر کار شما نبوده است، همین حالا با پشتیبانی تماس بگیرید.</p>",
+    },
+    {
+      eventKey: "auth.2fa_disabled",
+      audience: "USER",
+      subject: "ورود دومرحله‌ای غیرفعال شد",
+      body: "<p>ورود دومرحله‌ای برای حساب شما غیرفعال شد. زمان: {{at}}.</p><p>اگر کار شما نبوده است، حساب خود را ایمن کنید و همین حالا با پشتیبانی تماس بگیرید.</p>",
+    },
+    {
+      eventKey: "auth.passkey_added",
+      audience: "USER",
+      subject: "یک کلید عبور به حساب شما اضافه شد",
+      body: "<p>یک کلید عبور به حساب شما اضافه شد. زمان: {{at}}.</p><p>اگر کار شما نبوده است، حساب خود را ایمن کنید و همین حالا با پشتیبانی تماس بگیرید.</p>",
+    },
+    {
+      eventKey: "auth.passkey_removed",
+      audience: "USER",
+      subject: "یک کلید عبور از حساب شما حذف شد",
+      body: "<p>یک کلید عبور از حساب شما حذف شد. زمان: {{at}}.</p><p>اگر کار شما نبوده است، حساب خود را ایمن کنید و همین حالا با پشتیبانی تماس بگیرید.</p>",
+    },
+    {
+      eventKey: "auth.recovery_code_used",
+      audience: "USER",
+      subject: "با یک کد بازیابی وارد حساب شما شدند",
+      body: "<p>برای ورود به حساب شما از یک کد بازیابی استفاده شد. زمان: {{at}}.</p><p>اگر کار شما نبوده است، حساب خود را ایمن کنید و همین حالا با پشتیبانی تماس بگیرید.</p>",
+    },
+    {
+      eventKey: "auth.new_device",
+      audience: "USER",
+      subject: "ورود به حساب شما از یک دستگاه جدید",
+      body: "<p>یک دستگاه جدید وارد حساب شما شد. زمان: {{at}} (نشانی {{ip}}، {{device}}).</p><p>اگر کار شما نبوده است، حساب خود را ایمن کنید و همین حالا با پشتیبانی تماس بگیرید.</p>",
+    },
+    {
+      eventKey: "auth.suspicious_sign_in",
+      audience: "USER",
+      subject: "ورودی به حساب شما که شبیه ورودهای همیشگی نبود",
+      body: "<p>ورودی به حساب شما انجام شد که شبیه ورودهای همیشگی شما نبود. زمان: {{at}} (نشانی {{ip}}).</p><p>اگر خودتان بوده‌اید، کار دیگری لازم نیست. <strong>اگر نبوده‌اید، همین حالا از تنظیمات امنیت همهٔ نشست‌های حساب را پایان دهید</strong> و رمز عبور خود را تغییر دهید.</p>",
     },
     // M56 T56.5 — the export-quota alert, in fa (ops send-locale). The NUMBERS
     // are the message, so the Persian copy carries every one of them rather than

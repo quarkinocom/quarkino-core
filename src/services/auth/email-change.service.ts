@@ -1,3 +1,4 @@
+import { addresseeOf } from "../user/addressee.js";
 import { contactAddressOf } from "../notifications/contact-address.js";
 import { PENDING_EMAIL_CHANGE_TTL_HOURS } from "../../config/constants.js";
 import { notify } from "../notifications/notify.js";
@@ -114,7 +115,7 @@ export async function requestEmailChange(
   // both links work.
   await setPendingEmailChange(user.id, { email, tokenHash, expiresAt });
 
-  const firstName = user.firstName ?? "there";
+  const { firstName, locale } = addresseeOf(user);
   // The dedupe key carries THIS request's token, so a replayed producer
   // collapses onto one send while a genuine second request is a different
   // message — a key of `email-change-${userId}` would silently swallow it.
@@ -137,7 +138,8 @@ export async function requestEmailChange(
         verifyUrl: `${params.baseUrl}/auth/verify-email/${rawToken}`,
         expiresAt: expiresAt.toISOString(),
       },
-      { user: email, dedupeKey: `${handle}-new` },
+      // The new address is no account's yet, so the language is said (#214).
+      { user: email, dedupeKey: `${handle}-new`, locale },
     );
   }
 
@@ -152,8 +154,14 @@ export async function cancelEmailChange(userId: string): Promise<void> {
   await clearPendingEmailChange(userId);
 }
 
-/** What following a confirmation link did. `null` means it was not one. */
+/** What following a confirmation link did. */
 export type EmailChangeOutcome = "changed" | "expired" | "unavailable";
+
+/** The outcome, and the account the link belongs to, which decides where its reader lands. */
+export interface EmailChangeResult {
+  status: EmailChangeOutcome;
+  account: Pick<User, "id" | "role">;
+}
 
 /**
  * Complete a change from the token in the link.
@@ -162,7 +170,7 @@ export type EmailChangeOutcome = "changed" | "expired" | "unavailable";
  * through to the ordinary verification flow — the two token kinds live in
  * different columns and a link carries no hint of which it is.
  */
-export async function confirmEmailChange(tokenHash: string): Promise<EmailChangeOutcome | null> {
+export async function confirmEmailChange(tokenHash: string): Promise<EmailChangeResult | null> {
   const user = await findUserByPendingEmailToken(tokenHash);
   if (!user || user.deletedAt || !user.pendingEmail) return null;
 
@@ -170,7 +178,7 @@ export async function confirmEmailChange(tokenHash: string): Promise<EmailChange
     // Lapsed. Clear it rather than leave a dead request on the row implying a
     // change is still in flight.
     await clearPendingEmailChange(user.id);
-    return "expired";
+    return { status: "expired", account: user };
   }
 
   const email = user.pendingEmail;
@@ -180,7 +188,7 @@ export async function confirmEmailChange(tokenHash: string): Promise<EmailChange
   const clash = await findUserByEmail(email);
   if (clash && clash.id !== user.id) {
     await clearPendingEmailChange(user.id);
-    return "unavailable";
+    return { status: "unavailable", account: user };
   }
 
   try {
@@ -190,7 +198,7 @@ export async function confirmEmailChange(tokenHash: string): Promise<EmailChange
       // Lost the race between the check above and the write. The account is
       // untouched — the update either applied entirely or not at all.
       await clearPendingEmailChange(user.id);
-      return "unavailable";
+      return { status: "unavailable", account: user };
     }
     throw error;
   }
@@ -204,5 +212,5 @@ export async function confirmEmailChange(tokenHash: string): Promise<EmailChange
     targetId: user.id,
     metadata: { from: user.email, to: email, confirmedByLink: true },
   });
-  return "changed";
+  return { status: "changed", account: user };
 }

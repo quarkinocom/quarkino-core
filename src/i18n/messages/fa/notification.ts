@@ -167,4 +167,9 @@ export const faNotification: Readonly<Record<string, string>> = {
     "رویداد {event} برای مخاطب {audience} فرستاده نمی‌شود، پس متنی برای آن هرگز خوانده نمی‌شود.",
   "notification.template_needs_unsubscribe":
     "این پیام به رضایت نیاز دارد، پس متن آن باید راه انصراف را داشته باشد: متغیر {variable} را میان دو آکولاد در متن بگذارید.",
+  // The opening line of a message to a person, and the word a template written
+  // with `firstName` gets for an account that holds no name (#214).
+  "notification.greeting.named": "{name} عزیز،",
+  "notification.greeting.unnamed": "سلام،",
+  "notification.greeting.someone": "کاربر",
 };

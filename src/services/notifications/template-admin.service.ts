@@ -12,6 +12,7 @@ import { BadRequestError, NotFoundError, ValidationError } from "../../utils/app
 import { FALLBACK_LOCALE } from "../../i18n/locales.js";
 import { assertEnabledLocale, getDefaultLocale } from "../i18n/locale-settings.js";
 import { getEventDefinition } from "./events/registry.js";
+import { contextForReader, readerFormat } from "./render/reader.js";
 import { assertTemplateVariables } from "./render/validate.js";
 import { sanitizeTemplateBody } from "./render/sanitize.js";
 import { isChannelKind, type ChannelKind } from "./channels/kinds.js";
@@ -467,7 +468,11 @@ export async function previewTemplateForAdmin(
     assertTemplateVariables(subject, body, def.variables);
   }
 
-  const context = Object.fromEntries(def.variables.map((v) => [v, `[${v}]`]));
+  const context = contextForReader(
+    Object.fromEntries(def.variables.map((v) => [v, `[${v}]`])),
+    copyLocale ?? locale,
+    await readerFormat(),
+  );
   // The same render path as delivery, so the preview proves the escaping and
   // the truncation rather than approximating them.
   const message = renderForContract(

@@ -99,6 +99,13 @@ const STORAGE_WRITES: Record<string, { disposition: Disposition; why: string }> 
       "lands on the same key. The residue is one object per distinct file, not one per attempt, " +
       "and that same property is what lets a second policy reuse an existing object (#739).",
   },
+  "src/services/media/placeholder-assets.ts::writeFiles": {
+    disposition: "content-addressed-retry",
+    why:
+      "#192. The keys are fixed, `media/seed-{name}…`, and the row is written after them. A write " +
+      "that stops half way leaves at most one set of objects per placeholder, which the next " +
+      "recipe that names it overwrites.",
+  },
   "src/services/import/import.service.ts::createImport": {
     disposition: "cleans-up",
     why:
