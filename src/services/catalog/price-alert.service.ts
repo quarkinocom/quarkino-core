@@ -118,6 +118,10 @@ async function favouritersOf(entryId: string, after: string | undefined): Promis
        AND r.target_id = ${entryId}
        AND u.deleted_at IS NULL
        AND u.status = 'ACTIVE'
+       -- A phone-only account has no address these email-only alerts can use
+       -- (#240). Filtered here, so the email stays a string and one such
+       -- account cannot end the sweep for everybody after it.
+       AND u.email IS NOT NULL
        ${after === undefined ? Prisma.empty : Prisma.sql`AND u.id > ${after}`}
      ORDER BY u.id ASC
      LIMIT ${ALERT_BATCH_SIZE}

@@ -176,6 +176,23 @@ describe("M55 T55.5 — who is written to (AC8, AC9, AC11)", () => {
     expect(notifyMock.notify.mock.calls[0]?.[2]).toMatchObject({ user: live.email });
   });
 
+  it("#240: a price drop skips a favouriter with no email and tells the rest", async () => {
+    const entry = await product();
+    await bar(entry.id, "2026-09-02", 10_000);
+    await bar(entry.id, DAY, 8_000);
+    const phoneOnly = await prisma.user.create({
+      data: { phone: `+98912${Date.now() % 10_000_000}`, role: "CUSTOMER", status: "ACTIVE" },
+    });
+    await prisma.userRelation.create({
+      data: { userId: phoneOnly.id, targetType: "entry", targetId: entry.id, type: "favourite" },
+    });
+    const withEmail = await favouriter(entry.id);
+
+    const report = await alertFavouritesOfPriceDrops(AT);
+    expect(report.notified).toBe(1);
+    expect(notifyMock.notify.mock.calls[0]?.[2]).toMatchObject({ user: withEmail.email });
+  });
+
   it("cannot reach a favourite that points at something else (AC9)", async () => {
     const entry = await product();
     await bar(entry.id, "2026-09-02", 12_000);
@@ -288,6 +305,24 @@ describe("M55 T55.5 — the waitlist wins (AC6, D-7)", () => {
     });
 
     expect(await alertFavouritesOfRestock(unit.id)).toBe(1);
+  });
+
+  it("#240: a favouriter with no email is skipped, and everybody after them is still told", async () => {
+    const entry = await product();
+    const unit = await stockedUnit(entry.translationGroupId, 3);
+    const first = await favouriter(entry.id);
+    // A phone-only account: it signed up by a code to its phone.
+    const phoneOnly = await prisma.user.create({
+      data: { phone: `+98912${Date.now() % 10_000_000}`, role: "CUSTOMER", status: "ACTIVE" },
+    });
+    await prisma.userRelation.create({
+      data: { userId: phoneOnly.id, targetType: "entry", targetId: entry.id, type: "favourite" },
+    });
+    const last = await favouriter(entry.id);
+
+    expect(await alertFavouritesOfRestock(unit.id)).toBe(2);
+    const told = notifyMock.notify.mock.calls.map((call) => (call[2] as { user: string }).user);
+    expect(told.sort()).toEqual([first.email, last.email].sort());
   });
 
   it("sends nothing for a unit that has no stock", async () => {
