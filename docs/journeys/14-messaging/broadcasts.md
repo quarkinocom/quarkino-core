@@ -26,7 +26,7 @@ stateDiagram-v2
   FAILED --> CANCELLED: "cancel"
 ```
 
-**Audiences.** `all_users`: active accounts with no role. `with_identity` with a provider: those who linked that identity. A module may add its own.
+**Audiences.** `all_users`: active accounts with no role. `with_identity` with a provider: those who linked that identity; the list answers the providers it takes (`availableAudiences[].paramOptions.provider`), named in the reader's language. A module may add its own.
 
 ## Journeys
 

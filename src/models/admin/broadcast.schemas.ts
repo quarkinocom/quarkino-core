@@ -335,8 +335,24 @@ export const broadcastListResponseSchema = {
           label: { type: "string" },
           description: { type: "string" },
           takesParams: { type: "boolean" },
+          paramOptions: {
+            type: "object",
+            description:
+              "The values a parameter can take, by the parameter's name, with a label in the " +
+              "request's language: `provider` of `with_identity` is the identity providers " +
+              "composed here. A parameter not named takes what `description` says.",
+            additionalProperties: {
+              type: "array",
+              items: {
+                type: "object",
+                additionalProperties: false,
+                properties: { value: { type: "string" }, label: { type: "string" } },
+                required: ["value", "label"],
+              },
+            },
+          },
         },
-        required: ["key", "label", "description", "takesParams"],
+        required: ["key", "label", "description", "takesParams", "paramOptions"],
       },
     },
     ...paginationMetaProperties,

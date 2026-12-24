@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../../services/audit/audit.service.js";
 import {
   cancelBroadcast,
@@ -32,7 +33,8 @@ export async function getBroadcasts(
   request: FastifyRequest<{ Querystring: ListQueryInput & { status?: string } }>,
   reply: FastifyReply,
 ) {
-  return reply.code(200).send(await listBroadcasts(request.query));
+  const locale = await resolveRequestLocale(request);
+  return reply.code(200).send(await listBroadcasts(request.query, locale));
 }
 
 export async function getBroadcastById(request: FastifyRequest<Id>, reply: FastifyReply) {

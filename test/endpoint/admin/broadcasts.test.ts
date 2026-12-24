@@ -578,6 +578,19 @@ describe("GET /admin/broadcasts/ — the list", () => {
         [FIXTURE_AUDIENCE_KEY, true],
       ],
     );
+    // 🔴 #222: what `with_identity` may be given, so a form offers it. Each is accepted.
+    const options = res
+      .json<{ availableAudiences: { key: string; paramOptions: Record<string, unknown[]> }[] }>()
+      .availableAudiences.map((audience) => [audience.key, audience.paramOptions]);
+    expect(options).toEqual([
+      ["all_users", {}],
+      [
+        "with_identity",
+        { provider: expect.arrayContaining([{ value: "google", label: "Google" }]) },
+      ],
+      [FIXTURE_AUDIENCE_KEY, {}],
+    ]);
+    await aDraft(admin.stale, { audience: { key: "with_identity", params: { provider: "google" } } });
     const sent = await call("GET", `${BASE}?status=SENT`, admin.stale);
     expect(sent.json<{ broadcasts: { id: string }[] }>().broadcasts.map((row) => row.id)).toEqual([
       first,

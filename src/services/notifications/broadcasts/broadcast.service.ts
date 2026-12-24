@@ -399,7 +399,7 @@ export async function getBroadcast(id: string) {
   return viewOf(await loaded(id));
 }
 
-export async function listBroadcasts(query: ListQueryInput & { status?: string }) {
+export async function listBroadcasts(query: ListQueryInput & { status?: string }, locale: string) {
   const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
   const { where, orderBy, page } = broadcastListContract.resolve(query, dateContext);
   const { rows, total } = await listBroadcastsPage({
@@ -420,6 +420,7 @@ export async function listBroadcasts(query: ListQueryInput & { status?: string }
       label: audience.label,
       description: audience.description,
       takesParams: audience.params !== undefined,
+      paramOptions: audience.paramOptions?.(locale) ?? {},
     })),
     ...pageMeta(total, page),
   };
