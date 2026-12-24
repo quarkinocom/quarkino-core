@@ -133,6 +133,7 @@ describe("which events a switch silences", () => {
       "case.status_changed": "cases",
       "case.document_reviewed": "cases",
       "case.submitted.ops": "cases",
+      "helpdesk.ticket_received": "helpdesk_tickets",
       "profile.approved": "public_profiles",
       "profile.rejected": "public_profiles",
       "catalog.favourite_price_drop": "catalog",

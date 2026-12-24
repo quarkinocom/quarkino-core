@@ -38,7 +38,16 @@ import type { ResolvedMembership } from "./membership.service.js";
 /** The header a client sends to act as an organisation other than the instance itself. */
 export const ACTING_ORGANIZATION_HEADER = "x-organization";
 
+declare const ACTING: unique symbol;
+
+/**
+ * The organisation a request acts in, as `pickActingOrganization` chose it from
+ * the caller's ACTIVE memberships. Branded so that nothing else can make one:
+ * a function that trusts it (`operatorScopeFor`, an audience) cannot be handed
+ * an id or a hand-built object by mistake (#182 C2).
+ */
 export interface ActingOrganization {
+  readonly [ACTING]: true;
   id: string;
   key: string;
   name: string;
@@ -79,7 +88,7 @@ export function pickActingOrganization(
 }
 
 function toActing(membership: ResolvedMembership): ActingOrganization {
-  return {
+  return <ActingOrganization>{
     id: membership.organizationId,
     key: membership.organizationKey,
     name: membership.organizationName,

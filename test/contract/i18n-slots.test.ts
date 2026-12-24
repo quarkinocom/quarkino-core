@@ -61,6 +61,8 @@ describe("the first-party catalogues, composed (AC1)", () => {
       // Opt-in (M81 T81.16): composed by "all", which is every module the core knows.
       "chat_bots:chat_bots/en",
       "chat_bots:chat_bots/fa",
+      "helpdesk:helpdesk/en",
+      "helpdesk:helpdesk/fa",
     ]);
     const locales = composition.slot<LocaleMeta>("locales").owned;
     expect(locales.map(({ owner, entry }) => `${owner}:${entry.code}`)).toEqual([
@@ -113,6 +115,8 @@ describe("a disabled module's words are not loaded (AC4)", () => {
   const paymentsKeys = Object.keys(catalogueOf("payments", "en").messages);
   // And `chat_bots`, which is opt-in and was not named (M81 T81.16).
   const chatBotsKeys = Object.keys(catalogueOf("chat_bots", "en").messages);
+  // And the helpdesk, opt-in too (#182).
+  const helpdeskKeys = Object.keys(catalogueOf("helpdesk", "en").messages);
 
   it("its catalogues are not composed, so none of its keys is present, in any locale", () => {
     const units = composition.slot<MessageCatalogue>("messages").entries.map((c) => c.unit);
@@ -135,7 +139,8 @@ describe("a disabled module's words are not loaded (AC4)", () => {
           commerceKeys.length -
           walletKeys.length -
           paymentsKeys.length -
-          chatBotsKeys.length,
+          chatBotsKeys.length -
+          helpdeskKeys.length,
       );
     });
   });
@@ -245,6 +250,7 @@ describe("a module's messages folder holds catalogues and nothing else", () => {
       "src/modules/commerce/messages/index.ts",
       "src/modules/content/messages/index.ts",
       "src/modules/engagement/messages/index.ts",
+      "src/modules/helpdesk/messages/index.ts",
       "src/modules/payments/messages/index.ts",
       "src/modules/wallet/messages/index.ts",
     ]);

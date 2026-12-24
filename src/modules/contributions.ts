@@ -44,6 +44,7 @@ import type { AssetIntentDefinition } from "../services/media/asset-intent.js";
 import type { DeclaredSlot } from "./declared-slots.js";
 import type { OrganizationDeleteStep } from "../services/organization/delete-steps.js";
 import type { ErasureDischargeStep } from "../services/privacy/discharge-steps.js";
+import type { ExportSectionBuilder } from "../services/privacy/export-section-builders.js";
 import type { SharedSchema } from "../models/shared.schemas.js";
 import type { TranslatableDefinition } from "../services/i18n/translatable-define.js";
 import type { CurrencyUse } from "../services/currency/uses/define.js";
@@ -310,6 +311,12 @@ export interface KernelContributions {
    * the document; each is safe to repeat.
    */
   readonly erasureDischargeSteps?: readonly ErasureDischargeStep[];
+  /**
+   * The sections of a person's copy of their data this unit renders from its
+   * own tables (`defineExportSectionBuilder`, #182). Every known unit's run,
+   * enabled or not; the kernel never reads the unit's tables itself.
+   */
+  readonly exportSectionBuilders?: readonly ExportSectionBuilder[];
   /**
    * This unit's reactions to events, its own or of a unit it depends on
    * (`defineEventHandler`, M76 T76.3). Run after the emitter's commit, at
@@ -730,6 +737,16 @@ export const SLOT_CATALOGUE: readonly SlotInfo[] = Object.freeze([
     entry: "ErasureDischargeStep",
     status: "open",
     task: "B8",
+    contractTest: "test/contract/kernel-points.test.ts",
+    fromOutside: FROM_OUTSIDE,
+  },
+  {
+    slot: "exportSectionBuilders",
+    since: "2.0.0",
+    definedIn: "src/services/privacy/export-section-builders.ts",
+    entry: "ExportSectionBuilder",
+    status: "open",
+    task: "#182",
     contractTest: "test/contract/kernel-points.test.ts",
     fromOutside: FROM_OUTSIDE,
   },

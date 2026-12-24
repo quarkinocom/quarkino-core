@@ -194,6 +194,10 @@ import {
   defineErasureDischargeStep,
   type ErasureDischargeStep,
 } from "../services/privacy/discharge-steps.js";
+import {
+  defineExportSectionBuilder,
+  type ExportSectionBuilder,
+} from "../services/privacy/export-section-builders.js";
 import { defineSharedSchema, type SharedSchema } from "../models/shared.schemas.js";
 import {
   defineTranslatable,
@@ -959,6 +963,14 @@ export const SLOT_SPECS: { readonly [S in KernelSlotName]: SlotSpec<unknown> } =
     slot: "erasureDischargeSteps",
     keyOf: (entry) => entry.key,
     validate: (entry) => defineErasureDischargeStep(entry),
+  }),
+  // The sections of a person's copy a unit renders from its own tables (#182).
+  // Read from the known units, not only the composed ones
+  // (`exportSectionBuilders`); one builder per section, by its key.
+  exportSectionBuilders: spec<ExportSectionBuilder>({
+    slot: "exportSectionBuilders",
+    keyOf: (entry) => entry.section,
+    validate: (entry) => defineExportSectionBuilder(entry),
   }),
   eventHandlers: spec<EventHandler>({
     slot: "eventHandlers",

@@ -196,17 +196,17 @@ model User {
 
   /// Database-backed roles (M33). The only source of what an admin may do —
   /// the `AdminRole` enum column this replaced was dropped in #537.
-  roleAssignments     RoleAssignment[]
+  roleAssignments       RoleAssignment[]
   /// M56 T56.7 — the labels this operator may use, where a label restricts.
-  labelGrants         LabelOperator[]
+  labelGrants           LabelOperator[]
   /// M33 T33.4a — the organisations this person belongs to, one membership each.
-  memberships         Membership[]
+  memberships           Membership[]
   departmentMemberships DepartmentMember[] // #181
   /// M33 T33.4c — invitations this person sent, and the ones they redeemed. Two
   /// named relations because both point at `User` and Prisma cannot tell an
   /// inviter from an invitee otherwise.
-  invitationsSent     OrganizationInvitation[] @relation("InvitationInvitedBy")
-  invitationsAccepted OrganizationInvitation[] @relation("InvitationAcceptedBy")
+  invitationsSent       OrganizationInvitation[] @relation("InvitationInvitedBy")
+  invitationsAccepted   OrganizationInvitation[] @relation("InvitationAcceptedBy")
 
   lastLoginAt DateTime? @map("last_login_at")
 
@@ -253,6 +253,18 @@ model User {
   /// nothing for a foreign key to protect, and a key from `users` to itself
   /// would make every deletion of a test account an ordering problem.
   mergedIntoId String? @map("merged_into_id")
+
+  // The helpdesk module's (#182): back-relations only, the keys are its tables'.
+  helpdeskRequested      HelpdeskConversation[] @relation("HelpdeskConversationRequester")
+  helpdeskAssigned       HelpdeskConversation[] @relation("HelpdeskConversationAssignee")
+  helpdeskCreated        HelpdeskConversation[] @relation("HelpdeskConversationCreatedBy")
+  helpdeskMessages       HelpdeskMessage[]      @relation("HelpdeskMessageAuthor")
+  helpdeskRedactions     HelpdeskMessage[]      @relation("HelpdeskMessageRedactedBy")
+  helpdeskParticipations HelpdeskParticipant[]  @relation("HelpdeskParticipant")
+  helpdeskReadStates     HelpdeskReadState[]    @relation("HelpdeskReadState")
+  helpdeskChatsServed    HelpdeskChatSession[]  @relation("HelpdeskChatSessionAgent")
+  helpdeskVisitors       HelpdeskVisitor[]      @relation("HelpdeskVisitor")
+  helpdeskAgentProfiles  HelpdeskAgentProfile[] @relation("HelpdeskAgentProfile")
 
   otpTokens                 OtpToken[]
   googleIdentity            GoogleIdentity?

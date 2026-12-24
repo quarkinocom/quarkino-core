@@ -1,0 +1,16 @@
+meta {
+  name: Get the ticket my guest link opens
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/helpdesk/guest/tickets/current
+  body: none
+  auth: none
+}
+
+docs {
+  GET /helpdesk/guest/tickets/current
+  Tier: public-unauthenticated · Auth: public
+}

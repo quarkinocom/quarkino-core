@@ -1,0 +1,89 @@
+// ---------------------------------------------------------------------
+// The helpdesk's ticket (D-011 §4.3, #182 C4).
+//
+// A ticket is an aspect of a conversation: at most one per conversation,
+// keyed by it, carrying what a ticket adds to the thread (a number, a
+// subject, a status and a priority). Its number is per organisation and
+// comes from `HelpdeskCounter`, taken in the transaction that opens the
+// ticket, so a rollback burns none. Its status moves only through the pure
+// machine in `src/services/helpdesk/ticket/ticket-status.ts`.
+//
+// The phase-4 columns of the design (custom status, category, custom fields,
+// SLA, CSAT, follow-up) come with the steps that read them.
+// ---------------------------------------------------------------------
+
+/// Where a ticket stands (D-011 §4.1).
+enum HelpdeskTicketStatus {
+  /// Opened, and no operator has acted on it yet.
+  NEW
+  /// An operator is on it.
+  OPEN
+  /// Waiting on the requester.
+  PENDING
+  /// Waiting on somebody else: a third party, another team.
+  ON_HOLD
+  /// Answered. A requester's reply reopens it.
+  SOLVED
+  /// Done. Nothing moves it again; a new reply opens a follow-up.
+  CLOSED
+
+  @@map("helpdesk_ticket_status")
+}
+
+/// How urgent a ticket is.
+enum HelpdeskPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+
+  @@map("helpdesk_priority")
+}
+
+/// The ticket aspect of a conversation (D-011 §4.3). 0..1 per conversation.
+model HelpdeskTicket {
+  conversationId String               @id @map("conversation_id")
+  conversation   HelpdeskConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  /// The conversation's organisation, copied: for the number and the status index.
+  organizationId String @map("organization_id")
+  /// Per organisation, from 1, from `HelpdeskCounter`.
+  number         Int
+  /// Up to 250 characters.
+  subject        String
+
+  status   HelpdeskTicketStatus @default(NEW)
+  priority HelpdeskPriority     @default(NORMAL)
+
+  /// What it was opened from: `form_submission`, `order`, `case`, `chat`.
+  sourceType String? @map("source_type")
+  sourceId   String? @map("source_id")
+
+  /// The first public reply of an operator.
+  firstResponseAt DateTime? @map("first_response_at")
+  /// When it last became SOLVED; cleared when it leaves SOLVED for an open status.
+  solvedAt        DateTime? @map("solved_at")
+  /// When it became CLOSED.
+  closedAt        DateTime? @map("closed_at")
+  /// How many times the requester's reply took it from SOLVED back to OPEN.
+  reopenCount     Int       @default(0) @map("reopen_count")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([organizationId, number])
+  @@index([organizationId, status, priority])
+  @@index([status, solvedAt])
+  @@index([sourceType, sourceId])
+  @@map("helpdesk_tickets")
+}
+
+/// The next ticket number of an organisation. One row per organisation, made on its first ticket.
+model HelpdeskCounter {
+  organizationId String       @id @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  /// The number the next ticket takes.
+  nextNumber     Int          @default(1) @map("next_number")
+
+  @@map("helpdesk_counters")
+}

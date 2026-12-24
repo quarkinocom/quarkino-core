@@ -4,6 +4,7 @@ import {
   type FormAudience,
   type FormStore,
   type ReferencedForm,
+  type ReferencedSubmission,
 } from "../../modules/kernel/public/form-store.js";
 import { findAssetByIdForOrg } from "../../repositories/media/asset.repository.js";
 import { defineStrategy } from "../strategies/define.js";
@@ -113,6 +114,21 @@ export function findInstanceFormBySlug(
   audience: FormAudience,
 ): Promise<ReferencedForm | null> {
   return formStore().bySlug(slug, ROOT_ORGANIZATION_ID, audience);
+}
+
+/**
+ * A submission to a form the organisation owns, or null (#182 C7): what a
+ * module reacting to `kernel.form.submitted` reads, by the event's ids. Null
+ * too where no enabled module keeps forms, or where the store answers no
+ * submissions: the event then names nothing this process can read.
+ */
+export function findFormSubmission(
+  id: string,
+  organizationId: string,
+): Promise<ReferencedSubmission | null> {
+  const store = composedFormStore();
+  if (!store?.submissionById) return Promise.resolve(null);
+  return store.submissionById(id, organizationId);
 }
 
 /** The asset an instance-wide record may name, or null. */

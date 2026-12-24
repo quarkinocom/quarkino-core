@@ -157,8 +157,10 @@ describe("M37 T37.5b — the purge registry", () => {
       (job.cascadesFrom ?? []).map((c) => `${job.key} ← ${c.job} via ${c.relation}`),
     );
 
-    // The corpus, so an empty parse cannot pass: four edges, today.
+    // The corpus, so an empty parse cannot pass: five edges, today (#182 C6
+    // added the guest links' cascade from their conversation).
     expect(inSchema.sort()).toEqual([
+      "helpdesk_guest_links ← helpdesk_conversations via conversation",
       "notification_attempts ← notification_deliveries via delivery",
       "notification_digest_items ← notification_deliveries via delivery",
       "notification_digest_items ← notification_digest_windows via window",
@@ -527,6 +529,9 @@ describe("M37 T37.5b — the purge registry", () => {
     expect(classified).toEqual([
       ["content_type_fields", "none"],
       ["entries", "none"],
+      // #183: a conversation that goes starts its visitor's retention clock. It
+      // refuses nothing, so the conversations' purge is never stopped by it.
+      ["helpdesk_conversations", "none"],
       ["legal_document_lines", "conditional"],
       ["legal_documents", "conditional"],
       ["organizations", "conditional"],

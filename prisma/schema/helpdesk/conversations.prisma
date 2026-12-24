@@ -1,0 +1,211 @@
+// ---------------------------------------------------------------------
+// The helpdesk's conversation core (D-011, #182 C1).
+//
+// A conversation is one requester's thread with an organisation, whatever
+// channel it came by: a ticket and a chat session are aspects of it, each in
+// its own table. Messages are ordered by two counters taken under the
+// conversation's row lock: `seq` over everything, `publicSeq` over what the
+// requester may see. A note takes a `seq` and never a `publicSeq`.
+// ---------------------------------------------------------------------
+
+/// Who wrote a message.
+enum HelpdeskAuthorType {
+  /// The person the conversation is with: an account, a widget visitor or a guest.
+  REQUESTER
+  /// An operator of the organisation.
+  AGENT
+  /// The helpdesk itself: an assignment, a status change.
+  SYSTEM
+  /// A service client or a channel adapter, on somebody's behalf.
+  INTEGRATION
+
+  @@map("helpdesk_author_type")
+}
+
+/// Who may read a message.
+enum HelpdeskVisibility {
+  /// The requester and the organisation's operators.
+  PUBLIC
+  /// Operators only: an internal note.
+  INTERNAL
+
+  @@map("helpdesk_visibility")
+}
+
+/// What a message is.
+enum HelpdeskMessageKind {
+  /// Something somebody wrote.
+  TEXT
+  /// Something that happened, told in the thread: `event` says what.
+  EVENT
+
+  @@map("helpdesk_message_kind")
+}
+
+/// One requester's thread with one organisation (D-011 §4.2).
+model HelpdeskConversation {
+  id String @id @default(cuid())
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  /// The channel it came by: `portal`, `widget`, `form`, `api`, `agent`. Checked
+  /// against the module's channels, not by the database.
+  channel          String
+  /// A channel's own id for the thread (an email thread, a messenger chat), unique per channel.
+  externalThreadId String? @map("external_thread_id")
+
+  /// The account the conversation is with. Null for a visitor or a guest, and after erasure.
+  requesterUserId    String?          @map("requester_user_id")
+  requesterUser      User?            @relation("HelpdeskConversationRequester", fields: [requesterUserId], references: [id], onDelete: SetNull)
+  /// The widget visitor it is with (live chat, #183). Both columns make the key, so
+  /// a conversation never names another organisation's visitor. NoAction: a visitor
+  /// is purged only once no conversation names it.
+  requesterVisitorId String?          @map("requester_visitor_id")
+  requesterVisitor   HelpdeskVisitor? @relation(fields: [organizationId, requesterVisitorId], references: [organizationId, id], onDelete: NoAction)
+  /// What the requester was called when they wrote: a snapshot, scrubbed on erasure.
+  requesterName      String?          @map("requester_name")
+  /// Where a guest is answered, and how a guest's conversation is found again.
+  requesterEmail     String?          @map("requester_email")
+  requesterPhone     String?          @map("requester_phone")
+  requesterLocale    String?          @map("requester_locale")
+
+  /// The team it is routed to. Restrict: a department in use is not deleted (#181).
+  departmentId String?     @map("department_id")
+  department   Department? @relation(fields: [organizationId, departmentId], references: [organizationId, id], onDelete: NoAction)
+  /// The one operator who owns it now.
+  assigneeId   String?     @map("assignee_id")
+  assignee     User?       @relation("HelpdeskConversationAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+
+  /// An open ticket, or a chat session not ended. Written only by `recomputeIsOpen`.
+  isOpen   Boolean   @default(true) @map("is_open")
+  /// When `isOpen` last turned false; cleared when it turns true. Retention ages from it.
+  closedAt DateTime? @map("closed_at")
+  isSpam   Boolean   @default(false) @map("is_spam")
+  tags     String[]  @default([])
+  /// The desk's optimistic-concurrency token (#182 C5b): raised by every write of the
+  /// fields an operator edits (assignment, department, tags, spam), never by a message, so
+  /// an `If-Match` read before a new message still matches.
+  version  Int       @default(0)
+
+  /// The last `seq` and `publicSeq` given out, under the row lock.
+  lastSeq                Int       @default(0) @map("last_seq")
+  lastPublicSeq          Int       @default(0) @map("last_public_seq")
+  lastMessageAt          DateTime? @map("last_message_at")
+  lastRequesterMessageAt DateTime? @map("last_requester_message_at")
+  lastAgentMessageAt     DateTime? @map("last_agent_message_at")
+  /// Up to 140 characters of the last PUBLIC message, for lists.
+  lastPreview            String?   @map("last_preview")
+  /// The last `publicSeq` the requester was emailed about.
+  lastEmailedPublicSeq   Int       @default(0) @map("last_emailed_public_seq")
+
+  createdById String?  @map("created_by_id")
+  createdBy   User?    @relation("HelpdeskConversationCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  messages     HelpdeskMessage[]
+  readStates   HelpdeskReadState[]
+  participants HelpdeskParticipant[]
+  /// Its ticket aspect, if it is a ticket (#182 C4).
+  ticket       HelpdeskTicket?
+
+  chatSessions HelpdeskChatSession[]
+  /// A guest's links to it (#182 C6).
+  guestLinks   HelpdeskGuestLink[]
+
+  @@unique([organizationId, channel, externalThreadId])
+  /// The composite-key target for a chat session (#183).
+  @@unique([organizationId, id])
+  @@index([organizationId, isOpen, departmentId, lastMessageAt])
+  @@index([organizationId, assigneeId, isOpen, lastMessageAt])
+  @@index([requesterUserId, lastMessageAt])
+  @@index([requesterVisitorId, lastMessageAt])
+  @@index([isOpen, closedAt])
+  @@index([tags], map: "helpdesk_conversations_tags_idx", type: Gin)
+  @@map("helpdesk_conversations")
+}
+
+/// One message of a conversation (D-011 §4.5). A public one is never edited.
+model HelpdeskMessage {
+  id             String               @id @default(cuid())
+  conversationId String               @map("conversation_id")
+  conversation   HelpdeskConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  /// Its place among every message of the conversation, from 1, with no gap.
+  seq        Int
+  /// Its place among the public ones. Set exactly when `visibility` is PUBLIC (a CHECK).
+  publicSeq  Int?                @map("public_seq")
+  kind       HelpdeskMessageKind @default(TEXT)
+  visibility HelpdeskVisibility  @default(PUBLIC)
+
+  authorType      HelpdeskAuthorType @map("author_type")
+  authorUserId    String?            @map("author_user_id")
+  authorUser      User?              @relation("HelpdeskMessageAuthor", fields: [authorUserId], references: [id], onDelete: SetNull)
+  authorVisitorId String?            @map("author_visitor_id")
+
+  /// Up to 20 000 characters. Null once redacted.
+  body         String?
+  bodyLanguage String? @map("body_language")
+  /// For an EVENT: `{ type, ... }`, a closed shape per type.
+  event        Json?
+  /// The channel it arrived or left by.
+  channel      String
+
+  /// The sender's own id for it, so a retry stores one row.
+  clientMessageId String? @map("client_message_id")
+  /// A channel's id for it (an email's Message-ID), for the same reason.
+  externalId      String? @map("external_id")
+
+  /// +1 on a note's edit and on a redaction, so a client knows its copy is old.
+  rev          Int       @default(0)
+  editedAt     DateTime? @map("edited_at")
+  redactedAt   DateTime? @map("redacted_at")
+  redactedById String?   @map("redacted_by_id")
+  redactedBy   User?     @relation("HelpdeskMessageRedactedBy", fields: [redactedById], references: [id], onDelete: SetNull)
+  /// When the realtime publish succeeded. Null rows are published again by a sweep.
+  publishedAt  DateTime? @map("published_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  @@unique([conversationId, seq])
+  @@unique([conversationId, publicSeq])
+  @@unique([conversationId, clientMessageId])
+  @@unique([conversationId, externalId])
+  @@index([authorUserId])
+  @@map("helpdesk_messages")
+}
+
+/// How far a reader has received and read a conversation (D-011 §4.6). Only rises.
+model HelpdeskReadState {
+  conversationId String               @map("conversation_id")
+  conversation   HelpdeskConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  /// `requester`, or `user:<id>` for an operator.
+  readerKey      String               @map("reader_key")
+  /// The operator, for a `user:<id>` reader; null for the requester's row.
+  userId         String?              @map("user_id")
+  user           User?                @relation("HelpdeskReadState", fields: [userId], references: [id], onDelete: Cascade)
+  /// The requester counts in `publicSeq`, an operator in `seq`.
+  deliveredSeq   Int                  @default(0) @map("delivered_seq")
+  readSeq        Int                  @default(0) @map("read_seq")
+  updatedAt      DateTime             @updatedAt @map("updated_at")
+
+  @@id([conversationId, readerKey])
+  @@index([userId])
+  @@map("helpdesk_read_states")
+}
+
+/// An operator who follows a conversation, was mentioned in it, or collaborates on it.
+/// A participant row never grants visibility: the operator's scope does.
+model HelpdeskParticipant {
+  conversationId String               @map("conversation_id")
+  conversation   HelpdeskConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String               @map("user_id")
+  user           User                 @relation("HelpdeskParticipant", fields: [userId], references: [id], onDelete: Cascade)
+  /// `follower`, `mentioned` or `collaborator`.
+  role           String
+  createdAt      DateTime             @default(now()) @map("created_at")
+
+  @@id([conversationId, userId])
+  @@index([userId])
+  @@map("helpdesk_participants")
+}

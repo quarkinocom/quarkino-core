@@ -1,0 +1,28 @@
+meta {
+  name: Reply on my ticket
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/me/helpdesk/tickets/:id/messages
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /me/helpdesk/tickets/{id}/messages
+  Tier: authenticated-write · Auth: user
+}

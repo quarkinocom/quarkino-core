@@ -76,6 +76,30 @@ const CARRIED_ELSEWHERE: Readonly<Record<string, { by: string; reason: string }>
       "the departments' endpoints (ADR D-011) extend an organisation's memberships, which T30.67 " +
       "covers; the work is tracked on the new tracker's epic #181, which carries their checklist.",
   },
+  "T30.240": {
+    by: "T30.39",
+    reason:
+      "the helpdesk desk's reads (#182 C5a, ADR D-011) are an operator's support queue, as the " +
+      "cases desk T30.39 is; the work is tracked on the new tracker's epic #182, which carries its checklist.",
+  },
+  "T30.241": {
+    by: "T30.39",
+    reason:
+      "the helpdesk desk's writes (#182 C5b, ADR D-011) are an operator's work on a support queue, " +
+      "as the cases desk T30.39 is; the work is tracked on the new tracker's epic #182, which carries its checklist.",
+  },
+  "T30.242": {
+    by: "T30.39",
+    reason:
+      "the helpdesk's requester routes (#182 C6, ADR D-011) are a customer's own support cases, as " +
+      "the cases routes T30.39 are; the work is tracked on the new tracker's epic #182, which carries its checklist.",
+  },
+  "T30.243": {
+    by: "T30.39",
+    reason:
+      "the helpdesk's guest routes (#182 C6, ADR D-011) are a guest's own support case, as the " +
+      "cases routes T30.39 are; the work is tracked on the new tracker's epic #182, which carries its checklist.",
+  },
   "T30.231": {
     by: "T60.9",
     reason:

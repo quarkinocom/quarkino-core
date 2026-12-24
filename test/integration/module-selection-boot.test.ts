@@ -62,7 +62,7 @@ describe("buildApp and its modules", () => {
     process.env.QUARKINO_MODULES = "content,shop";
     await expect(buildApp()).rejects.toThrow(
       "QUARKINO_MODULES names an unknown module: shop. " +
-        "The modules this core has are: chat_bots, commerce, content, engagement, payments, wallet.",
+        "The modules this core has are: chat_bots, commerce, content, engagement, helpdesk, payments, wallet.",
     );
     process.env.QUARKINO_MODULES = " Content ";
     app = await buildApp();

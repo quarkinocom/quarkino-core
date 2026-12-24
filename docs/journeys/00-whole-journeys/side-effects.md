@@ -10,9 +10,11 @@ One row per main act. A cell says what the act does **by itself**; Cells come fr
 - **Audit**: the action in the audit log. The names are those of `AuditAction` in the code, except quoted ones.
 - **History**: a change record or the record's own story (versions, order events, ledger).
 - **Job**: what is queued or scheduled because of it. **Cache**: what is dropped or told to refresh.
-- **Event**: domain event → [webhooks](../14-messaging/webhooks.md). There are eight and no others:
-  `kernel.user.registered`, `kernel.user.absorbed`, `engagement.form.submitted`, `commerce.order.placed`,
+- **Event**: domain event → [webhooks](../14-messaging/webhooks.md). There are nine domain events and no others;
+  eight are webhooks: `kernel.user.registered`, `kernel.user.absorbed`, `engagement.form.submitted`, `commerce.order.placed`,
   `commerce.order.stateChanged`, `content.entry.published`, `wallet.entry.appended`, `wallet.hold.expired` [src/services/webhooks/catalogue.ts].
+  The ninth, `kernel.form.submitted`, is internal: on the domain bus only, for a module that reacts to a form (the helpdesk), and
+  never sent to a webhook [src/services/events/define.ts, `internal`].
 - **Outside**: a third party that is called.
 
 **Search** has no column: with the shipped engine no act queues anything; the database keeps the searchable text of entries and terms with the row, so a save is searchable when it is committed ([searching](../08-engagement/searching-and-saving.md)). The setting `search_provider` may name another engine, whose index is its own affair [src/services/search/search.service.ts].

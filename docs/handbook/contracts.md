@@ -186,6 +186,37 @@ The trial read this back on a real image: `/admin/system/info` answered version
 declared dependency, installed with the core's. The typed client a front end takes is the
 pipeline's `contract` artifact ([the trial](../releases/fork-trial.md)).
 
+## Your tables in a person's copy of their data
+
+A person may ask for everything the instance holds about them (`GET /me/data-export`). The core
+writes the sections for its own tables; a module writes the section for its own, and hands the core
+a builder through `exportSectionBuilders` ([the slot](../extension-points.md#exportsectionbuilders)).
+The core never reads your tables. Your models name the same section in `exportSection`, which is how
+the gate knows a table that holds personal data is exported somewhere.
+
+```ts
+// src/projects/<your module>/export.ts
+import { defineExportSectionBuilder } from "../../modules/kernel/public/accounts.js";
+import { findLoyaltyCardsOf } from "./repositories/loyalty-card.repository.js";
+
+export const loyaltySection = defineExportSectionBuilder({
+  section: "loyaltyCards",
+  description: "The person's loyalty cards and their points.",
+  async build(subject) {
+    const cards = await findLoyaltyCardsOf(subject.id);
+    // Pick every field by hand: a spread of a row is how a secret reaches a download.
+    return cards.map((card) => ({ number: card.number, points: card.points }));
+  },
+});
+
+// In the module's manifest: contributes: { exportSectionBuilders: [loyaltySection], ... }
+```
+
+Every module the instance knows runs its builder, switched on or not: a module that is off still has
+its tables, and the person's rows in them are still theirs. A builder that throws fails the whole
+export, so a copy is never handed out with a section silently missing. A section the core already
+writes is refused.
+
 ## When the core lacks what you need
 
 Do not edit a core file to get it. That is the one thing a project gives up by being a fork, and

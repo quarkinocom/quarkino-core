@@ -31,6 +31,7 @@ const CORE_SCHEMA_FOLDERS = new Set([
   "commerce",
   "engagement",
   "chat_bots",
+  "helpdesk",
 ]);
 
 /** Folders that are the project's whole: anything under them may be added, changed or removed. */
