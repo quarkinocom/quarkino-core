@@ -366,8 +366,11 @@ follow.
   keeps the stored value. Something shaped like a credential in `settings` is 422
   `validation.credential_in_plaintext_settings`.
 - **A method missing a required credential or setting is saved but not offered to payers.** Mark such a
-  method "incomplete" beside "enabled", from the descriptor's `required` and the method's
-  `credentialFields` and `settings`.
+  method "incomplete" beside "enabled" when `configured` is false, and point at its `missingFields`
+  (`credentials.<key>`, `settings.<key>`).
+- A provider's `registrations` says what the shop registers with the gateway first (`server_ip`,
+  `callback_domain`): show it as a step of the form. `null` means not known, so say nothing.
+- `?trashed=true` answers only the trashed methods; its `total` is the count for the trash tab.
 - A provider and `isOffline` that disagree are 422 on `isOffline` (`payment.offline_provider_mismatch`);
   a currency the instance does not list is 422 on `currencyCodes`.
 - None of the redirect gateways refunds through the gateway (`payment_gateway.refund_not_supported`).
