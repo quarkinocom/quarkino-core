@@ -136,6 +136,12 @@ export const orderPayableKind = definePayableKind({
     };
   },
 
+  // Whose storefront the buyer returns to (#242), paid or not: `describe`
+  // answers null once the order owes nothing.
+  async organizationOf(orderId) {
+    return (await findOrderById(orderId))?.organizationId ?? null;
+  },
+
   // The one rule about who may act on an order (#862), asked as it is asked
   // at the checkout: the buyer, or a guest holding the order's own token.
   async mayPay(orderId, actor) {

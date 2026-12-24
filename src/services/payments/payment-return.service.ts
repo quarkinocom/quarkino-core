@@ -6,6 +6,7 @@ import {
 } from "../../repositories/payments/payment-transaction.repository.js";
 import { NotFoundError } from "../../utils/app-error.js";
 import { getStorefrontUrl } from "../settings/storefront-url.js";
+import { organizationById } from "../settings/setting-resolution.js";
 import { payableKind } from "./payable-registry.js";
 import { isApplied, isRecordRefusal, settle } from "./payment-settlement.service.js";
 import { getPaymentProvider } from "./providers/registry.js";
@@ -166,14 +167,23 @@ const KIND_STATUS = { confirmed: "paid", failed: "failed", cancelled: "cancelled
 /**
  * Where the browser goes after a return: the page the payable kind names for
  * its record, or the storefront's own result page, with `payment` and `status`
- * added. The address is the kind's or the instance's, never the request's: a
+ * added, on the storefront of the organisation the record belongs to (#242).
+ * The address is the kind's or the organisation's, never the request's: a
  * return carries no destination of its own, so it cannot be made to redirect
  * anywhere an operator did not configure.
  */
 export async function returnDestination(result: GatewayReturn): Promise<string> {
-  const storefront = await getStorefrontUrl();
   const { transaction } = result;
   const kind = transaction ? payableKind(transaction.relatedType) : undefined;
+  // The storefront of the organisation the paid record belongs to (#242): the
+  // instance's address sent a second shop's buyers to the first shop's domain.
+  // Asked of the kind, not of `describe`, which answers null for a paid record.
+  const organization = organizationById(
+    transaction?.relatedId && kind?.organizationOf
+      ? await kind.organizationOf(transaction.relatedId)
+      : null,
+  );
+  const storefront = await getStorefrontUrl(organization);
   const named =
     transaction?.relatedId && kind?.returnUrl
       ? await kind.returnUrl(transaction.relatedId, KIND_STATUS[result.status])
