@@ -156,6 +156,9 @@ X-Service-Key: qsk_<prefix>_<secret>
   limited as any anonymous caller is. A request without the header costs no lookup.
 - **The key is a secret.** The header is redacted from the logs. Keep it on the server: a key
   sent from a browser is a key anybody has. Pin the client to the server's egress ranges.
+- **Rotate it without a gap.** A revoked key stops the shop's public reads counting as the client
+  (they are refused 401), so rotate as above: issue the second key, move the server to it, then
+  revoke the first. The two are live together for as long as the move takes.
 
 The alternatives were weighed and refused: exempting a request that names a storefront
 (`x-storefront-key` is public, anybody can send it), an allow-list of addresses (static, and it
