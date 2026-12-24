@@ -28,10 +28,12 @@ const CUSTOMER_VALUE_TTL = 60 * 60 * 6;
 const customerValue: ReportDefinition = defineReport({
   key: "people.customer_value",
   label: "Customer value",
+  labelKey: "commerce_report.people_customer_value.label",
   description:
     "Orders, total and average value, refunds and first/last order date per customer over the " +
     "window, per transaction currency. Guest and signed-in orders sharing an email are one " +
     "customer; the payload says so.",
+  descriptionKey: "commerce_report.people_customer_value.description",
   category: "people",
   permission: "users.report",
   // Identifying columns need the right that lets somebody take the customer
@@ -72,7 +74,7 @@ const customerValue: ReportDefinition = defineReport({
   },
   queuePriority: QUEUE_PRIORITY.Background,
   columns: [
-    { key: "rank", label: "Rank", type: "integer" },
+    { key: "rank", label: "Rank", labelKey: "commerce_report.field.rank", type: "integer" },
     // Both name their SOURCE, so `personal-data.ts` decides they are a
     // person's rather than this file asserting it twice (T43.3d). `User.email`
     // is on the erasure map's `replace` list and `User.id` is what the whole
@@ -80,6 +82,7 @@ const customerValue: ReportDefinition = defineReport({
     {
       key: "email",
       label: "Email",
+      labelKey: "commerce_report.field.email",
       type: "text",
       personal: true,
       source: { model: "User", column: "email" },
@@ -87,18 +90,57 @@ const customerValue: ReportDefinition = defineReport({
     {
       key: "userId",
       label: "Account",
+      labelKey: "commerce_report.field.account",
       type: "text",
       personal: true,
       source: { model: "User", column: "id" },
     },
-    { key: "customerGroup", label: "Customer group", type: "text" },
-    { key: "currency", label: "Currency", type: "text" },
-    { key: "orders", label: "Orders", type: "integer" },
-    { key: "totalMinor", label: "Total", type: "money", currencyKey: "currency" },
-    { key: "averageMinor", label: "Average order", type: "money", currencyKey: "currency" },
-    { key: "refundedMinor", label: "Refunded", type: "money", currencyKey: "currency" },
-    { key: "firstOrderAt", label: "First order", type: "date" },
-    { key: "lastOrderAt", label: "Last order", type: "date" },
+    {
+      key: "customerGroup",
+      label: "Customer group",
+      labelKey: "commerce_report.field.customer_group",
+      type: "text",
+    },
+    {
+      key: "currency",
+      label: "Currency",
+      labelKey: "commerce_report.field.currency",
+      type: "text",
+    },
+    { key: "orders", label: "Orders", labelKey: "commerce_report.field.orders", type: "integer" },
+    {
+      key: "totalMinor",
+      label: "Total",
+      labelKey: "commerce_report.field.total",
+      type: "money",
+      currencyKey: "currency",
+    },
+    {
+      key: "averageMinor",
+      label: "Average order",
+      labelKey: "commerce_report.field.average_order",
+      type: "money",
+      currencyKey: "currency",
+    },
+    {
+      key: "refundedMinor",
+      label: "Refunded",
+      labelKey: "commerce_report.field.refunded",
+      type: "money",
+      currencyKey: "currency",
+    },
+    {
+      key: "firstOrderAt",
+      label: "First order",
+      labelKey: "commerce_report.field.first_order",
+      type: "date",
+    },
+    {
+      key: "lastOrderAt",
+      label: "Last order",
+      labelKey: "commerce_report.field.last_order",
+      type: "date",
+    },
   ],
   async run(ctx) {
     const rows = await loadCustomerValue({
@@ -158,6 +200,7 @@ const DEFAULT_PERIODS = 12;
 const cohortRetention: ReportDefinition = defineReport({
   key: "people.cohort_retention",
   label: "Cohort retention",
+  labelKey: "commerce_report.people_cohort_retention.label",
   description:
     "Customers grouped by the period of their FIRST order ever, and the share of each cohort " +
     "that ordered again in each period since. Cells a cohort has not lived long enough to fill " +
@@ -165,6 +208,7 @@ const cohortRetention: ReportDefinition = defineReport({
     "read as a retention collapse that did not happen. A cohort period nobody started in is " +
     "present with a size of zero rather than absent, so a quiet month is distinguishable from " +
     "a gap in the data.",
+  descriptionKey: "commerce_report.people_cohort_retention.description",
   category: "people",
   permission: "users.report",
   filterSchema: {
@@ -203,12 +247,32 @@ const cohortRetention: ReportDefinition = defineReport({
   // columns of the people in it are what `people.customer_value` is for, and
   // that report gates them behind `users.export` (AC 5).
   columns: [
-    { key: "cohort", label: "Cohort", type: "text" },
-    { key: "cohortSize", label: "Cohort size", type: "integer" },
-    { key: "periodsSince", label: "Periods since", type: "integer" },
-    { key: "returned", label: "Returned", type: "integer" },
-    { key: "ratePercent", label: "Retention", type: "percent" },
-    { key: "status", label: "Status", type: "text" },
+    { key: "cohort", label: "Cohort", labelKey: "commerce_report.field.cohort", type: "text" },
+    {
+      key: "cohortSize",
+      label: "Cohort size",
+      labelKey: "commerce_report.field.cohort_size",
+      type: "integer",
+    },
+    {
+      key: "periodsSince",
+      label: "Periods since",
+      labelKey: "commerce_report.field.periods_since",
+      type: "integer",
+    },
+    {
+      key: "returned",
+      label: "Returned",
+      labelKey: "commerce_report.field.returned",
+      type: "integer",
+    },
+    {
+      key: "ratePercent",
+      label: "Retention",
+      labelKey: "commerce_report.field.retention",
+      type: "percent",
+    },
+    { key: "status", label: "Status", labelKey: "commerce_report.field.status", type: "text" },
   ],
   async run(ctx) {
     const orders = await loadCohortOrders({
