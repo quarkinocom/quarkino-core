@@ -220,8 +220,7 @@ describe("every model that names a user is decided (AC5)", () => {
       // Who answers a conversation, who opened it for somebody, who redacted a message: staff.
       "HelpdeskConversation.assigneeId",
       "HelpdeskConversation.createdById",
-      "HelpdeskMessage.redactedById",
-      // Who at the desk took, priced, closed or handed over an order.
+        // Who at the desk took, priced, closed or handed over an order.
       "Order.closedByAdminId",
       "Order.consentRecordedByUserId",
       "Order.createdByAdminId",
@@ -250,6 +249,7 @@ describe("every model that names a user is decided (AC5)", () => {
       "content.saved",
       "engagement.profiles",
       "engagement.reactions",
+      "helpdesk.requester_messages",
       "kernel.contact_details",
       "kernel.credentials",
       "kernel.document_acceptances",

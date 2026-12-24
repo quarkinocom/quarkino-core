@@ -118,33 +118,39 @@ export async function runGuestBackstop(now: Date = new Date()): Promise<Backstop
     });
   }
 
-  // Due by the purge's date: the window ends before then.
+  // Due by the purge's date: the window ends before then. Every candidate
+  // still owed a notice is read first, so each organisation is told once, of
+  // all of them; and told BEFORE its rows are stamped, so a notice that could
+  // not be sent leaves them unstamped, owed again at the next run, and never
+  // purged on a notice nobody received.
   const dueBefore = new Date(cutoff.getTime() + BACKSTOP_NOTICE_DAYS * DAY_MS);
-  const noticedRows: BackstopRow[] = [];
+  const owed = new Map<string, string[]>();
+  let afterId: string | null = null;
   for (;;) {
-    const rows = await backstopUnnoticed(dueBefore, BATCH);
-    if (rows.length === 0) break;
-    const stamped = await stampBackstopNotice(
-      rows.map((row) => row.id),
-      dueBefore,
-      now,
-    );
-    noticedRows.push(...stamped);
-    if (rows.length < BATCH || stamped.length === 0) break;
+    const rows = await backstopUnnoticed(dueBefore, BATCH, afterId);
+    for (const row of rows)
+      owed.set(row.organizationId, [...(owed.get(row.organizationId) ?? []), row.id]);
+    afterId = rows.at(-1)?.id ?? null;
+    if (rows.length < BATCH || afterId === null) break;
   }
-  const noticed = countByOrganization(noticedRows);
   const purgeOn = new Date(now.getTime() + BACKSTOP_NOTICE_DAYS * DAY_MS)
     .toISOString()
     .slice(0, 10);
-  for (const [organizationId, count] of Object.entries(noticed)) {
+  const noticed: Record<string, number> = {};
+  for (const [organizationId, ids] of owed) {
     await notify(
       GUEST_BACKSTOP_NOTICE_EVENT,
-      { count: String(count), purgeOn, windowDays: String(windowDays) },
+      { count: String(ids.length), purgeOn, windowDays: String(windowDays) },
       {
         organization: organizationById(organizationId),
         dedupeKey: `${GUEST_BACKSTOP_NOTICE_EVENT}:${organizationId}:${now.toISOString().slice(0, 10)}`,
       },
     );
+    let stamped = 0;
+    for (let at = 0; at < ids.length; at += BATCH) {
+      stamped += (await stampBackstopNotice(ids.slice(at, at + BATCH), dueBefore, now)).length;
+    }
+    if (stamped > 0) noticed[organizationId] = stamped;
   }
 
   return { windowDays, purged, noticed };

@@ -202,10 +202,7 @@ export async function deleteConversationsWithFiles(
              FOR UPDATE`
         : await tx.$queryRaw<BackstopRow[]>`
             SELECT "id", "organization_id" AS "organizationId" FROM "helpdesk_conversations"
-             WHERE "id" IN (${list}) AND ${BACKSTOP} AND ${CLOCK} < ${rule.cutoff}
-               AND "backstop_noticed_at" IS NOT NULL
-               AND "backstop_noticed_at" >= ${CLOCK}
-               AND "backstop_noticed_at" <= ${rule.noticedBefore}
+             WHERE "id" IN (${list}) AND ${DUE(rule.cutoff, rule.noticedBefore)}
              FOR UPDATE`;
     const deleted = due.map((row) => row.id);
     if (deleted.length === 0) return { deleted: [], assetIds: [] };
@@ -243,12 +240,27 @@ export interface BackstopRow {
 const BACKSTOP = Prisma.sql`"is_open" AND "requester_user_id" IS NULL AND "last_agent_message_at" IS NULL`;
 const CLOCK = Prisma.sql`COALESCE("last_message_at", "created_at")`;
 
-/** The backstop's candidates whose clock is before `dueBefore` and that have no notice for it yet. */
-export function backstopUnnoticed(dueBefore: Date, take: number) {
+/** A candidate still owed a notice: its clock is before `dueBefore`, and no notice was given since it. */
+const OWED = (dueBefore: Date) => Prisma.sql`${BACKSTOP} AND ${CLOCK} < ${dueBefore}
+  AND ("backstop_noticed_at" IS NULL OR "backstop_noticed_at" < ${CLOCK})`;
+
+/**
+ * A candidate the purge may take: its clock is before the cutoff, and it was
+ * noticed after its last message and at least the notice period ago. A message
+ * since the notice, a public answer or a close takes it out of this set. One
+ * fragment, read by the batch and again under the purge's lock.
+ */
+const DUE = (cutoff: Date, noticedBefore: Date) => Prisma.sql`${BACKSTOP} AND ${CLOCK} < ${cutoff}
+  AND "backstop_noticed_at" IS NOT NULL
+  AND "backstop_noticed_at" >= ${CLOCK}
+  AND "backstop_noticed_at" <= ${noticedBefore}`;
+
+/** The backstop's candidates still owed a notice, by id after `afterId`. */
+export function backstopUnnoticed(dueBefore: Date, take: number, afterId: string | null = null) {
+  const after = afterId ? Prisma.sql`AND "id" > ${afterId}` : Prisma.empty;
   return prisma.$queryRaw<BackstopRow[]>`
     SELECT "id", "organization_id" AS "organizationId" FROM "helpdesk_conversations"
-     WHERE ${BACKSTOP} AND ${CLOCK} < ${dueBefore}
-       AND ("backstop_noticed_at" IS NULL OR "backstop_noticed_at" < ${CLOCK})
+     WHERE ${OWED(dueBefore)} ${after}
      ORDER BY "id" LIMIT ${take}`;
 }
 
@@ -261,25 +273,15 @@ export async function stampBackstopNotice(
   if (ids.length === 0) return [];
   return prisma.$queryRaw<BackstopRow[]>`
     UPDATE "helpdesk_conversations" SET "backstop_noticed_at" = ${at}
-     WHERE "id" IN (${Prisma.join([...ids])})
-       AND ${BACKSTOP} AND ${CLOCK} < ${dueBefore}
-       AND ("backstop_noticed_at" IS NULL OR "backstop_noticed_at" < ${CLOCK})
+     WHERE "id" IN (${Prisma.join([...ids])}) AND ${OWED(dueBefore)}
      RETURNING "id", "organization_id" AS "organizationId"`;
 }
 
-/**
- * The backstop's candidates the purge may take: their clock is before the
- * cutoff, and they were noticed after their last message and at least the
- * notice period ago. A message since the notice, a public answer or a close
- * takes a conversation out of this set.
- */
+/** The backstop's candidates the purge may take. */
 export function backstopDue(cutoff: Date, noticedBefore: Date, take: number) {
   return prisma.$queryRaw<BackstopRow[]>`
     SELECT "id", "organization_id" AS "organizationId" FROM "helpdesk_conversations"
-     WHERE ${BACKSTOP} AND ${CLOCK} < ${cutoff}
-       AND "backstop_noticed_at" IS NOT NULL
-       AND "backstop_noticed_at" >= ${CLOCK}
-       AND "backstop_noticed_at" <= ${noticedBefore}
+     WHERE ${DUE(cutoff, noticedBefore)}
      ORDER BY "id" LIMIT ${take}`;
 }
 

@@ -93,9 +93,9 @@ export const HELPDESK_MODELS: readonly ModelDeclaration[] = Object.freeze([
         "how far an operator has read a conversation: two counters that drive an unread badge. It says nothing about the person a copy of their data would be for.",
       erase: "delete",
     },
-    merge: { step: "helpdesk.read_states" },
+    merge: "stays",
     mergeBecause:
-      "a reader's place is keyed by the account in `readerKey` as well as `userId`: it moves, renamed, where the survivor has none in that conversation, and where both have one the survivor's stands.",
+      "a reader's place is keyed by the account in `readerKey`; the survivor's own place is the one that counts, and the absorbed account's is left with it.",
     retention: retained(
       "a reader's place in a conversation. It cascades with the conversation, and with the " +
         "operator's account.",
@@ -112,9 +112,9 @@ export const HELPDESK_MODELS: readonly ModelDeclaration[] = Object.freeze([
         "that an operator follows or was mentioned in a conversation: a working marker of the organisation's, which grants nothing.",
       erase: "delete",
     },
-    merge: { step: "helpdesk.participants" },
+    merge: "stays",
     mergeBecause:
-      "one row per operator per conversation: it moves where the survivor has none in that conversation, and where both have one the survivor's stands.",
+      "one row per operator per conversation, and an operator's working marker: the survivor follows what it follows already, and the absorbed account's markers stay with it.",
     retention: retained(
       "an operator's place among a conversation's followers. It cascades with the conversation.",
     ),

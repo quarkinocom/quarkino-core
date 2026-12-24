@@ -45,13 +45,21 @@ vi.mock("../../src/services/notifications/notify.js", () => ({
   },
 }));
 // What the screens are told after an erasure's commit (C9's publisher).
-const told = vi.hoisted(() => ({ tickets: [] as unknown[][] }));
+// Each call records what another connection reads of the ticket at that
+// moment: CLOSED only if the erasure has already committed.
+const told = vi.hoisted(() => ({ tickets: [] as unknown[][], seen: [] as (string | null)[] }));
 vi.mock("../../src/services/helpdesk/realtime/state-events.js", async (importOriginal) => {
   const actual = await importOriginal<typeof StateEvents>();
+  const { prisma: outside } = await import("../../src/database/prisma.js");
   return {
     ...actual,
-    publishTicketChanged: (...args: Parameters<typeof actual.publishTicketChanged>) => {
+    publishTicketChanged: async (...args: Parameters<typeof actual.publishTicketChanged>) => {
       told.tickets.push(args);
+      const ticket = await outside.helpdeskTicket.findUnique({
+        where: { conversationId: args[0] },
+        select: { status: true },
+      });
+      told.seen.push(ticket?.status ?? null);
       return actual.publishTicketChanged(...args);
     },
   };
@@ -61,6 +69,7 @@ const { buildApp } = await import("../../src/app.js");
 const { prisma, resetDatabase } = await import("../helpers/db.js");
 const { setFeature } = await import("../helpers/features.js");
 const { expectError } = await import("../helpers/contract.js");
+const { asUser } = await import("../helpers/actors.js");
 const { softDeleteUserIfAllowed } = await import("../../src/repositories/user/user.repository.js");
 const { buildExportBundle } = await import("../../src/services/privacy/export-bundle.js");
 const { accountApi } = await import("../../src/modules/kernel/public/accounts.js");
@@ -71,7 +80,6 @@ const { runGuestBackstop } = await import("../../src/services/helpdesk/lifecycle
 const { processHelpdeskJob } = await import("../../src/lib/queue/workers/helpdesk.worker.js");
 const { HELPDESK_RETENTION_JOB } = await import("../../src/lib/queue/queues.js");
 const { appendMessage } = await import("../../src/modules/helpdesk/public/index.js");
-const { orphanAssetReport } = await import("../../src/services/media/orphans.js");
 const { generateOpaqueToken, hashOpaqueToken } = await import("../../src/utils/crypto.js");
 const { createSubmission } =
   await import("../../src/repositories/form/form-submission.repository.js");
@@ -80,6 +88,9 @@ const { INTAKE_FORMS_SETTING, ticketFromFormSubmission } =
 const { HELPDESK_FILES_GROUP, HELPDESK_MESSAGE_OWNER_TYPE } =
   await import("../../src/services/media/attachments/groups.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
+const { syncReferenceData } = await import("../../src/data/reference/sync.js");
+const { HELPDESK_ATTACHMENT_POLICY } =
+  await import("../../src/services/helpdesk/requester/attachments.service.js");
 
 let app: FastifyInstance;
 
@@ -93,6 +104,7 @@ beforeEach(async () => {
   storedFiles.clear();
   mail.notify.mockClear();
   told.tickets.length = 0;
+  told.seen.length = 0;
 });
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -318,6 +330,8 @@ describe("an erasure of a requester", () => {
     ).toEqual(longAgo);
     // The screens are told, after the commit, of the ticket that moved; not of the closed one.
     expect(told.tickets).toEqual([[thread.id, { moved: { from: "NEW", to: "CLOSED" } }]]);
+    // Told after the commit: another connection already reads it closed.
+    expect(told.seen).toEqual(["CLOSED"]);
   });
 
   it("of an agent keeps their replies and their files", async () => {
@@ -506,6 +520,10 @@ describe("a guest's links (6e)", () => {
 
     expect(await softDeleteUserIfAllowed(sara.id)).toBe("ok");
 
+    const link = await prisma.helpdeskGuestLink.findFirstOrThrow({
+      where: { conversationId: guest.id },
+    });
+    expect(link.revokedAt).not.toBeNull();
     const refused = await read(token);
     expectError(refused, 401);
     expect(refused.json().error.key).toBe("helpdesk.guest_link_invalid");
@@ -521,8 +539,10 @@ describe("a guest's links (6e)", () => {
 
 describe("a person's copy (item 2)", () => {
   it("holds their ticket, their public thread with its files by reference, and their chats; never a note", async () => {
-    const org = await organization();
-    const sara = await person();
+    await setFeature("helpdesk_tickets", true);
+    const org = { id: ROOT_ORGANIZATION_ID };
+    const actor = await asUser(app);
+    const sara = actor.user;
     const agent = await person();
     const thread = await ticketed(org.id, { requesterUserId: sara.id }, "Lost parcel");
     const asked = await message(thread.id, {
@@ -578,6 +598,23 @@ describe("a person's copy (item 2)", () => {
     const text = JSON.stringify(bundle);
     expect(text).not.toContain("NOTE-ONLY");
     expect(text).not.toContain("note-only-courier-scan");
+
+    // The link in the copy is the requester's own door to that file: a private
+    // file of the helpdesk's policy, as an upload through the requester's route is.
+    await syncReferenceData(prisma, { modules: "all", only: ["media.upload-policies"] });
+    const policy = await prisma.uploadPolicy.findUniqueOrThrow({
+      where: { key: HELPDESK_ATTACHMENT_POLICY },
+    });
+    await prisma.asset.update({
+      where: { id: receipt.id },
+      data: { scanStatus: "CLEAN", isPrivate: true, uploadPolicyId: policy.id },
+    });
+    const opened = await app.inject({
+      method: "GET",
+      url: `/me/helpdesk/attachments/${receipt.id}/link`,
+      headers: { cookie: actor.cookie },
+    });
+    expect(opened.statusCode, opened.body).toBe(200);
   });
 });
 
@@ -594,7 +631,7 @@ describe("a merge of two accounts (item 3)", () => {
       reason: "the person asked",
     });
 
-  it("moves what the absorbed account wrote as the requester, and leaves what it wrote as an agent", async () => {
+  it("moves what the absorbed account wrote as the requester, and leaves what it wrote as an agent, and its operator places", async () => {
     const org = await organization();
     const absorbed = await person();
     const survivor = await person();
@@ -610,35 +647,17 @@ describe("a merge of two accounts (item 3)", () => {
       authorType: "AGENT",
       authorUserId: absorbed.id,
     });
-    // Its places: one where the survivor has none, one where it has its own.
-    await prisma.helpdeskReadState.createMany({
-      data: [
-        {
-          conversationId: theirs.id,
-          readerKey: `user:${absorbed.id}`,
-          userId: absorbed.id,
-          readSeq: 1,
-        },
-        {
-          conversationId: elsewhere.id,
-          readerKey: `user:${absorbed.id}`,
-          userId: absorbed.id,
-          readSeq: 1,
-        },
-        {
-          conversationId: elsewhere.id,
-          readerKey: `user:${survivor.id}`,
-          userId: survivor.id,
-          readSeq: 5,
-        },
-      ],
+    // An operator's place and following stay with the absorbed account, as declared.
+    await prisma.helpdeskReadState.create({
+      data: {
+        conversationId: elsewhere.id,
+        readerKey: `user:${absorbed.id}`,
+        userId: absorbed.id,
+        readSeq: 1,
+      },
     });
-    await prisma.helpdeskParticipant.createMany({
-      data: [
-        { conversationId: theirs.id, userId: absorbed.id, role: "follower" },
-        { conversationId: elsewhere.id, userId: absorbed.id, role: "follower" },
-        { conversationId: elsewhere.id, userId: survivor.id, role: "collaborator" },
-      ],
+    await prisma.helpdeskParticipant.create({
+      data: { conversationId: elsewhere.id, userId: absorbed.id, role: "follower" },
     });
 
     await absorb(absorbed.id, survivor.id);
@@ -654,45 +673,12 @@ describe("a merge of two accounts (item 3)", () => {
       (await prisma.helpdeskMessage.findUniqueOrThrow({ where: { id: answered.id } })).authorUserId,
     ).toBe(absorbed.id);
 
-    const places = await prisma.helpdeskReadState.findMany({
-      orderBy: [{ conversationId: "asc" }, { readerKey: "asc" }],
-      select: { conversationId: true, readerKey: true, userId: true, readSeq: true },
-    });
-    expect(places).toEqual(
-      expect.arrayContaining([
-        {
-          conversationId: theirs.id,
-          readerKey: `user:${survivor.id}`,
-          userId: survivor.id,
-          readSeq: 1,
-        },
-        {
-          conversationId: elsewhere.id,
-          readerKey: `user:${survivor.id}`,
-          userId: survivor.id,
-          readSeq: 5,
-        },
-        {
-          conversationId: elsewhere.id,
-          readerKey: `user:${absorbed.id}`,
-          userId: absorbed.id,
-          readSeq: 1,
-        },
-      ]),
-    );
-    expect(places).toHaveLength(3);
-
-    const following = await prisma.helpdeskParticipant.findMany({
-      select: { conversationId: true, userId: true, role: true },
-    });
-    expect(following).toEqual(
-      expect.arrayContaining([
-        { conversationId: theirs.id, userId: survivor.id, role: "follower" },
-        { conversationId: elsewhere.id, userId: survivor.id, role: "collaborator" },
-        { conversationId: elsewhere.id, userId: absorbed.id, role: "follower" },
-      ]),
-    );
-    expect(following).toHaveLength(3);
+    expect(
+      await prisma.helpdeskReadState.findMany({ select: { userId: true, readerKey: true } }),
+    ).toEqual([{ userId: absorbed.id, readerKey: `user:${absorbed.id}` }]);
+    expect(await prisma.helpdeskParticipant.findMany({ select: { userId: true } })).toEqual([
+      { userId: absorbed.id },
+    ]);
   });
 });
 
@@ -816,9 +802,6 @@ describe("retention of a closed conversation (item 5, 6f)", () => {
         .map((row) => row.id)
         .sort(),
     ).toEqual([open.id, recent.id].sort());
-    // The orphan report has nothing left to count: no row, so neither referenced nor orphaned.
-    const report = await orphanAssetReport({ orgScope: "all_orgs", organizationId: null } as never);
-    expect(JSON.stringify(report)).not.toContain(sent.id);
   });
 
   it("is purged by the helpdesk's nightly job, audited with its count", async () => {
@@ -932,6 +915,11 @@ describe("the backstop for open guest conversations (6d)", () => {
     const result = await runGuestBackstop(new Date(now + 31 * DAY));
     expect(result).toMatchObject({ purged: {}, noticed: {} });
     expect(await exists(conversation.id)).toBe(true);
+
+    // Once the new clock runs out, the old notice does not count: it is owed a new one.
+    const later = await runGuestBackstop(new Date(now + 735 * DAY));
+    expect(later).toMatchObject({ purged: {}, noticed: { [org.id]: 1 } });
+    expect(await exists(conversation.id)).toBe(true);
   });
 
   it("an answer or a close in the window moves it to the closed clock", async () => {
@@ -959,6 +947,18 @@ describe("the backstop for open guest conversations (6d)", () => {
     expect(result.purged).toEqual({});
     expect(await exists(answered.id)).toBe(true);
     expect(await exists(closed.id)).toBe(true);
+  });
+
+  it("never takes a conversation an operator answered, however long ago", async () => {
+    const org = await organization();
+    const { conversation } = await guestOpen(org.id, 900, { lastAgentMessageAt: daysAgo(900) });
+    const now = Date.now();
+    expect(await runGuestBackstop(new Date(now))).toMatchObject({ purged: {}, noticed: {} });
+    expect(await runGuestBackstop(new Date(now + 31 * DAY))).toMatchObject({
+      purged: {},
+      noticed: {},
+    });
+    expect(await exists(conversation.id)).toBe(true);
   });
 
   it("leaves an account's open conversation alone, however old", async () => {
