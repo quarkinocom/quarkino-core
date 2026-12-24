@@ -3510,6 +3510,16 @@
           },
           "title": {
             "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/Actor"
+          },
+          "userId": {
+            "description": "Whose it is. On the list of wallets only.",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -161849,73 +161859,7 @@
                     },
                     "wallets": {
                       "items": {
-                        "properties": {
-                          "availableMinor": {
-                            "maximum": 2147483647,
-                            "type": "integer"
-                          },
-                          "balanceMinor": {
-                            "maximum": 2147483647,
-                            "type": "integer"
-                          },
-                          "code": {
-                            "type": "string"
-                          },
-                          "currencyCode": {
-                            "type": "string"
-                          },
-                          "driftMinor": {
-                            "type": "integer"
-                          },
-                          "drifted": {
-                            "type": "boolean"
-                          },
-                          "heldMinor": {
-                            "maximum": 2147483647,
-                            "type": "integer"
-                          },
-                          "id": {
-                            "type": "string"
-                          },
-                          "isDefault": {
-                            "type": "boolean"
-                          },
-                          "purpose": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "settledMinor": {
-                            "maximum": 2147483647,
-                            "type": "integer"
-                          },
-                          "status": {
-                            "type": "string"
-                          },
-                          "title": {
-                            "type": "string"
-                          },
-                          "user": {
-                            "$ref": "#/components/schemas/Actor"
-                          },
-                          "userId": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "code",
-                          "title",
-                          "currencyCode",
-                          "availableMinor",
-                          "userId",
-                          "user"
-                        ],
-                        "type": "object"
+                        "$ref": "#/components/schemas/Wallet"
                       },
                       "type": "array"
                     }

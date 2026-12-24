@@ -201,7 +201,7 @@ describe("GET /admin/wallet/top-up-products — list", () => {
 
   it("S2 — an unknown sort or a stray query is 400", async () => {
     expectError(await call("GET", "/?sort=creditMinor"), 400);
-    expectError(await call("GET", "/?enabled=true"), 400);
+    expectError(await call("GET", "/?stray=true"), 400);
   });
 
   it("S3 — 401 without a session, 403 without the grant", async () => {
