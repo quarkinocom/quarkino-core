@@ -722,14 +722,32 @@ describe("GET /catalog/products?inStockFirst=true — what can be bought, first"
   it("S3g 200 — in stock before the rest, each part in the sort's order; off, the sort alone", async () => {
     const at = (minutes: number) => new Date(Date.now() - minutes * 60_000);
     // Newest first: sold-new, stock-mid, none-older, stock-old.
-    const make = async (slug: string, minutes: number, data: Record<string, unknown>) => {
-      const row = await publishedProduct(ids, { slug, data });
-      await prisma.entry.update({ where: { id: row.id }, data: { publishedAt: at(minutes) } });
+    const make = async (
+      slug: string,
+      minutes: number,
+      availability: string | null,
+      priceCents: number,
+    ) => {
+      const row = await publishedProduct(ids, {
+        slug,
+        priceCents,
+        ...(availability ? { availability } : {}),
+      });
+      await prisma.entry.update({
+        where: { id: row.id },
+        data: {
+          publishedAt: at(minutes),
+          // No availability at all: the key is there and null.
+          ...(availability
+            ? {}
+            : { data: { ...(row.data as Record<string, string | number>), availability: null } }),
+        },
+      });
     };
-    await make("sold-new", 1, { availability: "sold", price_cents: 300 });
-    await make("stock-mid", 2, { availability: "in_stock", price_cents: 200 });
-    await make("none-older", 3, { availability: null, price_cents: 100 });
-    await make("stock-old", 4, { availability: "in_stock", price_cents: 400 });
+    await make("sold-new", 1, "sold", 300);
+    await make("stock-mid", 2, "in_stock", 200);
+    await make("none-older", 3, null, 100);
+    await make("stock-old", 4, "in_stock", 400);
 
     expect(slugs(await get(`/catalog/products`))).toEqual([
       "sold-new",
