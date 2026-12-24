@@ -24,8 +24,10 @@ const describeField = (t: Translate, field: ShippingRuleField): unknown => ({
   type: field.type,
   required: field.required,
   unit: field.unit ?? null,
-  // An amount is in the ORDER's currency, the one the cart is priced in (#145).
+  // An amount is in the ORDER's currency, the one the cart is priced in (#145),
+  // unless the config names another under the key beside it (#172).
   currency: field.unit === "minor" || field.unit === "minor_per_kg" ? "order" : null,
+  currencyKey: field.currencyKey ?? null,
   list: field.list ?? null,
   options: field.options ?? null,
   minimum: field.minimum ?? null,

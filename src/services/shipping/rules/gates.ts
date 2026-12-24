@@ -1,6 +1,7 @@
 import { defineShippingRule } from "./define.js";
 import { ruleFields } from "./fields.js";
 import { readInt, readString, readStringArray } from "./config.js";
+import { inOrderCurrency, notConvertible } from "./money.js";
 import { oneOfInConfig, requiredInConfig } from "./types.js";
 import type { ShippingLine, ShippingQuoteContext, ShippingRuleHandler } from "./types.js";
 
@@ -94,8 +95,10 @@ shippingRule({
   type: "order_value_range",
   kind: "gate",
   fields: ruleFields("order_value_range", [
-    { key: "minMinor", type: "integer", unit: "minor" },
-    { key: "maxMinor", type: "integer", unit: "minor" },
+    { key: "minMinor", type: "integer", unit: "minor", currencyKey: "currency" },
+    { key: "maxMinor", type: "integer", unit: "minor", currencyKey: "currency" },
+    // The bounds' currency (#172); left out, they are in the order's.
+    { key: "currency", type: "string" },
   ]),
   atLeastOneOf: ["minMinor", "maxMinor"],
   validate: (c) =>
@@ -105,10 +108,19 @@ shippingRule({
   evaluate: (config, ctx) => {
     const min = readInt(config, "minMinor");
     const max = readInt(config, "maxMinor");
-    if (min != null && ctx.subtotalMinor < min)
-      return { ok: false, reasonKey: "shipping.gate_value_min" };
-    if (max != null && ctx.subtotalMinor > max)
-      return { ok: false, reasonKey: "shipping.gate_value_max" };
+    const currency = readString(config, "currency");
+    if (min != null) {
+      const bound = inOrderCurrency(ctx, min, currency);
+      if ("unconvertible" in bound) return { ok: false, ...notConvertible(bound.from) };
+      if (ctx.subtotalMinor < bound.amountMinor)
+        return { ok: false, reasonKey: "shipping.gate_value_min" };
+    }
+    if (max != null) {
+      const bound = inOrderCurrency(ctx, max, currency);
+      if ("unconvertible" in bound) return { ok: false, ...notConvertible(bound.from) };
+      if (ctx.subtotalMinor > bound.amountMinor)
+        return { ok: false, reasonKey: "shipping.gate_value_max" };
+    }
     return { ok: true };
   },
 });
@@ -190,6 +202,3 @@ shippingRule({
 
 /** The gates the core ships, in the order they are defined: commerce contributes them. */
 export const shippingGates: readonly ShippingRuleHandler[] = handlers;
-
-// Read to keep the readString import used by future gates honest.
-void readString;

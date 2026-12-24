@@ -109,6 +109,32 @@ describe("GET /admin/shipping/descriptors — what a rule form and a carrier for
     );
   });
 
+  it("S5 #172 — an amount names the key that holds its currency, a threshold and a tier's bound included", async () => {
+    const admin = await asAdmin(app);
+    const rules = (await get(admin.cookie)).json().ruleTypes as Rule[];
+    type Amount = { key: string; unit: string | null; currency: string; currencyKey: string };
+    const amounts = (type: string, list?: string) => {
+      const fields = rules.find((r) => r.type === type)!.fields!;
+      const from = list ? fields.find((f) => f.key === list)!.fields : fields;
+      return (from as Amount[])
+        .filter((f) => f.unit === "minor")
+        .map((f) => [f.key, f.currency, f.currencyKey]);
+    };
+    expect(amounts("flat")).toEqual([["amountMinor", "order", "currency"]]);
+    expect(amounts("free_over_threshold")).toEqual([["thresholdMinor", "order", "currency"]]);
+    expect(amounts("order_value_range")).toEqual([
+      ["minMinor", "order", "currency"],
+      ["maxMinor", "order", "currency"],
+    ]);
+    // The tier has two currencies: the bound's and the fee's.
+    expect(amounts("tiered_by_price", "tiers")).toEqual([
+      ["upToMinor", "order", "upToCurrency"],
+      ["amountMinor", "order", "currency"],
+    ]);
+    const weight = rules.find((r) => r.type === "weight_range")!.fields![0]!;
+    expect(weight).toMatchObject({ currency: null, currencyKey: null });
+  });
+
   it("S2 — a rule without fields would be listed with null, a provider without credentials with null", async () => {
     const { addTestShippingRule, removeTestShippingRule } =
       await import("../../../src/services/shipping/rules/registry.js");

@@ -27,6 +27,7 @@ export const enShippingDescriptors: Readonly<Record<string, string>> = {
   "shipping.rule_field.dimension_limit.maxMm": "Longest side of any item (millimetres)",
   "shipping.rule_field.order_value_range.minMinor": "Lowest order value",
   "shipping.rule_field.order_value_range.maxMinor": "Highest order value",
+  "shipping.rule_field.order_value_range.currency": "Currency of the order value",
   "shipping.rule_field.item_count.min": "Fewest items",
   "shipping.rule_field.item_count.max": "Most items",
   "shipping.rule_field.category_allow.collections": "Allowed collections",
@@ -37,6 +38,7 @@ export const enShippingDescriptors: Readonly<Record<string, string>> = {
   "shipping.rule_field.flat.currency": "Currency of the fee",
   "shipping.rule_field.tiered_by_price.tiers": "Tiers",
   "shipping.rule_field.tiered_by_price.tiers.upToMinor": "Up to an order value of",
+  "shipping.rule_field.tiered_by_price.tiers.upToCurrency": "Currency of the order value",
   "shipping.rule_field.tiered_by_price.tiers.amountMinor": "Fee",
   "shipping.rule_field.tiered_by_price.tiers.currency": "Currency of the fee",
   "shipping.rule_field.tiered_by_weight.tiers": "Tiers",
@@ -48,6 +50,7 @@ export const enShippingDescriptors: Readonly<Record<string, string>> = {
   "shipping.rule_field.per_kg.amountMinor": "Fee per kilogram",
   "shipping.rule_field.per_kg.currency": "Currency of the fee",
   "shipping.rule_field.free_over_threshold.thresholdMinor": "Free from an order value of",
+  "shipping.rule_field.free_over_threshold.currency": "Currency of the order value",
   "shipping.rule_field.handling_fee.amountMinor": "Handling fee",
   "shipping.rule_field.handling_fee.currency": "Currency of the fee",
   "shipping.rule_field.percent_of_subtotal.basisPoints":

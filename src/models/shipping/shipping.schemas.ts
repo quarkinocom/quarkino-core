@@ -304,8 +304,11 @@ const methodWriteProps = {
     type: "array",
     items: { type: "object", additionalProperties: true },
     description:
-      "Rules from `GET /admin/shipping/descriptors`. Amounts (`thresholdMinor`, `minMinor`, " +
-      "`maxMinor` and every other `...Minor`) are in minor units of the ORDER's currency. " +
+      "Rules from `GET /admin/shipping/descriptors`. An amount (every `...Minor`) is in minor " +
+      "units of the currency the key beside it names (`currency`, or `upToCurrency` for a " +
+      "tier's `upToMinor`), converted to the order's currency at the stored rate; without that " +
+      "key it is in the ORDER's currency. No rate for a named currency makes the method " +
+      "unavailable. " +
       "`kinds` values come from `lists.productKinds`; `collections` holds entry ids of the " +
       "entries a product refers to (its collection and brand entries: `GET /admin/entries`), " +
       "which are not the curated collections of `/admin/collections`.",
@@ -818,14 +821,22 @@ const ruleFieldProperties = {
     type: ["string", "null"],
     enum: [...SHIPPING_RULE_UNITS, null],
     description:
-      "`minor` and `minor_per_kg` are minor units of the ORDER's currency: `thresholdMinor`, " +
-      "`minMinor`, `maxMinor` and every other `...Minor` amount are read in the currency the " +
-      "cart is priced in, not in a currency of their own.",
+      "`minor` and `minor_per_kg` are minor units: of the currency held by the key `currencyKey` " +
+      "names, or of the ORDER's currency, the one the cart is priced in.",
   },
   currency: {
     type: ["string", "null"],
     enum: ["order", null],
-    description: "`order` on an amount: it is in the currency of the order being quoted.",
+    description:
+      "`order` on an amount: it is in the currency of the order being quoted, unless the config " +
+      "holds another under `currencyKey`.",
+  },
+  currencyKey: {
+    type: ["string", "null"],
+    description:
+      "On an amount: the key beside it, in the same object, that holds the currency it is " +
+      "written in. When the config leaves that key out, the amount is in the order's currency. " +
+      "Null for a field that is no amount, and for an amount that has no such key.",
   },
   list: {
     type: ["string", "null"],
@@ -847,6 +858,7 @@ const ruleFieldRequired = [
   "required",
   "unit",
   "currency",
+  "currencyKey",
   "list",
   "options",
   "minimum",

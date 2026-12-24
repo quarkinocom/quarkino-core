@@ -167,6 +167,11 @@ export interface ShippingRuleField {
   required: boolean;
   unit?: ShippingRuleUnit;
   /**
+   * On an amount: the key BESIDE it that holds its currency (#172). Left out of a
+   * config, or not declared, the amount is in the order's currency.
+   */
+  currencyKey?: string;
+  /**
    * Which list of the descriptors' `lists` (or which endpoint) supplies the values
    * of a `string_list`, so a form can offer a picker (#145): `productKinds` is
    * `lists.productKinds`; `entries` is the ids of the entries a product refers to

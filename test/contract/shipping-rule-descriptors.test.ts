@@ -190,6 +190,20 @@ describe("shipping rule descriptors — every shipped rule declares what it read
       }
     });
 
+    it("says where the currency of every amount is (#172)", () => {
+      const amounts = [fields, ...fields.map((f) => f.fields ?? [])].flatMap((siblings) =>
+        siblings
+          .filter((f) => f.unit === "minor" || f.unit === "minor_per_kg")
+          .map((f) => ({ f, siblings })),
+      );
+      for (const { f, siblings } of amounts) {
+        expect(
+          siblings.map((s) => s.key),
+          `rule "${type}": amount "${f.key}" names no currency key beside it`,
+        ).toContain(f.currencyKey);
+      }
+    });
+
     it("(b) refuses a value below a declared minimum", () => {
       for (const field of fields.filter((f) => f.minimum !== undefined)) {
         const config = { ...requiredConfig(rule), [field.key]: field.minimum! - 1 };
@@ -256,6 +270,9 @@ describe("shipping rule descriptors — every shipped rule declares what it read
         fields: [field({ type: "list", fields: [field({ type: "list", fields: [field({})] })] })],
       }),
     ).toThrow(/may not hold a list/);
+    expect(() =>
+      defineShippingRule({ ...base, fields: [field({ unit: "minor", currencyKey: "money" })] }),
+    ).toThrow(/in "money", which is not a field beside it/);
     expect(() => defineShippingRule({ ...base, fields: [field({})], atLeastOneOf: ["b"] })).toThrow(
       /"b", which is not one of its fields/,
     );
