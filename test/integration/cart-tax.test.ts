@@ -288,6 +288,8 @@ describe("cart money & tax (T29.12)", () => {
       expect(cart.repriced).toMatchObject([{ fromMinor: 100000, toMinor: 80000 }]);
       expect(cart.lines[0]).toMatchObject({
         unitPriceMinor: 80000,
+        quantity: 1,
+        lineTotalMinor: 80000,
         compareAtMinor: 100000,
         onSale: true,
       });

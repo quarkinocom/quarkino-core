@@ -586,6 +586,17 @@ Checkout never refuses an order for its place: a retired or foreign place only f
 leaves empty. A client that sent a place of another country to the address book was answered 201 and
 is now answered 422.
 
+### A cart line has a quantity, and the basket's money multiplies by it (#246)
+
+| Operation                          | What changed                                                                                                                                                                                                                                                                                                                                                                                       |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| every operation answering a `Cart` | Each line gains `lineKey`, `quantity` and `lineTotalMinor`, all always present. **Change of meaning:** `money.subtotalMinor`, `discountMinor` and `totalMinor` now sum `lineTotalMinor` (`unitPriceMinor × quantity`). Before, a line whose row carried a quantity above 1 (from a merge or a direct write) was counted once in the cart's money and in every coupon rule, and in full at checkout |
+| `POST /cart/lines`                 | An optional `quantity` (1 to 999, default 1). More than 1 only for a counted unit with that many free, else 409 `cart.quantity_unavailable`. A duplicate add is still 409 `cart.piece_already_in_cart`, now with `details.lineKey`                                                                                                                                                                 |
+| `PATCH /cart/lines/{lineKey}`      | New. Sets a line's quantity; 0 removes it; 404 `cart.line_not_found`; a changed quantity releases the line's reserve hold                                                                                                                                                                                                                                                                          |
+| every 409 `CONFLICT`               | May carry `details`. Only the duplicate cart line does today                                                                                                                                                                                                                                                                                                                                       |
+
+A client that only ever added single pieces sees the same numbers it saw: every such line has quantity 1.
+
 ## Breaks that were taken, with the label
 
 The other half of the record. A merge request labelled `breaking-change` exits 0 and prints its

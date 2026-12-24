@@ -259,7 +259,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   // #1246 T7: + the catalogue of the events a receiver can be sent.
   "/admin/webhooks": 10,
   "/auth": 14,
-  "/cart": 9,
+  "/cart": 10,
   "/cases": 1,
   "/catalog": 8,
   "/checkout": 8,
@@ -346,7 +346,8 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #93: + one zone, method or rate by its id, and a unit's movements.
   // #94: + what a shipping form is built from.
   // #129: + one campaign, one customer group, one price list by id.
-  commerce: 251,
+  // #246: + `PATCH /cart/lines/{lineKey}`, a line's quantity.
+  commerce: 252,
   // M76 T76.2: `/me/onboarding`'s two routes, the kernel's until the tour moved
   // into content; and content's and engagement's surfaces, which left the kernel (#1288).
   content: 194,

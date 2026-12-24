@@ -1,0 +1,24 @@
+meta {
+  name: Change a line's quantity
+  type: http
+  seq: 6
+}
+
+patch {
+  url: {{baseUrl}}/cart/lines/:lineKey
+  body: json
+  auth: none
+}
+
+params:path {
+  lineKey: replace-me-lineKey
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /cart/lines/{lineKey}
+  Tier: public-unauthenticated · Auth: public
+}

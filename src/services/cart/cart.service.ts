@@ -1,5 +1,8 @@
 import { assertMembershipsPurchasable } from "../membership/purchasable.service.js";
-import { releaseCartHolds } from "../../repositories/cart/reservation.repository.js";
+import {
+  countedRoomForCart,
+  releaseCartHolds,
+} from "../../repositories/cart/reservation.repository.js";
 import {
   addCartLine,
   findCartById,
@@ -8,11 +11,15 @@ import {
   mergeGuestIntoUser,
   removeCartCoupons,
   removeCartLine,
+  setCartLineQuantity,
   updateCartFlags,
   updateCartLinePrice,
   type CartWithLines,
 } from "../../repositories/cart/cart.repository.js";
-import { unitForAdd } from "../../repositories/catalog/product-unit.repository.js";
+import {
+  findUnitsForLines,
+  unitForAdd,
+} from "../../repositories/catalog/product-unit.repository.js";
 import { assertMoneyFits } from "../../lib/money/amount-ceiling.js";
 import { computeCartMoney, type CartMoney } from "./cart-money.js";
 import {
@@ -44,9 +51,11 @@ async function reload(cartId: string): Promise<CartWithLines> {
 }
 
 /**
- * Adds a one-of-one piece to the cart. The piece must be a published product
- * that's `in_stock`; qty is always 1. Adding a piece that isn't available → 409;
- * adding one already in the cart → 409; an unknown/removed product → 404.
+ * Adds a line to the cart. The piece must be a published product that's
+ * `in_stock`. `quantity` is 1 unless the unit is COUNTED, where it may be as many
+ * as are free (#246). Adding a piece that isn't available → 409; adding one
+ * already in the cart → 409 carrying its `lineKey`, so the client can change
+ * the quantity instead; an unknown/removed product → 404.
  * Adding does NOT reserve — two carts may hold the same in-stock piece; the
  * first to `POST /cart/reserve` wins.
  *
@@ -61,6 +70,8 @@ export async function addLineToCart(
   storefront: string | null = null,
   /** The variant being added (M79 T79.5); required when the product is sold by variant. */
   productUnitId: string | null = null,
+  /** How many (#246). */
+  quantity = 1,
 ): Promise<CartWithLines> {
   const [row] = storefront
     ? await findProductEntriesByIdsInOrganization([productEntryId], storefront)
@@ -89,6 +100,7 @@ export async function addLineToCart(
   const availability = variant?.availability ?? productAvailability;
   if (requiresReservation(kind) && availability !== "in_stock")
     throw new ConflictError({ messageKey: "cart.piece_no_longer_available" });
+  await assertQuantityAllowed(chosen.unit?.id ?? null, cart.id, quantity);
 
   // The sale window (M55 T55.8). Unlike availability this applies to EVERY
   // kind: a season is about selling, not about stock, and a downloadable guide
@@ -156,8 +168,11 @@ export async function addLineToCart(
   // it past them is refused here, where the shopper can still take another
   // piece, and not at checkout.
   assertMoneyFits(
-    cart.lines.reduce((sum, line) => sum + (prices.get(line.productEntryId)?.amountMinor ?? 0), 0) +
-      price.amountMinor,
+    cart.lines.reduce(
+      (sum, line) => sum + (prices.get(line.productEntryId)?.amountMinor ?? 0) * line.quantity,
+      0,
+    ) +
+      price.amountMinor * quantity,
     "productEntryId",
   );
 
@@ -182,12 +197,84 @@ export async function addLineToCart(
   }
 
   try {
-    await addCartLine(cart.id, productEntryId, price.amountMinor, chosen.unit?.id);
+    await addCartLine(cart.id, productEntryId, price.amountMinor, chosen.unit?.id, quantity);
   } catch (error) {
     if (isUniqueViolation(error))
-      throw new ConflictError({ messageKey: "cart.piece_already_in_cart" });
+      throw new ConflictError({
+        messageKey: "cart.piece_already_in_cart",
+        // The line's key, the same one the cart answers with, so a second tap
+        // can become `PATCH /cart/lines/{lineKey}` without reading the cart.
+        details: { lineKey: variant?.id ?? productEntryId },
+      });
     throw error;
   }
+  return reload(cart.id);
+}
+
+/**
+ * Refuses a quantity the unit cannot give this cart (#246).
+ *
+ * One is always a question for the availability check, not this one. More than
+ * one needs a COUNTED unit with that many free of other baskets' and orders'
+ * holds: a single piece is one or nothing, whatever kind it is. The answer is
+ * the same key either way and carries no number, because how much stock a shop
+ * has is not the customer's to read (an open decision, not settled here).
+ */
+async function assertQuantityAllowed(
+  unitId: string | null,
+  cartId: string,
+  quantity: number,
+): Promise<void> {
+  if (quantity === 1) return;
+  const room = unitId ? await countedRoomForCart(unitId, cartId) : null;
+  if (room === null || quantity > room) {
+    throw new ConflictError({ messageKey: "cart.quantity_unavailable" });
+  }
+}
+
+/**
+ * Sets one line's quantity (#246), the line named by the `lineKey` the cart
+ * answers with. `0` removes it, as the delete does.
+ *
+ * A changed quantity releases the line's own hold, if `POST /cart/reserve`
+ * placed one: the hold was for the old number, and checkout holds the new one
+ * all-or-nothing. Leaving it would keep stock off the shelf for a count the
+ * customer no longer wants.
+ */
+export async function setLineQuantity(
+  cart: CartWithLines,
+  lineKey: string,
+  quantity: number,
+): Promise<CartWithLines> {
+  const units = await findUnitsForLines(
+    cart.lines.map((line) => line.productUnitId).filter((id): id is string => id !== null),
+  );
+  const variantOf = (line: CartWithLines["lines"][number]) => {
+    const unit = line.productUnitId ? units.get(line.productUnitId) : undefined;
+    return unit && !unit.isImplicit ? unit : null;
+  };
+  const line = cart.lines.find(
+    (candidate) => (variantOf(candidate)?.id ?? candidate.productEntryId) === lineKey,
+  );
+  if (!line) throw new NotFoundError({ messageKey: "cart.line_not_found" });
+  const variant = variantOf(line);
+
+  if (quantity === 0) return removeLineFromCart(cart, line.productEntryId, variant?.id ?? null);
+  if (quantity === line.quantity) return cart;
+
+  await assertQuantityAllowed(line.productUnitId, cart.id, quantity);
+  assertMoneyFits(
+    cart.lines.reduce(
+      (sum, other) =>
+        sum + other.unitPriceCents * (other.id === line.id ? quantity : other.quantity),
+      0,
+    ),
+    "quantity",
+  );
+  if (!(await setCartLineQuantity(cart.id, line.id, quantity))) {
+    throw new NotFoundError({ messageKey: "cart.line_not_found" });
+  }
+  await releaseCartHolds(cart.id, line.productEntryId, variant?.id ?? null);
   return reload(cart.id);
 }
 
@@ -384,7 +471,7 @@ export async function buildCartView(
 
   const money = computeCartMoney({
     currency: priceCtx.currency,
-    lines: lines.map((line) => ({ id: line.lineKey, amountMinor: line.unitPriceMinor })),
+    lines: lines.map((line) => ({ id: line.lineKey, amountMinor: line.lineTotalMinor })),
     discounts: discountMinor > 0 ? [{ amountMinor: discountMinor }] : [],
     taxContext,
     giftPackaging: cart.giftPackaging,
