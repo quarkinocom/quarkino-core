@@ -739,6 +739,7 @@ export const ERROR_KEYS: readonly string[] = [
   "inventory.variant_limit",
   "inventory.variant_required",
   "inventory.variant_too_many_axes",
+  "inventory.waitlist_email_required",
   "inventory.warranty_not_found",
   "invoice.credit_exceeds_invoice",
   "invoice.document_not_found",

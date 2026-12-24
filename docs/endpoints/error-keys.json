@@ -4423,6 +4423,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "inventory.waitlist_email_required",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "inventory.warranty_not_found",
       "unit": "commerce",
       "statuses": [404],

@@ -637,6 +637,8 @@
       "POST /inventory/waitlist",
       "GET /inventory/waitlist/unsubscribe/{token}",
       "POST /inventory/waitlist/unsubscribe/{token}",
+      "GET /me/waitlist",
+      "DELETE /me/waitlist/{productUnitId}",
       "POST /inventory/warranty/register",
       "GET /admin/inventory/items/{serial}/warranty",
       "GET /admin/inventory/locations",

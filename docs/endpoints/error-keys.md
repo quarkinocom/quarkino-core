@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1603 keys.
+1604 keys.
 
 ## kernel (747)
 
@@ -774,7 +774,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `chat_bots.webhook.not_configured`     | 409    | `CONFLICT`    |
 | `chat_bots.webhook.refused`            | 502    | `BAD_GATEWAY` |
 
-## commerce (343)
+## commerce (344)
 
 | Key                                         | Status        | Code                                                     |
 | ------------------------------------------- | ------------- | -------------------------------------------------------- |
@@ -938,6 +938,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `inventory.variant_limit`                   | 422           | `VALIDATION_FAILED`                                      |
 | `inventory.variant_required`                | 409           | `CONFLICT`                                               |
 | `inventory.variant_too_many_axes`           | 422           | `VALIDATION_FAILED`                                      |
+| `inventory.waitlist_email_required`         | 422           | `VALIDATION_FAILED`                                      |
 | `inventory.warranty_not_found`              | 404           | `NOT_FOUND`                                              |
 | `invoice.credit_exceeds_invoice`            | 409           | `CONFLICT`                                               |
 | `invoice.document_not_found`                | 404           | `NOT_FOUND`                                              |

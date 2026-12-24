@@ -272,13 +272,18 @@ export async function alertFavouritesOfRestock(productUnitId: string): Promise<n
       purchasedAt: null,
       unsubscribedAt: null,
     },
-    select: { email: true },
+    select: { email: true, userId: true },
   });
-  const onTheWaitlist = new Set(waiting.map((row) => row.email.trim().toLowerCase()));
+  // By address, and by account: an account may wait with no address of its own.
+  const onTheWaitlist = new Set(
+    waiting.flatMap((row) => (row.email ? [row.email.trim().toLowerCase()] : [])),
+  );
+  const waitingAccounts = new Set(waiting.flatMap((row) => (row.userId ? [row.userId] : [])));
 
   let notified = 0;
   for (const entry of entries) {
     for await (const person of eachFavouriter(entry.id)) {
+      if (waitingAccounts.has(person.userId)) continue;
       if (onTheWaitlist.has(person.email.trim().toLowerCase())) continue;
       try {
         await notify(

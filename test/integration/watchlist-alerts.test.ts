@@ -287,6 +287,33 @@ describe("M55 T55.5 — the waitlist wins (AC6, D-7)", () => {
     expect(notifyMock.notify.mock.calls[0]?.[0]).toBe("catalog.favourite_back_in_stock");
   });
 
+  it("suppresses it for an account waiting under another address, or under none", async () => {
+    const entry = await product();
+    const unit = await stockedUnit(entry.translationGroupId, 3);
+    const otherAddress = await favouriter(entry.id);
+    const noAddress = await favouriter(entry.id);
+    const onlyFavourite = await favouriter(entry.id);
+    await prisma.stockWaitlistEntry.createMany({
+      data: [
+        {
+          productUnitId: unit.id,
+          email: `elsewhere-${uid()}@example.com`,
+          userId: otherAddress.id,
+          unsubscribeToken: `t-${uid()}`,
+        },
+        {
+          productUnitId: unit.id,
+          email: null,
+          userId: noAddress.id,
+          unsubscribeToken: `t-${uid()}`,
+        },
+      ],
+    });
+
+    expect(await alertFavouritesOfRestock(unit.id)).toBe(1);
+    expect(notifyMock.notify.mock.calls[0]?.[2]).toMatchObject({ user: onlyFavourite.email });
+  });
+
   it("writes to a favouriter whose waitlist entry is already spent", async () => {
     // The premise of the case above: the suppression is about a LIVE promise,
     // not about ever having been on the list. Without this, "the waitlist wins"
