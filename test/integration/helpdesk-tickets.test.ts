@@ -333,8 +333,15 @@ describe("the data lifecycle", () => {
     const after = await prisma.helpdeskTicket.findUniqueOrThrow({
       where: { conversationId: thread.id },
     });
-    // Her words go; the organisation's record of the case stays.
-    expect(after).toEqual({ ...ticket, subject: "", updatedAt: after.updatedAt });
+    // Her words go; the organisation's record of the case stays, closed:
+    // nobody is left to answer (#182 C12).
+    expect(after).toEqual({
+      ...ticket,
+      subject: "",
+      status: "CLOSED",
+      closedAt: expect.any(Date),
+      updatedAt: after.updatedAt,
+    });
     const detached = await prisma.helpdeskConversation.findUniqueOrThrow({
       where: { id: thread.id },
     });
