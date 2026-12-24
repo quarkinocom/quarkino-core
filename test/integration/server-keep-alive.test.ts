@@ -16,10 +16,21 @@ const { buildApp } = await import("../../src/app.js");
 
 let app: FastifyInstance;
 let port: number;
+/** `/__held`: when the server has the request, and what lets it be answered. */
+let heldArrived: Promise<void>;
+let answerHeld: () => void;
 const sockets: Socket[] = [];
 
 beforeEach(async () => {
   app = await buildApp();
+  const held = new Promise<void>((resolve) => (answerHeld = resolve));
+  let arrived: () => void;
+  heldArrived = new Promise<void>((resolve) => (arrived = resolve));
+  app.get("/__held", { schema: { hide: true } }, async () => {
+    arrived();
+    await held;
+    return { ok: true };
+  });
   await app.listen({ port: 0, host: "127.0.0.1" });
   port = (app.server.address() as AddressInfo).port;
 });
@@ -30,6 +41,19 @@ afterEach(async () => {
 
 /** A connection as a proxy holds one: with one request answered on it, or none yet. */
 async function connection(request: boolean): Promise<{ answer: string; closed: Promise<void> }> {
+  const { socket, closed } = await open();
+  if (!request) return { answer: "", closed };
+  return { answer: await ask(socket, "/health"), closed };
+}
+
+async function ask(socket: Socket, path: string): Promise<string> {
+  socket.write(`GET ${path} HTTP/1.1\r\nHost: localhost\r\n\r\n`);
+  return new Promise<string>((resolve) =>
+    socket.once("data", (chunk) => resolve(chunk.toString())),
+  );
+}
+
+async function open(): Promise<{ socket: Socket; closed: Promise<void> }> {
   // Until the server holds it: a client is connected before Node has accepted it.
   const accepted = new Promise<void>((resolve) => app.server.once("connection", () => resolve()));
   const socket = connect(port, "127.0.0.1");
@@ -37,12 +61,7 @@ async function connection(request: boolean): Promise<{ answer: string; closed: P
   const closed = new Promise<void>((resolve) => socket.once("close", () => resolve()));
   socket.on("error", () => undefined);
   await accepted;
-  if (!request) return { answer: "", closed };
-  socket.write("GET /health HTTP/1.1\r\nHost: localhost\r\n\r\n");
-  const answer = await new Promise<string>((resolve) =>
-    socket.once("data", (chunk) => resolve(chunk.toString())),
-  );
-  return { answer, closed };
+  return { socket, closed };
 }
 
 describe("the API's idle connections (#192)", () => {
@@ -64,6 +83,21 @@ describe("the API's idle connections (#192)", () => {
     await app.close();
     await Promise.all([used.closed, unused.closed]);
     // Well inside the ten seconds a process is given.
+    expect(performance.now() - started).toBeLessThan(3_000);
+  });
+
+  it("🔴 nor does one whose request is answered while it closes", async () => {
+    const { socket, closed } = await open();
+    const answer = ask(socket, "/__held");
+    await heldArrived;
+    const started = performance.now();
+    const closing = app.close();
+    // After the server has closed the connections that were at rest.
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    answerHeld();
+    expect(await answer).toMatch(/^HTTP\/1\.1 200/);
+    // At rest only now: without the sweep it waits out the whole keep-alive.
+    await Promise.all([closing, closed]);
     expect(performance.now() - started).toBeLessThan(3_000);
   });
 });
